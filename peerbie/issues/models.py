@@ -1,0 +1,564 @@
+from __future__ import unicode_literals
+# import ast
+# import pytz
+# import json
+import uuid
+# from uuidfield.fields import UUIDField
+
+from django.db import models
+from django.contrib.auth.models import User
+from django.db.models.query import QuerySet
+from django.contrib.contenttypes.models import ContentType
+from django.contrib.postgres.fields import ArrayField, JSONField
+
+# from cache.utils import cached
+
+# from utils.models import ListField
+from utils.datastructures import CustomEnum, SortedDict
+# from search.utils.postgresql import generate_tsquery
+
+from networks.models import Channel, Network
+from uploads.models import Upload
+# from notifications.models import InAppNotifications
+from hashtags.models import HashTag
+
+
+class ConfigurationError(Exception):
+    pass
+
+
+class IssueQuerySet(QuerySet):
+
+    def annotate_for_user(self, user):
+        """Appends the relationships to the users to the results of the queryset"""
+
+        issue_ct = ContentType.objects.get_for_model(Issue)
+
+        return self.extra(select=SortedDict([
+                         ('rel_like', 'select uid from generic_like where \
+                            generic_like.content_uid=issues_issue.uid \
+                            and generic_like.content_type_id=%s \
+                            and generic_like.user_id=%s limit 1'),
+                         ('rel_flagged', 'select uid from generic_flag where \
+                            generic_flag.content_uid=issues_issue.uid \
+                            and generic_flag.content_type_id=%s \
+                            and generic_flag.user_id=%s limit 1'),
+                         ('rel_muted', 'select uid from users_usernetworknotification where \
+                            users_usernetworknotification.content_uid=issues_issue.uid \
+                            and users_usernetworknotification.content_type_id=%s \
+                            and users_usernetworknotification.user_id=%s and \
+                            users_usernetworknotification.network_id=issues_issue.network_id limit 1'),
+
+        ]),
+            select_params=(issue_ct.pk, user.pk, issue_ct.pk, user.pk,
+                           issue_ct.pk, user.pk))
+
+    def for_custom_users(self, user_ids):
+        """
+        Filters the queryset to only return those deals that belong to a merchant.
+        """
+        uids = []
+        for user_id in user_ids:
+            if self.filter(custom_privacy__icontains=user_id).exists():
+                uids.extend(self.filter(custom_privacy__icontains=user_id).values_list('uid', flat=True))
+        uids = set(uids)
+        return self.filter(uid__in=uids)
+
+    # def fulltext(self, string):
+    #     """Add SQL to do a full-text lookup on the tsvector fields"""
+    #     # If the string is empty, then do nothing
+    #     if not string:
+    #         return self
+
+    #     bits = generate_tsquery(string)
+
+    #     string = '%' + string + '%'
+
+    #     queryset = self.extra(
+
+    #         tables=['auth_user'],
+    #         where=[
+    #             "(((issues_issue.title_tsv @@ to_tsquery('simple', %s))\
+    #                 OR (issues_issue.description_tsv @@ to_tsquery('simple', %s)) \
+    #                 OR (issues_issue.title ilike %s)\
+    #                 OR (issues_issue.description ilike %s)\
+    #                 OR (auth_user.username ilike %s)\
+    #                 OR (auth_user.first_name ilike %s)\
+    #                 OR (auth_user.last_name ilike %s)) \
+    #             ) AND (issues_issue.user_id=auth_user.id)"
+    #         ],
+
+    #         params=[bits, bits, string, string, string, string, string]
+
+    #     )
+    #     issues = [p.uid for p in queryset]
+    #     comments = self.extra(
+
+    #         tables=['generic_comment'],
+
+    #         where=[
+
+    #             "(generic_comment.text ilike %s) AND (issues_issue.uid=generic_comment.content_uid)"
+
+    #         ],
+
+    #         params=[string]
+
+    #     )
+    #     issues.extend([c.uid for c in comments])
+    #     return Issue.objects.filter(uid__in=issues)
+
+
+class ToDoQueryset(models.Manager):
+    """Filter objects that are Promotions"""
+    def get_queryset(self):
+        return super(ToDoQueryset, self).get_queryset().filter(type=Issue.Types.TODO)
+
+
+class Issue(models.Model):
+
+    class Types(CustomEnum):
+        ISSUE = 0
+        TODO = 1
+
+    class Status(CustomEnum):
+        OPEN = 0
+        IN_PROGRESS = 1
+        FIXED = 2
+        CLOSED = 3
+        POOL = 4
+        RELEASED = 5
+
+    class PriorityType(CustomEnum):
+        P1 = 0
+        P2 = 1
+        P3 = 2
+
+    objects = models.Manager.from_queryset(IssueQuerySet)()
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    user = models.ForeignKey(User, related_name='user_issue', on_delete=models.CASCADE)
+    assignee = models.ForeignKey(User, null=True, blank=True, related_name='user_assigned_issue', on_delete=models.SET_NULL)
+    title = models.TextField(blank=True, null=True)
+    description = models.TextField(blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+    attachments = models.ManyToManyField("Attachment", related_name="attachments")
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(Network, related_name='network_issue', null=True, blank=True, on_delete=models.CASCADE)
+    role_details = JSONField()
+    content_privacy = JSONField()
+    custom_privacy = ArrayField(models.IntegerField())
+    tags = models.ManyToManyField(HashTag, blank=True)
+    mentioned_users = models.ManyToManyField(User, related_name='mentioned_issue_users', blank=True)
+    type = models.IntegerField(default=0, choices=Types.as_user_friendly())
+
+    # For issue
+    product = models.ForeignKey('Product', on_delete=models.CASCADE)
+    status = models.IntegerField(choices=Status.as_user_friendly())
+    priority = models.IntegerField(choices=PriorityType.as_user_friendly())
+    estimate = models.IntegerField(default=0)
+    elapsed_time = models.FloatField(default=0)
+    development_time = models.FloatField(default=0)
+    number_of_opens = models.IntegerField(default=0)
+    open_date = models.DateTimeField()
+    in_progress_date = models.DateTimeField()
+    fix_date = models.DateTimeField()
+    closed_date = models.DateTimeField()
+    version_number = models.FloatField(default=0)
+    share_url = models.URLField(max_length=255, blank=True)
+
+    def __unicode__(self):
+        return self.title if self.title else self.description
+
+    # @models.permalink
+    # def get_api_uri(self):
+    #     return ('issue-detail', (), {'issue_uid': self.uid})
+
+    # @property
+    # def get_tags(self):
+    #     return [{'uid': str(tag.uid), 'name': tag.name} for tag in self.tags.all()]
+
+    # @property
+    # def get_mentioned_users(self):
+    #     from networks.models import Member
+    #     if self.network and self.mentioned_users.all():
+    #         return [m.summarized_with_image_list_view_basic for m in Member.objects.filter(
+    #             network=self.network, user__in=self.mentioned_users.all())]
+    #     elif not self.network and self.mentioned_users.all():
+    #         return [{'userId': user.id, 'name': user.profile.get_full_name,
+    #                  'username': user.username} for user in self.mentioned_users.all()]
+    #     else:
+    #         return None
+
+    # @property
+    # def attachment_type(self):
+    #     if self.attachments.all().first():
+    #         return Attachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
+    #     return None
+
+    # @property
+    # def member_id(self):
+    #     return self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.MEMBER).first().member.uid if self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.MEMBER).exists() else None
+
+    # @property
+    # def formatted_custom_privacy(self):
+    #     if self.custom_privacy and self.custom_privacy != []:
+    #         return [{'id': user.id, 'name': user.profile.user_full_name} for user in
+    #                 User.objects.filter(id__in=self.custom_privacy)]
+    #     return None
+
+    # @property
+    # def safe_role_details(self):
+    #     if self.role_details:
+    #         try:
+    #             return ast.literal_eval(self.role_details)
+    #         except:
+    #             return None
+    #     return None
+
+    # @property
+    # def safe_content_privacy(self):
+    #     from network_settings.models import Role
+    #     if self.content_privacy:
+    #         try:
+    #             resp = ast.literal_eval(self.content_privacy)
+    #             if 'role' in resp and Role.objects.filter(slug=resp['role']).exists():
+    #                 resp['role'] = Role.objects.get(slug=resp['role']).name
+    #             return resp
+
+    #         except:
+    #             return None
+    #     return None
+
+    # @property
+    # def attachments(self):
+    #     return Attachment.objects.filter(issue=self)
+
+    # @property
+    # def photos(self):
+    #     return Upload.objects.filter(id__in=self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.PHOTO, upload__isnull=False).values_list('upload', flat=True))
+
+    # @property
+    # @cached
+    # def photo_attachments(self):
+    #     return [{'image': photo.upload.summarized} for photo in self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.PHOTO, upload__isnull=False)] \
+    #         if self.attachments.filter(type=Attachment.AttachmentTypes.PHOTO, upload__isnull=False).exists() \
+    #         else None
+
+    # @property
+    # @cached
+    # def get_image(self):
+    #     if self.photos.exists():
+    #         return self.photos[0].simplified['thumbnails']['112']
+    #     elif self.upload:
+    #         return self.upload.simplified['thumbnails']['112']
+    #     return None
+
+    # @property
+    # @cached
+    # def url_attachments(self):
+    #     return [{'url': i.url, 'preview': i.preview_details} for i in self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.URL, url__isnull=False)]
+
+    # @property
+    # @cached
+    # def member_attachments(self):
+    #     return self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.MEMBER).first().member.summarized if self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.MEMBER).exists() else None
+
+    # @property
+    # @cached
+    # def location_attachments(self):
+    #     return [self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.LOCATION).first().location.summarized] if self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.LOCATION).exists() \
+    #         else None
+
+    # @property
+    # @cached
+    # def doc_attachments(self):
+    #     return [self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.DOC).first().upload.summarized] if self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.DOC).exists() \
+    #         else None
+
+    # @property
+    # @cached
+    # def audio_attachments(self):
+    #     return [self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.AUDIO).first().upload.summarized] if self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.AUDIO).exists() \
+    #         else None
+
+    # @property
+    # @cached
+    # def video_attachments(self):
+    #     return [self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.VIDEO).first().upload.summarized] if self.attachments.filter(
+    #         type=Attachment.AttachmentTypes.VIDEO).exists() \
+    #         else None
+
+    # @property
+    # @cached
+    # def attachment_details(self):
+    #     response = {}
+    #     if self.photo_attachments:
+    #         response['gallery'] = self.photo_attachments
+    #     if self.url_attachments:
+    #         response['url'] = self.url_attachments
+    #     if self.member_attachments:
+    #         response['member'] = self.member_attachments
+    #     if self.location_attachments:
+    #         response['location'] = self.location_attachments
+    #     if self.doc_attachments:
+    #         response['doc'] = self.doc_attachments
+    #     if self.audio_attachments:
+    #         response['audio'] = self.audio_attachments
+    #     if self.video_attachments:
+    #         response['video'] = self.video_attachments
+    #     return response
+
+    # @property
+    # @cached
+    # def summarized(self):
+    #     from networks.models import Member
+    #     summary = {
+    #         'uid': str(self.uid),
+    #         'description': self.description if self.description != self.title else None,
+    #         'title': self.title,
+    #         'created': self.created,
+    #         'commentCount': self.comments.count(),
+    #         'customPrivacy': self.formatted_custom_privacy,
+    #         'privacy': formatted_privacy_settings(self),
+    #         'mentioned_users': self.get_mentioned_users,
+    #         'lastComments': None,
+    #         'lastLikes': None,
+    #         'hashtags': self.get_tags,
+    #         'Type': self.Types.to_slug(self.type),
+    #         # Timestamps
+    #         'created': self.created,
+    #         'attachmentDetails': self.attachment_details,
+    #         'status': self.Status.to_slug(self.status) if self.status else None,
+    #         'developmentTime': self.development_time,
+    #         'elapsedTime': self.elapsed_time,
+    #         'numberOfOpens': self.number_of_opens,
+    #         'estimate': self.estimate,
+    #         'openDate': self.open_date,
+    #         'inProgressDate': self.in_progress_date,
+    #         'fixDate': self.fix_date,
+    #         'closedDate': self.closed_date,
+    #         'versionNumber': self.version_number,
+    #         'shareUrl': self.share_url,
+    #         'assignedUser': self.assignee.profile.summarized_with_image_list_view if self.assignee else None
+    #     }
+
+    #     try:
+    #         profile = self.user.profile
+    #         author_info = profile.summarized_with_image_list_view
+    #     except:
+    #         author_info = self.serialize_user(self.user)
+
+    #     network = self.network
+    #     if network:
+    #         member = Member.objects.filter(user=self.user, network=network).values(
+    #             'uid', 'primary_role', 'formatted_role')
+    #         if member:
+    #             author_info['formattedRole'] = member[0]['formatted_role']
+    #             author_info['memberId'] = member[0]['uid']
+    #             author_info['primaryRole'] = member[0]['primary_role']
+    #     summary['author'] = author_info
+    #     if self.channel:
+    #         summary['channel'] = {'uid': self.channel_id, 'name': self.channel.name}
+    #     if self.type == self.Types.ISSUE:
+    #         summary['product'] = self.product.name
+    #         summary['priority'] = self.PriorityType.to_slug(self.priority) if self.priority else None
+    #     return summary
+
+    # def summarized_for_user_list_view(self, user):
+    #     from generic.models import Like
+    #     summarized = self.summarized
+    #     summarized['likesCount'] = Like.summary_count_for_user(self, user)
+    #     summarized['myRelations'] = {
+    #         'rsvp': getattr(self, 'rel_rsvp', None),
+    #         'like': getattr(self, 'rel_like', None),
+    #         'flagged': getattr(self, 'rel_flagged', None),
+    #         'muted': getattr(self, 'rel_muted', None)
+    #     }
+    #     if self.comments.first():
+    #         comment = self.comments.first()  # Comment.summary_for_user(self, user)
+    #         last_comment = comment.summarized_with_simplified_user(content=False, network=self.network)
+    #         summarized['lastComments'] = [last_comment]
+    #         # last_comment_uid = comment.uid
+    #     like = self.likes.first()
+    #     if like:
+    #         summarized['lastLikes'] = [like.summarized_with_simplified_user(content=False, network=self.network)]
+    #     return summarized
+
+    # def summarized_for_user_detailview(self, user):
+    #     from networks.models import Member
+    #     summarized = self.summarized_for_user_list_view(user)
+    #     try:
+    #         profile = self.user.profile
+    #         author_info = profile.summarized_with_image_list_view
+    #     except:
+    #         author_info = self.serialize_user(self.user)
+    #     network = self.network
+    #     if network:
+    #         member = Member.objects.filter(user=self.user, network=network).values('uid', 'primary_role')
+    #         if member:
+    #             # author_info['formattedRole'] = member.formatted_role
+    #             author_info['memberId'] = member[0]['uid']
+    #             author_info['primaryRole'] = member[0]['primary_role']
+    #         summarized['networkId'] = network.uid
+    #     summarized['author'] = author_info
+    #     if self.channel:
+    #         summarized['channel'] = {'uid': self.channel_id, 'name': self.channel.name}
+
+    #     return summarized
+
+    # def get_cache_associated_values(self):
+    #     return [self.title, self.description]
+
+    # def save(self, *args, **kwargs):
+    #     from folders.models import FolderContents
+    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and getattr(
+    #             self, i.name))]:
+    #         try:
+    #             value = getattr(self, field).astimezone(pytz.utc)
+    #         except:
+    #             value = getattr(self, field)
+    #         setattr(self, field, value)
+    #     super(Issue, self).save(*args, **kwargs)
+    #     FolderContents.objects.filter(
+    #         content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).update(
+    #         modified=self.modified, content_privacy=self.content_privacy, custom_privacy=self.custom_privacy,
+    #         sub_network=self.channel)
+    #     self.delete_from_cache()
+
+    # def serialize_user(self, user):
+    #     """Utility method to serialized broken users"""
+    #     from django.core.urlresolvers import reverse
+    #     return {
+    #         'username': user.username,
+    #         'name': user.profile.get_full_name,
+    #         'resourceUri': reverse('users-detail', args=(), kwargs={'username': user.username})
+    #     }
+
+    # #
+    # # Generic models and counts
+    # #
+    # @property
+    # def comments(self):
+    #     from generic.models import Comment
+    #     return Comment.for_content(self).order_by('-created')
+
+    # @property
+    # def likes(self):
+    #     from generic.models import Like
+    #     return Like.for_content(self).order_by('-created')
+
+    # @property
+    # def bookmarks(self):
+    #     from generic.models import Bookmark
+    #     return Bookmark.for_content(self)
+
+    # @property
+    # def flags(self):
+    #     from generic.models import Flag
+    #     return Flag.for_content(self)
+
+    # def create_inappnotifications(self, user=None, inappnotification_type=None):
+    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+    #     msg.save()
+
+    # def delete(self, *args, **kwargs):
+    #     InAppNotifications.objects.filter(
+    #         content_type=ContentType.objects.get_for_model(self), content_uid=self.pk).delete()
+    #     super(Issue, self).delete(*args, **kwargs)
+
+
+class Product(models.Model):
+    """
+    Categories to sort the posts.
+    """
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    name = models.CharField(max_length=100)
+    slug = models.SlugField(max_length=50)
+
+    def __unicode__(self):
+        return self.name
+
+    # @property
+    # def simplified(self):
+    #     return {
+    #         'uid': self.uid,
+    #         'name': self.name,
+    #         'slug': self.slug,
+    #     }
+
+    # @property
+    # def summarized(self):
+    #     return self.simplified
+
+
+class Attachment(models.Model):
+    """Holds extra information about the relationship between an offer and its
+    attachments.
+    """
+
+    class AttachmentTypes(CustomEnum):
+        PHOTO = 0
+        URL = 1
+        DOC = 2
+        LOCATION = 3
+        MEMBER = 4
+        VIDEO = 5
+        AUDIO = 6
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    issue = models.ForeignKey(Issue, on_delete=models.CASCADE)
+    type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
+    upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
+    url = models.URLField(null=True, blank=True)
+    # pdf = models.FileField(null=True, blank=True)
+    preview = models.TextField(null=True, blank=True)
+    location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
+
+    def __unicode__(self):
+        return self.issue.title if self.issue.title else self.issue.description
+
+    # @property
+    # def simplified(self):
+    #     # Make sure not to fail if there's an error
+    #     simple = {
+    #         "uid": str(self.uid),
+    #         "image": self.upload.simplified
+    #     }
+    #     return simple
+
+    # @property
+    # def preview_details(self):
+    #     return json.loads(self.preview) if self.preview else None
+
+    # @property
+    # def summarized(self):
+    #     summary = self.simplified
+    #     return summary
+
+
+class ToDo(Issue):
+
+    objects = ToDoQueryset()
+
+    class Meta:
+        proxy = True

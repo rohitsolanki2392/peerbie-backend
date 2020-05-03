@@ -1,0 +1,543 @@
+# import pytz
+# import os
+import uuid
+# import os.path
+# import urllib2
+# import urllib
+# import json
+# from PIL import Image
+
+from django.db import models
+from django.db.models import QuerySet
+from django.contrib.auth.models import User
+from django.conf import settings
+# from django.core.files.base import ContentFile
+from utils.datastructures import SortedDict
+from django.contrib.contenttypes.models import ContentType
+from django.contrib.contenttypes.fields import GenericForeignKey
+
+# from uuidfield.fields import UUIDField
+# from storages.backends.hashpath import HashPathStorage
+
+# from thumbnails import ThumbnailManager
+
+# from api.interfaces import ISerializable
+from geo.models import GeoDataSource
+from utils.datastructures import CustomEnum
+
+import logging
+fileio_logger = logging.getLogger("fileio")
+
+
+#
+# Options and constants
+#
+MEDIA_URL = getattr(settings, 'MEDIA_URL')
+MEDIA_ROOT = getattr(settings, 'MEDIA_ROOT')
+UPLOADS_URL = getattr(settings, 'UPLOADS_URL', MEDIA_URL)
+THUMBNAIL_SIZES = getattr(settings, 'THUMBNAIL_SIZES', [112])
+STOCK_IMAGE_THUMBNAIL_SIZES = getattr(settings, 'STOCK_IMAGE_THUMBNAIL_SIZES', [400])
+
+
+#
+# Model
+#
+
+
+class BaseManager(models.Manager):
+    def manager_only_method(self):
+        return
+
+
+class Upload(models.Model):
+    """Wraps an uploaded file with some meta information"""
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    created = models.DateTimeField(auto_now_add=True)
+    storage = models.SmallIntegerField(choices=((0, 'Local'), (1, 'S3')), default=0)
+    owner = models.ForeignKey(User, related_name='uploads', on_delete=models.CASCADE)
+    path = models.CharField(max_length=100, default="")
+    sizes = models.CharField(max_length=100, null=True, blank=True)
+    name = models.CharField(max_length=500, null=True, blank=True)
+    content_type = models.CharField(max_length=50, null=True, blank=True)
+    file_size = models.CharField(max_length=50, null=True, blank=True)
+
+    class Meta:
+        ordering = ('-created',)
+        unique_together = ('owner', 'uid')
+
+    def __unicode__(self):
+        return self.uid
+
+    #
+    # Properties
+    #
+    # @property
+    # def simplified(self):
+    #     # FIXME: WebMerchant is uploading broken images
+    #     try:
+    #         return {
+    #             'uid': self.uid,
+    #             # 'created': self.created,
+    #             # 'owner': self.owner.username,
+    #             # 'resourceUri': self.get_api_uri(),
+    #             'url': self.url,
+    #             'thumbnails': self._gen_thumbnails(),
+    #             'sizes': json.loads(self.sizes) if self.sizes else {},
+    #             # 'name': self.name,
+    #             # 'type': self.content_type
+    #         }
+    #     except:
+    #         return {}
+
+    # @property
+    # def summarized(self):
+    #     # FIXME: WebMerchant is uploading broken images
+    #     try:
+    #         return {
+    #             'uid': self.uid,
+    #             'created': self.created,
+    #             'owner': self.owner.username,
+    #             'resourceUri': self.get_api_uri(),
+    #             'url': self.url,
+    #             'thumbnails': self._gen_thumbnails(),
+    #             'sizes': json.loads(self.sizes) if self.sizes else {},
+    #             'name': self.name,
+    #             'type': self.content_type
+    #         }
+    #     except:
+    #         return {}
+
+    # @models.permalink
+    # def get_api_uri(self):
+    #     return ('uploads-detail', (), {'uid': self.uid})
+
+    # @property
+    # def full_path(self):
+    #     storage = HashPathStorage()
+    #     return storage.path(self.path)
+
+    # @property
+    # def url(self):
+    #     # Make sure we don't send back spaces or weird characters
+    #     quoted_path = urllib.quote(self.path)
+    #     return os.path.join(UPLOADS_URL, quoted_path)
+
+    #
+    # Exceptions
+    #
+    class URLDownloadFailure(Exception):
+        pass
+
+    #
+    # Image methods
+    #
+
+    # def straighten(self):
+    #     """If the attachment is an image, rotate according to EXIF"""
+    #     from thumbnails import straighten_image
+
+    #     try:
+    #         image = Image.open(self.full_path)
+    #         right_way_up = straighten_image(image)
+    #         if not (right_way_up == image):
+    #             right_way_up.save(self.full_path, 'jpeg')
+    #     except:
+    #         # If we can't load the image, just assume it's not an image and go on
+    #         return
+
+    # def _gen_thumbnails(self, edge_color=None):
+    #     """Returns a dictionary of thumbnails"""
+    #     manager = ThumbnailManager(self.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
+    #     result = {}
+    #     for size, rel_name in manager.thumbnails.items():
+    #         result[str(size)] = os.path.join(UPLOADS_URL, rel_name)
+
+    #     return result
+
+    # @property
+    # def thumbnails(self):
+    #     return self._gen_thumbnails()
+
+    # def thumbnail_with_edge_color(self, edge_color):
+    #     return self._gen_thumbnails(edge_color)
+
+    #
+    # Creation methods
+    # #
+    # @classmethod
+    # def create_from_file(cls, file_obj, owner, edge_color=None, thumbnail_sizes=None):
+    #     """Creates an upload from a File object"""
+    #     storage = HashPathStorage()
+
+    #     # NOTICE: Set the umask before saving so that newly created directories
+    #     # have write access for the group enabled
+    #     os.umask(002)
+
+    #     # Params
+    #     name = file_obj.name if file_obj.name else 'createdfromfile'
+    #     path = storage.save(name, file_obj)
+    #     file_size = file_obj.size
+    #     uid = os.path.basename(path)
+    #     content_type = getattr(file_obj, 'content_type', 'image/jpeg')
+    #     try:
+    #         upload = Upload.objects.get(uid=uid, owner=owner)
+    #     except Upload.DoesNotExist:
+    #         upload = Upload(uid=uid, owner=owner, path=path)
+    #         upload.thumbnail = path
+    #         upload.save()
+    #         if edge_color:
+    #             # changes for eventbrite
+    #             from PIL import Image
+    #             # create thumbnails
+    #             upload.thumbnail_with_edge_color(edge_color)
+    #             image = Image.open(upload.full_path)
+    #             (width, height) = image.size
+    #             upload.sizes = '''{"width": %d, "height": %d}''' % (image.size[0], image.size[1])
+    #             upload.save()
+    #             # Update the event image into square(1*1) format
+    #             if thumbnail_sizes:
+    #                 manager = ThumbnailManager(upload.full_path, STOCK_IMAGE_THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
+    #             else:
+    #                 manager = ThumbnailManager(upload.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
+    #             if width > height:
+    #                 manager.create_thumbnail(upload.full_path, width)
+    #             else:
+    #                 manager.create_thumbnail(upload.full_path, height)
+    #         upload.straighten()
+    #     upload.name = name
+    #     upload.content_type = content_type
+    #     upload.file_size = file_size
+    #     upload.save()
+
+    #     return upload
+
+    # @classmethod
+    # def create_from_request(cls, request, owner):
+    #     """Creates one or more uploads from a request, by cycling over the
+    #     attached files and storing them independently.
+
+    #     Returns: a (upload, multiple) tuple. If 'multiple' is True, then
+    #     uploads is a list of uploads.
+    #     """
+
+    #     uploads = []
+
+    #     # save all the attachments
+    #     for attachment in request.FILES:
+    #         upload = cls.create_from_file(attachment, owner, edge_color=None)
+    #         uploads.append(upload)
+
+    #     multiple = len(uploads) > 1
+    #     return (uploads[0] if multiple else uploads, multiple)
+
+    # @classmethod
+    # def create_from_url(cls, url, owner, edge_color=None):
+    #     """Creates an upload by downloading the file pointed at by the URL."""
+
+    #     # Download the URL's content
+    #     request = urllib2.Request(url)
+
+    #     # Report errors while downloading
+    #     try:
+    #         handle = urllib2.urlopen(request)
+    #         handle = ContentFile(handle.read())
+    #     except urllib2.URLError, e:
+    #         raise cls.URLDownloadFailure(e.message)
+
+    #     # Everything looks OK, generate the object and return it
+    #     upload = cls.create_from_file(handle, owner, edge_color)
+    #     return upload
+
+    # def save(self, *args, **kwargs):
+    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
+    #         try:
+    #             value = getattr(self, field).astimezone(pytz.utc)
+    #         except:
+    #             value = getattr(self, field)
+    #         setattr(self, field, value)
+    #     if not self.sizes and self.full_path:
+    #         try:
+    #             image = Image.open(self.full_path)
+    #             self.sizes = '''{"width": %d, "height": %d}''' % (image.size[0], image.size[1])
+    #         except:
+    #             pass
+    #    super(Upload, self).save(*args, **kwargs)
+
+
+#
+# Signals
+#
+
+# def remove_file(sender, instance, **kwargs):
+#     """Make sure to delete the file after the DB record is deleted"""
+#     try:
+#         os.remove(instance.full_path)
+#         fileio_logger.debug('Deleted upload: %s' % instance.full_path)
+#     except Exception, e:
+#         fileio_logger.debug("Error while deleting upload: %s", instance.full_path, exc_info=e)
+
+# models.signals.post_delete.connect(remove_file, sender=Upload, dispatch_uid='uploads.models.remove_file')
+
+
+class GalleryQuerySet(QuerySet):
+    def get_or_create_for_content(self, parent):
+        "Returns the gallery for parent type"
+        content_type = ContentType.objects.get_for_model(parent)
+
+        qs = self.filter(content_type=content_type,
+                         content_uid=parent.pk)
+        if qs.count():
+            # There shouldn't be multiple galleries, but whatever
+            gallery = qs[0]
+            created = False
+        else:
+            # Create one if there isn't
+            gallery = Gallery(content_type=content_type, content_uid=parent.pk)
+            gallery.save()
+            created = True
+
+        return gallery, created
+
+
+class Gallery(models.Model):
+    # Managers
+    objects = BaseManager.from_queryset(GalleryQuerySet)()
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    title = models.CharField(max_length=100, null=True, blank=True)
+    # content relationship
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    content_uid = models.UUIDField(db_index=True, editable=False)
+
+    content = GenericForeignKey('content_type', 'content_uid')
+
+    class Meta:
+        verbose_name_plural = 'Galleries'
+
+    # def __unicode__(self):
+    #     return self.title
+
+    # get related content user for sending
+    # messages and notifications
+    # @property
+    # def is_related_content_user(self):
+    #     from events.models import Event
+    #     if isinstance(self.content, Event) and self.content.author_id:
+    #         return True
+    #     return False
+
+    # @classmethod
+    # def for_content(cls, content):
+    #     content_type = ContentType.objects.get_for_model(content)
+    #     return cls.objects.get(content_type=content_type,
+    #                            content_uid=content.pk)
+
+    # @property
+    # def simplified(self):
+    #     return {
+    #         'uid': self.uid,
+    #         'title': self.title,
+    #         'content_type': self.content_type,
+    #         'content': self.content.simplified
+    #     }
+
+    # def save(self, *args, **kwargs):
+    #     self.uid = uuid.uuid4() if not self.uid else self.uid
+    #     super(Gallery, self).save(*args, **kwargs)
+
+
+class GalleryItemQuerySet(models.QuerySet):
+    "Simple mixin to define extra functionality in galleryitem querysets"
+    def annotate_for_user(self, user):
+        """Appends the relationships to the users to the results of the queryset"""
+
+        galleryitem_ct = ContentType.objects.get_for_model(GalleryItem)
+
+        return self.extra(
+            select=SortedDict([
+                ('rel_like', 'select uid from generic_like where \
+                        generic_like.content_uid=uploads_galleryitem.uid \
+                        and generic_like.content_type_id=%s \
+                        and generic_like.user_id=%s limit 1'),
+                ('rel_flag', 'select uid from generic_flag where \
+                        generic_flag.content_uid=uploads_galleryitem.uid \
+                        and generic_flag.content_type_id=%s \
+                        and generic_flag.user_id=%s limit 1'),
+            ]),
+            select_params=(
+                galleryitem_ct.pk,
+                user.pk,
+                galleryitem_ct.pk,
+                user.pk,
+                galleryitem_ct.pk,
+            )
+        )
+
+
+class GalleryItemManagerQuerySet(GalleryItemQuerySet):
+    """Always create the queryset as an GalleryItemQuerySet"""
+
+    def get_query_set(self):
+        return GalleryItemQuerySet(self.model, using=self._db)
+
+
+class GalleryItem(models.Model):
+    # Manager
+    objects = BaseManager.from_queryset(GalleryItemManagerQuerySet)()
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    image = models.OneToOneField(Upload, on_delete=models.CASCADE)
+    gallery = models.ForeignKey(Gallery, on_delete=models.CASCADE)
+    caption = models.CharField(max_length=120, null=True, blank=True)
+    source = models.ForeignKey(GeoDataSource, null=True, blank=True, on_delete=models.CASCADE)
+    source_uid = models.CharField(max_length=32, null=True, blank=True)
+
+    #
+    # URLs
+    #
+    # @models.permalink
+    # def get_api_uri(self):
+    #     return ('gallery-detail', (), {'uid': self.uid})
+
+    # @property
+    # def likes(self):
+    #     from generic.models import Like
+    #     return Like.for_content(self)
+
+    # @property
+    # def flags(self):
+    #     from generic.models import Flag
+    #     return Flag.for_content(self)
+
+    # @property
+    # def comments(self):
+    #     from generic.models import Comment
+    #     return Comment.for_content(self)
+
+    # @property
+    # def simplified(self):
+    #     return {
+    #         'uid': self.uid,
+    #         'resourceUri': self.get_api_uri(),
+    #         'caption': self.caption,
+    #         'image': self.image.simplified,
+    #         'owner': self.image.owner.profile.simplified_for_gallery,
+    #         # counters
+    #         'likeCount': self.likes.count(),
+    #         'contentUid': self.gallery.content.uid if self.gallery.content else None,
+    #         'contentType': self.safe_content_type,
+    #         'content': self.gallery.content.summarized if self.gallery.content else None,
+    #         'commentCount': self.comments.count(),
+    #         'comments': self.comments[0].summarized_with_simplified_user(content=False) if self.comments.order_by('-created')[:1].exists() else None,
+    #         'likes': self.likes[0].summarized_with_simplified_user(content=False) if self.likes.order_by('-created')[:1].exists() else None,
+    #         'created': self.image.created if self.image else None,
+    #         'post': self.safe_post
+    #     }
+
+    # def simplified_for_user(self, user):
+    #     """Appends information about the galleryitem's relationships to the specified
+    #     user to the generated dictionary"""
+    #     annotated = self.simplified
+
+    #     annotated['myRelations'] = {
+    #         'like': getattr(self, 'rel_like', None),
+    #         'flagged': getattr(self, 'rel_flag', None),
+    #     }
+
+    #     return annotated
+
+    # @property
+    # def summarized(self):
+    #     simple = self.simplified
+    #     simple.update({
+    #         'contentUid': self.gallery.content.uid,
+    #         'content': self.gallery.content.summarized,
+    #     })
+
+    #     return simple
+
+    # @property
+    # def simplified_object(self):
+    #     return {
+    #         'uid': self.uid,
+    #         'image': self.image.simplified
+    #     }
+
+    # @property
+    # def safe_post(self):
+    #     if self.image.postattachment_set.all()[:1].exists():
+    #         return self.image.postattachment_set.all()[0].post.simplified
+    #     return None
+
+    # @property
+    # def safe_content_type(self):
+
+    #     if self.gallery.content_type_id and self.gallery.content_type.name == 'location':
+    #         return 'shop'
+    #     return self.gallery.content_type.name
+
+
+class StockImage(models.Model):
+    """Stock images for events/groups etc."""
+
+    class Types(CustomEnum):
+        EVENT = 0
+        GROUP = 1
+
+    class States(CustomEnum):
+        INACTIVE = 0
+        ACTIVE = 1
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    type = models.PositiveSmallIntegerField(choices=Types.as_user_friendly(), default=Types.EVENT)
+    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=States.INACTIVE)
+    upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
+    description = models.CharField(null=True, blank=True, max_length=100)
+    created = models.DateTimeField(auto_now_add=True)
+
+    # @property
+    # def simplified(self):
+    #     simplified = {
+    #         'uid': self.uid,
+    #         'type': self.Types.to_slug(int(self.type)) if self.type else None,
+    #         'upload': self.upload.simplified,
+    #         'description': self.description,
+    #         'created': self.created
+    #     }
+    #     simplified['upload']['thumbnails'] = self._gen_thumbnails()
+    #     return simplified
+
+    # @property
+    # def summarized(self):
+    #     return self.simplified
+
+    # def _gen_thumbnails(self, edge_color=None):
+    #     """Returns a dictionary of thumbnails"""
+    #     manager = ThumbnailManager(self.upload.full_path, STOCK_IMAGE_THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
+    #     result = {}
+    #     for size, rel_name in manager.thumbnails.items():
+    #         result[str(size)] = os.path.join(UPLOADS_URL, rel_name)
+
+    #     return result
+
+    # def save(self, *args, **kwargs):
+    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
+    #         try:
+    #             value = getattr(self, field).astimezone(pytz.utc)
+    #         except:
+    #             value = getattr(self, field)
+    #         setattr(self, field, value)
+    #     if self.pk is None:
+    #         if self.upload and self.upload.sizes:
+    #             height = json.loads(self.upload.sizes)['height']
+    #             width = json.loads(self.upload.sizes)['width']
+    #             manager = ThumbnailManager(self.upload.full_path, STOCK_IMAGE_THUMBNAIL_SIZES, MEDIA_ROOT, None)
+    #             if width > height:
+    #                 manager.create_thumbnail(self.upload.full_path, width)
+    #             else:
+    #                 manager.create_thumbnail(self.upload.full_path, height)
+    #     super(StockImage, self).save(*args, **kwargs)

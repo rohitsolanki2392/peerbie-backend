@@ -1,0 +1,889 @@
+# import pytz
+# import logging
+import uuid
+from datetime import datetime
+# from decimal import Decimal
+
+from django.db import models
+from django.contrib.auth.models import User
+from django.contrib.contenttypes.models import ContentType
+
+from django.conf import settings
+from django.db.models import QuerySet
+# from django.dispatch import receiver
+
+# from uuidfield.fields import UUIDField
+
+# from utils.models.concretesubclassbase import ConcreteSubclassBase
+from utils.datastructures import CustomEnum
+
+from geo.models import Country
+from generic.models import Voucher
+from network_settings.models import Account
+# from utils.models import get_system_user
+# from users.models import Profile
+from generic.models import Purchase
+# from uploads.models import Upload
+# from notifications.models import InAppNotifications
+
+# DEFAULT_FEE = getattr(settings, "ACCOUNTS_RECEIVABLE_FEE")
+# DEFAULT_REWARD_ACCOUNT_FEE = getattr(settings, "REWARD_ACCOUNTS_FEE", 0.0)
+# reward_account_interval = getattr(settings, 'REWARD_ACCOUNT_INTERVAL_DAYS', 30)
+
+
+class CurrencyManager(models.Manager):
+    "Provides a couple extra methods to make dealing with currencies easier"
+
+    def get_default_currency(self):
+        symbol = getattr(settings, 'PAYMENTS_DEFAULT_CURRENCY')
+        return self.get(symbol=symbol)
+
+
+class Currency(models.Model):
+    """A simple model for currencies"""
+    symbol = models.CharField(max_length=3, db_index=True, primary_key=True)
+    name = models.CharField(max_length=30)
+    dollar_value = models.DecimalField(max_digits=10, decimal_places=2)
+    string_format = models.CharField(max_length=10, blank=True)
+    countries = models.ManyToManyField(Country, related_name='currencies')
+
+    objects = CurrencyManager()
+
+    def __unicode__(self):
+        return "%s (%s)" % (self.name, self.symbol)
+
+    # @property
+    # def summarized(self):
+    #     return {
+    #         'name': self.name,
+    #         'symbol': self.symbol
+    #     }
+
+#
+# Operations
+#
+
+# Most operations are just a link between a transaction and another object in the
+# database created by one of the standard bussiness-logic processes, such as a
+# Purchase, a Withdrawal and so on
+
+
+class TimestampedTransaction(models.Model):
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    created = models.DateTimeField(default=datetime.utcnow)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    class Meta:
+        abstract = True
+
+    # def save(self, *args, **kwargs):
+    #     for field in [i.name for i in self._meta.get_fields()
+    #                   if (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
+    #         try:
+    #             value = getattr(self, field).astimezone(pytz.utc)
+    #         except:
+    #             value = getattr(self, field)
+    #         setattr(self, field, value)
+    #     super(TimestampedTransaction, self).save(*args, **kwargs)
+
+
+class PointTotal(models.Model):
+
+    class Contexts(CustomEnum):
+        SYSTEM = 0
+        CIRCLE = 1
+        CONTRIBUTOR = 2
+        EXTERNAL = 4
+
+    class States(CustomEnum):
+        ACTIVE = 0
+        DELETED = 1
+        ARCHIVED = 2
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+    total = models.IntegerField(default=0, null=True, blank=True)
+    context = models.IntegerField(default=Contexts.SYSTEM, choices=Contexts.as_user_friendly())
+    context_uid = models.CharField(max_length=36, null=True, blank=True)
+    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=States.ACTIVE)
+    expires = models.DateTimeField(null=True, blank=True)
+
+    def __unicode__(self):
+        return "%s %s %d" % (self.user, self.context_uid, self.total)
+
+
+class RewardTrigger(models.Model):
+
+    class Contexts(CustomEnum):
+        SYSTEM = 0
+        CIRCLE = 1
+        CONTRIBUTOR = 2
+        EXTERNAL = 4
+
+    class Refundable(CustomEnum):
+        NONE = 0
+        CASH = 1
+        POINTS = 2
+
+    class Types(CustomEnum):
+        POINT = 0
+        BADGE = 1
+        OTHER = 2
+
+    class TriggerTypes(CustomEnum):
+        REAL_TIME = 0
+        SCHEDULE = 1
+        ON_DEMAND = 2
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    member_message = models.CharField(max_length=250, null=True, blank=True)
+    title = models.CharField(max_length=250, null=True, blank=True)
+    slug = models.SlugField(max_length=75)
+    member_limit = models.IntegerField(default=0, null=True, blank=True)
+    total_quantity = models.IntegerField(default=0, null=True, blank=True)
+    notifications_enabled = models.BooleanField(default=False)
+    active = models.BooleanField(default=False)
+    trigger = models.SlugField(max_length=75)
+    count = models.IntegerField(default=0, null=True, blank=True)
+    period = models.IntegerField(default=0, null=True, blank=True)
+    reward_type = models.IntegerField(default=Types.POINT, choices=Types.as_user_friendly())
+    reward_value = models.CharField(max_length=250, null=True, blank=True, default='0')
+    context = models.IntegerField(default=Contexts.SYSTEM, choices=Contexts.as_user_friendly())
+    context_uid = models.CharField(max_length=36, null=True, blank=True)
+    fine_print = models.CharField(max_length=250, null=True, blank=True)
+    template_master = models.ForeignKey('self', null=True, blank=True, on_delete=models.CASCADE)
+    image = models.ForeignKey('uploads.Upload', null=True, blank=True, on_delete=models.SET_NULL)
+    instruction = models.TextField(null=True, blank=True)
+    role = models.ManyToManyField('network_settings.Role', blank=True)
+    trigger_type = models.IntegerField(default=TriggerTypes.REAL_TIME, choices=TriggerTypes.as_user_friendly())
+
+    class Meta:
+        # db_table = 'payments_reward_trigger'
+        verbose_name = 'Reward Trigger'
+        verbose_name_plural = 'Rewards Triggers'
+
+    def __unicode__(self):
+        return '%s - %s' % (self.title, self.member_message)
+
+    # @property
+    # def simplified(self):
+    #     "Serialized version of the Credit"
+
+    #     return {
+    #         'id': self.id,
+    #         'rewardValue': self.reward_value,
+    #         'memberMessage': self.member_message,
+    #         'slug': self.slug,
+    #         'validityPeriod': self.validity_period,
+    #         'memberLimit': self.member_limit,
+    #         'totalQuantity': self.total_quantity,
+    #         'memberLimitValidity': self.member_limit_validity,
+    #         'totalQuantityValidity': self.total_quantity_validity,
+    #         'notifications_enabled': self.notifications_enabled,
+    #         'active': self.active,
+    #         'type': self.Types.to_slug(self.type),
+    #         'refundable': self.Refundable.to_slug(self.refundable)
+    #     }
+
+    # @property
+    # def summarized(self):
+    #     summary = {
+    #         'memberMessage': self.member_message,
+    #         'slug': self.slug
+    #     }
+    #     return summary
+
+    # @property
+    # def get_limit(self):
+    #     period = None
+    #     limit = None
+    #     if self.member_limit_validity:
+    #         period = (datetime.utcnow() - timedelta(days=self.member_limit_validity)).date()
+    #         limit = self.member_limit
+    #     elif self.total_quantity_validity:
+    #         period = (datetime.utcnow() - timedelta(days=self.total_quantity_validity)).date()
+    #         limit = self.total_quantity
+    #     return period, limit
+
+
+class Reward(models.Model):
+    "A point to be used as a discount against a payment"
+
+    class Contexts(CustomEnum):
+        SYSTEM = 0
+        CIRCLE = 1
+        CONTRIBUTOR = 2
+        EXTERNAL = 4
+
+    class TransactionTypes(CustomEnum):
+        PURCHASE = 1
+        REDEMPTION = 2
+
+    class States(CustomEnum):
+        ACTIVE = 0
+        DELETED = 1
+        ARCHIVED = 2
+
+    class Types(CustomEnum):
+        POINT = 0
+        BADGE = 1
+        OTHER = 2
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    created = models.DateTimeField(default=datetime.utcnow)
+    reward_type = models.IntegerField(default=Types.POINT, choices=Types.as_user_friendly())
+    reward_value = models.CharField(max_length=250, null=True, blank=True, default='0')
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=States.ACTIVE)
+    currency = models.ForeignKey(Currency, related_name='rewards', on_delete=models.CASCADE)
+    granted_by = models.ForeignKey(User, related_name='rewards_given', on_delete=models.CASCADE)
+    description = models.CharField(max_length=40)
+    purchase = models.ForeignKey(Purchase, related_name='used_for',
+                                 null=True, blank=True, on_delete=models.SET_NULL)
+    transaction_type = models.PositiveSmallIntegerField(choices=TransactionTypes.as_user_friendly(),
+                                                        null=True, blank=True)
+    point_purchase_payment = models.ForeignKey('payments.RewardAccount', related_name='point_purchase_payment',
+                                               null=True, blank=True, on_delete=models.SET_NULL)
+    expires = models.DateTimeField(blank=True)
+    used = models.DateTimeField(blank=True)
+
+    reward_trigger = models.ForeignKey(RewardTrigger, related_name='reward_triggers', null=True, blank=True, on_delete=models.CASCADE)
+    context = models.IntegerField(default=Contexts.SYSTEM, choices=Contexts.as_user_friendly())
+    context_uid = models.CharField(max_length=36, null=True, blank=True)
+
+    # def save(self, *args, **kwargs):
+    #     "Make the default expiration the creation time + the default expiration"
+
+    #     self.uid = uuid.uuid4() if not self.uid else self.uid
+    #     for field in [i.name for i in self._meta.get_fields() if
+    #                   (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
+    #         try:
+    #             value = getattr(self, field).astimezone(pytz.utc)
+    #         except:
+    #             value = getattr(self, field)
+    #         setattr(self, field, value)
+    #     return super(Reward, self).save(*args, **kwargs)
+
+    # def delete(self, *args, **kwargs):
+    #     InAppNotifications.objects.filter(
+    #         content_type=ContentType.objects.get_for_model(self), content_uid=self.pk).delete()
+    #     super(Reward, self).delete(*args, **kwargs)
+
+    # def message_body(self):
+    #     body = 'Yay! You have <b>$%d %s</b>. Redeem your points Now! ' \
+    #            % (int(self.reward_value), self.reward_trigger.member_message.lower())
+    #     return body
+
+    def get_reason(self):
+        if self.description:
+            return self.description
+        return None
+
+    # @property
+    # def simplified(self):
+    #     "Serialized version of the Reward"
+
+    #     return {
+    #         'uid': self.uid,
+    #         'created': self.created,
+    #         'rewardValue': self.reward_value,
+    #         'user': Profile.objects.get(user=self.user).summarized,
+    #         'state': self.States.to_slug(self.state),
+    #         'currency': self.currency.summarized,
+    #         'granted_by': self.granted_by.username,
+    #         'description': self.description,
+    #         'expires': self.expires,
+    #         'pointTrigger': self.reward_trigger.summarized if self.reward_trigger else None,
+    #         'contextUid': self.context_uid
+    #     }
+
+    # @property
+    # def summarized(self):
+    #     return self.simplified
+
+    # @property
+    # def simplified_with_totalcredit(self):
+    #     summary = self.simplified
+    #     summary['totalReward'] = float(
+    #         sum([c.point for c in self.user.reward_set.filter(state=0, expires__gt=datetime.utcnow())]))
+    #     return summary
+
+    def __unicode__(self):
+        return "%s: %s" % (self.reward_value, self.description)
+
+    # @classmethod
+    # def assign_to_user(cls, user, reward_trigger, context=0, member=None, condition_table=None,
+    #                    user_field=None, date_field=None):
+    #     """Create reward for users.
+    #     """
+    #     from posts.models import Post
+    #     # from offers.models import Offer
+    #     # from events.models import Event
+    #     # from questions.models import Question
+    #     # from users.tasks import assign_credit_email
+    #     create = True
+    #     if reward_trigger.total_quantity and Reward.objects.filter(
+    #             reward_trigger=reward_trigger).count() >= reward_trigger.total_quantity:
+    #         return None
+
+    #     if reward_trigger.member_limit and Reward.objects.filter(
+    #             reward_trigger=reward_trigger, user=user).count() >= reward_trigger.member_limit:
+    #         return None
+
+    #     if reward_trigger and reward_trigger.active:
+    #         if context == RewardTrigger.Contexts.CIRCLE:
+    #             if (member and reward_trigger.role.all()) and (member.member_role.role not in reward_trigger.role):
+    #                 return None
+
+    #         if reward_trigger.count and not condition_table:
+    #             return None
+    #         else:
+    #             if reward_trigger.count:
+    #                 if isinstance(condition_table, Invite):
+    #                     if Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
+    #                         last_reward = Reward.objects.filter(
+    #                             reward_trigger=reward_trigger, user=user).order_by('-created').first().created
+    #                         if Invite.objects.filter(
+    #                             invited_user=user, context_id=condition_table.context_id,
+    #                                 created__gte=last_reward).count() != reward_trigger.count:
+    #                             return None
+    #                     else:
+    #                         if Invite.objects.filter(
+    #                                 invited_user=user,
+    #                                 context_id=condition_table.context_id).count() != reward_trigger.count:
+    #                             return None
+    #                 elif isinstance(condition_table, Post):
+    #                     if Reward.objects.filter(
+    #                             reward_trigger=reward_trigger, user=user).exists():
+    #                         last_reward = Reward.objects.filter(
+    #                             reward_trigger=reward_trigger, user=user).order_by('-created').first().created
+    #                         if condition_table.__class__.objects.filter(
+    #                                 author=user, network_id=condition_table.network_id,
+    #                                 created__gte=last_reward).count() != reward_trigger.count:
+    #                             return None
+    #                     else:
+    #                         if condition_table.__class__.objects.filter(
+    #                                 author=user, network_id=condition_table.network_id).count() != reward_trigger.count:
+    #                             return None
+    #                 else:
+    #                     if Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
+    #                         last_reward = Reward.objects.filter(
+    #                             reward_trigger=reward_trigger, user=user).order_by('-created').first().created
+    #                         if getattr(condition_table, 'network', None):
+    #                             if condition_table.__class__.objects.filter(
+    #                                     user=user, network=condition_table.network,
+    #                                     created__gte=last_reward).count() != reward_trigger.count:
+    #                                 return None
+    #                         else:
+    #                             if condition_table.__class__.objects.filter(
+    #                                     user=user, created__gte=last_reward).count() != reward_trigger.count:
+    #                                 return None
+    #                     else:
+    #                         if getattr(condition_table, 'network_id', None):
+    #                             if condition_table.__class__.objects.filter(
+    #                                     user=user, network=condition_table.network).count() != reward_trigger.count:
+    #                                 return None
+    #                         else:
+    #                             if condition_table.__class__.objects.filter(user=user).count() != reward_trigger.count:
+    #                                 return None
+
+    #         if reward_trigger.period and Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
+    #             existing_reward = Reward.objects.filter(reward_trigger=reward_trigger, user=user).first()
+    #             if (datetime.utcnow().date() - existing_reward.created.date()).days < reward_trigger.period:
+    #                 return None
+
+    #         if create:
+    #             data_dict = {
+    #                 'user': user,
+    #                 'granted_by': get_system_user(),
+    #                 'description': reward_trigger.title,
+    #                 'currency': Currency.objects.get_default_currency(),
+    #                 'reward_trigger': reward_trigger,
+    #                 'reward_type': reward_trigger.reward_type,
+    #                 'reward_value': reward_trigger.reward_value,
+    #                 'context': reward_trigger.context,
+    #                 'context_uid': reward_trigger.context_uid,
+    #             }
+
+    #             reward = cls(**data_dict)
+    #             reward.save()
+
+    #             if reward_trigger.reward_type == 0:
+    #                 if PointTotal.objects.filter(user=user).exists():
+    #                     point_total = PointTotal.objects.get(user=user)
+    #                     point_total.total += int(reward_trigger.reward_value)
+    #                     point_total.save()
+
+    #                 else:
+    #                     point_total = PointTotal(user=user)
+    #                     point_total.total = int(reward_trigger.reward_value)
+    #                     point_total.save()
+    #             PointTotal.objects.filter(user=user).update(expires=datetime.utcnow())
+
+    #             return reward
+    #     return None
+
+    # def create_inappnotifications(self):
+    #     from notifications.models import InAppNotifications, InAppNotificationType
+    #     # create new-points message
+    #     inappnotification_type = InAppNotificationType.objects.get(slug='new-points')
+    #     msg = InAppNotifications(content=self)
+    #     msg.user = self.user
+    #     msg.inappnotification_type = inappnotification_type
+    #     # msg.body = self.message_body()
+    #     msg.save()
+    #     return msg
+
+
+class Transaction(models.Model):
+    "An actual payment linking a Voucher to a transaction in the payment gateway"
+
+    class Meta:
+        verbose_name = 'Transaction'
+        verbose_name_plural = 'Transactions'
+        # db_table = 'payments_paymenttransaction'
+
+    class States(CustomEnum):
+        OK = 0
+        FAILED = 1
+        REFUNDED = 2
+
+    PaymentTypes = (
+        (None, None),
+        (0, 'CreditCard'),
+        (1, 'Apple Pay'),
+    )
+
+    class MembershipStatus(CustomEnum):
+        Active = 1
+        Free = 2
+        Expired = 3
+        Terminated = 4
+        Suspended = 5
+
+    class TrialChoices(CustomEnum):
+        ON = 0
+        OFF = 1
+        PAST = 2
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    created = models.DateTimeField(default=datetime.utcnow)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+
+    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=States.OK)
+    voucher = models.ForeignKey(Voucher, related_name='payments', null=True, blank=True, on_delete=models.CASCADE)
+    processed = models.DateTimeField(blank=True, null=True)
+    currency = models.ForeignKey(Currency, related_name='payments', on_delete=models.CASCADE)
+    payment_method = models.ForeignKey('PaymentMethod', related_name='payments', null=True, blank=True, on_delete=models.CASCADE)
+    refunded = models.DateTimeField(null=True, blank=True)
+    apply_credit = models.ForeignKey(Reward, related_name='used_in', null=True, blank=True, on_delete=models.SET_NULL)
+
+    # Transactional information
+    stripe_charge_id = models.CharField(max_length=40, null=True, blank=True)
+    stripe_response_details = models.TextField(null=True, blank=True)
+    payment_type = models.IntegerField(choices=PaymentTypes, null=True, blank=True)
+
+    subscription_template = models.ForeignKey('network_settings.SubscriptionTemplate', null=True, blank=True,
+                                              related_name="membership_level", on_delete=models.CASCADE)
+    member = models.ForeignKey('networks.Member', null=True, blank=True,
+                               related_name="member_transaction", on_delete=models.CASCADE)
+    status = models.IntegerField(default=1, choices=MembershipStatus.as_user_friendly(),
+                                 verbose_name='Status')
+    start_date = models.DateTimeField(
+        null=True, blank=True,
+        verbose_name='Start Date')
+    renewable_date = models.DateTimeField(
+        null=True, blank=True,
+        verbose_name='Renew Date')
+    termination_request_date = models.DateTimeField(
+        null=True, blank=True)
+
+    number_of_seats = models.PositiveSmallIntegerField()
+    on_trial = models.PositiveSmallIntegerField(choices=TrialChoices.as_user_friendly(), default=0)
+    terminated = models.BooleanField(default=False)
+
+    @property
+    def summarized(self):
+        "Basic data"
+        return {
+            'state': self.States.to_slug(self.state),
+            'credit': self.apply_credit.summarized if self.apply_credit else None,
+            'paymentMethod': self.payment_method.summarized if self.payment_method else None,
+            'processed': self.processed,
+        }
+
+    @property
+    def simplified(self):
+        return self.summarized
+
+    def __unicode__(self):
+        return "$%.2f [%s]" % (self.amount, self.get_state_display())
+
+
+class PaymentMethodManager(models.Manager):
+    "Provides some helpers for managing the payment methods subclasses"
+    def credit_cards(self):
+        "Filters down to only credit cards"
+        cc_ct = ContentType.objects.get_for_model(CreditCard)
+        return self.filter(concrete_subclass_type=cc_ct)
+
+    def active(self):
+        "Only show active payment methods"
+        return self.filter(state=PaymentMethod.States.ACTIVE)
+
+
+class ActivePaymentMethodManager(PaymentMethodManager):
+    "Only work with active payment methods"
+
+    def get_query_set(self):
+        "Remove inactive PaymentMethods from the base queryset"
+        qs = super(ActivePaymentMethodManager, self).get_query_set()
+        return qs.filter(state=PaymentMethod.States.ACTIVE)
+
+
+class PaymentMethod(models.Model):
+    "Stores information about a payment method"
+
+    class States(CustomEnum):
+        ACTIVE = 0
+        DELETED = 1
+
+    objects = PaymentMethodManager()
+    active_objects = ActivePaymentMethodManager()
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    created = models.DateTimeField(auto_now_add=True)
+    default = models.BooleanField(default=False)
+    user = models.ForeignKey(User, related_name='payment_methods', db_index=True, on_delete=models.CASCADE)
+    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=0)
+
+    # @property
+    # def associated(self):
+    #     "Return all other active payment methods for this user"
+    #     qs = PaymentMethod.objects.filter(user=self.user).exclude(uid=self.uid)
+    #     return qs.filter(state=self.States.ACTIVE)
+
+    # @property
+    # def simplified(self):
+    #     return self.concrete.simplified
+
+    # @property
+    # def summarized(self):
+    #     return self.concrete.summarized
+
+    class Meta:
+        ordering = ('-default', '-created')
+
+    #
+    # Utility methods
+    #
+    # def make_default(self):
+    #     "Makes this the default payment method for this user"
+    #     # Make 'default' false for all other payment methods for this user
+    #     self.associated.update(default=False)
+
+    #     # Make this the default payment method
+    #     self.default = True
+    #     self.save()
+
+    # def delete(self):
+    #     "Mark as deleted and delete from Stripe"
+    #     self.state = PaymentMethod.States.DELETED
+    #     self.save()
+
+    #     # If this was the default payment method, select the next one
+    #     if self.default and self.associated.count():
+    #         self.associated[0].make_default()
+
+    # def save(self, *args, **kwargs):
+    #     super(PaymentMethod, self).save(*args, **kwargs)
+
+
+class BaseManager(models.Manager):
+    def manager_only_method(self):
+        return
+
+
+class RewardAccountQuerySet(QuerySet):
+    """Provides simple extra functionality"""
+
+    def sum_amounts(self):
+        "Returns the total of all credits `total_spent` field"
+        result = self.aggregate(total=models.Sum('amount'))
+        total = result.get('total', None)
+        return total if total is not None else 0
+
+
+class RewardAccount(models.Model):
+    "A payment going out for an object that has Credit attached"
+
+    class Meta:
+        verbose_name = 'Reward Account'
+        verbose_name_plural = 'Reward Accounts'
+
+    objects = BaseManager.from_queryset(RewardAccountQuerySet)()
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    created = models.DateTimeField(default=datetime.utcnow)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+
+    # Link directly to the merchant to facilitate grouping
+    account = models.ForeignKey(Account, related_name='account_receivables', on_delete=models.CASCADE)
+    account_receivable = models.ForeignKey('AccountReceivable',
+                                           related_name='account_receivables',
+                                           on_delete=models.SET_NULL, null=True, blank=True)
+
+    # def __unicode__(self):
+    #     return "$%.2f %s" % (self.amount, self.account)
+
+    # def total_no_credit_based_transactions(self):
+    #     return Reward.objects.filter(point_purchase_payment=self).values('purchase').distinct().count()
+
+    # def save(self, *args, **kwargs):
+    #     if not self.uid:
+    #         self.uid = uuid.uuid4()
+    #     super(RewardAccount, self).save(*args, **kwargs)
+
+
+class AccountReceivable(models.Model):
+    "Groups a bunch of VoucherPayment objects into a single transaction"
+
+    class Meta:
+        verbose_name = 'Account Receivable'
+        verbose_name_plural = 'Account Receivables'
+
+    class States(CustomEnum):
+        UNSENT = 0
+        SENT = 1
+        CONFIRMED = 2
+
+    class PaymentType(CustomEnum):
+        VOUCHER_PAYMENT = 1
+        CREDIT_REIMBURSEMENT = 2
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    created = models.DateTimeField(default=datetime.utcnow)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    account = models.ForeignKey(Account, related_name='account_receivable', on_delete=models.CASCADE)
+
+    # Metadata
+    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=0)
+    check_number = models.CharField(max_length=100, blank=True)
+    notes = models.TextField(blank=True)
+
+    # OneToSocial's fee
+    fee_applied = models.DecimalField(max_digits=3, decimal_places=2, default=0)
+
+    payment_type = models.PositiveSmallIntegerField(choices=PaymentType.as_user_friendly(), null=True, blank=True)
+
+    # def set_total_and_apply_fee(self, total, fee=DEFAULT_FEE):
+    #     "Sets the total value and applies fee"
+    #     self.amount = total - (total * Decimal(fee))
+    #     self.fee_applied = fee
+
+    # def get_timeframe(self, payments):
+    #     """Return time interval: credit used for redumption"""
+
+    #     time_frame = ""
+    #     if len(payments) > 1:
+    #         date_from = payments[len(payments) - 1].created - timedelta(days=reward_account_interval)
+    #         date_to = payments[0].created
+    #     else:
+    #         date_from = payments[0].created - timedelta(days=reward_account_interval)
+    #         date_to = payments[0].created
+
+    #     if date_from.month == date_to.month:
+    #         time_frame += '%s-%s %s' % (date_from.day, date_to.day, date_from.strftime('%B %Y'))
+    #     else:
+    #         if date_from.year == date_to.year:
+    #             time_frame += '%s %s-%s %s %s' % (date_from.day, date_from.strftime('%B'),
+    #                                               date_to.day, date_to.strftime('%B'), date_to.strftime('%Y'))
+    #         else:
+    #             time_frame += '%s-%s' % (date_from.strftime('%d, %B %Y'), date_to.strftime('%d, %B %Y'))
+
+    #     return time_frame
+
+    # @property
+    # def message_body(self):
+    #     if self.payment_type == AccountReceivable.PaymentType.VOUCHER_PAYMENT:
+    #         return 'Your check ($%.2f) is mailed to you for your "Buy Now" deals' % self.amount
+    #     else:
+    #         return 'Your check ($%.2f) is mailed to you for credit reimbursements' % self.amount
+
+    # def create_inappnotifications(self):
+    #     pass
+
+    def __unicode__(self):
+        return "$%.2f %s" % (self.amount, self.merchant.name)
+
+    # def save(self, *args, **kwargs):
+    #     if not self.uid:
+    #         self.uid = uuid.uuid4()
+    #     super(AccountReceivable, self).save(*args, **kwargs)
+
+    # def delete(self, *args, **kwargs):
+    #     InAppNotifications.objects.filter(
+    #         content_type=ContentType.objects.get_for_model(self), content_uid=self.pk).delete()
+    #     super(AccountReceivable, self).delete(*args, **kwargs)
+
+
+class ActiveCreditCardManager(models.Manager):
+    "Only work with active payment methods"
+
+    def get_query_set(self):
+        "Remove inactive PaymentMethods from the base queryset"
+        qs = super(ActiveCreditCardManager, self).get_query_set()
+        return qs.filter(state=PaymentMethod.States.ACTIVE)
+
+
+class CreditCard(PaymentMethod):
+    """
+    Stores the information for a credit card, and a link to it's Authorize.NET
+    profile.
+    """
+
+    MONTHS = [(x, str(x)) for x in range(1, 12 + 1)]
+
+    class Types(CustomEnum):
+        VISA = 'visa'
+        MASTERCARD = 'mastercard'
+        AMERICAN_EXPRESS = 'american-express'
+
+
+    cardholder_name = models.CharField(max_length=100)
+    number = models.CharField(max_length=4)
+    type = models.CharField(max_length=20)
+    expiration_month = models.PositiveSmallIntegerField(choices=MONTHS)
+    expiration_year = models.PositiveIntegerField()
+    postcode = models.CharField(max_length=20)
+    stripe_customer_id = models.CharField(max_length=40, blank=True, default='')
+
+    # class Meta(PaymentMethod.Meta):
+    #     pass
+
+    #
+    # Pseudo fields
+    #
+    _verification = None
+    _full_number = None
+
+    @property
+    def verification(self):
+        return self._verification
+
+    @verification.setter
+    def verification(self, value):
+        self._verification = value
+
+    @property
+    def full_number(self):
+        return self._full_number
+
+    @full_number.setter
+    def full_number(self, value):
+        self._full_number = value
+        self.number = self._full_number[-4:]
+
+    @property
+    def update_card(self):
+        from processors import stripe
+        stripe.update_card(self)
+
+    #
+    #
+    # def delete(self):
+    #     "Mark as deleted and delete from Stripe"
+    #     from processors import stripe
+    #     if self.stripe_customer_id:
+    #         stripe.remove_card(self)
+    #     super(CreditCard, self).delete()
+
+    # def save(self, *args, **kwargs):
+    #     if not self.uid:
+    #         self.uid = uuid.uuid4()
+    #     super(CreditCard, self).save(*args, **kwargs)
+    #
+    # Display and serialization
+    #
+
+    # @property
+    # def simplified(self):
+    #     summary = self.summarized
+    #     summary.update({
+    #         'cardHolderName': self.cardholder_name,
+    #         'postcode': self.postcode
+    #     })
+    #     return summary
+
+    # @property
+    # def summarized(self):
+    #     return {
+    #         'uid': self.uid,
+    #         'user': Profile.objects.get(user=self.user).summarized,
+    #         'default': self.default,
+    #         'type': 'credit_card',
+    #         'number': self.number,
+    #         'cardType': self.type,
+    #         'expirationMonth': self.expiration_month,
+    #         'expirationYear': self.expiration_year,
+    #     }
+
+    # def __unicode__(self):
+    #     return "*%s" % self.number
+
+#
+# Signal handlers
+#
+
+
+# def make_default(sender, instance, created, raw, **kwargs):
+#     "If this is the first payment method, mark as default"
+#     logger = logging.getLogger('payments.paymentmethods.signals')
+#     # Only execute the following if this is a new object and there are no
+#     # other defaults
+#     if not raw:
+#         if (created and not instance.default) and (not instance.associated.count()):
+#             logger.debug("Setting card %s as default for user %s", str(instance),
+#                          instance.user.username)
+#             instance.make_default()
+
+# # FIXME: remember to add a signal handler for each PaymentMethod subclass!!!
+# models.signals.post_save.connect(make_default, sender=CreditCard,
+#                                  dispatch_uid='generic.models.credit_card_make_default')
+
+
+# @receiver(models.signals.pre_save, sender=CreditCard, dispatch_uid='payments.models.add_to_stripe')
+# def add_to_stripe(sender, instance, raw, using, **kwargs):
+#     """
+#     Add the credit card as a "Customer" on Stripe
+#     """
+#     from processors import stripe
+
+#     # Only try to add on Stripe if not coming from a fixture
+#     if instance.full_number and not (instance.uid or raw):
+#         stripe.add_card(instance)
+
+
+# @receiver(models.signals.pre_delete, sender=CreditCard, dispatch_uid='payments.models.remove_from_stripe')
+# def remove_from_stripe(sender, instance, using, **kwargs):
+#     """
+#     Add the credit card as a "Customer" on Stripe
+#     """
+#     from processors import stripe
+
+#     # Delete this card from stripe
+#     if instance.stripe_customer_id:
+#         stripe.remove_card(instance)

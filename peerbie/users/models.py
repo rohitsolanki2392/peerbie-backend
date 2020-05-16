@@ -63,17 +63,17 @@ class ContactInformation(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     source = models.PositiveSmallIntegerField(choices=Sources.as_user_friendly(), default=0)
-    first_name = models.CharField(max_length=50)
+    first_name = models.CharField(max_length=50, null=True, blank=True)
     imported_users = models.ManyToManyField(User)
-    last_name = models.CharField(max_length=50, blank=True)
-    phone1 = models.CharField(max_length=20, blank=True)
-    phone2 = models.CharField(max_length=20, blank=True)
-    mobile = models.CharField(max_length=20, blank=True)
-    pobox = models.CharField(max_length=20, blank=True)
-    email = models.EmailField(blank=True)
-    work_phone = models.CharField(max_length=20, blank=True)
-    work_email = models.EmailField(blank=True)
-    tags = models.ManyToManyField('Tag', blank=True)
+    last_name = models.CharField(max_length=50, null=True, blank=True)
+    phone1 = models.CharField(max_length=20, null=True, blank=True)
+    phone2 = models.CharField(max_length=20, null=True, blank=True)
+    mobile = models.CharField(max_length=20, null=True, blank=True)
+    pobox = models.CharField(max_length=20, null=True, blank=True)
+    email = models.EmailField(blank=True, null=True)
+    work_phone = models.CharField(max_length=20, blank=True, null=True)
+    work_email = models.EmailField(blank=True, null=True)
+    tags = models.ManyToManyField('Tag', blank=True, null=True)
     user = models.OneToOneField(User, related_name="contacts", null=True, on_delete=models.CASCADE)
 
     class Meta:
@@ -438,11 +438,11 @@ class Profile(models.Model):
     language = models.ForeignKey('geo.Locale', related_name='languages', blank=True,
                                  null=True, default=get_default_language, on_delete=models.SET_NULL)
     country = models.ForeignKey('geo.Country', related_name='user_country', null=True, blank=True, on_delete=models.SET_NULL)
-    phone_number = models.CharField(max_length=15, blank=True)
+    phone_number = models.CharField(max_length=15, blank=True, null=True)
     availability_status = models.TextField(null=True, blank=True)
     last_seen = models.DateTimeField(blank=True, null=True)
     posts_last_seen = models.DateTimeField(blank=True, null=True)
-    point = gismodels.PointField(null=True, blank=True)
+    geo_point = gismodels.PointField(null=True, blank=True)
     current_location = models.ForeignKey('users.UserAddress', related_name='user_current_address',
                                          null=True, blank=True, on_delete=models.SET_NULL)
     hometown_location = models.ForeignKey('users.UserAddress', related_name='user_home_location', null=True, blank=True, on_delete=models.SET_NULL)
@@ -678,7 +678,7 @@ class Profile(models.Model):
 
     #     })
 
-    #     total_point = 0
+    #     total_geo_point = 0
     #     credit_details = {'system': 0, 'contibutor': 0, 'external': 0, 'network': {}}
     #     network_credit = {}
     #     for credit in self.user.reward_set.filter(state=0, expires__gt=datetime.utcnow()):

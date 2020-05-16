@@ -31,7 +31,7 @@ class ConfigurationError(Exception):
 
 
 class GeoObject(gismodels.Model):
-    point = gismodels.PointField(null=True, blank=True)
+    geo_point = gismodels.PointField(null=True, blank=True)
     objects = models.Manager()
 
     class Meta:
@@ -204,9 +204,9 @@ class Post(GeoObject):
     state = models.IntegerField(default=States.DRAFT, choices=States.as_user_friendly())
     category = models.ForeignKey('Category', blank=True, null=True, related_name='category', on_delete=models.CASCADE)
     title = models.TextField(blank=True, null=True)
-    body = models.TextField(blank=True)
+    body = models.TextField(blank=True, null=True)
     content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.SET_NULL)
-    content_uid = models.UUIDField(db_index=True, editable=False)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
     upload = models.ForeignKey(Upload, related_name='images', blank=True, null=True, on_delete=models.SET_NULL)
     created = models.DateTimeField(auto_now_add=True)
@@ -229,26 +229,26 @@ class Post(GeoObject):
     type = models.IntegerField(default=1, choices=Types.as_user_friendly())
 
     # For events
-    cost = models.CharField(max_length=20)
-    link = models.URLField(max_length=255, blank=True)
-    starts = models.DateTimeField(null=True)
+    cost = models.CharField(max_length=20, null=True, blank=True)
+    link = models.URLField(max_length=255, blank=True, null=True)
+    starts = models.DateTimeField(null=True, blank=True)
     ends = models.DateTimeField(null=True, blank=True)
     phone = models.CharField(null=True, blank=True, max_length=20)
     email = models.CharField(null=True, blank=True, max_length=100)
     venue_name = models.CharField(null=True, blank=True, max_length=200)
 
     # For Offers
-    price_high = models.DecimalField(max_digits=10, decimal_places=2, default=0)
-    public = models.BooleanField(default=False)
-    condition = models.IntegerField(default=-1, choices=ConditionType.as_user_friendly())
-    fixed_price = models.BooleanField(default=True)
+    price_high = models.DecimalField(max_digits=10, decimal_places=2, default=0, null=True, blank=True)
+    public = models.BooleanField(default=False, null=True, blank=True)
+    condition = models.IntegerField(default=-1, choices=ConditionType.as_user_friendly(), null=True, blank=True)
+    fixed_price = models.BooleanField(default=True, null=True, blank=True)
 
     # For Questions
-    show_results = models.BooleanField(default=False)
+    show_results = models.BooleanField(default=False, null=True, blank=True)
     city = models.ForeignKey('geo.City', related_name='post_city', null=True, blank=True, on_delete=models.SET_NULL)
-    collection_post = models.BooleanField(default=False)
-    welcome_post = models.BooleanField(default=False)
-    share_url = models.URLField(max_length=255, blank=True)
+    collection_post = models.BooleanField(default=False, null=True, blank=True)
+    welcome_post = models.BooleanField(default=False, null=True, blank=True)
+    share_url = models.URLField(max_length=255, blank=True, null=True)
 
     # def __unicode__(self):
     #     return self.title if self.title else self.body
@@ -1109,7 +1109,7 @@ class PostAttachment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE)
     type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
-    url = models.URLField(null=True, blank=True)
+    url = models.URLField(null=True, blank=True, max_length=500)
     # pdf = models.FileField(null=True, blank=True)
     preview = models.TextField(null=True, blank=True)
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)

@@ -44,7 +44,7 @@ class Currency(models.Model):
     symbol = models.CharField(max_length=3, db_index=True, primary_key=True)
     name = models.CharField(max_length=30)
     dollar_value = models.DecimalField(max_digits=10, decimal_places=2)
-    string_format = models.CharField(max_length=10, blank=True)
+    string_format = models.CharField(max_length=10, blank=True, null=True)
     countries = models.ManyToManyField(Country, related_name='currencies')
 
     objects = CurrencyManager()
@@ -252,8 +252,8 @@ class Reward(models.Model):
                                                         null=True, blank=True)
     point_purchase_payment = models.ForeignKey('payments.RewardAccount', related_name='point_purchase_payment',
                                                null=True, blank=True, on_delete=models.SET_NULL)
-    expires = models.DateTimeField(blank=True)
-    used = models.DateTimeField(blank=True)
+    expires = models.DateTimeField(blank=True, null=True)
+    used = models.DateTimeField(blank=True, null=True)
 
     reward_trigger = models.ForeignKey(RewardTrigger, related_name='reward_triggers', null=True, blank=True, on_delete=models.CASCADE)
     context = models.IntegerField(default=Contexts.SYSTEM, choices=Contexts.as_user_friendly())
@@ -681,8 +681,8 @@ class AccountReceivable(models.Model):
 
     # Metadata
     state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=0)
-    check_number = models.CharField(max_length=100, blank=True)
-    notes = models.TextField(blank=True)
+    check_number = models.CharField(max_length=100, blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
 
     # OneToSocial's fee
     fee_applied = models.DecimalField(max_digits=3, decimal_places=2, default=0)
@@ -762,14 +762,13 @@ class CreditCard(PaymentMethod):
         MASTERCARD = 'mastercard'
         AMERICAN_EXPRESS = 'american-express'
 
-
     cardholder_name = models.CharField(max_length=100)
     number = models.CharField(max_length=4)
     type = models.CharField(max_length=20)
     expiration_month = models.PositiveSmallIntegerField(choices=MONTHS)
     expiration_year = models.PositiveIntegerField()
     postcode = models.CharField(max_length=20)
-    stripe_customer_id = models.CharField(max_length=40, blank=True, default='')
+    stripe_customer_id = models.CharField(max_length=40, blank=True, null=True, default='')
 
     # class Meta(PaymentMethod.Meta):
     #     pass

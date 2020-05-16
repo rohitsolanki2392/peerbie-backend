@@ -44,12 +44,12 @@ class Device(models.Model):
         DESKTOP = 2
 
     token = models.TextField(primary_key=True, db_index=True)
-    udid = models.UUIDField(default=uuid.uuid4, editable=False)
+    udid = models.CharField(default=uuid.uuid4, editable=False, max_length=50)
     os = models.PositiveSmallIntegerField(choices=OperatingSystems.as_user_friendly())
     user = models.ForeignKey(User, related_name='devices', null=True,
                              blank=True, db_index=True, on_delete=models.CASCADE)
-    token_hash = models.CharField(max_length=40, blank=True, db_index=True)
-    email = models.CharField(max_length=100, blank=True)
+    token_hash = models.CharField(max_length=40, blank=True, null=True, db_index=True)
+    email = models.CharField(max_length=100, blank=True, null=True)
     city = models.ForeignKey(City, related_name='devices', null=True, db_index=True, on_delete=models.CASCADE)
 
     # Timestamps
@@ -57,7 +57,7 @@ class Device(models.Model):
     modified = models.DateTimeField(auto_now=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
     badge_count = models.PositiveSmallIntegerField(default=0)
-    device_token = models.CharField(max_length=64, blank=True)
+    device_token = models.CharField(max_length=64, blank=True, null=True)
     # additional data to be stored as json dump
     device_data = models.CharField(max_length=1024, null=True, blank=True)
 
@@ -201,7 +201,7 @@ class Record(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     device = models.ForeignKey(Device, related_name='history', db_index=True, on_delete=models.CASCADE)
-    point = models.PointField(null=True, blank=True)
+    geo_point = models.PointField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
@@ -239,7 +239,7 @@ class NotificationReceipt(models.Model):
 
     # The object that was sent
     content_type = models.ForeignKey(ContentType, db_index=True, on_delete=models.CASCADE)
-    content_uid = models.UUIDField(db_index=True, editable=False)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
     received = models.BooleanField(default=False)
 

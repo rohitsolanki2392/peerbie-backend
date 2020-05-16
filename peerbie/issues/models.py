@@ -141,7 +141,7 @@ class Issue(models.Model):
     user = models.ForeignKey(User, related_name='user_issue', on_delete=models.CASCADE)
     assignee = models.ForeignKey(User, null=True, blank=True, related_name='user_assigned_issue', on_delete=models.SET_NULL)
     title = models.TextField(blank=True, null=True)
-    description = models.TextField(blank=True)
+    description = models.TextField(blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
     attachments = models.ManyToManyField("Attachment", related_name="attachments")
@@ -155,19 +155,19 @@ class Issue(models.Model):
     type = models.IntegerField(default=0, choices=Types.as_user_friendly())
 
     # For issue
-    product = models.ForeignKey('Product', on_delete=models.CASCADE)
+    product = models.ForeignKey('Product', on_delete=models.CASCADE, null=True, blank=True)
     status = models.IntegerField(choices=Status.as_user_friendly())
     priority = models.IntegerField(choices=PriorityType.as_user_friendly())
-    estimate = models.IntegerField(default=0)
-    elapsed_time = models.FloatField(default=0)
-    development_time = models.FloatField(default=0)
-    number_of_opens = models.IntegerField(default=0)
-    open_date = models.DateTimeField()
-    in_progress_date = models.DateTimeField()
-    fix_date = models.DateTimeField()
-    closed_date = models.DateTimeField()
+    estimate = models.IntegerField(default=0, blank=True, null=True)
+    elapsed_time = models.FloatField(default=0, blank=True, null=True)
+    development_time = models.FloatField(default=0, blank=True, null=True)
+    number_of_opens = models.IntegerField(default=0, blank=True, null=True)
+    open_date = models.DateTimeField(blank=True, null=True)
+    in_progress_date = models.DateTimeField(blank=True, null=True)
+    fix_date = models.DateTimeField(blank=True, null=True)
+    closed_date = models.DateTimeField(blank=True, null=True)
     version_number = models.FloatField(default=0)
-    share_url = models.URLField(max_length=255, blank=True)
+    share_url = models.URLField(max_length=255, blank=True, null=True)
 
     def __unicode__(self):
         return self.title if self.title else self.description

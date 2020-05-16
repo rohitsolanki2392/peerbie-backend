@@ -1502,7 +1502,7 @@ class Contributor(models.Model):
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
-    network = models.ForeignKey('networks.Network', related_name='contributor_network', on_delete=models.CASCADE)
+    network = models.ForeignKey('networks.Network', related_name='contributor_network', null=True, blank=True, on_delete=models.CASCADE)
     contributor = models.ForeignKey('Account', related_name='contributor', null=True, blank=True, on_delete=models.CASCADE)
     state = models.IntegerField(default=0, choices=States.as_user_friendly())
     joined = models.DateTimeField(default=datetime.utcnow)
@@ -1621,7 +1621,7 @@ class Department(models.Model):
                            editable=False)
     name = models.CharField(max_length=100)
     abbreviation = models.CharField(max_length=10)
-    network_type = ArrayField(models.IntegerField())
+    network_type = ArrayField(models.CharField(max_length=20), null=True, blank=True)
 
     def __unicode__(self):
         return self.name
@@ -1715,9 +1715,9 @@ class Role(models.Model):
     role_restriction = models.IntegerField(default=0, choices=RestrictionTypes.as_user_friendly())
     network_type = models.IntegerField(default=0, choices=[(settings.CONFIGURATIONS[i]['value'], i.title())
                                                            for i in settings.CONFIGURATIONS.keys()])
-    network_id = models.CharField(max_length=32, blank=True)
-    primary_role = models.CharField(max_length=100, blank=True)
-    default_content_privacy = models.CharField(max_length=100, blank=True)
+    network_id = models.CharField(max_length=32, blank=True, null=True)
+    primary_role = models.CharField(max_length=100, blank=True, null=True)
+    default_content_privacy = models.CharField(max_length=100, blank=True, null=True)
 
     def __unicode__(self):
         return "%s - %s" % (self.slug, self.RoleTypes.to_slug(self.type))
@@ -1888,7 +1888,7 @@ class MemberRole(models.Model):
                            editable=False)
     role = models.ForeignKey(Role, related_name='member_role', on_delete=models.CASCADE)
     content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
-    content_uid = models.UUIDField(db_index=True, editable=False)
+    content_uid = models.CharField(db_index=True, editable=False, null=True, blank=True, max_length=32)
     content = GenericForeignKey('content_type', 'content_uid')
 
     def __unicode__(self):
@@ -1926,9 +1926,6 @@ class Service(models.Model):
     class Types(CustomEnum):
         Normal = 0
         Admin = 1
-
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
 
     name = models.CharField(max_length=50)
     slug = models.SlugField(max_length=50)
@@ -1970,8 +1967,6 @@ class Service(models.Model):
 
 class CircleRole(models.Model):
 
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
     network = models.ForeignKey('networks.Network', on_delete=models.CASCADE)
     role = models.ForeignKey(Role, on_delete=models.CASCADE)
     service = models.ManyToManyField('Service', blank=True)
@@ -1990,7 +1985,7 @@ class TargetModelBase(models.Model):
     user = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE)
     state = models.IntegerField(default=0, choices=States.as_user_friendly())
     verified = models.BooleanField(default=False)
-    website = models.URLField(max_length=255, blank=True)
+    website = models.URLField(max_length=255, blank=True, null=True)
     country = models.ForeignKey('geo.Country', on_delete=models.CASCADE)
     image = models.ForeignKey('uploads.Upload', null=True, blank=True, on_delete=models.CASCADE)
 
@@ -2029,7 +2024,7 @@ class Club(TargetModelBase):
 
 
 class GeoObject(gismodels.Model):
-    point = gismodels.PointField(null=True, blank=True)
+    geo_point = gismodels.PointField(null=True, blank=True)
     objects = models.Manager()
 
     class Meta:
@@ -2078,8 +2073,8 @@ class Location(GeoObject):
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
     image = models.ForeignKey('uploads.Upload', null=True, blank=True, on_delete=models.CASCADE)
     rating = models.DecimalField(max_digits=10, decimal_places=1, null=True)
-    website = models.URLField(max_length=255, blank=True)
-    phone = models.CharField(max_length=20, blank=True)
+    website = models.URLField(max_length=255, blank=True, null=True)
+    phone = models.CharField(max_length=20, blank=True, null=True)
 
     def __unicode__(self):
         return self.name
@@ -2418,7 +2413,7 @@ class SubscriptionTemplate(models.Model):
     network_sub_type = models.DecimalField(max_digits=10, decimal_places=1, null=True, verbose_name="Network Sub Types")
     subscription_type = models.IntegerField(default=0, choices=SubscriptionTypes.as_user_friendly())
     network = models.ForeignKey('networks.Network', null=True, blank=True, verbose_name="Network", on_delete=models.CASCADE)
-    external_purchase_link = models.URLField(max_length=255, blank=True)
+    external_purchase_link = models.URLField(max_length=255, blank=True, null=True)
 
     def __unicode__(self):
         return self.name
@@ -2481,11 +2476,11 @@ class Account(models.Model):
 
     # profile
     name = models.CharField(max_length=120)
-    phone_number = models.CharField(max_length=15, blank=True)
+    phone_number = models.CharField(max_length=15, blank=True, null=True)
     # mission_statement = models.TextField(blank=True)
     images = models.ManyToManyField('uploads.Upload', related_name='account', blank=True, through='AccountImage')
-    website = models.URLField(max_length=200, blank=True)
-    yelp = models.URLField(max_length=200, blank=True)
+    website = models.URLField(max_length=200, blank=True, null=True)
+    yelp = models.URLField(max_length=200, blank=True, null=True)
 
     # metadata
     # categories = models.ManyToManyField(Category, related_name='accounts')
@@ -2786,7 +2781,7 @@ class AccountImage(models.Model):
 
     account = models.ForeignKey(Account, on_delete=models.CASCADE)
     upload = models.ForeignKey('uploads.Upload', on_delete=models.CASCADE)
-    info = models.CharField(max_length=128, blank=True)
+    info = models.CharField(max_length=128, null=True)
 
     # class Meta:
     #     db_table = 'contributors_account_images'

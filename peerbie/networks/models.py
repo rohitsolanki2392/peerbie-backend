@@ -59,7 +59,7 @@ class BaseManager(models.Manager):
 
 
 class GeoObject(gismodels.Model):
-    point = gismodels.PointField(null=True, blank=True)
+    geo_point = gismodels.PointField(null=True, blank=True)
     objects = models.Manager()
 
     class Meta:
@@ -109,17 +109,6 @@ class NetworkManagerQuerySet(NetworkQuerySet):
         return NetworkQuerySet(self.model, using=self._db)
 
 
-def get_default_reminder_settings():
-    return {
-        "week_start": "Monday",
-        "month_start": "1",
-        "this_week": "Till Next Monday",
-        "work_week": "Monday-Friday",
-        "work_day_starts": "7 AM",
-        "work_day_ends": "6 PM"
-        }
-
-
 class Network(GeoObject):
 
     objects = BaseManager.from_queryset(NetworkManagerQuerySet)()
@@ -161,7 +150,7 @@ class Network(GeoObject):
     about = models.CharField(max_length=150, blank=True)
     coverage = models.IntegerField(default=0, choices=CoverageTypes.as_user_friendly(), verbose_name='Coverage')
     city = models.ForeignKey('geo.City', related_name='city', null=True, blank=True, on_delete=models.SET_NULL)
-    geostate = models.ForeignKey('geo.State', related_name='state', db_column='state_id', null=True, blank=True, on_delete=models.SET_NULL)
+    geostate = models.ForeignKey('geo.State', related_name='state', null=True, blank=True, on_delete=models.SET_NULL)
     address = models.ForeignKey('geo.Address', related_name='address', null=True, blank=True, on_delete=models.SET_NULL)
     api_request_state = models.IntegerField(default=0, choices=ApiRequestStates.as_user_friendly())
     # aggregates = models.BooleanField(default=False)
@@ -213,7 +202,14 @@ class Network(GeoObject):
     issue_products = models.ManyToManyField('issues.Product', blank=True)
 
     timezone = models.CharField(max_length=20, null=True, blank=True)
-    reminder_settings = JSONField(default=get_default_reminder_settings)
+    reminder_settings = JSONField(default='''{
+        "week_start": "Monday",
+        "month_start": "1",
+        "this_week": "Till Next Monday",
+        "work_week": "Monday-Friday",
+        "work_day_starts": "7 AM",
+        "work_day_ends": "6 PM"
+        }''')
 
     def __unicode__(self):
         return self.name
@@ -674,16 +670,16 @@ class Member(models.Model):
     # primary_role = models.TextField(null=True, blank=True)
     member_role = models.ForeignKey('network_settings.MemberRole',
         related_name='member_role', null=True, blank=True, on_delete=models.SET_NULL)
-    validated = models.BooleanField(default=False)
+    validated = models.BooleanField(default=False, blank=True, null=True)
     # lead = models.BooleanField(default=False)
-    verification_code = models.CharField(max_length=4, null=True, blank=True)
+    verification_code = models.CharField(max_length=8, null=True, blank=True)
     verification_expires = models.DateTimeField(null=True, blank=True)
     formatted_role = models.TextField(null=True, blank=True)
     bio_line = models.TextField(null=True, blank=True)
     availability_status = models.TextField(null=True, blank=True, default=_('Available'))
     last_seen = models.DateTimeField(blank=True, null=True)
     posts_last_seen = models.DateTimeField(blank=True, null=True)
-    verification_email = models.EmailField(blank=True)
+    verification_email = models.EmailField(blank=True, null=True)
     type = models.IntegerField(default=0, choices=Types.as_user_friendly())
     visibility = models.BooleanField(default=True)
     profession = models.CharField(max_length=100, null=True, blank=True)
@@ -1184,10 +1180,10 @@ class Channel(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     logo = models.ForeignKey(Upload, related_name='subnetwork_logo', blank=True, null=True, on_delete=models.SET_NULL)
     name = models.CharField(max_length=100)
-    description = models.TextField(blank=True)
+    description = models.TextField(blank=True, null=True)
     content_privacy = JSONField()
     custom_privacy = ArrayField(models.IntegerField())
-    share_url = models.URLField(max_length=255, blank=True)
+    share_url = models.URLField(max_length=255, blank=True, null=True)
 
     def __unicode__(self):
         return self.name

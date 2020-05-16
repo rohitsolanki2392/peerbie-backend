@@ -82,7 +82,7 @@ class GenericBase(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     # content relationship
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
-    content_uid = models.UUIDField(db_index=True, editable=False)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
 
     # user relationship
@@ -407,7 +407,7 @@ class Comment(GenericBase):
 
     objects = BaseManager.from_queryset(CommentQuerySet)()
 
-    text = models.CharField(max_length=4096, null=True, blank=True)
+    text = models.TextField(null=True, blank=True)
     parent = models.ForeignKey('Comment', null=True, blank=True, on_delete=models.CASCADE)
     attachments = models.ManyToManyField('uploads.Upload', related_name='attached_to_comment',
                                          through="CommentAttachment")
@@ -603,7 +603,7 @@ class Flag(GenericBase):
     # __form_for_fields__ = FlagForm
 
     reason = models.CharField(max_length=15)
-    text = models.CharField(max_length=200, blank=True)
+    text = models.CharField(max_length=200, blank=True, null=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
 
     # @classmethod
@@ -1421,7 +1421,7 @@ class Share(GenericBase):
     # __supported_types__ = (Post,)
     # __detail_view_name__ = 'user-shares-detail'
 
-    short_url = models.CharField(max_length=100, blank=True)
+    short_url = models.CharField(max_length=100, blank=True, null=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
 
     # Default options
@@ -1586,7 +1586,7 @@ class Request(models.Model):
     users = models.ManyToManyField(User, related_name='requests')
     # content relationship
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
-    content_uid = models.UUIDField(db_index=True, editable=False)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
 
     content = GenericForeignKey('content_type', 'content_uid')
 

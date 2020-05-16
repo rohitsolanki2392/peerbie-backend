@@ -131,11 +131,11 @@ class InAppNotifications(gismodels.Model):
     network = gismodels.ForeignKey('networks.Network', related_name='messages', null=True, blank=True, on_delete=models.CASCADE)
     channel = gismodels.ForeignKey('networks.Channel', related_name='messages', null=True, blank=True, on_delete=models.CASCADE)
 
-    point = gismodels.PointField(null=True, blank=True)
+    geo_point = gismodels.PointField(null=True, blank=True)
 
     # content relationship
     content_type = gismodels.ForeignKey(ContentType, null=True, blank=True, on_delete=models.CASCADE)
-    content_uid = models.UUIDField(db_index=True, editable=False)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
 
     content = GenericForeignKey('content_type', 'content_uid')
 
@@ -369,18 +369,18 @@ class InAppNotifications(gismodels.Model):
 
     # def get_point_from_user(self, user):
     #     from devices.models import Record
-    #     point = None
+    #     geo_point = None
     #     if user.profile.point:
     #         return user.profile.point
     #     if user.profile.city:
-    #         point = user.profile.city.point
+    #         geo_point = user.profile.city.point
     #     elif user.devices.all().exists():
     #         if user.devices.filter(city__isnull=False).exists():
-    #             point = user.devices.filter(city__isnull=False)[0].city.point
+    #             geo_point = user.devices.filter(city__isnull=False)[0].city.point
     #         else:
     #             if Record.objects.filter(device=user.devices.all()[0]).exists():
     #                 last_record = Record.objects.filter(device__in=user.devices.all()).order_by('-created')[0]
-    #                 point = last_record.point
+    #                 geo_point = last_record.point
     #     return point
 
     # @property
@@ -390,21 +390,21 @@ class InAppNotifications(gismodels.Model):
     #     from networks.models import Member, ChannelMember
     #     from network_settings.models import Contributor, Checkin
     #     from posts.models import Post
-    #     point = None
+    #     geo_point = None
 
     #     if isinstance(self.content, Post):
-    #         point = self.content.point
+    #         geo_point = self.content.point
     #     elif isinstance(self.content, Checkin):
-    #         point = self.content.location.point
+    #         geo_point = self.content.location.point
     #     elif isinstance(self.content, Contributor):
-    #         point = self.get_point_from_user(self.content.merchant.admin)
+    #         geo_point = self.get_point_from_user(self.content.merchant.admin)
     #     elif isinstance(self.content, Member):
-    #         point = self.get_point_from_user(self.content.user)
+    #         geo_point = self.get_point_from_user(self.content.user)
     #     elif isinstance(self.content, ChannelMember):
-    #         point = self.get_point_from_user(self.content.member.user)
+    #         geo_point = self.get_point_from_user(self.content.member.user)
     #     else:
     #         if self.user and Profile.objects.filter(user=self.user).exists():
-    #             point = self.get_point_from_user(self.user)
+    #             geo_point = self.get_point_from_user(self.user)
     #     return point
 
     # @property
@@ -797,7 +797,7 @@ class InAppNotifications(gismodels.Model):
 
     #     # set point
     #     if not self.point:
-    #         self.point = self.get_point
+    #         self.geo_point = self.get_point
 
     #     if not self.network:
     #         self.network = self.get_network
@@ -850,9 +850,9 @@ class UserNotification(models.Model):
     daily_digest = models.BooleanField(default=False)
     muted_user = models.ForeignKey(User, related_name='muted_user', null=True, blank=True, on_delete=models.CASCADE)
     content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
-    content_uid = models.UUIDField(db_index=True, editable=False)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
-    notification_method = ArrayField(models.IntegerField())
+    notification_method = ArrayField(models.CharField(max_length=50), null=True, blank=True)
     notification_type = models.PositiveSmallIntegerField(
         default=0,
         null=True, blank=True, choices=NotificationType.as_user_friendly())
@@ -974,7 +974,7 @@ class UserContentNotification(models.Model):
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
-    content_uid = models.UUIDField(db_index=True, editable=False)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
 
     # @property

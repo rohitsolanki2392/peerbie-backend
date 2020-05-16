@@ -44,7 +44,7 @@ class GeoObject(models.Model):
     """An object that can be positioned on a map, searched by locality, etc."""
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
-    point = models.PointField(null=True, blank=True)
+    geo_point = models.PointField(null=True, blank=True)
 
     objects = models.Manager()
 
@@ -157,7 +157,7 @@ class Country(GeoArea):
     contacts = models.BooleanField(default=True, verbose_name="contacts")
     contacts_service = models.ManyToManyField('network_settings.Service', verbose_name='Contacts Service', related_name='contact_service', blank=True)
     public_service = models.ManyToManyField('network_settings.Service', related_name='public_service', blank=True)
-    netwok_service = models.CharField(max_length=500)
+    netwok_service = models.CharField(max_length=500, null=True, blank=True)
     supported_locales = models.ManyToManyField(Locale, related_name='countries_supported_locales', blank=True)
     public_category = models.ManyToManyField('PublicCategory', blank=True)
     posts_category = models.ManyToManyField('posts.Category', blank=True)
@@ -274,7 +274,7 @@ class CityManagerQuerySet(CityQuerySet):
 class City(GeoArea):
     parent_city = models.ForeignKey("self", null=True, blank=True, related_name='cities_parent', on_delete=models.CASCADE)
     name = models.CharField(max_length=150)
-    name_en = models.CharField(max_length=150)
+    name_en = models.CharField(max_length=150, null=True, blank=True)
     country = models.ForeignKey(Country, related_name='cities', on_delete=models.CASCADE)
     timezone = models.ForeignKey(Timezone, null=True, blank=True, on_delete=models.SET_NULL)
     state = models.ForeignKey(State, related_name='cities', on_delete=models.CASCADE)
@@ -381,11 +381,11 @@ class Postcode(SourcedGeoObject):
 
 
 class Address(SourcedGeoObject):
-    unit = models.CharField(max_length=250)
-    building_number = models.CharField(max_length=250)
-    street1 = models.CharField(max_length=250)
-    street2 = models.CharField(max_length=250, blank=True)
-    postcode = models.CharField(max_length=30, blank=True)
+    unit = models.CharField(max_length=250, null=True, blank=True)
+    building_number = models.CharField(max_length=250, null=True, blank=True)
+    street1 = models.CharField(max_length=250, null=True, blank=True)
+    street2 = models.CharField(max_length=250, null=True, blank=True)
+    postcode = models.CharField(max_length=30, null=True, blank=True)
     city = models.ForeignKey(City, related_name='addresses', on_delete=models.SET_NULL, blank=True, null=True)
 
     class Meta:

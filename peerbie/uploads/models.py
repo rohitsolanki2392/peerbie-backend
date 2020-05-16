@@ -51,8 +51,8 @@ class BaseManager(models.Manager):
 
 class Upload(models.Model):
     """Wraps an uploaded file with some meta information"""
-    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-                           editable=False)
+    id = models.AutoField(primary_key=True)
+    uid = models.CharField(max_length=50)
     created = models.DateTimeField(auto_now_add=True)
     storage = models.SmallIntegerField(choices=((0, 'Local'), (1, 'S3')), default=0)
     owner = models.ForeignKey(User, related_name='uploads', on_delete=models.CASCADE)
@@ -309,7 +309,7 @@ class Gallery(models.Model):
     title = models.CharField(max_length=100, null=True, blank=True)
     # content relationship
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
-    content_uid = models.UUIDField(db_index=True, editable=False)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
 
     content = GenericForeignKey('content_type', 'content_uid')
 

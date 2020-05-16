@@ -45,23 +45,23 @@ class Folder(models.Model):
         TODOLIST = 2
 
     name = models.CharField(max_length=200)
-    slug = models.SlugField(max_length=50)
-    issue_collection = models.BooleanField(default=False)
+    slug = models.SlugField(max_length=50, null=True, blank=True)
+    issue_collection = models.BooleanField(default=False, null=True, blank=True)
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     network = models.ForeignKey('networks.Network', related_name='folders', null=True, blank=True, on_delete=models.CASCADE)
     user = models.ForeignKey(User, related_name='user_folder', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    collaboration = models.BooleanField(default=False)
+    collaboration = models.BooleanField(default=False, null=True, blank=True)
     content_privacy = JSONField()
     custom_privacy = ArrayField(models.IntegerField())
     following_users = models.ManyToManyField(User, related_name='following_users')
     description = models.TextField(null=True, blank=True)
     visible = models.BooleanField(default=True)
     channel = models.ForeignKey('networks.Channel', related_name='folder_channel', null=True, blank=True, on_delete=models.CASCADE)
-    share_url = models.URLField(max_length=255, blank=True)
-    repeat_cycle = models.IntegerField(choices=RepeatCycles.as_user_friendly())
-    collection_type = models.IntegerField(choices=CollectionTypes.as_user_friendly())
+    share_url = models.URLField(max_length=255, blank=True, null=True)
+    repeat_cycle = models.IntegerField(choices=RepeatCycles.as_user_friendly(), blank=True, null=True)
+    collection_type = models.IntegerField(choices=CollectionTypes.as_user_friendly(), blank=True, null=True)
 
     def __unicode__(self):
         return "%s - %s" % (self.user.get_username(), self.name)
@@ -191,7 +191,7 @@ class FolderContents(models.Model):
                            editable=False)
     folder = models.ForeignKey(Folder, on_delete=models.CASCADE)
     content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
-    content_uid = models.UUIDField(db_index=True, editable=False)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)

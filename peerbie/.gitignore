@@ -2,7 +2,7 @@ tags
 *.pyc
 *.swp
 *.swo
-local.py
+01-local.py
 03-apps.py
 99-overrides.py
 nohup.out
@@ -13,7 +13,7 @@ nohup.out
 .collected_static
 assets/.output
 .DS_Store
-settings/*local.py
+settings/01-local.py
 settings/03-apps.py
 settngs/99-overrides.py
 doc/_build

@@ -1,0 +1,312 @@
+from datetime import timedelta
+from django.utils.translation import ugettext_lazy as _
+
+# Quick-start development settings - unsuitable for production
+# See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
+
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = '+bu==dpe(7-@g410u0b@_5u_$m&sr$gi&ew@hi=vxne8(iq=25'
+
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = False
+
+ALLOWED_HOSTS = []
+
+
+# Application definition
+
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'api',
+    'devices',
+    'folders',
+    'generic',
+    'geo',
+    'hashtags',
+    'issues',
+    'network_settings',
+    'networks',
+    'notifications',
+    'payments',
+    'posts',
+    'relationships',
+    'uploads',
+    'users',
+    'utils'
+]
+
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+
+ROOT_URLCONF = 'peerbie.urls'
+
+
+TEMPLATE_PATHS = (
+    'templates/base',
+    'templates/overrides',
+)
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [os.path.join(BASE_DIR, path) for path in TEMPLATE_PATHS],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.debug',
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+                'django.template.context_processors.i18n',
+            ],
+        },
+    },
+]
+
+
+# Social Auth settings
+AUTHENTICATION_BACKENDS = (
+    'users.auth.loginbackend.CaseInsensitiveModelBackend',
+)
+
+
+# Authentication/Login configuration
+AUTH_PROFILE_MODULE = 'users.Profile'
+
+# A sample logging configuration. The only tangible logging
+# performed by this configuration is to send an email to
+# the site admins on every HTTP 500 error.
+# See http://docs.djangoproject.com/en/dev/topics/logging for
+# more details on how to customize your logging configuration.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '%(levelname)s %(asctime)s %(module)s %(message)s'
+        },
+        'simple': {
+            'format': '%(levelname)s %(message)s'
+        },
+    },
+    'handlers': {
+        'mail_admins': {
+            'level': 'ERROR',
+            'class': 'django.utils.log.AdminEmailHandler'
+        },
+        'console': {
+            'level': 'DEBUG',
+            'class': 'logging.StreamHandler',
+            'stream': sys.stdout,
+            'formatter': 'verbose',
+        },
+        # Override with a proper FileHandler configuration
+        'logfile': {
+            'level': 'DEBUG',
+            'class': 'logging.NullHandler',
+            'formatter': 'verbose',
+        },
+    },
+    'loggers': {
+        'debug': {
+            'handlers': ['logfile', 'console'],
+            'level': 'DEBUG',
+        },
+        'django.request': {
+            'handlers': ['mail_admins'],
+            'level': 'ERROR',
+            'propagate': True,
+        },
+        'important': {
+            'handlers': ['mail_admins', 'logfile'],
+            'level': 'ERROR',
+        },
+        'search': {
+            'handlers': ['logfile', 'console'],
+            'level': 'DEBUG',
+        },
+        'fileio': {
+            'handlers': ['logfile', 'console'],
+            'level': 'DEBUG',
+        },
+        'caching': {
+            'handlers': ['logfile', 'console'],
+            'level': 'DEBUG',
+        },
+        'admin': {
+            'handlers': ['logfile', 'console'],
+            'level': 'INFO',
+        },
+        'thirdparties': {
+            'handlers': ['logfile', 'console'],
+            'level': 'WARNING',
+        },
+        'commands': {
+            'handlers': ['logfile', 'console'],
+            'level': 'INFO',
+        },
+        'payments': {
+            'handlers': ['logfile', 'console'],
+            'level': 'DEBUG',
+        },
+        'caching': {
+            'handlers': ['logfile', 'console'],
+            'level': 'ERROR',
+        }
+    }
+}
+
+XDOMAIN_ALLOW_HEADERS = ['content-type', 'X-Access-Level', 'Authorization']
+
+# Session cookie
+CSRF_COOKIE_DOMAIN = '.peerbie.com'
+SESSION_COOKIE_DOMAIN = CSRF_COOKIE_DOMAIN
+
+# Cache settings
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.memcached.MemcachedCache',
+        'LOCATION': '127.0.0.1:11211',
+    }
+}
+
+# Set file permissions for uploads
+FILE_UPLOAD_PERMISSIONS = 0o644
+
+# Disable automatic slash appending as it wreaks havoc with API calls and AJAX forms
+APPEND_SLASH = False
+
+DEFAULT_FROM_EMAIL = 'noreply@peerbie.com'
+
+# New in Django 1.4
+EMAILS_ENABLED = True
+
+LANGUAGES = (
+    ('en', _('English')),
+    ('tr', _('Turkish')),
+    ('hi', _('Hindi')),
+)
+
+LOCALE_PATHS = (
+    os.path.join(BASE_DIR, 'locale'),
+)
+
+# Geo
+GEO_CACHE_PATH = os.path.expanduser('~/.peerbie-geonames-cache/')
+GEO_DUMP_URL = "http://download.geonames.org/export/dump/"
+GEO_POSTCODE_URL = "http://download.geonames.org/export/zip/"
+GEO_CA_POSTCODE_URL = "http://geocoder.ca/onetimedownload/"
+
+# Used to get location from ipaddress
+GEOIP_PATH = os.path.join(BASE_DIR, 'GeoLite2')
+GEOIP_CITY = os.path.join(GEOIP_PATH, 'GeoLite2-City.mmdb')
+
+GEONAMES_USERNAME = 'peerbie'
+
+LOGIN_ALERT_ENABLED = False
+
+
+JWT_REFRESH_EXPIRATION_DELTA = 86400
+JWT_EXPIRATION_DELTA = timedelta(seconds=86400)
+
+
+# Account checks
+ACCOUNTS_RECEIVABLE_FEE = 0.15  # percentage
+
+# Device Records clean up days
+DEVICE_RECORDS_DELETE_DAYS = 90
+
+
+# Daily Digest Email settings
+DATA_SELECTION_PERIOD = 24
+DAILY_DIAGET_EMAIL_TIME = 16
+DAILY_DIAGET_EMAIL_CONTENT_LIMIT = 5
+
+WSGI_APPLICATION = 'peerbie.wsgi.application'
+
+
+# Database
+# https://docs.djangoproject.com/en/3.0/ref/settings/#databases
+
+
+# Password validation
+# https://docs.djangoproject.com/en/3.0/ref/settings/#auth-password-validators
+
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+    },
+]
+
+
+# Internationalization
+# https://docs.djangoproject.com/en/3.0/topics/i18n/
+
+LANGUAGE_CODE = 'en-us'
+
+TIME_ZONE = 'UTC'
+
+USE_I18N = True
+
+USE_L10N = True
+
+USE_TZ = True
+
+
+# Static files (CSS, JavaScript, Images)
+# https://docs.djangoproject.com/en/3.0/howto/static-files/
+
+STATIC_URL = '/static/'
+
+# URL prefix for admin static files -- CSS, JavaScript and images.
+# Make sure to use a trailing slash.
+# Examples: "http://foo.com/static/admin/", "/static/admin/".
+ADMIN_MEDIA_PREFIX = '/static/admin/'
+
+# Additional locations of static files
+STATICFILES_PATHS = (
+    "static",
+)
+
+STATICFILES_DIRS = [os.path.join(BASE_DIR, path)
+                    for path in STATICFILES_PATHS]
+
+# List of finder classes that know how to find static files in
+# various locations.
+STATICFILES_FINDERS = (
+    'django.contrib.staticfiles.finders.FileSystemFinder',
+    'django.contrib.staticfiles.finders.AppDirectoriesFinder',
+    # 'django.contrib.staticfiles.finders.DefaultStorageFinder',
+)
+
+
+# Registration
+ACCOUNT_ACTIVATION_DAYS = 2
+
+# API
+CURRENT_API_VERSION = 'alpha'
+API_DEFAULT_LIMIT = 10
+API_MAX_LIMIT = 100
+
+ZOOM_CALLBACK_URL = 'https://my.peerbie.com/zoom-auth'

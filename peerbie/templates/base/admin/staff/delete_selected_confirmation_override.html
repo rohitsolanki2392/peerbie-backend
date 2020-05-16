@@ -1,0 +1,52 @@
+{% extends "admin/delete_selected_confirmation.html" %} 
+{% load i18n l10n admin_urls %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+<a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+&rsaquo;<a href="../">{{ app_label|capfirst|escape }}</a>
+&rsaquo; <a href=".">{{ verbose_name_plural|capfirst }}</a>
+&rsaquo; {% trans 'Delete multiple objects' %}
+</div>
+{% endblock %}
+
+{% block content %}
+    {% if queryset %}
+        Flagged content may belong to an active paying account. Are you sure you want to remove the content?
+        <ul>
+        {% for flag in queryset %}
+            {%if flag.content_type.model = 'event'%}
+                {% if flag.content.sponsor %}
+                    <li><b>Flag: </b>{{ flag.content }} <b>Owner: </b>{{flag.content.sponsor.merchant}} <b>Aggregate: </b>{{flag.content.sponsor.merchant.aggregate}}</li>
+                {% else %}
+                    {% if flag.content.location %}
+                        <li><b>Flag: </b>{{ flag.content }} <b>Owner: </b>{{flag.content.location.merchant}} <b>Aggregate: </b>{{flag.content.location.merchant.aggregate}}</li>
+                    {% else %}
+                        <li><b>Flag: </b>{{ flag.content }} <b>Owner: </b>{{flag.content.author}}</li>
+                    {% endif %}
+                {% endif %}
+            {% else %}
+            {% if flag.content_type.model = 'post' %}
+                <li><b>Flag: </b>{{ flag.content }} <b>Owner: </b>{{flag.content.author}} <b>
+            {% else %}
+                {%if flag.content_type.model != 'galleryitem'%}
+                    <li><b>Flag: </b>{{ flag.content }} <b>Owner: </b>{{flag.content.merchant}} <b>Aggregate: </b>{{flag.content.merchant.aggregate}}</li>
+                {% else %}
+                    <li><b>Flag: </b>{{ flag.content }} </li>
+                {% endif %}
+            {% endif %}
+            {% endif %}
+        {% endfor %}
+        </ul>
+        <form action="" method="post">{% csrf_token %}
+        <div>
+        {% for obj in queryset %}
+        <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk|unlocalize }}" />
+        {% endfor %}
+        <input type="hidden" name="action" value="remove_flagged_content" />
+        <input type="hidden" name="delete" value="yes" />
+        <a href="./"><input type="button" name="Cancel" value="Cancel"> &nbsp</a><input type="submit" value="Confirm" />
+        </div>
+        </form>
+    {% endif %}
+
+{% endblock %}

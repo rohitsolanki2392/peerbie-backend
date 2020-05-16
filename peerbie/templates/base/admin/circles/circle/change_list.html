@@ -1,0 +1,41 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools %}
+      {% if has_add_permission %}
+        <ul class="object-tools">
+          {% block object-tools-items %}
+            <li>
+              <a href="user-report/" class="addlink">
+                View User Report
+              </a>
+            </li>
+            <li>
+              <a href="referals/" class="addlink">
+                View Referals
+              </a>
+            </li>
+            <li>
+              <a href="engagements/" class="addlink">
+                View Engagements
+              </a>
+            </li>
+            <li>
+              <a href="report/" class="addlink">
+                View Reports
+              </a>
+            </li>
+            <li>
+              <a href="create/" class="addlink">
+                Create New
+              </a>
+            </li>
+            <li>
+              <a href="add/" class="addlink">
+                Add {{ name }}
+              </a>
+            </li>
+          {% endblock %}
+        </ul>
+      {% endif %}
+    {% endblock %}

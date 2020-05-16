@@ -1,0 +1,65 @@
+# Configuration specific to the applications in the project
+import os.path
+
+FACEBOOK_APP_ID = ''
+FACEBOOK_API_SECRET = ''
+
+
+# ACCOUNTS_PLAN_ACTIVATIONS = {0: 0, 1: 3, 2: 15, 3: 40}
+
+# Devices
+DEVICES_APNSCERT_PATH = '/etc/ssl/apns-cert.pem'
+DEVICES_APNSCERT_MERCHANT_PATH = '/etc/ssl/apns-cert-merchant.pem'
+DEVICES_FCM_KEY = ''
+
+
+# AWS SES SMTP configuration
+DEFAULT_FROM_EMAIL = 'noreply@peerbie.com'
+EMAIL_HOST = 'email-smtp.us-west-2.amazonaws.com'
+EMAIL_HOST_USER = ''
+EMAIL_HOST_PASSWORD = ''
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+AWS_SES_REGION_NAME = 'us-west-2'
+
+
+GOOGLE_API_KEY = ''
+
+# Yelp
+YELP_CONSUMER_KEY = ''
+YELP_CONSUMER_SECRET = ''
+YELP_TOKEN = ''
+YELP_TOKEN_SECRET = ''
+
+# Stripe keys
+STRIPE_LIVE_KEY = ''
+
+# Bitly credentials
+BITLY_USERNAME = 'peerbie'
+BITLY_KEY = ''
+
+
+# twilio credentials for sending sms
+TWILIO_NO = ""
+TWILIO_ACCOUNT_SID = ""
+TWILIO_AUTH_TOKEN = ""
+
+# FOURSQUARE keys
+
+FOUR_SQ_CLIENT_ID = ''
+FOUR_SQ_CLIENT_SECRET = ''
+
+# ZOOM KEYS
+ZOOM_API_KEY = ''
+ZOOM_SECRET_KEY = ''
+
+ZOOM_CLIENT_ID = ""
+ZOOM_CLIENT_SECRET_KEY = ""
+
+
+BRANCH_IO = {
+    'university': '',
+    'enterprise': '',
+    '8e41ca150430462fa44a0092272cef32': '',
+    'd4a83e5557114c38b03a282e363e36b8': '',
+}

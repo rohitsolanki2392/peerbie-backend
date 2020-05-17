@@ -447,6 +447,7 @@ class Profile(models.Model):
                                          null=True, blank=True, on_delete=models.SET_NULL)
     hometown_location = models.ForeignKey('users.UserAddress', related_name='user_home_location', null=True, blank=True, on_delete=models.SET_NULL)
 
+    zoom_token = models.TextField(null=True, blank=True)
     # def __unicode__(self):
     #     return "Profile for: %s" % self.user.username
 

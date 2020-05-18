@@ -109,16 +109,6 @@ class NetworkManagerQuerySet(NetworkQuerySet):
         return NetworkQuerySet(self.model, using=self._db)
 
 
-def default_reminders():
-    return {
-        "week_start": "Monday",
-        "month_start": "1",
-        "this_week": "Till Next Monday",
-        "work_week": "Monday-Friday",
-        "work_day_starts": "7 AM",
-        "work_day_ends": "6 PM"
-        }
-
 class Network(GeoObject):
 
     objects = BaseManager.from_queryset(NetworkManagerQuerySet)()
@@ -212,10 +202,21 @@ class Network(GeoObject):
     issue_products = models.ManyToManyField('issues.Product', blank=True)
 
     timezone = models.CharField(max_length=20, null=True, blank=True)
-    reminder_settings = JSONField(default=default_reminders)
+    reminder_settings = JSONField()
 
     def __unicode__(self):
         return self.name
+
+    @property
+    def default_reminder_settings(self):
+        return {
+            "week_start": "Monday",
+            "month_start": "1",
+            "this_week": "Till Next Monday",
+            "work_week": "Monday-Friday",
+            "work_day_starts": "7 AM",
+            "work_day_ends": "6 PM"
+        }
 
     # class Meta:
     #     verbose_name = 'Network'

@@ -13,7 +13,7 @@ nohup.out
 .collected_static
 assets/.output
 .DS_Store
-settings/01-local.py
+settings/*local.py
 settings/03-apps.py
 settngs/99-overrides.py
 doc/_build

@@ -157,3 +157,5 @@ MONGO_MESSAGE_URI = "mongodb://localhost/ChatAppDB"
 
 
 ZOOM_CALLBACK_URL = 'http://localhost:4200/zoom-auth'
+
+SESSION_COOKIE_SECURE = False

@@ -77,9 +77,10 @@ TEMPLATES = [
 
 
 # Social Auth settings
-AUTHENTICATION_BACKENDS = (
+AUTHENTICATION_BACKENDS = [
+    # 'django.contrib.auth.backends.ModelBackend',
     'users.auth.backend.CaseInsensitiveModelBackend',
-)
+]
 
 
 # Authentication/Login configuration

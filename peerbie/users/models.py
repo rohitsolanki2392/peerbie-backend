@@ -73,7 +73,7 @@ class ContactInformation(models.Model):
     email = models.EmailField(blank=True, null=True)
     work_phone = models.CharField(max_length=20, blank=True, null=True)
     work_email = models.EmailField(blank=True, null=True)
-    tags = models.ManyToManyField('Tag', blank=True, null=True)
+    tags = models.ManyToManyField('Tag', blank=True)
     user = models.OneToOneField(User, related_name="contacts", null=True, on_delete=models.CASCADE)
 
     class Meta:

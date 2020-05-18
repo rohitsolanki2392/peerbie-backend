@@ -1,11 +1,24 @@
 
 # from django_replicated.settings import *
 
-MEDIA_ROOT = '/home/WORKSPACE/peerbie-backend/uploads/'
-MEDIA_URL = 'http://mediadev.andoneapp.com/'
-STATIC_URL = 'http://mediadev.andoneapp.com/static/'
-WEB_HOST_NAME = 'http://dev.andoneapp.com/'
-ADMIN_MEDIA_PREFIX = 'http://mediadev.andoneapp.com/admin/'
+# MEDIA_ROOT = '/home/WORKSPACE/peerbie-backend/uploads/'
+# MEDIA_URL = 'http://mediadev.andoneapp.com/'
+# STATIC_URL = 'http://mediadev.andoneapp.com/static/'
+# WEB_HOST_NAME = 'http://dev.andoneapp.com/'
+# ADMIN_MEDIA_PREFIX = 'http://mediadev.andoneapp.com/admin/'
+
+MEDIA_ROOT = '/home/kishore/Projects/peerbie_upgrade/uploads/'
+MEDIA_URL = 'http://127.0.0.1:8000/'
+STATIC_URL = '/home/kishore/Projects/peerbie_upgrade/static/'
+ADMIN_MEDIA_PREFIX = '/home/kishore/Projects/peerbie_upgrade/static/admin/'
+
+
+STATIC_URL = os.path.join(BASE_DIR, 'static/')
+STATIC_ROOT = STATIC_URL
+
+STATICFILES_DIRS = (
+    os.path.join(BASE_DIR, 'static'),
+)
 
 # Uploads
 UPLOADS_URL = MEDIA_URL + 'uploads/'
@@ -19,8 +32,8 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.contrib.gis.db.backends.postgis',
         'NAME': 'peerbie_new',
-        'USER': 'peerbie',                      # Not used with sqlite3.
-        'PASSWORD': 'qwerty',                  # Not used with sqlite3.
+        'USER': 'peerbie_new',                      # Not used with sqlite3.
+        'PASSWORD': 'peerbie_new',                  # Not used with sqlite3.
         'HOST': 'localhost',
         'PORT': '5432',
     },
@@ -38,7 +51,7 @@ MANAGERS = ADMINS
 #
 INTERNAL_IPS = ('127.0.0.1')
 
-DEBUG = True
+DEBUG = False
 TEMPLATE_DEBUG = DEBUG
 
 INSTALLED_APPS += ('django_extensions',)
@@ -60,7 +73,7 @@ if DEBUG:
 LOGGING['handlers']['logfile'] = {
     'level': 'DEBUG',
     'class': 'logging.handlers.RotatingFileHandler',
-    'filename': '/home/anoop/pblog/api.log',
+    'filename': '/home/kishore/logs/api.log',
     'maxBytes': 5242880,
     'backupCount': 10,
     'formatter': 'verbose',
@@ -68,7 +81,7 @@ LOGGING['handlers']['logfile'] = {
 LOGGING['handlers']['sql_logfile'] = {
     'level': 'DEBUG',
     'class': 'logging.handlers.RotatingFileHandler',
-    'filename': '/home/anoop/pblog/api_sql.log',
+    'filename': '/home/kishore/logs/api_sql.log',
     'maxBytes': 200 * 1024,
     'backupCount': 10,
     'formatter': 'verbose',
@@ -82,7 +95,7 @@ LOGGING['loggers']['caching']['level'] = 'DEBUG'
 IMPORT_EMAIL_RECIPIENTS = ['anoopforwork@gmail.com']
 
 ACCESS_LOG_EMAIL_RECIPIENTS = ['anoopforwork@gmail.com']
-ACCESS_LOG_FILE = '/home/anoop/pblog/api.log'
+ACCESS_LOG_FILE = '/home/kishore/logs/api.log'
 
 DEFAULT_REQUEST_TIME = 2
 

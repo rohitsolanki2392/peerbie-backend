@@ -1,6 +1,9 @@
+import os
+import sys
 from datetime import timedelta
 from django.utils.translation import ugettext_lazy as _
 
+# BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
 
@@ -22,6 +25,10 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.gis',
+    'modeltranslation',
+    'rest_framework',
+    # 'rest_framework_swagger',
     'api',
     'devices',
     'folders',
@@ -37,7 +44,7 @@ INSTALLED_APPS = [
     'relationships',
     'uploads',
     'users',
-    'utils'
+    'utils',
 ]
 
 MIDDLEWARE = [
@@ -53,15 +60,10 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'peerbie.urls'
 
 
-TEMPLATE_PATHS = (
-    'templates/base',
-    'templates/overrides',
-)
-
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [os.path.join(BASE_DIR, path) for path in TEMPLATE_PATHS],
+        'DIRS': [],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -69,17 +71,33 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'django.template.context_processors.i18n',
             ],
         },
     },
 ]
 
 
-# Social Auth settings
-AUTHENTICATION_BACKENDS = (
-    'users.auth.loginbackend.CaseInsensitiveModelBackend',
-)
+
+REST_FRAMEWORK = {
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
+    'PAGE_SIZE': 10,
+    'DEFAULT_SCHEMA_CLASS': 'rest_framework.schemas.coreapi.AutoSchema',
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    )
+}
+
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(hours=12),
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+SWAGGER_SETTINGS = {
+    'SECURITY_DEFINITIONS': {
+        'api_key': {
+            'type': 'apiKey', 'in': 'header', 'name': 'Authorization'}
+    },
+    'LOGIN_URL': '/login/', 'LOGOUT_URL': '/logout/'}
 
 
 # Authentication/Login configuration

@@ -1,10 +1,10 @@
 
 # from django_replicated.settings import *
 
-MEDIA_ROOT = '/home/WORKSPACE/peerbie-backend/uploads/'
+MEDIA_ROOT = '/home/WORKSPACE/peerbie_upgrade/peerbie/uploads/'
 MEDIA_URL = 'http://mediadev.andoneapp.com/'
 STATIC_URL = 'http://mediadev.andoneapp.com/static/'
-WEB_HOST_NAME = 'http://dev.andoneapp.com/'
+WEB_HOST_NAME = 'http://andoneapp.com/'
 ADMIN_MEDIA_PREFIX = 'http://mediadev.andoneapp.com/admin/'
 
 # Uploads
@@ -18,7 +18,7 @@ THUMBNAIL_SIZES = [112, 120]
 DATABASES = {
     'default': {
         'ENGINE': 'django.contrib.gis.db.backends.postgis',
-        'NAME': 'peerbie_new',
+        'NAME': 'peerbie_new',  # 'peerbieNewDB',
         'USER': 'peerbie',                      # Not used with sqlite3.
         'PASSWORD': 'qwerty',                  # Not used with sqlite3.
         'HOST': 'localhost',
@@ -36,7 +36,7 @@ ADMINS = (
 
 MANAGERS = ADMINS
 #
-INTERNAL_IPS = ('127.0.0.1')
+INTERNAL_IPS = ['127.0.0.1']
 
 DEBUG = True
 TEMPLATE_DEBUG = DEBUG

@@ -250,6 +250,13 @@ class Post(GeoObject):
     welcome_post = models.BooleanField(default=False, null=True, blank=True)
     share_url = models.URLField(max_length=255, blank=True, null=True)
 
+    start_url = models.URLField(max_length=500, null=True, blank=True)
+    join_url = models.URLField(max_length=500, null=True, blank=True)
+    duration = models.CharField(max_length=20, null=True, blank=True)
+    meeting_id = models.CharField(null=True, blank=True, max_length=200)
+    recurrence = models.TextField(blank=True, null=True)
+    meeting_password = models.CharField(null=True, blank=True, max_length=100)
+
     # def __unicode__(self):
     #     return self.title if self.title else self.body
 

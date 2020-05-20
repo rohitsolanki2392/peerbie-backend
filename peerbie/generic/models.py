@@ -1798,7 +1798,7 @@ class Invite(models.Model):
     invited_user = models.ForeignKey(User, related_name='invite_user', on_delete=models.CASCADE)
     state = models.PositiveSmallIntegerField(default=0, choices=States.as_user_friendly())
     method = models.PositiveSmallIntegerField(default=0, choices=IniviteMethods.as_user_friendly())
-    method_value = models.CharField(max_length=255)
+    method_value = models.CharField(max_length=255, null=True, blank=True)
     context = models.PositiveSmallIntegerField(default=0, choices=ContextTypes.as_user_friendly())
     context_id = models.CharField(max_length=32, null=True, blank=True)
 

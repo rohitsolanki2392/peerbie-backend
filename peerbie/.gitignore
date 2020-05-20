@@ -13,9 +13,9 @@ nohup.out
 .collected_static
 assets/.output
 .DS_Store
-settings/*local.py
-settings/03-apps.py
-settngs/99-overrides.py
+peerbie/settings/*local.py
+peerbie/settings/03-apps.py
+peerbie/settings/99-overrides.py
 doc/_build
 .env/*
 celerybeat-schedule

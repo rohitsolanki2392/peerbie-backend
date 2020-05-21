@@ -1,4 +1,11 @@
 *.log
 *.pyc
 *__pycache__/
-peerbie/peerbie/settings/01-local.py
+peerbie/settings/01-local.py
+peerbie/settings/03-apps.py
+peerbie/settings/99-overrides.py
+.collected_static
+*.zip
+.idea
+utils/node_socket/
+

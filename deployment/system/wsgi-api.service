@@ -1,0 +1,9 @@
+[Unit]
+Description=uWSGI server for staging.peerbie.com
+
+[Service]
+ExecStart=/usr/local/bin/uwsgi --ini /home/peerbie/peerbie_upgrade/deployment/uwsgi.ini
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

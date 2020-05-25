@@ -134,6 +134,13 @@ class Issue(models.Model):
         P2 = 1
         P3 = 2
 
+    class RepeatCycles(CustomEnum):
+        NONE = 0
+        DAILY = 1
+        WEEKLY = 2
+        MONTHLY = 3
+        ONE_OFF = 4
+
     objects = models.Manager.from_queryset(IssueQuerySet)()
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
@@ -168,6 +175,9 @@ class Issue(models.Model):
     closed_date = models.DateTimeField(blank=True, null=True)
     version_number = models.FloatField(default=0)
     share_url = models.URLField(max_length=255, blank=True, null=True)
+    one_off = models.DateTimeField(null=True, blank=True)
+    repeat_cycle = models.IntegerField(
+        choices=RepeatCycles.as_user_friendly(), blank=True, null=True)
 
     def __unicode__(self):
         return self.title if self.title else self.description

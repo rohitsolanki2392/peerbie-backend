@@ -160,13 +160,13 @@ class GenericBase(models.Model):
     #     content_type = ContentType.objects.get_for_model(model)
     #     return cls.objects.filter(content_type=content_type)
 
-    # @classmethod
-    # def for_user(cls, user):
-    #     if cls == Voucher:
-    #         return cls.objects.filter(
-    #             (Q(gift_flag=False) & Q(user=user)) | Q(gift_user=user)
-    #         ).select_related()
-    #     return cls.objects.filter(user=user).select_related()
+    @classmethod
+    def for_user(cls, user):
+        if cls == Voucher:
+            return cls.objects.filter(
+                (Q(gift_flag=False) & Q(user=user)) | Q(gift_user=user)
+            ).select_related()
+        return cls.objects.filter(user=user).select_related()
 
     # @classmethod
     # def voucher_for_user(cls, user):

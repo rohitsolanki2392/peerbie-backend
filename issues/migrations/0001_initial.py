@@ -69,6 +69,8 @@ class Migration(migrations.Migration):
                     blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL,
                     related_name='user_assigned_issue', to=settings.AUTH_USER_MODEL)),
                 ('attachments', models.ManyToManyField(related_name='attachments', to='issues.Attachment')),
+                ('one_off', models.DateTimeField(blank=True, null=True)),
+                ('repeat_cycle', models.IntegerField(blank=True, choices=[(0, 'NONE'), (1, 'DAILY'), (2, 'WEEKLY'), (3, 'MONTHLY'), (4, 'ONE_OFF')], null=True))
             ],
         ),
     ]

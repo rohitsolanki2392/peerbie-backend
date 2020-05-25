@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     'django.contrib.gis',
     'modeltranslation',
     'rest_framework',
+    'easy_thumbnails',
     # 'rest_framework_swagger',
     'api',
     'devices',

@@ -1,10 +1,11 @@
 import uuid
-# import json
+import json
 
 # import pattern.en
 from django.contrib.gis.db import models
 # from cache.utils import cached
 from django.contrib.auth.models import User
+from django.contrib.postgres.fields import JSONField
 # from uuidfield.fields import UUIDField
 # import pytz
 
@@ -150,14 +151,16 @@ class Country(GeoArea):
     currency_name = models.CharField(max_length=40)
     currency_code = models.CharField(max_length=4)
     locales = models.ManyToManyField(Locale, related_name='countries')
-    default_locale = models.ForeignKey(Locale, related_name='country_default_language', null=True, blank=True, on_delete=models.SET_NULL)
+    default_locale = models.ForeignKey(
+        Locale, related_name='country_default_language', null=True, blank=True, on_delete=models.SET_NULL)
     country_code = models.IntegerField(null=True, blank=True)
     public = models.BooleanField(default=False)
     networks = models.BooleanField(default=True)
     contacts = models.BooleanField(default=True, verbose_name="contacts")
-    contacts_service = models.ManyToManyField('network_settings.Service', verbose_name='Contacts Service', related_name='contact_service', blank=True)
+    contacts_service = models.ManyToManyField(
+        'network_settings.Service', verbose_name='Contacts Service', related_name='contact_service', blank=True)
     public_service = models.ManyToManyField('network_settings.Service', related_name='public_service', blank=True)
-    netwok_service = models.CharField(max_length=500, null=True, blank=True)
+    network_service = JSONField(null=True, blank=True)
     supported_locales = models.ManyToManyField(Locale, related_name='countries_supported_locales', blank=True)
     public_category = models.ManyToManyField('PublicCategory', blank=True)
     posts_category = models.ManyToManyField('posts.Category', blank=True)
@@ -180,11 +183,11 @@ class Country(GeoArea):
     #         'code': self.code,
     #     }
 
-    # @property
-    # def get_network_service(self):
-    #     if self.network_service:
-    #         return json.loads(self.network_service)
-    #     return {}
+    @property
+    def get_network_service(self):
+        if self.network_service:
+            return json.loads(self.network_service)
+        return {}
 
     # @property
     # def summarized(self):
@@ -224,11 +227,11 @@ class Country(GeoArea):
     #     annotated['contactFilters'] = [item.summarized for item in self.posts_category.all()]
     #     return annotated
 
-    # def get_network_permission(self, network_type):
-    #     if self.network_service:
-    #         perm = json.loads(self.network_service).get(network_type.title())
-    #         return int(perm) if perm else 0
-    #     return 0
+    def get_network_permission(self, network_type):
+        if self.network_service:
+            perm = json.loads(self.network_service).get(network_type.title())
+            return int(perm) if perm else 0
+        return 0
 
 
 class State(GeoArea):

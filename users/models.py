@@ -1,12 +1,12 @@
 # import pytz
 
 import uuid
-# from datetime import datetime
+from datetime import datetime
 from django.db import models
-from django.db.models import QuerySet
+from django.db.models import QuerySet, Q
 from utils.datastructures import SortedDict
 # from django.db.models.signals import post_save
-# from django.utils.translation import ugettext as _
+from django.utils.translation import ugettext as _
 
 # from django.db.models.expressions import F
 from django.contrib.auth.models import User
@@ -432,12 +432,15 @@ class Profile(models.Model):
                                               ('WEB-IPHONE', 'WEB-IPHONE'),
                                               ('BULK', 'BULK'), ('MOBILE-WEB', 'MOBILE-WEB')), default='')
     modified = models.DateTimeField(auto_now=True)
-    startup_type = models.ForeignKey(ContentType, blank=True, null=True, related_name="starttype", on_delete=models.SET_NULL)
+    startup_type = models.ForeignKey(
+        ContentType, blank=True, null=True,
+        related_name="starttype", on_delete=models.SET_NULL)
     startup_uid = models.CharField(max_length=32, null=True, blank=True)
     startup = GenericForeignKey('startup_type', 'startup_uid')
     language = models.ForeignKey('geo.Locale', related_name='languages', blank=True,
                                  null=True, default=get_default_language, on_delete=models.SET_NULL)
-    country = models.ForeignKey('geo.Country', related_name='user_country', null=True, blank=True, on_delete=models.SET_NULL)
+    country = models.ForeignKey(
+        'geo.Country', related_name='user_country', null=True, blank=True, on_delete=models.SET_NULL)
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     availability_status = models.TextField(null=True, blank=True)
     last_seen = models.DateTimeField(blank=True, null=True)
@@ -445,7 +448,8 @@ class Profile(models.Model):
     geo_point = gismodels.PointField(null=True, blank=True)
     current_location = models.ForeignKey('users.UserAddress', related_name='user_current_address',
                                          null=True, blank=True, on_delete=models.SET_NULL)
-    hometown_location = models.ForeignKey('users.UserAddress', related_name='user_home_location', null=True, blank=True, on_delete=models.SET_NULL)
+    hometown_location = models.ForeignKey(
+        'users.UserAddress', related_name='user_home_location', null=True, blank=True, on_delete=models.SET_NULL)
 
     zoom_token = models.TextField(null=True, blank=True)
     # def __unicode__(self):
@@ -463,24 +467,24 @@ class Profile(models.Model):
     #     from generic.models import Comment
     #     return Comment.for_user(self.user)
 
-    # @property
-    # def comments_filtered(self):
-    #     from generic.models import Comment
-    #     from django.contrib.contenttypes.models import ContentType
-    #     from posts.models import Post
-    #     content_type = ContentType.objects.get_for_model(Post)
-    #     return Comment.for_user(self.user).filter(content_type=content_type)
+    @property
+    def comments_filtered(self):
+        from generic.models import Comment
+        from django.contrib.contenttypes.models import ContentType
+        from posts.models import Post
+        content_type = ContentType.objects.get_for_model(Post)
+        return Comment.for_user(self.user).filter(content_type=content_type)
 
     # @property
     # def posts(self):
     #     return self.user.posts
 
-    # @property
-    # def get_full_name(self):
-    #     full_name = self.user.get_full_name() or self.user.username
-    #     if full_name == self.user.username:
-    #         full_name = full_name.replace(full_name[:8], '*' * 8)
-    #     return full_name
+    @property
+    def get_full_name(self):
+        full_name = self.user.get_full_name() or self.user.username
+        if full_name == self.user.username:
+            full_name = full_name.replace(full_name[:8], '*' * 8)
+        return full_name
 
     # @property
     # def get_default_locale(self):
@@ -496,39 +500,39 @@ class Profile(models.Model):
     #     from generic.models import Bookmark
     #     return Bookmark.for_user(self.user)
 
-    # @property
-    # def active_bookmarks(self):
-    #     from generic.models import Bookmark
-    #     from posts.models import Post
-    #     return Bookmark.objects.filter(user=self.user).\
-    #         filter(content_uid__in=Post.objects.filter(ends__gt=datetime.utcnow()))
+    @property
+    def active_bookmarks(self):
+        from generic.models import Bookmark
+        from posts.models import Post
+        return Bookmark.objects.filter(user=self.user).\
+            filter(content_uid__in=Post.objects.filter(ends__gt=datetime.utcnow()))
 
-    # @property
-    # def follows(self):
-    #     from generic.models import Follow
-    #     return Follow.for_user(self.user)
+    @property
+    def follows(self):
+        from generic.models import Follow
+        return Follow.for_user(self.user)
 
-    # @property
-    # def flags(self):
-    #     from generic.models import Flag
-    #     return Flag.for_user(self.user)
+    @property
+    def flags(self):
+        from generic.models import Flag
+        return Flag.for_user(self.user)
 
-    # @property
-    # def purchases(self):
-    #     from generic.models import Purchase
-    #     return Purchase.for_user(self.user)
+    @property
+    def purchases(self):
+        from generic.models import Purchase
+        return Purchase.for_user(self.user)
 
     # @property
     # def rsvps(self):
     #     from generic.models import RSVP
     #     return RSVP.for_user(self.user)
 
-    # @property
-    # def active_event_rsvps(self):
-    #     from generic.models import RSVP
-    #     from posts.models import Post
-    #     return RSVP.objects.filter(user=self.user).\
-    #         filter(content_uid__in=Post.objects.filter(state=Post.States.ACTIVE))
+    @property
+    def active_event_rsvps(self):
+        from generic.models import RSVP
+        from posts.models import Post
+        return RSVP.objects.filter(user=self.user).\
+            filter(content_uid__in=Post.objects.filter(state=Post.States.ACTIVE.value))
 
     # @property
     # def accounts(self):
@@ -566,17 +570,16 @@ class Profile(models.Model):
     #         name = self.user.profile.get_full_name or self.user.username
     #     return name
 
-    # @property
-    # @cached
-    # def availability_status_choices(self):
-    #     # Define Available status choices for both membership and user profile here.
-    #     return [
-    #         _('Available'),
-    #         _('Not Available'),
-    #         _('Do not contact me'),
-    #         _('Urgent matters only'),
-    #         _('Custom')
-    #     ]
+    @property
+    def availability_status_choices(self):
+        # Define Available status choices for both membership and user profile here.
+        return [
+            _('Available'),
+            _('Not Available'),
+            _('Do not contact me'),
+            _('Urgent matters only'),
+            _('Custom')
+        ]
 
     # #
     # # Serialization
@@ -640,72 +643,8 @@ class Profile(models.Model):
     # @property
     # def get_recent_author_image(self):
     #     if self.image:
-    #         return self.image.simplified
+    #         return  # self.image.simplified
     #     return None
-
-    # @property
-    # def simplified(self):
-    #     """Returns a nice dictionary ready to be serialized by the API"""
-    #     from uploads.models import GalleryItem
-    #     summarized = self.summarized
-    #     summarized.update({
-    #         'gender': self.gender,
-    #         'dateJoined': self.user.date_joined,
-    #         'commentCount': self.comments_filtered.count(),
-    #         'postCount': self.posts.count(),
-    #         'bookmarkCount': self.active_bookmarks.count(),
-    #         'followCount': self.follows.count(),
-    #         'rsvpCount': self.active_event_rsvps.count(),
-    #         # 'eventsCount': self.user.events.count(),
-    #         'flagCount': self.flags.count(),
-    #         'purchaseCount': self.purchases.count(),
-    #         'availableVoucherCount': self.user.voucher_set.user_available().count() + self.user.user_gift_vouchers.\
-    #         available().count(),
-    #         'membershipCount': self.get_membership_count(),
-    #         'voucherCount': self.user.voucher_set.available().count(),
-    #         'postCount': self.active_post_count,
-    #         # images
-    #         'images': [self.get_recent_author_image],
-    #         # galleryCount
-    #         'galleryCount': GalleryItem.objects.filter(image__owner=self.user).count(),
-    #         # FIXME: these two need to grow or go
-    #         'bio': '',
-    #         'currentLocation': self.current_location.summarized if self.current_location else None,
-    #         'hometownLocation': self.hometown_location.summarized if self.hometown_location else None,
-    #         'availabilityStatus': self.availability_status,
-    #         'availabilityStatusChoices': self.availability_status_choices,
-    #         'phoneNumber': self.phone_number or self.contact.phone1,
-    #         'postsLastSeen': self.posts_last_seen
-
-    #     })
-
-    #     total_geo_point = 0
-    #     credit_details = {'system': 0, 'contibutor': 0, 'external': 0, 'network': {}}
-    #     network_credit = {}
-    #     for credit in self.user.reward_set.filter(state=0, expires__gt=datetime.utcnow()):
-    #         total_point += credit.amount
-    #         if credit.type == 0:
-    #             credit_details['system'] += credit.amount
-    #         elif credit.type == 2:
-    #             credit_details['contibutor'] += credit.amount
-    #         elif credit.type == 3:
-    #             credit_details['external'] += credit.amount
-    #         else:
-    #             if credit.context_uid in network_credit:
-    #                 network_credit[credit.context_uid] += credit.amount
-    #             else:
-    #                 network_credit[credit.context_uid] = credit.amount
-
-    #     credit_details['network'] = network_credit
-
-    #     summarized['totalReward'] = total_point
-    #     summarized['pointDetails'] = credit_details
-
-    #     if self.last_seen:
-    #         summarized['unreadInAppNotificationsCount'] = self.user.messages.filter(created__gt=self.last_seen).count()
-    #     else:
-    #         summarized['unreadInAppNotificationsCount'] = self.user.messages.count()
-    #     return summarized
 
     # @property
     # @cached
@@ -787,39 +726,6 @@ class Profile(models.Model):
     #         'bio': '',
     #         'images': [self.get_recent_author_image],
     #     })
-    #     return summarized
-
-    # # @property
-    # def simplified_full(self, **kwargs):
-    #     from relationships.models import Relationship
-    #     summarized = self.simplified_basic
-
-    #     summarized.update({
-    #         'name': self.get_full_name,
-    #         'firstName': self.user.first_name,
-    #         'lastName': self.user.last_name,
-    #         'gender': self.gender,
-    #         'dateJoined': self.user.date_joined,
-    #         'images': [self.get_recent_author_image],
-    #         # 'hometownLocation': self.hometown_location.summarized if self.hometown_location else None,
-    #         'availabilityStatus': self.availability_status,
-    #         'availabilityStatusChoices': self.availability_status_choices,
-    #         'phoneNumber': self.phone_number or self.contact.phone1,
-    #         'key': self.user.api_key.key,
-    #         'email': self.user.email,
-    #         # Active memberships of the user
-    #         'activeMemberships': self.get_active_memberships(**kwargs),
-    #         # 'activeSubNetworkMemberships': self.get_active_sub_network_memberships,
-    #         'following': self.user.relationships.following().count() if Relationship.objects.filter(
-    #             from_user=self.user).exists() else 0,
-    #         'country': self.country.summarized_for_user if self.country else None,
-    #     })
-    #     if self.last_seen:
-    #         summarized['unreadInAppNotificationsCount'] = self.user.messages.filter(created__gt=self.last_seen).count()
-    #     else:
-    #         summarized['unreadInAppNotificationsCount'] = self.user.messages.count()
-    #     summarized['muted'] = self.user.user_notification.first().uid if self.user.user_notification.exists() else None
-
     #     return summarized
 
     # # @property
@@ -910,11 +816,11 @@ class Profile(models.Model):
 
     #     return data
 
-    # @property
-    # def active_post_count(self):
-    #     "Active posts created by the user"
-    #     from posts.models import Post
-    #     return self.user.posts.filter(state=Post.States.ACTIVE).count()
+    @property
+    def active_post_count(self):
+        "Active posts created by the user"
+        from posts.models import Post
+        return self.user.posts.filter(state=Post.States.ACTIVE.value).count()
 
     # @property
     # def get_recent_image(self):
@@ -953,12 +859,13 @@ class Profile(models.Model):
     #     "Checks if a notification is enabled for this user"
     #     return self.notification_settings.filter(slug=slug).exists()
 
-    # def get_membership_count(self):
-    #     """Return all membership count"""
-    #     from networks.models import Network, Member
-    #     return Member.objects.filter(network__state=Network.States.Active, user=self.user,
-    #                                  state=Member.States.Active).filter(
-    #         Q(expires__gte=datetime.utcnow()) | Q(expires__isnull=True)).count()
+    @property
+    def get_membership_count(self):
+        """Return all membership count"""
+        from networks.models import Network, Member
+        return Member.objects.filter(network__state=Network.States.Active.value, user=self.user,
+                                     state=Member.States.Active.value).filter(
+            Q(expires__gte=datetime.utcnow()) | Q(expires__isnull=True)).count()
 
     # @property
     # def safe_startup_type(self):

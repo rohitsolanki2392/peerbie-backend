@@ -1,16 +1,122 @@
 
-from users.models import Profile
+from users.models import Profile, Tag, UserAddress
 
 from rest_framework import serializers
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from rest_framework.exceptions import PermissionDenied
+# from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+# from rest_framework.exceptions import PermissionDenied
+
+from geo.serializers import AddressSerializer, CountrySerializer
+from uploads.serializers import UploadSerializer
+
+
+class UserAddressSerializer(serializers.ModelSerializer):
+
+    address = AddressSerializer()
+
+    class Meta:
+        """Defining serializer meta data."""
+
+        model = UserAddress
+        exclude = ('network', )
 
 
 class ProfileSerializer(serializers.ModelSerializer):
     """Serializer of Device data, entered when a device first registered."""
 
+    name = serializers.SerializerMethodField()
+    username = serializers.CharField(source='user.username')
+    userId = serializers.SerializerMethodField(method_name='get_userid')
+    muteSettings = serializers.SerializerMethodField(method_name='get_mutesettings')
+    dailyDigestSettings = serializers.SerializerMethodField(method_name='get_dailydigestsettings')
+    contactsMute = serializers.SerializerMethodField(method_name='get_contactsmute')
+    tags = serializers.SerializerMethodField()
+    postsLastSeen = serializers.CharField(source='posts_last_seen')
+    zoom_linked = serializers.SerializerMethodField()
+    zoom_expires = serializers.SerializerMethodField()
+    dateJoined = serializers.CharField(source='user.date_joined')
+    commentCount = serializers.SerializerMethodField(method_name='get_commentcount')
+    postCount = serializers.SerializerMethodField(method_name='get_postcount')
+    rsvpCount = serializers.SerializerMethodField(method_name='get_rsvpcount')
+    flagCount = serializers.SerializerMethodField(method_name='get_flagcount')
+    # purchaseCount = serializers.SerializerMethodField()
+    # availableVoucherCount = serializers.SerializerMethodField()
+    membershipCount = serializers.CharField(source='get_membership_count')
+    # voucherCount = serializers.SerializerMethodField()
+    images = UploadSerializer(many=True)
+    country = CountrySerializer()
+    # galleryCount = serializers.SerializerMethodField()
+    currentLocation = UserAddressSerializer(source='current_location')
+    hometownLocation = UserAddressSerializer(source='hometown_location')
+    availabilityStatus = serializers.CharField(source='availability_status')
+    availabilityStatusChoices = serializers.CharField(source='availability_status_choices')
+    phoneNumber = serializers.CharField(source='phone_number')
+    unreadInAppNotificationsCount = serializers.SerializerMethodField(method_name='get_unreadinappnotificationscount')
+    firstName = serializers.CharField(source='user.first_name')
+    lastName = serializers.CharField(source='user.last_name')
+
+    @property
+    def get_recent_author_image(self):
+        if self.image:
+            return  # self.image.simplified
+        return None
+
     class Meta:
         """Defining serializer meta data."""
 
         model = Profile
-        fields = '__all__'
+        exclude = ('posts_last_seen', 'user_platform', 'modified',
+                   'startup_uid', 'phone_number', 'availability_status', 'last_seen', 'geo_point',
+                   'zoom_token', 'user', 'contact', 'image', 'city', 'startup_type', 'language',
+                   'current_location', 'hometown_location')
+
+    def get_name(self, obj):
+        return obj.get_full_name
+
+    def get_userid(self, obj):
+        return obj.user.id
+
+    def get_mutesettings(self, obj):
+        return obj.user.user_notification.filter(
+            mute=True,
+            network__isnull=False).values_list('network_id', flat=True)
+
+    def get_dailydigestsettings(self, obj):
+        return obj.user.user_notification.filter(
+            daily_digest=True, network__isnull=False).values_list('network_id', flat=True)
+
+    def get_contactsmute(self, obj):
+        return obj.user.user_notification.filter(mute=True, contact__isnull=False).exists()
+
+    def get_tags(self, obj):
+        return [tag.label for tag in Tag.objects.filter(user=obj.user)]
+
+    def get_zoom_linked(self, obj):
+        if obj.zoom_token:
+            return True
+        return False
+
+    def get_zoom_expires(self, obj):
+        if obj.zoom_token:
+            return obj.zoom_token['expires']
+        return None
+
+    def get_commentcount(self, obj):
+        return obj.comments_filtered.count()
+
+    def get_postcount(self, obj):
+        return obj.active_post_count
+
+    def get_rsvpcount(self, obj):
+        return obj.active_event_rsvps.count()
+
+    def get_flagcount(self, obj):
+        return obj.flags.count()
+
+    # def get_galleryCount(self, obj):
+    #     return GalleryItem.objects.filter(image__owner=obj.user).count()
+
+    def get_unreadinappnotificationscount(self, obj):
+        if obj.last_seen:
+            return obj.user.messages.filter(created__gt=obj.last_seen).count()
+        else:
+            return obj.user.messages.count()

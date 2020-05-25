@@ -1,7 +1,7 @@
-from django.urls import include, path
+from django.urls import path
 
-from users.views.users import UserListView
-''' UserDetailView, UserProfileEditView, UserMuteView,\
+from users.views.users import UserListView, UserDetailView, UserMuteView
+''' , UserProfileEditView, UserMuteView,\
     EducationListView, EducationDetailView,\
     WorkListView, WorkDetailView, UserAddressListView, UserAddressDetailView,\
     ClubListView, ClubDetailView, FamilyListView, FamilyDetailView, ChangePasswordView,\
@@ -47,5 +47,6 @@ from folders.views.folders import FolderForUserListView
 
 urlpatterns = [
     path('', UserListView.as_view(), name='users-root'),
+    path('<int:username>/', UserDetailView.as_view(), name='users-detail'),
+    path('<int:username>/mute/', UserMuteView.as_view(), name='users-detail'),
 ]
-

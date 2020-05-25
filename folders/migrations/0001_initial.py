@@ -34,6 +34,7 @@ class Migration(migrations.Migration):
                     null=True)),
                 ('collection_type', models.IntegerField(
                     blank=True, choices=[(0, 'NONE'), (1, 'ISSUE'), (2, 'TODOLIST')], null=True)),
+                ('one_off', models.DateTimeField(blank=True, null=True))
             ],
         ),
         migrations.CreateModel(

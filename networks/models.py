@@ -698,6 +698,8 @@ class Member(models.Model):
     membership_level = models.ForeignKey(
         'network_settings.SubscriptionTemplate', related_name="subscription", null=True, blank=True, on_delete=models.SET_NULL)
 
+    todolist = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.SET_NULL)
+
     # @property
     # def current_city(self):
     #     try:

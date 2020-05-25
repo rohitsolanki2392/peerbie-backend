@@ -1,5 +1,5 @@
 from __future__ import unicode_literals
-# from django.utils.translation import ugettext as _
+from django.utils.translation import ugettext as _
 # import pytz
 # import json
 import logging
@@ -7,7 +7,7 @@ import logging
 import uuid
 import cgi
 # import HTMLParser
-# from datetime import datetime, timedelta
+from datetime import datetime, timedelta
 
 # from cache.utils import cached
 # from django.db.models import Q
@@ -117,7 +117,9 @@ class InAppNotifications(gismodels.Model):
     title = gismodels.CharField(max_length=100)
     body = gismodels.TextField(max_length=250)
     follow_url = gismodels.CharField(max_length=100, null=True, blank=True)
-    inappnotification_type = gismodels.ForeignKey(InAppNotificationType, related_name='messages', on_delete=models.CASCADE)
+    inappnotification_type = gismodels.ForeignKey(
+        InAppNotificationType,
+        related_name='messages', on_delete=models.CASCADE)
     image = gismodels.ForeignKey(Upload, related_name='messages', blank=True, null=True, on_delete=models.SET_NULL)
 
     # user relationship
@@ -128,8 +130,10 @@ class InAppNotifications(gismodels.Model):
                                    null=True, blank=True, verbose_name='Contributor', on_delete=models.CASCADE)
 
     # group relationship
-    network = gismodels.ForeignKey('networks.Network', related_name='messages', null=True, blank=True, on_delete=models.CASCADE)
-    channel = gismodels.ForeignKey('networks.Channel', related_name='messages', null=True, blank=True, on_delete=models.CASCADE)
+    network = gismodels.ForeignKey(
+        'networks.Network', related_name='messages', null=True, blank=True, on_delete=models.CASCADE)
+    channel = gismodels.ForeignKey(
+        'networks.Channel', related_name='messages', null=True, blank=True, on_delete=models.CASCADE)
 
     geo_point = gismodels.PointField(null=True, blank=True)
 
@@ -407,310 +411,310 @@ class InAppNotifications(gismodels.Model):
     #             geo_point = self.get_point_from_user(self.user)
     #     return point
 
-    # @property
-    # def generate_title(self):
-    #     from network_settings.models import Role
-    #     import json
-    #     if self.inappnotification_type.slug == 'new-device-login':
-    #         title = "<b>Unrecognised login from a new device</b>"
-    #     elif self.network:
-    #         if self.role_details:
-    #             role_details = json.loads(self.role_details)
-    #             if role_details.get('role'):
-    #                 title = role_details.get('role')
-    #                 if Role.objects.filter(slug=title).exists():
-    #                     title = Role.objects.filter(slug=title).first().name
-    #                 else:
-    #                     title = title.title()
-    #             elif role_details.get('department'):
-    #                 title = role_details.get('department')
-    #             elif getattr(self.content, 'channel', None):
-    #                 title = getattr(self.content, 'channel', None).name
-    #             elif self.channel:
-    #                 title = self.channel.name
-    #             else:
-    #                 title = self.network.formatted_name
-    #         else:
-    #             title = self.network.formatted_name
-    #     else:
-    #         title = _('Contacts')
-    #     return title
+    @property
+    def generate_title(self):
+        from network_settings.models import Role
+        import json
+        if self.inappnotification_type.slug == 'new-device-login':
+            title = "<b>Unrecognised login from a new device</b>"
+        elif self.network:
+            if self.role_details:
+                role_details = json.loads(self.role_details)
+                if role_details.get('role'):
+                    title = role_details.get('role')
+                    if Role.objects.filter(slug=title).exists():
+                        title = Role.objects.filter(slug=title).first().name
+                    else:
+                        title = title.title()
+                elif role_details.get('department'):
+                    title = role_details.get('department')
+                elif getattr(self.content, 'channel', None):
+                    title = getattr(self.content, 'channel', None).name
+                elif self.channel:
+                    title = self.channel.name
+                else:
+                    title = self.network.formatted_name
+            else:
+                title = self.network.formatted_name
+        else:
+            title = _('Contacts')
+        return title
 
-    # def generate_body(self, generic_obj=None):
-    #     from issues.models import Issue
-    #     body = 'Message Body'
-    #     if generic_obj:
-    #         return generic_obj.message_body
+    def generate_body(self, generic_obj=None):
+        from issues.models import Issue
+        body = 'Message Body'
+        if generic_obj:
+            return generic_obj.message_body
 
-    #     if self.inappnotification_type.slug == 'credit-expiry':
-    #         body = _('Your %(credit)s are expiring soon. Please use it.') % {
-    #             'credit': sum([c.amount for c in self.user.reward_set.filter(
-    #                 state=0, expires__lt=(datetime.utcnow() + timedelta(days=7)),
-    #                 expires__gt=(datetime.utcnow() + timedelta(days=6)))])}
+        if self.inappnotification_type.slug == 'credit-expiry':
+            body = _('Your %(credit)s are expiring soon. Please use it.') % {
+                'credit': sum([c.amount for c in self.user.reward_set.filter(
+                    state=0, expires__lt=(datetime.utcnow() + timedelta(days=7)),
+                    expires__gt=(datetime.utcnow() + timedelta(days=6)))])}
 
-    #     elif self.inappnotification_type.slug == 'new-post':
-    #         title = ''
-    #         if self.content.title:
-    #             title = '({0}) '.format(self.content.title)
-    #         if self.content.category.slug == 'recommendations':
-    #             body = _('<b>%(user)s</b> recommended: <b>%(post)s<b> %(body)s') % {
-    #                 'user': self.safe_user_name, 'post': title, 'body': self.content.body}
-    #         else:
-    #             body = _('<b>%(user)s</b> posted: <b>%(post)s<b> %(body)s') % {
-    #                 'user': self.safe_user_name, 'post': title, 'body': self.content.body}
+        elif self.inappnotification_type.slug == 'new-post':
+            title = ''
+            if self.content.title:
+                title = '({0}) '.format(self.content.title)
+            if self.content.category.slug == 'recommendations':
+                body = _('<b>%(user)s</b> recommended: <b>%(post)s<b> %(body)s') % {
+                    'user': self.safe_user_name, 'post': title, 'body': self.content.body}
+            else:
+                body = _('<b>%(user)s</b> posted: <b>%(post)s<b> %(body)s') % {
+                    'user': self.safe_user_name, 'post': title, 'body': self.content.body}
 
-    #     elif self.inappnotification_type.slug == 'post-bookmark':
-    #         body = _('<b>%(user)s</b> saved <b>%(post)s</b>') % {
-    #             'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'post-bookmark':
+            body = _('<b>%(user)s</b> saved <b>%(post)s</b>') % {
+                'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'post-flag':
-    #         body = _('<b>%(user)s</b> flagged your post <b>%(post)s</b>') % {
-    #             'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'post-flag':
+            body = _('<b>%(user)s</b> flagged your post <b>%(post)s</b>') % {
+                'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug in ['post-comment', 'issue-comment']:
-    #         if isinstance(self.content.content, Issue):
-    #             post_body = self.content.content.description
-    #         else:
-    #             post_body = self.content.content.body
-    #         body = _('<b>%(user)s</b> made a comment: (%(post)s) <b>%(comment)s</b>') % {
-    #             'user': self.safe_user_name,
-    #             'post': encode_html(self.content.content.title or post_body),
-    #             'comment': encode_html(self.content.text),
-    #         }
+        elif self.inappnotification_type.slug in ['post-comment', 'issue-comment']:
+            if isinstance(self.content.content, Issue):
+                post_body = self.content.content.description
+            else:
+                post_body = self.content.content.body
+            body = _('<b>%(user)s</b> made a comment: (%(post)s) <b>%(comment)s</b>') % {
+                'user': self.safe_user_name,
+                'post': encode_html(self.content.content.title or post_body),
+                'comment': encode_html(self.content.text),
+            }
 
-    #     elif self.inappnotification_type.slug == 'post-comment-like':
-    #         body = _('<b>%(user)s</b> liked a comment: "%(comment)s"') % {
-    #             'user': self.safe_user_name, 'comment': encode_html('\n'.join(self.content.text.split('\n')[:2]))}
+        elif self.inappnotification_type.slug == 'post-comment-like':
+            body = _('<b>%(user)s</b> liked a comment: "%(comment)s"') % {
+                'user': self.safe_user_name, 'comment': encode_html('\n'.join(self.content.text.split('\n')[:2]))}
 
-    #     elif self.inappnotification_type.slug == 'post-like':
-    #         body = _('<b>%(user)s</b> liked a post: <b>%(post)s</b>') % {
-    #             'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'post-like':
+            body = _('<b>%(user)s</b> liked a post: <b>%(post)s</b>') % {
+                'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'question-create':
-    #         body = _('New Question: <b>%(question)s</b>') % {
-    #             'question': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'question-create':
+            body = _('New Question: <b>%(question)s</b>') % {
+                'question': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'question-vote':
-    #         body = _('<b>%(user)s</b> replied to <b>%(question)s</b>') % {
-    #             'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'question-vote':
+            body = _('<b>%(user)s</b> replied to <b>%(question)s</b>') % {
+                'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'question-bookmark':
-    #         body = _('<b>%(user)s</b> saved <b>%(question)s</b>') % {
-    #             'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'question-bookmark':
+            body = _('<b>%(user)s</b> saved <b>%(question)s</b>') % {
+                'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'question-flag':
-    #         body = _('<b>%(user)s</b> flagged <b>%(question)s</b>') % {
-    #             'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'question-flag':
+            body = _('<b>%(user)s</b> flagged <b>%(question)s</b>') % {
+                'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'question-comment':
-    #         body = _('<b>%(user)s</b> commented on <b>%(question)s</b>') % {
-    #             'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'question-comment':
+            body = _('<b>%(user)s</b> commented on <b>%(question)s</b>') % {
+                'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'question-comment-like':
-    #         body = _('<b>%(user)s</b> liked the comment "%(comment)s"') % {
-    #             'user': self.safe_user_name, 'comment': encode_html(self.content.text)}
+        elif self.inappnotification_type.slug == 'question-comment-like':
+            body = _('<b>%(user)s</b> liked the comment "%(comment)s"') % {
+                'user': self.safe_user_name, 'comment': encode_html(self.content.text)}
 
-    #     elif self.inappnotification_type.slug == 'question-like':
-    #         body = _('<b>%(user)s</b> liked <b>%(question)s</b>') % {
-    #             'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'question-like':
+            body = _('<b>%(user)s</b> liked <b>%(question)s</b>') % {
+                'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'new-question':
-    #         body = _('<b>%(user)s</b> asked a question: <b>%(question)s</b>') % {
-    #             'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'new-question':
+            body = _('<b>%(user)s</b> asked a question: <b>%(question)s</b>') % {
+                'user': self.safe_user_name, 'question': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'post-saved':
-    #         body = _('<b>%(user)s</b> saved <b>%(post)s</b>') % {
-    #             'user': self.safe_user_name, 'post': encode_html(self.content.post.title)}
+        elif self.inappnotification_type.slug == 'post-saved':
+            body = _('<b>%(user)s</b> saved <b>%(post)s</b>') % {
+                'user': self.safe_user_name, 'post': encode_html(self.content.post.title)}
 
-    #     elif self.inappnotification_type.slug == 'post-attachment':
-    #         body = _('<b>%(user)s</b> posted %(attachment)s <b>%(post)s</b>') % {
-    #             'user': self.safe_user_name, 'attachment': encode_html(self.content.post.attachment_type),
-    #             'post': encode_html(self.content.post.title)}
+        elif self.inappnotification_type.slug == 'post-attachment':
+            body = _('<b>%(user)s</b> posted %(attachment)s <b>%(post)s</b>') % {
+                'user': self.safe_user_name, 'attachment': encode_html(self.content.post.attachment_type),
+                'post': encode_html(self.content.post.title)}
 
-    #     elif self.inappnotification_type.slug == 'flagged-content':
-    #         body = _('<b>%(user)s</b> flagged <b>%(flag)s</b>') % {
-    #             'user': self.safe_user_name, 'flag': encode_html(getattr(self.content, 'title', None))}
+        elif self.inappnotification_type.slug == 'flagged-content':
+            body = _('<b>%(user)s</b> flagged <b>%(flag)s</b>') % {
+                'user': self.safe_user_name, 'flag': encode_html(getattr(self.content, 'title', None))}
 
-    #     elif self.inappnotification_type.slug == 'comment-liked':
-    #         body = _('<b>%(user)s</b> liked <b>%(comment)s</b>') % {
-    #             'user': self.safe_user_name, 'comment': encode_html(self.content.text)}
+        elif self.inappnotification_type.slug == 'comment-liked':
+            body = _('<b>%(user)s</b> liked <b>%(comment)s</b>') % {
+                'user': self.safe_user_name, 'comment': encode_html(self.content.text)}
 
-    #     elif self.inappnotification_type.slug == 'new-event':
-    #         body = _('<b>%(user)s</b> is inviting you to an event: <b>%(event)s</b>') % {
-    #             'user': self.safe_user_name, 'event': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'new-event':
+            body = _('<b>%(user)s</b> is inviting you to an event: <b>%(event)s</b>') % {
+                'user': self.safe_user_name, 'event': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'event-attendance':
-    #         body = _('<b>%(user)s</b> is attending an event: <b>%(event)s</b>') % {
-    #             'user': self.safe_user_name, 'event': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'event-attendance':
+            body = _('<b>%(user)s</b> is attending an event: <b>%(event)s</b>') % {
+                'user': self.safe_user_name, 'event': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'new-network-member':
-    #         body = _('<b>%(user)s</b> joined. Welcome him!') % {'user': self.safe_user_name}
+        elif self.inappnotification_type.slug == 'new-network-member':
+            body = _('<b>%(user)s</b> joined. Welcome him!') % {'user': self.safe_user_name}
 
-    #     elif self.inappnotification_type.slug == 'new-channel-member':
-    #         body = _('You are approved to %(channel)s channel. Click here to get started!') % {
-    #             'channel': encode_html(self.channel.name)}
+        elif self.inappnotification_type.slug == 'new-channel-member':
+            body = _('You are approved to %(channel)s channel. Click here to get started!') % {
+                'channel': encode_html(self.channel.name)}
 
-    #     elif self.inappnotification_type.slug == 'new-channel-member-by-admin':
-    #         body = _('You are added to %(channel)s channel by <b>%(admin)s</b>') % {
-    #             'admin': self.get_safe_user_name(self.channel.moderator),
-    #             'channel': encode_html(self.channel.name)}
-    #     elif self.inappnotification_type.slug == 'member-termination':
-    #         if self.channel:
-    #             body = _('<b>%(user)s</b> terminated from <b>%(network)s</b>') % {
-    #                 'user': self.safe_user_name, 'network': encode_html(self.channel.name)}
-    #         else:
-    #             body = _('<b>%(user)s</b> terminated from <b>%(network)s</b>') % {
-    #                 'user': self.safe_user_name, 'network': encode_html(self.network.name)}
+        elif self.inappnotification_type.slug == 'new-channel-member-by-admin':
+            body = _('You are added to %(channel)s channel by <b>%(admin)s</b>') % {
+                'admin': self.get_safe_user_name(self.channel.moderator),
+                'channel': encode_html(self.channel.name)}
+        elif self.inappnotification_type.slug == 'member-termination':
+            if self.channel:
+                body = _('<b>%(user)s</b> terminated from <b>%(network)s</b>') % {
+                    'user': self.safe_user_name, 'network': encode_html(self.channel.name)}
+            else:
+                body = _('<b>%(user)s</b> terminated from <b>%(network)s</b>') % {
+                    'user': self.safe_user_name, 'network': encode_html(self.network.name)}
 
-    #     elif self.inappnotification_type.slug == 'network-request':
-    #         if self.channel:
-    #             body = _('<b>%(network)s</b> requested') % {'network': encode_html(self.channel.name)}
-    #         else:
-    #             body = _('<b>%(network)s</b> requested') % {'network': encode_html(self.content.name)}
+        elif self.inappnotification_type.slug == 'network-request':
+            if self.channel:
+                body = _('<b>%(network)s</b> requested') % {'network': encode_html(self.channel.name)}
+            else:
+                body = _('<b>%(network)s</b> requested') % {'network': encode_html(self.content.name)}
 
-    #     elif self.inappnotification_type.slug == 'network-activated':
-    #         if self.channel:
-    #             body = _('<b>%(network)s</b> is activated.') % {'network': encode_html(self.channel.name)}
-    #         else:
-    #             body = _('<b>%(network)s</b> is activated.') % {'network': encode_html(self.network.name)}
+        elif self.inappnotification_type.slug == 'network-activated':
+            if self.channel:
+                body = _('<b>%(network)s</b> is activated.') % {'network': encode_html(self.channel.name)}
+            else:
+                body = _('<b>%(network)s</b> is activated.') % {'network': encode_html(self.network.name)}
 
-    #     elif self.inappnotification_type.slug == 'classified-added':
-    #         body = _('New item for sale: <b>%(offer)s</b>') % {
-    #             'offer': encode_html(self.content.title or self.content.body)}
-    #         # if getattr(self.content, 'price_high', False):
-    #         #     if self.content.price_high == 0:
-    #         #         body = _('<b>%(user)s</b> is giving away stuff:<b>%(offer)s</b>') % {
-    #         #             'user': self.safe_user_name, 'offer': encode_html(self.content.title or self.content.body)}
-    #         try:
-    #             if self.content.price_high is None or self.content.price_high == 0:
-    #                 body = _('<b>%(user)s</b> is giving away stuff: <b>%(offer)s</b>') % {
-    #                     'user': self.safe_user_name, 'offer': encode_html(self.content.title or self.content.body)}
-    #         except:
-    #             pass
+        elif self.inappnotification_type.slug == 'classified-added':
+            body = _('New item for sale: <b>%(offer)s</b>') % {
+                'offer': encode_html(self.content.title or self.content.body)}
+            # if getattr(self.content, 'price_high', False):
+            #     if self.content.price_high == 0:
+            #         body = _('<b>%(user)s</b> is giving away stuff:<b>%(offer)s</b>') % {
+            #             'user': self.safe_user_name, 'offer': encode_html(self.content.title or self.content.body)}
+            try:
+                if self.content.price_high is None or self.content.price_high == 0:
+                    body = _('<b>%(user)s</b> is giving away stuff: <b>%(offer)s</b>') % {
+                        'user': self.safe_user_name, 'offer': encode_html(self.content.title or self.content.body)}
+            except:
+                pass
 
-    #     elif self.inappnotification_type.slug == 'new-follower':
-    #         from_user_name = self.content.from_user.profile.get_full_name
-    #         body = _('<b>%(user)s</b> started following you') % {'user': from_user_name}
+        elif self.inappnotification_type.slug == 'new-follower':
+            from_user_name = self.content.from_user.profile.get_full_name
+            body = _('<b>%(user)s</b> started following you') % {'user': from_user_name}
 
-    #     elif self.inappnotification_type.slug == 'classified-sold':
-    #         body = _('<b>%(offer)s</b> you saved is sold') % {
-    #             'offer': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'classified-sold':
+            body = _('<b>%(offer)s</b> you saved is sold') % {
+                'offer': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'classfied-removed':
-    #         body = _('<b>%(offer)s</b> has been removed') % {
-    #             'offer': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'classfied-removed':
+            body = _('<b>%(offer)s</b> has been removed') % {
+                'offer': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'event-updated':
-    #         body = _('<b>%(user)s</b> updated the event: <b>%(event)s</b>') % {
-    #             'user': self.safe_user_name,
-    #             'event': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'event-updated':
+            body = _('<b>%(user)s</b> updated the event: <b>%(event)s</b>') % {
+                'user': self.safe_user_name,
+                'event': encode_html(self.content.title or self.content.body)}
 
-    #     elif self.inappnotification_type.slug == 'network-invite':
-    #         body = _('<b>%(user)s</b> invited you to join <b>%(network)s</b>') % {
-    #             'user': self.safe_user_name, 'network': encode_html(self.content.network.name)}
+        elif self.inappnotification_type.slug == 'network-invite':
+            body = _('<b>%(user)s</b> invited you to join <b>%(network)s</b>') % {
+                'user': self.safe_user_name, 'network': encode_html(self.content.network.name)}
 
-    #     elif self.inappnotification_type.slug == 'invitee-joins':
-    #         invitee = self.content.user.profile.get_full_name
-    #         body = _('Your invitee <b>%(user)s</b> joined <b>%(network)s</b>') % {
-    #             'user': invitee, 'network': encode_html(self.content.network.name)}
+        elif self.inappnotification_type.slug == 'invitee-joins':
+            invitee = self.content.user.profile.get_full_name
+            body = _('Your invitee <b>%(user)s</b> joined <b>%(network)s</b>') % {
+                'user': invitee, 'network': encode_html(self.content.network.name)}
 
-    #     # elif self.inappnotification_type.slug == 'discounts-expiring':
-    #     #     # Work around here like 'credit-expiry'
-    #     #     body = _('Your discounts will expire soon.')
+        # elif self.inappnotification_type.slug == 'discounts-expiring':
+        #     # Work around here like 'credit-expiry'
+        #     body = _('Your discounts will expire soon.')
 
-    #     elif self.inappnotification_type.slug == 'network-request':
-    #         body = _('<b> %(user)s </b> requested <b> %(network)s </b>') % {
-    #             'user': self.safe_user_name, 'network': self.network.formatted_name}
+        elif self.inappnotification_type.slug == 'network-request':
+            body = _('<b> %(user)s </b> requested <b> %(network)s </b>') % {
+                'user': self.safe_user_name, 'network': self.network.formatted_name}
 
-    #     elif self.inappnotification_type.slug == 'network-activated':
-    #         if self.channel:
-    #             body = _('<b> %(network)s </b> is activated, please follow the join link.') % {'network': self.channel}
-    #         else:
-    #             body = _('<b> %(network)s </b> is activated, please follow the join link.') % {
-    #                 'network': self.network.formatted_name}
+        elif self.inappnotification_type.slug == 'network-activated':
+            if self.channel:
+                body = _('<b> %(network)s </b> is activated, please follow the join link.') % {'network': self.channel}
+            else:
+                body = _('<b> %(network)s </b> is activated, please follow the join link.') % {
+                    'network': self.network.formatted_name}
 
-    #     elif self.inappnotification_type.slug == 'new-network-member':
-    #         if self.channel:
-    #             body = _('<b>%(user)s</b> joined <b>%(network)s</b>') % {
-    #                 'user': self.safe_user_name, 'network': self.channel.name}
-    #         else:
-    #             body = _('<b>%(user)s</b> joined <b>%(network)s</b>') % {
-    #                 'user': self.safe_user_name, 'network': self.network.formatted_name}
+        elif self.inappnotification_type.slug == 'new-network-member':
+            if self.channel:
+                body = _('<b>%(user)s</b> joined <b>%(network)s</b>') % {
+                    'user': self.safe_user_name, 'network': self.channel.name}
+            else:
+                body = _('<b>%(user)s</b> joined <b>%(network)s</b>') % {
+                    'user': self.safe_user_name, 'network': self.network.formatted_name}
 
-    #     elif self.inappnotification_type.slug == 'member-termination':
-    #         if self.channel:
-    #             body = _('Your membership is terminated from <b> %(network)s</b>') % {'network': self.channel.name}
-    #         else:
-    #             body = _('Your membership is terminated from <b> %(network)s</b>') % {
-    #                 'network': self.network.formatted_name}
+        elif self.inappnotification_type.slug == 'member-termination':
+            if self.channel:
+                body = _('Your membership is terminated from <b> %(network)s</b>') % {'network': self.channel.name}
+            else:
+                body = _('Your membership is terminated from <b> %(network)s</b>') % {
+                    'network': self.network.formatted_name}
 
-    #     elif self.inappnotification_type.slug == 'new-member-request':
-    #         body = _('<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request') % {
-    #             'user': self.safe_user_name, 'network': self.network.formatted_name}
-    #     elif self.inappnotification_type.slug == 'new-channel-member-request':
-    #         body = _('<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request') % {
-    #             'user': self.safe_user_name, 'network': self.channel.name}
+        elif self.inappnotification_type.slug == 'new-member-request':
+            body = _('<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request') % {
+                'user': self.safe_user_name, 'network': self.network.formatted_name}
+        elif self.inappnotification_type.slug == 'new-channel-member-request':
+            body = _('<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request') % {
+                'user': self.safe_user_name, 'network': self.channel.name}
 
-    #     elif self.inappnotification_type.slug == 'new-points':
-    #         body = _('You earned %(reward)s because <b>%(reason)s</b>') % {
-    #             'reward': self.content.reward_value, 'reason': self.content.get_reason}
+        elif self.inappnotification_type.slug == 'new-points':
+            body = _('You earned %(reward)s because <b>%(reason)s</b>') % {
+                'reward': self.content.reward_value, 'reason': self.content.get_reason}
 
-    #     elif self.inappnotification_type.slug == 'event-flag':
-    #         body = _('<b>%(user)s</b> flagged <b>%(event)s</b>') % {
-    #             'user': self.safe_user_name, 'event': encode_html(self.content.title or self.content.body)}
-    #     elif self.inappnotification_type.slug == 'check-in':
-    #         body = _('<b>%(user)s</b> checked in to <b>%(location)s</b>') % {
-    #             'user': self.safe_user_name, 'location': encode_html(self.content.location.name)}
-    #     elif self.inappnotification_type.slug == 'new-device-login':
-    #         body = self.body
-    #     elif self.inappnotification_type.slug == 'event-like':
-    #         body = _('<b>%(user)s</b> liked <b>%(post)s</b>') % {
-    #             'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
-    #     elif self.inappnotification_type.slug == 'new-folder-with-collaboration':
-    #         body = _('<b>%(user)s</b> wants to collaborate with you for %(folder)s') % {
-    #             'user': self.safe_user_name, 'folder': encode_html(self.content.name)}
-    #     elif self.inappnotification_type.slug == 'new-folder':
-    #         body = _('<b>%(user)s</b> wants to share collection %(folder)s') % {
-    #             'user': self.safe_user_name, 'folder': encode_html(self.content.name)}
-    #     elif self.inappnotification_type.slug == 'folder-content-added':
-    #         body = _('<b>%(user)s</b> added to collection: (%(folder)s) <b>%(post)s</b>') % {
-    #             'user': self.safe_user_name, 'folder': encode_html(self.content.folder.name),
-    #             'post': encode_html(self.content.content.title or self.content.content.body)}
-    #     elif self.inappnotification_type.slug == 'folder-content-removed':
-    #         body = _('<b>%(user)s</b> removed from collection: (%(folder)s)') % {
-    #             'user': self.safe_user_name, 'folder': encode_html(self.content.name)}
-    #     elif self.inappnotification_type.slug == 'member-welcome':
-    #         body = _('%(user)s welcomed you to %(network)s') % {
-    #             'user': self.safe_user_name, 'network': self.content.network.formatted_name}
-    #     elif self.inappnotification_type.slug == 'comment-mention':
-    #         body = _('<b>%(user)s</b> mentioned about you: <b>%(comment)s</b>') % {
-    #             'user': self.safe_user_name, 'comment': encode_html('\n'.join(self.content.text.split('\n')[:2]))}
-    #     elif self.inappnotification_type.slug == 'comment-reply':
-    #         body = _('<b>%(user)s</b> replied to your post: <b>%(comment)s</b>.') % {
-    #             'user': self.safe_user_name, 'comment': encode_html('\n'.join(self.content.text.split('\n')[:2]))}
-    #     elif self.inappnotification_type.slug == 'issue':
-    #         # post = '%(product)s %(priority)s %(title)s' % {
-    #         #     'product': ', '.join(self.content.products.all().values_list('name', flat=True)),
-    #         #     'priority': Post.PriorityType.to_camel_case(self.content.priority),
-    #         #     'title': encode_html(self.content.title or self.content.body)}
-    #         post = encode_html(self.content.title or self.content.description)
-    #         if self.content.status == Issue.Status.OPEN:
-    #             body = _('New Issue Created %(post)s') % {'post': post}
-    #         elif self.content.status == Issue.Status.FIXED:
-    #             body = _('Issue Fixed %(post)s') % {'post': post}
-    #         elif self.content.status == Issue.Status.CLOSED:
-    #             body = _('Issue Closed %(post)s') % {'post': post}
-    #         elif self.content.status == Issue.Status.POOL:
-    #             body = _('Feature Pooled %(post)s') % {'post': post}
-    #         elif self.content.status == Issue.Status.RELEASED:
-    #             body = _('Feature Released %(post)s') % {'post': post}
-    #         elif self.content.status == Issue.Status.IN_PROGRESS:
-    #             body = _('Work Got Started %(post)s') % {'post': post}
-    #     elif self.inappnotification_type.slug == 'new-reminder':
-    #         title = encode_html(
-    #             self.content.title or (self.content.description or self.content.body))
-    #         body = _('Reminder about %(title)s') % {'title': title}
-    #     return body
+        elif self.inappnotification_type.slug == 'event-flag':
+            body = _('<b>%(user)s</b> flagged <b>%(event)s</b>') % {
+                'user': self.safe_user_name, 'event': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'check-in':
+            body = _('<b>%(user)s</b> checked in to <b>%(location)s</b>') % {
+                'user': self.safe_user_name, 'location': encode_html(self.content.location.name)}
+        elif self.inappnotification_type.slug == 'new-device-login':
+            body = self.body
+        elif self.inappnotification_type.slug == 'event-like':
+            body = _('<b>%(user)s</b> liked <b>%(post)s</b>') % {
+                'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
+        elif self.inappnotification_type.slug == 'new-folder-with-collaboration':
+            body = _('<b>%(user)s</b> wants to collaborate with you for %(folder)s') % {
+                'user': self.safe_user_name, 'folder': encode_html(self.content.name)}
+        elif self.inappnotification_type.slug == 'new-folder':
+            body = _('<b>%(user)s</b> wants to share collection %(folder)s') % {
+                'user': self.safe_user_name, 'folder': encode_html(self.content.name)}
+        elif self.inappnotification_type.slug == 'folder-content-added':
+            body = _('<b>%(user)s</b> added to collection: (%(folder)s) <b>%(post)s</b>') % {
+                'user': self.safe_user_name, 'folder': encode_html(self.content.folder.name),
+                'post': encode_html(self.content.content.title or self.content.content.body)}
+        elif self.inappnotification_type.slug == 'folder-content-removed':
+            body = _('<b>%(user)s</b> removed from collection: (%(folder)s)') % {
+                'user': self.safe_user_name, 'folder': encode_html(self.content.name)}
+        elif self.inappnotification_type.slug == 'member-welcome':
+            body = _('%(user)s welcomed you to %(network)s') % {
+                'user': self.safe_user_name, 'network': self.content.network.formatted_name}
+        elif self.inappnotification_type.slug == 'comment-mention':
+            body = _('<b>%(user)s</b> mentioned about you: <b>%(comment)s</b>') % {
+                'user': self.safe_user_name, 'comment': encode_html('\n'.join(self.content.text.split('\n')[:2]))}
+        elif self.inappnotification_type.slug == 'comment-reply':
+            body = _('<b>%(user)s</b> replied to your post: <b>%(comment)s</b>.') % {
+                'user': self.safe_user_name, 'comment': encode_html('\n'.join(self.content.text.split('\n')[:2]))}
+        elif self.inappnotification_type.slug == 'issue':
+            # post = '%(product)s %(priority)s %(title)s' % {
+            #     'product': ', '.join(self.content.products.all().values_list('name', flat=True)),
+            #     'priority': Post.PriorityType.to_camel_case(self.content.priority),
+            #     'title': encode_html(self.content.title or self.content.body)}
+            post = encode_html(self.content.title or self.content.description)
+            if self.content.status == Issue.Status.OPEN:
+                body = _('New Issue Created %(post)s') % {'post': post}
+            elif self.content.status == Issue.Status.FIXED:
+                body = _('Issue Fixed %(post)s') % {'post': post}
+            elif self.content.status == Issue.Status.CLOSED:
+                body = _('Issue Closed %(post)s') % {'post': post}
+            elif self.content.status == Issue.Status.POOL:
+                body = _('Feature Pooled %(post)s') % {'post': post}
+            elif self.content.status == Issue.Status.RELEASED:
+                body = _('Feature Released %(post)s') % {'post': post}
+            elif self.content.status == Issue.Status.IN_PROGRESS:
+                body = _('Work Got Started %(post)s') % {'post': post}
+        elif self.inappnotification_type.slug == 'new-reminder':
+            title = encode_html(
+                self.content.title or (self.content.description or self.content.body))
+            body = _('Reminder about %(title)s') % {'title': title}
+        return body
 
     # @property
     # def safe_body(self):
@@ -858,31 +862,37 @@ class UserNotification(models.Model):
         null=True, blank=True, choices=NotificationType.as_user_friendly())
     mute_items = models.CharField(max_length=200, null=True, blank=True)
 
-    # @property
-    # def is_muted(self):
-    #     if self.mute:
-    #         return True
-    #     today = datetime.now()
-    #     if self.mute_period == self.MutePeriod.ALL_THE_TIME:
-    #         return True
-    #     elif self.mute_period == self.MutePeriod.THIRTY_MINUTES:
-    #         return today <= self.mute_from + timedelta(minutes=30)
-    #     elif self.mute_period == self.MutePeriod.ONE_HOUR:
-    #         return today <= self.mute_from + timedelta(hours=1)
-    #     elif self.mute_period == self.MutePeriod.TWO_HOUR:
-    #         return today <= self.mute_from + timedelta(hours=2)
-    #     elif self.mute_period == self.MutePeriod.FOUR_HOUR:
-    #         return today <= self.mute_from + timedelta(hours=4)
-    #     elif self.mute_period == self.MutePeriod.FOUR_HOUR:
-    #         return today.date() == self.mute_from.date
-    #     elif self.mute_period == self.MutePeriod.THIS_WEEK:
-    #         today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
+    @property
+    def is_muted(self):
+        if self.mute:
+            return True
+        today = datetime.now()
+        if self.mute_period == self.MutePeriod.ALL_THE_TIME:
+            return True
+        elif self.mute_period == self.MutePeriod.THIRTY_MINUTES:
+            return today <= self.mute_from + timedelta(minutes=30)
+        elif self.mute_period == self.MutePeriod.ONE_HOUR:
+            return today <= self.mute_from + timedelta(hours=1)
+        elif self.mute_period == self.MutePeriod.TWO_HOUR:
+            return today <= self.mute_from + timedelta(hours=2)
+        elif self.mute_period == self.MutePeriod.FOUR_HOUR:
+            return today <= self.mute_from + timedelta(hours=4)
+        elif self.mute_period == self.MutePeriod.FOUR_HOUR:
+            return today.date() == self.mute_from.date
+        elif self.mute_period == self.MutePeriod.THIS_WEEK:
+            today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
     # def __unicode__(self):
     #     return self.user.username
 
-    # class Meta:
-    #     db_table = 'users_usernetworknotification'
+    @property
+    def get_notification_type(self):
+        return self.NotificationType.to_slug(self.notification_type)\
+            if self.notification_type else None
+
+    @property
+    def get_content_serializer(self):
+        return self.content.serialized_data if self.content else None
 
     # @property
     # def summarized(self):
@@ -899,16 +909,6 @@ class UserNotification(models.Model):
     #         'mutedContent': self.content.summarized if self.content else None
     #     }
     #     return summary
-
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and
-    #                   getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     super(UserNotification, self).save(*args, **kwargs)
 
 
 class UserNetworkNotificationSetting(models.Model):

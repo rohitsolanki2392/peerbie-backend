@@ -1,25 +1,25 @@
 # import pytz
-# import os
+import os
 import uuid
-# import os.path
-# import urllib2
-# import urllib
+import os.path
+from urllib.request import urlopen, Request, URLError
+from urllib.parse import quote
 # import json
-# from PIL import Image
+from PIL import Image
 
 from django.db import models
 from django.db.models import QuerySet
 from django.contrib.auth.models import User
 from django.conf import settings
-# from django.core.files.base import ContentFile
+from django.core.files.base import ContentFile
 from utils.datastructures import SortedDict
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 
 # from uuidfield.fields import UUIDField
-# from storages.backends.hashpath import HashPathStorage
+from utils.datastructures.hashpath import HashPathStorage
 
-# from thumbnails import ThumbnailManager
+from easy_thumbnails.files import get_thumbnailer
 
 # from api.interfaces import ISerializable
 from geo.models import GeoDataSource
@@ -112,16 +112,16 @@ class Upload(models.Model):
     # def get_api_uri(self):
     #     return ('uploads-detail', (), {'uid': self.uid})
 
-    # @property
-    # def full_path(self):
-    #     storage = HashPathStorage()
-    #     return storage.path(self.path)
+    @property
+    def full_path(self):
+        storage = HashPathStorage()
+        return storage.path(self.path)
 
-    # @property
-    # def url(self):
-    #     # Make sure we don't send back spaces or weird characters
-    #     quoted_path = urllib.quote(self.path)
-    #     return os.path.join(UPLOADS_URL, quoted_path)
+    @property
+    def url(self):
+        # Make sure we don't send back spaces or weird characters
+        quoted_path = quote(self.path)
+        return os.path.join(UPLOADS_URL, quoted_path)
 
     #
     # Exceptions
@@ -133,151 +133,163 @@ class Upload(models.Model):
     # Image methods
     #
 
-    # def straighten(self):
-    #     """If the attachment is an image, rotate according to EXIF"""
-    #     from thumbnails import straighten_image
+    def straighten(self):
+        """If the attachment is an image, rotate according to EXIF"""
+        from thumbnails import straighten_image
 
-    #     try:
-    #         image = Image.open(self.full_path)
-    #         right_way_up = straighten_image(image)
-    #         if not (right_way_up == image):
-    #             right_way_up.save(self.full_path, 'jpeg')
-    #     except:
-    #         # If we can't load the image, just assume it's not an image and go on
-    #         return
+        try:
+            image = Image.open(self.full_path)
+            right_way_up = straighten_image(image)
+            if not (right_way_up == image):
+                right_way_up.save(self.full_path, 'jpeg')
+        except:
+            # If we can't load the image, just assume it's not an image and go on
+            return
 
-    # def _gen_thumbnails(self, edge_color=None):
-    #     """Returns a dictionary of thumbnails"""
-    #     manager = ThumbnailManager(self.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
-    #     result = {}
-    #     for size, rel_name in manager.thumbnails.items():
-    #         result[str(size)] = os.path.join(UPLOADS_URL, rel_name)
+    def _gen_thumbnails(self, edge_color=None):
+        """Returns a dictionary of thumbnails"""
+        thumbnails = {}
+        thumbnailer = get_thumbnailer(self.full_path)
+        thumbnail_options = {'crop': True}
+        for size in THUMBNAIL_SIZES:
+            thumbnail_options.update({'size': (size, size)})
+            try:
+                thumbnails[size] = thumbnailer.get_thumbnail(thumbnail_options).url
+            except:
+                thumbnails[size] = None
+        # manager = ThumbnailManager(self.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
+        # result = {}
+        # for size, rel_name in manager.thumbnails.items():
+        #     result[str(size)] = os.path.join(UPLOADS_URL, rel_name)
 
-    #     return result
+        return thumbnails
 
-    # @property
-    # def thumbnails(self):
-    #     return self._gen_thumbnails()
+    @property
+    def thumbnails(self):
+        return self._gen_thumbnails()
 
-    # def thumbnail_with_edge_color(self, edge_color):
-    #     return self._gen_thumbnails(edge_color)
+    def thumbnail_with_edge_color(self, edge_color):
+        return self._gen_thumbnails(edge_color)
 
     #
     # Creation methods
     # #
-    # @classmethod
-    # def create_from_file(cls, file_obj, owner, edge_color=None, thumbnail_sizes=None):
-    #     """Creates an upload from a File object"""
-    #     storage = HashPathStorage()
+    @classmethod
+    def create_from_file(cls, file_obj, owner, edge_color=None, thumbnail_sizes=None):
+        """Creates an upload from a File object"""
+        storage = HashPathStorage()
 
-    #     # NOTICE: Set the umask before saving so that newly created directories
-    #     # have write access for the group enabled
-    #     os.umask(002)
+        # NOTICE: Set the umask before saving so that newly created directories
+        # have write access for the group enabled
+        # os.umask(002)
 
-    #     # Params
-    #     name = file_obj.name if file_obj.name else 'createdfromfile'
-    #     path = storage.save(name, file_obj)
-    #     file_size = file_obj.size
-    #     uid = os.path.basename(path)
-    #     content_type = getattr(file_obj, 'content_type', 'image/jpeg')
-    #     try:
-    #         upload = Upload.objects.get(uid=uid, owner=owner)
-    #     except Upload.DoesNotExist:
-    #         upload = Upload(uid=uid, owner=owner, path=path)
-    #         upload.thumbnail = path
-    #         upload.save()
-    #         if edge_color:
-    #             # changes for eventbrite
-    #             from PIL import Image
-    #             # create thumbnails
-    #             upload.thumbnail_with_edge_color(edge_color)
-    #             image = Image.open(upload.full_path)
-    #             (width, height) = image.size
-    #             upload.sizes = '''{"width": %d, "height": %d}''' % (image.size[0], image.size[1])
-    #             upload.save()
-    #             # Update the event image into square(1*1) format
-    #             if thumbnail_sizes:
-    #                 manager = ThumbnailManager(upload.full_path, STOCK_IMAGE_THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
-    #             else:
-    #                 manager = ThumbnailManager(upload.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
-    #             if width > height:
-    #                 manager.create_thumbnail(upload.full_path, width)
-    #             else:
-    #                 manager.create_thumbnail(upload.full_path, height)
-    #         upload.straighten()
-    #     upload.name = name
-    #     upload.content_type = content_type
-    #     upload.file_size = file_size
-    #     upload.save()
+        # Params
+        name = file_obj.name if file_obj.name else 'createdfromfile'
+        path = storage.save(name, file_obj)
+        file_size = file_obj.size
+        uid = os.path.basename(path)
+        content_type = getattr(file_obj, 'content_type', 'image/jpeg')
+        try:
+            upload = Upload.objects.get(uid=uid, owner=owner)
+        except Upload.DoesNotExist:
+            upload = Upload(uid=uid, owner=owner, path=path)
+            upload.thumbnail = path
+            upload.save()
+            if edge_color:
+                # changes for eventbrite
+                from PIL import Image
+                # create thumbnails
+                upload.thumbnail_with_edge_color(edge_color)
+                image = Image.open(upload.full_path)
+                (width, height) = image.size
+                upload.sizes = '''{"width": %d, "height": %d}''' % (image.size[0], image.size[1])
+                upload.save()
+                # Update the event image into square(1*1) format
+                thumbnailer = get_thumbnailer(upload.full_path)
+                thumbnail_options = {'crop': True}
 
-    #     return upload
+                if thumbnail_sizes:
+                    for size in STOCK_IMAGE_THUMBNAIL_SIZES:
+                        thumbnail_options.update({'size': (size, size)})
+                        thumbnailer.get_thumbnail(thumbnail_options)
+                    # manager = ThumbnailManager(upload.full_path, STOCK_IMAGE_THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
+                else:
+                    for size in THUMBNAIL_SIZES:
+                        thumbnail_options.update({'size': (size, size)})
+                        thumbnailer.get_thumbnail(thumbnail_options)
+                    # manager = ThumbnailManager(upload.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)
+                # if width > height:
+                #     manager.create_thumbnail(upload.full_path, width)
+                # else:
+                #     manager.create_thumbnail(upload.full_path, height)
+            upload.straighten()
+        upload.name = name
+        upload.content_type = content_type
+        upload.file_size = file_size
+        upload.save()
 
-    # @classmethod
-    # def create_from_request(cls, request, owner):
-    #     """Creates one or more uploads from a request, by cycling over the
-    #     attached files and storing them independently.
+        return upload
 
-    #     Returns: a (upload, multiple) tuple. If 'multiple' is True, then
-    #     uploads is a list of uploads.
-    #     """
+    @classmethod
+    def create_from_request(cls, request, owner):
+        """Creates one or more uploads from a request, by cycling over the
+        attached files and storing them independently.
 
-    #     uploads = []
+        Returns: a (upload, multiple) tuple. If 'multiple' is True, then
+        uploads is a list of uploads.
+        """
 
-    #     # save all the attachments
-    #     for attachment in request.FILES:
-    #         upload = cls.create_from_file(attachment, owner, edge_color=None)
-    #         uploads.append(upload)
+        uploads = []
 
-    #     multiple = len(uploads) > 1
-    #     return (uploads[0] if multiple else uploads, multiple)
+        # save all the attachments
+        for attachment in request.FILES:
+            upload = cls.create_from_file(attachment, owner, edge_color=None)
+            uploads.append(upload)
 
-    # @classmethod
-    # def create_from_url(cls, url, owner, edge_color=None):
-    #     """Creates an upload by downloading the file pointed at by the URL."""
+        multiple = len(uploads) > 1
+        return (uploads[0] if multiple else uploads, multiple)
 
-    #     # Download the URL's content
-    #     request = urllib2.Request(url)
+    @classmethod
+    def create_from_url(cls, url, owner, edge_color=None):
+        """Creates an upload by downloading the file pointed at by the URL."""
 
-    #     # Report errors while downloading
-    #     try:
-    #         handle = urllib2.urlopen(request)
-    #         handle = ContentFile(handle.read())
-    #     except urllib2.URLError, e:
-    #         raise cls.URLDownloadFailure(e.message)
+        # Download the URL's content
+        request = Request(url)
 
-    #     # Everything looks OK, generate the object and return it
-    #     upload = cls.create_from_file(handle, owner, edge_color)
-    #     return upload
+        # Report errors while downloading
+        try:
+            handle = urlopen(request)
+            handle = ContentFile(handle.read())
+        except URLError as e:
+            raise cls.URLDownloadFailure(e.message)
 
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     if not self.sizes and self.full_path:
-    #         try:
-    #             image = Image.open(self.full_path)
-    #             self.sizes = '''{"width": %d, "height": %d}''' % (image.size[0], image.size[1])
-    #         except:
-    #             pass
-    #    super(Upload, self).save(*args, **kwargs)
+        # Everything looks OK, generate the object and return it
+        upload = cls.create_from_file(handle, owner, edge_color)
+        return upload
+
+    def save(self, *args, **kwargs):
+        if not self.sizes and self.full_path:
+            try:
+                image = Image.open(self.full_path)
+                self.sizes = '''{"width": %d, "height": %d}''' % (image.size[0], image.size[1])
+            except:
+                pass
+        super(Upload, self).save(*args, **kwargs)
 
 
 #
 # Signals
 #
 
-# def remove_file(sender, instance, **kwargs):
-#     """Make sure to delete the file after the DB record is deleted"""
-#     try:
-#         os.remove(instance.full_path)
-#         fileio_logger.debug('Deleted upload: %s' % instance.full_path)
-#     except Exception, e:
-#         fileio_logger.debug("Error while deleting upload: %s", instance.full_path, exc_info=e)
+def remove_file(sender, instance, **kwargs):
+    """Make sure to delete the file after the DB record is deleted"""
+    try:
+        os.remove(instance.full_path)
+        fileio_logger.debug('Deleted upload: %s' % instance.full_path)
+    except Exception as e:
+        fileio_logger.debug("Error while deleting upload: %s", instance.full_path, exc_info=e)
 
-# models.signals.post_delete.connect(remove_file, sender=Upload, dispatch_uid='uploads.models.remove_file')
+models.signals.post_delete.connect(remove_file, sender=Upload, dispatch_uid='uploads.models.remove_file')
 
 
 class GalleryQuerySet(QuerySet):

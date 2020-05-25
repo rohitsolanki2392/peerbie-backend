@@ -76,6 +76,7 @@ class ContactInformation(models.Model):
     tags = models.ManyToManyField('Tag', blank=True)
     user = models.OneToOneField(User, related_name="contacts", null=True, on_delete=models.CASCADE)
 
+
     class Meta:
         verbose_name_plural = 'Contact Information'
 
@@ -452,6 +453,9 @@ class Profile(models.Model):
         'users.UserAddress', related_name='user_home_location', null=True, blank=True, on_delete=models.SET_NULL)
 
     zoom_token = models.TextField(null=True, blank=True)
+    zoom_user_id = models.CharField(max_length=650, null=True, blank=True)
+    zoom_acc_id = models.CharField(max_length=650, null=True, blank=True)
+    
     # def __unicode__(self):
     #     return "Profile for: %s" % self.user.username
 

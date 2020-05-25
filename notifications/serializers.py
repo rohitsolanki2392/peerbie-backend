@@ -10,7 +10,7 @@ class UserNotificationSerializer(serializers.ModelSerializer):
     mutePeriod = serializers.CharField(source='mute_period')
     notificationMethod = serializers.CharField(source='notification_method')
     notificationType = serializers.CharField(source='get_notification_type')
-    mutedUser = serializers.CharField(source='muted_user.profile.get_full_name')
+    mutedUser = serializers.SerializerMethodField(method_name='get_muted_user')
     mutedContent = serializers.CharField(source='get_content_serializer')
 
     class Meta:
@@ -19,3 +19,6 @@ class UserNotificationSerializer(serializers.ModelSerializer):
         model = UserNotification
         fields = ('uid', 'user', 'mutePeriod', 'notificationMethod',
                   'notificationType', 'mutedUser', 'mutedContent')
+
+    def get_muted_user(self, obj):
+        return obj.muted_user.profile.get_full_name if obj.muted_user else None

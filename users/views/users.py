@@ -1,12 +1,17 @@
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
+from django.utils.translation import ugettext as _
+
+from django.http import JsonResponse
 
 from rest_framework.response import Response
 from api.views import BaseView
+from api.exceptions import ErrorPermissions, ErrorBadRequest
 from users.serializers import ProfileSerializer
 from notifications.serializers import UserNotificationSerializer
 from notifications.models import UserNotification
 from users.models import Profile
+from networks.models import Member
 
 
 class UserListView(BaseView):
@@ -63,3 +68,50 @@ class UserMuteView(BaseView):
         else:
             serializer = self.serializer_class(queryset, many=True)
         return Response(serializer.data)
+
+
+class UserVisibilityView(BaseView):
+    """Docstring."""
+
+    def get(self, request, username, format=None):
+        """Get the user's details"""
+        user = get_object_or_404(User, username=username)
+        members = Member.objects.filter(user=user)
+        visibility_list = []
+        for member in members:
+            visibility_list.append({
+                "uid": member.uid,
+                "visibility": member.visibility
+
+            })
+        return JsonResponse({"success": True, "data": visibility_list}, status=200)
+
+    def post(self, request, username, format=None):
+        """Allows updates on the user profile"""
+        # Load user and make sure the current user can modify it
+        user = get_object_or_404(User, username=username)
+        if not self.user == user:
+            raise ErrorPermissions()
+
+        data = self.request.POST.copy()
+        membership_uids = data.get('memberUid', None)
+        visibility = data.get('visibility')
+        visibility_list = []
+        # Change user circle visibility settings
+        if membership_uids:
+            for member_uid in [uid.strip() for uid in membership_uids.split(',')]:
+                member = Member.objects.filter(uid=member_uid).first()
+                if member:
+                    if visibility in [True, 1, '1', 'True', 'true']:
+                        member.visibility = True
+                    else:
+                        member.visibility = False
+                    member.save()
+                    visibility_list.append({
+                        "uid": member.uid,
+                        "visibility": member.visibility
+
+                    })
+
+            return JsonResponse({"success": True, "data": visibility_list}, status=200)
+        raise ErrorBadRequest(_("memberUid is not found"))

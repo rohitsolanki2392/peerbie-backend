@@ -1,11 +1,11 @@
 from django.urls import path
 
-from users.views.users import UserListView, UserDetailView, UserMuteView
+from users.views.users import UserListView, UserDetailView, UserMuteView, UserVisibilityView
 ''' , UserProfileEditView, UserMuteView,\
     EducationListView, EducationDetailView,\
     WorkListView, WorkDetailView, UserAddressListView, UserAddressDetailView,\
     ClubListView, ClubDetailView, FamilyListView, FamilyDetailView, ChangePasswordView,\
-    UserVisibilityView, UserContentMuteView, UserContentMuteDetailView,\
+    , UserContentMuteView, UserContentMuteDetailView,\
     UserMuteDetailView
 from notifications.views.notifications import InAppNotificationsListView, InAppNotificationsDetailView
 from views.images import ProfileImagesListView, ProfileImagesDetailView,\
@@ -48,5 +48,6 @@ from folders.views.folders import FolderForUserListView
 urlpatterns = [
     path('', UserListView.as_view(), name='users-root'),
     path('<int:username>/', UserDetailView.as_view(), name='users-detail'),
-    path('<int:username>/mute/', UserMuteView.as_view(), name='users-detail'),
+    path('<int:username>/mute/', UserMuteView.as_view(), name='users-mute'),
+    path('<int:username>/visibility/', UserVisibilityView.as_view(), name='user-visibility'),
 ]

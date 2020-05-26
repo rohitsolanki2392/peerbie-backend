@@ -10,14 +10,5 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddField(
-            model_name='profile',
-            name='zoom_acc_id',
-            field=models.CharField(blank=True, max_length=650, null=True),
-        ),
-        migrations.AddField(
-            model_name='profile',
-            name='zoom_user_id',
-            field=models.CharField(blank=True, max_length=650, null=True),
-        ),
+
     ]

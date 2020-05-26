@@ -81,7 +81,8 @@ class Locale(models.Model):
     lcid = models.CharField(max_length=5, blank=True)
     codepage = models.IntegerField(null=True)
     support = models.BooleanField(default=True)
-    closest = models.ForeignKey('self', null=True, blank=True, on_delete=models.CASCADE)
+    closest = models.ForeignKey(
+        'self', null=True, blank=True, on_delete=models.CASCADE)
 
     class Meta:
         ordering = ('name',)
@@ -159,9 +160,11 @@ class Country(GeoArea):
     contacts = models.BooleanField(default=True, verbose_name="contacts")
     contacts_service = models.ManyToManyField(
         'network_settings.Service', verbose_name='Contacts Service', related_name='contact_service', blank=True)
-    public_service = models.ManyToManyField('network_settings.Service', related_name='public_service', blank=True)
+    public_service = models.ManyToManyField(
+        'network_settings.Service', related_name='public_service', blank=True)
     network_service = JSONField(null=True, blank=True)
-    supported_locales = models.ManyToManyField(Locale, related_name='countries_supported_locales', blank=True)
+    supported_locales = models.ManyToManyField(
+        Locale, related_name='countries_supported_locales', blank=True)
     public_category = models.ManyToManyField('PublicCategory', blank=True)
     posts_category = models.ManyToManyField('posts.Category', blank=True)
     points_enabled = models.BooleanField(default=True)
@@ -237,11 +240,14 @@ class Country(GeoArea):
 class State(GeoArea):
     name = models.CharField(max_length=60)
     long_name = models.CharField(max_length=120)
-    country = models.ForeignKey(Country, related_name='states', on_delete=models.CASCADE)
+    country = models.ForeignKey(
+        Country, related_name='states', on_delete=models.CASCADE)
     code = models.CharField(max_length=20)
     isocode = models.CharField(max_length=20, blank=True, null=True)
-    is_fetching = models.BooleanField(default=False)  # set True when is fetching neighbourhood data from openstreet
-    fetched = models.BooleanField(default=False)  # set True when is fetching neighbourhood data from openstreet is complete
+    # set True when is fetching neighbourhood data from openstreet
+    is_fetching = models.BooleanField(default=False)
+    # set True when is fetching neighbourhood data from openstreet is complete
+    fetched = models.BooleanField(default=False)
 
     @property
     def parent_cities_count(self):
@@ -275,16 +281,22 @@ class CityManagerQuerySet(CityQuerySet):
 
 
 class City(GeoArea):
-    parent_city = models.ForeignKey("self", null=True, blank=True, related_name='cities_parent', on_delete=models.CASCADE)
+    parent_city = models.ForeignKey(
+        "self", null=True, blank=True, related_name='cities_parent', on_delete=models.CASCADE)
     name = models.CharField(max_length=150)
     name_en = models.CharField(max_length=150, null=True, blank=True)
-    country = models.ForeignKey(Country, related_name='cities', on_delete=models.CASCADE)
-    timezone = models.ForeignKey(Timezone, null=True, blank=True, on_delete=models.SET_NULL)
-    state = models.ForeignKey(State, related_name='cities', on_delete=models.CASCADE)
+    country = models.ForeignKey(
+        Country, related_name='cities', on_delete=models.CASCADE)
+    timezone = models.ForeignKey(
+        Timezone, null=True, blank=True, on_delete=models.SET_NULL)
+    state = models.ForeignKey(
+        State, related_name='cities', on_delete=models.CASCADE)
     verified = models.BooleanField(default=True)
     is_fetching = models.BooleanField(default=False)
-    is_parent = models.BooleanField(default=False)  # set True when is fetching neighbourhood data from openstreet
-    fetched = models.BooleanField(default=False)  # set True when is fetching neighbourhood data from openstreet is complete
+    # set True when is fetching neighbourhood data from openstreet
+    is_parent = models.BooleanField(default=False)
+    # set True when is fetching neighbourhood data from openstreet is complete
+    fetched = models.BooleanField(default=False)
 
     objects = models.Manager.from_queryset(CityManagerQuerySet)()
 
@@ -367,12 +379,15 @@ class Postcode(SourcedGeoObject):
         Active = 1
         Denied = 2
 
-    country = models.ForeignKey(Country, related_name='postcodes', on_delete=models.CASCADE)
+    country = models.ForeignKey(
+        Country, related_name='postcodes', on_delete=models.CASCADE)
     code = models.CharField(max_length=20)
-    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL)
+    user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL)
     verified = models.BooleanField(default=True)
     state = models.IntegerField(default=1, choices=States.as_user_friendly())
-    cities = models.ManyToManyField(City, blank=True, related_name='city_postcodes')
+    cities = models.ManyToManyField(
+        City, blank=True, related_name='city_postcodes')
 
     objects = models.Manager()
 
@@ -389,7 +404,8 @@ class Address(SourcedGeoObject):
     street1 = models.CharField(max_length=250, null=True, blank=True)
     street2 = models.CharField(max_length=250, null=True, blank=True)
     postcode = models.CharField(max_length=30, null=True, blank=True)
-    city = models.ForeignKey(City, related_name='addresses', on_delete=models.SET_NULL, blank=True, null=True)
+    city = models.ForeignKey(City, related_name='addresses',
+                             on_delete=models.SET_NULL, blank=True, null=True)
 
     class Meta:
         verbose_name_plural = 'Addresses'

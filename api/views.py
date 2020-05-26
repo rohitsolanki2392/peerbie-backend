@@ -8,6 +8,7 @@ from rest_framework.pagination import LimitOffsetPagination, _positive_int
 
 from networks.models import Network, Member
 from api.exceptions import ErrorPermissions
+from devices.log import Logger
 
 
 class Pagination(LimitOffsetPagination):
@@ -75,6 +76,26 @@ class BaseView(generics.GenericAPIView):
             if not Member.objects.filter(user=request.user, network=self.network).exists():
                 raise ErrorPermissions
             else:
-                self.member = Member.objects.filter(user=request.user, network=self.network).first()
+                self.member = Member.objects.filter(
+                    user=request.user, network=self.network).first()
 
         return super(BaseView, self).initial(request, *args, **kwargs)
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        """
+        Override that logs the device/user information if available. This should
+        actually be implemented as middleware, but unfortunately django-rest-framework
+        overrides the authentication mechanism.
+        """
+        # Performs device logging
+
+        try:
+            user = self.user if self.user and self.user.is_authenticated() else None
+        except:
+            user = None
+        Logger.log(self, user=user)
+
+        # Updating user login
+        # self.update_last_login()
+
+        return super(BaseView, self).finalize_response(request, response, *args, **kwargs)

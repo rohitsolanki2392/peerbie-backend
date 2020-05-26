@@ -342,3 +342,20 @@ API_DEFAULT_LIMIT = 10
 API_MAX_LIMIT = 100
 
 ZOOM_CALLBACK_URL = 'https://my.peerbie.com/zoom-auth'
+
+
+
+# Define the values as miles
+DEFAULT_MAX_RADIUS_MI = 25
+DEFAULT_RADIUS_MI = 10
+
+# This is to control the distance for Flash/Free Notifications
+DEFAULT_RELEVANCE_RADIUS_MI = 4
+
+# Used to detect if users are within a proximity of stores to log walk-ins
+DEFAULT_NEARBY_DISTANCE_M = 150
+
+# Used to deduplicate device records to the last recorded distance
+DEVICE_RECORD_LOCATION_DISTANCE_M = 100
+
+DEFAULT_MESSAGE_RADIUS_MI = 15

@@ -12,6 +12,7 @@ from notifications.serializers import UserNotificationSerializer
 from notifications.models import UserNotification
 from users.models import Profile
 from networks.models import Member
+from rest_framework_simplejwt.authentication import JWTAuthentication
 
 
 class UserListView(BaseView):
@@ -72,6 +73,9 @@ class UserMuteView(BaseView):
 
 class UserVisibilityView(BaseView):
     """Docstring."""
+
+    def get_serializer_class(self):
+        return None
 
     def get(self, request, username, format=None):
         """Get the user's details"""

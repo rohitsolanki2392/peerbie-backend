@@ -74,9 +74,6 @@ class UserMuteView(BaseView):
 class UserVisibilityView(BaseView):
     """Docstring."""
 
-    def get_serializer_class(self):
-        return None
-
     def get(self, request, username, format=None):
         """Get the user's details"""
         user = get_object_or_404(User, username=username)

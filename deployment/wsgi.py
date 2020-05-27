@@ -4,7 +4,7 @@ import sys
 import site
 
 USER_ROOT = '/home/peerbie/'
-PROJECT_ROOT = os.path.join(USER_ROOT, 'peerbie_upgrade/peerbie')
+PROJECT_ROOT = os.path.join(USER_ROOT, 'peerbie_upgrade')
 VIRTUAL_ENV_DIR = os.path.join(USER_ROOT, '.venv/lib/python3.8/site-packages')
 
 site.addsitedir(VIRTUAL_ENV_DIR)

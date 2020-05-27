@@ -344,7 +344,6 @@ API_MAX_LIMIT = 100
 ZOOM_CALLBACK_URL = 'https://my.peerbie.com/zoom-auth'
 
 
-
 # Define the values as miles
 DEFAULT_MAX_RADIUS_MI = 25
 DEFAULT_RADIUS_MI = 10
@@ -359,3 +358,14 @@ DEFAULT_NEARBY_DISTANCE_M = 150
 DEVICE_RECORD_LOCATION_DISTANCE_M = 100
 
 DEFAULT_MESSAGE_RADIUS_MI = 15
+
+
+CELERY_BROKER_URL = 'amqp://peerbie:peerbie@localhost:5672/peerbie'
+
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+
+
+# IMPORTANT: for now we don't need to consume results, but one day we might
+CELERY_IGNORE_RESULTS = True

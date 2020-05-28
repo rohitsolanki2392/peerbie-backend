@@ -1,0 +1,133 @@
+from .generic import GenericForUserListView, GenericDetailView,\
+    GenericForContentListView
+
+from ..models import Like, Comment
+# from offers.models import Offer
+# from events.models import Event
+from posts.models import Post
+from uploads.models import GalleryItem
+from networks.models import Member
+from issues.models import Issue
+
+from notifications.models import InAppNotificationType
+from ..serializers import LikeSerializer
+
+
+class LikeForUserListView(GenericForUserListView):
+    __generic_class__ = Like
+    serializer_class = LikeSerializer
+
+    def create_hook(self, obj):
+        "Log a like on an offer"
+        from posts.models import Post
+        from payments.models import Reward, RewardTrigger
+
+        credit = None
+        slug = 'like'
+
+        if obj.content.__class__.__name__ == 'Comment' and isinstance(obj.content.content, Post):
+            inappnotification_type = InAppNotificationType.objects.get(slug='post-comment-like')
+            obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+        elif isinstance(obj.content, Post):
+            inappnotification_type = None
+            if obj.content.type == Post.Types.POST:
+                slug = 'post-like'
+                inappnotification_type = InAppNotificationType.objects.get(slug='post-like')
+            if obj.content.type == Post.Types.QUESTION:
+                slug = 'question-like'
+                inappnotification_type = InAppNotificationType.objects.get(slug='question-like')
+            if obj.content.type == Post.Types.EVENT:
+                slug = 'event-like'
+                inappnotification_type = InAppNotificationType.objects.get(slug='event-like')
+            if obj.content.type == Post.Types.OFFER:
+                slug = 'offer-like'
+            if inappnotification_type:
+                obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+            if obj.content.network and RewardTrigger.objects.filter(
+                    slug='post-like', context=RewardTrigger.Contexts.NETWORK,
+                    context_uid=str(obj.content.network.uid)).exists():
+                reward_trigger = RewardTrigger.objects.get(slug='post-like')
+                Reward.assign_to_user(user=obj.content.author, credit_value=reward_trigger.amount,
+                                      context=obj.content.network, reward_trigger=reward_trigger)
+        elif obj.content.__class__.__name__ == 'Comment' and isinstance(obj.content.content, Post):
+            if obj.content.content.type == Post.Types.QUESTION:
+                inappnotification_type = InAppNotificationType.objects.get(slug='question-comment-like')
+                obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+
+        if getattr(obj.content, 'network', None):
+            network = obj.content.network
+        elif getattr(obj.content, 'content', None) and getattr(obj.content.content, 'network', None):
+            network = obj.content.content.network
+        else:
+            network = None
+        if network and network.points_earning:
+            member = Member.objects.filter(network=network, user=self.user).first()
+            if RewardTrigger.objects.filter(
+                    slug=slug, context=RewardTrigger.Contexts.NETWORK, context_uid=str(network.uid)).exists():
+                reward_trigger = RewardTrigger.objects.filter(
+                    slug=slug, context=RewardTrigger.Contexts.NETWORK,
+                    context_uid=str(network.uid)).first()
+                credit = Reward.assign_to_user(
+                    user=self.user, context=network, reward_trigger=reward_trigger,
+                    condition_table=obj, member=member)
+        else:
+            if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.SYSTEM).exists():
+                reward_trigger = RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.SYSTEM).first()
+                credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger, condition_table=obj)
+        return credit
+
+
+# class LikeForOfferListView(GenericForContentListView):
+#     __generic_class__ = Like
+#     __content_class__ = Offer
+
+
+class LikeForIssueListView(GenericForContentListView):
+    __generic_class__ = Like
+    __content_class__ = Issue
+    serializer_class = LikeSerializer
+
+
+class LikeForGalleryItemListView(GenericForContentListView):
+    __generic_class__ = Like
+    __content_class__ = GalleryItem
+    serializer_class = LikeSerializer
+
+
+class LikeDetailView(GenericDetailView):
+    __generic_class__ = Like
+    serializer_class = LikeSerializer
+
+
+class LikeForPostListView(GenericForContentListView):
+    __generic_class__ = Like
+    __content_class__ = Post
+    serializer_class = LikeSerializer
+
+    # def process_object(self, obj):
+    #     """Decides how to serialize the objects"""
+
+    #     # If content is broken, return None
+    #     if obj.content:
+    #         result = obj.summarized_with_simplified_user(content=False, network=obj.content.network)
+    #     else:
+    #         result = None
+
+    #     return result
+
+
+class LikeForCommentListView(GenericForContentListView):
+    __generic_class__ = Like
+    __content_class__ = Comment
+    serializer_class = LikeSerializer
+
+    # def process_object(self, obj):
+    #     """Decides how to serialize the objects"""
+
+    #     # If content is broken, return None
+    #     if obj.content:
+    #         result = obj.summarized_with_simplified_user(content=False)
+    #     else:
+    #         result = None
+
+    #     return result

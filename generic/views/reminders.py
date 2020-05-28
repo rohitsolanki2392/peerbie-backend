@@ -1,0 +1,74 @@
+# from datetime import datetime
+from .generic import GenericForUserListView, GenericDetailView
+
+from ..models import Reminder
+# from offers.models import Offer
+
+# from notifications.models import InAppNotificationType
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from django.shortcuts import get_object_or_404
+from ..serializers import ReminderSerializer
+
+
+class ParseError(Exception):
+    pass
+
+
+class ReminderForUserListView(GenericForUserListView):
+    __generic_class__ = Reminder
+    serializer_class = ReminderSerializer
+
+    def filter_hook(self, queryset):
+        """Override to apply an arbitrary filter on the objects returned"""
+        return queryset
+
+    def create_hook(self, obj):
+        "Log a like on an offer"
+
+        self.data = self.request.POST.copy()
+        reminder_option = self.data.get('reminderOption', None)
+        event_reminder_option = self.data.get('eventReminderOption', None)
+        reminder_at = self.data.get('reminder', None)
+        repeat = self.data.get('repeat', '')
+        if reminder_option:
+            obj.reminder_option = Reminder.ReminderPeriod.from_slug(reminder_option)
+
+        if event_reminder_option:
+            obj.event_reminder_option = Reminder.EventReminderOptions.from_slug(event_reminder_option)
+        if repeat in ['True', 'true', True, 1, '1']:
+            repeat = True
+        elif repeat in ['False', 'false', False, 0, '0']:
+            repeat = False
+        obj.repeat = repeat
+        obj.end = False
+        obj.reminder_at = reminder_at
+        obj.save()
+
+
+class ReminderDetailView(GenericDetailView):
+    __generic_class__ = Reminder
+    serializer_class = ReminderSerializer
+
+    def put(self, request, username, pk):
+        reminder = get_object_or_404(Reminder, pk=pk)
+        reminder_option = self.DATA.get('reminderOption', None)
+        event_reminder_option = self.DATA.get('eventReminderOption', None)
+        reminder_at = self.DATA.get('reminder', None)
+        repeat = self.DATA.get('repeat', '')
+        if reminder_option:
+            reminder.reminder_option = Reminder.ReminderPeriod.from_slug(reminder_option)
+
+        if event_reminder_option:
+            reminder.event_reminder_option = Reminder.EventReminderOptions.from_slug(event_reminder_option)
+        if repeat in ['True', 'true', True, 1, '1']:
+            repeat = True
+        elif repeat in ['False', 'false', False, 0, '0']:
+            repeat = False
+        reminder.repeat = repeat
+        reminder.end = False
+        reminder.reminder_at = reminder_at
+        reminder.save()
+        return Response(reminder.serialized_data, status=status.HTTP_201_CREATED)

@@ -73,6 +73,8 @@ class ProfileSerializer(serializers.ModelSerializer):
         return obj.get_full_name
 
     def get_userid(self, obj):
+        import ipdb; ipdb.set_trace()
+        print(self.user, 'DDDDDDDDDDDDDDDDDDDDDDDD')
         return obj.user.id
 
     def get_mutesettings(self, obj):

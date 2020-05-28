@@ -1788,8 +1788,8 @@ class Invite(models.Model):
 
     class ContextTypes(CustomEnum):
         SIGNUP = 0
-        CIRCLE = 1
-        SUBCIRCLE = 2
+        NETWORK = 1
+        CHANNEL = 2
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
@@ -1816,9 +1816,9 @@ class Invite(models.Model):
 
     # @property
     # def network(self):
-    #     if self.context == self.ContextTypes.CIRCLE:
+    #     if self.context == self.ContextTypes.NETWORK:
     #         return Network.objects.filter(uid=self.context_id).first()
-    #     elif self.context == self.ContextTypes.SUBCIRCLE:
+    #     elif self.context == self.ContextTypes.CHANNEL:
     #         subnetwork = SubNetwork.objects.filter(uid=self.context_id).first()
     #         return subnetwork.network if subnetwork else None
     #     return None

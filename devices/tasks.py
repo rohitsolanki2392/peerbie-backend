@@ -1,0 +1,323 @@
+
+import json
+import logging
+# import time
+import pymongo
+from bson import ObjectId
+
+from celery.decorators import task
+from django.contrib.contenttypes.models import ContentType
+from django.conf import settings
+# from django.contrib.contenttypes.models import ContentType
+from django.contrib.gis.geos import Point
+from django.core.mail import EmailMessage
+from django.db.models import Q
+from django.template.loader import get_template
+# from django.utils.translation import ugettext as _
+# from django.utils import translation
+from circles.models import Circle
+from django.contrib.auth.models import User
+# from utils.layer_client import PlatformClient
+from folders.models import FolderContents
+from models import OnDemandNotification, Device
+from posts.models import Post
+from relationships.models import Relationship
+from circles.models import Member, SubCircleMember
+from notifications.models import InAppNotificationType, UserNotification,\
+    UserContentNotification, UserCircleNotificationSetting
+
+from django.contrib.staticfiles import finders
+from email.mime.image import MIMEImage
+from generic.models import Comment
+
+
+logger = logging.getLogger('celery.tasks.device_tasks')
+
+
+@task
+def login_alert_email(content, email):
+    subject = content.get('subject')
+    from_email = 'no-reply@peerbie.com'
+
+    message = get_template('email/login_alert.html').render(content)
+    msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+    with open(finders.find('img/date.png'), 'rb') as f:
+        time_icon = f.read()
+        time_icon = MIMEImage(time_icon)
+        time_icon.add_header('Content-ID', '<time_icon>')
+        msg.attach(time_icon)
+    with open(finders.find('img/location.png'), 'rb') as f:
+        location_icon = f.read()
+        location_icon = MIMEImage(location_icon)
+        location_icon.add_header('Content-ID', '<location_icon>')
+        msg.attach(location_icon)
+    with open(finders.find('img/device1.png'), 'rb') as f:
+        device_icon = f.read()
+        device_icon = MIMEImage(device_icon)
+        device_icon.add_header('Content-ID', '<device_icon>')
+        msg.attach(device_icon)
+    with open(finders.find('img/account.png'), 'rb') as f:
+        account_icon = f.read()
+        account_icon = MIMEImage(account_icon)
+        account_icon.add_header('Content-ID', '<account_icon>')
+        msg.attach(account_icon)
+    msg.content_subtype = 'html'
+    msg.send()
+
+
+@task
+def send_ondemand_notification(user_id, ondemand_noti_uid, circle, user=None):
+    "Sends notifications to all relevant devices"
+
+    device_user = User.objects.get(id=user_id)
+    ondemand_notification = OnDemandNotification.objects.get(uid=ondemand_noti_uid)
+    count = 0
+    for device in device_user.devices.filter(circle_id=circle):
+        logger.info('Sending ondemand notification to device:%s', str(device))
+
+        # send notification to the device selected by admin
+        device.send_ondemand_notification(ondemand_notification, circle, user=user)
+        count += 1
+    ondemand_notification.targetedDevices = count
+    ondemand_notification.save()
+
+
+@task
+def send_notifications(content):
+    circle = content.circle
+    if content.inappnotification_type.type == InAppNotificationType.Types.ACCOUNT:
+        send_notification = True
+        phone_notifications = True
+        if isinstance(content.content, Relationship):
+            user = content.content.to_user
+        else:
+            user = content.user
+        if UserNotification.objects.filter(user=user, mute=True).exclude(
+                notification_method__icontains='phone').exists():
+            phone_notifications = False
+        if content.inappnotification_type.slug == 'new-channel-member-request':
+            user = content.sub_circle.moderator
+        if content.inappnotification_type.slug == 'new-member-request':
+            user = circle.admin
+
+        if content.inappnotification_type.slug == 'new-channel-member-by-admin':
+            user = content.content.member.user
+
+        if content.inappnotification_type.slug == 'comment-reply':
+            user = content.content.parent.user
+
+        if circle and UserNotification.objects.filter(user=user, circle=circle).exists():
+            user_mute_setting = UserNotification.objects.filter(user=user, circle=circle).first()
+            if user_mute_setting and user_mute_setting.is_muted:
+                send_notification = False
+                return False
+
+        if not circle and UserNotification.objects.filter(
+                user=user, contact=user.profile.contact).exists():
+            user_mute_setting = UserNotification.objects.filter(
+                user=user, contact=user.profile.contact).first()
+            if user_mute_setting and user_mute_setting.is_muted:
+                send_notification = False
+                return False
+        if send_notification and phone_notifications:
+            for device in user.devices.filter(
+                Q(os=Device.OperatingSystems.ANDROID) |
+                Q(os=Device.OperatingSystems.DESKTOP) |
+                    Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                device.send_notification(content)
+
+        if content.inappnotification_type.slug == 'comment-mention':
+            for user in content.content.mentioned_users.all():
+                if send_notification and phone_notifications:
+                    for device in user.devices.filter(
+                            Q(os=Device.OperatingSystems.ANDROID) |
+                            Q(os=Device.OperatingSystems.DESKTOP) |
+                            Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                        device.send_notification(content)
+        if content.inappnotification_type.slug == 'classified-sold'\
+                or content.inappnotification_type.slug == 'classfied-removed':
+            for f in FolderContents.objects.filter(
+                    content_type=ContentType.objects.get_for_model(Post), content_uid=content.content_uid):
+                user = f.user
+                if send_notification and phone_notifications:
+                    for device in user.devices.filter(
+                            Q(os=Device.OperatingSystems.ANDROID) |
+                            Q(os=Device.OperatingSystems.DESKTOP) |
+                            Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                        device.send_notification(content)
+    else:
+        if circle:
+            if content.sub_circle:
+                member_uids = SubCircleMember.objects.filter(
+                    subcircle=content.sub_circle).values_list('member_id', flat=True)
+                members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active)
+            else:
+                members = Member.objects.filter(circle=circle, state=Member.States.Active)
+            for member in members:
+                send_notification = True
+                if not member.role_details:
+                    send_notification = False
+                    continue
+                if content.custom_privacy and member.user.id not in content.custom_privacy:
+                    send_notification = False
+                    continue
+
+                if content.content_privacy:
+                    content_privacy = json.loads(content.content_privacy)
+                    role_details = json.loads(member.role_details)
+                    for i in content_privacy:
+                        if i in role_details and content_privacy[i] != role_details[i]:
+                            send_notification = False
+                            continue
+
+                if content.sub_circle and not SubCircleMember.objects.filter(
+                        member=member, state=SubCircleMember.States.Active,
+                        subcircle=content.sub_circle).exists():
+                    send_notification = False
+                    continue
+
+                # Check if a mute exists for a user
+                user_notification = UserNotification.objects.filter(circle=circle, user=member.user).first()
+                if user_notification and user_notification.is_muted:
+                    send_notification = False
+                    continue
+                # Check if a mute exists for a circle
+                user_circle_notification_setting = UserCircleNotificationSetting.objects.filter(
+                    circle=circle, user=member.user).first()
+                if user_circle_notification_setting and user_circle_notification_setting.is_muted:
+                    send_notification = False
+                    continue
+
+                # Check if a mute exists for a content
+                user_content_notification = UserContentNotification.objects.filter(circle=circle,
+                                                                                   user=member.user).first()
+
+                if isinstance(content.content, Comment):
+                    comment = content.content
+                    # Check if the comment is from a post that user muted
+                    if user_content_notification and user_content_notification.is_muted:
+                        if user_content_notification.content_uid == comment.content_uid:
+                            send_notification = False
+                            continue
+
+                    if comment.mentioned_users.all() and member.user in comment.mentioned_users.all():
+                        send_notification = False
+                    if comment.parent and member.user == comment.parent.user:
+                        send_notification = False
+
+                if circle and UserCircleNotificationSetting.objects.filter(user=member.user, circle=circle).exists():
+                    mute_setting = UserCircleNotificationSetting.objects.filter(user=member.user, circle=circle).first()
+                    if mute_setting and mute_setting.is_muted:
+                        send_notification = False
+                content_notification_setting = UserContentNotification.objects.filter(
+                    user=member.user, circle=circle, content_uid=content.content_uid).first()
+                if content_notification_setting and content_notification_setting.is_muted:
+                    send_notification = False
+
+                if send_notification:
+                    for device in member.user.devices.filter(
+                            Q(os=Device.OperatingSystems.ANDROID) |
+                            Q(os=Device.OperatingSystems.DESKTOP) |
+                            Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                        device.send_notification(content)
+        else:
+            for contact in content.user.contactinformation_set.all():
+                if not contact.user:
+                    continue
+                if content.custom_privacy and contact.user.id not in content.custom_privacy:
+                    continue
+                if UserNotification.objects.filter(user=contact.user, contact=contact, mute=True).exists():
+                    continue
+                # if UserNotification.objects.filter(
+                #         user=contact.user, muted_user=content.user, mute=True).exists():
+                #     continue
+                # if UserNotification.objects.filter(
+                #         user=contact.user, content_uid=content.uid, mute=True).exists():
+                #     continue
+                if contact.user:
+                    for device in contact.user.devices.filter(
+                            Q(os=Device.OperatingSystems.ANDROID) |
+                            Q(os=Device.OperatingSystems.DESKTOP) |
+                            Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                        device.send_notification(content)
+    return
+
+
+@task
+def send_reminders(content):
+    user = content.user
+    for device in user.devices.filter(circle=content.circle):
+        device.send_notification(content)
+
+
+@task
+def send_layer_notification(username, conversation_id, message_type, message):
+    sender = User.objects.get(username=username)
+    client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
+    db = client.ChatAppDB
+
+    conversation = db.conversations.find_one({"_id": ObjectId(conversation_id)})
+    if not conversation:
+        return
+    # participants = conversation['participants']
+
+    conversation_name = conversation['conversationName']
+    circle_id = conversation['circleId']
+    metadata = {u'circle_id': circle_id,
+                u'conversationName': conversation_name}
+
+    if circle_id and circle_id != 'contacts':
+        print "circle_id -- tasks---", circle_id
+        circle = Circle.objects.get(uid=circle_id)
+    else:
+        circle = None
+    data = {'name': sender.get_full_name(),
+            'username': sender.username,
+            'conversation_id': conversation_id, 'circle': circle,
+            'conversation_name': conversation_name, 'metadata': metadata,
+            'message_type': message_type, 'message': message, 'sender': sender,
+            'profile_pic': sender.profile.image.url if sender.profile.image else None}
+    usernames = db.users.find({"_id": {"$in": conversation['participants']}}).distinct('username')
+    if username in usernames:
+        usernames.remove(username)
+    for user in User.objects.filter(username__in=usernames):
+        if circle and UserNotification.objects.filter(user=user, circle=circle).exists():
+            continue
+        # if circle and UserCircleNotificationSetting(user=user, circle=circle).exists():
+        #     continue
+        for device in user.devices.filter(
+                Q(os=Device.OperatingSystems.ANDROID) |
+                Q(os=Device.OperatingSystems.DESKTOP) |
+                Q(os=Device.OperatingSystems.IOS, circle=circle)):
+            device.send_layer_notification(data)
+
+
+@task
+def update_device_badge_count(**kwargs):
+
+    data = kwargs.get('data')
+    string = data.get('near', '')
+    try:
+        lst = string.strip().split(',')
+        lat, lon = (float(lst[0]), float(lst[1]))
+        location = Point(lon, lat)
+    except:
+        location = None
+
+    token = data.get('token') or data.get('gcmid')
+    os = 1 if data.get('token') else 0
+    udid = data.get('udid')
+    device = Device.objects.filter(token=token, udid=udid).first()
+    user = kwargs.get('user')
+    if not device:
+        device = Device.retrieve(os, udid, token, user, user.email, None, None, None, None, None)
+    if device.user == user:
+        device.badge_count = 0
+        device.save()
+
+        if location and user:
+            profile = user.profile
+            profile.point = location
+            profile.save()
+
+    return None

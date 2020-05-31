@@ -338,7 +338,7 @@ class InAppNotifications(gismodels.Model):
     #         follow_url = FOLLOW_URL % {'intent': 'networks', 'data': str(self.network_id)}
     #     elif self.inappnotification_type.slug in ['new-channel-member-request', 'new-channel-member',
     #                                               'new-channel-member-by-admin']:
-    #         follow_url = FOLLOW_URL % {'intent': 'subnetworks', 'data': str(self.channel_id)}
+    #         follow_url = FOLLOW_URL % {'intent': 'channels', 'data': str(self.channel_id)}
     #     elif self.inappnotification_type.slug == 'new-points':
     #         follow_url = FOLLOW_URL % {'intent': 'credits', 'data': str(self.content_uid)}
     #     elif self.inappnotification_type.slug in ['post-like', 'new-post', 'post-bookmark', 'post-flag',

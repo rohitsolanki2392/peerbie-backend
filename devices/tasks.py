@@ -15,16 +15,15 @@ from django.db.models import Q
 from django.template.loader import get_template
 # from django.utils.translation import ugettext as _
 # from django.utils import translation
-from circles.models import Circle
 from django.contrib.auth.models import User
 # from utils.layer_client import PlatformClient
 from folders.models import FolderContents
-from models import OnDemandNotification, Device
+from devices.models import OnDemandNotification, Device
 from posts.models import Post
 from relationships.models import Relationship
-from circles.models import Member, SubCircleMember
+from networks.models import Network, Member, ChannelMember
 from notifications.models import InAppNotificationType, UserNotification,\
-    UserContentNotification, UserCircleNotificationSetting
+    UserContentNotification, UserNetworkNotificationSetting
 
 from django.contrib.staticfiles import finders
 from email.mime.image import MIMEImage
@@ -66,17 +65,17 @@ def login_alert_email(content, email):
 
 
 @task
-def send_ondemand_notification(user_id, ondemand_noti_uid, circle, user=None):
+def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
     "Sends notifications to all relevant devices"
 
     device_user = User.objects.get(id=user_id)
     ondemand_notification = OnDemandNotification.objects.get(uid=ondemand_noti_uid)
     count = 0
-    for device in device_user.devices.filter(circle_id=circle):
+    for device in device_user.devices.filter(network_id=network):
         logger.info('Sending ondemand notification to device:%s', str(device))
 
         # send notification to the device selected by admin
-        device.send_ondemand_notification(ondemand_notification, circle, user=user)
+        device.send_ondemand_notification(ondemand_notification, network, user=user)
         count += 1
     ondemand_notification.targetedDevices = count
     ondemand_notification.save()
@@ -84,7 +83,7 @@ def send_ondemand_notification(user_id, ondemand_noti_uid, circle, user=None):
 
 @task
 def send_notifications(content):
-    circle = content.circle
+    network = content.network
     if content.inappnotification_type.type == InAppNotificationType.Types.ACCOUNT:
         send_notification = True
         phone_notifications = True
@@ -96,9 +95,9 @@ def send_notifications(content):
                 notification_method__icontains='phone').exists():
             phone_notifications = False
         if content.inappnotification_type.slug == 'new-channel-member-request':
-            user = content.sub_circle.moderator
+            user = content.sub_network.moderator
         if content.inappnotification_type.slug == 'new-member-request':
-            user = circle.admin
+            user = network.admin
 
         if content.inappnotification_type.slug == 'new-channel-member-by-admin':
             user = content.content.member.user
@@ -106,13 +105,13 @@ def send_notifications(content):
         if content.inappnotification_type.slug == 'comment-reply':
             user = content.content.parent.user
 
-        if circle and UserNotification.objects.filter(user=user, circle=circle).exists():
-            user_mute_setting = UserNotification.objects.filter(user=user, circle=circle).first()
+        if network and UserNotification.objects.filter(user=user, network=network).exists():
+            user_mute_setting = UserNotification.objects.filter(user=user, network=network).first()
             if user_mute_setting and user_mute_setting.is_muted:
                 send_notification = False
                 return False
 
-        if not circle and UserNotification.objects.filter(
+        if not network and UserNotification.objects.filter(
                 user=user, contact=user.profile.contact).exists():
             user_mute_setting = UserNotification.objects.filter(
                 user=user, contact=user.profile.contact).first()
@@ -123,7 +122,7 @@ def send_notifications(content):
             for device in user.devices.filter(
                 Q(os=Device.OperatingSystems.ANDROID) |
                 Q(os=Device.OperatingSystems.DESKTOP) |
-                    Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                    Q(os=Device.OperatingSystems.IOS, network=network)):
                 device.send_notification(content)
 
         if content.inappnotification_type.slug == 'comment-mention':
@@ -132,7 +131,7 @@ def send_notifications(content):
                     for device in user.devices.filter(
                             Q(os=Device.OperatingSystems.ANDROID) |
                             Q(os=Device.OperatingSystems.DESKTOP) |
-                            Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                            Q(os=Device.OperatingSystems.IOS, network=network)):
                         device.send_notification(content)
         if content.inappnotification_type.slug == 'classified-sold'\
                 or content.inappnotification_type.slug == 'classfied-removed':
@@ -143,16 +142,16 @@ def send_notifications(content):
                     for device in user.devices.filter(
                             Q(os=Device.OperatingSystems.ANDROID) |
                             Q(os=Device.OperatingSystems.DESKTOP) |
-                            Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                            Q(os=Device.OperatingSystems.IOS, network=network)):
                         device.send_notification(content)
     else:
-        if circle:
-            if content.sub_circle:
-                member_uids = SubCircleMember.objects.filter(
-                    subcircle=content.sub_circle).values_list('member_id', flat=True)
+        if network:
+            if content.sub_network:
+                member_uids = ChannelMember.objects.filter(
+                    subnetwork=content.sub_network).values_list('member_id', flat=True)
                 members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active)
             else:
-                members = Member.objects.filter(circle=circle, state=Member.States.Active)
+                members = Member.objects.filter(network=network, state=Member.States.Active)
             for member in members:
                 send_notification = True
                 if not member.role_details:
@@ -170,26 +169,26 @@ def send_notifications(content):
                             send_notification = False
                             continue
 
-                if content.sub_circle and not SubCircleMember.objects.filter(
-                        member=member, state=SubCircleMember.States.Active,
-                        subcircle=content.sub_circle).exists():
+                if content.sub_network and not ChannelMember.objects.filter(
+                        member=member, state=ChannelMember.States.Active,
+                        subnetwork=content.sub_network).exists():
                     send_notification = False
                     continue
 
                 # Check if a mute exists for a user
-                user_notification = UserNotification.objects.filter(circle=circle, user=member.user).first()
+                user_notification = UserNotification.objects.filter(network=network, user=member.user).first()
                 if user_notification and user_notification.is_muted:
                     send_notification = False
                     continue
-                # Check if a mute exists for a circle
-                user_circle_notification_setting = UserCircleNotificationSetting.objects.filter(
-                    circle=circle, user=member.user).first()
-                if user_circle_notification_setting and user_circle_notification_setting.is_muted:
+                # Check if a mute exists for a network
+                user_network_notification_setting = UserNetworkNotificationSetting.objects.filter(
+                    network=network, user=member.user).first()
+                if user_network_notification_setting and user_network_notification_setting.is_muted:
                     send_notification = False
                     continue
 
                 # Check if a mute exists for a content
-                user_content_notification = UserContentNotification.objects.filter(circle=circle,
+                user_content_notification = UserContentNotification.objects.filter(network=network,
                                                                                    user=member.user).first()
 
                 if isinstance(content.content, Comment):
@@ -205,12 +204,14 @@ def send_notifications(content):
                     if comment.parent and member.user == comment.parent.user:
                         send_notification = False
 
-                if circle and UserCircleNotificationSetting.objects.filter(user=member.user, circle=circle).exists():
-                    mute_setting = UserCircleNotificationSetting.objects.filter(user=member.user, circle=circle).first()
+                if network and UserNetworkNotificationSetting.objects.filter(
+                        user=member.user, network=network).exists():
+                    mute_setting = UserNetworkNotificationSetting.objects.filter(
+                        user=member.user, network=network).first()
                     if mute_setting and mute_setting.is_muted:
                         send_notification = False
                 content_notification_setting = UserContentNotification.objects.filter(
-                    user=member.user, circle=circle, content_uid=content.content_uid).first()
+                    user=member.user, network=network, content_uid=content.content_uid).first()
                 if content_notification_setting and content_notification_setting.is_muted:
                     send_notification = False
 
@@ -218,7 +219,7 @@ def send_notifications(content):
                     for device in member.user.devices.filter(
                             Q(os=Device.OperatingSystems.ANDROID) |
                             Q(os=Device.OperatingSystems.DESKTOP) |
-                            Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                            Q(os=Device.OperatingSystems.IOS, network=network)):
                         device.send_notification(content)
         else:
             for contact in content.user.contactinformation_set.all():
@@ -238,7 +239,7 @@ def send_notifications(content):
                     for device in contact.user.devices.filter(
                             Q(os=Device.OperatingSystems.ANDROID) |
                             Q(os=Device.OperatingSystems.DESKTOP) |
-                            Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                            Q(os=Device.OperatingSystems.IOS, network=network)):
                         device.send_notification(content)
     return
 
@@ -246,7 +247,7 @@ def send_notifications(content):
 @task
 def send_reminders(content):
     user = content.user
-    for device in user.devices.filter(circle=content.circle):
+    for device in user.devices.filter(network=content.network):
         device.send_notification(content)
 
 
@@ -262,18 +263,18 @@ def send_layer_notification(username, conversation_id, message_type, message):
     # participants = conversation['participants']
 
     conversation_name = conversation['conversationName']
-    circle_id = conversation['circleId']
-    metadata = {u'circle_id': circle_id,
+    network_id = conversation['networkId']
+    metadata = {u'network_id': network_id,
                 u'conversationName': conversation_name}
 
-    if circle_id and circle_id != 'contacts':
-        print "circle_id -- tasks---", circle_id
-        circle = Circle.objects.get(uid=circle_id)
+    if network_id and network_id != 'contacts':
+        print ("network_id -- tasks---", network_id)
+        network = Network.objects.get(uid=network_id)
     else:
-        circle = None
+        network = None
     data = {'name': sender.get_full_name(),
             'username': sender.username,
-            'conversation_id': conversation_id, 'circle': circle,
+            'conversation_id': conversation_id, 'network': network,
             'conversation_name': conversation_name, 'metadata': metadata,
             'message_type': message_type, 'message': message, 'sender': sender,
             'profile_pic': sender.profile.image.url if sender.profile.image else None}
@@ -281,14 +282,14 @@ def send_layer_notification(username, conversation_id, message_type, message):
     if username in usernames:
         usernames.remove(username)
     for user in User.objects.filter(username__in=usernames):
-        if circle and UserNotification.objects.filter(user=user, circle=circle).exists():
+        if network and UserNotification.objects.filter(user=user, network=network).exists():
             continue
-        # if circle and UserCircleNotificationSetting(user=user, circle=circle).exists():
+        # if network and UserNetworkNotificationSetting(user=user, network=network).exists():
         #     continue
         for device in user.devices.filter(
                 Q(os=Device.OperatingSystems.ANDROID) |
                 Q(os=Device.OperatingSystems.DESKTOP) |
-                Q(os=Device.OperatingSystems.IOS, circle=circle)):
+                Q(os=Device.OperatingSystems.IOS, network=network)):
             device.send_layer_notification(data)
 
 

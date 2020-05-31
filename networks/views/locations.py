@@ -1,0 +1,345 @@
+from django.db.models import Q
+from django.utils.translation import ugettext as _
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.models import User
+from django.contrib.gis.geos import Point
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from api.views import BaseView
+from api.exceptions import ErrorPermissions, ErrorBadRequest
+from notifications.models import InAppNotificationType
+from posts.models import PostAttachment
+from network_settings.models import Location, Checkin, SavedLocation
+from ..forms import LocationForm, CheckinForm, SavedLocationForm
+from ..models import Network, Member
+
+from network_settings.serializers import LocationSerializer, CheckinSerializer, \
+    SavedLocationSerializer, LocationCategorySerializer
+
+
+class LocationListView(BaseView):
+    """
+    Lists all the locations in the system.
+
+    url: alpha/locations/
+
+    form: circles.forms.LocationForm
+
+    """
+
+    serializer_class = LocationSerializer
+
+    def get(self, request):
+        queryset = Location.objects.all()
+        category_slug = request.GET.get('category')
+        if category_slug:
+            queryset = queryset.filter(category__name__icontains=category_slug)
+        return self.paginate(queryset)
+
+    def post(self, request):
+
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+        form = LocationForm(request.POST)
+        if form.is_valid():
+            location = form.save()
+            location.save()
+            form.save_m2m(location, user=self.user)
+            location.delete_from_cache()
+            serializer = LocationSerializer(instance=location)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        else:
+            raise ErrorBadRequest(form.errors)
+
+
+class LocationDetailView(BaseView):
+
+    """
+    Provides the detail of location.
+
+    url: alpha/locations/<location_uid>/
+
+    form: circles.forms.LocationForm
+
+    """
+
+    serializer_class = LocationSerializer
+
+    def get(self, request, location_uid):
+
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        location = get_object_or_404(Location, pk=location_uid)
+
+        serializer = LocationSerializer(instance=location)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class ChekinForLocationView(BaseView):
+    """
+    Lists all the checkins of the user within the given location.
+    Note: Pass circle = circle_uid when creating check in for a specific circle.
+
+    url: alpha/locations/<location_uid>/checkins/
+
+    form: circles.forms.CheckinForm
+
+    """
+
+    serializer_class = CheckinSerializer
+
+    def get(self, request, location_uid):
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        location = get_object_or_404(Location, pk=location_uid)
+        queryset = Checkin.objects.filter(location=location, user=self.user)
+        return self.paginate(queryset)
+
+    def post(self, request, location_uid):
+
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+        circle_uid = request.POST.get('circle', None)
+        if circle_uid:
+            circle = get_object_or_404(Network, uid=circle_uid)
+        else:
+            circle = None
+
+        form = CheckinForm(request.POST)
+        if form.is_valid():
+            checkin = form.save()
+            checkin.user = self.user
+            checkin.circle = circle
+            checkin.save()
+
+            if circle and (not circle.static_locations) and checkin.location not in circle.locations.all():
+                circle.locations.add(checkin.location)
+                circle.save()
+
+            inappnotification_type = InAppNotificationType.objects.get(slug='check-in')
+            checkin.create_inappnotifications(inappnotification_type, user=self.user)
+            circle.delete_from_cache()
+            serializer = CheckinSerializer(instance=checkin)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        else:
+            raise ErrorBadRequest(form.errors)
+
+
+class UserCheckinsView(BaseView):
+    """
+    Lists all the checkins of the user.
+
+    url: alpha/users/<username>/checkins/
+
+    """
+
+    serializer_class = CheckinSerializer
+
+    def get(self, request, username):
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        if self.user.username != username:
+            raise ErrorPermissions()
+
+        queryset = Checkin.objects.filter(user=self.user)
+        return self.paginate(queryset)
+
+
+class LocationForNetworkView(BaseView):
+    """
+    Lists all the locations of the circle.
+
+    url: alpha/circles/<circle_uid>/locations/
+
+    filter -- Filter locations options are filter=recommendations|checkin|saved
+
+    """
+
+    serializer_class = LocationSerializer
+
+    def parse_point(self, string):
+        """Parse a latitude,longitude pair"""
+        try:
+            latitude, longitude = string.split(',')
+            latitude, longitude = (float(latitude), float(longitude))
+            return Point(longitude, latitude)
+        except:
+            raise ErrorBadRequest('Invalid near parameter')
+
+    def get(self, request, circle_uid):
+        self.point = None
+        near = self.request.GET.get('near', None)
+
+        circle = get_object_or_404(Network, pk=circle_uid)
+        self._circle = circle
+
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        if not Member.objects.filter(user=self.user, circle=circle).exists():
+            raise ErrorPermissions()
+
+        if near:
+            try:
+                self.point = self.parse_point(near)
+            except:
+                raise ErrorBadRequest(_('Invalid near parameter'))
+        params = request.GET
+
+        queryset = circle.locations.all()
+        filter_case = params.get('filter', None)
+        if filter_case:
+            if filter_case == 'recommendations':
+                post_uids = self.user.posts.all().filter(category__slug='recommendations').values_list('uid', flat=True)
+                uids = PostAttachment.objects.filter(
+                    post_id__in=post_uids,
+                    type=PostAttachment.AttachmentTypes.LOCATION).values_list(
+                    'location_id', flat=True)
+                queryset = queryset.filter(uid__in=uids)
+            if filter_case == 'checkin':
+                uids = self.user.checkin_set.all().values_list('location_id', flat=True)
+                queryset = queryset.filter(uid__in=uids)
+            if filter_case == 'saved':
+                uids = SavedLocation.objects.filter(user=self.user).values_list('location_id', flat=True)
+                queryset = queryset.filter(uid__in=uids)
+        category_slug = params.get('category')
+        query = params.get('query', None)
+        if query:
+            queryset = queryset.filter(
+                Q(name__icontains=query) |
+                Q(address__city__name__icontains=query) |
+                Q(address__street1__icontains=query))
+        if category_slug:
+            queryset = queryset.filter(category__name__icontains=category_slug)
+        if self.point:
+            queryset = queryset.distance(self.point).order_by('distance')
+        else:
+            queryset = queryset
+        return self.paginate(queryset)
+
+
+class SavedLocationListView(BaseView):
+    """
+    Save Post
+
+    contentType -- content type (circle/contact)
+    contentUid -- content uid in the case of circles
+
+    url: alpha/locations/location_uid/save/
+
+    form: circles.forms.SavedLocationForm
+
+    """
+
+    serializer_class = SavedLocationSerializer
+
+    def post(self, request, location_uid):
+        if self.user.is_authenticated():
+            data = self.DATA.copy()
+            form = SavedLocationForm(data)
+            location = get_object_or_404(Location, pk=location_uid)
+            if form.is_valid():
+                if SavedLocation.objects.filter(location_id=location_uid, user=self.user).exists():
+                    raise ErrorBadRequest(_("This location is already saved by user"))
+                saved_location = form.save()
+                saved_location.user = self.user
+                saved_location.location = location
+                saved_location.save()
+                # inappnotification_type = InAppNotificationType.objects.get(slug='post-saved')
+                # saved_location.create_inappnotifications(self.user, inappnotification_type)
+                location.delete_from_cache()
+                serializer = SavedLocationSerializer(instance=location)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            else:
+                raise ErrorBadRequest(form.errors)
+        else:
+            raise ErrorPermissions()
+
+
+class SavedLocationForUserListView(SavedLocationListView):
+    """
+    Lists all user saved posts.
+
+    circle -- circle_uid
+    category -- Filter posts matching the category provided
+    query -- Filter posts matching given query.
+
+    url: alpha/users/<username>/savedposts/
+
+    form: circles.forms.SavedLocationForm
+
+    """
+    serializer_class = SavedLocationSerializer
+
+    def get(self, request, username):
+        user = get_object_or_404(User, username=username)
+        queryset = SavedLocation.objects.filter(user=user)
+
+        params = self.request.GET
+        if params.get('contacts'):
+            queryset = queryset.filter(circle__isnull=True)
+
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(location__name__icontains=query)
+
+        category_slug = params.get('category')
+        if category_slug:
+            queryset = queryset.filter(location__category__name__icontains=category_slug)
+
+        circle = params.get('circle', None)
+        if circle:
+            queryset = queryset.filter(circle_id=circle)
+
+        return self.paginate(queryset.order_by('-created'))
+
+
+class SavedLocationDetailView(BaseView):
+    """
+    Unsave saved location.
+
+
+    url: alpha/users/<username>/savedlocations/<savedlocation_id>
+
+    """
+
+    serializer_class = SavedLocationSerializer
+
+    def delete(self, request, username, pk):
+        """
+        Implementation of saved post object deletion.
+        """
+        SavedLocation.objects.filter(uid=pk).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class LocationCategoryForNetworkView(BaseView):
+    """
+    Lists all the locations of the circle.
+
+    url: alpha/circles/<circle_uid>/locationcategories/
+
+    """
+
+    serializer_class = LocationCategorySerializer
+
+    def get(self, request, circle_uid):
+
+        circle = get_object_or_404(Network, pk=circle_uid)
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        if not Member.objects.filter(user=self.user, circle=circle).exists():
+            raise ErrorPermissions()
+
+        queryset = circle.location_categories.all()
+        category_slug = self.request.GET.get('category')
+        if category_slug:
+            queryset = queryset.filter(name__icontains=category_slug)
+
+        return self.paginate(queryset)

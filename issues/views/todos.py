@@ -1,0 +1,461 @@
+import logging
+# import operator
+# import math
+from datetime import datetime
+from itertools import chain
+# from decimal import Decimal
+# from dateutil.relativedelta import relativedelta
+# from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
+from django.utils.translation import ugettext as _
+
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.models import User
+from django.db.models import Q
+from django.contrib.contenttypes.models import ContentType
+# from django.contrib.gis.geos import Point
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
+from api.views import BaseView
+
+from posts.models import Post, Category
+from generic.models import Reminder
+from ..models import ToDo, Attachment, Issue
+from ..forms import IssueForm
+from ..serializers import IssueSerializer
+
+# from users.models import ContactInformation, Tag
+from notifications.models import InAppNotificationType
+from networks.models import Network, Member, ChannelMember, Channel
+from network_settings.models import Location as NetworkLocation
+from folders.models import ToDoList, FolderContents
+# from users.models import Profile
+# from users.tasks import update_last_seen
+from hashtags.models import HashTag
+# from questions.models import Choice
+from utils.views.branchio import generate_branch_io_share_url
+
+loger = logging.getLogger('todo')
+
+
+class ToDoListView(BaseView):
+    """
+    Lists all the todos.
+
+    type -- Filter todos by type slug.
+    query -- Filter todos matching given query.
+    sorting -- Sorts the queryset according to the value provided.
+
+    url: alpha/todolists/<todolist_uid>/todos/
+
+    form: todos.forms.IssueForm
+
+    """
+
+    serializer_class = IssueSerializer
+
+    def get(self, request, todolist_uid):
+
+        todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
+        queryset = ToDo.objects.filter(uid__in=todo_uids)
+        queryset = self.filter_results(queryset)
+        # if self.user.is_authenticated():
+        #     queryset = queryset.annotate_for_user(self.user)
+        post = Post.objects.filter(
+            author=todolist.user,
+            collection_post=True, category=Category.objects.get(slug='status'),
+            uid__in=todo_uids).first()
+        folder_contents = FolderContents.objects.filter(folder=todolist)
+        params = self.request.GET
+        filtered = any([i for i in params if i in ['query', 'today', 'past', 'priority', 'reminder']])
+        if post and not filtered:
+            queryset = list(chain(folder_contents.filter(content_uid=post.uid),
+                                  folder_contents.filter(content_uid__in=queryset.values_list('uid', flat=True))))
+        else:
+            queryset = folder_contents.filter(content_uid__in=queryset.values_list('uid', flat=True))
+        return self.paginate(queryset)
+
+    def filter_results(self, queryset):
+        "Apply filter to the queryset"
+
+        sort_order = []
+        params = self.request.GET
+        filter_name = params.get('type', None)
+        if filter_name:
+            queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
+
+        # Fulltext filter
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.fulltext(query)
+
+        sort_order.append('-created')
+        queryset = queryset.order_by(*sort_order)
+
+        channel = params.get('channel', None)
+        if channel:
+            queryset = queryset.filter(channel_id=channel)
+        if 'today' in params:
+            queryset = queryset.filter(fix_date__date=datetime.now().date())
+        if 'past' in params:
+            queryset = queryset.filter(fix_date__date__lt=datetime.now().date(),
+                                       status=ToDo.Status.OPEN)
+        if 'priority' in params:
+            priority = params.get('priority')
+            queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))
+        if 'reminder' in params:
+            uids = Reminder.objects.filter(
+                user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
+                content_type=ContentType.objects.get_for_model(Issue))
+            queryset = ToDo.objects.filter(uid__in=uids)
+
+        queryset = queryset.distinct()
+        return queryset
+
+    def post(self, request, todolist_uid):
+
+        todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+
+        if self.user.is_authenticated():
+            data = self.DATA.copy()
+            images = data.getlist('images', [])
+            if len(images) == 1 and '|' in images[0]:
+                images = images[0].split('|')
+                data.pop("images")
+                data.setlist('images', images)
+            # title = data.get('title')
+            custom_privacy = data.get('custom_privacy', None)
+            if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
+                raise ErrorBadRequest('Invalid Network')
+
+            form = IssueForm(data)
+
+            if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
+            if 'member' in data and not Member.objects.filter(uid=data.get('member')).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get('member'))
+            if form.is_valid():
+                todo = form.save()
+                todo.user = self.user
+                todo.open_date = datetime.now()
+                todo.type = ToDo.Types.TODO
+
+                if data.get('network'):
+                    network = Network.objects.filter(uid=data.get('network')).first()
+                    todo.network = network
+                if not data.get('status', None):
+                    todo.status = ToDo.Status.OPEN
+                todo.network = todolist.network
+                if data.get('fixDate'):
+                    todo.fix_date = data.get('fixDate')
+                todo.save()
+                image_saved = False
+                attachment_type = data.get('attachmentType', None)
+                if data.get('images', None):
+                    image_saved = True
+                    form.save_m2m(todo)
+
+                if attachment_type:
+                    if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.PHOTO:
+                        if not image_saved:
+                            form.save_m2m(todo)
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.URL:
+                        form.save_url(todo)
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.LOCATION:
+                        form.save_location(todo)
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.MEMBER:
+                        form.save_member(todo)
+                    else:
+                        form.save_attachment(todo, attachment_type)
+
+                if custom_privacy:
+                    todo.custom_privacy = custom_privacy
+
+                if request.POST.get('content_privacy', None):
+                    todo.content_privacy = request.POST.get('content_privacy')
+                if 'hashtags' in data:
+                    for hashtag in data['hashtags'].split(','):
+                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
+                        if hashtag not in todo.tags.all():
+                            todo.tags.add(hashtag)
+
+                if 'mentioned_users' in data:
+                    for mentioned_user in data.get('mentioned_users').split(','):
+                        mentioned_user = mentioned_user.strip()
+                        if User.objects.filter(username=mentioned_user).exists():
+                            user = User.objects.get(username=mentioned_user)
+                            if user not in todo.mentioned_users.all():
+                                todo.mentioned_users.add(user)
+
+                todo.share_url = generate_branch_io_share_url(todo)
+                todo.todolist = todolist
+                todo.save()
+                foldercontent = FolderContents(folder=todolist, content=todo)
+                foldercontent.save()
+
+                inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
+
+                todo.create_inappnotifications(self.user, inappnotification_type)
+                serializer = IssueSerializer(instance=todo)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            else:
+                raise ErrorBadRequest(form.errors)
+        else:
+            raise ErrorPermissions()
+
+
+class ToDoDetailView(ToDoListView):
+    """
+    Provides the detail of todo.
+
+    url: alpha/todos/<todo_uid>/
+
+    form: todos.forms.ToDoChangeForm
+
+    """
+
+    serializer_class = IssueSerializer
+
+    def get(self, request, todo_uid):
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+        else:
+            todo = ToDo.objects.get(uid=todo_uid)
+            serializer = IssueSerializer(instance=todo)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, todo_uid):
+        todo = get_object_or_404(ToDo, pk=todo_uid)
+        todolist = None
+        assigned_user = None
+        # old_status = todo.status
+        # self.check_resource_ownership(todo)
+        data = self.DATA.copy()
+        if 'products' in data:
+            data.pop('products')
+
+        content_privacy = data.get('content_privacy', None)
+        custom_privacy = data.get('custom_privacy', None)
+        images = data.getlist('images', [])
+        channel = data.get('channel', None)
+        data['channel'] = channel
+        todolist_uid = data.get('todolistUid', None)
+        if todolist_uid:
+            if not ToDoList.objects.filter(uid=todolist_uid).exists():
+                raise ErrorBadRequest('Invalid todolistUid')
+            else:
+                todolist = ToDoList.objects.filter(uid=todolist_uid).first()
+        if len(images) == 1 and '|' in images[0]:
+            images = images[0].split('|')
+            data.pop("images")
+            data.setlist('images', images)
+
+        if 'assignedUser' in data:
+            if not User.objects.filter(username=data.get('assignedUser')).exists():
+                raise ErrorBadRequest('Invalid assignedUser')
+            else:
+                assigned_user = User.objects.filter(username=data.get('assignedUser')).first()
+
+        form = IssueForm(data, instance=todo)
+        if form.is_valid():
+            todo = form.save()
+            todo.content_privacy = content_privacy
+            todo.custom_privacy = custom_privacy
+            if not channel:
+                todo.channel = None
+            todo.assignee = assigned_user
+            if data.get('fixDate'):
+                todo.fix_date = data.get('fixDate')
+            todo.save()
+            if todolist:
+                FolderContents.objects.filter(
+                    folder__issue_collection=True,
+                    content_type=ContentType.objects.get_for_model(Issue),
+                    content_uid=todo.pk).delete()
+                foldercontent = FolderContents(folder=todolist, content=todo)
+                foldercontent.save()
+
+            todo.tags.remove()
+            if 'hashtags' in data:
+                for hashtag in data['hashtags'].split(','):
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
+                    if hashtag not in todo.tags.all():
+                        todo.tags.add(hashtag)
+            if 'mentioned_users' in data:
+                for mentioned_user in data.get('mentioned_users').split(','):
+                    mentioned_user = mentioned_user.strip()
+                    if User.objects.filter(username=mentioned_user).exists():
+                        user = User.objects.get(username=mentioned_user)
+                        if user not in todo.mentioned_users.all():
+                            todo.mentioned_users.add(user)
+
+            todo.save()
+
+            image_saved = False
+            if self.DATA.get('images', None):
+                image_saved = True
+                form.save_m2m(todo)
+
+            attachment_type = self.DATA.get('attachmentType', None)
+            if attachment_type:
+                if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO:
+                    if not image_saved:
+                        form.save_m2m(todo)
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.URL:
+                    form.save_url(todo)
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) ==\
+                        Attachment.AttachmentTypes.LOCATION:
+                    form.save_location(todo)
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.MEMBER:
+                    form.save_member(todo)
+                else:
+                    form.save_attachment(todo, attachment_type)
+
+            # Folder.fetch_and_assign_todo(todo)
+            inappnotification_type = InAppNotificationType.objects.get(slug='todo')
+
+            todo.create_inappnotifications(self.user, inappnotification_type)
+
+            todo.delete_from_cache()
+            serializer = IssueSerializer(instance=todo)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        else:
+            raise ErrorBadRequest(form.errors)
+
+    def check_access(self, todo):
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+        member = None
+        if todo.network:
+            member = Member.objects.filter(user=self.user, network=todo.network).first()
+
+        if self.user == todo.user or (todo.network and self.user == todo.network.admin) or\
+                (member and member.type == Member.Types.Admin):
+            return
+        raise ErrorPermissions()
+
+    def delete(self, request, todo_uid):
+        todo = get_object_or_404(ToDo, pk=todo_uid)
+
+        self.check_access(todo)
+
+        todo.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ToDoForUserListView(BaseView):
+    """
+    Lists all the todolists associated with the user.
+
+    url: alpha/users/<username>/todolist/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = IssueSerializer
+
+    def get(self, request, username):
+        user = get_object_or_404(User, username=username)
+        todolists = ToDoList.objects.filter(issue_collection=True)
+        author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        # Fulltext filter
+        queryset = author_todolists | queryset
+        queryset = queryset.filter(visible=True)
+        params = self.request.GET
+
+        channel_uid = params.get("channel", None)
+        network = params.get('network', None)
+        if network:
+            network = get_object_or_404(Network, uid=network)
+        else:
+            network = self.network
+        if network:
+            queryset = todolists.filter(network=network)
+            queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
+                visible=True, collaboration=True)
+            member = Member.objects.filter(user=self.user, network=network).first()
+            if not member:
+                raise ErrorPermissions()
+            if channel_uid:
+                channel = get_object_or_404(Channel, uid=channel_uid)
+                if not channel.access == Channel.AccessTypes.Open:
+                    if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                        state=ChannelMember.States.Active).exists():
+                        raise ErrorPermissions()
+                queryset = queryset.filter(channel=channel)
+            else:
+                if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
+                                                state=ChannelMember.States.Active).exists():
+                    channel_uids = ChannelMember.objects.filter(channel__network=network,
+                                                                member__user=self.user,
+                                                                state=ChannelMember.States.Active).values_list(
+                        'channel_id', flat=True)
+                    queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+                else:
+                    queryset = queryset.filter(channel__isnull=True)
+
+            if member and member.content_privacy_conditions:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           member.content_privacy_conditions |
+                                           Q(custom_privacy__icontains=self.user.id))
+            else:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           Q(custom_privacy__icontains=self.user.id))
+
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(name__icontains=query)
+        queryset = queryset.distinct()
+        result = list(filter(None, map(self.filter_results, queryset)))
+
+        return {'meta': {'total_count': len(result)},
+                'objects': result}
+
+    def filter_results(self, todolist):
+        todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
+        queryset = ToDo.objects.filter(uid__in=todo_uids)
+
+        params = self.request.GET
+        filter_name = params.get('type', None)
+        if filter_name:
+            queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
+
+        # Fulltext filter
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.fulltext(query)
+
+        if 'today' in params:
+            queryset = queryset.filter(fix_date__date=datetime.now().date())
+        if 'past' in params:
+            queryset = queryset.filter(fix_date__date__lt=datetime.now().date(),
+                                       status=ToDo.Status.OPEN)
+        if 'priority' in params:
+            priority = params.get('priority')
+            queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))
+        if 'reminder' in params:
+            uids = Reminder.objects.filter(
+                user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
+                content_type=ContentType.objects.get_for_model(Issue))
+            queryset = ToDo.objects.filter(uid__in=uids)
+
+        queryset = queryset.distinct()
+        if not queryset:
+            return
+        return {todolist.name: [dict(obj.summarized_for_user_list_view(self.user),
+                                **{'todolistUid': str(todolist.uid),
+                                   'postUid': todolist.post_uid}) for obj in queryset]}

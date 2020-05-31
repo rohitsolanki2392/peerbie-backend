@@ -1,0 +1,748 @@
+import logging
+from datetime import datetime
+from itertools import chain
+from django.conf import settings
+from django.utils.translation import ugettext as _
+
+from django.shortcuts import get_object_or_404
+from django.db.models import Q
+from django.contrib.auth.models import User
+from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
+
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
+from api.views import BaseView
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from ..models import Folder, FolderContents
+from ..forms import FolderForm
+from ..serializers import FolderSerializer
+
+from notifications.models import InAppNotificationType, InAppNotifications
+from networks.models import Member, Network, Channel, ChannelMember
+from issues.models import Issue
+from posts.models import Post
+from utils.views.branchio import generate_branch_io_share_url
+
+from issues.serializers import IssueSerializer
+
+loger = logging.getLogger('commands')
+
+WEBUSERNAME = settings.WEBUSERNAME
+
+web_user = User.objects.get(username=WEBUSERNAME)
+
+
+class FolderListView(BaseView):
+    """
+    Lists all the folders.
+
+    url: alpha/folders/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = FolderSerializer
+
+    def check_folder_credentials(self, folder):
+
+        if folder.user == self.user:
+            return True
+
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+
+        # If the request is from web for preview the content then allow
+        if web_user == self.user:
+            return True
+
+        # May need a work around here
+        # if not folder.collaboration and folder.user != self.user:
+        #     raise ErrorCredentials()
+        if folder.collaboration:
+            if folder.custom_privacy and self.user.id not in folder.custom_privacy:
+                raise ErrorCredentials()
+            if folder.network and folder.content_privacy:
+                folders = Folder.objects.filter(uid=folder.uid)
+                network = folder.network
+                member = Member.objects.filter(user=self.user, network=network).first()
+                if not member:
+                    raise ErrorCredentials()
+                if member.content_privacy_conditions:
+                    folders = folders.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                             member.content_privacy_conditions |
+                                             Q(custom_privacy__icontains=member.user_id))
+
+                    if folder not in folders:
+                        raise ErrorCredentials()
+
+        return True
+
+    def get(self, request):
+        collaboration = self.request.GET.get('collaboration', None)
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        folders = Folder.objects.filter(issue_collection=False)
+        author_folders = Folder.objects.filter(user=self.user, issue_collection=False)
+        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        # Fulltext filter
+        params = self.request.GET
+
+        network = params.get('network', None)
+        channel_uid = params.get("channel", None)
+        collaboration = params.get('collaboration', None)
+        if network:
+            network = get_object_or_404(Network, uid=network)
+            queryset = queryset.filter(network=network)
+            author_folders = author_folders.filter(network=network)
+            member = Member.objects.filter(user=self.user, network=network).first()
+            if not member:
+                raise ErrorPermissions()
+            if channel_uid:
+                channel = get_object_or_404(Channel, uid=channel_uid)
+                if not channel.access == Channel.AccessTypes.Open:
+                    if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                        state=ChannelMember.States.Active).exists():
+                        raise ErrorPermissions()
+                queryset = queryset.filter(channel=channel)
+                author_folders = author_folders.filter(channel=channel)
+            else:
+                if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
+                                                state=ChannelMember.States.Active).exists():
+                    channel_uids = ChannelMember.objects.filter(channel__network=network,
+                                                                member__user=self.user,
+                                                                state=ChannelMember.States.Active).values_list(
+                        'channel_id', flat=True)
+                    queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+                else:
+                    queryset = queryset.filter(channel__isnull=True)
+
+            if member and member.content_privacy_conditions:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           member.content_privacy_conditions |
+                                           Q(custom_privacy__icontains=self.user.id))
+            else:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           Q(custom_privacy__icontains=self.user.id))
+
+        queryset = author_folders | queryset
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(
+                Q(name__icontains=query) |
+                Q(user__first_name__icontains=query) |
+                Q(user__last_name__icontains=query) |
+                Q(content_privacy__icontains=query)
+
+            )
+        if collaboration:
+            collaboration = True if collaboration == 'true' else False
+            queryset = queryset.filter(collaboration=collaboration)
+        queryset = queryset.distinct()
+
+        return self.paginate(queryset.order_by('-created'))
+
+    def post(self, request):
+
+        if self.user.is_authenticated():
+            data = self.DATA.copy()
+            custom_privacy = data.get('custom_privacy', None)
+
+            channel = data.get('channel', None)
+            network = data.get('network', None)
+            if network and not Network.objects.filter(uid=network).exists():
+                raise ValidationError("'%s' is not a valid network" % network)
+            network = Network.objects.get(uid=network)
+            if channel:
+                if not Channel.objects.filter(uid=channel).exists():
+                    raise ValidationError("'%s' is not a valid sub network" % channel)
+                else:
+                    channel = Channel.objects.get(uid=channel)
+                    if not channel.network == network:
+                        raise ErrorCredentials()
+                if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
+                                             Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+                    raise ErrorPermissions()
+
+                if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                    state=ChannelMember.States.Active).exists():
+                    raise ErrorPermissions()
+
+            collaboration = data.get('collaboration', True)
+            if collaboration in ['True', 'true', True, 1, '1']:
+                collaboration = True
+            elif collaboration in ['False', 'false', False, 0, '0']:
+                collaboration = False
+            data['collaboration'] = collaboration
+            form = FolderForm(data)
+
+            if form.is_valid():
+                folder = form.save()
+                folder.user = self.user
+                if channel:
+                    folder.channel = channel
+                folder.save()
+
+                if not folder.custom_privacy:
+                    folder.custom_privacy = custom_privacy
+                if request.POST.get('content_privacy', None):
+                    folder.content_privacy = request.POST.get('content_privacy')
+                folder.save()
+                if folder.visible:
+                    if folder.collaboration:
+                        inappnotification_type = InAppNotificationType.objects.get(slug='new-folder-with-collaboration')
+                    else:
+                        inappnotification_type = InAppNotificationType.objects.get(slug='new-folder')
+                    folder.create_inappnotifications(self.user, inappnotification_type)
+                Post.create_folder_post(folder)
+                folder.share_url = generate_branch_io_share_url(folder)
+                folder.save()
+                serializer = FolderSerializer(instance=folder)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            else:
+                raise ErrorBadRequest(form.errors)
+        else:
+            raise ErrorPermissions()
+
+
+class FolderForUserListView(FolderListView):
+    """
+    Lists all the folder associated with the user.
+
+    url: alpha/users/<username>/folders/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = FolderSerializer
+
+    def get(self, request, username):
+        user = get_object_or_404(User, username=username)
+        folders = Folder.objects.filter(issue_collection=False)
+        author_folders = Folder.objects.filter(user=user, issue_collection=False)
+        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        # Fulltext filter
+        queryset = author_folders | queryset
+        params = self.request.GET
+
+        channel_uid = params.get("channel", None)
+        network = params.get('network', None)
+        collaboration = params.get('collaboration', None)
+        if network:
+            network = get_object_or_404(Network, uid=network)
+        else:
+            network = self.network
+        if network:
+            queryset = folders.filter(network=network)
+            queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
+                visible=True, collaboration=True)
+            member = Member.objects.filter(user=self.user, network=network).first()
+            if not member:
+                raise ErrorPermissions()
+            if channel_uid:
+                channel = get_object_or_404(Channel, uid=channel_uid)
+                if not channel.access == Channel.AccessTypes.Open:
+                    if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                        state=ChannelMember.States.Active).exists():
+                        raise ErrorPermissions()
+                queryset = queryset.filter(channel=channel)
+            else:
+                if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
+                                                state=ChannelMember.States.Active).exists():
+                    channel_uids = ChannelMember.objects.filter(channel__network=network,
+                                                                member__user=self.user,
+                                                                state=ChannelMember.States.Active).values_list(
+                        'channel_id', flat=True)
+                    queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+                else:
+                    queryset = queryset.filter(channel__isnull=True)
+
+            if member and member.content_privacy_conditions:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           member.content_privacy_conditions |
+                                           Q(custom_privacy__icontains=self.user.id))
+            else:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           Q(custom_privacy__icontains=self.user.id))
+
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(name__icontains=query)
+        if collaboration:
+            collaboration = True if collaboration == 'true' else False
+            queryset = queryset.filter(collaboration=collaboration)
+        queryset = queryset.distinct()
+
+        return self.paginate(queryset.order_by('-created'))
+
+    def post(self, request, username):
+        user = get_object_or_404(User, username=username)
+        folder = request.POST.get('folder')
+        follow = request.POST.get('follow', True)
+        if follow in ['True', 'true', True, 1, '1']:
+            follow = True
+        elif follow in ['False', 'false', False, 0, '0']:
+            follow = False
+        if folder and not Folder.objects.filter(uid=folder).exists():
+            raise ErrorBadRequest()
+        folder = Folder.objects.filter(uid=folder).first()
+        if follow and user not in folder.following_users.all():
+            folder.following_users.add(user)
+        elif not follow and user in folder.following_users.all():
+            folder.following_users.remove(user)
+        serializer = FolderSerializer(instance=folder)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class FolderDetailView(FolderListView):
+    """
+    Provides the detail of folder.
+
+    url: alpha/folders/<folder_uid>/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = FolderSerializer
+
+    def check_resource_ownership(self, folder):
+        """Makes sure the current user has access to the resource."""
+
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+
+        if self.user != folder.user:
+            raise ErrorPermissions()
+
+        return
+
+    def get(self, request, folder_uid):
+        folder = get_object_or_404(Folder, pk=folder_uid)
+        if not self.check_folder_credentials(folder):
+            raise ErrorCredentials()
+        serializer = FolderSerializer(instance=folder)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, folder_uid):
+
+        folder = get_object_or_404(Folder, pk=folder_uid)
+        if not self.check_folder_credentials(folder):
+            raise ErrorPermissions()
+
+        self.check_resource_ownership(folder)
+        data = self.DATA.copy()
+
+        channel = data.get('channel', None)
+        network = folder.network
+        if channel:
+            if not Channel.objects.filter(uid=channel).exists():
+                raise ValidationError("'%s' is not a valid sub network" % channel)
+            else:
+                channel = Channel.objects.get(uid=channel)
+                if not channel.network == network:
+                    raise ErrorCredentials()
+            if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
+                                         Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+                raise ErrorPermissions()
+
+            if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                state=ChannelMember.States.Active).exists():
+                raise ErrorPermissions()
+
+        content_privacy = data.get('content_privacy', None)
+        custom_privacy = data.get('custom_privacy', None)
+        collaboration = data.get('collaboration', False)
+
+        if collaboration in ['True', 'true', True, 1, '1']:
+            collaboration = True
+        elif collaboration in ['False', 'false', False, 0, '0']:
+            collaboration = False
+        data['collaboration'] = collaboration
+
+        form = FolderForm(data, instance=folder)
+        if form.is_valid():
+            folder = form.save()
+            folder.content_privacy = content_privacy
+            folder.custom_privacy = custom_privacy
+            folder.collaboration = collaboration
+            if channel:
+                folder.channel = channel
+            else:
+                folder.channel = None
+            folder.save()
+            serializer = FolderSerializer(instance=folder)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        else:
+            raise ErrorBadRequest(form.errors)
+
+    def delete(self, request, folder_uid):
+        folder = get_object_or_404(Folder, pk=folder_uid)
+        if not self.check_folder_credentials(folder):
+            raise ErrorPermissions()
+        folder.delete()
+        InAppNotifications.objects.filter(
+            content_type=ContentType.objects.get_for_model(folder),
+            content_uid=folder.uid).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FolderContentsView(FolderListView):
+    """
+    Lists all the contents associated with the folder.
+    url: alpha/folders/<folder_uid>/contents/
+    """
+
+    serializer_class = FolderSerializer
+
+    def get(self, request, folder_uid):
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+        folder = get_object_or_404(Folder, uid=folder_uid)
+        if self.check_folder_credentials(folder):
+            queryset = folder.attachments
+            params = self.request.GET
+            query = params.get('query', None)
+            channel_uid = params.get("channel", None)
+            if query:
+                queryset = queryset.fulltext(query)
+            member = None
+            if folder.network:
+                network = folder.network
+                member = Member.objects.filter(network=network, user=self.user).first()
+
+                if channel_uid:
+                    channel = get_object_or_404(Channel, uid=channel_uid)
+                    if not channel.access == Channel.AccessTypes.Open:
+                        if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                            state=ChannelMember.States.Active).exists():
+                            raise ErrorPermissions()
+                    queryset = queryset.filter(channel=channel)
+                else:
+                    if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
+                                                    state=ChannelMember.States.Active).exists():
+                        channel_uids = ChannelMember.objects.filter(
+                            channel__network=network, member__user=self.user,
+                            state=ChannelMember.States.Active).values_list(
+                            'channel_id', flat=True)
+                        queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+                    else:
+                        queryset = queryset.filter(channel__isnull=True)
+
+            if member and member.content_privacy_conditions:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           member.content_privacy_conditions |
+                                           Q(custom_privacy__icontains=self.user.id) | Q(user=self.user))
+            else:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           Q(custom_privacy__icontains=self.user.id) |
+                                           Q(user=self.user))
+            return self.paginate(queryset)
+        else:
+            raise ErrorPermissions()
+
+    def post(self, request, folder_uid):
+        folder = get_object_or_404(Folder, uid=folder_uid)
+        if self.check_folder_credentials(folder):
+            if not folder.collaboration and folder.user != self.user:
+                raise ErrorCredentials()
+            data = self.DATA.copy()
+            content = None
+            content_type = data.get('contentType', '')
+            content_pk = data.get('contentUid', '')
+            content_type = ContentType.objects.filter(model=content_type).first()
+            if not content_type:
+                raise ErrorBadRequest(_('Invalid contentType'))
+            else:
+                content = content_type.model_class().objects.filter(pk=content_pk).first()
+                if not content:
+                    raise ErrorBadRequest(_('Invalid contentType and contentUid pairs'))
+            if not FolderContents.objects.filter(folder=folder, content_type=content_type,
+                                                 content_uid=content.pk).exists():
+                attachment = FolderContents(folder=folder, content=content, user=self.user)
+                attachment.content_privacy = content.content_privacy
+                attachment.custom_privacy = content.custom_privacy
+                attachment.channel = content.channel
+                attachment.save()
+                if folder.visible and folder.collaboration:
+                    inappnotification_type = InAppNotificationType.objects.get(slug='folder-content-added')
+                    attachment.create_inappnotifications(self.user, inappnotification_type)
+            folder.delete_from_cache()
+            serializer = FolderSerializer(instance=folder)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        else:
+            raise ErrorPermissions()
+
+    def delete(self, request, folder_uid):
+        params = self.request.GET
+        folder = get_object_or_404(Folder, uid=folder_uid)
+        if self.check_folder_credentials(folder):
+            content_type = params.get('contentType', '')
+            content_pk = params.get('contentUid', '')
+            content_type = ContentType.objects.filter(model=content_type).first()
+            if not content_type:
+                raise ErrorBadRequest(_('Invalid contentType'))
+            else:
+                content = content_type.model_class().objects.filter(pk=content_pk).first()
+                if not content:
+                    raise ErrorBadRequest(_('Invalid contentType and contentUid pairs'))
+            attachment = FolderContents.objects.filter(folder=folder, content_type=content_type,
+                                                       content_uid=content_pk).first()
+            if attachment and (attachment.user == self.user or folder.user == self.user):
+                attachment.delete()
+                folder.delete_from_cache()
+                InAppNotifications.objects.filter(
+                    content_type=ContentType.objects.get_for_model(attachment),
+                    content_uid=attachment.uid).delete()
+                if folder.visible and folder.collaboration:
+                    inappnotification_type = InAppNotificationType.objects.get(slug='folder-content-removed')
+                    folder.create_inappnotifications(self.user, inappnotification_type)
+            else:
+                raise ErrorCredentials()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class IssueCollectionsListView(BaseView):
+    """
+    Lists all the issue collections.
+
+    url: alpha/networks/<network_uid>/issue_collections/
+    """
+
+    serializer_class = FolderSerializer
+
+    def check_folder_credentials(self, folder):
+
+        if folder.user == self.user:
+            return True
+
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+        # May need a work around here
+        # if not folder.collaboration and folder.user != self.user:
+        #     raise ErrorCredentials()
+        if folder.collaboration:
+            if folder.custom_privacy and self.user.id not in folder.custom_privacy:
+                raise ErrorCredentials()
+            if folder.network and folder.content_privacy:
+                folders = Folder.objects.filter(uid=folder.uid)
+                network = folder.network
+                member = Member.objects.filter(user=self.user, network=network).first()
+                if not member:
+                    raise ErrorCredentials()
+                if member.content_privacy_conditions:
+                    folders = folders.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                             member.content_privacy_conditions |
+                                             Q(custom_privacy__icontains=member.user_id))
+
+                    if folder not in folders:
+                        raise ErrorCredentials()
+        else:
+            if not folder.content_privacy and not folder.custom_privacy:
+                return True
+
+        return True
+
+    def get(self, request, network_uid):
+        collaboration = self.request.GET.get('collaboration', None)
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        network = get_object_or_404(Network, uid=network_uid)
+        folders = Folder.objects.filter(network=network, issue_collection=True)
+        author_folders = folders.filter(user=self.user)
+        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+
+        # Fulltext filter
+        params = self.request.GET
+
+        # network = params.get('network', None)
+        channel_uid = params.get("channel", None)
+        collaboration = params.get('collaboration', None)
+        # if network:
+        # network = get_object_or_404(Network, uid=network)
+        # queryset = queryset.filter(network=network)
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
+        if channel_uid:
+            channel = get_object_or_404(Channel, uid=channel_uid)
+            if not channel.access == Channel.AccessTypes.Open:
+                if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                    state=ChannelMember.States.Active).exists():
+                    raise ErrorPermissions()
+            queryset = queryset.filter(channel=channel)
+        else:
+            if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
+                                            state=ChannelMember.States.Active).exists():
+                channel_uids = ChannelMember.objects.filter(channel__network=network,
+                                                            member__user=self.user,
+                                                            state=ChannelMember.States.Active).values_list(
+                    'channel_id', flat=True)
+                queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+            else:
+                queryset = queryset.filter(channel__isnull=True)
+
+        if member and member.content_privacy_conditions:
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                       member.content_privacy_conditions |
+                                       Q(custom_privacy__icontains=self.user.id))
+        else:
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                       Q(custom_privacy__icontains=self.user.id))
+        queryset = queryset | author_folders
+
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        if 'status' in params:
+            status = params.get('status')
+            queryset = queryset.filter(slug__icontains=status)
+        if 'product' in params:
+            product = params.get('product')
+            queryset = queryset.filter(slug__icontains=product)
+
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(name__icontains=query)
+        if collaboration:
+            collaboration = True if collaboration == 'true' else False
+            queryset = queryset.filter(collaboration=collaboration)
+
+        in_progess_collection = queryset.filter(slug__icontains='in_progress')
+        open_collection = queryset.filter(slug__icontains='open')
+        fixed_collection = queryset.filter(slug__icontains='fixed')
+        closed_collection = queryset.filter(slug__icontains='closed')
+        pool_collection = queryset.filter(slug__icontains='pool')
+        released_collection = queryset.filter(slug__icontains='released')
+
+        queryset = list(chain(in_progess_collection, open_collection, fixed_collection,
+                        closed_collection, pool_collection, released_collection))
+        # queryset = queryset.distinct()
+
+        return self.paginate(queryset)
+
+
+class IssueCollectionsContentsView(IssueCollectionsListView):
+    """
+    Lists all the contents associated with the folder.
+    url: alpha/networks/<network_uid>/issue_collections/<collection_uid>/
+    """
+
+    serializer_class = IssueSerializer
+
+    def get(self, request, network_uid, folder_uid):
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+        folder = get_object_or_404(Folder, uid=folder_uid)
+        if self.check_folder_credentials(folder):
+            post_uids = folder.attachments.values_list('content_uid', flat=True)
+            queryset = Issue.objects.filter(uid__in=post_uids)
+            params = self.request.GET
+            query = params.get('query', None)
+            channel_uid = params.get("channel", None)
+            if query:
+                queryset = queryset.fulltext(query)
+            member = None
+            if folder.network:
+                network = folder.network
+                member = Member.objects.filter(network=network, user=self.user).first()
+
+                if channel_uid:
+                    channel = get_object_or_404(Channel, uid=channel_uid)
+                    if not channel.access == Channel.AccessTypes.Open:
+                        if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                            state=ChannelMember.States.Active).exists():
+                            raise ErrorPermissions()
+                    queryset = queryset.filter(channel=channel)
+                else:
+                    if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
+                                                    state=ChannelMember.States.Active).exists():
+                        channel_uids = ChannelMember.objects.filter(
+                            channel__network=network, member__user=self.user,
+                            state=ChannelMember.States.Active).values_list(
+                            'channel_id', flat=True)
+                        queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+                    else:
+                        queryset = queryset.filter(channel__isnull=True)
+
+            if member and member.content_privacy_conditions:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           member.content_privacy_conditions |
+                                           Q(custom_privacy__icontains=self.user.id) | Q(user=self.user))
+            else:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           Q(custom_privacy__icontains=self.user.id) |
+                                           Q(user=self.user))
+            queryset = queryset.order_by('priority', '-modified')
+            return self.paginate(queryset)
+        else:
+            raise ErrorPermissions()
+
+    def post(self, request, network_uid, folder_uid):
+        folder = get_object_or_404(Folder, uid=folder_uid)
+        if self.check_folder_credentials(folder):
+            if not folder.collaboration and folder.user != self.user:
+                raise ErrorCredentials()
+            data = self.DATA.copy()
+            content = None
+            content_type = data.get('contentType', '')
+            content_pk = data.get('contentUid', '')
+            content_type = ContentType.objects.filter(model=content_type).first()
+            if not content_type:
+                raise ErrorBadRequest(_('Invalid contentType'))
+            else:
+                content = content_type.model_class().objects.filter(pk=content_pk).first()
+                if not content:
+                    raise ErrorBadRequest(_('Invalid contentType and contentUid pairs'))
+            if not FolderContents.objects.filter(folder=folder, content_type=content_type,
+                                                 content_uid=content.pk).exists():
+                attachment = FolderContents(folder=folder, content=content, user=self.user)
+                attachment.content_privacy = content.content_privacy
+                attachment.custom_privacy = content.custom_privacy
+                attachment.channel = content.channel
+                attachment.save()
+            folder.delete_from_cache()
+            serializer = IssueSerializer(instance=content)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        else:
+            raise ErrorPermissions()
+
+    def delete(self, request, network_uid, folder_uid):
+        params = self.request.GET
+        folder = get_object_or_404(Folder, uid=folder_uid)
+        if self.check_folder_credentials(folder):
+            content_type = params.get('contentType', '')
+            content_pk = params.get('contentUid', '')
+            content_type = ContentType.objects.filter(model=content_type).first()
+            if not content_type:
+                raise ErrorBadRequest(_('Invalid contentType'))
+            else:
+                content = content_type.model_class().objects.filter(pk=content_pk).first()
+                if not content:
+                    raise ErrorBadRequest(_('Invalid contentType and contentUid pairs'))
+            attachment = FolderContents.objects.filter(folder=folder, content_type=content_type,
+                                                       content_uid=content_pk).first()
+            if attachment and (attachment.user == self.user or folder.user == self.user):
+                attachment.delete()
+                folder.delete_from_cache()
+            else:
+                raise ErrorCredentials()
+            return Response(status=status.HTTP_204_NO_CONTENT)

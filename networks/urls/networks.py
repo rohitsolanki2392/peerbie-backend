@@ -1,0 +1,102 @@
+from django.urls import path
+from ..views.networks import (
+    NetworkListView, NetworkDetailView, MembershipListView,
+    MembershipDetailView,
+    GalleryForNetworkListView, DepartmentListViewBase, PostCategoryListViewBase, NetworksSearchListView,
+    NetworksReportView, get_network_report, get_user_network_engagement_report, NetworkReferalReports,
+    NetworkEngagementsReports, UserReports,
+    get_networks_for_type, get_network_referrals, get_engagements_for_network,
+    get_user_details, get_user_membership_engagement_details, SubscriptionTemplateListViewBase,
+    NetworkMutesView, NetworkMuteDetailView
+)
+# from offers.views.offers import OfferForNetworkListView
+from notifications.views.notifications import InAppNotificationsForNetworkListView
+# from events.views.events import EventsForNetworkListView
+
+# from questions.views.questions import QuestionForNetworkListView
+from posts.views.posts import PostForNetworkView
+from generic.views.flags import FlagForNetworkListView
+from generic.views.welcomes import WelcomeForNetworkListView
+from ..views.channels import ChannelListView
+from ..views.locations import LocationForNetworkView, LocationCategoryForNetworkView
+
+from folders.views.folders import IssueCollectionsListView, IssueCollectionsContentsView
+from issues.views.issues import ProductsListView, ProductDetailView
+from folders.views.todolists import ToDoListListView
+
+app_name = 'networks'
+pathpatterns = [
+    path('', NetworkListView.as_view(), name='networks-root'),
+    path('search/', NetworksSearchListView.as_view(), name='networks-search'),
+    path('report/', NetworksReportView.as_view(), name='networks-report'),
+    path('user-report/', UserReports.as_view(), name='user-report-view'),
+    path('referals/', NetworkReferalReports.as_view(), name='networks-referals-view'),
+    path('engagements/', NetworkEngagementsReports.as_view(), name='networks-engagements-view'),
+    path('get_invites_for_network/', get_network_referrals, name='get-networks-referals'),
+    path('get_engagements_for_network/', get_engagements_for_network, name='get-networks-engagements'),
+    path('get_member_engagement_details/', get_user_membership_engagement_details, name='get-member-engagements'),
+    path('get_user_details/', get_user_details, name='get_user_details'),
+    path('filter_networks/', get_networks_for_type, name='networks-filter'),
+    path('get_network_report/', get_network_report, name='get_network_report'),
+    path('get_user_network_engagement_report/', get_user_network_engagement_report,
+         name='get_user_network_engagement_report'),
+
+    path('<uuid:network_uid>/', NetworkDetailView.as_view(), name='networks-detail'),
+    path('<uuid:network_uid>/members/', MembershipListView.as_view(), name='list-members'),
+    path('<uuid:network_uid>/members/<uuid:member_uid>/', MembershipDetailView.as_view(), name='networks-members'),
+    # path('<uuid:network_uid>/offers/', OfferForNetworkListView.as_view(), name='offers-networks'),
+
+    # path('<uuid:network_uid>/events/', EventsForNetworkListView.as_view(), name='events-networks'),
+    path('<uuid:network_uid>/channels/', ChannelListView.as_view(), name='networks-channels'),
+
+    # messages
+    path('<uuid:network_uid>/messages/', InAppNotificationsForNetworkListView.as_view(),
+         name='network-messages-root'),
+
+    # questions
+    # path('<uuid:network_uid>/questions/',
+    #     QuestionForNetworkListView.as_view(), name='networks-question-root'),
+    # Posts
+    path('<uuid:network_uid>/posts/', PostForNetworkView.as_view(),
+         name='network-posts'),
+
+    # Locations
+    path('<uuid:network_uid>/locations/', LocationForNetworkView.as_view(),
+         name='network-locations'),
+
+    path('<uuid:network_uid>/locationcategories/', LocationCategoryForNetworkView.as_view(),
+         name='network-locations'),
+
+
+    # flags
+    path('<uuid:content_pk>/flags/', FlagForNetworkListView.as_view(),
+         name='network-flags'),
+
+    # images
+    path('<uuid:uid>/gallery/', GalleryForNetworkListView.as_view(),
+         name='network-gallery-root'),
+    path('<uuid:network_uid>/departments/', DepartmentListViewBase.as_view(), name='networks-departments'),
+    path('<uuid:network_uid>/postcategories/', PostCategoryListViewBase.as_view(), name='networks-postcategories'),
+    path('<uuid:content_pk>/welcome/', WelcomeForNetworkListView.as_view(), name='network-welcome-root'),
+    # path('<uuid:network_uid>/users/', UsersForNetworkView.as_view(),
+    #      name='network-users'),
+
+    path('<uuid:network_uid>/issue_collections/', IssueCollectionsListView.as_view(),
+         name='network-issues'),
+    path('<uuid:network_uid>/issue_collections/<uuid:folder_uid>/', IssueCollectionsContentsView.as_view(),
+         name='network-issue-details'),
+    path('<uuid:network_uid>/subscriptions/', SubscriptionTemplateListViewBase.as_view(),
+         name='networks-membership-levels'),
+
+    path('<uuid:network_uid>/mutes/', NetworkMutesView.as_view(),
+         name='network-mute'),
+    path('<uuid:network_uid>/mutes/<uuid:mute_uid>/', NetworkMuteDetailView.as_view(),
+         name='network-mute-details'),
+    path('<uuid:network_uid>/products/', ProductsListView.as_view(),
+         name='network-products'),
+    path('<uuid:network_uid>/products/<uuid:product_uid>/', ProductDetailView.as_view(),
+         name='network-products-details'),
+    path('<uuid:network_uid>/todolists/', ToDoListListView.as_view(),
+         name='network-todolists'),
+
+]

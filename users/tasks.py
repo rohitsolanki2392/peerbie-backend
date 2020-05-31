@@ -1,0 +1,278 @@
+
+import pymongo
+from datetime import datetime
+from celery.decorators import task
+from django.conf import settings
+import requests
+import logging
+from django.contrib.gis.measure import D
+from django.core.mail import EmailMessage
+from django.template.loader import get_template
+from django.utils.translation import ugettext as _
+from django.utils import translation
+from users.models import DailyLog, Profile
+# from utils.layer_client import PlatformClient, LayerPlatformException
+from twilio.rest import Client, TwilioException
+from email.mime.image import MIMEImage
+
+from django.contrib.staticfiles import finders
+PAYMENTS_SECRET = getattr(settings, 'PAYMENTS_SCRIPTS_SECRET')
+DEFAULT_RADIUS = D(mi=settings.DEFAULT_MAX_RADIUS_MI).m
+TWILIO_NO = settings.TWILIO_NO
+TWILIO_ACCOUNT_SID = settings.TWILIO_ACCOUNT_SID
+TWILIO_AUTH_TOKEN = settings.TWILIO_AUTH_TOKEN
+
+logger = logging.getLogger('users.tasks')
+
+
+#
+# Voucher emails
+#
+
+def call_email_script(url, name, data, on_success=""):
+    "Calls one of the email scripts, catching all possible exceptions"
+    try:
+        r = requests.post(url, data=data)
+
+        if r.status_code >= 400:
+            # The script detected an error, log
+            logger.error("%s failed to execute [%d]: %s", name, r.status_code, r.text)
+
+        # Send out a success log if needed
+        elif (r.status_code == 200) and on_success:
+            logger.info("%s: %s", name, on_success)
+
+    except requests.exceptions.RequestException as e:
+        logger.error("Error while invoking %s script: %s", name, e.message)
+
+
+def remove_duplicate_messages(messages):
+    "Remove duplicates based on same content and action"
+    # from offers.models import Offer
+    # from events.models import Event
+    from events.models import Location
+    # contents = []
+    message_list = []
+    users_list = []
+    message_slugs = {}
+    for message in messages:
+        if len(message_list) == 10:
+            break
+        if message_slugs in message.inappnotification_type.slug:
+            message_slugs[message.inappnotification_type.slug] = []
+        if message.content not in message_slugs[message.inappnotification_type.slug] and (len(message_list) < 10) \
+                and message.user not in users_list:
+            # if isinstance(message.content, Offer) or isinstance(message.content, Event):
+            #     if message.content.ends > datetime.utcnow():
+            #         message_list.append(message)
+            #         message_slugs[message.inappnotification_type.slug].append(message.content)
+            #         if message.user:
+            #             users_list.append(message.user)
+            if isinstance(message.content, Location) and message.safe_request_count():
+                message_list.append(message)
+                message_slugs[message.inappnotification_type.slug].append(message.content)
+                if message.user:
+                    users_list.append(message.user)
+            else:
+                message_list.append(message)
+                message_slugs[message.inappnotification_type.slug].append(message.content)
+                if message.user:
+                    users_list.append(message.user)
+    return message_list
+
+
+@task()
+def send_daily_digest_email(context, user, network=False):
+    try:
+        subject = "PeerBie Daily Digest"
+        from_email = settings.DEFAULT_FROM_EMAIL
+        log = DailyLog(user=user, date=datetime.now().date())
+        if network:
+            log.network = context['user_data']['network']
+            subject = "%s Daily Digest" % context['user_data']['network'].name
+            message = get_template('email/daily_digest_network.html').render(context)
+        else:
+            message = get_template('email/daily_digest.html').render(context)
+        msg = EmailMessage(subject, message, to=[user.email], from_email=from_email)
+        msg.content_subtype = 'html'
+        msg.send()
+        log.save()
+        print ("DD email succefully sent for %s" % user.email)
+    except Exception as e:
+        if network:
+            print ("%s, %s - Error while sending email for email %s" % (context['user_data']['network'], e, user.email))
+        else:
+            print ("%s, Error while sending email for email %s" % (e, user.email))
+
+
+# @task()
+# def create_layer_identity_for_user(user):
+#     client = PlatformClient(
+#         settings.LAYER_APP_ID,
+#         settings.LAYER_APP_TOKEN,
+#     )
+
+#     request_data = {
+#         "display_name": user.profile.get_full_name,
+#         "avatar_url": user.profile.images.all().first().url if user.profile.images.all().first() else None,
+#         "first_name": user.first_name,
+#         "last_name": user.last_name,
+#         "phone_number": user.username,
+#         "email_address": user.email,
+#     }
+
+#     try:
+#         client.create_identity(user.username, request_data)
+#     except LayerPlatformException as e:
+#         print ("Exception: %s " % e.message)
+
+
+# @task()
+# def update_layer_identity_for_user(user):
+#     for post in user.posts.all():
+#         post.delete_from_cache()
+
+#     for comment in user.comment_set.all():
+#         comment.delete_from_cache()
+
+#     client = PlatformClient(
+#         settings.LAYER_APP_ID,
+#         settings.LAYER_APP_TOKEN,
+#     )
+
+#     operations = [
+#         {
+#             "operation": "set",
+#             "property": "display_name",
+#             "value": user.profile.get_full_name,
+#         },
+#         {
+#             "operation": "set",
+#             "property": "avatar_url",
+#             "value": user.profile.image.url if user.profile.image else '',
+#         },
+#         {
+#             "operation": "set",
+#             "property": "first_name",
+#             "value": user.first_name
+#         },
+#         {
+#             "operation": "set",
+#             "property": "last_name",
+#             "value": user.last_name
+#         },
+#         {
+#             "operation": "set",
+#             "property": "phone_number",
+#             "value": user.username,
+#         },
+#         {
+#             "operation": "set",
+#             "property": "email_address",
+#             "value": user.email,
+#         }
+#     ]
+
+#     try:
+#         client.update_identity(user.username, operations)
+#     except LayerPlatformException as e:
+#         print ("Exception: %s " % e.message)
+
+
+@task()
+def update_last_seen(content_id, content_type='member'):
+    from networks.models import Member
+
+    if content_type == 'member':
+        if Member.objects.filter(uid=content_id).exists():
+            member = Member.objects.get(uid=content_id)
+            member.posts_last_seen = datetime.utcnow()
+            member.save()
+    elif content_type == 'profile':
+        if Profile.objects.filter(id=content_id).exists():
+            profile = Profile.objects.get(id=content_id)
+            profile.posts_last_seen = datetime.utcnow()
+            profile.save()
+    elif content_type == 'profile_last_seen':
+        if Profile.objects.filter(id=content_id).exists():
+            profile = Profile.objects.get(id=content_id)
+            profile.last_seen = datetime.utcnow()
+            profile.save()
+
+
+@task
+def password_reset_sms(message, phone_number):
+    try:
+        client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+        message = client.api.account.messages.create(
+            body=message,
+            to=phone_number,    # Replace with your phone number
+            from_=TWILIO_NO)    # Replace with your Twilio number
+        print ('password reset sms sent to', phone_number)
+        return {"status": "success", "message": "Text message sent successfully"}
+    except TwilioException as e:
+        print ('password reset sms  sending failed to', phone_number)
+        return {"status": "failed", "error": e.msg}
+
+
+@task()
+def send_welcome_email(user, network, password, country):
+    if country:
+        language = country.default_locale
+        if language:
+            translation.activate(language.code)
+    from_email = settings.DEFAULT_FROM_EMAIL
+    log = DailyLog(user=user, date=datetime.now().date())
+    log.network = network
+    context = {
+        'network_name': network.name,
+        'android_link': network.and_app_url,
+        'ios_link': network.ios_app_url,
+        'username': user.username,
+        'password': password,
+        'message_intro': _("Thanks for registering with %(network)s.") % {'network': network.name},
+        'message_text': _("In order to get the most out of your app, be sure to download it and sign in.") +
+        _("Android and IOS store links."),
+        'password_text': _("In order to sign in to your app, use the following."),
+        'username_text': _("username"),
+        'password_text': _("password"),
+    }
+
+    subject = _("Welcome to %(network)s!") % {'network': network.name}
+
+    message = get_template('email/welcome_email.html').render(context)
+    msg = EmailMessage(subject, message, to=[user.email], from_email=from_email)
+    msg.content_subtype = 'html'
+    with open(finders.find('img/appstore.png'), 'rb') as f:
+        appstore_icon = f.read()
+    appstore_icon = MIMEImage(appstore_icon)
+    appstore_icon.add_header('Content-ID', '<appstore_icon>')
+
+    msg.attach(appstore_icon)
+    msg.send()
+    log.save()
+    translation.activate('en')
+    print ("Welcome email succefully sent for %s" % user.email)
+
+
+@task
+def create_user_identity_in_mongo(user, insert=True):
+    client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
+    db = client.ChatAppDB
+    profile_pic = user.profile.image.simplified['thumbnails']['120'] if user.profile.image else ''
+    networks = [str(uid) for uid in user.network_member.all().values_list('network_id', flat=True)]
+    user_data = {
+        'username': user.username,
+        'name': user.profile.get_full_name,
+        'pic': profile_pic,
+        'groups': [],
+        'networks': networks,
+    }
+
+    if insert:
+        resp = db.users.insert(user_data)
+    else:
+        resp = db.users.find_one_and_update({
+            "username": user.username},
+            {"$set": user_data}, upsert=True)
+    return resp

@@ -1,7 +1,8 @@
 
 from rest_framework import serializers
 
-from notifications.models import UserNotification
+from notifications.models import UserNotification, InAppNotifications, UserNetworkNotificationSetting,\
+    UserContentNotification
 
 
 class UserNotificationSerializer(serializers.ModelSerializer):
@@ -22,3 +23,25 @@ class UserNotificationSerializer(serializers.ModelSerializer):
 
     def get_muted_user(self, obj):
         return obj.muted_user.profile.get_full_name if obj.muted_user else None
+
+
+class InAppNotificationSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = InAppNotifications
+        fields = "__all__"
+
+
+class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = UserNetworkNotificationSetting
+        fields = "__all__"
+
+
+class UserContentNotificationSerializer(serializers.ModelSerializer):
+    """docstring for UserContentNotificationSerializer"""
+
+    class Meta:
+        model = UserContentNotification
+        fields = "__all__"

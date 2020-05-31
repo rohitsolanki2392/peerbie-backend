@@ -1,0 +1,398 @@
+import logging
+from datetime import datetime
+from django.conf import settings
+
+from django.shortcuts import get_object_or_404
+from django.db.models import Q
+from django.contrib.auth.models import User
+from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
+from api.views import BaseView
+
+from ..models import ToDoList, Folder
+from ..forms import FolderForm
+from ..serializers import FolderSerializer
+
+from notifications.models import InAppNotificationType, InAppNotifications
+from networks.models import Member, Network, Channel, ChannelMember
+from posts.models import Post
+from utils.views.branchio import generate_branch_io_share_url
+
+loger = logging.getLogger('commands')
+
+WEBUSERNAME = settings.WEBUSERNAME
+
+web_user = User.objects.get(username=WEBUSERNAME)
+
+
+class ToDoListListView(BaseView):
+    """
+    Lists all the todolists.
+
+    url: alpha/networks/<network_uid>/todolists/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = FolderSerializer
+
+    def check_todolist_credentials(self, todolist):
+
+        if todolist.user == self.user:
+            return True
+
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+
+        # If the request is from web for preview the content then allow
+        if web_user == self.user:
+            return True
+
+        # May need a work around here
+        # if not todolist.collaboration and todolist.user != self.user:
+        #     raise ErrorCredentials()
+        if todolist.collaboration:
+            if todolist.custom_privacy and self.user.id not in todolist.custom_privacy:
+                raise ErrorCredentials()
+            if todolist.network and todolist.content_privacy:
+                todolists = ToDoList.objects.filter(uid=todolist.uid)
+                network = todolist.network
+                member = Member.objects.filter(user=self.user, network=network).first()
+                if not member:
+                    raise ErrorCredentials()
+                if member.content_privacy_conditions:
+                    todolists = todolists.filter(
+                        Q(content_privacy__isnull=True, custom_privacy=[]) |
+                        member.content_privacy_conditions |
+                        Q(custom_privacy__icontains=member.user_id))
+
+                    if todolist not in todolists:
+                        raise ErrorCredentials()
+
+        return True
+
+    def get(self, request, network_uid):
+        collaboration = self.request.GET.get('collaboration', None)
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
+
+        todolists = ToDoList.objects.filter(issue_collection=False, network=network)
+        author_todolists = ToDoList.objects.filter(user=self.user, network=network)
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        # Fulltext filter
+        params = self.request.GET
+
+        channel_uid = params.get("channel", None)
+        collaboration = params.get('collaboration', None)
+
+        if channel_uid:
+            channel = get_object_or_404(Channel, uid=channel_uid)
+            if not channel.access == Channel.AccessTypes.Open:
+                if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                    state=ChannelMember.States.Active).exists():
+                    raise ErrorPermissions()
+            queryset = queryset.filter(channel=channel)
+            author_todolists = author_todolists.filter(channel=channel)
+        else:
+            if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
+                                            state=ChannelMember.States.Active).exists():
+                channel_uids = ChannelMember.objects.filter(channel__network=network,
+                                                            member__user=self.user,
+                                                            state=ChannelMember.States.Active).values_list(
+                    'channel_id', flat=True)
+                queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+            else:
+                queryset = queryset.filter(channel__isnull=True)
+
+        if member and member.content_privacy_conditions:
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                       member.content_privacy_conditions |
+                                       Q(custom_privacy__icontains=self.user.id))
+        else:
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                       Q(custom_privacy__icontains=self.user.id))
+
+        queryset = author_todolists | queryset
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(
+                Q(name__icontains=query) |
+                Q(user__first_name__icontains=query) |
+                Q(user__last_name__icontains=query) |
+                Q(content_privacy__icontains=query)
+
+            )
+        if collaboration:
+            collaboration = True if collaboration == 'true' else False
+            queryset = queryset.filter(collaboration=collaboration)
+        queryset = queryset.distinct()
+
+        return self.paginate(queryset.order_by('-created'))
+
+    def post(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        if self.user.is_authenticated():
+            data = self.DATA.copy()
+            custom_privacy = data.get('custom_privacy', None)
+
+            channel = data.get('channel', None)
+
+            if channel:
+                if not Channel.objects.filter(uid=channel).exists():
+                    raise ValidationError("'%s' is not a valid sub network" % channel)
+                else:
+                    channel = Channel.objects.get(uid=channel)
+                    if not channel.network == network:
+                        raise ErrorCredentials()
+                if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
+                                             Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+                    raise ErrorPermissions()
+
+                if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                    state=ChannelMember.States.Active).exists():
+                    raise ErrorPermissions()
+
+            collaboration = data.get('collaboration', True)
+            if collaboration in ['True', 'true', True, 1, '1']:
+                collaboration = True
+            elif collaboration in ['False', 'false', False, 0, '0']:
+                collaboration = False
+            data['collaboration'] = collaboration
+            form = FolderForm(data)
+
+            if form.is_valid():
+                todolist = form.save()
+                todolist.network = network
+                todolist.user = self.user
+                todolist.issue_collection = True
+                todolist.collection_type = Folder.CollectionTypes.TODOLIST
+                if channel:
+                    todolist.channel = channel
+
+                if not todolist.custom_privacy:
+                    todolist.custom_privacy = custom_privacy
+                if request.POST.get('content_privacy', None):
+                    todolist.content_privacy = request.POST.get('content_privacy')
+                todolist.save()
+                if todolist.visible:
+                    if todolist.collaboration:
+                        inappnotification_type = InAppNotificationType.objects.get(
+                            slug='new-todolist')
+                    else:
+                        inappnotification_type = InAppNotificationType.objects.get(slug='new-todolist')
+                    todolist.create_inappnotifications(self.user, inappnotification_type)
+                Post.create_todolist_post(todolist)
+                todolist.share_url = generate_branch_io_share_url(todolist)
+                todolist.save()
+                serializer = FolderSerializer(instance=todolist)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            else:
+                raise ErrorBadRequest(form.errors)
+        else:
+            raise ErrorPermissions()
+
+
+class ToDoListDetailView(BaseView):
+    """
+    Provides the detail of todolist.
+
+    url: alpha/todolists/<todolist_uid>/
+
+    form: todolists.forms.FolderForm
+
+    """
+
+    serializer_class = FolderSerializer
+
+    def check_resource_ownership(self, todolist):
+        """Makes sure the current user has access to the resource."""
+
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+
+        if self.user != todolist.user:
+            raise ErrorPermissions()
+
+        return
+
+    def get(self, request, todolist_uid):
+        todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        if not self.check_todolist_credentials(todolist):
+            raise ErrorCredentials()
+        serializer = FolderSerializer(instance=todolist)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, todolist_uid):
+
+        todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        if not self.check_todolist_credentials(todolist):
+            raise ErrorPermissions()
+
+        self.check_resource_ownership(todolist)
+        data = self.DATA.copy()
+
+        channel = data.get('channel', None)
+        network = todolist.network
+        if channel:
+            if not Channel.objects.filter(uid=channel).exists():
+                raise ValidationError("'%s' is not a valid sub network" % channel)
+            else:
+                channel = Channel.objects.get(uid=channel)
+                if not channel.network == network:
+                    raise ErrorCredentials()
+            if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
+                                         Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+                raise ErrorPermissions()
+
+            if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                state=ChannelMember.States.Active).exists():
+                raise ErrorPermissions()
+
+        content_privacy = data.get('content_privacy', None)
+        custom_privacy = data.get('custom_privacy', None)
+        collaboration = data.get('collaboration', False)
+
+        if collaboration in ['True', 'true', True, 1, '1']:
+            collaboration = True
+        elif collaboration in ['False', 'false', False, 0, '0']:
+            collaboration = False
+        data['collaboration'] = collaboration
+
+        form = FolderForm(data, instance=todolist)
+        if form.is_valid():
+            todolist = form.save()
+            todolist.content_privacy = content_privacy
+            todolist.custom_privacy = custom_privacy
+            todolist.collaboration = collaboration
+            if channel:
+                todolist.channel = channel
+            else:
+                todolist.channel = None
+            todolist.save()
+            todolist.delete_from_cache()
+            serializer = FolderSerializer(instance=todolist)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        else:
+            raise ErrorBadRequest(form.errors)
+
+    def delete(self, request, todolist_uid):
+        todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        if not self.check_todolist_credentials(todolist):
+            raise ErrorPermissions()
+        todolist.delete()
+        InAppNotifications.objects.filter(
+            content_type=ContentType.objects.get_for_model(todolist),
+            content_uid=todolist.uid).delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ToDoListForUserListView(BaseView):
+    """
+    Lists all the todolists associated with the user.
+
+    url: alpha/users/<username>/todolist/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = FolderSerializer
+
+    def get(self, request, username):
+        user = get_object_or_404(User, username=username)
+        todolists = ToDoList.objects.filter(issue_collection=True)
+        author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        # Fulltext filter
+        queryset = author_todolists | queryset
+        queryset = queryset.filter(visible=True)
+        params = self.request.GET
+
+        channel_uid = params.get("channel", None)
+        network = params.get('network', None)
+        collaboration = params.get('collaboration', None)
+        if network:
+            network = get_object_or_404(Network, uid=network)
+        else:
+            network = self.network
+        if network:
+            queryset = todolists.filter(network=network)
+            queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
+                visible=True, collaboration=True)
+            member = Member.objects.filter(user=self.user, network=network).first()
+            if not member:
+                raise ErrorPermissions()
+            if channel_uid:
+                channel = get_object_or_404(Channel, uid=channel_uid)
+                if not channel.access == Channel.AccessTypes.Open:
+                    if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                        state=ChannelMember.States.Active).exists():
+                        raise ErrorPermissions()
+                queryset = queryset.filter(channel=channel)
+            else:
+                if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
+                                                state=ChannelMember.States.Active).exists():
+                    channel_uids = ChannelMember.objects.filter(channel__network=network,
+                                                                member__user=self.user,
+                                                                state=ChannelMember.States.Active).values_list(
+                        'channel_id', flat=True)
+                    queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+                else:
+                    queryset = queryset.filter(channel__isnull=True)
+
+            if member and member.content_privacy_conditions:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           member.content_privacy_conditions |
+                                           Q(custom_privacy__icontains=self.user.id))
+            else:
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                           Q(custom_privacy__icontains=self.user.id))
+
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(name__icontains=query)
+        if collaboration:
+            collaboration = True if collaboration == 'true' else False
+            queryset = queryset.filter(collaboration=collaboration)
+        queryset = queryset.distinct()
+
+        return self.paginate(queryset.order_by('-created'))
+
+    def post(self, request, username):
+        user = get_object_or_404(User, username=username)
+        todolist = request.POST.get('todolist')
+        follow = request.POST.get('follow', True)
+        if follow in ['True', 'true', True, 1, '1']:
+            follow = True
+        elif follow in ['False', 'false', False, 0, '0']:
+            follow = False
+        if todolist and not ToDoList.objects.filter(uid=todolist).exists():
+            raise ErrorBadRequest()
+        todolist = ToDoList.objects.filter(uid=todolist).first()
+        if follow and user not in todolist.following_users.all():
+            todolist.following_users.add(user)
+        elif not follow and user in todolist.following_users.all():
+            todolist.following_users.remove(user)
+        serializer = FolderSerializer(instance=todolist)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)

@@ -2,7 +2,7 @@
 from rest_framework import serializers
 
 from posts.serializers import CategorySerializer
-from geo.models import Address, Country
+from geo.models import Address, Country, City, Locale
 
 
 class AddressSerializer(serializers.ModelSerializer):
@@ -44,3 +44,21 @@ class CountrySerializer(serializers.ModelSerializer):
 
     def get_contact_categories(self, obj):
         return [CategorySerializer(instance=category).data for category in obj.posts_category.all()]
+
+
+class CitySerializer(serializers.ModelSerializer):
+
+    class Meta:
+        """Defining serializer meta data."""
+
+        model = City
+        fields = '__all__'
+
+
+class LocaleSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        """Defining serializer meta data."""
+
+        model = Locale
+        fields = '__all__'

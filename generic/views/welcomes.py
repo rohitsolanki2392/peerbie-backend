@@ -67,7 +67,7 @@ class WelcomeContentListView(GenericForContentListView):
             try:
                 gen = self.generic_class.create(self.user, content, self.DATA, welcomed_user=user)
                 self.create_hook(gen)
-            except ValidationError, e:
+            except ValidationError as e:
                 raise ErrorBadRequest(e.errors)
             except db.IntegrityError:
                 if len(users) > 1:
@@ -75,7 +75,7 @@ class WelcomeContentListView(GenericForContentListView):
                                           % user.username)
                 else:
                     raise ErrorBadRequest(_("This resource can only be created once per user and content"))
-            except Exception, e:
+            except Exception as e:
                 raise ErrorBadRequest(e.message)
         return Response(gen.serialized_data, status=status.HTTP_201_CREATED)
 
@@ -100,7 +100,7 @@ class WelcomeContentListView(GenericForContentListView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class WelcomeForCircleListView(WelcomeContentListView):
+class WelcomeForNetworkListView(WelcomeContentListView):
     __generic_class__ = Welcome
     __content_class__ = Network
     serializer_class = WelcomeSerializer
@@ -119,7 +119,7 @@ class WelcomeForCircleListView(WelcomeContentListView):
         if not content.welcome:
             raise ErrorBadRequest(_('Request is not allowed on this resource.'))
 
-        return super(WelcomeForCircleListView, self).post(request, content_pk)
+        return super(WelcomeForNetworkListView, self).post(request, content_pk)
 
 
 class WelcomeForContactListView(WelcomeContentListView):
@@ -170,11 +170,11 @@ class WelcomeForContactListView(WelcomeContentListView):
         try:
             gen = self.generic_class.create(user, content, self.DATA, welcomed_user=self.user)
             self.create_hook(gen)
-        except ValidationError, e:
+        except ValidationError as e:
             raise ErrorBadRequest(e.errors)
         except db.IntegrityError:
             raise ErrorBadRequest(_("This resource can only be created once per user and content"))
-        except Exception, e:
+        except Exception as e:
             raise ErrorBadRequest(e.message)
         return Response(gen.serialized_data, status=status.HTTP_201_CREATED)
 

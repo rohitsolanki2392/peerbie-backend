@@ -1,0 +1,171 @@
+from django.shortcuts import get_object_or_404
+
+from rest_framework.parsers import MultiPartParser
+from rest_framework.response import Response
+from rest_framework import status
+
+
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorNotFound
+from api.views import BaseView
+
+from ..models import Upload, Gallery, GalleryItem, StockImage
+from ..forms import UploadForm, GalleryItemForm
+from ..serializers import UploadSerializer, GalleryItemSerializer, StockImageSerializer
+
+from posts.models import Post
+
+
+class UploadListView(BaseView):
+
+    serializer_class = UploadSerializer
+
+    parsers = (MultiPartParser,)
+    form = UploadForm
+
+    def post(self, request):
+        # make sure the user has permissions to do this
+        if not self.user.has_perm('uploads.add_upload'):
+            raise ErrorPermissions()
+
+        # process form
+        form = UploadForm(request.POST, request.FILES)
+        if not form.is_valid():
+            raise ErrorBadRequest(form.errors)
+        upload = form.save(self.user)
+        serializer = UploadSerializer(instance=upload)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class UploadDetailView(BaseView):
+
+    serializer_class = UploadSerializer
+
+    def get(self, request, uid):
+        "Return the serialized upload"
+        matching = Upload.objects.filter(uid=uid)
+        if len(matching):
+            upload = matching[0]
+        else:
+            raise ErrorNotFound()
+
+        serializer = UploadSerializer(instance=upload)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, uid):
+        "Delete uploads matching this UID if they belong to the current user"
+
+        matching = Upload.objects.filter(uid=uid)
+        if not len(matching):
+            raise ErrorNotFound()
+
+        # check the user is the creator
+        for upload in matching:
+            if self.user == upload.owner:
+                upload.delete()
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UploadMineListView(BaseView):
+    # "Allows the user to view (eventually manage) his previous uploads"
+
+    serializer_class = UploadSerializer
+
+    def get(self, request):
+        "Gets all images associated with the user"
+        uploads = Upload.objects.filter(owner=self.user)  # .distinct('path')
+
+        return self.paginate(list(set(uploads)))
+
+
+class GalleryListView(BaseView):
+
+    serializer_class = GalleryItemSerializer
+
+    PARENT_CLASS = None
+    form = GalleryItemForm
+
+    @property
+    def parent_class(self):
+        return self.__class__.PARENT_CLASS
+
+    def get_or_create_content_object(self, uid):
+        parent = get_object_or_404(self.parent_class, pk=uid)
+        return Gallery.objects.get_or_create_for_content(parent)
+
+    def get(self, request, uid):
+        gallery, created = self.get_or_create_content_object(uid)
+        if self.user.is_authenticated():
+            queryset = gallery.galleryitem_set.all().annotate_for_user(self.user).order_by('-image__created')
+        else:
+            queryset = gallery.galleryitem_set.all().order_by('-image__created')
+
+        return self.paginate(queryset)
+
+    def post(self, request, uid):
+
+        gallery, created = self.get_or_create_content_object(uid)
+        # process form
+
+        form = GalleryItemForm(request.POST)
+        if not form.is_valid():
+            raise ErrorBadRequest(form.errors)
+
+        gallery_item = form.save(gallery)
+
+        # clear related content cache
+        # from cache.utils import delete
+        # delete(gallery_item.gallery.content)
+
+        serializer = GalleryItemSerializer(instance=gallery_item)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class GalleryForContentListView(BaseView):
+
+    serializer_class = GalleryItemSerializer
+
+    PARENT_CLASS = None
+
+    @property
+    def parent_class(self):
+        return self.__class__.PARENT_CLASS
+
+    def get(self, request, uid):
+        parent = get_object_or_404(self.parent_class, pk=uid)
+        uploads = parent.photos.all()
+        if self.user.is_authenticated():
+            queryset = GalleryItem.objects.filter(
+                image__in=uploads).annotate_for_user(self.user).order_by('image__created')
+        else:
+            queryset = GalleryItem.objects.filter(image__in=uploads).order_by('image__created')
+        if isinstance(parent, Post):
+            if (parent.type.slug == 'photo') and parent.content:
+                queryset = queryset.filter(gallery__content_uid=parent.content_uid)
+            else:
+                queryset = []
+
+        return self.paginate(queryset)
+
+
+class StockImageListView(BaseView):
+    """
+    Default - Return all active stock images
+    To filter images for events, groups we can pass type = event.
+    parameters:
+    type = event - Return all active images with event as type
+    type = group - Return all active images with event as group
+    """
+    serializer_class = StockImageSerializer
+
+    def get(self, request):
+        "Return the serialized upload"
+        stocks = StockImage.objects.filter(state=StockImage.States.ACTIVE)
+        img_type = request.GET.get('type', None)
+        if img_type:
+            if img_type == 'event':
+                stocks = stocks.filter(type=StockImage.Types.EVENT)
+            elif img_type == 'group':
+                stocks = stocks.filter(type=StockImage.Types.GROUP)
+
+        return self.paginate(stocks)

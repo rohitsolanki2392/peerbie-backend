@@ -4,9 +4,9 @@ from users.views.users import UserListView, UserDetailView, UserMuteView, UserVi
     ChangePasswordView, UserContentMuteView, UserContentMuteDetailView, UserMuteDetailView
 from generic.views.shares import ShareForUserListView, ShareDetailView
 
-from notifications.views.notifications import InAppNotificationsListView, InAppNotificationsDetailView
-from views.images import ProfileImagesListView, ProfileImagesDetailView,\
-    UserUploadsListView
+from notifications.views.notifications import InAppNotificationsListView
+# from views.images import ProfileImagesListView, ProfileImagesDetailView,\
+#     UserUploadsListView
 
 from generic.views.comments import CommentForUserListView, CommentDetailView
 from generic.views.flags import FlagForUserListView, FlagDetailView
@@ -17,17 +17,17 @@ from generic.views.welcomes import WelcomeForContactListView
 from generic.views.invites import InvitesListView
 from users.views.chats import SendMessageNotification
 
-from circles.views.circles import UserMembershipListView, UserMembershipDetailView
+from networks.views.networks import UserMembershipListView, UserMembershipDetailView
 
 # from questions.views.questions import QuestionForUserListView
 from posts.views.posts import PostForUserListView
-from users.views.contacts import ContactsListView
+from users.views.users import ContactsListView
 from users.views.tags import TagsListView, TagDetailView
 from relationships.views.relationships import RelationShipListView, RelationshipUpdateView
-from circles.views.subcircles import ChannelMemberUserListView
-from circles.views.locations import UserCheckinsView, SavedLocationDetailView, SavedLocationForUserListView
+from networks.views.channels import ChannelMemberUserListView
+from networks.views.locations import UserCheckinsView, SavedLocationDetailView, SavedLocationForUserListView
 from folders.views.folders import FolderForUserListView
-from folders.views.todolist import ToDoListForUserListView
+from folders.views.todolists import ToDoListForUserListView
 from issues.views.todos import ToDoForUserListView
 
 
@@ -44,13 +44,13 @@ urlpatterns = [
     path('<int:username>/flags/<uuid:pk>/', FlagDetailView.as_view(), name='user-flags-detail'),
     path('<int:username>/likes/', LikeForUserListView.as_view(), name='user-likes-root'),
     path('<int:username>/likes/<uuid:pk>/', LikeDetailView.as_view(), name='user-likes-detail'),
-    path('<str:content_key>/images/', ProfileImagesListView.as_view(), name='user-images-root'),
-    path('<str:content_key>/images/<int:pk>/', ProfileImagesDetailView.as_view(), name='user-images-detail'),
+    # path('<str:content_key>/images/', ProfileImagesListView.as_view(), name='user-images-root'),
+    # path('<str:content_key>/images/<int:pk>/', ProfileImagesDetailView.as_view(), name='user-images-detail'),
     path('<int:username>/rsvps/', RSVPForUserListView.as_view(), name='user-rsvps-root'),
     path('<int:username>/rsvps/<uuid:pk>/', RSVPDetailView.as_view(), name='user-rsvps-detail'),
-    path('<int:username>/gallery/', UserUploadsListView.as_view(), name='user-uploads'),
+    # path('<int:username>/gallery/', UserUploadsListView.as_view(), name='user-uploads'),
     path('<int:username>/messages/', InAppNotificationsListView.as_view(), name='user-messages-root'),
-    path('<int:username>/messages/<uuid:pk>/', InAppNotificationsDetailView.as_view(), name='user-messages-detail'),
+    # path('<int:username>/messages/<uuid:pk>/', InAppNotificationsDetailView.as_view(), name='user-messages-detail'),
     path('<int:username>/memberships/', UserMembershipListView.as_view(), name='user-circles-root'),
     path('<int:username>/memberships/<uuid:member_uid>/',
          UserMembershipDetailView.as_view(), name='user-membership-details'),

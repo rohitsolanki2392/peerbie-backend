@@ -1,0 +1,519 @@
+from itertools import chain
+from datetime import datetime
+from django.conf import settings
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.models import User
+from api.views import BaseView
+from api.exceptions import ErrorPermissions, ErrorBadRequest
+from notifications.models import InAppNotificationType, InAppNotifications
+from utils.views.branchio import generate_branch_io_share_url
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from generic.models import Invite
+from posts.models import Post
+from ..models import Network, Member, Channel, ChannelMember
+from ..forms import ChannelForm
+from users.models import ContactInformation, Tag
+from ..serializers import ChannelSerializer, ChannelMemberSerializer
+
+
+WEBUSERNAME = settings.WEBUSERNAME
+
+web_user = User.objects.get(username=WEBUSERNAME)
+
+
+class ChannelListView(BaseView):
+    """
+    Lists all the channels of the circle with given circle uid.
+
+    filter -- Filter channels with given query
+
+    url: alpha/circles/<circle_uid>/channels/
+
+    form: circles.forms.ChannelForm
+
+    """
+
+    serializer_class = ChannelSerializer
+
+    def get(self, request, circle_uid):
+        circle = get_object_or_404(Network, pk=circle_uid)
+        queryset = Channel.objects.filter(circle=circle)
+        hidden_sub_circles = queryset.filter(access=Channel.AccessTypes.Hidden).values_list('uid', flat=True)
+        queryset = queryset.exclude(access=Channel.AccessTypes.Hidden)
+        if self.user.is_authenticated():
+            hidden_circles = Channel.objects.filter(uid__in=ChannelMember.objects.filter(
+                member__user=self.user,
+                channel__uid__in=hidden_sub_circles).values_list('channel__uid', flat=True))
+            queryset = hidden_circles | queryset
+
+            if Member.objects.filter(Q(circle=circle, user=self.user, state=Member.States.Active) &
+                                     Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+                member = Member.objects.filter(Q(circle=circle, user=self.user, state=Member.States.Active) &
+                                               Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
+                if member and member.content_privacy_conditions:
+                    queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                               member.content_privacy_conditions |
+                                               Q(custom_privacy__icontains=self.user.id) | Q(moderator=self.user))
+                else:
+                    queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                               Q(custom_privacy__icontains=self.user.id) |
+                                               Q(moderator=self.user))
+
+        query = self.request.GET.get('query', '')
+        # queryset1 = queryset.filter(channel__isnull=True)
+        # queryset = queryset.exclude(channel__isnull=True)
+        if query:
+            uids = queryset.fulltext(query).values_list('uid', flat=True)
+            queryset = Channel.objects.filter(uid__in=uids)
+        admin_channels = queryset.filter(moderator=self.user).order_by('name')
+        channels_uids = ChannelMember.objects.filter(
+            state=ChannelMember.States.Active, channel__circle=circle,
+            member__user=self.user).values_list('channel_id', flat=True)
+        member_channels = queryset.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
+            uid__in=channels_uids).order_by('name')
+        other_channels = queryset.filter(
+            access=Channel.AccessTypes.Open).exclude(uid__in=admin_channels.values_list('uid', flat=True)).exclude(
+            uid__in=member_channels.values_list('uid', flat=True)).order_by('name')
+
+        queryset = list(chain(admin_channels, member_channels, other_channels))
+        return self.paginate(queryset)
+
+    def post(self, request, circle_uid):
+
+        # Load the resource
+        circle = get_object_or_404(Network, pk=circle_uid)
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+        if not Member.objects.filter(circle=circle, user=self.user, state=Member.States.Active).exists():
+            raise ErrorPermissions()
+        data = request.POST.copy()
+        if 'access' in data and data['access'] == 4:
+            if self.user != circle.admin:
+                raise ErrorPermissions()
+        form = ChannelForm(data)
+        if form.is_valid():
+
+            channel = form.save()
+            channel.circle = circle
+            channel.moderator = self.user
+            custom_privacy = request.POST.get('custom_privacy', None)
+            if custom_privacy:
+                if not custom_privacy.startswith('['):
+                    tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
+                    if tag:
+                        user_ids = ContactInformation.objects.filter(tags=tag, imported_users=self.user).values_list(
+                            'user_contact__user_id', flat=True)
+                        custom_privacy = str([id for id in user_ids if id])
+                        channel.custom_privacy = custom_privacy
+
+            if not channel.custom_privacy:
+                channel.custom_privacy = custom_privacy
+
+            if request.POST.get('content_privacy', None):
+                channel.content_privacy = request.POST.get('content_privacy')
+
+            channel.save()
+            channel.share_url = generate_branch_io_share_url(channel)
+            form.save_m2m(channel)
+            channel.save()
+            member = Member.objects.filter(circle=channel.circle, user=channel.moderator,
+                                           state=Member.States.Active)[0]
+            channel_member = ChannelMember(member=member, channel=channel)
+            channel_member.save()
+            channel.delete_from_cache()
+            channel_member.delete_from_cache()
+            channel_member.member.delete_from_cache()
+            channel_member.member.user.profile.delete_from_cache()
+            Post.create_channel_post(channel)
+            # inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
+            # channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+            serializer = ChannelSerializer(instance=channel)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        else:
+            raise ErrorBadRequest(form.errors)
+
+
+class ChannelDetailView(BaseView):
+
+    """
+    Provides the detail of channel of the circle with given circle uid and channel uid.
+
+    url: alpha/channels/<channel_uid>/
+
+    form: circles.forms.ChannelForm
+
+    """
+
+    serializer_class = ChannelSerializer
+
+    def load_and_check_ownership(self, channel_uid):
+        """
+        Loads database objects and checks ownership.
+        """
+        sub_circle = get_object_or_404(Channel, pk=channel_uid)
+        if not (self.user == sub_circle.moderator):
+            raise ErrorPermissions()
+        return sub_circle
+
+    def get(self, request, channel_uid):
+
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        channel = get_object_or_404(Channel, pk=channel_uid)
+
+        member = None
+        if Member.objects.filter(Q(circle=channel.circle, user=self.user, state=Member.States.Active) &
+                                 Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+            member = Member.objects.filter(Q(circle=channel.circle, user=self.user, state=Member.States.Active) &
+                                           Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
+
+        if web_user == self.user:
+            return channel.simplified_for_user(self.user)
+
+        if (channel.access == Channel.AccessTypes.Hidden):
+            if not member or not ChannelMember.objects.filter(channel=channel, member=member).exists():
+                raise ErrorPermissions()
+        serializer = ChannelSerializer(instance=channel)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def put(self, request, channel_uid):
+
+        channel = self.load_and_check_ownership(channel_uid)
+        form = ChannelForm(self.DATA, instance=channel)
+        if form.is_valid():
+            channel = form.save()
+            content_privacy = self.DATA.get('content_privacy', None)
+            custom_privacy = self.DATA.get('custom_privacy', None)
+            channel.content_privacy = content_privacy
+            channel.custom_privacy = custom_privacy
+            channel.save()
+            form.save_m2m(channel)
+            channel.save()
+            channel.delete_from_cache()
+            serializer = ChannelSerializer(instance=channel)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        else:
+            raise ErrorBadRequest(form.errors)
+
+    def delete(self, request, channel_uid):
+        channel = self.load_and_check_ownership(channel_uid)
+        # Offer.objects.filter(sub_circle=channel).delete()
+        # Event.objects.filter(sub_circle=channel).delete()
+        # Question.objects.filter(sub_circle=channel).delete()
+        Post.objects.filter(sub_circle=channel).delete()
+        InAppNotifications.objects.filter(sub_circle=channel).delete()
+        ChannelMember.objects.filter(channel=channel).delete()
+        channel.delete_from_cache()
+        channel.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ChannelMemberListView(BaseView):
+    """
+    Lists all the members of the channel with given sub_circle uid.
+    Note: POST only accepts parameter user = username of member, state of memberships is defined by subgroup privacy
+    params -- user = username for POST
+
+    url: alpha/channels/<channel_uid/members/
+
+    """
+
+    serializer_class = ChannelMemberSerializer
+
+    def get(self, request, channel_uid):
+
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        channel = get_object_or_404(Channel, pk=channel_uid)
+
+        member = None
+        if Member.objects.filter(Q(circle=channel.circle, user=self.user, state=Member.States.Active) &
+                                 Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+            member = Member.objects.filter(Q(circle=channel.circle, user=self.user, state=Member.States.Active) &
+                                           Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
+
+        if member is None:
+            raise ErrorPermissions()
+
+        if channel.access == Channel.AccessTypes.Hidden:
+            if not member or not ChannelMember.objects.filter(channel=channel, member=member).exists():
+                raise ErrorPermissions()
+        state = self.request.GET.get('state', None)
+        if state:
+            queryset = ChannelMember.objects.filter(
+                channel=channel, state=ChannelMember.States.from_slug(state))
+        else:
+            queryset = ChannelMember.objects.filter(channel=channel)
+        queryset = queryset.exclude(channel__access=Channel.AccessTypes.External)
+        queryset.weighted_by_type().order_by('weight_type')
+        return self.paginate(queryset)
+
+    def post(self, request, channel_uid):
+
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        channel = get_object_or_404(Channel, pk=channel_uid)
+
+        if channel.access == Channel.AccessTypes.External and self.user != channel.moderator:
+            raise ErrorPermissions()
+
+        username = request.POST.get('user', None)
+        action = request.POST.get('action', 'normal')
+        action = ChannelMember.Types.Admin if action == 'admin' else ChannelMember.Types.Normal
+        channel_member = ChannelMember.objects.filter(channel=channel, member__user=self.user).first()
+        delete_users = request.POST.get('delete_users', None)
+        if self.user == channel.moderator or\
+                (channel_member and channel_member.type == ChannelMember.Types.Admin):
+            result = []
+            if username:
+                usernames = [i.strip() for i in username.split('|')]
+                users = User.objects.filter(username__in=usernames)
+                for user in users:
+                    member = Member.objects.filter(Q(circle=channel.circle, user=user, state=Member.States.Active) &
+                                                   Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).first()
+                    if member:
+                        if not ChannelMember.objects.filter(channel=channel, member=member):
+                            channel_member = ChannelMember(
+                                channel=channel, member=member, state=ChannelMember.States.Active, type=action)
+                            channel_member.save()
+
+                            if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
+                                                     context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
+                                                     state=Invite.States.ACTIVE).exists():
+                                Invite.objects.filter(user__isnull=True, method_value=member.user.username,
+                                                      context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
+                                                      state=Invite.States.ACTIVE).update(user=member.user)
+
+                            if Invite.objects.filter(user=member.user, context_id=channel.uid,
+                                                     context=Invite.ContextTypes.SUBCIRCLE,
+                                                     state=Invite.States.ACTIVE).exists():
+
+                                invite = Invite.objects.filter(user=member.user, context_id=channel.uid,
+                                                               context=Invite.ContextTypes.SUBCIRCLE,
+                                                               state=Invite.States.ACTIVE).order_by('created').first()
+
+                                if invite and Member.objects.filter(
+                                        user=invite.invited_user, circle=member.circle).exists():
+                                    member.referred_object = Member.objects.filter(
+                                        user=invite.invited_user, circle=member.circle).first()
+                                    member.save()
+                                Invite.objects.filter(user=member.user, context_id=channel.uid,
+                                                      context=Invite.ContextTypes.SUBCIRCLE,
+                                                      state=Invite.States.ACTIVE).update(state=Invite.States.ARCHIVED)
+
+                            result.append(channel_member.summarized)
+
+                            inappnotification_type = InAppNotificationType.objects.get(
+                                slug='new-channel-member-by-admin')
+                            channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+            if delete_users:
+                delete_users = [i.strip() for i in delete_users.split('|')]
+                user_ids = User.objects.filter(username__in=delete_users).values_list('id', flat=True)
+                ChannelMember.objects.filter(channel=channel, member__user__id__in=user_ids).delete()
+            return result
+
+        else:
+            user = User.objects.get(username=username)
+            member = None
+            if Member.objects.filter(Q(circle=channel.circle, user=user, state=Member.States.Active) &
+                                     Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+                member = Member.objects.filter(Q(circle=channel.circle, user=user, state=Member.States.Active) &
+                                               Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
+
+            if member is None:
+                raise ErrorPermissions()
+            if channel.access == Channel.AccessTypes.Hidden:
+                if channel.moderator == self.user:
+                    if not ChannelMember.objects.filter(channel=channel, member=member).exists():
+                        channel_member = ChannelMember(channel=channel, member=member,
+                                                       state=ChannelMember.States.Active, type=action)
+                        channel_member.save()
+                        inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
+                        channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+                    else:
+                        channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
+                else:
+                    raise ErrorPermissions()
+            elif channel.access == Channel.AccessTypes.Open:
+                if not ChannelMember.objects.filter(channel=channel, member=member).exists():
+                    channel_member = ChannelMember(channel=channel, member=member,
+                                                   state=ChannelMember.States.Active)
+                    channel_member.save()
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
+                    channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+                else:
+                    channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
+            elif channel.access == Channel.AccessTypes.Closed:
+                if not ChannelMember.objects.filter(channel=channel, member=member).exists():
+                    channel_member = ChannelMember(channel=channel, member=member,
+                                                   state=ChannelMember.States.Requested)
+                    channel_member.save()
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member-request')
+                    channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+                else:
+                    channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
+            if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
+                                     context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
+                                     state=Invite.States.ACTIVE).exists():
+                Invite.objects.filter(user__isnull=True, method_value=member.user.username,
+                                      context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
+                                      state=Invite.States.ACTIVE).update(user=member.user)
+
+            if Invite.objects.filter(user=member.user, context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
+                                     state=Invite.States.ACTIVE).exists():
+                invite = Invite.objects.filter(user=member.user, context_id=channel.uid,
+                                               context=Invite.ContextTypes.SUBCIRCLE,
+                                               state=Invite.States.ACTIVE).order_by('created').first()
+
+                if invite and Member.objects.filter(user=invite.invited_user, circle=member.circle).exists():
+                    member.referred_object = Member.objects.filter(
+                        user=invite.invited_user, circle=member.circle).first()
+                    member.save()
+            Invite.objects.filter(user=member.user, context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
+                                  state=Invite.States.ACTIVE).update(state=Invite.States.ARCHIVED)
+
+            channel.delete_from_cache()
+            channel_member.delete_from_cache()
+            channel_member.member.delete_from_cache()
+            channel_member.member.user.profile.delete_from_cache()
+            serializer = ChannelMemberSerializer(instance=channel_member)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class ChannelMemberUserListView(BaseView):
+    """
+    Lists all the channels of the circle with where user is a member.
+
+    url: alpha/users/<username>/memberships/<member_uid>/channels/
+
+    """
+
+    serializer_class = ChannelMemberSerializer
+
+    def get(self, request, username, member_uid):
+        user = User.objects.get(username=username)
+
+        if not self.user.is_authenticated() or self.user != user:
+            raise ErrorPermissions()
+
+        member = get_object_or_404(Member, pk=member_uid)
+        queryset = Channel.objects.filter(circle=member.circle)
+        if member and member.content_privacy_conditions:
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                       member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id) |
+                                       Q(moderator=self.user))
+        else:
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                       Q(custom_privacy__icontains=self.user.id) |
+                                       Q(moderator=self.user))
+        queryset = queryset.exclude(access=Channel.AccessTypes.External)
+        return self.paginate(queryset)
+
+    def post(self, request, username, member_uid):
+        user = User.objects.get(username=username)
+
+        if not self.user.is_authenticated() or self.user != user:
+            raise ErrorPermissions()
+
+        member = get_object_or_404(Member, pk=member_uid)
+        channel_uid = request.POST.get('channel_id', None)
+
+        if not channel_uid:
+            raise ErrorBadRequest({'channel_id': 'sub circle id required.'})
+
+        channel = get_object_or_404(Channel, pk=channel_uid)
+        channel_member = ChannelMember(channel=channel, member=member)
+        channel_member.save()
+        if channel_member.state == ChannelMember.States.Active:
+            inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
+            channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+        else:
+            inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member-request')
+            channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+        channel.delete_from_cache()
+        channel_member.delete_from_cache()
+        member.delete_from_cache()
+        member.user.profile.delete_from_cache()
+        serializer = ChannelMemberSerializer(instance=channel_member)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class ChannelMemberDetailView(BaseView):
+    """
+    Provides the detail member of the channel with given sub_circle uid and member_uid.
+
+    url: alpha/channels/<channel_uid/members/<member_uid>/
+    """
+
+    serializer_class = ChannelMemberSerializer
+
+    def get(self, request, channel_uid, member_uid):
+
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        channel = get_object_or_404(Channel, pk=channel_uid)
+        channel_member = get_object_or_404(ChannelMember, pk=member_uid)
+
+        if channel_member.channel != channel:
+            raise ErrorPermissions()
+
+        serializer = ChannelMemberSerializer(instance=channel_member)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def put(self, request, channel_uid, member_uid):
+
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        channel = get_object_or_404(Channel, pk=channel_uid)
+        channel_member = get_object_or_404(ChannelMember, pk=member_uid)
+        admin_member = ChannelMember.objects.filter(
+            member__user=self.user, channel=channel, type=ChannelMember.Types.Admin).exists()
+        if (channel_member.channel != channel) or (channel.moderator != self.user and not admin_member):
+            raise ErrorPermissions()
+        if channel.access != Channel.AccessTypes.Open and channel.moderator != self.user and not admin_member:
+            raise ErrorPermissions()
+
+        state = self.DATA.get('state', None)
+        action = self.DATA.get('action', None)
+        action = ChannelMember.Types.Admin if action == 'admin' else ChannelMember.Types.Normal
+        if channel.moderator == self.user or admin_member:
+            channel_member.type = action
+            channel_member.save()
+        if state and ChannelMember.States.from_slug(state) == ChannelMember.States.Active:
+            channel_member.state = ChannelMember.States.Active
+            channel_member.save()
+
+            inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
+            channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+        channel.delete_from_cache()
+        channel_member.delete_from_cache()
+        channel_member.member.delete_from_cache()
+        channel_member.member.user.profile.delete_from_cache()
+        serializer = ChannelMemberSerializer(instance=channel_member)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def delete(self, request, channel_uid, member_uid):
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        channel = get_object_or_404(Channel, pk=channel_uid)
+        channel_member = get_object_or_404(ChannelMember, pk=member_uid)
+
+        if (channel_member.channel != channel):
+            raise ErrorPermissions()
+        if self.user != channel_member.member.user and self.user != channel.moderator:
+            raise ErrorPermissions()
+        channel_member.delete_from_cache()
+        channel_member.member.delete_from_cache()
+        channel_member.member.user.profile.delete_from_cache()
+        channel_member.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

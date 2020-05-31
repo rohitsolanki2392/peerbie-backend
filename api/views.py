@@ -65,6 +65,17 @@ class BaseView(generics.GenericAPIView):
     network = None
     member = None
 
+    def paginate(self, queryset):
+        """Paginator for all views."""
+        queryset = queryset.filter(university=self.university)
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.serializer_class(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        else:
+            serializer = self.serializer_class(queryset, many=True)
+        return Response(serializer.data)
+
     def initial(self, request, *args, **kwargs):
         """Check if the requesting user has authorization to view contents."""
 

@@ -18,7 +18,7 @@ from django.db.models import QuerySet
 # from cache.utils import cached
 # from uploads.models import GalleryItem, Upload
 # from merchants.models import Location
-# from networks.models import Network, Member, SubNetwork
+from networks.models import Member
 # from network_settings.models import Location
 # from questions.models import Question
 # from api.interfaces import ISerializable
@@ -26,8 +26,8 @@ from django.db.models import QuerySet
 from utils.datastructures import CustomEnum
 # from utils import bitly
 # from cache.utils import delete
-# from users.models import Profile, ContactInformation
-# from notifications.models import InAppNotifications, InAppNotificationType, encode_html
+from users.models import Profile
+from notifications.models import InAppNotifications, InAppNotificationType
 # from posts.models import Post
 # from issues.models import Issue
 # from search.utils.postgresql import generate_tsquery
@@ -172,87 +172,91 @@ class GenericBase(models.Model):
     # def voucher_for_user(cls, user):
     #     return cls.objects.filter(user=user).select_related()
 
-    # @classmethod
-    # def create(cls, user, content, fields_data={}, welcomed_user=None):
-    #     """Generic method for creating objects in subclasses. Simplifies
-    #     fetching the linked content's content type, etc.
+    @classmethod
+    def create(cls, user, content, fields_data={}, welcomed_user=None):
+        """Generic method for creating objects in subclasses. Simplifies
+        fetching the linked content's content type, etc.
 
-    #     Parameters:
-    #         - user
-    #         - content
-    #         - keyword arguments: each should match a member in the subclass.
-    #     """
+        Parameters:
+            - user
+            - content
+            - keyword arguments: each should match a member in the subclass.
+        """
 
-    #     # set the basic fields
-    #     generic = cls()
-    #     generic.content = content
-    #     generic.user = user
+        # set the basic fields
+        generic = cls()
+        generic.content = content
+        generic.user = user
 
-    #     if welcomed_user is not None:
-    #         generic.welcomed_user = welcomed_user
+        if welcomed_user is not None:
+            generic.welcomed_user = welcomed_user
 
-    #     # process the rest of the fields using a form, or ignore
-    #     form_class = cls.form_for_fields()
-    #     if form_class:
-    #         form = form_class(fields_data)
-    #         if form.is_valid():
-    #             generic = form.save(generic, commit=False)
-    #         else:
-    #             raise ValidationError(form.errors)
+        # process the rest of the fields using a form, or ignore
+        form_class = cls.form_for_fields()
+        if form_class:
+            form = form_class(fields_data)
+            if form.is_valid():
+                generic = form.save(generic, commit=False)
+            else:
+                raise ValidationError(form.errors)
 
-    #     # save and return the newly created object
-    #     generic.save()
-    #     return generic
+        # save and return the newly created object
+        generic.save()
+        return generic
 
-    # def create_inappnotifications(self, inappnotification_type, user=None):
-    #     """Creates the message for the given messagestype.
-    #     """
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content_type=self.content_type,
-    #                              content_uid=self.content_uid, user=user)
-    #     msg.save()
+    def create_inappnotifications(self, inappnotification_type, user=None):
+        """Creates the message for the given messagestype.
+        """
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content_type=self.content_type,
+                                 content_uid=self.content_uid, user=user)
+        msg.save()
 
-    #     return msg
+        return msg
 
     # @property
     # def get_user_full_name(self):
     #     username = self.user.profile.get_full_name
     #     return username.strip()
 
-    # @property
+    @property
+    def member(self):
+        return Member.objects.filter(user=self.user, circle=self.circle).first()
+
+    @property
     # @cached
-    # def summarized(self):
-    #     # No need of 'user' if the it is voucher since it will be
-    #     # over written from voucher summarized
-    #     summary = {
-    #         # content information
-    #         'contentType': self.content_type.model,
-    #         'contentUid': self.content_uid,
-    #         self.content_type.model: self.content.get_api_uri(),
+    def summarized(self):
+        # No need of 'user' if the it is voucher since it will be
+        # over written from voucher summarized
+        summary = {
+            # content information
+            'contentType': self.content_type.model,
+            'contentUid': self.content_uid,
+            self.content_type.model: self.content.get_api_uri(),
 
-    #         # generic's info
-    #         'uid': self.pk,
-    #         'created': self.created,
-    #         'resourceUri': self.get_api_uri(),
-    #     }
+            # generic's info
+            'uid': self.pk,
+            'created': self.created,
+            'resourceUri': self.get_api_uri(),
+        }
 
-    #     if type(self) not in [Voucher, Purchase, RSVP]:
-    #         user = Profile.objects.get(user=self.user).simplified_basic   # simplified_account_override
-    #         member = Member.objects.filter(user=self.user, network=self.network).first()
-    #         if member:
-    #             user['formattedRole'] = member.formatted_role
-    #             user['memberId'] = member.uid
-    #             user['primaryRole'] = member.primary_role
-    #         summary['user'] = user
-    #     if getattr(self, 'attachment_details', None):
-    #         summary['attachmentDetails'] = self.attachment_details
-    #     if getattr(self, 'parent', None):
-    #         summary['parent'] = True
-    #         summary['parentUsername'] = self.parent.get_user_full_name
-    #         summary['parentComment'] = self.parent.summarized
-    #     if getattr(self, 'children', None):
-    #         summary['childrenCount'] = self.children.count()
+        if type(self) not in [Voucher, Purchase, RSVP]:
+            user = Profile.objects.get(user=self.user).simplified_basic   # simplified_account_override
+            member = Member.objects.filter(user=self.user, network=self.network).first()
+            if member:
+                user['formattedRole'] = member.formatted_role
+                user['memberId'] = member.uid
+                user['primaryRole'] = member.primary_role
+            summary['user'] = user
+        if getattr(self, 'attachment_details', None):
+            summary['attachmentDetails'] = self.attachment_details
+        if getattr(self, 'parent', None):
+            summary['parent'] = True
+            summary['parentUsername'] = self.parent.get_user_full_name
+            summary['parentComment'] = self.parent.summarized
+        if getattr(self, 'children', None):
+            summary['childrenCount'] = self.children.count()
 
-    #     return summary
+        return summary
 
     # @property
     # def simplified(self):
@@ -427,7 +431,7 @@ class Comment(GenericBase):
 
     # @property
     # def get_mentioned_users(self):
-    #     from networks.models import Member
+        # from networks.models import Member
     #     if self.network and self.mentioned_users.all():
     #         return [m.summarized_with_image_list_view_basic for m in Member.objects.filter(
     #             network=self.network, user__in=self.mentioned_users.all())]
@@ -682,6 +686,14 @@ class Flag(GenericBase):
         unique_together = ('user', 'content_type', 'content_uid')
 
 
+class Follow(GenericBase):
+    # __supported_types__ = (Location,)
+    # __detail_view_name__ = 'user-follows-detail'
+
+    # objects = BaseManager.from_queryset(FollowQuerySet)()
+    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+
+
 class PurchaseQuerySet(QuerySet):
     "Adds filters and certains calculations"
 
@@ -913,7 +925,8 @@ class Voucher(GenericBase):
     total_spent = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
 
     gift_flag = models.BooleanField(default=False)
-    gift_user = models.ForeignKey(User, related_name='user_gift_vouchers', null=True, blank=True, on_delete=models.SET_NULL)
+    gift_user = models.ForeignKey(
+        User, related_name='user_gift_vouchers', null=True, blank=True, on_delete=models.SET_NULL)
     gift_to_name = models.CharField(null=True, blank=True, max_length=30)
     gift_to_email = models.EmailField(null=True, blank=True)
     gift_to_message = models.TextField(null=True, blank=True)
@@ -1654,15 +1667,15 @@ class Request(models.Model):
     #             content_request.users.add(user)
     #     return content_request
 
-    # def create_inappnotifications(self, user=None, merchant=None):
-    #     if self.request_type.slug == 'network-request':
-    #         inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
-    #     msg = InAppNotifications(content=self.content, inappnotification_type=inappnotification_type,
-    #                              user=user)
-    #     # msg.body = self.message_body(user=user, merchant=merchant)
-    #     msg.save()
+    def create_inappnotifications(self, user=None, merchant=None):
+        if self.request_type.slug == 'network-request':
+            inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
+        msg = InAppNotifications(content=self.content, inappnotification_type=inappnotification_type,
+                                 user=user)
+        # msg.body = self.message_body(user=user, merchant=merchant)
+        msg.save()
 
-    #     return msg
+        return msg
 
     # @property
     # def total_shop_deal_requests(self):
@@ -1819,7 +1832,7 @@ class Invite(models.Model):
     #     if self.context == self.ContextTypes.NETWORK:
     #         return Network.objects.filter(uid=self.context_id).first()
     #     elif self.context == self.ContextTypes.CHANNEL:
-    #         subnetwork = SubNetwork.objects.filter(uid=self.context_id).first()
+    #         subnetwork = Channel.objects.filter(uid=self.context_id).first()
     #         return subnetwork.network if subnetwork else None
     #     return None
 

@@ -1,0 +1,373 @@
+import requests
+import json
+from urllib.parse import urlparse
+from bs4 import BeautifulSoup
+from django import forms
+from django.utils.translation import ugettext as _
+from django.contrib.auth.models import User
+from issues.models import Issue, Attachment
+# from utils.forms.fields.datetime import TZAwareDateTimeField
+from uploads.fields import MultipleUploadField
+from uploads.models import Upload, Gallery
+from django.contrib.contenttypes.models import ContentType
+from networks.models import Channel, Member, Network
+from network_settings.models import Location
+# from geo.models import City
+
+
+class IssueForm(forms.Form):
+
+    title = forms.CharField(widget=forms.Textarea, required=False)
+    description = forms.CharField(widget=forms.Textarea, required=False)
+    latitude = forms.FloatField(min_value=-90.0, max_value=90.0, required=False)
+    longitude = forms.FloatField(min_value=-180.0, max_value=180.0, required=False)
+    images = MultipleUploadField(max_uids=4, required=False)
+    channel = forms.CharField(required=False)
+    network = forms.CharField(required=False)
+    member = forms.CharField(required=False)
+    location = forms.CharField(required=False)
+    attachmentType = forms.ChoiceField(
+        choices=Attachment.AttachmentTypes.as_user_friendly_slugs(),
+        initial=Attachment.AttachmentTypes.PHOTO,
+        required=False
+    )
+
+    url = forms.URLField(required=False)
+
+    type = forms.ChoiceField(
+        choices=Issue.Types.as_user_friendly_slugs(),
+        initial=Issue.Types.ISSUE,
+        required=False
+    )
+
+    products = forms.CharField(required=False)
+    status = forms.ChoiceField(
+        choices=Issue.Status.as_user_friendly_slugs(),
+        required=False
+    )
+    priority = forms.ChoiceField(
+        choices=Issue.PriorityType.as_user_friendly_slugs(),
+        required=False
+    )
+    estimate = forms.IntegerField(required=False, initial=0)
+    # elapsedTime = forms.IntegerField(required=False, initial=0)
+    # developmentTime = forms.IntegerField(required=False, initial=0)
+    # numberOfOpens = forms.IntegerField(required=False, initial=0)
+    # openDate = TZAwareDateTimeField(required=False)
+    # inProgressDate = TZAwareDateTimeField(required=False)
+    # fixDate = TZAwareDateTimeField(required=False)
+    # closedDate = TZAwareDateTimeField(required=False)
+    versionNumber = forms.FloatField(required=False, initial=0)
+    assignedUser = forms.CharField(required=False)
+    repeatCycle = forms.ChoiceField(
+        choices=Issue.RepeatCycles.as_user_friendly_slugs(),
+        initial=Issue.RepeatCycles.NONE,
+        required=False
+    )
+    oneOff = forms.DateTimeField(required=False)
+
+    FIELD_NAME_MAP = {
+        'title': 'title',
+        'description': 'description',
+        'channel': 'channel',
+        'estimate': 'estimate',
+        # 'elapsed_time': 'elapsedTime',
+        # 'development_time': 'developmentTime',
+        # 'number_of_opens': 'numberOfOpens',
+        # 'open_date': 'openDate',
+        # 'in_progress_date': 'inProgressDate',
+        # 'fix_date': 'fixDate',
+        # 'closed_date': 'closedDate',
+        'repeat_cycle': 'repeatCycle',
+        'version_number': 'versionNumber',
+        'network': 'network',
+        'assignee': 'assignedUser',
+        'one_off': 'oneOff'
+    }
+
+    def get_preview(self, url):
+        image = None
+        headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
+            AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
+
+        html = requests.get(url, headers=headers).text
+        soup = BeautifulSoup(html)
+
+        if soup.head:
+            title = soup.head.find('title')
+        else:
+            title = soup.find('title')
+        if title:
+            title = title.get_text().strip()
+        description = soup.find('meta', attrs={'name': 'og:description'}) or soup.find(
+            'meta', attrs={'property': 'description'}) or soup.find('meta', attrs={'name': 'description'})
+        if description is not None and description.attrs.get('content'):
+            description = description.attrs.get('content').encode('utf-8')
+        else:
+            description = ''
+            for line in soup.body.findAll('p'):
+                if len(line.text) > 25 and len(description) < 500:
+                    description += line.get_text()
+
+        img_list = soup.findAll('meta', {"property": 'og:image'})
+        for og_image in img_list:
+            if not og_image.get('content'):
+                continue
+            image = og_image['content']
+        if image is None:
+            for i in soup.body.findAll(lambda tag: tag.name in ['img']):
+                if i.attrs.get('src', '').startswith('http') and not image:
+                    image = i.attrs.get('src')
+        parsed_uri = urlparse(url)
+        domain = '{uri.scheme}://{uri.netloc}/'.format(uri=parsed_uri)
+        return json.dumps({'title': title, 'description': description, 'image': image, 'source': domain})
+
+    def _load_initial(self):
+        """Extract data from the instance into a dictionary"""
+        for field_name, initial_name in self.FIELD_NAME_MAP.items():
+            self.initial[initial_name] = getattr(self.instance, field_name)
+
+    def __init__(self, *args, **kwargs):
+        """Initiate the form as if it was a ModelForm"""
+        self.instance = kwargs.pop('instance', None)
+
+        # Do the normal initialization
+        super(IssueForm, self).__init__(*args, **kwargs)
+
+        # Prepopulate if the user passes an instance
+        if self.instance is not None:
+            self._load_initial()
+
+    def remove_empty_fields(self, cleaned_data):
+        """
+        Remove fields that aren't required, so we don't get empty strings
+        where we should get other defaults.
+        """
+        crap = []
+        for field_name in cleaned_data:
+            required = field_name in self.fields and self.fields[field_name].required
+
+            if (field_name not in self.data) and (not required):
+                crap.append(field_name)
+
+        for field_name in crap:
+            del cleaned_data[field_name]
+
+        return cleaned_data
+
+    def clean(self):
+        """
+        Override.
+        """
+        # Pre-load cleaned data from initial, then get the new values
+        cleaned_data = super(IssueForm, self).clean()
+
+        # Make it squeaky clean and return
+        cleaned_data = self.remove_empty_fields(cleaned_data)
+
+        if 'repeatCycle' in cleaned_data:
+            cleaned_data['repeatCycle'] = Issue.RepeatCycles.from_slug(cleaned_data['repeatCycle'])
+
+        return cleaned_data
+
+    def copy_values(self, issue):
+        """
+        Iterate over all the fields and decide what to copy from where
+        """
+        for field_name, cleaned_name in self.FIELD_NAME_MAP.items():
+            # Copy over values from cleaned_data if present
+            if cleaned_name in self.cleaned_data:
+                value = self.cleaned_data[cleaned_name]
+                setattr(issue, field_name, value)
+            # If initial is defined, reuse that value
+            elif cleaned_name in self.initial:
+                value = self.initial[cleaned_name]
+                setattr(issue, field_name, value)
+            # Worst case situation, just use the default
+            elif cleaned_name in self.fields:
+                value = self.fields[cleaned_name].initial
+                setattr(issue, field_name, value)
+
+    def clean_priority(self):
+        """Clean product."""
+        priority = self.cleaned_data.get('priority', None)
+        if priority:
+            self.cleaned_data['priority'] = Issue.PriorityType.from_slug(priority)
+        return priority
+
+    def clean_status(self):
+        """Clean product."""
+        status = self.cleaned_data.get('status', None)
+        if status:
+            self.cleaned_data['status'] = Issue.Status.from_slug(status)
+        return status
+
+    def clean_url(self):
+        url = self.cleaned_data.get('url', '')
+        if url:
+            try:
+                headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
+                AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
+                ret = requests.get(url, headers=headers)
+            except:
+                raise forms.ValidationError(_("'%s' is not a valid url") % url)
+            if ret.status_code != 200:
+                raise forms.ValidationError(_("'%s' is not a valid url") % url)
+        return url
+
+    def clean_channel(self):
+        """Sets the channel from a uid sent by the app"""
+        channel = self.cleaned_data.get('channel', None)
+
+        if channel:
+            if not Channel.objects.filter(uid=channel).exists():
+                raise forms.ValidationError(_("Invalid Subnetwork"))
+            else:
+                return Channel.objects.get(uid=channel)
+        return None
+
+    def clean_network(self):
+        """Sets the network from a uid sent by the app"""
+        network = self.cleaned_data.get('network', None)
+
+        if network:
+            if not Network.objects.filter(uid=network).exists():
+                raise forms.ValidationError(_("Invalid Network"))
+            else:
+                network = Network.objects.get(uid=network)
+                self.cleaned_data['network'] = network
+                return network
+        return None
+
+    def clean_assignedUser(self):
+        """Sets the network from a uid sent by the app"""
+        assignee = self.cleaned_data.get('assignedUser', None)
+
+        if assignee:
+            if not User.objects.filter(username=assignee).exists():
+                raise forms.ValidationError(_("Invalid Assigned User"))
+            else:
+                assignee = User.objects.filter(username=assignee).first()
+                self.cleaned_data['assignedUser'] = assignee
+                return assignee
+        return None
+
+    def save(self):
+
+        # If there's a previous instance, reuse that
+        if self.instance:
+            issue = self.instance
+        else:
+            issue = Issue()
+
+        self.copy_values(issue)
+        # self.set_point(issue)
+        # self.set_upload(issue)
+        if self.cleaned_data.get('type'):
+            issue.type = Issue.Types.from_slug(self.cleaned_data['type'])
+
+        if self.cleaned_data.get('priority'):
+            issue.priority = Issue.PriorityType.from_slug(self.cleaned_data['priority'])
+
+        if self.cleaned_data.get('status'):
+            issue.status = Issue.Status.from_slug(self.cleaned_data['status'])
+
+        return issue
+
+    def save_m2m(self, instance):
+        "This method needs to be called after the instance has been saved"
+        try:
+            images = self.data.getlist('images')
+        except:
+            images = self.data['images']
+        # remove duplication without altering order
+        images = [x for i, x in enumerate(images) if x not in images[i + 1:]]
+        # If there's nothing to do, ignore
+        if not images:
+            return
+        # Attachment.objects.filter(issue=instance).delete()
+        instance.attachments.filter(type=Attachment.AttachmentTypes.PHOTO).delete()
+        content_type = ContentType.objects.get_for_model(instance)
+        gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
+
+        for id in images:
+            upload = Upload.objects.filter(uid=id)
+            if upload.count() == 0:
+                upload = Upload.objects.filter(uid=id)[0]
+            else:
+                if upload.filter(owner=instance.user).exists():
+                    upload = upload.filter(owner=instance.user)
+                upload = upload[0]
+            if not Attachment.objects.filter(issue=instance, upload=upload).exists():
+                photo = Attachment(issue=instance, upload=upload)
+                photo.type = Attachment.AttachmentTypes.PHOTO
+                photo.save()
+                # if not GalleryItem.objects.filter(gallery__content_uid=instance.content_uid,
+                #                                   image__uid=upload.uid,
+                #                                   image__owner=instance.user).exists():
+                #     gallery_item = GalleryItem(gallery=gallery, image=upload)
+                #     gallery_item.save()
+
+    def save_url(self, instance):
+        # Attachment.objects.filter(issue=instance).delete()
+        Attachment.objects.filter(issue=instance, type=Attachment.AttachmentTypes.URL).delete()
+        # if not instance.type == Issue.Types.EVENT:
+        url = self.cleaned_data.get('url')
+        attachment = Attachment(issue=instance)
+        attachment.url = url
+        attachment.type = Attachment.AttachmentTypes.URL
+        attachment.preview = self.get_preview(url)
+        attachment.save()
+
+    def save_location(self, instance):
+        location = self.cleaned_data.get('location')
+        location = Location.objects.get(uid=location)
+        Attachment.objects.filter(
+            issue=instance, type=Attachment.AttachmentTypes.LOCATION).exclude(location=location).delete()
+        if not Attachment.objects.filter(issue=instance, location=location).exists():
+            attachment = Attachment(issue=instance)
+            attachment.location = location
+            attachment.type = Attachment.AttachmentTypes.LOCATION
+            attachment.save()
+        else:
+            attachment = Attachment.objects.filter(issue=instance, location=location).first()
+
+        network = instance.network
+        if network and (not network.static_locations) and attachment.location not in network.locations.all():
+                network.locations.add(attachment.location)
+                network.save()
+
+    def save_member(self, instance):
+        member = self.cleaned_data.get('member')
+        member = Member.objects.get(uid=member)
+        Attachment.objects.filter(
+            issue=instance, type=Attachment.AttachmentTypes.MEMBER).exclude(member=member).delete()
+        attachment = Attachment(issue=instance)
+        attachment.member = member
+        attachment.type = Attachment.AttachmentTypes.MEMBER
+        attachment.save()
+
+    def save_attachment(self, instance, attachment_type):
+        "This method needs to be called after the instance has been saved"
+        try:
+            attachments = self.data.getlist(attachment_type)
+        except:
+            attachments = self.data[attachment_type]
+        # remove duplication without altering order
+        attachments = [x for i, x in enumerate(attachments) if x not in attachments[i + 1:]]
+        # If there's nothing to do, ignore
+        if not attachments:
+            return
+        Attachment.objects.filter(issue=instance).delete()
+
+        for id in attachments:
+            upload = Upload.objects.filter(uid=id)
+            if upload.count() == 0:
+                upload = Upload.objects.filter(uid=id)[0]
+            else:
+                if upload.filter(owner=instance.user).exists():
+                    upload = upload.filter(owner=instance.user)
+                upload = upload[0]
+            attachment = Attachment(issue=instance, upload=upload)
+            attachment.type = Attachment.AttachmentTypes.from_slug(attachment_type)
+            attachment.save()

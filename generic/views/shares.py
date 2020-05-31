@@ -7,7 +7,7 @@ from ..serializers import ShareSerializer
 
 from posts.models import Post
 from api.exceptions import ErrorNotFound
-from api.views import MovedPermanently
+from api.shortcuts import MovedPermanently
 
 
 class ShareForUserListView(GenericForUserListView):

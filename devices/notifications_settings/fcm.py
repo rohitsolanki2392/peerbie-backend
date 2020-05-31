@@ -8,7 +8,7 @@ from django.utils import translation
 
 from utils.pyfcm import FCMNotification
 from .base import NotificationServiceBase
-from circles.models import Circle, Member
+from networks.models import Network, Member
 from posts.models import Post
 from django.contrib.contenttypes.models import ContentType
 from issues.models import Issue
@@ -57,7 +57,7 @@ class FCM(NotificationServiceBase):
 
     @property
     def circle(self):
-        return Circle.objects.get(uid=self._circle) if self._circle else None
+        return Network.objects.get(uid=self._circle) if self._circle else None
 
     def prepare_notification_payload(self, content):
         """Prepare payload for an offer purchase"""
@@ -68,8 +68,8 @@ class FCM(NotificationServiceBase):
         try:
             locale = self.device.user.profile.get_default_locale
             translation.activate(locale)
-        except Exception, e:
-            print 'Locale Exception-----------', e
+        except Exception as e:
+            print ('Locale Exception-----------', e)
 
         # collapse_key = content.follow_url.replace('/', '_') if content.follow_url else ''
         collapse_key = None
@@ -253,8 +253,8 @@ class FCM(NotificationServiceBase):
                 report.message_id = message_id[:49] if message_id and isinstance(message_id, basestring) else None
                 report.status_message = response['results'][0].get('error', None)
                 report.save()
-        except Exception, e:
-            print "some errors caused with report: ", e
+        except Exception as e:
+            print ("some errors caused with report: ", e)
             pass
 
         # Handling errors

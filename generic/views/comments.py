@@ -1,6 +1,6 @@
 import requests
 import json
-from urlparse import urlparse
+from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 from django.utils.translation import ugettext as _
 

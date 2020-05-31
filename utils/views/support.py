@@ -1,0 +1,189 @@
+import inspect
+
+from django.urls import reverse
+# from django.db.models import Max
+from django.utils.translation import ugettext as _
+from api.exceptions import ErrorNotFound
+from devices.models import AppVersion
+from django.utils import translation
+from api.views import BaseView
+
+
+# Utilities
+def section(func):
+    """Simple decorator to mark methods as sections"""
+    setattr(func, '_is_section', True)
+    return func
+
+
+# The View
+class SupportView(BaseView):
+    allowed_methods = ['get']
+
+    @property
+    def sections(self):
+        """Returns a list of methods whose names start with 'get_'"""
+        f = lambda m: getattr(m, '_is_section', False)
+        return [n for n, m in inspect.getmembers(self.__class__, f)]
+
+    def get(self, request, section=None):
+        """Welcome message and section list"""
+        if section:
+            # get the method by name and return the result
+            getter = getattr(self, section, None)
+            if not getter:
+                raise ErrorNotFound
+
+            result = getter()
+        else:
+            # generate a list of sections
+            result = {}
+            for section in self.sections:
+                    result[section] = reverse('support-section', args=(), kwargs={
+                        'section': section
+                    })
+
+        return result
+
+    @section
+    def welcome(self):
+        """Goofy test message"""
+        return "Welcome stranger!"
+
+    @section
+    def categories(self):
+        """Returns a list of serialized categories"""
+        from posts.models import Category, Post
+        return {'offerCategories': [c.simplified for c in Category.objects.filter(type=Post.Types.OFFER).order_by('name')],
+                'eventCategories': [c.simplified for c in Category.objects.filter(type=Post.Types.EVENT).order_by('name')],
+                'postCategories': [c.simplified for c in Category.objects.filter(type=Post.Types.POST).order_by('name')],
+                'conditions': [{"slug": u'none', "name": _('None')},
+                               {"slug": u'new', "name": _('New')},
+                               {"slug": u'used', "name": _('Used')},
+                               {"slug": u'needs_fixing', "name": _('Needs Fixing')},
+                               {"slug": u'open_box', "name": _('Open Box')},
+                               {"slug": u'refurbished', "name": _('Refurbished')}]}
+
+    @section
+    def flagReasons(self):
+        """Exposes the reasons why an object can be flagged"""
+        from generic.models import Flag
+
+        result = {}
+        for model, entries in Flag.get_reasons().items():
+            result[model.lower()] = entries
+
+        return result
+
+    # @section
+    # def offerFilters(self):
+    #     """Exposes the filters the client can use on offers"""
+    #     return {
+    #         'merchant': 'Merchant Deals',
+    #         'user': 'User Deals',
+    #         'expiring': 'Expiring (1 day)',
+    #         'newest': 'Newest (Today)',
+    #     }
+
+    @section
+    def eventCategories(self):
+        """Exposes all categories used to catalog events"""
+        from posts.models import Post, Category
+
+        return [c.simplified for c in Category.objects.filter(type=Post.Types.EVENT).order_by('name')]
+
+    @section
+    def rsvpFilters(self):
+        from generic.models import RSVP
+        return RSVP.Attending.as_user_friendly_slugs()
+
+    @section
+    def latestVersion(self):
+        """Returns the latest version for all apps"""
+
+        result = {}
+
+        for v in AppVersion.objects.all():
+            app = AppVersion.App.to_camel_case(v.app)
+            if not result.has_key(app):
+                result[app] = v.version
+
+        return result
+
+    @section
+    def circleTypes(self):
+        """Exposes all Group Types used in Groups"""
+        from django.conf import settings
+        return [{'name': item[1].capitalize(), 'index':item[0]} for item in [(settings.CONFIGURATIONS[i]['value'], i.title())for i in settings.CONFIGURATIONS.keys()]]
+
+    @section
+    def offerCategories(self):
+        """Exposes all categories used to catalog events"""
+        from posts.models import Post, Category
+        return {'key': [c.simplified for c in Category.objects.filter(type=Post.Types.OFFER).order_by('name')]}
+
+    @section
+    def circleSettings(self):
+        from django.conf import settings
+        return settings.CONFIGURATIONS
+
+    @section
+    def roleDetails(self):
+        import copy
+        from circle_settings.models import GROUP_ROLES
+        result = copy.deepcopy(GROUP_ROLES)
+        for i in result:
+            for k in result[i]:
+                result[i][k]['name'] = translation.gettext(result[i][k]['name'])
+        return result
+
+    @section
+    def offerFilters(self):
+        from posts.models import Post, Category
+        return {'categories': [c.simplified for c in Category.objects.filter(type=Post.Types.OFFER).order_by('name')],
+                'conditions': [{"slug": u'none', "name": _('None')},
+                               {"slug": u'new', "name": _('New')},
+                               {"slug": u'used', "name": _('Used')},
+                               {"slug": u'needs_fixing', "name": _('Needs Fixing')},
+                               {"slug": u'open_box', "name": _('Open Box')},
+                               {"slug": u'refurbished', "name": _('Refurbished')}]}
+
+    @section
+    def SubscriptionTemplateStatus(self):
+        from payments.models import Transaction
+        from circle_settings.models import SubscriptionTemplate
+        return {'status': Transaction.MembershipStatus.as_user_friendly_slugs(),
+                'renewalStatus': SubscriptionTemplate.RenewalFreequencies.as_user_friendly_slugs(),
+                'trialPeriod': Transaction.TrialChoices.as_user_friendly_slugs()}
+
+    @section
+    def IssueStatus(self):
+        from issues.models import Issue
+        return {'IssueStatus': Issue.Status.as_user_friendly_slugs()}
+
+    @section
+    def MuteSettings(self):
+        from notifications.models import UserNotification
+        return {'notificationMethod': UserNotification.NotificationMethod.as_user_friendly_slugs(),
+                'mutePeriod': UserNotification.MutePeriod.as_user_friendly_slugs(),
+                'notificationType': UserNotification.NotificationType.as_user_friendly_slugs(),
+                }
+
+    @section
+    def reminderOptions(self):
+        # from generic.models import Reminder
+        return {'reminderOptions': [(u'in_twenty_minutes', _('In Twenty Minutes')),
+                                    (u'in_one_hour', _('In One Hour')),
+                                    (u'in_three_hours', _('In Three Hours')),
+                                    (u'tomorrow', _('Tomorrow')),
+                                    (u'next_week', _('Next Week'))],
+                'eventReminderOptions': [(u'event_time', _('Event Time')),
+                                         (u'five_minutes_before', _('Five Minutes Before')),
+                                         (u'ten_minutes_before', _('Ten Minutes Before')),
+                                         (u'fifteen_minutes_before', _('Fifteen Minutes Before')),
+                                         (u'thirty_minutes_before', _('Thirty Minutes Before')),
+                                         (u'one_hour_before', _('One Hour Before')),
+                                         (u'two_hour_before', _('Two Hour Before')),
+                                         (u'one_day_before', _('One Day Before')),
+                                         (u'two_day_before', _('Two Day Before')),
+                                         (u'one_week_before', _('One Week Before'))]}

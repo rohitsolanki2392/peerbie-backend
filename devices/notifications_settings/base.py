@@ -68,13 +68,17 @@ class NotificationServiceBase(object):
             if NotificationReceipt.exists(self.device, content):
                 result = True
                 debug.debug('Notification for [%s] was already sent to device [%s] of user [%s]',
-                            unicode(content), unicode(self.device), self.device.user.profile.get_full_name if self.device.user else None)
+                            unicode(content),
+                            unicode(self.device),
+                            self.device.user.profile.get_full_name if self.device.user else None)
             else:
                 receipt = NotificationReceipt.create(self.device, content)
                 payload = self.update_payload(payload, content, receipt)
                 result = self.do_send_notification(payload, receipt)
                 debug.debug('Notification for [%s] sent to device [%s] of user [%s]',
-                            unicode(content), unicode(self.device), self.device.user.profile.get_full_name if self.device.user else None)
+                            unicode(content),
+                            unicode(self.device),
+                            self.device.user.profile.get_full_name if self.device.user else None)
 
         # Else just send the message
         else:
@@ -134,14 +138,14 @@ class NotificationServiceBase(object):
             return
         collapse_key, data_raw = payload
         data = data_raw['data']
-        print 'payload------------', payload
+        print ('payload------------', payload)
         if self.user and self.user == self.device.user:
             return False
 
         response = self.fcm.notify_single_device(registration_id=self.device.token, data_message=data_raw,
                                                  collapse_key=collapse_key, message_body=data['message_body'],
                                                  message_title=data['message_title'], content_available=True)
-        print '////////////', response
+        print ('////////////', response)
         self.device.badge_count += 1
         self.device.save()
 

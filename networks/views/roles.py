@@ -1,0 +1,49 @@
+from django.shortcuts import get_object_or_404
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from api.views import BaseView
+from ..models import Network, Member
+# from api.shortcuts import ErrorPermissions
+from network_settings.models import Role
+from network_settings.serializers import RoleSerializer
+
+
+class RoleDetailView(BaseView):
+    """
+    Provides the details of fields for the corresponding role slug.
+
+    url: alpha/roles/<role_slug>/
+
+    Details of each field will have;
+    "filterable"
+    "key"
+    "mandatory"
+    "name"
+    "type"
+    "value"
+    "valueLabel"
+    """
+
+    serializer_class = RoleSerializer
+
+    def get(self, request, slug):
+
+        user = self.user if self.user.is_authenticated() else None
+        network = self.request.GET.get('network', None)
+        role = get_object_or_404(Role, slug=slug)
+        member = Member.objects.filter(network=network, user=user).first()
+        # if not member:
+        #     raise ErrorPermissions()
+        response = RoleSerializer(instance=role, user=user, member=member).data
+        response.update({'name': role.name,
+                         'slug': role.slug,
+                         'validationMethod': role.validation_method,
+                         'circleType': role.circle_type,
+                         'roleRestriction': role.role_restriction,
+                         'circleId': role.circle_type})
+        if network:
+            network = get_object_or_404(Network, uid=network)
+            response['validationValue'] = network.validation_value
+        return Response(response, status=status.HTTP_200_OK)

@@ -1,0 +1,946 @@
+import logging
+# import operator
+from itertools import chain
+from datetime import datetime
+from django.utils.translation import ugettext as _
+
+from django.shortcuts import get_object_or_404
+from django.db.models import Q
+from django.core.exceptions import ValidationError
+from django.contrib.auth.models import User
+from django.contrib.contenttypes.models import ContentType
+from django.contrib.gis.geos import Point
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
+from api.views import BaseView
+
+from utils.views.branchio import generate_branch_io_share_url
+from utils.views.zoom_helper import create_meeting, delete_meeting, update_meeting
+from users.models import ContactInformation, Tag
+from notifications.models import InAppNotificationType
+from payments.models import RewardTrigger, Reward
+from uploads.views.uploads import GalleryForContentListView
+from networks.models import ChannelMember, Channel, Network, Member, filterable_roles
+from network_settings.models import Location as NetworkLocation
+# from folders.models import Folder
+from users.models import Profile
+from users.tasks import update_last_seen
+from hashtags.models import HashTag
+
+from ..models import Post, PostAttachment, Choice
+from ..forms import PostForm
+from ..serializers import PostSerializer
+loger = logging.getLogger('commands')
+
+
+class ContentError(Exception):
+    pass
+
+
+class PostViewBase(BaseView):
+
+    serializer_class = PostSerializer
+
+    def parse_point(self, string):
+        """Parse a latitude,longitude pair"""
+        try:
+            latitude, longitude = string.split(',')
+            latitude, longitude = (float(latitude), float(longitude))
+            return Point(longitude, latitude)
+        except:
+            raise ErrorBadRequest('Invalid near parameter')
+
+    def guess_content(self):
+        """Tries to guess the content type and UID the client is sending by
+        following a series of steps. If at the end of the process no object
+        is found, an exception is thrown.
+
+        Returns:
+            - on success returns a (content_type, content_uid) tuple.
+        """
+        supported_types = Post.get_supported_types()
+
+        # Try to find a paramater in the form %(supportedType)sUid
+        for content_type in supported_types.keys():
+            content_pk = self.DATA.get('%sUid' % content_type, '')
+            if content_pk:
+                return (supported_types[content_type], content_pk)
+
+        # Check for contentType parameter
+        content_type = self.DATA.get('contentType', '')
+        content_class = supported_types.get(content_type, None)
+
+        if content_type and not content_class:
+            raise ContentError(_('Invalid contentType'))
+
+        # Finally, get the UID for the object
+        content_pk = self.DATA.get('contentUid', '')
+
+        if content_class and not content_pk:
+            if content_class != ContactInformation:
+                raise ContentError(_('contentUid is required'))
+        return (content_class, content_pk)
+
+
+class PostListView(PostViewBase):
+    """
+    Lists all the posts.
+
+    type -- Filter posts by type slug.
+    category -- Filter posts matching the category provided
+    query -- Filter posts matching given query.
+    sorting -- Sorts the queryset according to the value provided.
+
+    url: alpha/posts/
+
+    form: posts.forms.PostForm
+
+    """
+
+    def get(self, request):
+
+        queryset = Post.objects.filter(state=Post.States.ACTIVE, collection_post=False)
+        queryset = self.filter_results(queryset)
+        if self.user.is_authenticated():
+            queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)
+
+    def filter_results(self, queryset):
+        "Apply filter to the queryset"
+
+        sort_order = []
+        params = self.request.GET
+        filter_name = params.get('type', None)
+        category_slug = params.get('category', None)
+        if filter_name:
+            queryset = queryset.filter(type=Post.Types.from_slug(filter_name))
+
+        if category_slug:
+            queryset = queryset.filter(category__slug=category_slug)
+        # Fulltext filter
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.fulltext(query)
+
+        # if sort_pinned:
+        #     sort_order = ['-pinned']
+        sort_order.append('-created')
+        queryset = queryset.order_by(*sort_order)
+
+        if self.user and self.user.profile.point:
+            point = self.user.profile.point
+            queryset.distance(point).order_by('distance')
+
+        subnetwork = params.get('subnetwork', None)
+        if subnetwork:
+            queryset = queryset.filter(sub_network_id=subnetwork)
+        tag = params.get('tag', None)
+        if tag:
+            if not Tag.objects.filter(user=self.user, label=tag):
+                return queryset.filter(uid__in=[])
+            else:
+                tag = Tag.objects.filter(user=self.user, label=tag).first()
+                queryset = queryset.filter(contact_tags=tag)
+
+        if params.get('saved'):
+            # print hack here
+            pass
+            # post_uids = SavedPost.objects.filter(user=self.user).values_list('post__uid', flat=True)
+            # queryset = queryset.filter(uid__in=post_uids)
+
+        if params.get('condition'):
+            condition = Post.ConditionType.from_slug(params.get('condition'))
+            queryset = queryset.filter(condition=condition)
+        if params.get('near'):
+            near = params.get('near')
+            try:
+                self.point = self.parse_point(near)
+            except:
+                raise ErrorBadRequest(_('Invalid near parameter'))
+
+            # self.user and self.user.profile.point:
+            # point = self.user.profile.point
+            queryset = queryset.distance(self.point).order_by('distance')
+        queryset = queryset.distinct()
+        return queryset
+
+    def post(self, request):
+
+        if self.user.is_authenticated():
+            data = self.DATA.copy()
+            images = data.getlist('images', [])
+            if len(images) == 1 and '|' in images[0]:
+                images = images[0].split('|')
+                data.pop("images")
+                data.setlist('images', images)
+            custom_privacy = data.get('custom_privacy', None)
+            if custom_privacy:
+                if not custom_privacy.startswith('['):
+                    tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
+                    if tag:
+                        user_ids = ContactInformation.objects.filter(
+                            tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
+                        custom_privacy = str([id for id in user_ids if id])
+            if data.get('tag') and Tag.objects.filter(user=self.user, label=data.get('tag')).first():
+                tag = Tag.objects.filter(user=self.user, label=data.get('tag')).first()
+                user_ids = ContactInformation.objects.filter(
+                    tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
+                custom_privacy = str([id for id in user_ids if id])
+
+            shareable = data.get('shareable', True)
+            if shareable in ['True', 'true', True, 1, '1']:
+                shareable = True
+            elif shareable in ['False', 'false', False, 0, '0']:
+                shareable = False
+            data['shareable'] = shareable
+            commentable = data.get('commentable', True)
+            if commentable in ['True', 'true', True, 1, '1']:
+                commentable = True
+            elif commentable in ['False', 'false', False, 0, '0']:
+                commentable = False
+            data['commentable'] = commentable
+
+            public = data.get('public', True)
+            if public in ['True', 'true', True, 1, '1']:
+                public = True
+            elif public in ['False', 'false', False, 0, '0']:
+                public = False
+            data['public'] = public
+
+            fixed_price = data.get('fixedPrice', True)
+            if fixed_price in ['True', 'true', True, 1, '1']:
+                fixed_price = True
+            elif fixed_price in ['False', 'false', False, 0, '0']:
+                fixed_price = False
+            data['fixedPrice'] = fixed_price
+
+            show_results = data.get('showResults', True)
+            if show_results in ['True', 'true', True, 1, '1']:
+                show_results = True
+            elif show_results in ['False', 'false', False, 0, '0']:
+                show_results = False
+            data['showResults'] = show_results
+            attachment_type = data.get('attachmentType', None)
+            if attachment_type:
+                if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.URL and not data.get('url'):
+                    raise ValidationError('url should be specified')
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.LOCATION and not data.get('location'):
+                    raise ValidationError('location should be specified')
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.MEMBER and not data.get('member'):
+                    raise ValidationError('member should be specified')
+
+            form = PostForm(data)
+            if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
+            if 'member' in data and not Member.objects.filter(uid=data.get('member')).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get('member'))
+
+            duration = data.get('duration', 30)
+
+            if form.is_valid():
+                post = form.save()
+                post.author = self.user
+                post.point = self.user.profile.point
+                try:
+                    content_class, content_pk = self.guess_content()
+                except ContentError as e:
+                    raise ErrorBadRequest(e.message)
+                if content_class and content_pk:
+                    content = get_object_or_404(content_class, pk=content_pk)
+                    post.content = content
+                    if isinstance(content, Network):
+                        if Member.objects.filter(user=self.user, network=content).exists():
+                            member = Member.objects.filter(user=self.user, network=content)[0]
+                            if member.member_role:
+                                post.role_details = member.role_details
+                        post.network = content
+
+                post.duration = duration
+                post.save()
+                image_saved = False
+                if data.get('images', None):
+                    image_saved = True
+                    form.save_m2m(post)
+
+                if attachment_type:
+                    if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                            PostAttachment.AttachmentTypes.PHOTO:
+                        if not image_saved:
+                            form.save_m2m(post)
+                    elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                            PostAttachment.AttachmentTypes.URL:
+                        form.save_url(post)
+                    elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                            PostAttachment.AttachmentTypes.LOCATION:
+                        form.save_location(post)
+                    elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                            PostAttachment.AttachmentTypes.MEMBER:
+                        form.save_member(post)
+                    else:
+                        form.save_attachment(post, attachment_type)
+
+                if request.POST.get('contentType', None):
+                    if request.POST.get('contentType') == 'contacts':
+                        post.content_type = ContentType.objects.get_for_model(ContactInformation)
+
+                        tag = request.POST.get('tag', None)
+                        if tag and Tag.objects.filter(user=self.user, label=tag):
+                            tag = Tag.objects.filter(user=self.user, label=tag).first()
+                            user_ids = ContactInformation.objects.filter(
+                                tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
+                            post.custom_privacy = str([id for id in user_ids if id])
+                            post.contact_tags.add(tag)
+
+                if not post.custom_privacy:
+                    post.custom_privacy = custom_privacy
+                # Save 'content_privacy'
+                if request.POST.get('content_privacy', None):
+                    post.content_privacy = request.POST.get('content_privacy')
+                if 'hashtags' in data:
+                    for hashtag in data['hashtags'].split(','):
+                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
+                        if hashtag not in post.tags.all():
+                            post.tags.add(hashtag)
+
+                if 'mentioned_users' in data:
+                    for mentioned_user in data.get('mentioned_users').split(','):
+                        mentioned_user = mentioned_user.strip()
+                        if User.objects.filter(username=mentioned_user).exists():
+                            user = User.objects.get(username=mentioned_user)
+                            if user not in post.mentioned_users.all():
+                                post.mentioned_users.add(user)
+                post.save()
+
+                choices = request.POST.get('choices', None)
+                if choices:
+                    for items in choices.split('|'):
+                        choice_dict = {}
+                        for choice in items.split('<#>'):
+                            if choice.split(':')[0].strip().startswith('choice'):
+                                choice_dict['choice'] = choice.split(':')[1].strip()
+                            if choice.split(':')[0].strip().startswith('order'):
+                                choice_dict['order'] = int(choice.split(':')[1].strip())
+                            if choice_dict.keys() == ['order', 'choice']:
+                                ch = Choice(**choice_dict)
+                                ch.post = post
+                                ch.save()
+                if post.type == Post.Types.EVENT:
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-event')
+                elif post.type == Post.Types.OFFER:
+                    inappnotification_type = InAppNotificationType.objects.get(slug='classified-added')
+                elif post.type == Post.Types.QUESTION:
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-question')
+                # elif post.type == Post.Types.MEETING:
+                #     inappnotification_type = InAppNotificationType.objects.get(slug='new-meeting')
+                else:
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-post')
+
+                post.create_inappnotifications(self.user, inappnotification_type)
+
+                pinned_post = data.get('pinned_post', False)
+                old_post = None
+                if post.network and pinned_post in ['True', 'true', True, 1, '1']:
+                    if post.network.pinned_post:
+                        old_post = post.network.pinned_post
+                    post.network.pinned_post = post
+                    post.network.save()
+                    if old_post:
+                        old_post.delete_from_cache()
+
+                if post.network and post.network.points_earning:
+                    reward_trigger = RewardTrigger.objects.filter(
+                        context_uid=str(post.network.uid), trigger='post-create',
+                        context=RewardTrigger.Contexts.CIRCLE).first()
+                    member = Member.objects.filter(user=self.user, network=post.network).first()
+                else:
+                    reward_trigger = RewardTrigger.objects.filter(
+                        trigger='post-create', context=RewardTrigger.Contexts.SYSTEM).first()
+                    member = None
+                if reward_trigger:
+                    Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
+                                          context=reward_trigger.context, condition_table=post, member=member)
+                post.share_url = generate_branch_io_share_url(post)
+
+                if post.type == Post.Types.MEETING:
+                    meeting_data = {
+                        "title": post.title,
+                        "starts": post.starts,
+                        "duration": int(post.duration) if post.duration else 30,
+                        "password": post.meeting_password,
+                        "description": post.body
+                    }
+                    data = create_meeting(self.user, meeting_data)
+                    if data:
+                        post.join_url = data['join_url']
+                        post.start_url = data['start_url']
+                        post.meeting_password = data['password']
+                        post.meeting_id = data['id']
+                        if data.get('reccurence', None):
+                            post.reccurence = data['reccurence']
+
+                post.save()
+                post.delete_from_cache()
+                serializer = PostSerializer(instance=post)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            else:
+                raise ErrorBadRequest(form.errors)
+        else:
+            raise ErrorPermissions()
+
+
+class PostDetailView(PostViewBase):
+    """
+    Provides the detail of post.
+
+    url: alpha/posts/<post_uid>/
+
+    form: posts.forms.PostChangeForm
+
+    """
+
+    def check_resource_ownership(self, post):
+        """Makes sure the current user has access to the resource."""
+
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+
+        if self.user != post.author:
+            raise ErrorPermissions()
+
+        return
+
+    def get(self, request, post_uid):
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+        else:
+            posts = Post.objects.filter(uid=post_uid)
+            if not posts.exists():
+                raise ErrorBadRequest()
+            post = posts.annotate_for_user(self.user)[0]
+            serializer = PostSerializer(instance=post)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, post_uid):
+
+        post = get_object_or_404(Post, pk=post_uid)
+        self.check_resource_ownership(post)
+        data = self.DATA.copy()
+
+        content_privacy = data.get('content_privacy', None)
+        custom_privacy = data.get('custom_privacy', None)
+        images = data.getlist('images', [])
+        subnetwork = data.get('subnetwork', None)
+        data['subnetwork'] = subnetwork
+        shareable = data.get('shareable', True)
+        if shareable in ['True', 'true', True, 1, '1']:
+            shareable = True
+        elif shareable in ['False', 'false', False, 0, '0']:
+            shareable = False
+        data['shareable'] = shareable
+        commentable = data.get('commentable', True)
+        if commentable in ['True', 'true', True, 1, '1']:
+            commentable = True
+        elif commentable in ['False', 'false', False, 0, '0']:
+            commentable = False
+        data['commentable'] = commentable
+
+        public = data.get('public', True)
+        if public in ['True', 'true', True, 1, '1']:
+            public = True
+        elif public in ['False', 'false', False, 0, '0']:
+            public = False
+        data['public'] = public
+
+        fixed_price = data.get('fixedPrice', True)
+        if fixed_price in ['True', 'true', True, 1, '1']:
+            fixed_price = True
+        elif fixed_price in ['False', 'false', False, 0, '0']:
+            fixed_price = False
+        data['fixedPrice'] = fixed_price
+
+        show_results = data.get('showResults', True)
+        if show_results in ['True', 'true', True, 1, '1']:
+            show_results = True
+        elif show_results in ['False', 'false', False, 0, '0']:
+            show_results = False
+        data['showResults'] = show_results
+        if len(images) == 1 and '|' in images[0]:
+            images = images[0].split('|')
+            data.pop("images")
+            data.setlist('images', images)
+
+        title = data.get('title', None)
+        if title and post.category.name in title:
+            data['title'] = title.replace('(%s) ' % post.category.name, '')
+
+        form = PostForm(data, instance=post)
+        if form.is_valid():
+            post = form.save()
+
+            tag = data.get('tag', None)
+            post.content_privacy = content_privacy
+            post.custom_privacy = custom_privacy
+            if not subnetwork:
+                post.subnetwork = None
+            post.save()
+            post.tags.remove()
+            if 'hashtags' in data:
+                for hashtag in data['hashtags'].split(','):
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
+                    if hashtag not in post.tags.all():
+                        post.tags.add(hashtag)
+            if 'mentioned_users' in data:
+                for mentioned_user in data.get('mentioned_users').split(','):
+                    mentioned_user = mentioned_user.strip()
+                    if User.objects.filter(username=mentioned_user).exists():
+                        user = User.objects.get(username=mentioned_user)
+                        if user not in post.mentioned_users.all():
+                            post.mentioned_users.add(user)
+            if tag and Tag.objects.filter(user=self.user, label=tag):
+                tag = Tag.objects.filter(user=self.user, label=tag).first()
+                user_ids = ContactInformation.objects.filter(
+                    tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
+                post.custom_privacy = str([id for id in user_ids if id])
+                post.contact_tags = []
+                post.contact_tags.add(tag)
+
+            if post.type == Post.Types.MEETING:
+                meeting_data = {
+                    "title": post.title,
+                    "starts": post.starts,
+                    "password": post.meeting_password,
+                    "description": post.body
+                }
+                if post.duration:
+                    meeting_data["duration"] = int(post.duration)
+
+                update_meeting(self.user, meeting_data, post.meeting_id)
+            post.save()
+            image_saved = False
+            if self.DATA.get('images', None):
+                image_saved = True
+                form.save_m2m(post)
+
+            attachment_type = self.DATA.get('attachmentType', None)
+            if attachment_type:
+                if PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.PHOTO:
+                    if not image_saved:
+                        form.save_m2m(post)
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.URL:
+                    form.save_url(post)
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) ==\
+                        PostAttachment.AttachmentTypes.LOCATION:
+                    form.save_location(post)
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.MEMBER:
+                    form.save_member(post)
+                else:
+                    form.save_attachment(post, attachment_type)
+            if not image_saved and not attachment_type:
+                PostAttachment.objects.filter(post=post).delete()
+
+            inappnotification_type = None
+            if post.type == Post.Types.EVENT:
+                inappnotification_type = InAppNotificationType.objects.get(slug='event-updated')
+            elif post.type == Post.Types.OFFER and post.state == Post.States.SOLD:
+                inappnotification_type = InAppNotificationType.objects.get(slug='classified-sold')
+
+            if inappnotification_type:
+                post.create_inappnotifications(self.user, inappnotification_type)
+
+            pinned_post = data.get('pinned_post', None)
+            old_post = None
+            if post.network:
+                network = post.network
+                if network.pinned_post:
+                    old_post = post.network.pinned_post
+                if pinned_post in ['True', 'true', True, 1, '1']:
+                    network.pinned_post = post
+                    network.save()
+                elif pinned_post in ['False', 'false', False, 0, '0'] and network.pinned_post == post:
+                    network.pinned_post = None
+                    network.save()
+                if old_post:
+                    old_post.delete_from_cache()
+            post.delete_from_cache()
+            serializer = PostSerializer(instance=post)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        else:
+            raise ErrorBadRequest(form.errors)
+
+    def check_access(self, post):
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+        member = None
+        if post.network:
+            member = Member.objects.filter(user=self.user, network=post.network).first()
+
+        if self.user == post.author or (post.network and self.user == post.network.admin) or\
+                (member and member.type == Member.Types.Admin):
+            return
+        raise ErrorPermissions()
+
+    def delete(self, request, post_uid):
+        post = get_object_or_404(Post, pk=post_uid)
+
+        self.check_access(post)
+
+        # SavedPost.objects.filter(post=post).delete()
+        if post.type == Post.Types.OFFER:
+            inappnotification_type = InAppNotificationType.objects.get(slug='classfied-removed')
+            post.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+        post.delete()
+        try:
+            if post.type == Post.Types.MEETING:
+                delete_meeting(self.user, post.meeting_id)
+        except:
+            pass
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PostForUserListView(PostListView):
+    """
+    Lists all the posts associated with the user.
+
+    type -- Filter posts by type slug.
+    category -- Filter posts matching the category provided
+    query -- Filter posts matching given query.
+    sorting -- Sorts the queryset according to the value provided.
+
+    url: alpha/users/<username>/posts/
+
+    form: posts.forms.PostForm
+
+    """
+
+    def get(self, request, username):
+        user = get_object_or_404(User, username=username)
+        posts = Post.objects.filter(state=Post.States.ACTIVE, collection_post=False)
+        user_ids = user.contactinformation_set.filter(user_contact__isnull=False).values_list(
+            'user_contact__user_id', flat=True)
+        queryset = posts.filter(Q(author=user) | Q(author__id__in=user_ids)).filter(
+            Q(custom_privacy__icontains=user.id) | Q(custom_privacy=[]))
+
+        # Fulltext filter
+        params = self.request.GET
+
+        content_type = params.get('contentType', None)
+        content_uid = params.get('contentUid', None)
+        if content_type:
+            if content_type == 'network':
+                if content_uid is None:
+                    raise ErrorBadRequest(_('contentUid is required'))
+                else:
+                    content = get_object_or_404(Network, uid=content_uid)
+                    queryset = posts.filter(author=user, network=content)
+                    member = Member.objects.filter(user=self.user, network=content).first()
+                    if not member:
+                        raise ErrorPermissions()
+                    if user != self.user:
+                        if member and member.content_privacy_conditions:
+                            queryset = queryset.filter(
+                                Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
+                        else:
+                            queryset = queryset.filter(
+                                Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                Q(custom_privacy__icontains=self.user.id))
+                        if ChannelMember.objects.filter(
+                            subnetwork__network=content, member__user=self.user,
+                                state=ChannelMember.States.Active).exists():
+                                sub_network_uids = ChannelMember.objects.filter(
+                                    subnetwork__network=content,
+                                    member__user=self.user,
+                                    state=ChannelMember.States.Active).values_list('subnetwork_id', flat=True)
+                                queryset = queryset.filter(
+                                    Q(sub_network__isnull=True) | Q(sub_network_id__in=sub_network_uids))
+                        else:
+                            queryset = queryset.filter(sub_network__isnull=True)
+
+                    # queryset = queryset.filter(Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True))
+            elif content_type == 'contacts':
+                user_ids = ContactInformation.objects.filter(
+                    imported_users=user, user_contact__isnull=False).values_list('user_contact__user_id', flat=True)
+                user_ids = [id for id in user_ids]
+                user_ids.extend(user.profile.contact.imported_users.all().values_list('id', flat=True))
+                queryset = queryset.filter(
+                    content_type=ContentType.objects.get_for_model(ContactInformation)) | posts.filter(
+                    content_type=ContentType.objects.get_for_model(ContactInformation),
+                    author__id__in=user_ids).filter(Q(custom_privacy=[]) | Q(custom_privacy__icontains=user.id))
+                if content_uid == 'self':
+                    queryset = queryset.for_custom_users(user_ids)
+
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.fulltext(query)
+
+        category_slug = params.get('category')
+        if category_slug:
+            queryset = queryset.filter(category__slug=category_slug)
+
+        queryset = queryset.distinct()
+        queryset = self.filter_results(queryset)
+        if self.user.is_authenticated():
+            queryset = queryset.annotate_for_user(self.user)
+        if params.get('near'):
+            near = params.get('near')
+            try:
+                self.point = self.parse_point(near)
+            except:
+                raise ErrorBadRequest(_('Invalid near parameter'))
+
+            # self.user and self.user.profile.point:
+            # point = self.user.profile.point
+            queryset = queryset.distance(self.point).order_by('distance')
+        else:
+            queryset = queryset.order_by('-modified')
+        if user != self.user:
+            queryset = queryset.filter(collection_post=False)
+        update_user_details = params.get('update_user_details', False)
+        if not update_user_details:
+            update_last_seen.delay(str(user.profile.id), content_type='profile')
+        return self.paginate(queryset)
+
+
+class PostForNetworkView(PostListView):
+    """
+    Lists all the posts associated with the network.
+
+    type -- Filter posts by type slug.
+    category -- Filter posts matching the category provided
+    query -- Filter posts matching given query.
+    sorting -- Sorts the queryset according to the value provided.
+
+    url: alpha/networks/<network_uid>/posts/
+
+    form: posts.forms.PostForm
+
+    """
+
+    def check_network_credentials(self, network):
+
+        if self.user.is_authenticated():
+            try:
+                profile = Profile.objects.get(user=self.user)
+            except:
+                raise ErrorCredentials()
+
+            # Check levels and admin status
+            if profile.is_network_admin:
+                return True
+        raise ErrorCredentials()
+
+    def get(self, request, network_uid):
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+
+        filter_keys = ['type', 'category', 'query', 'subnetwork', 'condition', 'near', 'owner']
+        params = self.request.GET
+        owner = params.get("owner", None)
+        role = params.get('role', None)
+        near = params.get('near')
+        subnetwork_uid = params.get("subnetwork", None)
+        network = get_object_or_404(Network, uid=network_uid)
+        queryset = Post.current_posts.filter(network=network, collection_post=False)
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
+        queryset = queryset.filter(Q(state=Post.States.ACTIVE) | Q(state=Post.States.SOLD))
+        author_posts = queryset.filter(author=self.user)
+
+        if subnetwork_uid:
+            subnetwork = get_object_or_404(Channel, uid=subnetwork_uid)
+            if not subnetwork.access == Channel.AccessTypes.Open:
+                if not ChannelMember.objects.filter(
+                        subnetwork=subnetwork, member__user=self.user, state=ChannelMember.States.Active).exists():
+                    raise ErrorPermissions()
+            queryset = queryset.filter(sub_network=subnetwork)
+        else:
+            if ChannelMember.objects.filter(
+                    subnetwork__network=network, member__user=self.user, state=ChannelMember.States.Active).exists():
+                sub_network_uids = ChannelMember.objects.filter(
+                    subnetwork__network=network,
+                    member__user=self.user,
+                    state=ChannelMember.States.Active).values_list('subnetwork_id', flat=True)
+                queryset = queryset.filter(Q(sub_network__isnull=True) | Q(sub_network_id__in=sub_network_uids))
+            else:
+                queryset = queryset.filter(sub_network__isnull=True)
+
+        if member.content_privacy_conditions:
+            queryset = queryset.filter(
+                Q(content_privacy__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
+                Q(custom_privacy__icontains=self.user.id))
+        else:
+            queryset = queryset.filter(
+                Q(content_privacy__isnull=True, custom_privacy=[]) | Q(custom_privacy__icontains=self.user.id))
+
+        queryset = queryset | author_posts
+
+        if owner:
+            if owner == 'me':
+                queryset = queryset.filter(author=self.user)
+            elif owner == 'admin':
+                queryset = queryset.filter(author=network.admin)
+            elif owner == 'member':
+                queryset = queryset.filter(author__id__in=network.member_networks.values_list("user", flat=True))
+            elif owner == 'merchant':
+                queryset = queryset.filter(
+                    author__id__in=network.merchant_networks.values_list("merchant__admin", flat=True))
+
+        if 'only_me' in params:
+            queryset = queryset.filter(author=self.user, custom_privacy=[self.user.id])
+
+        if role is not None:
+            search_pattern = '"role": "%s"' % role
+            queryset = queryset.filter(role_details__icontains=search_pattern)
+        for key in filterable_roles():
+            if key in params:
+                search_pattern = '"%s": "%s"' % (key, params[key])
+                queryset = queryset.filter(content_privacy__icontains=search_pattern)
+        queryset = self.filter_results(queryset)
+        queryset = queryset.annotate_for_user(self.user)
+
+        if near:
+            try:
+                self.point = self.parse_point(near)
+            except:
+                raise ErrorBadRequest(_('Invalid near parameter'))
+
+            # self.user and self.user.profile.point:
+            # point = self.user.profile.point
+            queryset = queryset.distance(self.point).order_by('distance')
+        else:
+            queryset = queryset.order_by('-modified')
+        if not any(name in params for name in filter_keys) and network.pinned_post:
+            if network.pinned_post in queryset:
+                queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
+                    uid=network.pinned_post_id)))
+        update_user_details = params.get('update_user_details', False)
+        if not update_user_details:
+            update_last_seen.delay(str(member.uid), content_type='member')
+        return self.paginate(queryset)
+
+    def post(self, request, network_uid):
+
+        if self.user.is_authenticated():
+            data = self.DATA.copy()
+            subnetwork = data.get('subnetwork', None)
+            network = get_object_or_404(Network, uid=network_uid)
+            if subnetwork:
+                if not Channel.objects.filter(uid=subnetwork).exists():
+                    raise ValidationError("'%s' is not a valid sub network" % subnetwork)
+                else:
+                    subnetwork = Channel.objects.get(uid=subnetwork)
+                    if not subnetwork.network == network:
+                        raise ErrorCredentials()
+                if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
+                                             Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+                    raise ErrorPermissions()
+
+                if not ChannelMember.objects.filter(
+                    subnetwork=subnetwork, member__user=self.user,
+                        state=ChannelMember.States.Active).exists():
+                    raise ErrorPermissions()
+
+            images = data.getlist('images', [])
+            if len(images) == 1 and '|' in images[0]:
+                images = images[0].split('|')
+                data.pop("images")
+                data.setlist('images', images)
+            form = PostForm(data)
+            if form.is_valid():
+                post = form.save()
+                post.author = self.user
+                post.point = self.user.profile.point
+                try:
+                    content_class, content_pk = self.guess_content()
+                except ContentError as e:
+                    raise ErrorBadRequest(e.message)
+                if content_class and content_pk:
+                    content = get_object_or_404(content_class, pk=content_pk)
+                    post.content = content
+                if subnetwork:
+                    post.sub_network = subnetwork
+                    # if not post.content:
+                    #     post.content = network
+                if Member.objects.filter(user=self.user, network=network).exists():
+                    member = Member.objects.filter(user=self.user, network=network)[0]
+                    if member.member_role:
+                        post.role_details = member.role_details
+
+                post.network = network
+                post.save()
+                image_saved = False
+                attachment_type = data.get('attachmentType', None)
+                if data.get('images', None):
+                    image_saved = True
+                    form.save_m2m(post)
+
+                if attachment_type:
+                    if PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
+                            PostAttachment.AttachmentTypes.PHOTO:
+                        if not image_saved:
+                            form.save_m2m(post)
+                    elif PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
+                            PostAttachment.AttachmentTypes.URL:
+                        form.save_url(post)
+                    elif PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
+                            PostAttachment.AttachmentTypes.LOCATION:
+                        form.save_location(post)
+                    elif PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
+                            PostAttachment.AttachmentTypes.MEMBER:
+                        form.save_member(post)
+                    else:
+                        form.save_attachment(post, attachment_type)
+
+                choices = data.get('choices', None)
+                if choices:
+                    for items in choices.split('|'):
+                        choice_dict = {}
+                        for choice in items.split('<#>'):
+                            if choice.split(':')[0].strip().startswith('choice'):
+                                choice_dict['choice'] = choice.split(':')[1].strip()
+                            if choice.split(':')[0].strip().startswith('order'):
+                                choice_dict['order'] = int(choice.split(':')[1].strip())
+                            if choice_dict.keys() == ['order', 'choice']:
+                                ch = Choice(**choice_dict)
+                                ch.post = post
+                                ch.save()
+
+                if network.points_earning:
+                    if network.reward_trigger.filter(slug='network-post').exists():
+                        reward_trigger = RewardTrigger.objects.get(slug='network-post')
+                        Reward.assign_to_user(user=self.user, credit_value=reward_trigger.amount,
+                                              context=network, reward_trigger=reward_trigger)
+                if post.type == Post.Types.EVENT:
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-event')
+                elif post.type == Post.Types.OFFER:
+                    inappnotification_type = InAppNotificationType.objects.get(slug='classified-added')
+                elif post.type == Post.Types.QUESTION:
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-question')
+                else:
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-post')
+
+                post.create_inappnotifications(self.user, inappnotification_type)
+                if PostAttachment.objects.filter(post=post).exists():
+                    inappnotification_type = InAppNotificationType.objects.get(slug='post-attachment')
+                    post.create_inappnotifications(self.user, inappnotification_type)
+                serializer = PostSerializer(instance=post)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            else:
+                raise ErrorBadRequest(form.errors)
+        else:
+            raise ErrorPermissions()
+
+
+class GalleryForPostListView(GalleryForContentListView):
+    PARENT_CLASS = Post

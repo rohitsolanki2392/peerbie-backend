@@ -1,0 +1,92 @@
+import requests
+from django.conf import settings
+from folders.models import Folder
+from posts.models import Post, PostAttachment
+from networks.models import Channel
+from issues.models import Issue, Attachment
+
+
+def generate_branch_io_share_url(content):
+    content_uid = str(content.uid)
+    content_type = content.__class__.__name__
+    circle = content.circle
+    circle_id = str(content.circle_id)
+
+    branch_key = canonical_identifier = name = description = image_url = desktop_url = None
+    if circle_id in settings.BRANCH_IO:
+        branch_key = settings.BRANCH_IO[circle_id]
+    else:
+        if circle and circle.get_sub_type:
+            if circle.get_sub_type.lower() in settings.BRANCH_IO:
+                branch_key = settings.BRANCH_IO[circle.get_sub_type.lower()]
+            elif circle.get_circle_type in settings.BRANCH_IO:
+                branch_key = settings.BRANCH_IO[circle.get_circle_type]
+    if not branch_key:
+        return None
+
+    if isinstance(content, Post):
+        canonical_identifier = "posts/%s" % content_uid
+        name = content.title
+        description = content.body
+        upload = PostAttachment.objects.filter(post=content, type=PostAttachment.AttachmentTypes.PHOTO).first()
+        image_url = upload.url if upload else None
+        desktop_url = "https://my.peerbie.com/posts/%s" % content_uid
+    if isinstance(content, Folder):
+        canonical_identifier = "collections/%s" % content_uid
+        name = content.name
+        description = content.description
+        content_type = 'Collections'
+        image_url = None
+        desktop_url = "https://my.peerbie.com/network/collection?id=%s" % content_uid
+    if isinstance(content, Channel):
+        canonical_identifier = "channels/%s" % content_uid
+        name = content.name
+        content_type = 'Channels'
+        description = content.description
+        image_url = content.logo.url if content.logo else None
+        desktop_url = "https://my.peerbie.com/network/view-channel?id=%s" % content_uid
+    if isinstance(content, Issue):
+        canonical_identifier = "issues/%s" % content_uid
+        name = content.title
+        description = content.description
+        upload = Attachment.objects.filter(issue=content, type=Attachment.AttachmentTypes.PHOTO).first()
+        image_url = upload.url if upload else None
+        desktop_url = "https://my.peerbie.com/network/issue?id=%s" % content_uid
+
+    url = 'https://api2.branch.io/v1/url'
+
+    body = {
+        "branch_key": branch_key,
+        "~feature": "share",
+        "data": {
+            "$canonical_identifier": canonical_identifier,
+            "$og_title": name,
+            "$og_description": description,
+            "$og_image_url": image_url,
+            "$og_image_width": 300,
+            "$og_image_hight": 300,
+            "$desktop_url": desktop_url,
+            "$fallback_url": desktop_url,
+            "contentType": content_type,
+            "contentUid": content_uid,
+            "circleId": str(content.circle_id) if content.circle else None,
+            "$ios_url": canonical_identifier,
+            "$android_url": canonical_identifier,
+            "$twitter_card": "summary",
+            "$twitter_description": name,
+            "$og_type": "article",
+            "$twitter_site": "@Peerbie",
+            "$ios_deeplink_path": canonical_identifier,
+            "$android_deeplink_path": canonical_identifier,
+            "type": 2,
+            "$marketing_title": "Peerbie"
+        }
+    }
+
+    try:
+        response = requests.post(url, json=body).json()
+        branch_url = response.get('url', None)
+    except:
+        raise
+        branch_url = None
+    return branch_url

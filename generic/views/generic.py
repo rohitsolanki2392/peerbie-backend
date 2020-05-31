@@ -188,7 +188,7 @@ class GenericForUserListView(GenericListViewBase):
         # Try to guess the content type and UID
         try:
             content_class, content_pk = self.guess_content()
-        except ContentError, e:
+        except ContentError as e:
             raise ErrorParameterNeeded(e.message)
 
         content = get_object_or_404(content_class, pk=content_pk)
@@ -197,7 +197,7 @@ class GenericForUserListView(GenericListViewBase):
         try:
             gen = self.generic_class.create(self.user, content, self.DATA)
             self.create_hook(gen)
-        except ValidationError, e:
+        except ValidationError as e:
             raise ErrorBadRequest(e)
         except db.IntegrityError:
             raise ErrorBadRequest(_("This resource can only be created once per user and content"))
@@ -261,11 +261,11 @@ class GenericForContentListView(GenericListViewBase):
         try:
             gen = self.generic_class.create(self.user, content, self.DATA)
             self.create_hook(gen)
-        except ValidationError, e:
+        except ValidationError as e:
             raise ErrorBadRequest(e.errors)
         except db.IntegrityError:
             raise ErrorBadRequest(_("This resource can only be created once per user and content"))
-        except Exception, e:
+        except Exception as e:
             raise ErrorBadRequest(e.message)
         # if gen.__class__.__name__ == 'Comment':
         #     if 'hashtags' in self.DATA:

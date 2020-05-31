@@ -1,0 +1,471 @@
+import logging
+# import operator
+import math
+from datetime import datetime
+from decimal import Decimal
+from dateutil.relativedelta import relativedelta
+from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
+from django.utils.translation import ugettext as _
+from django.template.defaultfilters import slugify
+
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.models import User
+from django.contrib.gis.geos import Point
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
+from api.views import BaseView
+
+from ..models import Issue, Attachment, Product
+from ..forms import IssueForm
+from ..serializers import IssueSerializer, ProductSerializer
+
+# from users.models import ContactInformation, Tag
+from notifications.models import InAppNotificationType
+from networks.models import Network, Member
+from network_settings.models import Location as NetworkLocation
+from folders.models import Folder
+# from users.models import Profile
+# from users.tasks import update_last_seen
+from hashtags.models import HashTag
+# from questions.models import Choice
+from utils.views.branchio import generate_branch_io_share_url
+
+loger = logging.getLogger('commands')
+
+
+class ContentError(Exception):
+    pass
+
+
+class IssueViewBase(BaseView):
+
+    serializer_class = IssueSerializer
+
+    def parse_point(self, string):
+        """Parse a latitude,longitude pair"""
+        try:
+            latitude, longitude = string.split(',')
+            latitude, longitude = (float(latitude), float(longitude))
+            return Point(longitude, latitude)
+        except:
+            raise ErrorBadRequest('Invalid near parameter')
+
+
+class IssueListView(IssueViewBase):
+    """
+    Lists all the issues.
+
+    type -- Filter issues by type slug.
+    query -- Filter issues matching given query.
+    sorting -- Sorts the queryset according to the value provided.
+
+    url: alpha/issues/
+
+    form: issues.forms.IssueForm
+
+    """
+
+    def get(self, request):
+
+        queryset = Issue.objects.all()
+        if self.network:
+            queryset = queryset.filter(network=self.network)
+
+        queryset = self.filter_results(queryset)
+        if self.user.is_authenticated():
+            queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)
+
+    def filter_results(self, queryset):
+        "Apply filter to the queryset"
+
+        sort_order = []
+        params = self.request.GET
+        filter_name = params.get('type', None)
+        if filter_name:
+            queryset = queryset.filter(type=Issue.Types.from_slug(filter_name))
+
+        # Fulltext filter
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.fulltext(query)
+
+        sort_order.append('-created')
+        queryset = queryset.order_by(*sort_order)
+
+        subnetwork = params.get('subnetwork', None)
+        if subnetwork:
+            queryset = queryset.filter(subnetwork_id=subnetwork)
+        queryset = queryset.distinct()
+        return queryset
+
+    def post(self, request):
+
+        if self.user.is_authenticated():
+            data = self.DATA.copy()
+            images = data.getlist('images', [])
+            if len(images) == 1 and '|' in images[0]:
+                images = images[0].split('|')
+                data.pop("images")
+                data.setlist('images', images)
+            title = data.get('title')
+            custom_privacy = data.get('custom_privacy', None)
+            if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
+                raise ErrorBadRequest('Invalid Network')
+
+            try:
+                products = request.POST.getlist('products')
+            except:
+                products = request.POST['products']
+            if isinstance(products, basestring):
+                products = products.split(',')
+            if len(products) == 1:
+                products = products[0].split(',')
+
+            # remove duplication without altering order
+            products = [x.strip() for i, x in enumerate(products) if x not in products[i + 1:]]
+            # If there's nothing to do, ignore
+            valid_products = []
+            for item in products:
+                item = item.strip()
+                if not Product.objects.filter(slug=item).exists():
+                    raise ErrorBadRequest('Invalid product %s in products' % item)
+                else:
+                    valid_products.append(Product.objects.filter(slug=item).first())
+
+            if not valid_products:
+                raise ErrorBadRequest('Invalid products')
+            form = IssueForm(data)
+
+            if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
+            if 'member' in data and not Member.objects.filter(uid=data.get('member')).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get('member'))
+            if form.is_valid():
+                issue = form.save()
+                issue.user = self.user
+                issue.open_date = datetime.now()
+                issue.number_of_opens = 1
+
+                if data.get('network'):
+                    network = Network.objects.filter(uid=data.get('network')).first()
+                    issue.network = network
+                if not data.get('status', None):
+                    issue.status = Issue.Status.OPEN
+
+                issue.save()
+                image_saved = False
+                attachment_type = data.get('attachmentType', None)
+                if data.get('images', None):
+                    image_saved = True
+                    form.save_m2m(issue)
+
+                if attachment_type:
+                    if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.PHOTO:
+                        if not image_saved:
+                            form.save_m2m(issue)
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.URL:
+                        form.save_url(issue)
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.LOCATION:
+                        form.save_location(issue)
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.MEMBER:
+                        form.save_member(issue)
+                    else:
+                        form.save_attachment(issue, attachment_type)
+
+                if custom_privacy:
+                    issue.custom_privacy = custom_privacy
+
+                if request.POST.get('content_privacy', None):
+                    issue.content_privacy = request.POST.get('content_privacy')
+                if 'hashtags' in data:
+                    for hashtag in data['hashtags'].split(','):
+                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=issue.network)[0]
+                        if hashtag not in issue.tags.all():
+                            issue.tags.add(hashtag)
+
+                if 'mentioned_users' in data:
+                    for mentioned_user in data.get('mentioned_users').split(','):
+                        mentioned_user = mentioned_user.strip()
+                        if User.objects.filter(username=mentioned_user).exists():
+                            user = User.objects.get(username=mentioned_user)
+                            if user not in issue.mentioned_users.all():
+                                issue.mentioned_users.add(user)
+                issue.save()
+                multiple_issues = [issue]
+
+                first_product = valid_products.pop()
+                issue.product = first_product
+                issue.title = '[%s] - %s' % (issue.product.slug, title)
+                issue.share_url = generate_branch_io_share_url(issue)
+                issue.save()
+                assign_folder = True if not data.get('subnetwork', None) or not data.get('sub_network', None) else False
+                Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
+                for product in valid_products:
+                    new_issue = issue
+                    new_issue.pk = None
+                    # new_issue.save()
+                    new_issue.product = product
+                    new_issue.title = '[%s] - %s' % (new_issue.product.slug, title)
+                    new_issue.save()
+                    new_issue.share_url = generate_branch_io_share_url(issue)
+                    new_issue.save()
+                    attachment_type = data.get('attachmentType', None)
+                    if data.get('images', None):
+                        image_saved = True
+                        form.save_m2m(new_issue)
+
+                    if attachment_type:
+                        if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.PHOTO:
+                            if not image_saved:
+                                form.save_m2m(new_issue)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.URL:
+                            form.save_url(new_issue)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.LOCATION:
+                            form.save_location(new_issue)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.MEMBER:
+                            form.save_member(new_issue)
+                        else:
+                            form.save_attachment(issue, attachment_type)
+                    Folder.fetch_and_assign_issue(new_issue, assign_folder=assign_folder)
+                    multiple_issues.append(new_issue)
+
+                issue.save()
+                inappnotification_type = InAppNotificationType.objects.get(slug='issue')
+                for p in multiple_issues:
+                        p.create_inappnotifications(self.user, inappnotification_type)
+                serializer = IssueSerializer(instance=issue)
+                return Response(serializer.data, status=status.HTTP_200_OK)
+            else:
+                raise ErrorBadRequest(form.errors)
+        else:
+            raise ErrorPermissions()
+
+
+class IssueDetailView(IssueViewBase):
+    """
+    Provides the detail of issue.
+
+    url: alpha/issues/<issue_uid>/
+
+    form: issues.forms.IssueChangeForm
+
+    """
+
+    serializer_class = IssueSerializer
+
+    def get(self, request, issue_uid):
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+        else:
+            issues = Issue.objects.filter(uid=issue_uid)
+            if not issues.exists():
+                raise ErrorBadRequest()
+            issue = issues.annotate_for_user(self.user)[0]
+            serializer = IssueSerializer(instance=issue)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, issue_uid):
+        issue = get_object_or_404(Issue, pk=issue_uid)
+        old_status = issue.status
+        # self.check_resource_ownership(issue)
+        data = self.DATA.copy()
+        if 'products' in data:
+            data.pop('products')
+
+        content_privacy = data.get('content_privacy', None)
+        custom_privacy = data.get('custom_privacy', None)
+        images = data.getlist('images', [])
+        subnetwork = data.get('subnetwork', None)
+        data['subnetwork'] = subnetwork
+        if len(images) == 1 and '|' in images[0]:
+            images = images[0].split('|')
+            data.pop("images")
+            data.setlist('images', images)
+
+        form = IssueForm(data, instance=issue)
+        if form.is_valid():
+            issue = form.save()
+            # tag = data.get('tag', None)
+            issue.content_privacy = content_privacy
+            issue.custom_privacy = custom_privacy
+            if not subnetwork:
+                issue.subnetwork = None
+            issue.save()
+
+            issue.tags.remove()
+            if 'hashtags' in data:
+                for hashtag in data['hashtags'].split(','):
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=issue.network)[0]
+                    if hashtag not in issue.tags.all():
+                        issue.tags.add(hashtag)
+            if 'mentioned_users' in data:
+                for mentioned_user in data.get('mentioned_users').split(','):
+                    mentioned_user = mentioned_user.strip()
+                    if User.objects.filter(username=mentioned_user).exists():
+                        user = User.objects.get(username=mentioned_user)
+                        if user not in issue.mentioned_users.all():
+                            issue.mentioned_users.add(user)
+
+            issue.save()
+            if old_status != issue.status:
+                if issue.status == Issue.Status.IN_PROGRESS:
+                    issue.assignee = self.user
+                    issue.in_progress_date = datetime.now()
+                if issue.status == Issue.Status.OPEN:
+                    issue.open_date = datetime.now()
+                    issue.number_of_opens += 1
+
+                if issue.status == Issue.Status.CLOSED:
+                    issue.closed_date = datetime.now()
+                    diff = issue.closed_date - issue.open_date
+                    issue.elapsed_time += diff.days
+
+                if issue.status == Issue.Status.FIXED:
+                    issue.fix_date = datetime.now()
+                    diff = relativedelta(issue.fix_date, issue.in_progress_date)
+                    hours, minutes = diff.hours, diff.minutes
+                    working_days = len(list(rrule(
+                        DAILY, dtstart=issue.in_progress_date, until=issue.fix_date,
+                        byweekday=(MO, TU, WE, TH, FR))))
+                    if working_days:
+                        working_days -= 1
+                    total_hours = working_days * 8
+                    if hours > 8:
+                        total_hours += 8
+                    else:
+                        total_hours += hours
+                    minutes = "0%s" % minutes if minutes <= 9 else minutes
+                    development_time = issue.development_time + Decimal("%s.%s" % (total_hours, minutes))
+                    frac, whole = math.modf(development_time)
+                    if frac > 0.60:
+                        issue.development_time = round(whole + 1 + frac - 0.60, 2)
+                    else:
+                        issue.development_time = development_time
+            issue.save()
+            image_saved = False
+            if self.DATA.get('images', None):
+                image_saved = True
+                form.save_m2m(issue)
+
+            attachment_type = self.DATA.get('attachmentType', None)
+            if attachment_type:
+                if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO:
+                    if not image_saved:
+                        form.save_m2m(issue)
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.URL:
+                    form.save_url(issue)
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) ==\
+                        Attachment.AttachmentTypes.LOCATION:
+                    form.save_location(issue)
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.MEMBER:
+                    form.save_member(issue)
+                else:
+                    form.save_attachment(issue, attachment_type)
+            assign_folder = True if not self.DATA.get('subnetwork', None) \
+                or not self.DATA.get('sub_network', None) else False
+            Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
+            inappnotification_type = InAppNotificationType.objects.get(slug='issue')
+
+            issue.create_inappnotifications(self.user, inappnotification_type)
+
+            issue.delete_from_cache()
+            serializer = IssueSerializer(instance=issue)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        else:
+            raise ErrorBadRequest(form.errors)
+
+    def check_access(self, issue):
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+        member = None
+        if issue.network:
+            member = Member.objects.filter(user=self.user, network=issue.network).first()
+
+        if self.user == issue.user or (issue.network and self.user == issue.network.admin) or\
+                (member and member.type == Member.Types.Admin):
+            return
+        raise ErrorPermissions()
+
+    def delete(self, request, issue_uid):
+        issue = get_object_or_404(Issue, pk=issue_uid)
+
+        self.check_access(issue)
+
+        issue.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProductsListView(IssueViewBase):
+    """
+    Lists all the products of a network.
+
+    url: alpha/network/<network_uid>/products/
+
+    """
+
+    serializer_class = ProductSerializer
+
+    def get(self, request, network_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        queryset = network.issue_products.all()
+        return self.paginate(queryset)
+
+    def post(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+
+        if self.user.is_authenticated():
+            data = self.DATA.copy()
+            name = data.get('product')
+            slug = slugify(name)
+            if not Product.objects.filter(slug=slug).exists():
+                product = Product(name=name, slug=slug)
+                product.save()
+            else:
+                product = Product.objects.filter(slug=slug).first()
+            if product not in network.issue_products.all():
+                network.issue_products.add(product)
+            serializer = ProductSerializer(instance=product)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ProductDetailView(BaseView):
+    """
+    Provides the detail of product.
+
+    url: alpha/network/<network_uid>/products/<product_uid>/
+
+    """
+
+    serializer_class = ProductSerializer
+
+    def get(self, request, network_uid, product_uid):
+        if not self.user.is_authenticated():
+            raise ErrorCredentials()
+        else:
+            network = get_object_or_404(Network, pk=network_uid)
+            product = get_object_or_404(Product, pk=product_uid)
+            if product not in network.issue_products.all():
+                raise ErrorBadRequest()
+            serializer = ProductSerializer(instance=product)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, network_uid, product_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        product = get_object_or_404(Product, pk=product_uid)
+        if product not in network.issue_products.all():
+            raise ErrorBadRequest()
+        product.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

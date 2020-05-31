@@ -1,5 +1,5 @@
 
-from users.models import Profile, Tag, UserAddress
+from users.models import Profile, Tag, UserAddress, ContactInformation, Tag
 
 from rest_framework import serializers
 # from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -122,3 +122,17 @@ class ProfileSerializer(serializers.ModelSerializer):
             return obj.user.messages.filter(created__gt=obj.last_seen).count()
         else:
             return obj.user.messages.count()
+
+
+class ContactInformationSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = ContactInformation
+        fields = "__all__"
+
+
+class TagSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Tag
+        fields = "__all__"

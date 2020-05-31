@@ -15,17 +15,30 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.conf import settings
-from django.conf.urls.static import static
+# from django.conf.urls.static import static
 from django.urls import include, path
 
 from rest_framework.documentation import include_docs_urls
+
+
+from utils.views.webhooks import GetPostView, GetNotificationView,\
+    GetChannelView, GetFolderView
+from devices.views import ExternalOnDemandNotification
+from notifications.views.notifications import NotificationReports
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('alpha/', include('api.urls')),
     path('api_docs/', include_docs_urls(title='GearUP API')),
+    path('external/send_ondemand_notifications/', ExternalOnDemandNotification.as_view(), name='web-hook'),
+    path('get_posts/<uuid:post_uid>/<uuid:membership_uid>/', GetPostView.as_view(), name='get-post-member'),
+    path('get_notification/<uuid:notification_uid>/', GetNotificationView.as_view(), name='get-notification-socketio'),
+    path('notifications/report/<uuid:notification_uid>/', NotificationReports.as_view(), name='notifications-report'),
+    path('get_channels/<uuid:channel_uid>/<uuid:membership_uid>/', GetChannelView.as_view(),
+         name='get-subcircle-member'),
+    path('get_folders/<uuid:folder_uid>/<uuid:membership_uid>/', GetFolderView.as_view(), name='get-folder-member'),
 ]
-
 
 if settings.DEBUG:
     import debug_toolbar

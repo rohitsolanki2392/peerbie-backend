@@ -54,7 +54,7 @@ class RequestListView(BaseView):
         # Try to guess the content type and UID
         try:
             content_class, content_pk = self.guess_content()
-        except ContentError, e:
+        except ContentError as e:
             raise ErrorParameterNeeded(e.message)
 
         content = get_object_or_404(content_class, pk=content_pk)
@@ -72,7 +72,7 @@ class RequestListView(BaseView):
         # send to the create method & validate
         try:
             gen = Request.create(content, request_type, user)
-        except Exception, e:
+        except Exception as e:
             raise ErrorBadRequest(e.message)
         if user:
             gen.create_inappnotifications(user=user)

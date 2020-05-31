@@ -690,8 +690,8 @@ class Profile(models.Model):
     # @property
     # @cached
     # def get_active_sub_network_memberships(self):
-    #     from networks.models import SubNetworkMember, Member
-    #     sub_network_memberships = SubNetworkMember.objects.filter(
+    #     from networks.models import ChannelMember, Member
+    #     sub_network_memberships = ChannelMember.objects.filter(
     #         member__user=self.user,
     #         member__state__in=[Member.States.Active, Member.States.Pending])
     #     return [membership.summarized for membership in sub_network_memberships]
@@ -737,7 +737,7 @@ class Profile(models.Model):
     #     data = self.simplified
     #     # Active memberships of the user
     #     data['activeMemberships'] = self.get_active_memberships(**kwargs)
-    #     data['activeSubNetworkMemberships'] = self.get_active_sub_network_memberships
+    #     data['activeChannelMemberships'] = self.get_active_sub_network_memberships
     #     data['startupType'] = self.safe_startup_type
     #     data['startupUid'] = self.startup_uid
     #     return data
@@ -893,7 +893,7 @@ class Profile(models.Model):
     # def get_content_account_inappnotifications(self, network=None):
     #     from posts.models import Post
     #     from generic.models import Comment
-    #     from networks.models import Member, SubNetworkMember
+    #     from networks.models import Member, ChannelMember
     #     from relationships.models import Relationship
     #     from notifications.models import InAppNotifications, InAppNotificationType
 
@@ -903,7 +903,7 @@ class Profile(models.Model):
     #             Q(mentioned_users=self.user) | Q(parent__user=self.user))
     #         comment_uids = map(str, comments.values_list('uid', flat=True))
     #         member_uids = map(str, self.user.network_member.all().values_list('uid', flat=True))
-    #         subnetwork_member_uids = map(str, SubNetworkMember.objects.filter(
+    #         subnetwork_member_uids = map(str, ChannelMember.objects.filter(
     #             member__user=self.user, subnetwork__network_id=network).values_list('uid', flat=True))
     #     else:
     #         posts_uids = map(str, self.user.posts.all().values_list('uid', flat=True))
@@ -912,7 +912,7 @@ class Profile(models.Model):
     #         comment_uids = map(str, comments.values_list('uid', flat=True))
     #         member_uids = map(str, self.user.network_member.all().values_list('uid', flat=True))
 
-    #         subnetwork_member_uids = map(str, SubNetworkMember.objects.filter(
+    #         subnetwork_member_uids = map(str, ChannelMember.objects.filter(
     #             member__user=self.user).values_list('uid', flat=True))
 
     #     relationships_uids = map(str, Relationship.objects.filter(
@@ -922,7 +922,7 @@ class Profile(models.Model):
     #         Q(content_type=ContentType.objects.get_for_model(Post), content_uid__in=posts_uids) |
     #         Q(content_type=ContentType.objects.get_for_model(Comment), content_uid__in=comment_uids) |
     #         Q(content_type=ContentType.objects.get_for_model(Member), content_uid__in=member_uids) |
-    #         Q(content_type=ContentType.objects.get_for_model(SubNetworkMember), content_uid__in=subnetwork_member_uids) |
+    #         Q(content_type=ContentType.objects.get_for_model(ChannelMember), content_uid__in=subnetwork_member_uids) |
     #         Q(content_type=ContentType.objects.get_for_model(Relationship), content_uid__in=relationships_uids))
     #     if network:
     #         queryset = queryset.filter(network=network)
@@ -1037,20 +1037,20 @@ class PasswordResetToken(models.Model):
 #             instance.groups.add(users)
 
 
-# def create_signup_credit(sender, instance, created, raw, **kwargs):
-#     """Create a new credit for the value"""
-#     from payments.models import Reward, RewardTrigger
-#     # from tasks import signup_credit_email
+def create_signup_credit(sender, instance, created, raw, **kwargs):
+    """Create a new credit for the value"""
+    from payments.models import Reward, RewardTrigger
+    # from tasks import signup_credit_email
 
-#     if created and not raw:
-#         reward_trigger = RewardTrigger.objects.get(slug='sign-up')
-#         reward = Reward.assign_to_user(instance, reward_trigger=reward_trigger, condition_table=instance.profile)
+    if created and not raw:
+        reward_trigger = RewardTrigger.objects.get(slug='sign-up')
+        reward = Reward.assign_to_user(instance, reward_trigger=reward_trigger, condition_table=instance.profile)
 
-#         # Only send the e-mail if this is not from a fixture
-#         if not raw and reward:
-#             reward.create_inappnotifications()
-#             # reward.create_messages()
-#             # signup_credit_email.apply_async([str(credit.pk)], countdown=30)
+        # Only send the e-mail if this is not from a fixture
+        if not raw and reward:
+            reward.create_inappnotifications()
+            # reward.create_messages()
+            # signup_credit_email.apply_async([str(credit.pk)], countdown=30)
 
 
 # def log_deleted_question(sender, instance, using, **kwargs):

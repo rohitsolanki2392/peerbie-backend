@@ -13,6 +13,7 @@ from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.gis.db import models as gismodels
+from django.contrib.postgres.fields import JSONField
 
 
 # from django.db.models.signals import pre_delete
@@ -452,7 +453,7 @@ class Profile(models.Model):
     hometown_location = models.ForeignKey(
         'users.UserAddress', related_name='user_home_location', null=True, blank=True, on_delete=models.SET_NULL)
 
-    zoom_token = models.TextField(null=True, blank=True)
+    zoom_token = JSONField(null=True, blank=True)
     zoom_user_id = models.CharField(max_length=650, null=True, blank=True)
     zoom_acc_id = models.CharField(max_length=650, null=True, blank=True)
     

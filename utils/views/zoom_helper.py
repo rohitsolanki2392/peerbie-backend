@@ -10,9 +10,11 @@ from rest_framework import status
 from api.views import BaseView
 from api.exceptions import ErrorBadRequest, ErrorPermissions
 from users.models import Profile
+from rest_framework.permissions import AllowAny
 
 
 class ZoomOauthView(BaseView):
+    allowed_methods = ['post']
 
     def post(self, request):
         if not self.user.is_authenticated():
@@ -23,14 +25,14 @@ class ZoomOauthView(BaseView):
             profile = Profile.objects.get(user=self.user)
             profile.zoom_token = None
             profile.save()
-            return Response({'message': "Success"}, status=status.HTTP_200_OK)
+            return Success({'message': "Success"})
         else:
             auth_code = data['code']
 
             code = base64.b64encode(
                 settings.ZOOM_CLIENT_ID + ':' + settings.ZOOM_CLIENT_SECRET_KEY)
             zoom_url = 'https://zoom.us/oauth/token?grant_type=authorization_code&code=' + \
-                auth_code + '&redirect_uri=' + settings.ZOOM_CALLBACK_URL
+                auth_code + '&redirect_uri=' + settings.ZOOM_CALLBACK_URL;
 
             headers = {'Authorization': 'Basic {}'.format(code)}
             res = requests.post(zoom_url, {}, headers=headers)
@@ -56,30 +58,35 @@ class ZoomOauthView(BaseView):
                 profile.zoom_acc_id = user_info['account_id']
                 profile.zoom_user_id = user_info['id']
                 profile.save()
-                return Response({'message': "Success"}, status=status.HTTP_200_OK)
+                return Success({'message': "Success"})
             else:
                 msg = res.text
         raise ErrorBadRequest(msg)
 
 
 class ZoomTokenRefreshView(BaseView):
+    allowed_methods = ['post']
 
     def post(self, request):
         if not self.user.is_authenticated():
             raise ErrorPermissions()
 
         refresh_token(self.user)
-        return Response({'message': "Success"}, status=status.HTTP_201_CREATED)
+        return Success({'message': "Success"})
 
 
 class ZoomEventView(BaseView):
+    allowed_methods = ['post']
+    permission_classes = (AllowAny,)
 
     def post(self, request):
-        data = request.POST.copy()
-        print ("ZOOM EVENT: %s" % data.get('event'))
+        data = json.loads(request.body.decode('utf-8'))
+        # data = request.POST.copy()
+        print ("ZOOM BODY: %s" % data)
+        print ("ZOOM VAR: %s" %settings.ZOOM_VARIFICATION)
 
         if not request.META.get('HTTP_AUTHORIZATION', '') == settings.ZOOM_VARIFICATION:
-            return ErrorBadRequest("Access denied")
+            raise ErrorBadRequest("Access denied")
 
         if data.get('event') == 'app_deauthorized':
             profile = Profile.objects.get(
@@ -97,14 +104,15 @@ class ZoomEventView(BaseView):
                 "user_id": data['payload']['user_id'],
                 "account_id": data['payload']['account_id'],
                 "deauthorization_event_received": data['payload'],
-                "compliance_completed": 'true'
+                "compliance_completed": True
             }
 
             headers = {'Authorization': 'Basic {}'.format(code), 'Content-Type': 'application/json',
                        'cache-control': 'no-cache'}
-            requests.post(zoom_url, d, headers=headers)
+            res = requests.post(zoom_url, d, headers=headers)
+            print (res.status_code)
 
-        return Response({'message': "Success"}, status=status.HTTP_201_CREATED)
+        return Success({'message': "Success"})
 
 
 def check_expiry(fn):
@@ -113,7 +121,7 @@ def check_expiry(fn):
     """
 
     def wrapper(user, data, *args):
-        token = ast.literal_eval(user.profile.zoom_token)
+        token = user.profile.zoom_token
         if token:
             d = datetime.strptime(token['expires'].split('.')[
                                   0], '%Y-%m-%d %H:%M:%S')
@@ -126,7 +134,7 @@ def check_expiry(fn):
 
 @check_expiry
 def create_meeting(user, data, *args):
-    token = ast.literal_eval(user.profile.zoom_token)
+    token = user.profile.zoom_token
     zoom_url = 'https://api.zoom.us/v2/users/me/meetings'
     req = {
         "topic": data['title'],
@@ -154,14 +162,15 @@ def create_meeting(user, data, *args):
             return res.json()
         else:
             raise ErrorBadRequest(res.text)
-    except:
+    except Exception as e:
+        print (e)
         raise ErrorBadRequest('Failed')
 
 
 @check_expiry
 def get_meeting(user, data, *args):
     meeting_id = args[0]
-    token = ast.literal_eval(user.profile.zoom_token)
+    token = user.profile.zoom_token
     zoom_url = 'https://api.zoom.us/v2/meetings/{}'.format(meeting_id)
 
     headers = {'Content-Type': 'application/json',
@@ -174,14 +183,15 @@ def get_meeting(user, data, *args):
             return res.json()
         else:
             raise ErrorBadRequest(res.text)
-    except:
+    except Exception as e:
+        print (e)
         raise ErrorBadRequest('Zoom request Failed')
 
 
 @check_expiry
 def update_meeting(user, data, *args):
     meeting_id = args[0]
-    token = ast.literal_eval(user.profile.zoom_token)
+    token = user.profile.zoom_token
     zoom_url = 'https://api.zoom.us/v2/meetings/{}'.format(meeting_id)
     req = {
         "topic": data['title'],
@@ -210,14 +220,16 @@ def update_meeting(user, data, *args):
         if res.status_code == 204:
             return True
         else:
+            print (res.text)
             raise ErrorBadRequest(res.text)
-    except:
+    except Exception as e:
+        print (e)
         raise ErrorBadRequest('Zoom request Failed')
 
 
 @check_expiry
 def delete_meeting(user, meeting_id, *args):
-    token = ast.literal_eval(user.profile.zoom_token)
+    token = user.profile.zoom_token
 
     zoom_url = 'https://api.zoom.us/v2/meetings/{}'.format(meeting_id)
     req = {
@@ -235,12 +247,13 @@ def delete_meeting(user, meeting_id, *args):
         else:
             print (res.text)
             raise ErrorBadRequest(res.text)
-    except:
+    except Exception as e:
+        print (e)
         raise ErrorBadRequest('Zoom request Failed')
 
 
 def refresh_token(user):
-    token = ast.literal_eval(user.profile.zoom_token)
+    token = user.profile.zoom_token
     zoom_url = 'https://zoom.us/oauth/token?grant_type=refresh_token&refresh_token={}'.format(
         token['refresh_token'])
 
@@ -262,5 +275,6 @@ def refresh_token(user):
             return data['access_token']
         else:
             raise ErrorBadRequest(res.text)
-    except:
+    except Exception as e:
+        print (e)
         raise ErrorBadRequest('Zoom request Failed')

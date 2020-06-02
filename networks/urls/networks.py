@@ -24,8 +24,8 @@ from folders.views.folders import IssueCollectionsListView, IssueCollectionsCont
 from issues.views.issues import ProductsListView, ProductDetailView
 from folders.views.todolists import ToDoListListView
 
-app_name = 'networks'
-pathpatterns = [
+
+urlpatterns = [
     path('', NetworkListView.as_view(), name='networks-root'),
     path('search/', NetworksSearchListView.as_view(), name='networks-search'),
     path('report/', NetworksReportView.as_view(), name='networks-report'),

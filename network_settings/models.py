@@ -2024,7 +2024,7 @@ class Club(TargetModelBase):
 
 
 class GeoObject(gismodels.Model):
-    geo_point = gismodels.PointField(null=True, blank=True)
+    point = gismodels.PointField(null=True, blank=True)
     objects = models.Manager()
 
     class Meta:

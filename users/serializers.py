@@ -1,5 +1,5 @@
 
-from users.models import Profile, Tag, UserAddress, ContactInformation, Tag
+from users.models import Profile, UserAddress, ContactInformation, Tag
 
 from rest_framework import serializers
 # from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -73,8 +73,6 @@ class ProfileSerializer(serializers.ModelSerializer):
         return obj.get_full_name
 
     def get_userid(self, obj):
-        import ipdb; ipdb.set_trace()
-        print(self.user, 'DDDDDDDDDDDDDDDDDDDDDDDD')
         return obj.user.id
 
     def get_mutesettings(self, obj):

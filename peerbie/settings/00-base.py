@@ -370,3 +370,5 @@ CELERY_RESULT_SERIALIZER = 'json'
 
 # IMPORTANT: for now we don't need to consume results, but one day we might
 CELERY_IGNORE_RESULTS = True
+
+SITE_ID = 1

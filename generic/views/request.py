@@ -63,7 +63,7 @@ class RequestListView(BaseView):
 
         # set user, anonynous user will set as None
         if self.user:
-            if self.user.is_authenticated():
+            if self.user.is_authenticated:
                 user = self.user
             else:
                 user = None

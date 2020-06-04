@@ -104,7 +104,7 @@ class PostListView(PostViewBase):
 
         queryset = Post.objects.filter(state=Post.States.ACTIVE, collection_post=False)
         queryset = self.filter_results(queryset)
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
 
@@ -169,7 +169,7 @@ class PostListView(PostViewBase):
 
     def post(self, request):
 
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             data = self.DATA.copy()
             images = data.getlist('images', [])
             if len(images) == 1 and '|' in images[0]:
@@ -407,7 +407,7 @@ class PostDetailView(PostViewBase):
     def check_resource_ownership(self, post):
         """Makes sure the current user has access to the resource."""
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
 
         if self.user != post.author:
@@ -416,7 +416,7 @@ class PostDetailView(PostViewBase):
         return
 
     def get(self, request, post_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
             posts = Post.objects.filter(uid=post_uid)
@@ -574,7 +574,7 @@ class PostDetailView(PostViewBase):
             raise ErrorBadRequest(form.errors)
 
     def check_access(self, post):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
         member = None
         if post.network:
@@ -689,7 +689,7 @@ class PostForUserListView(PostListView):
 
         queryset = queryset.distinct()
         queryset = self.filter_results(queryset)
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
         if params.get('near'):
             near = params.get('near')
@@ -728,7 +728,7 @@ class PostForNetworkView(PostListView):
 
     def check_network_credentials(self, network):
 
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             try:
                 profile = Profile.objects.get(user=self.user)
             except:
@@ -740,7 +740,7 @@ class PostForNetworkView(PostListView):
         raise ErrorCredentials()
 
     def get(self, request, network_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         filter_keys = ['type', 'category', 'query', 'subnetwork', 'condition', 'near', 'owner']
@@ -831,7 +831,7 @@ class PostForNetworkView(PostListView):
 
     def post(self, request, network_uid):
 
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             data = self.DATA.copy()
             subnetwork = data.get('subnetwork', None)
             network = get_object_or_404(Network, uid=network_uid)

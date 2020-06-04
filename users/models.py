@@ -77,7 +77,6 @@ class ContactInformation(models.Model):
     tags = models.ManyToManyField('Tag', blank=True)
     user = models.OneToOneField(User, related_name="contacts", null=True, on_delete=models.CASCADE)
 
-
     class Meta:
         verbose_name_plural = 'Contact Information'
 
@@ -447,7 +446,7 @@ class Profile(models.Model):
     availability_status = models.TextField(null=True, blank=True)
     last_seen = models.DateTimeField(blank=True, null=True)
     posts_last_seen = models.DateTimeField(blank=True, null=True)
-    geo_point = gismodels.PointField(null=True, blank=True)
+    point = gismodels.PointField(null=True, blank=True)
     current_location = models.ForeignKey('users.UserAddress', related_name='user_current_address',
                                          null=True, blank=True, on_delete=models.SET_NULL)
     hometown_location = models.ForeignKey(
@@ -456,7 +455,6 @@ class Profile(models.Model):
     zoom_token = JSONField(null=True, blank=True)
     zoom_user_id = models.CharField(max_length=650, null=True, blank=True)
     zoom_acc_id = models.CharField(max_length=650, null=True, blank=True)
-    
     # def __unicode__(self):
     #     return "Profile for: %s" % self.user.username
 
@@ -951,7 +949,8 @@ class Tag(models.Model):
     #             user_contact__isnull=False, tags=self).annotate(
     #             username=F('user_contact__user__username'), contactUid=F('uid'),
     #             firstName=F('user_contact__user__first_name'),
-    #             lastName=F('user_contact__user__last_name')).values('username', 'contactUid', 'firstName', 'lastName'),
+    #             lastName=F('user_contact__user__last_name')).values(
+    #         'username', 'contactUid', 'firstName', 'lastName'),
     #     }
 
 

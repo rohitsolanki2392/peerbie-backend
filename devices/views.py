@@ -24,7 +24,7 @@ class DeviceBadgeCountView(BaseView):
     """
 
     def post(self, request):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         data = request.POST.copy()
         location = self._extract_near(data)
@@ -65,7 +65,7 @@ class ExternalOnDemandNotification(BaseView):
     def post(self, request):
         error = {}
         success = False
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             error['InvalidCredentials'] = _('Username or password is Invalid')
         data = request.POST.copy()
         url = data.get('url')

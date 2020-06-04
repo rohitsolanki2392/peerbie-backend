@@ -253,7 +253,7 @@ class InAppNotificationsForNetworkListView(BaseView):
     def get(self, request, network_uid):
         """Lists all messages based on location.
         """
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         if not Network.objects.filter(uid=network_uid).exists():
             raise Http404
@@ -290,7 +290,7 @@ class MessageListViewForContents(BaseView):
     serializer_class = InAppNotificationSerializer
 
     def get(self, request, content_type, content_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         ct_type = ContentType.objects.get(model=content_type)
         model = ct_type.model_class()

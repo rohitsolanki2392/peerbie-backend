@@ -103,7 +103,7 @@ class InviteDetailView(BaseView):
     def delete(self, request, invite_uid):
 
         invite = get_object_or_404(Invite, pk=invite_uid)
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         invite.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

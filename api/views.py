@@ -9,6 +9,7 @@ from rest_framework.pagination import LimitOffsetPagination, _positive_int
 from networks.models import Network, Member
 from api.exceptions import ErrorPermissions
 from devices.log import Logger
+from api.serializers import BaseSerializer
 
 
 class Pagination(LimitOffsetPagination):
@@ -64,10 +65,12 @@ class BaseView(generics.GenericAPIView):
     pagination_class = Pagination
     network = None
     member = None
+    user = None
+    serializer_class = BaseSerializer
 
     def paginate(self, queryset):
         """Paginator for all views."""
-        queryset = queryset.filter(university=self.university)
+
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.serializer_class(page, many=True)
@@ -81,6 +84,8 @@ class BaseView(generics.GenericAPIView):
 
         network_uid = request.GET.get('app_id', None)
         self.network = Network.objects.filter(uid=network_uid).first()
+        self.user = request.user
+
         if network_uid and not self.network:
             raise ErrorPermissions
         if request.user and self.network:
@@ -101,7 +106,7 @@ class BaseView(generics.GenericAPIView):
         # Performs device logging
 
         try:
-            user = self.user if self.user and self.user.is_authenticated() else None
+            user = self.user if self.user and self.user.is_authenticated else None
         except:
             user = None
         Logger.log(self, user=user)

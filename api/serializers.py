@@ -1,7 +1,6 @@
 
-# class BaseSerializerMixin(object):
-#     req_user = None
+from rest_framework import serializers
 
-#     def __init__(self, *args, **kwargs):
-#         self.req_user = kwargs.pop('user', None)
-#         print ("ssss", self.req_user)
+
+class BaseSerializer(serializers.Serializer):
+    pass

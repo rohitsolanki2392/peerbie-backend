@@ -44,7 +44,7 @@ class ChannelListView(BaseView):
         queryset = Channel.objects.filter(circle=circle)
         hidden_sub_circles = queryset.filter(access=Channel.AccessTypes.Hidden).values_list('uid', flat=True)
         queryset = queryset.exclude(access=Channel.AccessTypes.Hidden)
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             hidden_circles = Channel.objects.filter(uid__in=ChannelMember.objects.filter(
                 member__user=self.user,
                 channel__uid__in=hidden_sub_circles).values_list('channel__uid', flat=True))
@@ -86,7 +86,7 @@ class ChannelListView(BaseView):
 
         # Load the resource
         circle = get_object_or_404(Network, pk=circle_uid)
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         if not Member.objects.filter(circle=circle, user=self.user, state=Member.States.Active).exists():
             raise ErrorPermissions()
@@ -161,7 +161,7 @@ class ChannelDetailView(BaseView):
 
     def get(self, request, channel_uid):
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         channel = get_object_or_404(Channel, pk=channel_uid)
@@ -227,7 +227,7 @@ class ChannelMemberListView(BaseView):
 
     def get(self, request, channel_uid):
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         channel = get_object_or_404(Channel, pk=channel_uid)
@@ -256,7 +256,7 @@ class ChannelMemberListView(BaseView):
 
     def post(self, request, channel_uid):
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         channel = get_object_or_404(Channel, pk=channel_uid)
@@ -400,7 +400,7 @@ class ChannelMemberUserListView(BaseView):
     def get(self, request, username, member_uid):
         user = User.objects.get(username=username)
 
-        if not self.user.is_authenticated() or self.user != user:
+        if not self.user.is_authenticated or self.user != user:
             raise ErrorPermissions()
 
         member = get_object_or_404(Member, pk=member_uid)
@@ -419,7 +419,7 @@ class ChannelMemberUserListView(BaseView):
     def post(self, request, username, member_uid):
         user = User.objects.get(username=username)
 
-        if not self.user.is_authenticated() or self.user != user:
+        if not self.user.is_authenticated or self.user != user:
             raise ErrorPermissions()
 
         member = get_object_or_404(Member, pk=member_uid)
@@ -456,7 +456,7 @@ class ChannelMemberDetailView(BaseView):
 
     def get(self, request, channel_uid, member_uid):
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         channel = get_object_or_404(Channel, pk=channel_uid)
@@ -470,7 +470,7 @@ class ChannelMemberDetailView(BaseView):
 
     def put(self, request, channel_uid, member_uid):
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         channel = get_object_or_404(Channel, pk=channel_uid)
@@ -502,7 +502,7 @@ class ChannelMemberDetailView(BaseView):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, channel_uid, member_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         channel = get_object_or_404(Channel, pk=channel_uid)

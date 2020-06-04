@@ -62,7 +62,7 @@ class ToDoListView(BaseView):
         todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         queryset = ToDo.objects.filter(uid__in=todo_uids)
         queryset = self.filter_results(queryset)
-        # if self.user.is_authenticated():
+        # if self.user.is_authenticated:
         #     queryset = queryset.annotate_for_user(self.user)
         post = Post.objects.filter(
             author=todolist.user,
@@ -119,7 +119,7 @@ class ToDoListView(BaseView):
 
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
 
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             data = self.DATA.copy()
             images = data.getlist('images', [])
             if len(images) == 1 and '|' in images[0]:
@@ -224,7 +224,7 @@ class ToDoDetailView(ToDoListView):
     serializer_class = IssueSerializer
 
     def get(self, request, todo_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
             todo = ToDo.objects.get(uid=todo_uid)
@@ -330,7 +330,7 @@ class ToDoDetailView(ToDoListView):
             raise ErrorBadRequest(form.errors)
 
     def check_access(self, todo):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
         member = None
         if todo.network:

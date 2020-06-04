@@ -98,7 +98,7 @@ class Device(models.Model):
     #         # delete_log = False
 
     #     # Update notification and profile information
-    #     if user and user.is_authenticated() and ((device.user is None) or (device.user != user)):
+    #     if user and user.is_authenticated and ((device.user is None) or (device.user != user)):
     #         device.user = user
 
     #     if network is not None:
@@ -201,7 +201,7 @@ class Record(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     device = models.ForeignKey(Device, related_name='history', db_index=True, on_delete=models.CASCADE)
-    geo_point = models.PointField(null=True, blank=True)
+    point = models.PointField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:

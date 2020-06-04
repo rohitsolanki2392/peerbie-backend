@@ -40,7 +40,7 @@ class LocationListView(BaseView):
 
     def post(self, request):
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         form = LocationForm(request.POST)
         if form.is_valid():
@@ -69,7 +69,7 @@ class LocationDetailView(BaseView):
 
     def get(self, request, location_uid):
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         location = get_object_or_404(Location, pk=location_uid)
@@ -92,7 +92,7 @@ class ChekinForLocationView(BaseView):
     serializer_class = CheckinSerializer
 
     def get(self, request, location_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         location = get_object_or_404(Location, pk=location_uid)
@@ -101,7 +101,7 @@ class ChekinForLocationView(BaseView):
 
     def post(self, request, location_uid):
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         circle_uid = request.POST.get('circle', None)
         if circle_uid:
@@ -140,7 +140,7 @@ class UserCheckinsView(BaseView):
     serializer_class = CheckinSerializer
 
     def get(self, request, username):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         if self.user.username != username:
@@ -178,7 +178,7 @@ class LocationForNetworkView(BaseView):
         circle = get_object_or_404(Network, pk=circle_uid)
         self._circle = circle
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         if not Member.objects.filter(user=self.user, circle=circle).exists():
@@ -239,7 +239,7 @@ class SavedLocationListView(BaseView):
     serializer_class = SavedLocationSerializer
 
     def post(self, request, location_uid):
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             data = self.DATA.copy()
             form = SavedLocationForm(data)
             location = get_object_or_404(Location, pk=location_uid)
@@ -331,7 +331,7 @@ class LocationCategoryForNetworkView(BaseView):
     def get(self, request, circle_uid):
 
         circle = get_object_or_404(Network, pk=circle_uid)
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         if not Member.objects.filter(user=self.user, circle=circle).exists():

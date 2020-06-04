@@ -35,9 +35,11 @@ from uploads.models import Upload
 # from search.utils.postgresql import generate_tsquery
 # from geo.models import Postcode
 from network_settings.models import GROUP_ROLES  #   , Service
+from django.contrib.postgres.search import SearchVector, SearchQuery
 
 DS_MEMBER_ID = "000001"
 # SERVICES_ORDER = list(Service.objects.all().values_list('slug', flat=True))
+
 
 
 def filterable_roles():
@@ -59,7 +61,7 @@ class BaseManager(models.Manager):
 
 
 class GeoObject(gismodels.Model):
-    geo_point = gismodels.PointField(null=True, blank=True)
+    point = gismodels.PointField(null=True, blank=True)
     objects = models.Manager()
 
     class Meta:
@@ -80,7 +82,12 @@ class NetworkQuerySet(QuerySet):
                             and generic_welcome.user_id=%s limit 1')]),
             select_params=(network_ct.pk, user.pk))
 
-    # def fulltext(self, string):
+    def fulltext(self, string):
+        q = self.annotate(search=SearchVector('name', 'about', 'name_tr', 'name_en',
+            'validation_value', 'website')).filter(search=SearchQuery(string))
+        print (q.query)
+        return q
+
     #     """Add SQL to do a full-text lookup on the tsvector fields"""
     #     # If the string is empty, then do nothing
     #     if not string:

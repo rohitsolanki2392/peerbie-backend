@@ -1,7 +1,7 @@
 import base64
 import requests
 import json
-import ast
+# import ast
 from datetime import datetime, timedelta
 from django.conf import settings
 from rest_framework.response import Response
@@ -17,7 +17,7 @@ class ZoomOauthView(BaseView):
     allowed_methods = ['post']
 
     def post(self, request):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         msg = 'Failed'
         data = request.POST.copy()
@@ -25,14 +25,14 @@ class ZoomOauthView(BaseView):
             profile = Profile.objects.get(user=self.user)
             profile.zoom_token = None
             profile.save()
-            return Success({'message': "Success"})
+            return Response({'message': "Success"}, status=status.HTTP_200_OK)
         else:
             auth_code = data['code']
 
             code = base64.b64encode(
                 settings.ZOOM_CLIENT_ID + ':' + settings.ZOOM_CLIENT_SECRET_KEY)
             zoom_url = 'https://zoom.us/oauth/token?grant_type=authorization_code&code=' + \
-                auth_code + '&redirect_uri=' + settings.ZOOM_CALLBACK_URL;
+                auth_code + '&redirect_uri=' + settings.ZOOM_CALLBACK_URL
 
             headers = {'Authorization': 'Basic {}'.format(code)}
             res = requests.post(zoom_url, {}, headers=headers)
@@ -58,7 +58,7 @@ class ZoomOauthView(BaseView):
                 profile.zoom_acc_id = user_info['account_id']
                 profile.zoom_user_id = user_info['id']
                 profile.save()
-                return Success({'message': "Success"})
+                return Response({'message': "Success"}, status=status.HTTP_200_OK)
             else:
                 msg = res.text
         raise ErrorBadRequest(msg)
@@ -68,11 +68,11 @@ class ZoomTokenRefreshView(BaseView):
     allowed_methods = ['post']
 
     def post(self, request):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         refresh_token(self.user)
-        return Success({'message': "Success"})
+        return Response({'message': "Success"}, status=status.HTTP_200_OK)
 
 
 class ZoomEventView(BaseView):
@@ -83,7 +83,7 @@ class ZoomEventView(BaseView):
         data = json.loads(request.body.decode('utf-8'))
         # data = request.POST.copy()
         print ("ZOOM BODY: %s" % data)
-        print ("ZOOM VAR: %s" %settings.ZOOM_VARIFICATION)
+        print ("ZOOM VAR: %s" % settings.ZOOM_VARIFICATION)
 
         if not request.META.get('HTTP_AUTHORIZATION', '') == settings.ZOOM_VARIFICATION:
             raise ErrorBadRequest("Access denied")
@@ -112,7 +112,7 @@ class ZoomEventView(BaseView):
             res = requests.post(zoom_url, d, headers=headers)
             print (res.status_code)
 
-        return Success({'message': "Success"})
+        return Response({'message': "Success"}, status=status.HTTP_200_OK)
 
 
 def check_expiry(fn):

@@ -1,7 +1,6 @@
 from collections import OrderedDict
 
 from rest_framework.response import Response
-from djangorestframework_camel_case.parser import CamelCaseJSONParser
 
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
@@ -10,10 +9,6 @@ from rest_framework.pagination import LimitOffsetPagination, _positive_int
 from networks.models import Network, Member
 from api.exceptions import ErrorPermissions
 from devices.log import Logger
-
-
-class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
-    json_underscoreize = {'no_underscore_before_number': True}
 
 
 class Pagination(LimitOffsetPagination):
@@ -69,8 +64,6 @@ class BaseView(generics.GenericAPIView):
     pagination_class = Pagination
     network = None
     member = None
-
-    parser_classes = (NoUnderscoreBeforeNumberCamelCaseJSONParser,)
 
     def paginate(self, queryset):
         """Paginator for all views."""

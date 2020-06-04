@@ -65,6 +65,7 @@ class BaseView(generics.GenericAPIView):
     pagination_class = Pagination
     network = None
     member = None
+    user = None
     serializer_class = BaseSerializer
 
     def paginate(self, queryset):
@@ -81,6 +82,7 @@ class BaseView(generics.GenericAPIView):
     def initial(self, request, *args, **kwargs):
         """Check if the requesting user has authorization to view contents."""
 
+        self.user = request.user
         network_uid = request.GET.get('app_id', None)
         self.network = Network.objects.filter(uid=network_uid).first()
         if network_uid and not self.network:
@@ -103,7 +105,7 @@ class BaseView(generics.GenericAPIView):
         # Performs device logging
 
         try:
-            user = self.user if self.user and self.user.is_authenticated() else None
+            user = self.user if self.user and self.user.is_authenticated else None
         except:
             user = None
         Logger.log(self, user=user)

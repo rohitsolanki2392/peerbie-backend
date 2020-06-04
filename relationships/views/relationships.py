@@ -38,7 +38,7 @@ class RelationShipListView(BaseView):
         network = self.request.GET.get('network', None)
 
         relationship_status = self.get_relationship_status_or_404(status_slug)
-        if relationship_status.login_required and not self.user.is_authenticated():
+        if relationship_status.login_required and not self.user.is_authenticated:
             raise ErrorPermissions()
         if relationship_status.private and not self.user == user:
             raise ErrorPermissions()

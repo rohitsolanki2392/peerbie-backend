@@ -225,7 +225,7 @@ class NetworkDetailView(BaseView):
         # near = self.request.GET.get('near', None)
         result = {}
         network = get_object_or_404(Network, pk=network_uid)
-        if not (self.user.is_authenticated() and Member.objects.filter(user=self.user, network=network).exists()):
+        if not (self.user.is_authenticated and Member.objects.filter(user=self.user, network=network).exists()):
             return network.summarized_details_for_user(user=None, add_membership=False, member_role=False, point=None)
         if (network.state not in [Network.States.Draft, Network.States.Inactive]) and network.verified:
             # if network.expires and (network.expires < datetime.utcnow()):
@@ -294,7 +294,7 @@ class UserMembershipListView(BaseView):
     def get(self, request, username):
         """This resource works with the list of Networks associated with a user"""
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         user = get_object_or_404(User, username=username)
@@ -306,7 +306,7 @@ class UserMembershipListView(BaseView):
         # queryset = queryset.filter(Q(network__expires__gte=datetime.utcnow()) | Q(network__expires__isnull=True))
         queryset = self.filter_results(queryset)
         queryset = queryset.weighted_by_state().order_by('weight_state')
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
         # queryset = queryset.filter(visibility=True)
         network_type = request.GET.get('network_type', None)
@@ -326,7 +326,7 @@ class UserMembershipListView(BaseView):
         work = None
         education = None
         content = None
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         network_uid = request.POST.get('network', None)
         role = request.POST.get('role')
@@ -672,7 +672,7 @@ class UserMembershipDetailView(BaseView):
     serializer_class = MemberSerializer
 
     def get(self, request, username, member_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         member = Member.objects.filter(uid=member_uid).annotate_for_user(self.user).first()
         if not member:
@@ -685,7 +685,7 @@ class UserMembershipDetailView(BaseView):
         member = get_object_or_404(Member, pk=member_uid)
         member.delete_from_cache()
         current_member_state = member.state
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         if not self.user == member.user:
@@ -970,7 +970,7 @@ class UserMembershipDetailView(BaseView):
         user = member.user
         # network = member.network
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         if not self.user == member.user:
             raise ErrorBadRequest()
@@ -1112,7 +1112,7 @@ class MembershipListView(BaseView):
         raise ErrorBadRequest({'error': 'Send memberId, multiple values separated by "|"'})
 
     def check_credentials(self, network):
-        if not self.user or not self.user.is_authenticated():
+        if not self.user or not self.user.is_authenticated:
             raise ErrorPermissions()
         if self.access_level == self.AccessLevels.NETWORK:
             if not network.admin == self.user:
@@ -1132,7 +1132,7 @@ class MembershipListView(BaseView):
         self._network = network
         if not self.check_credentials(network):
             raise ErrorPermissions()
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         queryset = Member.objects.filter(network=network, visibility=True)
         member = Member.objects.filter(network=network, user=self.user).first()
@@ -1146,7 +1146,7 @@ class MembershipListView(BaseView):
         # queryset = queryset.exclude(user=self.user)
         queryset = queryset.select_related()
         queryset = self.filter_results(queryset)
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
             point = self.user.profile.point
             # sort by nearme
@@ -1418,7 +1418,7 @@ class MembershipReVerification(BaseView):
 
         # Load the resource
         member = get_object_or_404(Member, uid=membership_uid)
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         if self.user != member.user:
             raise ErrorPermissions()
@@ -1543,7 +1543,7 @@ class NetworksSearchListView(BaseView):
 
     # @use_master
     def get(self, request):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         result = {'requests': None}
@@ -1672,7 +1672,7 @@ class NetworksSearchListView(BaseView):
                         network.save()
                         form.save_m2m_relations(network)
                         if verified:
-                            if self.user.is_authenticated():
+                            if self.user.is_authenticated:
                                 result = network.summarized_for_user(self.user)
                             else:
                                 result = network.summarized_for_user(None, False)
@@ -1756,7 +1756,7 @@ class NetworksSearchListView(BaseView):
                             network.save()
                             form.save_m2m_relations(network)
                     if verified:
-                        if self.user.is_authenticated():
+                        if self.user.is_authenticated:
                             result = network.summarized_for_user(self.user)
                         else:
                             result = network.summarized_for_user(None, False)
@@ -1811,7 +1811,7 @@ class NetworksSearchListView(BaseView):
                                 network.geostate = content.state
                             network.save()
                             form.save_m2m_relations(network)
-                            if self.user.is_authenticated():
+                            if self.user.is_authenticated:
                                 result = network.summarized_for_user(self.user)
                             else:
                                 result = network.summarized_for_user(None, False)

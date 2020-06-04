@@ -62,7 +62,7 @@ class HashTagContentsView(HashTagListView):
     """
 
     def get(self, request, hashtag_id, contents):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         hashtag = get_object_or_404(HashTag, pk=hashtag_id)
         return self.paginate(hashtag.get_contents(contents))

@@ -47,7 +47,7 @@ class ToDoListListView(BaseView):
         if todolist.user == self.user:
             return True
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
 
         # If the request is from web for preview the content then allow
@@ -79,7 +79,7 @@ class ToDoListListView(BaseView):
 
     def get(self, request, network_uid):
         collaboration = self.request.GET.get('collaboration', None)
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         network = get_object_or_404(Network, pk=network_uid)
 
@@ -147,7 +147,7 @@ class ToDoListListView(BaseView):
 
     def post(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             data = self.DATA.copy()
             custom_privacy = data.get('custom_privacy', None)
 
@@ -223,7 +223,7 @@ class ToDoListDetailView(BaseView):
     def check_resource_ownership(self, todolist):
         """Makes sure the current user has access to the resource."""
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
 
         if self.user != todolist.user:

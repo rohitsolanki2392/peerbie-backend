@@ -38,7 +38,7 @@ class ChoiceForPostListView(BaseView):
     def check_resource_ownership(self, post):
         """Makes sure the current user has access to the resource."""
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
 
         if self.user != post.author:
@@ -75,7 +75,7 @@ class ChoiceForPostDetailView(BaseView):
     def check_resource_ownership(self, post):
         """Makes sure the current user has access to the resource."""
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
 
         if self.user != post.author:

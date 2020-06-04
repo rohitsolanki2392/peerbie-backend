@@ -6,6 +6,9 @@ from django.utils.translation import ugettext as _
 from api.exceptions import ErrorNotFound
 from devices.models import AppVersion
 from django.utils import translation
+
+from rest_framework.response import Response
+from rest_framework import status
 from api.views import BaseView
 
 
@@ -43,7 +46,7 @@ class SupportView(BaseView):
                         'section': section
                     })
 
-        return result
+        return Response(result, status=status.HTTP_200_OK)
 
     @section
     def welcome(self):

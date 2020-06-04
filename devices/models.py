@@ -98,7 +98,7 @@ class Device(models.Model):
     #         # delete_log = False
 
     #     # Update notification and profile information
-    #     if user and user.is_authenticated() and ((device.user is None) or (device.user != user)):
+    #     if user and user.is_authenticated and ((device.user is None) or (device.user != user)):
     #         device.user = user
 
     #     if network is not None:

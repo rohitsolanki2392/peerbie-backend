@@ -30,7 +30,7 @@ class RoleDetailView(BaseView):
 
     def get(self, request, slug):
 
-        user = self.user if self.user.is_authenticated() else None
+        user = self.user if self.user.is_authenticated else None
         network = self.request.GET.get('network', None)
         role = get_object_or_404(Role, slug=slug)
         member = Member.objects.filter(network=network, user=user).first()

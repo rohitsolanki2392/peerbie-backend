@@ -336,7 +336,7 @@ class GenericDetailView(BaseView):
         property.
         """
         gen = get_object_or_404(self.generic_class, pk=pk)
-        # if self.user and self.user.is_authenticated() and gen.content.__class__.__name__ == 'Event':
+        # if self.user and self.user.is_authenticated and gen.content.__class__.__name__ == 'Event':
         #     return gen.simplified_for_user(self.user)
         return Response(gen.serialized_data)
 

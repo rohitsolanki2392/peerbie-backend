@@ -95,7 +95,7 @@ class GalleryListView(BaseView):
 
     def get(self, request, uid):
         gallery, created = self.get_or_create_content_object(uid)
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             queryset = gallery.galleryitem_set.all().annotate_for_user(self.user).order_by('-image__created')
         else:
             queryset = gallery.galleryitem_set.all().order_by('-image__created')
@@ -134,7 +134,7 @@ class GalleryForContentListView(BaseView):
     def get(self, request, uid):
         parent = get_object_or_404(self.parent_class, pk=uid)
         uploads = parent.photos.all()
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             queryset = GalleryItem.objects.filter(
                 image__in=uploads).annotate_for_user(self.user).order_by('image__created')
         else:

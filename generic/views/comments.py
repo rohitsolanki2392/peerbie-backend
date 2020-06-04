@@ -335,7 +335,7 @@ class CommentForPostListView(GenericForContentListView):
     #     from user_agents import parse
     #     agent = parse(self.request.META.get('HTTP_USER_AGENT', ''))
     #     if obj.content:
-    #         if self.user.is_authenticated():
+    #         if self.user.is_authenticated:
     #             result = obj.simplified_for_user_post_comment(self.user)
     #             if agent.is_pc:
     #                 result['children'] = [c.simplified_for_user_post_comment(self.user) for c in obj.children]
@@ -368,7 +368,7 @@ class CommentForIssueListView(GenericForContentListView):
     #     from user_agents import parse
     #     agent = parse(self.request.META.get('HTTP_USER_AGENT', ''))
     #     if obj.content:
-    #         if self.user.is_authenticated():
+    #         if self.user.is_authenticated:
     #             result = obj.simplified_for_user_post_comment(self.user)
     #             if agent.is_pc:
     #                 result['children'] = [c.simplified_for_user_post_comment(self.user) for c in obj.children]

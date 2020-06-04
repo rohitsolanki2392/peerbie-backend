@@ -52,7 +52,7 @@ class FolderListView(BaseView):
         if folder.user == self.user:
             return True
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
 
         # If the request is from web for preview the content then allow
@@ -83,7 +83,7 @@ class FolderListView(BaseView):
 
     def get(self, request):
         collaboration = self.request.GET.get('collaboration', None)
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         folders = Folder.objects.filter(issue_collection=False)
@@ -153,7 +153,7 @@ class FolderListView(BaseView):
 
     def post(self, request):
 
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             data = self.DATA.copy()
             custom_privacy = data.get('custom_privacy', None)
 
@@ -324,7 +324,7 @@ class FolderDetailView(FolderListView):
     def check_resource_ownership(self, folder):
         """Makes sure the current user has access to the resource."""
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
 
         if self.user != folder.user:
@@ -411,7 +411,7 @@ class FolderContentsView(FolderListView):
     serializer_class = FolderSerializer
 
     def get(self, request, folder_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         folder = get_object_or_404(Folder, uid=folder_uid)
         if self.check_folder_credentials(folder):
@@ -531,7 +531,7 @@ class IssueCollectionsListView(BaseView):
         if folder.user == self.user:
             return True
 
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
         # May need a work around here
         # if not folder.collaboration and folder.user != self.user:
@@ -560,7 +560,7 @@ class IssueCollectionsListView(BaseView):
 
     def get(self, request, network_uid):
         collaboration = self.request.GET.get('collaboration', None)
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
 
         network = get_object_or_404(Network, uid=network_uid)
@@ -649,7 +649,7 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
     serializer_class = IssueSerializer
 
     def get(self, request, network_uid, folder_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorPermissions()
         folder = get_object_or_404(Folder, uid=folder_uid)
         if self.check_folder_credentials(folder):

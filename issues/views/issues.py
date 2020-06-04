@@ -75,7 +75,7 @@ class IssueListView(IssueViewBase):
             queryset = queryset.filter(network=self.network)
 
         queryset = self.filter_results(queryset)
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
 
@@ -104,7 +104,7 @@ class IssueListView(IssueViewBase):
 
     def post(self, request):
 
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             data = self.DATA.copy()
             images = data.getlist('images', [])
             if len(images) == 1 and '|' in images[0]:
@@ -266,7 +266,7 @@ class IssueDetailView(IssueViewBase):
     serializer_class = IssueSerializer
 
     def get(self, request, issue_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
             issues = Issue.objects.filter(uid=issue_uid)
@@ -387,7 +387,7 @@ class IssueDetailView(IssueViewBase):
             raise ErrorBadRequest(form.errors)
 
     def check_access(self, issue):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
         member = None
         if issue.network:
@@ -426,7 +426,7 @@ class ProductsListView(IssueViewBase):
     def post(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
 
-        if self.user.is_authenticated():
+        if self.user.is_authenticated:
             data = self.DATA.copy()
             name = data.get('product')
             slug = slugify(name)
@@ -452,7 +452,7 @@ class ProductDetailView(BaseView):
     serializer_class = ProductSerializer
 
     def get(self, request, network_uid, product_uid):
-        if not self.user.is_authenticated():
+        if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
             network = get_object_or_404(Network, pk=network_uid)

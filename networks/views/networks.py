@@ -131,7 +131,7 @@ class NetworkListView(BaseView):
 
         params = request.GET
 
-        queryset = Network.objects.filter(state=Network.States.Active, verified=True)
+        queryset = Network.objects.filter(state=Network.States.Active.value, verified=True)
         # queryset = queryset.filter(Q(expires__gte=datetime.utcnow()) | Q(expires__isnull=True))
         filter_type = params.get('filter', None)
         network_type = params.get('network_type')

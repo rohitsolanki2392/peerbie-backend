@@ -154,7 +154,6 @@ class NetworkListView(BaseView):
             queryset = queryset.order_by('name')
         else:
             queryset = queryset.order_by('coverage')
-
         return self.paginate(queryset)
 
     def post(self, request):

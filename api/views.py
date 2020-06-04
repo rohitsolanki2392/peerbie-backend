@@ -12,6 +12,7 @@ from devices.log import Logger
 from api.serializers import BaseSerializer
 
 
+
 class Pagination(LimitOffsetPagination):
     """Override Pagination to add additional fields."""
 
@@ -65,6 +66,7 @@ class BaseView(generics.GenericAPIView):
     pagination_class = Pagination
     network = None
     member = None
+
     serializer_class = BaseSerializer
 
     def paginate(self, queryset):
@@ -83,6 +85,8 @@ class BaseView(generics.GenericAPIView):
 
         network_uid = request.GET.get('app_id', None)
         self.network = Network.objects.filter(uid=network_uid).first()
+        self.user = request.user
+        
         if network_uid and not self.network:
             raise ErrorPermissions
         if request.user and self.network:
@@ -103,7 +107,7 @@ class BaseView(generics.GenericAPIView):
         # Performs device logging
 
         try:
-            user = self.user if self.user and self.user.is_authenticated() else None
+            user = request.user if request.user and request.user.is_authenticated else None
         except:
             user = None
         Logger.log(self, user=user)

@@ -83,10 +83,10 @@ class NetworkQuerySet(QuerySet):
             select_params=(network_ct.pk, user.pk))
 
     def fulltext(self, string):
-        q = self.annotate(search=SearchVector('name', 'about', 'name_tr', 'name_en',
-            'validation_value', 'website')).filter(search=SearchQuery(string))
-        print (q.query)
-        return q
+        return self.annotate(search=SearchVector('name')).filter(Q(search=SearchQuery(string)) | 
+            Q(about__icontains=string) | Q(mission_statement__icontains=string),
+            Q(name__icontains=string) | Q(name_tr__icontains=string) | Q(name_en__icontains=string)
+            | Q(validation_value__icontains=string) | Q(website__icontains=string))
 
     #     """Add SQL to do a full-text lookup on the tsvector fields"""
     #     # If the string is empty, then do nothing
@@ -593,21 +593,25 @@ class MemberQueryset(QuerySet):
         if not string:
             return self
 
-        # bits = generate_tsquery(string)
-        return self.extra(
-            tables=['"auth_user" AS "atu"'],
-            where=[
-                'atu.id = networks_member.user_id',
-                "((UPPER(atu.username) LIKE %s OR\
-                UPPER(atu.first_name) LIKE %s OR\
-                UPPER(atu.last_name) LIKE %s OR\
-                networks_member.role_details ilike %s OR\
-                networks_member.formatted_role ilike %s OR\
-                UPPER(atu.email) LIKE %s ))"
-            ],
-            params=[string.upper(), "%" + string.upper() + "%", "%" + string.upper() + "%",
-                    '%' + string + '%', '%' + string + '%', "%" + string.upper() + "%"]
-        )
+        return self.filter(Q(role_details__icontains=string) | Q(formatted_role__icontains=string) |
+            Q(user__username__iexact=string) | Q(user__first_name__iexact=string) |
+            Q(user__last_name__iexact=string))
+
+        # # bits = generate_tsquery(string)
+        # return self.extra(
+        #     tables=['"auth_user" AS "atu"'],
+        #     where=[
+        #         'atu.id = networks_member.user_id',
+        #         "((UPPER(atu.username) LIKE %s OR\
+        #         UPPER(atu.first_name) LIKE %s OR\
+        #         UPPER(atu.last_name) LIKE %s OR\
+        #         networks_member.role_details ilike %s OR\
+        #         networks_member.formatted_role ilike %s OR\
+        #         UPPER(atu.email) LIKE %s ))"
+        #     ],
+        #     params=[string.upper(), "%" + string.upper() + "%", "%" + string.upper() + "%",
+        #             '%' + string + '%', '%' + string + '%', "%" + string.upper() + "%"]
+        # )
 
     def textsearch(self, string):
         """Add SQL to do a full-text lookup on the tsvector fields"""
@@ -615,24 +619,27 @@ class MemberQueryset(QuerySet):
         if not string:
             return self
 
-        # bits = generate_tsquery(string)
-        return self.extra(
-            tables=['networks_network'],
-            where=[
-                'networks_network.uid = networks_member.network_id',
-                "((UPPER(networks_member.member_id) = %s OR \
-                UPPER(networks_network.name) LIKE %s OR\
-                UPPER(networks_network.about) LIKE %s OR\
-                UPPER(networks_network.mission_statement) LIKE %s OR\
-                UPPER(networks_member.role_details) LIKE %s OR\
-                UPPER(networks_member.formatted_role) LIKE %s))"
-            ],
-            params=[string.upper(), "%" + string.upper() + "%",
-                    "%" + string.upper() + "%",
-                    "%" + string.upper() + "%",
-                    "%" + string.upper() + "%",
-                    "%" + string.upper() + "%"]
-        )
+        return self.filter(Q(role_details__icontains=string) | Q(formatted_role__icontains=string) |
+            Q(network__name__exact=string) | Q(network__about__exact=string) |
+            Q(netwrk__mission_statement__exact=string) | Q(member_id = string))
+
+        # return self.extra(
+        #     tables=['networks_network'],
+        #     where=[
+        #         'networks_network.uid = networks_member.network_id',
+        #         "((UPPER(networks_member.member_id) = %s OR \
+        #         UPPER(networks_network.name) LIKE %s OR\
+        #         UPPER(networks_network.about) LIKE %s OR\
+        #         UPPER(networks_network.mission_statement) LIKE %s OR\
+        #         UPPER(networks_member.role_details) LIKE %s OR\
+        #         UPPER(networks_member.formatted_role) LIKE %s))"
+        #     ],
+        #     params=[string.upper(), "%" + string.upper() + "%",
+        #             "%" + string.upper() + "%",
+        #             "%" + string.upper() + "%",
+        #             "%" + string.upper() + "%",
+        #             "%" + string.upper() + "%"]
+        # )
 
     def weighted_by_state(self):
         """Add weights to the query and sort by them"""
@@ -640,9 +647,9 @@ class MemberQueryset(QuerySet):
             select=SortedDict([(
                 'weight_state', 'case when networks_member.state=%d then 1.0 when \
                         networks_member.state=%d then 2.0 when networks_member.state=%d \
-                        then 3.0 else 4.0 end' % (Member.States.Expired,
-                                                  Member.States.Active,
-                                                  Member.States.Pending)),
+                        then 3.0 else 4.0 end' % (Member.States.Expired.value,
+                                                  Member.States.Active.value,
+                                                  Member.States.Pending.value)),
                                ]),
         )
 
@@ -1148,25 +1155,28 @@ class Member(models.Model):
 
 
 class ChannelQuerySet(QuerySet):
-    # def fulltext(self, string):
-    #     """Add SQL to do a full-text lookup on the tsvector fields"""
-    #     # If the string is empty, then do nothing
-    #     if not string:
-    #         return self
+    def fulltext(self, string):
+        """Add SQL to do a full-text lookup on the tsvector fields"""
+        # If the string is empty, then do nothing
+        if not string:
+            return self
 
-    #     bits = generate_tsquery(string)
-    #     string = '%' + string + '%'
-    #     return self.extra(
-    #         tables=['networks_subnetwork'],
-    #         where=[
-    #             "(networks_subnetwork.name_tsv @@ to_tsquery('simple', %s) OR\
-    #               networks_subnetwork.description_tsv @@ to_tsquery('simple', %s) OR\
-    #               networks_subnetwork.description ilike %s OR\
-    #               networks_subnetwork.name ilike %s)"
-    #         ],
-    #         params=[bits, bits, string, string]
-    #     )
-    pass
+        return self.annotate(search=SearchVector('name', 'description')).filter(Q(search=SearchQuery(string)) | 
+            Q(description__icontains=string) | Q(name__icontains=string))
+
+
+        # bits = generate_tsquery(string)
+        # string = '%' + string + '%'
+        # return self.extra(
+        #     tables=['networks_subnetwork'],
+        #     where=[
+        #         "(networks_subnetwork.name_tsv @@ to_tsquery('simple', %s) OR\
+        #           networks_subnetwork.description_tsv @@ to_tsquery('simple', %s) OR\
+        #           networks_subnetwork.description ilike %s OR\
+        #           networks_subnetwork.name ilike %s)"
+        #     ],
+        #     params=[bits, bits, string, string]
+        # )
 
 
 class ChannelManagerQuerySet(ChannelQuerySet):
@@ -1326,8 +1336,8 @@ class ChannelMemberQueryset(QuerySet):
         return self.extra(
             select=SortedDict([(
                 'weight_type', 'case when networks_subnetwork_member.type=%d then 1.0 when \
-                        networks_subnetwork_member.type=%d then 2.0 else 3.0 end' % (ChannelMember.Types.Admin,
-                                                                                   ChannelMember.Types.Normal)),
+                        networks_subnetwork_member.type=%d then 2.0 else 3.0 end' % (ChannelMember.Types.Admin.value,
+                                                                                   ChannelMember.Types.Normal.value)),
                                ]),
         )
 

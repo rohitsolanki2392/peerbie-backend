@@ -135,7 +135,7 @@ class InAppNotifications(gismodels.Model):
     channel = gismodels.ForeignKey(
         'networks.Channel', related_name='messages', null=True, blank=True, on_delete=models.CASCADE)
 
-    geo_point = gismodels.PointField(null=True, blank=True)
+    point = gismodels.PointField(null=True, blank=True)
 
     # content relationship
     content_type = gismodels.ForeignKey(ContentType, null=True, blank=True, on_delete=models.CASCADE)
@@ -373,18 +373,18 @@ class InAppNotifications(gismodels.Model):
 
     # def get_point_from_user(self, user):
     #     from devices.models import Record
-    #     geo_point = None
+    #     point = None
     #     if user.profile.point:
     #         return user.profile.point
     #     if user.profile.city:
-    #         geo_point = user.profile.city.point
+    #         point = user.profile.city.point
     #     elif user.devices.all().exists():
     #         if user.devices.filter(city__isnull=False).exists():
-    #             geo_point = user.devices.filter(city__isnull=False)[0].city.point
+    #             point = user.devices.filter(city__isnull=False)[0].city.point
     #         else:
     #             if Record.objects.filter(device=user.devices.all()[0]).exists():
     #                 last_record = Record.objects.filter(device__in=user.devices.all()).order_by('-created')[0]
-    #                 geo_point = last_record.point
+    #                 point = last_record.point
     #     return point
 
     # @property
@@ -394,21 +394,21 @@ class InAppNotifications(gismodels.Model):
     #     from networks.models import Member, ChannelMember
     #     from network_settings.models import Contributor, Checkin
     #     from posts.models import Post
-    #     geo_point = None
+    #     point = None
 
     #     if isinstance(self.content, Post):
-    #         geo_point = self.content.point
+    #         point = self.content.point
     #     elif isinstance(self.content, Checkin):
-    #         geo_point = self.content.location.point
+    #         point = self.content.location.point
     #     elif isinstance(self.content, Contributor):
-    #         geo_point = self.get_point_from_user(self.content.merchant.admin)
+    #         point = self.get_point_from_user(self.content.merchant.admin)
     #     elif isinstance(self.content, Member):
-    #         geo_point = self.get_point_from_user(self.content.user)
+    #         point = self.get_point_from_user(self.content.user)
     #     elif isinstance(self.content, ChannelMember):
-    #         geo_point = self.get_point_from_user(self.content.member.user)
+    #         point = self.get_point_from_user(self.content.member.user)
     #     else:
     #         if self.user and Profile.objects.filter(user=self.user).exists():
-    #             geo_point = self.get_point_from_user(self.user)
+    #             point = self.get_point_from_user(self.user)
     #     return point
 
     @property
@@ -801,7 +801,7 @@ class InAppNotifications(gismodels.Model):
 
     #     # set point
     #     if not self.point:
-    #         self.geo_point = self.get_point
+    #         self.point = self.get_point
 
     #     if not self.network:
     #         self.network = self.get_network

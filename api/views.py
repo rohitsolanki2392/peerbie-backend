@@ -9,6 +9,7 @@ from rest_framework.pagination import LimitOffsetPagination, _positive_int
 from networks.models import Network, Member
 from api.exceptions import ErrorPermissions
 from devices.log import Logger
+from api.serializers import BaseSerializer
 
 
 class Pagination(LimitOffsetPagination):
@@ -64,6 +65,7 @@ class BaseView(generics.GenericAPIView):
     pagination_class = Pagination
     network = None
     member = None
+    serializer_class = BaseSerializer
 
     def paginate(self, queryset):
         """Paginator for all views."""

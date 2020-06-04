@@ -45,7 +45,7 @@ class GeoObject(models.Model):
     """An object that can be positioned on a map, searched by locality, etc."""
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
-    geo_point = models.PointField(null=True, blank=True)
+    point = models.PointField(null=True, blank=True)
 
     objects = models.Manager()
 

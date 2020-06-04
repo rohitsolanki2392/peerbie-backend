@@ -82,9 +82,10 @@ class BaseView(generics.GenericAPIView):
     def initial(self, request, *args, **kwargs):
         """Check if the requesting user has authorization to view contents."""
 
-        self.user = request.user
         network_uid = request.GET.get('app_id', None)
         self.network = Network.objects.filter(uid=network_uid).first()
+        self.user = request.user
+
         if network_uid and not self.network:
             raise ErrorPermissions
         if request.user and self.network:

@@ -50,9 +50,9 @@ class ChannelListView(BaseView):
                 channel__uid__in=hidden_channels).values_list('channel__uid', flat=True))
             queryset = hidden_networks | queryset
 
-            if Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
+            if Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                      Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
-                member = Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
+                member = Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
                 if member and member.content_privacy_conditions:
                     queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
@@ -71,7 +71,7 @@ class ChannelListView(BaseView):
             queryset = Channel.objects.filter(uid__in=uids)
         admin_channels = queryset.filter(moderator=self.user).order_by('name')
         channels_uids = ChannelMember.objects.filter(
-            state=ChannelMember.States.Active, channel__network=network,
+            state=ChannelMember.States.Active.value, channel__network=network,
             member__user=self.user).values_list('channel_id', flat=True)
         member_channels = queryset.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
             uid__in=channels_uids).order_by('name')
@@ -88,7 +88,7 @@ class ChannelListView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        if not Member.objects.filter(network=network, user=self.user, state=Member.States.Active).exists():
+        if not Member.objects.filter(network=network, user=self.user, state=Member.States.Active.value).exists():
             raise ErrorPermissions()
         data = request.POST.copy()
         if 'access' in data and data['access'] == 4:
@@ -121,7 +121,7 @@ class ChannelListView(BaseView):
             form.save_m2m(channel)
             channel.save()
             member = Member.objects.filter(network=channel.network, user=channel.moderator,
-                                           state=Member.States.Active)[0]
+                                           state=Member.States.Active.value)[0]
             channel_member = ChannelMember(member=member, channel=channel)
             channel_member.save()
             channel.delete_from_cache()
@@ -167,9 +167,9 @@ class ChannelDetailView(BaseView):
         channel = get_object_or_404(Channel, pk=channel_uid)
 
         member = None
-        if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active) &
+        if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
                                  Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
-            member = Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active) &
+            member = Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
                                            Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
 
         if web_user == self.user:
@@ -233,9 +233,9 @@ class ChannelMemberListView(BaseView):
         channel = get_object_or_404(Channel, pk=channel_uid)
 
         member = None
-        if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active) &
+        if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
                                  Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
-            member = Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active) &
+            member = Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
                                            Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
 
         if member is None:
@@ -276,12 +276,12 @@ class ChannelMemberListView(BaseView):
                 usernames = [i.strip() for i in username.split('|')]
                 users = User.objects.filter(username__in=usernames)
                 for user in users:
-                    member = Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active) &
+                    member = Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active.value) &
                                                    Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).first()
                     if member:
                         if not ChannelMember.objects.filter(channel=channel, member=member):
                             channel_member = ChannelMember(
-                                channel=channel, member=member, state=ChannelMember.States.Active, type=action)
+                                channel=channel, member=member, state=ChannelMember.States.Active.value, type=action)
                             channel_member.save()
 
                             if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
@@ -322,9 +322,9 @@ class ChannelMemberListView(BaseView):
         else:
             user = User.objects.get(username=username)
             member = None
-            if Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active) &
+            if Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active.value) &
                                      Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
-                member = Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active) &
+                member = Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active.value) &
                                                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
 
             if member is None:
@@ -333,7 +333,7 @@ class ChannelMemberListView(BaseView):
                 if channel.moderator == self.user:
                     if not ChannelMember.objects.filter(channel=channel, member=member).exists():
                         channel_member = ChannelMember(channel=channel, member=member,
-                                                       state=ChannelMember.States.Active, type=action)
+                                                       state=ChannelMember.States.Active.value, type=action)
                         channel_member.save()
                         inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
                         channel_member.create_inappnotifications(inappnotification_type, user=self.user)
@@ -344,7 +344,7 @@ class ChannelMemberListView(BaseView):
             elif channel.access == Channel.AccessTypes.Open:
                 if not ChannelMember.objects.filter(channel=channel, member=member).exists():
                     channel_member = ChannelMember(channel=channel, member=member,
-                                                   state=ChannelMember.States.Active)
+                                                   state=ChannelMember.States.Active.value)
                     channel_member.save()
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
                     channel_member.create_inappnotifications(inappnotification_type, user=self.user)
@@ -431,7 +431,7 @@ class ChannelMemberUserListView(BaseView):
         channel = get_object_or_404(Channel, pk=channel_uid)
         channel_member = ChannelMember(channel=channel, member=member)
         channel_member.save()
-        if channel_member.state == ChannelMember.States.Active:
+        if channel_member.state == ChannelMember.States.Active.value:
             inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
             channel_member.create_inappnotifications(inappnotification_type, user=self.user)
         else:
@@ -488,8 +488,8 @@ class ChannelMemberDetailView(BaseView):
         if channel.moderator == self.user or admin_member:
             channel_member.type = action
             channel_member.save()
-        if state and ChannelMember.States.from_slug(state) == ChannelMember.States.Active:
-            channel_member.state = ChannelMember.States.Active
+        if state and ChannelMember.States.from_slug(state) == ChannelMember.States.Active.value:
+            channel_member.state = ChannelMember.States.Active.value
             channel_member.save()
 
             inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')

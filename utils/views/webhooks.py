@@ -80,7 +80,7 @@ class GetPostView(BaseView):
 
         channel_uids = ChannelMember.objects.filter(channel__network=network,
                                                     member__user=member.user,
-                                                    state=ChannelMember.States.Active).values_list(
+                                                    state=ChannelMember.States.Active.value).values_list(
             'channel_id', flat=True)
         posts = posts.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
         posts = posts.annotate_for_user(member.user)
@@ -154,7 +154,7 @@ class GetChannelView(BaseView):
         member = get_object_or_404(Member, pk=membership_uid)
         channel_member = ChannelMember.objects.filter(
             channel=channel, member=member).first()
-        if channel_member and channel_member.state == ChannelMember.States.Active:
+        if channel_member and channel_member.state == ChannelMember.States.Active.value:
             return channel_member.summarized_for_list_view
         elif channel.access == Channel.AccessTypes.Open:
             return channel_member.summarized_for_list_view
@@ -195,11 +195,11 @@ class GetFolderView(BaseView):
                             return folder.summarized_for_user(member.user)
                 elif folder.channel:
                     if ChannelMember.objects.filter(channel__network=network, member=member,
-                                                    state=ChannelMember.States.Active).exists():
+                                                    state=ChannelMember.States.Active.value).exists():
                         channel_uids = ChannelMember.objects.filter(
                             channel__network=network,
                             member=member,
-                            state=ChannelMember.States.Active).values_list(
+                            state=ChannelMember.States.Active.value).values_list(
                             'channel_id', flat=True)
                         queryset = Folder.objects.filter(uid=folder.uid)
                         queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))

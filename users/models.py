@@ -679,7 +679,7 @@ class Profile(models.Model):
     #     from networks.models import Member
     #     network = kwargs.get('network')
     #     network_type = kwargs.get('network_type')
-    #     memberships = self.user.network_member.filter(state__in=[Member.States.Active, Member.States.Pending])
+    #     memberships = self.user.network_member.filter(state__in=[Member.States.Active.value, Member.States.Pending])
     #     if network:
     #         memberships = memberships.filter(network=network)
     #     if network_type:
@@ -692,7 +692,7 @@ class Profile(models.Model):
     #     from networks.models import ChannelMember, Member
     #     channel_memberships = ChannelMember.objects.filter(
     #         member__user=self.user,
-    #         member__state__in=[Member.States.Active, Member.States.Pending])
+    #         member__state__in=[Member.States.Active.value, Member.States.Pending])
     #     return [membership.summarized for membership in channel_memberships]
 
     # def get_active_contributor_memberships(self):
@@ -866,8 +866,7 @@ class Profile(models.Model):
     def get_membership_count(self):
         """Return all membership count"""
         from networks.models import Network, Member
-        return Member.objects.filter(network__state=Network.States.Active.value, user=self.user,
-                                     state=Member.States.Active.value).filter(
+        return Member.objects.filter(network__state=Network.States.Active.value, user=self.user).filter(
             Q(expires__gte=datetime.utcnow()) | Q(expires__isnull=True)).count()
 
     # @property

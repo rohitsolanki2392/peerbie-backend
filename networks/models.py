@@ -292,7 +292,7 @@ class Network(GeoObject):
     #         'about': self.about,
     #         'address': self.address.simplified if self.address else None,
     #         'networkTypeOther': self.network_type_other,
-    #         'activeMembersCount': self.member_networks.filter(state=Member.States.Active).count(),
+    #         'activeMembersCount': self.member_networks.filter(state=Member.States.Active.value).count(),
     #         'activeBusinessCount': None,
     #         'activeShopCount': None,
     #         'myRelations': {'state': -1},
@@ -338,7 +338,7 @@ class Network(GeoObject):
     #         'latitude': self.safe_latitude,
     #         'longitude': self.safe_longitude,
     #         'about': self.about,
-    #         'activeMembersCount': self.member_networks.filter(state=Member.States.Active).count(),
+    #         'activeMembersCount': self.member_networks.filter(state=Member.States.Active.value).count(),
     #         'myRelations': {'state': -1},
     #         # 'aggregates': self.aggregates,
     #         'shareability': self.sharability,
@@ -661,7 +661,7 @@ class MemberQueryset(QuerySet):
                 'weight_state', 'case when networks_member.state=%d then 1.0 when \
                         networks_member.state=%d then 2.0 when networks_member.state=%d \
                         then 3.0 else 4.0 end' % (Member.States.Expired.value,
-                                                  Member.States.Active.value,
+                                                  Member.States.Active.value.value,
                                                   Member.States.Pending.value)),
                                ]),
         )
@@ -1246,7 +1246,7 @@ class Channel(models.Model):
     #             channel=self,
     #             state=ChannelMember.States.Requested).count(),
     #         'userIds': self.channel_member.filter(
-    #             state=ChannelMember.States.Active).values_list('member__user__username', flat=True),
+    #             state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True),
     #         'contentPrivacy': self.safe_content_privacy,
     #         'customPrivacy': self.formatted_custom_privacy,
     #         'shareUrl': self.share_url,
@@ -1273,7 +1273,7 @@ class Channel(models.Model):
     #     simple['moderator'] = author_info
     #     simple['membership'] = None
     #     simple['memberCount'] = ChannelMember.objects.filter(
-    #         channel=self, state=ChannelMember.States.Active).count()
+    #         channel=self, state=ChannelMember.States.Active.value).count()
     #     simple['postCount'] = Post.objects.filter(channel=self).count()
 
     #     return simple
@@ -1314,7 +1314,7 @@ class Channel(models.Model):
     #         'network': self.network.formatted_name,
     #         'logo': self.logo.simplified if self.logo else None,
     #         'userIds': self.channel_member.filter(
-    #             state=ChannelMember.States.Active).values_list('member__user__username', flat=True)
+    #             state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True)
     #     }
 
     # def simplified_for_user(self, user):
@@ -1439,7 +1439,7 @@ class ChannelMember(models.Model):
 
 # def notify_verification(sender, instance, created, raw, **kwargs):
 
-#     if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active):
+#     if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active.value):
 #         import pika
 #         from django.conf import settings
 #         # Start the connection

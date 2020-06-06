@@ -652,11 +652,11 @@ class PostForUserListView(PostListView):
                                 Q(custom_privacy__icontains=self.user.id))
                         if ChannelMember.objects.filter(
                             channel__network=content, member__user=self.user,
-                                state=ChannelMember.States.Active).exists():
+                                state=ChannelMember.States.Active.value).exists():
                                 channel_uids = ChannelMember.objects.filter(
                                     channel__network=content,
                                     member__user=self.user,
-                                    state=ChannelMember.States.Active).values_list('channel_id', flat=True)
+                                    state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
                                 queryset = queryset.filter(
                                     Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
                         else:
@@ -761,16 +761,16 @@ class PostForNetworkView(PostListView):
             channel = get_object_or_404(Channel, uid=channel_uid)
             if not channel.access == Channel.AccessTypes.Open.value:
                 if not ChannelMember.objects.filter(
-                        channel=channel, member__user=self.user, state=ChannelMember.States.Active.value).exists():
+                        channel=channel, member__user=self.user, state=ChannelMember.States.Active.value.value).exists():
                     raise ErrorPermissions()
             queryset = queryset.filter(channel=channel)
         else:
             if ChannelMember.objects.filter(
-                    channel__network=network, member__user=self.user, state=ChannelMember.States.Active.value).exists():
+                    channel__network=network, member__user=self.user, state=ChannelMember.States.Active.value.value).exists():
                 channel_uids = ChannelMember.objects.filter(
                     channel__network=network,
                     member__user=self.user,
-                    state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
+                    state=ChannelMember.States.Active.value.value).values_list('channel_id', flat=True)
                 queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
             else:
                 queryset = queryset.filter(channel__isnull=True)
@@ -842,13 +842,13 @@ class PostForNetworkView(PostListView):
                     channel = Channel.objects.get(uid=channel)
                     if not channel.network == network:
                         raise ErrorCredentials()
-                if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
+                if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                              Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
                     raise ErrorPermissions()
 
                 if not ChannelMember.objects.filter(
                     channel=channel, member__user=self.user,
-                        state=ChannelMember.States.Active).exists():
+                        state=ChannelMember.States.Active.value).exists():
                     raise ErrorPermissions()
 
             images = data.getlist('images', [])

@@ -761,16 +761,16 @@ class PostForNetworkView(PostListView):
             channel = get_object_or_404(Channel, uid=channel_uid)
             if not channel.access == Channel.AccessTypes.Open.value:
                 if not ChannelMember.objects.filter(
-                        channel=channel, member__user=self.user, state=ChannelMember.States.Active.value.value).exists():
+                        channel=channel, member__user=self.user, state=ChannelMember.States.Active.value).exists():
                     raise ErrorPermissions()
             queryset = queryset.filter(channel=channel)
         else:
             if ChannelMember.objects.filter(
-                    channel__network=network, member__user=self.user, state=ChannelMember.States.Active.value.value).exists():
+                    channel__network=network, member__user=self.user, state=ChannelMember.States.Active.value).exists():
                 channel_uids = ChannelMember.objects.filter(
                     channel__network=network,
                     member__user=self.user,
-                    state=ChannelMember.States.Active.value.value).values_list('channel_id', flat=True)
+                    state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
                 queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
             else:
                 queryset = queryset.filter(channel__isnull=True)

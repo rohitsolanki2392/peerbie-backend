@@ -1,4 +1,6 @@
 import uuid
+from functools import reduce
+import itertools
 # import pytz
 # import ast
 # import json
@@ -14,7 +16,7 @@ from django.utils.translation import ugettext as _
 from django.db import models
 # from django.db.models.signals import post_save, pre_delete
 from django.conf import settings
-# from django.db.models import Q, QuerySet, Sum
+from django.db.models import Q, QuerySet, Sum
 from django.db.models import QuerySet
 
 from django.contrib.postgres.fields import ArrayField, JSONField
@@ -1116,29 +1118,27 @@ class Member(models.Model):
     #                                       content_uid=self.pk).delete()
     #     super(Member, self).delete(*args, **kwargs)
 
-    # @property
-    # def content_privacy_conditions(self):
-    #     values = []
-    #     if self.role_details:
-    #         query_str = ''
-    #         for item in self.role_details.split(","):
-    #             query_str = query_str + item if not query_str else query_str + ',' + item
-    #             values.append(query_str + '}' if not query_str.endswith('}') else query_str)
-    #             item = item.strip()
-    #             values.append('{' + item.rstrip('}').lstrip('{') + '}')
-    #     if self.membership_level:
-    #         values.append('{"membership_level": "%s"}' % str(self.membership_level.uid))
-    #         values.append('{"renewalStatus": "%s"}'
-    #                       % str(self.membership_level.RenewalFreequencies.to_slug(
-    #                             self.membership_level.renewal_freequency)))
-    #     if self.member_transaction.first():
-    #         transaction = self.member_transaction.first()
-    #         values.append('{"status": "%s"}' % str(transaction.MembershipStatus.to_slug(transaction.status)))
-    #         values.append('{"trialPeriod": "%s"}' % str(transaction.TrialChoices.to_slug(transaction.on_trial)))
-    #     if values:
-    #         query = reduce(lambda q, value: q | Q(content_privacy=value), set(values), Q())
-    #         return query
-    #     return None
+    @property
+    def content_privacy_conditions(self):
+        values = []
+        if self.role_details:
+            for i in range(len(self.role_details)):
+                for j in map(dict, itertools.combinations(self.role_details.items(),i+1)): 
+                    values.append(j)
+
+        if self.membership_level:
+            values.append({"membership_level": "%s"} % str(self.membership_level.uid))
+            values.append({"renewalStatus": "%s"}
+                          % str(self.membership_level.RenewalFreequencies.to_slug(
+                                self.membership_level.renewal_freequency)))
+        if self.member_transaction.first():
+            transaction = self.member_transaction.first()
+            values.append({"status": "%s"} % str(transaction.MembershipStatus.to_slug(transaction.status)))
+            values.append({"trialPeriod": "%s"} % str(transaction.TrialChoices.to_slug(transaction.on_trial)))
+        if values:
+            query = reduce(lambda q, value: q | Q(content_privacy=value), values, Q())
+            return query
+        return None
 
     # @property
     # def set_notification_controls(self):

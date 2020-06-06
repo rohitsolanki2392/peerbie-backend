@@ -65,12 +65,12 @@ class PostViewBase(BaseView):
 
         # Try to find a paramater in the form %(supportedType)sUid
         for content_type in supported_types.keys():
-            content_pk = self.DATA.get('%sUid' % content_type, '')
+            content_pk = self.request.data.get('%sUid' % content_type, '')
             if content_pk:
                 return (supported_types[content_type], content_pk)
 
         # Check for contentType parameter
-        content_type = self.DATA.get('contentType', '')
+        content_type = self.request.data.get('contentType', '')
         content_class = supported_types.get(content_type, None)
 
         if content_type and not content_class:
@@ -748,32 +748,32 @@ class PostForNetworkView(PostListView):
         owner = params.get("owner", None)
         role = params.get('role', None)
         near = params.get('near')
-        subnetwork_uid = params.get("subnetwork", None)
+        channel_uid = params.get("channel", None)
         network = get_object_or_404(Network, uid=network_uid)
         queryset = Post.current_posts.filter(network=network, collection_post=False)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
             raise ErrorPermissions()
-        queryset = queryset.filter(Q(state=Post.States.ACTIVE) | Q(state=Post.States.SOLD))
+        queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
         author_posts = queryset.filter(author=self.user)
 
-        if subnetwork_uid:
-            subnetwork = get_object_or_404(Channel, uid=subnetwork_uid)
-            if not subnetwork.access == Channel.AccessTypes.Open:
+        if channel_uid:
+            channel = get_object_or_404(Channel, uid=channel_uid)
+            if not channel.access == Channel.AccessTypes.Open.value:
                 if not ChannelMember.objects.filter(
-                        subnetwork=subnetwork, member__user=self.user, state=ChannelMember.States.Active).exists():
+                        channel=channel, member__user=self.user, state=ChannelMember.States.Active.value).exists():
                     raise ErrorPermissions()
-            queryset = queryset.filter(sub_network=subnetwork)
+            queryset = queryset.filter(channel=channel)
         else:
             if ChannelMember.objects.filter(
-                    subnetwork__network=network, member__user=self.user, state=ChannelMember.States.Active).exists():
-                sub_network_uids = ChannelMember.objects.filter(
-                    subnetwork__network=network,
+                    channel__network=network, member__user=self.user, state=ChannelMember.States.Active.value).exists():
+                channel_uids = ChannelMember.objects.filter(
+                    channel__network=network,
                     member__user=self.user,
-                    state=ChannelMember.States.Active).values_list('subnetwork_id', flat=True)
-                queryset = queryset.filter(Q(sub_network__isnull=True) | Q(sub_network_id__in=sub_network_uids))
+                    state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
+                queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
             else:
-                queryset = queryset.filter(sub_network__isnull=True)
+                queryset = queryset.filter(channel__isnull=True)
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(

@@ -48,10 +48,10 @@ class VoteForPostListView(BaseView):
                 reward_trigger = RewardTrigger.objects.filter(
                     trigger='vote', context=RewardTrigger.Contexts.SYSTEM).first()
                 member = None
-                if post.circle:
-                    reward_trigger = RewardTrigger.objects.filter(context_uid=str(post.circle.uid), trigger='vote',
+                if post.network:
+                    reward_trigger = RewardTrigger.objects.filter(context_uid=str(post.network.uid), trigger='vote',
                                                                   context=RewardTrigger.Contexts.CIRCLE).first()
-                    member = Member.objects.filter(circle=post.circle, user=self.user).first()
+                    member = Member.objects.filter(network=post.network, user=self.user).first()
                 if reward_trigger:
                     Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
                                           context=reward_trigger.context, condition_table=self, member=member)

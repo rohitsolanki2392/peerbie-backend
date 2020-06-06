@@ -40,9 +40,9 @@ class RoleDetailView(BaseView):
         response.update({'name': role.name,
                          'slug': role.slug,
                          'validationMethod': role.validation_method,
-                         'circleType': role.circle_type,
+                         'networkType': role.network_type,
                          'roleRestriction': role.role_restriction,
-                         'circleId': role.circle_type})
+                         'networkId': role.network_type})
         if network:
             network = get_object_or_404(Network, uid=network)
             response['validationValue'] = network.validation_value

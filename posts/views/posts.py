@@ -102,7 +102,7 @@ class PostListView(PostViewBase):
 
     def get(self, request):
 
-        queryset = Post.objects.filter(state=Post.States.ACTIVE, collection_post=False)
+        queryset = Post.objects.filter(state=Post.States.ACTIVE.value, collection_post=False)
         queryset = self.filter_results(queryset)
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
@@ -130,13 +130,13 @@ class PostListView(PostViewBase):
         sort_order.append('-created')
         queryset = queryset.order_by(*sort_order)
 
-        if self.user and self.user.profile.point:
-            point = self.user.profile.point
-            queryset.distance(point).order_by('distance')
+        # if self.user and self.user.profile.point:
+        #     point = self.user.profile.point
+        #     queryset.distance(point).order_by('distance')
 
-        subnetwork = params.get('subnetwork', None)
-        if subnetwork:
-            queryset = queryset.filter(sub_network_id=subnetwork)
+        channel = params.get('channel', None)
+        if channel:
+            queryset = queryset.filter(channel_id=channel)
         tag = params.get('tag', None)
         if tag:
             if not Tag.objects.filter(user=self.user, label=tag):
@@ -330,11 +330,11 @@ class PostListView(PostViewBase):
                                 ch = Choice(**choice_dict)
                                 ch.post = post
                                 ch.save()
-                if post.type == Post.Types.EVENT:
+                if post.type == Post.Types.EVENT.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-event')
-                elif post.type == Post.Types.OFFER:
+                elif post.type == Post.Types.OFFER.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='classified-added')
-                elif post.type == Post.Types.QUESTION:
+                elif post.type == Post.Types.QUESTION.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-question')
                 # elif post.type == Post.Types.MEETING:
                 #     inappnotification_type = InAppNotificationType.objects.get(slug='new-meeting')
@@ -367,7 +367,7 @@ class PostListView(PostViewBase):
                                           context=reward_trigger.context, condition_table=post, member=member)
                 post.share_url = generate_branch_io_share_url(post)
 
-                if post.type == Post.Types.MEETING:
+                if post.type == Post.Types.MEETING.value:
                     meeting_data = {
                         "title": post.title,
                         "starts": post.starts,
@@ -435,8 +435,8 @@ class PostDetailView(PostViewBase):
         content_privacy = data.get('content_privacy', None)
         custom_privacy = data.get('custom_privacy', None)
         images = data.getlist('images', [])
-        subnetwork = data.get('subnetwork', None)
-        data['subnetwork'] = subnetwork
+        channel = data.get('channel', None)
+        data['channel'] = channel
         shareable = data.get('shareable', True)
         if shareable in ['True', 'true', True, 1, '1']:
             shareable = True
@@ -486,8 +486,8 @@ class PostDetailView(PostViewBase):
             tag = data.get('tag', None)
             post.content_privacy = content_privacy
             post.custom_privacy = custom_privacy
-            if not subnetwork:
-                post.subnetwork = None
+            if not channel:
+                post.channel = None
             post.save()
             post.tags.remove()
             if 'hashtags' in data:
@@ -510,7 +510,7 @@ class PostDetailView(PostViewBase):
                 post.contact_tags = []
                 post.contact_tags.add(tag)
 
-            if post.type == Post.Types.MEETING:
+            if post.type == Post.Types.MEETING.value:
                 meeting_data = {
                     "title": post.title,
                     "starts": post.starts,
@@ -545,9 +545,9 @@ class PostDetailView(PostViewBase):
                 PostAttachment.objects.filter(post=post).delete()
 
             inappnotification_type = None
-            if post.type == Post.Types.EVENT:
+            if post.type == Post.Types.EVENT.value:
                 inappnotification_type = InAppNotificationType.objects.get(slug='event-updated')
-            elif post.type == Post.Types.OFFER and post.state == Post.States.SOLD:
+            elif post.type == Post.Types.OFFER.value and post.state == Post.States.SOLD.value:
                 inappnotification_type = InAppNotificationType.objects.get(slug='classified-sold')
 
             if inappnotification_type:
@@ -591,12 +591,12 @@ class PostDetailView(PostViewBase):
         self.check_access(post)
 
         # SavedPost.objects.filter(post=post).delete()
-        if post.type == Post.Types.OFFER:
+        if post.type == Post.Types.OFFER.value:
             inappnotification_type = InAppNotificationType.objects.get(slug='classfied-removed')
             post.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
         post.delete()
         try:
-            if post.type == Post.Types.MEETING:
+            if post.type == Post.Types.MEETING.value:
                 delete_meeting(self.user, post.meeting_id)
         except:
             pass
@@ -620,7 +620,7 @@ class PostForUserListView(PostListView):
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
-        posts = Post.objects.filter(state=Post.States.ACTIVE, collection_post=False)
+        posts = Post.objects.filter(state=Post.States.ACTIVE.value, collection_post=False)
         user_ids = user.contactinformation_set.filter(user_contact__isnull=False).values_list(
             'user_contact__user_id', flat=True)
         queryset = posts.filter(Q(author=user) | Q(author__id__in=user_ids)).filter(
@@ -651,16 +651,16 @@ class PostForUserListView(PostListView):
                                 Q(content_privacy__isnull=True, custom_privacy=[]) |
                                 Q(custom_privacy__icontains=self.user.id))
                         if ChannelMember.objects.filter(
-                            subnetwork__network=content, member__user=self.user,
+                            channel__network=content, member__user=self.user,
                                 state=ChannelMember.States.Active).exists():
-                                sub_network_uids = ChannelMember.objects.filter(
-                                    subnetwork__network=content,
+                                channel_uids = ChannelMember.objects.filter(
+                                    channel__network=content,
                                     member__user=self.user,
-                                    state=ChannelMember.States.Active).values_list('subnetwork_id', flat=True)
+                                    state=ChannelMember.States.Active).values_list('channel_id', flat=True)
                                 queryset = queryset.filter(
-                                    Q(sub_network__isnull=True) | Q(sub_network_id__in=sub_network_uids))
+                                    Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
                         else:
-                            queryset = queryset.filter(sub_network__isnull=True)
+                            queryset = queryset.filter(channel__isnull=True)
 
                     # queryset = queryset.filter(Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True))
             elif content_type == 'contacts':
@@ -743,37 +743,37 @@ class PostForNetworkView(PostListView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        filter_keys = ['type', 'category', 'query', 'subnetwork', 'condition', 'near', 'owner']
+        filter_keys = ['type', 'category', 'query', 'channel', 'condition', 'near', 'owner']
         params = self.request.GET
         owner = params.get("owner", None)
         role = params.get('role', None)
         near = params.get('near')
-        subnetwork_uid = params.get("subnetwork", None)
+        channel_uid = params.get("channel", None)
         network = get_object_or_404(Network, uid=network_uid)
         queryset = Post.current_posts.filter(network=network, collection_post=False)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
             raise ErrorPermissions()
-        queryset = queryset.filter(Q(state=Post.States.ACTIVE) | Q(state=Post.States.SOLD))
+        queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
         author_posts = queryset.filter(author=self.user)
 
-        if subnetwork_uid:
-            subnetwork = get_object_or_404(Channel, uid=subnetwork_uid)
-            if not subnetwork.access == Channel.AccessTypes.Open:
+        if channel_uid:
+            channel = get_object_or_404(Channel, uid=channel_uid)
+            if not channel.access == Channel.AccessTypes.Open:
                 if not ChannelMember.objects.filter(
-                        subnetwork=subnetwork, member__user=self.user, state=ChannelMember.States.Active).exists():
+                        channel=channel, member__user=self.user, state=ChannelMember.States.Active).exists():
                     raise ErrorPermissions()
-            queryset = queryset.filter(sub_network=subnetwork)
+            queryset = queryset.filter(channel=channel)
         else:
             if ChannelMember.objects.filter(
-                    subnetwork__network=network, member__user=self.user, state=ChannelMember.States.Active).exists():
-                sub_network_uids = ChannelMember.objects.filter(
-                    subnetwork__network=network,
+                    channel__network=network, member__user=self.user, state=ChannelMember.States.Active).exists():
+                channel_uids = ChannelMember.objects.filter(
+                    channel__network=network,
                     member__user=self.user,
-                    state=ChannelMember.States.Active).values_list('subnetwork_id', flat=True)
-                queryset = queryset.filter(Q(sub_network__isnull=True) | Q(sub_network_id__in=sub_network_uids))
+                    state=ChannelMember.States.Active).values_list('channel_id', flat=True)
+                queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
             else:
-                queryset = queryset.filter(sub_network__isnull=True)
+                queryset = queryset.filter(channel__isnull=True)
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
@@ -833,21 +833,21 @@ class PostForNetworkView(PostListView):
 
         if self.user.is_authenticated:
             data = self.DATA.copy()
-            subnetwork = data.get('subnetwork', None)
+            channel = data.get('channel', None)
             network = get_object_or_404(Network, uid=network_uid)
-            if subnetwork:
-                if not Channel.objects.filter(uid=subnetwork).exists():
-                    raise ValidationError("'%s' is not a valid sub network" % subnetwork)
+            if channel:
+                if not Channel.objects.filter(uid=channel).exists():
+                    raise ValidationError("'%s' is not a valid sub network" % channel)
                 else:
-                    subnetwork = Channel.objects.get(uid=subnetwork)
-                    if not subnetwork.network == network:
+                    channel = Channel.objects.get(uid=channel)
+                    if not channel.network == network:
                         raise ErrorCredentials()
                 if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
                                              Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
                     raise ErrorPermissions()
 
                 if not ChannelMember.objects.filter(
-                    subnetwork=subnetwork, member__user=self.user,
+                    channel=channel, member__user=self.user,
                         state=ChannelMember.States.Active).exists():
                     raise ErrorPermissions()
 
@@ -868,8 +868,8 @@ class PostForNetworkView(PostListView):
                 if content_class and content_pk:
                     content = get_object_or_404(content_class, pk=content_pk)
                     post.content = content
-                if subnetwork:
-                    post.sub_network = subnetwork
+                if channel:
+                    post.channel = channel
                     # if not post.content:
                     #     post.content = network
                 if Member.objects.filter(user=self.user, network=network).exists():
@@ -921,11 +921,11 @@ class PostForNetworkView(PostListView):
                         reward_trigger = RewardTrigger.objects.get(slug='network-post')
                         Reward.assign_to_user(user=self.user, credit_value=reward_trigger.amount,
                                               context=network, reward_trigger=reward_trigger)
-                if post.type == Post.Types.EVENT:
+                if post.type == Post.Types.EVENT.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-event')
-                elif post.type == Post.Types.OFFER:
+                elif post.type == Post.Types.OFFER.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='classified-added')
-                elif post.type == Post.Types.QUESTION:
+                elif post.type == Post.Types.QUESTION.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-question')
                 else:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-post')

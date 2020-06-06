@@ -3,7 +3,7 @@
 import uuid
 from decimal import Decimal
 from datetime import datetime
-# from django.utils.translation import ugettext as _
+from django.utils.translation import ugettext as _
 
 from django.db import models
 from django.db.models import Q
@@ -220,7 +220,7 @@ class GenericBase(models.Model):
 
     @property
     def member(self):
-        return Member.objects.filter(user=self.user, circle=self.circle).first()
+        return Member.objects.filter(user=self.user, network=self.network).first()
 
     @property
     # @cached
@@ -610,54 +610,54 @@ class Flag(GenericBase):
     text = models.CharField(max_length=200, blank=True, null=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
 
-    # @classmethod
-    # def get_reasons(cls):
-    #     return {
-    #         'Comment': {
-    #             'offensive': _('Offensive Information'),
-    #             'other': _('Something Else'),
-    #         },
-    #         'Location': {
-    #             'wrongname': _('Incorrect Name'),
-    #             'wrongaddress': _('Incorrect Address'),
-    #             'outofbusiness': _('Out Of Business'),
-    #         },
-    #         # 'Event': {
-    #         #     'wrongdate': _('Incorrect Date'),
-    #         #     'wronglocation': _('Incorrect Location'),
-    #         #     'wronginfo': _('No such event'),
-    #         #     'offensive': _('Offensive Information'),
-    #         #     'other': _('Something Else'),
-    #         # },
-    #         'GalleryItem': {
-    #             'inappropriate': _('Inappropriate Image'),
-    #         },
-    #         'Post': {
-    #             'inappropriate': _('Incorrect Post'),
-    #             'other': _('Something Else'),
-    #             'offensive': _('Offensive Information'),
-    #         },
-    #         # 'Question': {
-    #         #     'inappropriate': _('Incorrect Question'),
-    #         #     'offensive': _('Offensive Information'),
-    #         #     'other': _('Something Else'),
-    #         # },
-    #         'Network': {
-    #             'spam': _('Spam'),
-    #             'offensive': _('Offensive Information'),
-    #             'harassment': _('Harassment'),
-    #             'violence': _('Violence or Hate Content'),
-    #             'other': _('Something Else'),
-    #         },
-    #         'Member': {
-    #             'imitation': _('Imitating Someone Else'),
-    #             'offensive': _('Offensive Behavior'),
-    #             'fake': _('Fake Account Or Profile'),
-    #             'inaccurate': _('Inaccurate Information'),
-    #             'other': _('Something Else'),
-    #         },
+    @classmethod
+    def get_reasons(cls):
+        return {
+            'Comment': {
+                'offensive': _('Offensive Information'),
+                'other': _('Something Else'),
+            },
+            'Location': {
+                'wrongname': _('Incorrect Name'),
+                'wrongaddress': _('Incorrect Address'),
+                'outofbusiness': _('Out Of Business'),
+            },
+            # 'Event': {
+            #     'wrongdate': _('Incorrect Date'),
+            #     'wronglocation': _('Incorrect Location'),
+            #     'wronginfo': _('No such event'),
+            #     'offensive': _('Offensive Information'),
+            #     'other': _('Something Else'),
+            # },
+            'GalleryItem': {
+                'inappropriate': _('Inappropriate Image'),
+            },
+            'Post': {
+                'inappropriate': _('Incorrect Post'),
+                'other': _('Something Else'),
+                'offensive': _('Offensive Information'),
+            },
+            # 'Question': {
+            #     'inappropriate': _('Incorrect Question'),
+            #     'offensive': _('Offensive Information'),
+            #     'other': _('Something Else'),
+            # },
+            'Network': {
+                'spam': _('Spam'),
+                'offensive': _('Offensive Information'),
+                'harassment': _('Harassment'),
+                'violence': _('Violence or Hate Content'),
+                'other': _('Something Else'),
+            },
+            'Member': {
+                'imitation': _('Imitating Someone Else'),
+                'offensive': _('Offensive Behavior'),
+                'fake': _('Fake Account Or Profile'),
+                'inaccurate': _('Inaccurate Information'),
+                'other': _('Something Else'),
+            },
 
-    #     }
+        }
 
     # @property
     # def message_body(self):
@@ -1216,6 +1216,7 @@ class Voucher(GenericBase):
 
 
 class RSVPQuerySet(QuerySet):
+    
     pass
     # def fulltext(self, string):
     #     """Add SQL to do a full-text lookup on the tsvector fields"""
@@ -1832,8 +1833,8 @@ class Invite(models.Model):
     #     if self.context == self.ContextTypes.NETWORK:
     #         return Network.objects.filter(uid=self.context_id).first()
     #     elif self.context == self.ContextTypes.CHANNEL:
-    #         subnetwork = Channel.objects.filter(uid=self.context_id).first()
-    #         return subnetwork.network if subnetwork else None
+    #         channel = Channel.objects.filter(uid=self.context_id).first()
+    #         return channel.network if channel else None
     #     return None
 
     # def create_inappnotifications(self, inappnotification_type, user=None):

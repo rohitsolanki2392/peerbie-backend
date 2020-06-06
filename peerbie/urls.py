@@ -36,7 +36,7 @@ urlpatterns = [
     path('get_notification/<uuid:notification_uid>/', GetNotificationView.as_view(), name='get-notification-socketio'),
     path('notifications/report/<uuid:notification_uid>/', NotificationReports.as_view(), name='notifications-report'),
     path('get_channels/<uuid:channel_uid>/<uuid:membership_uid>/', GetChannelView.as_view(),
-         name='get-subcircle-member'),
+         name='get-channel-member'),
     path('get_folders/<uuid:folder_uid>/<uuid:membership_uid>/', GetFolderView.as_view(), name='get-folder-member'),
 ]
 

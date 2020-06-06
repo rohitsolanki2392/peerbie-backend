@@ -22,6 +22,10 @@ from uploads.models import Upload
 # from notifications.models import InAppNotifications
 from hashtags.models import HashTag
 
+from django.contrib.postgres.search import SearchVector, SearchQuery
+from django.db.models import Q
+
+
 
 class ConfigurationError(Exception):
     pass
@@ -64,11 +68,18 @@ class IssueQuerySet(QuerySet):
         uids = set(uids)
         return self.filter(uid__in=uids)
 
-    # def fulltext(self, string):
+    def fulltext(self, string):
+
+        if not string:
+            return self
+
+        return self.annotate(search=SearchVector('title', 'description')).filter(Q(search=SearchQuery(string)) | 
+            Q(title__icontains=string) | Q(description__icontains=string) |
+            Q(user__username__icontains=string) | Q(user__first_name__icontains=string) | 
+            Q(user__last_name__icontains=string))
+
     #     """Add SQL to do a full-text lookup on the tsvector fields"""
     #     # If the string is empty, then do nothing
-    #     if not string:
-    #         return self
 
     #     bits = generate_tsquery(string)
 
@@ -109,10 +120,14 @@ class IssueQuerySet(QuerySet):
     #     return Issue.objects.filter(uid__in=issues)
 
 
-class ToDoQueryset(models.Manager):
+class ToDoManager(models.Manager):
     """Filter objects that are Promotions"""
     def get_queryset(self):
-        return super(ToDoQueryset, self).get_queryset().filter(type=Issue.Types.TODO)
+        return super(ToDoManager, self).get_queryset().filter(type=Issue.Types.TODO.value)
+
+
+class ToDoQueryset(IssueQuerySet):
+    pass
 
 
 class Issue(models.Model):
@@ -449,7 +464,7 @@ class Issue(models.Model):
     #     FolderContents.objects.filter(
     #         content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).update(
     #         modified=self.modified, content_privacy=self.content_privacy, custom_privacy=self.custom_privacy,
-    #         sub_network=self.channel)
+    #         channel=self.channel)
     #     self.delete_from_cache()
 
     # def serialize_user(self, user):
@@ -568,7 +583,7 @@ class Attachment(models.Model):
 
 class ToDo(Issue):
 
-    objects = ToDoQueryset()
+    objects = ToDoManager.from_queryset(ToDoQueryset)()
 
     class Meta:
         proxy = True

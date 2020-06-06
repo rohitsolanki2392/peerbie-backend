@@ -28,7 +28,7 @@ class Logger(object):
 
         access_level = view.request.META.get(
             'HTTP_X_ACCESS_LEVEL', 'user').upper()
-        udid, os, token, email, city, circle = cls.extract_device(view.request)
+        udid, os, token, email, city, network = cls.extract_device(view.request)
         if not token:
             return None
 
@@ -47,7 +47,7 @@ class Logger(object):
                 # Once the device_log is modified to remove os/app version, stop sending os_version, app_version and
                 # make needed changes
                 device = Device.retrieve(os, udid, token, user, email, city,
-                                         access_level, os_version, app_version, circle)
+                                         access_level, os_version, app_version, network)
                 if create_record and location:
                     records = Record.objects.filter(
                         device=device).order_by('-created')
@@ -124,12 +124,12 @@ class Logger(object):
         # Email if present
         email = data.get('email', '')
         city = data.get('location', None)
-        circle = data.get('app_id', None)
+        network = data.get('app_id', None)
         if city and not City.objects.filter(uid=city).exists():
             city = None
         if 'udid' in data:
             token = data.get('gcmid', None) or data.get('apns', None)
-            return (data['udid'], os, token, email, city, circle)
+            return (data['udid'], os, token, email, city, network)
         else:
             return invalid
 

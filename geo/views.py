@@ -204,7 +204,7 @@ class CountrySupportedLangaugesView(BaseView):
 class CountryNeighbourhood(TemplateView):
     template_name = 'country_neighbourhood.html'
 
-    # @method_decorator(circle_edit_required)
+    # @method_decorator(network_edit_required)
     def dispatch(self, request, *args, **kwargs):
         return super(CountryNeighbourhood, self).dispatch(request, *args, **kwargs)
 
@@ -234,7 +234,7 @@ class StateNeighbourhood(ListView):
         queryset = City.objects.filter(state=state, is_parent=True)
         return queryset
 
-    # @method_decorator(circle_edit_required)
+    # @method_decorator(network_edit_required)
     def dispatch(self, request, *args, **kwargs):
         return super(StateNeighbourhood, self).dispatch(request, *args, **kwargs)
 
@@ -264,7 +264,7 @@ class CityNeighbourhood(ListView):
         queryset = City.objects.filter(state=state, parent_city=city)
         return queryset
 
-    # @method_decorator(circle_edit_required)
+    # @method_decorator(network_edit_required)
     def dispatch(self, request, *args, **kwargs):
         return super(CityNeighbourhood, self).dispatch(request, *args, **kwargs)
 

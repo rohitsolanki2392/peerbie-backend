@@ -96,9 +96,9 @@ class IssueListView(IssueViewBase):
         sort_order.append('-created')
         queryset = queryset.order_by(*sort_order)
 
-        subnetwork = params.get('subnetwork', None)
-        if subnetwork:
-            queryset = queryset.filter(subnetwork_id=subnetwork)
+        channel = params.get('channel', None)
+        if channel:
+            queryset = queryset.filter(channel_id=channel)
         queryset = queryset.distinct()
         return queryset
 
@@ -206,7 +206,7 @@ class IssueListView(IssueViewBase):
                 issue.title = '[%s] - %s' % (issue.product.slug, title)
                 issue.share_url = generate_branch_io_share_url(issue)
                 issue.save()
-                assign_folder = True if not data.get('subnetwork', None) or not data.get('sub_network', None) else False
+                assign_folder = True if not data.get('channel', None) or not data.get('channel', None) else False
                 Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
                 for product in valid_products:
                     new_issue = issue
@@ -287,8 +287,8 @@ class IssueDetailView(IssueViewBase):
         content_privacy = data.get('content_privacy', None)
         custom_privacy = data.get('custom_privacy', None)
         images = data.getlist('images', [])
-        subnetwork = data.get('subnetwork', None)
-        data['subnetwork'] = subnetwork
+        channel = data.get('channel', None)
+        data['channel'] = channel
         if len(images) == 1 and '|' in images[0]:
             images = images[0].split('|')
             data.pop("images")
@@ -300,8 +300,8 @@ class IssueDetailView(IssueViewBase):
             # tag = data.get('tag', None)
             issue.content_privacy = content_privacy
             issue.custom_privacy = custom_privacy
-            if not subnetwork:
-                issue.subnetwork = None
+            if not channel:
+                issue.channel = None
             issue.save()
 
             issue.tags.remove()
@@ -373,8 +373,8 @@ class IssueDetailView(IssueViewBase):
                     form.save_member(issue)
                 else:
                     form.save_attachment(issue, attachment_type)
-            assign_folder = True if not self.DATA.get('subnetwork', None) \
-                or not self.DATA.get('sub_network', None) else False
+            assign_folder = True if not self.DATA.get('channel', None) \
+                or not self.DATA.get('channel', None) else False
             Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
             inappnotification_type = InAppNotificationType.objects.get(slug='issue')
 

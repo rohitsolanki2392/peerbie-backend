@@ -51,7 +51,7 @@ urlpatterns = [
     # path('<int:username>/gallery/', UserUploadsListView.as_view(), name='user-uploads'),
     path('<int:username>/messages/', InAppNotificationsListView.as_view(), name='user-messages-root'),
     # path('<int:username>/messages/<uuid:pk>/', InAppNotificationsDetailView.as_view(), name='user-messages-detail'),
-    path('<int:username>/memberships/', UserMembershipListView.as_view(), name='user-circles-root'),
+    path('<int:username>/memberships/', UserMembershipListView.as_view(), name='user-networks-root'),
     path('<int:username>/memberships/<uuid:member_uid>/',
          UserMembershipDetailView.as_view(), name='user-membership-details'),
     path('<int:username>/posts/', PostForUserListView.as_view(), name='user-posts'),

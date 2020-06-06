@@ -59,7 +59,7 @@ class RequestListView(BaseView):
 
         content = get_object_or_404(content_class, pk=content_pk)
 
-        request_type = RequestType.objects.get_or_create(slug='circle-request')[0]
+        request_type = RequestType.objects.get_or_create(slug='network-request')[0]
 
         # set user, anonynous user will set as None
         if self.user:

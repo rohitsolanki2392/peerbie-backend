@@ -8,7 +8,7 @@ from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField, JSONField
 # from uuidfield.fields import UUIDField
 # from cache.utils import cached
-# from utils.datastructures import SortedDict
+from utils.datastructures import SortedDict
 # from django.utils.translation import ugettext as _
 # from django.db.models import Sum
 from django.contrib.contenttypes.models import ContentType
@@ -21,9 +21,14 @@ from networks.models import Channel, Network
 # from cache.mixins import CacheableMixin
 # from utils.models import ListField
 from utils.datastructures import CustomEnum
+
+from django.contrib.postgres.search import SearchVector, SearchQuery
+
 # from users.models import ContactInformation
 # from notifications.models import InAppNotifications
 # from search.utils.postgresql import generate_tsquery
+
+from django.db.models import Q
 
 
 class ConfigurationError(Exception):
@@ -40,63 +45,63 @@ class GeoObject(gismodels.Model):
 
 class PostQuerySet(QuerySet):
 
-    # def annotate_for_user(self, user):
-    #     """Appends the relationships to the users to the results of the queryset"""
+    def annotate_for_user(self, user):
+        """Appends the relationships to the users to the results of the queryset"""
 
-    #     from networks.models import Member
-    #     post_ct = ContentType.objects.get_for_model(Post)
-    #     member_ct = ContentType.objects.get_for_model(Member)
+        from networks.models import Member
+        post_ct = ContentType.objects.get_for_model(Post)
+        member_ct = ContentType.objects.get_for_model(Member)
 
-    #     return self.extra(select=SortedDict([
-    #                      ('rel_like', 'select uid from generic_like where \
-    #                         generic_like.content_uid=posts_post.uid \
-    #                         and generic_like.content_type_id=%s \
-    #                         and generic_like.user_id=%s limit 1'),
-    #                      ('rel_rsvp', 'select uid from generic_rsvp where \
-    #                         generic_rsvp.content_uid=posts_post.uid \
-    #                         and generic_rsvp.content_type_id=%s \
-    #                         and generic_rsvp.user_id=%s limit 1'),
-    #                      ('rel_rsvp_attend', 'select attending from generic_rsvp where \
-    #                         generic_rsvp.content_uid=posts_post.uid \
-    #                         and generic_rsvp.content_type_id=%s \
-    #                         and generic_rsvp.user_id=%s limit 1'),
-    #                      ('rel_flagged', 'select uid from generic_flag where \
-    #                         generic_flag.content_uid=posts_post.uid \
-    #                         and generic_flag.content_type_id=%s \
-    #                         and generic_flag.user_id=%s limit 1'),
-    #                      ('posts_last_seen', 'select case when networks_member.posts_last_seen is not null and \
-    #                         networks_member.posts_last_seen < posts_post.modified then 1 else 0 end as posts_last_seen \
-    #                         from networks_member where networks_member.user_id=%s and \
-    #                         networks_member.network_id=posts_post.network_id limit 1'),
-    #                      ('rel_vote', 'select "questions_vote"."uid" from "questions_vote" \
-    #                         where ("questions_vote"."user_id" = %s and "questions_vote"."choice_id" \
-    #                         in (select U0."uid" from "questions_choice" U0 where U0."post_id" = posts_post.uid)) \
-    #                         limit 1'),
-    #                      ('rel_choice', 'select "questions_vote"."choice_id" from "questions_vote" \
-    #                         where ("questions_vote"."user_id" = %s and "questions_vote"."choice_id" \
-    #                         in (select U0."uid" from "questions_choice" U0 where U0."post_id" = posts_post.uid)) \
-    #                         limit 1'),
-    #                      ('rel_muted', 'select uid from notifications_usercontentnotification where \
-    #                         notifications_usercontentnotification.content_uid=posts_post.uid \
-    #                         and notifications_usercontentnotification.content_type_id=%s \
-    #                         and notifications_usercontentnotification.user_id=%s and \
-    #                         notifications_usercontentnotification.network_id=posts_post.network_id limit 1'),
-    #                      ('rel_welcome', 'select generic_welcome.uid from generic_welcome inner join \
-    #                         posts_post_attachments ON generic_welcome.content_uid = posts_post_attachments.member_id\
-    #                         and posts_post_attachments.post_id=posts_post.uid\
-    #                         inner join posts_post on posts_post_attachments.post_id= posts_post.uid\
-    #                         and generic_welcome.content_type_id=%s \
-    #                         and generic_welcome.user_id=%s limit 1'),
-    #                      ('rel_reminder', 'select uid from generic_reminder where \
-    #                         generic_reminder.content_uid=posts_post.uid \
-    #                         and generic_reminder.content_type_id=%s \
-    #                         and generic_reminder.user_id=%s limit 1'),
+        return self.extra(select=SortedDict([
+                         ('rel_like', 'select uid from generic_like where \
+                            generic_like.content_uid=posts_post.uid \
+                            and generic_like.content_type_id=%s \
+                            and generic_like.user_id=%s limit 1'),
+                         ('rel_rsvp', 'select uid from generic_rsvp where \
+                            generic_rsvp.content_uid=posts_post.uid \
+                            and generic_rsvp.content_type_id=%s \
+                            and generic_rsvp.user_id=%s limit 1'),
+                         ('rel_rsvp_attend', 'select attending from generic_rsvp where \
+                            generic_rsvp.content_uid=posts_post.uid \
+                            and generic_rsvp.content_type_id=%s \
+                            and generic_rsvp.user_id=%s limit 1'),
+                         ('rel_flagged', 'select uid from generic_flag where \
+                            generic_flag.content_uid=posts_post.uid \
+                            and generic_flag.content_type_id=%s \
+                            and generic_flag.user_id=%s limit 1'),
+                         ('posts_last_seen', 'select case when networks_member.posts_last_seen is not null and \
+                            networks_member.posts_last_seen < posts_post.modified then 1 else 0 end as posts_last_seen \
+                            from networks_member where networks_member.user_id=%s and \
+                            networks_member.network_id=posts_post.network_id limit 1'),
+                         ('rel_vote', 'select "questions_vote"."uid" from "questions_vote" \
+                            where ("questions_vote"."user_id" = %s and "questions_vote"."choice_id" \
+                            in (select U0."uid" from "questions_choice" U0 where U0."post_id" = posts_post.uid)) \
+                            limit 1'),
+                         ('rel_choice', 'select "questions_vote"."choice_id" from "questions_vote" \
+                            where ("questions_vote"."user_id" = %s and "questions_vote"."choice_id" \
+                            in (select U0."uid" from "questions_choice" U0 where U0."post_id" = posts_post.uid)) \
+                            limit 1'),
+                         ('rel_muted', 'select uid from notifications_usercontentnotification where \
+                            notifications_usercontentnotification.content_uid=posts_post.uid \
+                            and notifications_usercontentnotification.content_type_id=%s \
+                            and notifications_usercontentnotification.user_id=%s and \
+                            notifications_usercontentnotification.network_id=posts_post.network_id limit 1'),
+                         ('rel_welcome', 'select generic_welcome.uid from generic_welcome inner join \
+                            posts_post_attachments ON generic_welcome.content_uid = posts_post_attachments.member_id\
+                            and posts_post_attachments.post_id=posts_post.uid\
+                            inner join posts_post on posts_post_attachments.post_id= posts_post.uid\
+                            and generic_welcome.content_type_id=%s \
+                            and generic_welcome.user_id=%s limit 1'),
+                         ('rel_reminder', 'select uid from generic_reminder where \
+                            generic_reminder.content_uid=posts_post.uid \
+                            and generic_reminder.content_type_id=%s \
+                            and generic_reminder.user_id=%s limit 1'),
 
-    #     ]),
-    #         select_params=(post_ct.pk, user.pk, post_ct.pk, user.pk,
-    #                        post_ct.pk, user.pk, post_ct.pk, user.pk,
-    #                        user.pk, user.pk, user.pk, post_ct.pk, user.pk,
-    #                        member_ct.pk, user.pk, post_ct.pk, user.pk))
+        ]),
+            select_params=(post_ct.pk, user.pk, post_ct.pk, user.pk,
+                           post_ct.pk, user.pk, post_ct.pk, user.pk,
+                           user.pk, user.pk, user.pk, post_ct.pk, user.pk,
+                           member_ct.pk, user.pk, post_ct.pk, user.pk))
 
     def for_custom_users(self, user_ids):
         """
@@ -109,11 +114,17 @@ class PostQuerySet(QuerySet):
         uids = set(uids)
         return self.filter(uid__in=uids)
 
-    # def fulltext(self, string):
-    #     """Add SQL to do a full-text lookup on the tsvector fields"""
-    #     # If the string is empty, then do nothing
-    #     if not string:
-    #         return self
+    def fulltext(self, string):
+        """Add SQL to do a full-text lookup on the tsvector fields"""
+        # If the string is empty, then do nothing
+        if not string:
+            return self
+
+        return self.annotate(search=SearchVector('title', 'body')).filter(
+            Q(search=SearchQuery(string)) |
+            Q(body__icontains=string) | Q(title__icontains=string) |
+            Q(author__username__icontains=string) | Q(author__first_name__icontains=string) |
+            Q(author__last_name__icontains=string))
 
     #     bits = generate_tsquery(string)
 
@@ -321,24 +332,24 @@ class Post(GeoObject):
     #     return None
 
     # @classmethod
-    # def create_channel_post(cls, subnetwork):
+    # def create_channel_post(cls, channel):
     #     post = cls(type=cls.Types.POST,
-    #                author=subnetwork.moderator,
-    #                network=subnetwork.network,
+    #                author=channel.moderator,
+    #                network=channel.network,
     #                commentable=True,
     #                shareable=True,
     #                state=cls.States.ACTIVE,
     #                title=_('%(name)s  created on %(date)s') % {
-    #                    'name': subnetwork.name, 'date': subnetwork.created.date()},
-    #                sub_network=subnetwork,
-    #                body=subnetwork.description,
-    #                content_privacy=subnetwork.content_privacy,
-    #                custom_privacy=subnetwork.custom_privacy,
+    #                    'name': channel.name, 'date': channel.created.date()},
+    #                channel=channel,
+    #                body=channel.description,
+    #                content_privacy=channel.content_privacy,
+    #                custom_privacy=channel.custom_privacy,
     #                category=Category.objects.get(slug='announcements'))
     #     post.save()
-    #     if subnetwork.logo:
+    #     if channel.logo:
     #         attachment = PostAttachment(post=post,
-    #                                     upload=subnetwork.logo,
+    #                                     upload=channel.logo,
     #                                     type=PostAttachment.AttachmentTypes.PHOTO)
     #         attachment.save()
     #     return post
@@ -352,7 +363,7 @@ class Post(GeoObject):
     #                commentable=True,
     #                shareable=True,
     #                state=cls.States.ACTIVE,
-    #                sub_network=folder.sub_network,
+    #                channel=folder.channel,
     #                body=folder.description or '',
     #                content_privacy=folder.content_privacy,
     #                custom_privacy=folder.custom_privacy,
@@ -369,7 +380,7 @@ class Post(GeoObject):
     #     attachment = FolderContents(folder=folder, content=post, user=folder.user)
     #     attachment.content_privacy = post.content_privacy
     #     attachment.custom_privacy = post.custom_privacy
-    #     attachment.sub_network = post.sub_network
+    #     attachment.channel = post.channel
     #     attachment.save()
     #     return post
 
@@ -385,7 +396,7 @@ class Post(GeoObject):
     #                commentable=True,
     #                shareable=True,
     #                state=cls.States.ACTIVE,
-    #                sub_network=folder.sub_network,
+    #                channel=folder.channel,
     #                body=folder.description or '',
     #                content_privacy=folder.content_privacy,
     #                custom_privacy=folder.custom_privacy,
@@ -397,7 +408,7 @@ class Post(GeoObject):
     #     attachment = FolderContents(folder=folder, content=post, user=folder.user)
     #     attachment.content_privacy = post.content_privacy
     #     attachment.custom_privacy = post.custom_privacy
-    #     attachment.sub_network = post.sub_network
+    #     attachment.channel = post.channel
     #     attachment.save()
     #     return post
 
@@ -463,7 +474,7 @@ class Post(GeoObject):
     #         'flagCount': self.flags.count(),
     #         'commentCount': self.comments.count(),
     #         'rating': self.rating,
-    #         'subnetwork': self.sub_network.summarized if self.sub_network else {},
+    #         'channel': self.channel.summarized if self.channel else {},
     #         'contentPrivacy': self.safe_content_privacy,
     #         'roleDetails': self.safe_role_details,
     #         'shareable': self.shareable,
@@ -669,9 +680,9 @@ class Post(GeoObject):
     #                 uid=location_uid).first().name if City.objects.filter(
     #                 uid=location_uid).exists() else None
     #             formatted_value += _(' - Open to %s') % location
-    #     elif self.sub_network:
+    #     elif self.channel:
     #         formatted_value = _('%(vote)s Votes - Open to %(channel)s') % {
-    #             'vote': votes, 'channel': self.sub_network.name}
+    #             'vote': votes, 'channel': self.channel.name}
     #     else:
     #         if self.custom_privacy:
     #             formatted_value = _('%s Votes - Open to you') % votes
@@ -792,8 +803,8 @@ class Post(GeoObject):
     #             author_info['memberId'] = member[0]['uid']
     #             author_info['primaryRole'] = member[0]['primary_role']
     #     summary['author'] = author_info
-    #     if self.sub_network:
-    #         summary['subnetwork'] = {'uid': self.sub_network_id, 'name': self.sub_network.name}
+    #     if self.channel:
+    #         summary['channel'] = {'uid': self.channel_id, 'name': self.channel.name}
     #     return summary
 
     # # @property
@@ -965,8 +976,8 @@ class Post(GeoObject):
     #             author_info['primaryRole'] = member[0]['primary_role']
     #         summarized['networkId'] = network.uid
     #     summarized['author'] = author_info
-    #     if self.sub_network:
-    #         summarized['subnetwork'] = {'uid': self.sub_network_id, 'name': self.sub_network.name}
+    #     if self.channel:
+    #         summarized['channel'] = {'uid': self.channel_id, 'name': self.channel.name}
 
     #     if self.network:
     #         from notifications.models import UserNotification
@@ -993,7 +1004,7 @@ class Post(GeoObject):
     #     FolderContents.objects.filter(
     #         content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).update(
     #         modified=self.modified, content_privacy=self.content_privacy, custom_privacy=self.custom_privacy,
-    #         sub_network=self.sub_network)
+    #         channel=self.channel)
     #     self.delete_from_cache()
 
     # def serialize_user(self, user):
@@ -1163,6 +1174,11 @@ class Category(models.Model):
         verbose_name_plural = 'Categories'
         ordering = ('type',)
         # db_table = 'posts_category'
+
+    @property
+    def serialized_data(self):
+        from posts.serializers import CategorySerializer
+        return CategorySerializer(instance=self).data
 
     # @property
     # def simplified(self):

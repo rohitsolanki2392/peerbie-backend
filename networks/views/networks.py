@@ -2619,3 +2619,4 @@ class NetworkMuteDetailView(BaseView):
         mute.delete()
         network.delete_from_cache()
         return Response(status=status.HTTP_204_NO_CONTENT)
+

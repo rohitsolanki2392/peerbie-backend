@@ -1,0 +1,120 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% load static %}
+{% load i18n admin_urls admin_static admin_modify %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+     <a href="/admin/">{% trans "Home" %}</a> &rsaquo;
+     <a href="/admin/networks/network/">Networks</a> &rsaquo;
+     <a href="{% url 'network-edit' network_uid=network_uid %}">Network</a> &rsaquo;
+     {% trans 'Custom Location' %}
+</div>
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+
+{% endblock %}
+
+{% block content %}
+{{ form.media }}
+<form action="" method="post" enctype="multipart/form-data">{% csrf_token %}
+    <table>
+   		<tr>
+   			<td> 
+				<p>
+					<label>Point:</label> 
+    				{{form.point}}
+					
+					{{form.address.errors}}
+				</p>
+			</td>
+		</tr>
+   		<tr>
+   			<td> 
+				<p>
+					<label>Venue Id:</label> 
+    				{{form.venue_id}}
+					
+					{{form.venue_id.errors}}
+				</p>
+			</td>
+		</tr>
+   		<tr>
+   			<td> 
+				<p>
+					<label>Category:</label> 
+    				{{form.category}}
+					
+					{{form.category.errors}}
+				</p>
+			</td>
+		</tr>
+   		<tr>
+   			<td> 
+				<p>
+					<label>Name:</label> 
+    				{{form.name}}
+					
+					{{form.name.errors}}
+				</p>
+			</td>
+		</tr>
+   		<tr>
+   			<td> 
+				<p>
+					<label>{{form.address.label}}:</label> 
+					{{form.address}}
+					<a href="/admin/geo/address/?_to_field=uid" class="related-lookup" id="lookup_id_address" onclick="return showRelatedObjectLookupPopup(this);"> <img src='{% static "admin/img/search.svg"%}' width="16" height="16" alt="Lookup"></a>&nbsp;
+					<strong></strong>
+					{{form.address.errors}}
+				</p>
+			</td>
+		</tr>
+   		<tr>
+   			<td> 
+				<p>
+					<label>{{form.image.label}}:</label> 
+					{{form.image}}
+					<a href="/admin/uploads/upload/?_to_field=id" class="related-lookup" id="lookup_id_image" onclick="return showRelatedObjectLookupPopup(this);"> <img src='{% static "admin/img/search.svg"%}' width="16" height="16" alt="Lookup"></a>&nbsp;
+					<strong></strong>
+					{{form.image.errors}}
+				</p>
+			</td>
+		</tr>
+
+   		<tr>
+   			<td> 
+				<p>
+					<label>{{form.rating.label}}:</label> 
+    				{{form.rating}}
+					
+					{{form.rating.errors}}
+				</p>
+			</td>
+		</tr>
+   		<tr>
+   			<td> 
+				<p>
+					<label>{{form.website.label}}:</label> 
+    				{{form.website}}
+					
+					{{form.website.errors}}
+				</p>
+			</td>
+		</tr>
+   		<tr>
+   			<td> 
+				<p>
+					<label>Phone:</label> 
+    				{{form.phone}}
+					
+					{{form.phone.errors}}
+				</p>
+			</td>
+		</tr>
+
+   		<tr><td> 
+    		<input type="submit" id="add_location" name="send" value="Add Location" />
+		</td></tr>
+	</table>
+</form>
+{% endblock %}

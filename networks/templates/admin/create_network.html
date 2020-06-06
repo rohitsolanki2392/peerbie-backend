@@ -1,0 +1,282 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% load i18n admin_urls static admin_modify %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+     <a href="../../../">{% trans "Home" %}</a> &rsaquo;
+     <a href="../../">Networks</a> &rsaquo;
+     <a href="../">Network</a> &rsaquo;
+     {% trans 'Create custom network with template' %}
+</div>
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{{ form.media }}
+<form action="" method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% for field in  form.visible_fields %}
+       {% if field.field.label = 'Admin' %}
+       <p><label>{{field.field.label}}:</label> {{field}}
+       <a href="/admin/auth/user/?_to_field=id" class="related-lookup" id="lookup_id_admin" onclick="return showRelatedObjectLookupPopup(this);"> <img src='{% static "admin/img/search.svg"%}' width="16" height="16" alt="Lookup"></a>&nbsp;<strong></strong>
+        {{field.errors}}</p>
+       {% else %}
+            <p><label>{{field.field.label}}:</label> {{field}} {{field.errors}}</p>
+        {% endif %}
+    {% endfor %}
+    <input type="submit" name="go" value="Go" />
+</form>
+<script >
+
+   $(document).ready(function(){
+        var choices = (("{{subTypeChoices}}").replace(/&(l|g|quo)t;/g, function(a,b){
+            return {
+                l   : '<',
+                g   : '>',
+                quo : '"'
+                }[b];
+            }));
+        choiceData = JSON.parse(choices);
+        var $subTypeOption = $("select[name='subType']")
+        $subTypeOption.find('option').remove()
+
+        $(choiceData['School']).each(function(i, v){
+            $subTypeOption.append($("<option>", { value: v[0], html: v[1] }));
+        });
+        $("#id_circleType").change(function() {
+            var circleType = $('option:selected', this).text();
+            $subTypeOption.find('option').remove()
+
+            $(choiceData[circleType]).each(function(i, v){
+                $subTypeOption.append($("<option>", { value: v[0], html: v[1] }));
+            });
+
+        /*
+        if (circleType == "Clubs"){
+            $('#id_category input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{club_categories}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_role input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{club_roles}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_department input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{club_departments}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_service input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{club_services}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+        }
+        if (circleType == "Community"){
+            $('#id_category input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{community_categories}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_role input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{community_roles}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_department input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{community_departments}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_service input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{community_services}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+        }
+        if (circleType == "Enterprise"){
+            $('#id_category input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{enterprise_categories}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_role input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{enterprise_roles}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_department input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{enterprise_departments}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_service input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{enterprise_services}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+        }
+        if (circleType == "Neighborhood"){
+            $('#id_category input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{neighbourhood_categories}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_role input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{neighbourhood_roles}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_department input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{neighbourhood_departments}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_service input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{neighbourhood_services}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+        }
+        if (circleType == "School"){
+            $('#id_category input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{school_categories}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_role input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{school_roles}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_department input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{school_departments}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_service input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{school_services}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+        }
+        if (circleType == "University"){
+            $('#id_category input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{university_categories}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_role input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{university_roles}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_department input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{university_departments}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+
+            $('#id_service input').each(function(){
+                var id = $(this).attr('id');
+                if ($.inArray($(this).val(), "{{university_services}}") > 0) {
+                    $('#' + id).prop('checked', true);
+                }else{
+                    $('#' + id).prop('checked', false);
+                }
+            });
+        }
+        */
+    });
+   });
+
+</script>
+{% endblock %}

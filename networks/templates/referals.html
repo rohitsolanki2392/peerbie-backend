@@ -1,0 +1,187 @@
+{% extends 'base_template.html' %}
+{% load i18n %}
+{% load static %}
+{% block title %} Referals {% endblock %}
+{% block breadcrumps %}
+    <div class="breadcrumbs">
+        <a href="/admin/">{% trans "Home" %}</a> &rsaquo;
+        <a href="/admin/networks/network/">Networks</a> &rsaquo;
+        {% trans 'Referals' %}
+    </div>
+{% endblock %}
+{% block content %}
+<div class="col-sm-2 sidenav">
+</div>
+<div class="col-sm-8 text-left">
+    <form method="get" id="network_type_form">
+        <div class="col-sm-12 ">
+            <div class="col-sm-4">
+                <div class="form-group">
+                  <label for="network_type">Select Network Type:</label>
+                  <select class="form-control" id="network_type" name="network_type">
+                    <option value="all">All</option>
+                    {% for type in network_types %}
+                    <option value="{{type.0}}">{{type.1}}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+            </div>
+            <div class="col-sm-4">
+                <div class="form-group">
+                  <label for="country">Select Country:</label>
+                  <select class="form-control" id="country" name="country">
+                    <option value="all">All</option>
+                    {% for country in countries %}
+                    <option value="{{country.pk}}">{{country.name}}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+            </div>
+            <div class="col-sm-4">
+                <div class="form-group">
+                  <label for="country">Select Time Frame:</label>
+                  <select class="form-control" id="time_frame" name="time_frame">
+                    {% for time_frame in time_frame_choices %}
+                    <option value="{{time_frame.1}}">{{time_frame.0}}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+            </div>
+
+            <div class="col-sm-4">
+                <div class="form-group">
+                  <label for="network">Select a Network:</label>
+                  <select class="form-control" id="network_uid" name="network_uid">
+
+                    <option value="">Select Network</option>
+                  </select>
+                </div>
+            </div>
+            <div class="col-sm-2">
+                <div class="form-group">
+                    <button type="submit" class="btn btn-default form-control">Submit</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="content" >
+       <table id="invites" class="table table-striped table-bordered">
+        <thead>
+            <tr>
+            	<th>Invited Count</th>
+                <th>Invited User</th>
+                <th>Accepted Count</th>
+                <th>Network</th>
+            </tr>
+        </thead>
+        <tbody  id="modalcontent">
+        	{% for invite in invites %}
+            <tr>
+
+                <td>{{invite.count}}</td>
+                <td>{{invite.invited_user}}</td>
+                <td>{{invite.user}}</td>
+                <td>{{invite.network}}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr>
+            	<th>Invited Count</th>
+                <th>Invited User</th>
+                <th>Accepted Count</th>
+                <th>Network</th>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+</div>
+{% endblock %}
+{% block js %}
+<script type="text/javascript">
+    var table = $('#invites').DataTable({'bDestroy': true,"pageLength": 50});
+    $('#country').on('change',function(){
+    	// alert(('#circle_type').val());
+    	get_networks($('#network_type').val(), this.value);
+    });
+    $('#network_type').on('change',function(){
+    	// alert(('#country').val());
+    	get_networks(this.value, $('#country').val());
+    });
+    $("#network_type_form").submit(function(e) {
+
+    e.preventDefault(); // avoid to execute the actual submit of the form.
+
+    var form = $(this);
+    var url = form.attr('action');
+
+   	table.clear() //clear content
+    $.ajax({
+           type: "GET",
+           url: "{% url 'networks:get-networks-referals' %}",
+           data: form.serialize(), // serializes the form's elements.
+           success: function(data)
+           {
+            // if (data['success']){
+                var tbody = $('#modalcontent');
+                tbody.empty();
+                var invites = data['invites'];
+                if(invites.length===0){
+                    var tr = $('<tr>');
+                    var cell = $('<td>');
+                    cell.attr('colspan',3);
+                    cell.html('No invites found.').appendTo(tr);
+                    tbody.append(tr);
+                }
+                else{
+                    $.each(invites, function(i, invite) {
+                    	console.log(invite);
+                     table.row.add([ invite.count, invite.invited_user, invite.accepted, invite.network, ])
+                   })
+                   table.draw() //update display
+                }
+            // }
+           }
+         });
+
+
+    });
+
+    function get_networks(network_type, country){
+        $('#network_uid').empty();
+    	$.ajax({
+           type: "GET",
+           url: "{% url 'networks:networks-filter' %}",
+           data: {'network_type':network_type, 'country': country, }, // serializes the form's elements.
+           success: function(data)
+           {
+            if (data['success']){
+            	$('#network_uid').append($('<option>').val('').text('Select a Network'));
+            	$.each(data['result'], function(){
+            		$('#network_uid').append($('<option>').val(this.uid).text(this.name));
+            	});
+
+            }
+           }
+         });
+
+      $(function(){
+
+        $('#network_uid').select2({
+          /* Sort data using localeCompare */
+          sortResults: data => data.sort((a, b) => a.text.localeCompare(b.text)),
+        });
+      });
+    }
+
+  $(function(){
+
+    $('#country').select2({
+      /* Sort data using localeCompare */
+      sortResults: data => data.sort((a, b) => a.text.localeCompare(b.text)),
+    });
+  });
+
+</script>
+{% endblock js %}

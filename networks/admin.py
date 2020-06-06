@@ -205,7 +205,7 @@ class NetworkAdmin(admin.ModelAdmin):
 
                 recipient = network.admin.email
                 if recipient:
-                    subject = 'network verifed'
+                    subject = 'Network verifed'
                     message = 'Your network named : "%s", has been verifed' % network.formatted_name
                     email = EmailMessage(subject, message, DEFAULT_FROM_EMAIL, [recipient])
                     email.send()
@@ -250,7 +250,7 @@ class NetworkAdmin(admin.ModelAdmin):
                             author=network.admin,
                             commentable=True,
                             shareable=True,
-                            state=Post.States.ACTIVE,)
+                            state=Post.States.ACTIVE)
                 post.save()
                 if url:
                     attachment = PostAttachment(post=post)

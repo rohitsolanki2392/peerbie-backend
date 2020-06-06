@@ -15,6 +15,7 @@ DEBUG = False
 
 ALLOWED_HOSTS = []
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Application definition
 
@@ -62,10 +63,16 @@ MIDDLEWARE = [
 ROOT_URLCONF = 'peerbie.urls'
 
 
+TEMPLATE_PATHS = [
+    'templates/base',
+    'templates/overrides',
+]
+
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [os.path.join(BASE_DIR, path) for path in TEMPLATE_PATHS],
+
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [

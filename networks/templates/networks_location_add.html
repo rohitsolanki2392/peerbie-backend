@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+
+    <head>
+
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Editting '{{network.formatted_name}}'</title>
+
+        <!-- CSS -->
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:400,100,300,500">
+
+        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/css/bootstrap.min.css" integrity="sha384-1q8mTJOASx8j1Au+a5WDVnPi2lkFfwwEAa8hDDdjZlpLegxhjVME1fgjWPGmkzs7" crossorigin="anonymous">
+
+        <script src="https://code.jquery.com/jquery-2.2.0.min.js"></script>
+        <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/js/bootstrap.min.js"></script>
+        <script type="text/javascript">
+        var resp = []
+        var venue_id_list = []
+        function getObjects(obj, key, val) {
+            var objects = [];
+            for (var i in obj) {
+                if (!obj.hasOwnProperty(i)) continue;
+                if (typeof obj[i] == 'object') {
+                    objects = objects.concat(getObjects(obj[i], key, val));
+                } else if (i == key && obj[key] == val) {
+                    objects.push(obj);
+                }
+            }
+            return objects;
+        }
+        function deleteLocation(e){
+            var venueId = e.value;
+            var obj = getObjects(resp, 'venueId', venueId);
+            if (obj.length === 0){
+                obj = [{"venueId": venueId }];
+            }
+
+            //console.log(obj);
+
+             $.ajax({
+                url : "{% url 'network-edit' network.uid %}",
+                type : "DELETE",
+                data: JSON.stringify(obj),
+                // dataType: 'json',
+
+                success : function(data) {
+                    e.innerHTML = "Add";
+                    e.value = venueId;
+                    e.setAttribute( "onClick", "myFunction(this)" );
+                    e.className = "btn btn-info";
+                    $("#"+venueId).remove()
+                },
+
+                error : function(xhr,errmsg,err) {
+                    // console.log(errmsg, err);
+                    e.innerHTML = "Failed";
+                    e.className = "btn btn-danger"
+                }
+            });
+
+        }
+        function getCookie(name) {
+            var cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                var cookies = document.cookie.split(';');
+                for (var i = 0; i < cookies.length; i++) {
+                    var cookie = jQuery.trim(cookies[i]);
+                    // Does this cookie string begin with the name we want?
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        var csrftoken = getCookie('csrftoken');
+
+        function csrfSafeMethod(method) {
+            // these HTTP methods do not require CSRF protection
+            return (/^(GET|HEAD|OPTIONS|TRACE)$/.test(method));
+        }
+        $.ajaxSetup({
+            beforeSend: function(xhr, settings) {
+                if (!csrfSafeMethod(settings.type) && !this.crossDomain) {
+                    xhr.setRequestHeader("X-CSRFToken", csrftoken);
+                }
+            }
+        });
+
+        function myFunction(e) {
+            var venueId = e.value;
+            var obj = getObjects(resp, 'venueId', venueId);
+
+             $.ajax({
+                url : "{% url 'network-edit' network.uid %}",
+                type : "POST",
+                data: {'data': JSON.stringify(obj)},
+                // dataType: 'json',
+
+                success : function(data) {
+                    e.innerHTML = "Remove";
+                    e.value = venueId;
+                    e.className = "btn btn-success";
+                    e.onclick = deleteLocation;
+                    e.setAttribute( "onClick", "deleteLocation(this)" );
+                    venue_id_list = venue_id_list + venueId;
+                },
+
+                error : function(xhr,errmsg,err) {
+                    // console.log(errmsg, err);
+                    e.innerHTML = "Failed"
+                    e.className = "btn btn-danger"
+                }
+            });
+
+        }
+        $(document).ready(function() {
+            $body = $("body");
+            venue_id_list = "{{venue_ids}}";
+            $("#submit").click(function(e){
+                $body.addClass("loading");
+                e.preventDefault();
+                var form = $(this);
+                var query = $('#form-name').val();
+                var near = $('#form-near').val();
+                var url = "https://api.foursquare.com/v2/venues/explore?query=" + query + "&near= " +near +"&client_id={{client_id}}&client_secret={{client_secret}}&v=20160830&limit=1&section="+$("#action").val()
+                $.get( url, function( data ) {
+                    limit = data['response']['totalResults']
+                    if (limit == 0){
+                        var table = '<div class="container"><br><h2>Search Results</h2><table class="table">\
+                                     <thead><tr><th>Count</th><th>Name</th><th>Category</th><th>Rating</th><th>Address</th>\
+                                     <th></th></tr></thead><tbody> <td>No Results</td></tbody></table></div>'
+                        $body.removeClass("loading");
+                        $("#response_text").html(table)
+                    }
+                    else{
+
+                    url = "https://api.foursquare.com/v2/venues/explore?query=" + query + "&near= " +near +"&client_id={{client_id}}&client_secret={{client_secret}}&v=20160830&limit="+limit+"&section="+$("#action").val()
+
+                    $.get( url, function( data ) {
+                        var table = '<div class="container"><br><h2>Search Results</h2><table class="table">\
+                                     <thead><tr><th>Count</th><th>Name</th><th>Category</th><th>Rating</th><th>Address</th>\
+                                     <th></th></tr></thead><tbody>'
+                        var count = 0
+                        $.each(data['response']['groups'][0]['items'], function(key,val){
+                            count = count + 1
+                            var value = val['venue']
+                            var icon_url = ''
+                            var category = undefined;
+                            if (value['categories'][0] != undefined){
+                                category = value['categories'][0]['id']
+                                icon_url = value['categories'][0]['icon']['prefix']
+                            }
+                            var name = value['name']
+                            var address = value['location']['address']
+                            var city = value['location']['city']
+                            var country = value['location']['country']
+                            var state = value['location']['state']
+                            var crossStreet = value['location']['crossStreet']
+                            var postalCode = value['location']['postalCode']
+                            var vid = value['id']
+                            var rating = value['rating'] != undefined ? value['rating'] : 0
+                            var formatted_address = ''
+                            if (address != undefined){
+                                formatted_address = formatted_address  + address
+                            }
+                            if (crossStreet != undefined){
+                                formatted_address = formatted_address + ', ' + crossStreet
+                            }
+                            if (city != undefined){
+                                formatted_address = formatted_address + ', ' + city
+                            }
+                            if (state != undefined){
+                                formatted_address = formatted_address + ', ' + state
+                            }
+                            if (country != undefined){
+                                formatted_address = formatted_address + ', ' + country
+                            }
+                            if (postalCode != undefined){
+                                formatted_address = formatted_address + ', ' + postalCode
+                            }
+                            resp.push({
+                                'category': category,
+                                'venueId': vid,
+                                'name': name,
+                                'address': address,
+                                'city':  city,
+                                'country': country,
+                                'state': state,
+                                'crossStreet': crossStreet,
+                                'postcode': postalCode,
+                                'rating': rating,
+                                'latitude': value['location']['lat'],
+                                'longitude': value['location']['lng'],
+                                'image': icon_url,
+                            })
+                            var add_btn = '<td><button type="button" onclick="deleteLocation(this)" value=' + vid +'  class="btn btn-success">Remove</button></td></tr>'
+                            if(venue_id_list.indexOf(vid) == -1 ){
+                                    add_btn = '<td><button onclick="myFunction(this)" type="button" value=' + vid +'  class="btn btn-info">Add</button></td></tr>';
+                            }
+                            table = table + '</td><td>' + count + '</td><td>' + name + '</td><td>' +
+                                    category + '</td><td>'+ rating +'</td><td>' + formatted_address + '</td>' + add_btn
+
+
+                        });
+                        table = table + '</tbody></table></div>'
+                        $body.removeClass("loading");
+                        $("#response_text").html(table)
+                    });
+                    }
+                }).fail(function(data) {
+                    var table = '<div class="container"><br><h2>Search Results</h2><table class="table">\
+                                     <thead><tr><th>Count</th><th>Name</th><th>Category</th><th>Rating</th><th>Address</th>\
+                                     <th></th></tr></thead><tbody> <td> Invalid Query Provided</td></tbody></table></div>'
+                        $body.removeClass("loading");
+                        $("#response_text").html(table)
+                });
+                return false;
+             });
+        });
+        </script>
+        <style type="text/css">
+            .modal {
+                display:    none;
+                position:   fixed;
+                z-index:    1000;
+                top:        0;
+                left:       0;
+                height:     100%;
+                width:      100%;
+                background: rgba( 255, 255, 255, .8 )
+                            url('https://i.stack.imgur.com/FhHRx.gif')
+                            50% 50%
+                            no-repeat;
+            }
+            body.loading .modal {
+                overflow: hidden;
+            }
+            body.loading .modal {
+                display: block;
+            }
+        </style>
+
+    </head>
+
+    <body>
+        <div class="top-content">
+            <div class="inner-bg">
+                <div class="container">
+                    {% if success %}
+                        <div class="form-group">
+                            <div class="col-md-6">
+                                <h1><strong>Add Locations to '{{network.formatted_name}}'</strong></h1>
+                                <div class="form-group row">
+                                    <div class="btn-group pull-left">
+                                        <select id="action" value="">
+                                            <option value="">Action</option>
+                                            <option>drinks</option>
+                                            <option>coffee</option>
+                                            <option>shops</option>
+                                            <option>arts</option>
+                                            <option>outdoors</option>
+                                            <option>sights</option>
+                                            <option>trending</option>
+                                            <option>specials</option>
+                                            <option>nextVenues</option>
+                                            <option>topPicks</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input required type="text" class="form-control" id="form-name" placeholder="Query">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <input type="text" class="form-control" id="form-near" placeholder="Location">
+                                    </div>
+                                    <button id="submit" type="submit" class="btn btn-default"><span class="glyphicon glyphicon-search"></span></button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-20">
+                            <div id="response_text"></div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        <div class="top-content">
+            <div class="inner-bg">
+                <div class="container">
+                        <div class="form-group">
+                            <div class="col-md-6">
+                                <a href="/admin/network_settings/location/create/?network_uid={{network.uid}}" class="btn btn-primary">Add Location Manually</a>
+                            </div>
+                        </div>
+                </div>
+            </div>
+            </div>
+        </div>
+        <div class="modal"><!-- Place at bottom of page --></div>
+        <div class="container">
+            <br>
+            <h2>Locations Added</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Count</th>
+                        <th>Name</th>
+                        <th>Category</th>
+                        <th>Rating</th>
+                        <th>Address</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for venue in venue_list %}
+                    <tr id="{{venue.venue_id}}">
+                        <td>{{forloop.counter}}</td>
+                        <td>{{venue.name}}</td>
+                        <td>{{venue.category}}</td>
+                        <td>{{venue.rating}}</td>
+                        <td>{{venue.formatted_address}}</td>
+                        <td><button type="button" onclick="deleteLocation(this)" value="{{venue.venue_id}}"  class="btn btn-success">Remove</button></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </body>
+
+</html>

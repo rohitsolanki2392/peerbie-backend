@@ -25,6 +25,9 @@ from utils.datastructures import CustomEnum
 # from notifications.models import InAppNotifications
 # from search.utils.postgresql import generate_tsquery
 
+from django.contrib.postgres.search import SearchVector, SearchQuery
+from django.db.models import Q
+
 
 class ConfigurationError(Exception):
     pass
@@ -40,63 +43,63 @@ class GeoObject(gismodels.Model):
 
 class PostQuerySet(QuerySet):
 
-    # def annotate_for_user(self, user):
-    #     """Appends the relationships to the users to the results of the queryset"""
+    def annotate_for_user(self, user):
+        """Appends the relationships to the users to the results of the queryset"""
 
-    #     from networks.models import Member
-    #     post_ct = ContentType.objects.get_for_model(Post)
-    #     member_ct = ContentType.objects.get_for_model(Member)
+        from networks.models import Member
+        post_ct = ContentType.objects.get_for_model(Post)
+        member_ct = ContentType.objects.get_for_model(Member)
 
-    #     return self.extra(select=SortedDict([
-    #                      ('rel_like', 'select uid from generic_like where \
-    #                         generic_like.content_uid=posts_post.uid \
-    #                         and generic_like.content_type_id=%s \
-    #                         and generic_like.user_id=%s limit 1'),
-    #                      ('rel_rsvp', 'select uid from generic_rsvp where \
-    #                         generic_rsvp.content_uid=posts_post.uid \
-    #                         and generic_rsvp.content_type_id=%s \
-    #                         and generic_rsvp.user_id=%s limit 1'),
-    #                      ('rel_rsvp_attend', 'select attending from generic_rsvp where \
-    #                         generic_rsvp.content_uid=posts_post.uid \
-    #                         and generic_rsvp.content_type_id=%s \
-    #                         and generic_rsvp.user_id=%s limit 1'),
-    #                      ('rel_flagged', 'select uid from generic_flag where \
-    #                         generic_flag.content_uid=posts_post.uid \
-    #                         and generic_flag.content_type_id=%s \
-    #                         and generic_flag.user_id=%s limit 1'),
-    #                      ('posts_last_seen', 'select case when networks_member.posts_last_seen is not null and \
-    #                         networks_member.posts_last_seen < posts_post.modified then 1 else 0 end as posts_last_seen \
-    #                         from networks_member where networks_member.user_id=%s and \
-    #                         networks_member.network_id=posts_post.network_id limit 1'),
-    #                      ('rel_vote', 'select "questions_vote"."uid" from "questions_vote" \
-    #                         where ("questions_vote"."user_id" = %s and "questions_vote"."choice_id" \
-    #                         in (select U0."uid" from "questions_choice" U0 where U0."post_id" = posts_post.uid)) \
-    #                         limit 1'),
-    #                      ('rel_choice', 'select "questions_vote"."choice_id" from "questions_vote" \
-    #                         where ("questions_vote"."user_id" = %s and "questions_vote"."choice_id" \
-    #                         in (select U0."uid" from "questions_choice" U0 where U0."post_id" = posts_post.uid)) \
-    #                         limit 1'),
-    #                      ('rel_muted', 'select uid from notifications_usercontentnotification where \
-    #                         notifications_usercontentnotification.content_uid=posts_post.uid \
-    #                         and notifications_usercontentnotification.content_type_id=%s \
-    #                         and notifications_usercontentnotification.user_id=%s and \
-    #                         notifications_usercontentnotification.network_id=posts_post.network_id limit 1'),
-    #                      ('rel_welcome', 'select generic_welcome.uid from generic_welcome inner join \
-    #                         posts_post_attachments ON generic_welcome.content_uid = posts_post_attachments.member_id\
-    #                         and posts_post_attachments.post_id=posts_post.uid\
-    #                         inner join posts_post on posts_post_attachments.post_id= posts_post.uid\
-    #                         and generic_welcome.content_type_id=%s \
-    #                         and generic_welcome.user_id=%s limit 1'),
-    #                      ('rel_reminder', 'select uid from generic_reminder where \
-    #                         generic_reminder.content_uid=posts_post.uid \
-    #                         and generic_reminder.content_type_id=%s \
-    #                         and generic_reminder.user_id=%s limit 1'),
+        return self.extra(select=SortedDict([
+                         ('rel_like', 'select uid from generic_like where \
+                            generic_like.content_uid=posts_post.uid \
+                            and generic_like.content_type_id=%s \
+                            and generic_like.user_id=%s limit 1'),
+                         ('rel_rsvp', 'select uid from generic_rsvp where \
+                            generic_rsvp.content_uid=posts_post.uid \
+                            and generic_rsvp.content_type_id=%s \
+                            and generic_rsvp.user_id=%s limit 1'),
+                         ('rel_rsvp_attend', 'select attending from generic_rsvp where \
+                            generic_rsvp.content_uid=posts_post.uid \
+                            and generic_rsvp.content_type_id=%s \
+                            and generic_rsvp.user_id=%s limit 1'),
+                         ('rel_flagged', 'select uid from generic_flag where \
+                            generic_flag.content_uid=posts_post.uid \
+                            and generic_flag.content_type_id=%s \
+                            and generic_flag.user_id=%s limit 1'),
+                         ('posts_last_seen', 'select case when networks_member.posts_last_seen is not null and \
+                            networks_member.posts_last_seen < posts_post.modified then 1 else 0 end as posts_last_seen \
+                            from networks_member where networks_member.user_id=%s and \
+                            networks_member.network_id=posts_post.network_id limit 1'),
+                         ('rel_vote', 'select "questions_vote"."uid" from "questions_vote" \
+                            where ("questions_vote"."user_id" = %s and "questions_vote"."choice_id" \
+                            in (select U0."uid" from "questions_choice" U0 where U0."post_id" = posts_post.uid)) \
+                            limit 1'),
+                         ('rel_choice', 'select "questions_vote"."choice_id" from "questions_vote" \
+                            where ("questions_vote"."user_id" = %s and "questions_vote"."choice_id" \
+                            in (select U0."uid" from "questions_choice" U0 where U0."post_id" = posts_post.uid)) \
+                            limit 1'),
+                         ('rel_muted', 'select uid from notifications_usercontentnotification where \
+                            notifications_usercontentnotification.content_uid=posts_post.uid \
+                            and notifications_usercontentnotification.content_type_id=%s \
+                            and notifications_usercontentnotification.user_id=%s and \
+                            notifications_usercontentnotification.network_id=posts_post.network_id limit 1'),
+                         ('rel_welcome', 'select generic_welcome.uid from generic_welcome inner join \
+                            posts_post_attachments ON generic_welcome.content_uid = posts_post_attachments.member_id\
+                            and posts_post_attachments.post_id=posts_post.uid\
+                            inner join posts_post on posts_post_attachments.post_id= posts_post.uid\
+                            and generic_welcome.content_type_id=%s \
+                            and generic_welcome.user_id=%s limit 1'),
+                         ('rel_reminder', 'select uid from generic_reminder where \
+                            generic_reminder.content_uid=posts_post.uid \
+                            and generic_reminder.content_type_id=%s \
+                            and generic_reminder.user_id=%s limit 1'),
 
-    #     ]),
-    #         select_params=(post_ct.pk, user.pk, post_ct.pk, user.pk,
-    #                        post_ct.pk, user.pk, post_ct.pk, user.pk,
-    #                        user.pk, user.pk, user.pk, post_ct.pk, user.pk,
-    #                        member_ct.pk, user.pk, post_ct.pk, user.pk))
+        ]),
+            select_params=(post_ct.pk, user.pk, post_ct.pk, user.pk,
+                           post_ct.pk, user.pk, post_ct.pk, user.pk,
+                           user.pk, user.pk, user.pk, post_ct.pk, user.pk,
+                           member_ct.pk, user.pk, post_ct.pk, user.pk))
 
     def for_custom_users(self, user_ids):
         """
@@ -109,11 +112,16 @@ class PostQuerySet(QuerySet):
         uids = set(uids)
         return self.filter(uid__in=uids)
 
-    # def fulltext(self, string):
-    #     """Add SQL to do a full-text lookup on the tsvector fields"""
-    #     # If the string is empty, then do nothing
-    #     if not string:
-    #         return self
+    def fulltext(self, string):
+        """Add SQL to do a full-text lookup on the tsvector fields"""
+        # If the string is empty, then do nothing
+        if not string:
+            return self
+
+        return self.annotate(search=SearchVector('title', 'body')).filter(Q(search=SearchQuery(string)) | 
+            Q(body__icontains=string) | Q(title__icontains=string)|
+            Q(user__username__icontains=string) | Q(user__first_name__icontains=string) | 
+            Q(user__last_name__icontains=string))
 
     #     bits = generate_tsquery(string)
 

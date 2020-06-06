@@ -26,6 +26,11 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 # from users.models import Profile
 from uploads.models import Upload
 
+from django.contrib.postgres.search import SearchVector, SearchQuery
+from django.db.models import Q
+
+
+
 
 error_log = logging.getLogger('commands')
 
@@ -79,11 +84,13 @@ class InAppNotificationType(models.Model):
 
 class InAppNotificationsQuerySet(QuerySet):
 
-    # def fulltext(self, string):
-    #     """Add SQL to do a full-text lookup on the tsvector fields"""
-    #     # If the string is empty, then do nothing
-    #     if not string:
-    #         return self
+    def fulltext(self, string):
+        """Add SQL to do a full-text lookup on the tsvector fields"""
+        # If the string is empty, then do nothing
+        if not string:
+            return self
+
+        return self.annotate(search=SearchVector('title', 'body')).filter(Q(search=SearchQuery(string)))
 
     #     bits = generate_tsquery(string)
     #     queryset = self.extra(
@@ -96,7 +103,6 @@ class InAppNotificationsQuerySet(QuerySet):
     #         params=[bits, bits]
     #     )
     #     return queryset
-    pass
 
 
 class InAppNotifications(gismodels.Model):

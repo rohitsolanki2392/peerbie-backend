@@ -85,8 +85,11 @@ class NetworkQuerySet(QuerySet):
             select_params=(network_ct.pk, user.pk))
 
     def fulltext(self, string):
+        if not string:
+            return self
+            
         return self.annotate(search=SearchVector('name')).filter(Q(search=SearchQuery(string)) | 
-            Q(about__icontains=string) | Q(mission_statement__icontains=string),
+            Q(about__icontains=string) | Q(mission_statement__icontains=string) |
             Q(name__icontains=string) | Q(name_tr__icontains=string) | Q(name_en__icontains=string)
             | Q(validation_value__icontains=string) | Q(website__icontains=string))
 

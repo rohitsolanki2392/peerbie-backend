@@ -16,6 +16,8 @@ from utils.datastructures import CustomEnum
 from django.db.models.query import QuerySet
 # from django.db.models import Manager as GeoManager
 
+from django.contrib.postgres.search import SearchVector, SearchQuery
+from django.db.models import Q
 
 def gen_uid():
     return uuid.uuid1().hex
@@ -259,13 +261,15 @@ class State(GeoArea):
 
 
 class CityQuerySet(QuerySet):
-    pass
-    # def name_fulltext(self, string):
-    #     """Performs full-text search but only on the city's name"""
-    #     # If the string is empty, then do nothing
-    #     if not string:
-    #         return self
+    def name_fulltext(self, string):
+        """Performs full-text search but only on the city's name"""
+        # If the string is empty, then do nothing
+        if not string:
+            return self
 
+        return self.annotate(search=SearchVector('name')).filter(Q(search=SearchQuery(string)) | 
+            Q(name__icontains=string))
+    
     #     bits = generate_tsquery(string)
     #     return self.extra(
     #         where=[

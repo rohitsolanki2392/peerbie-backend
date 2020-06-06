@@ -8,7 +8,7 @@ from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField, JSONField
 # from uuidfield.fields import UUIDField
 # from cache.utils import cached
-# from utils.datastructures import SortedDict
+from utils.datastructures import SortedDict
 # from django.utils.translation import ugettext as _
 # from django.db.models import Sum
 from django.contrib.contenttypes.models import ContentType
@@ -27,6 +27,8 @@ from django.contrib.postgres.search import SearchVector, SearchQuery
 # from users.models import ContactInformation
 # from notifications.models import InAppNotifications
 # from search.utils.postgresql import generate_tsquery
+
+from django.db.models import Q
 
 
 class ConfigurationError(Exception):
@@ -113,15 +115,16 @@ class PostQuerySet(QuerySet):
         return self.filter(uid__in=uids)
 
     def fulltext(self, string):
-        q = self.annotate(search=SearchVector(
-            'title', 'body', 'author__username', 'author__first_name',
-            'author__last_name')).filter(search=SearchQuery(string))
-        return q
-    # def fulltext(self, string):
-    #     """Add SQL to do a full-text lookup on the tsvector fields"""
-    #     # If the string is empty, then do nothing
-    #     if not string:
-    #         return self
+        """Add SQL to do a full-text lookup on the tsvector fields"""
+        # If the string is empty, then do nothing
+        if not string:
+            return self
+
+        return self.annotate(search=SearchVector('title', 'body')).filter(
+            Q(search=SearchQuery(string)) |
+            Q(body__icontains=string) | Q(title__icontains=string) |
+            Q(author__username__icontains=string) | Q(author__first_name__icontains=string) |
+            Q(author__last_name__icontains=string))
 
     #     bits = generate_tsquery(string)
 

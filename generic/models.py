@@ -1216,6 +1216,7 @@ class Voucher(GenericBase):
 
 
 class RSVPQuerySet(QuerySet):
+    
     pass
     # def fulltext(self, string):
     #     """Add SQL to do a full-text lookup on the tsvector fields"""

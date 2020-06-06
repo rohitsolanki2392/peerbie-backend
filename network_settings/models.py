@@ -28,6 +28,11 @@ from utils.datastructures import CustomEnum
 # from utils.datastructures import get_date_in_months
 # from search.utils.postgresql import generate_tsquery
 
+
+from django.contrib.postgres.search import SearchVector, SearchQuery
+from django.db.models import Q
+
+
 DS_MEMBER_ID = "000001"
 FIELD_NAME_MAP = {
     'department_name': {
@@ -2030,9 +2035,15 @@ class GeoObject(gismodels.Model):
     class Meta:
         abstract = True
 
-# class LocationQueryset(QuerySet):
+class LocationQueryset(QuerySet):
 
-#     def fulltext(self, string):
+    def fulltext(self, string):
+        if not string:
+            return self
+            
+        return self.annotate(search=SearchVector('name', 'description')).filter(Q(search=SearchQuery(string)) | 
+            Q(name__icontains=string) | Q(description__icontains=string))
+
 #         """Add SQL to do a full-text lookup on the tsvector fields"""
 #         # If the string is empty, then do nothing
 #         if not string:
@@ -2056,7 +2067,7 @@ class GeoObject(gismodels.Model):
 
 class Location(GeoObject):
 
-    # objects = BaseManager.from_queryset(LocationQueryset)()
+    objects = BaseManager.from_queryset(LocationQueryset)()
 
     class Sources(CustomEnum):
         FOURSQUARE = 0

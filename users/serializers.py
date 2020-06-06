@@ -65,7 +65,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
         model = Profile
         exclude = ('posts_last_seen', 'user_platform', 'modified',
-                   'startup_uid', 'phone_number', 'availability_status', 'last_seen', '`point',
+                   'startup_uid', 'phone_number', 'availability_status', 'last_seen',
                    'zoom_token', 'user', 'contact', 'image', 'city', 'startup_type', 'language',
                    'current_location', 'hometown_location')
 

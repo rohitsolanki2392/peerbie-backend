@@ -1,0 +1,122 @@
+{% extends 'base_template.html' %}
+{% load i18n %}
+{% load static %}
+{% block title %} Reports {% endblock %}
+{% block breadcrumps %}
+    <div class="breadcrumbs">
+        <a href="/admin/">{% trans "Home" %}</a> &rsaquo;
+        <a href="/admin/networks/network/">Networks</a> &rsaquo;
+        {% trans 'Reports' %}
+    </div>
+{% endblock %}
+{% block content %}
+<div class="col-sm-2 sidenav">
+</div>
+<div class="col-sm-8 text-left">
+    <form method="get" id="network_type_form">
+        <div class="col-sm-12 ">
+            <div class="col-sm-4">
+                <div class="form-group">
+                  <label for="network_type">Select Network Type:</label>
+                  <select class="form-control" id="network_type" name="network_type">
+                    {% for type in network_types %}
+                    <option value="{{type.0}}">{{type.1}}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+            </div>
+            <div class="col-sm-4">
+                <div class="form-group">
+                  <label for="country">Select Country:</label>
+                  <select class="form-control" id="country" name="country">
+                    {% for country in countries %}
+                    <option value="{{country.pk}}">{{country.name}}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+            </div>
+            <div class="col-sm-4">
+                <div class="form-group">
+                  <label for="country">Select Time Frame:</label>
+                  <select class="form-control" id="time_frame" name="time_frame">
+                    {% for time_frame in time_frame_choices %}
+                    <option value="{{time_frame.1}}">{{time_frame.0}}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+            </div>
+            <div class="col-sm-2">
+                <div class="form-group">
+                    <button type="submit" class="btn btn-default form-control">Submit</button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="content" >
+    <table class="table" id="reports_table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Total Members</th>
+                <th>New Members</th>
+                <th>Active</th>
+                <th>Post</th>
+                <th>Comments</th>
+                <th>Likes</th>
+                <th>Buy-sell</th>
+                <th>Event</th>
+            </tr>
+        </thead>
+        <tbody id="modalcontent">
+
+        </tbody>
+    </table>
+</div>
+</div>
+{% endblock %}
+{% block js %}
+<script type="text/javascript">
+    var table = $('#reports_table').DataTable({'bDestroy': true,"pageLength": 50});
+    $("#network_type_form").submit(function(e) {
+
+    e.preventDefault(); // avoid to execute the actual submit of the form.
+
+    var form = $(this);
+    var url = form.attr('action');
+
+    $.ajax({
+           type: "GET",
+           url: "{% url 'networks:get_network_report' %}",
+           data: form.serialize(), // serializes the form's elements.
+           success: function(data)
+           {
+            if (data['success']){
+                var tbody = $('#modalcontent');
+                tbody.empty();
+                var result = data['result'];
+                console.log(data['success']);
+                if(result.length===0){
+                    var tr = $('<tr>');
+                    var cell = $('<td>');
+                    cell.attr('colspan',3);
+                    cell.html('No results found.').appendTo(tr);
+                    tbody.append(tr);
+                }
+                else{
+                   table.clear() //clear content
+                    $.each(result, function(i, network) {
+                     table.row.add([i+1, network.name, network.members,  network.new_members, network.sign_in, network.posts, network.comments, network.likes, network.buy_sell, network.events])
+                   })
+                   table.draw() //update display
+                }
+            }
+           }
+         });
+
+
+});
+
+</script>
+{% endblock js %}

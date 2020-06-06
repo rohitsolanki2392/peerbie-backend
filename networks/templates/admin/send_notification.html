@@ -1,0 +1,32 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% load i18n admin_urls static admin_modify %}
+{% block content %}
+<div class="module">
+<br />
+<style>
+#send_notification label{
+    width:300px;
+}
+#send_notification input{
+    width:90% !important;
+}
+#send_notification #send_noti {
+    width:60px !important;padding:5px;
+}
+#send_notification #load_data{display: none;width:60px !important;padding:5px;}
+</style>
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+
+<form action="" id="send_notification" method="post">{% csrf_token %}
+    {{form.media}}
+    <table>
+    {{form.as_table}}
+   <tr><td> <input type="hidden" name="action" value="send_notification" />
+
+    <input type="submit" id="send_noti" name="send" value="Send" />
+</td></tr>
+</table>
+</form>
+</div>
+{% endblock %}

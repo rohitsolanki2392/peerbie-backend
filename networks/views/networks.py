@@ -9,7 +9,6 @@ from urllib.parse import urlparse
 import dateutil.parser as dparser
 from random import randint
 from collections import OrderedDict
-from validate_email import validate_email
 from datetime import datetime, timedelta
 
 from django.core.cache import cache

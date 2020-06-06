@@ -1970,7 +1970,7 @@ class Service(models.Model):
     #     return self.simplified
 
 
-class CircleRole(models.Model):
+class NetworkRole(models.Model):
 
     network = models.ForeignKey('networks.Network', on_delete=models.CASCADE)
     role = models.ForeignKey(Role, on_delete=models.CASCADE)

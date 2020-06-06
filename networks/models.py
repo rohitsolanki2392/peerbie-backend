@@ -222,7 +222,7 @@ class Network(GeoObject):
     timezone = models.CharField(max_length=20, null=True, blank=True)
     reminder_settings = JSONField()
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     @property
@@ -243,11 +243,11 @@ class Network(GeoObject):
     # def get_api_uri(self):
     #     return ('networks-detail', (), {'network_uid': self.uid})
 
-    # @property
-    # def formatted_name(self):
-    #     if self.network_type == 3 and self.city:
-    #         return '%s (%s)' % (self.city.name, self.name)
-    #     return self.name
+    @property
+    def formatted_name(self):
+        if self.network_type == 3 and self.city:
+            return '%s (%s)' % (self.city.name, self.name)
+        return self.name
 
     # @property
     # def get_network_type(self):

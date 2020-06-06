@@ -1,3 +1,48 @@
 from django.contrib import admin
+from posts.models import Post, PostAttachment, Category
+from django import forms
+# from utils.forms.widgets.location import LocationFormField
+from networks.models import Network
+from networks.filters import Created, Modified
 
-# Register your models here.
+
+class PostForm(forms.ModelForm):
+    # point = LocationFormField()
+
+    class Meta:
+        fields = "__all__"
+        model = Post
+
+
+class PostAdmin(admin.ModelAdmin):
+    search_fields = ('title', 'body', 'author__username', 'network__name')
+    list_display = ('body', 'title', 'state', 'type', 'content', 'rating', 'created', 'modified')
+    raw_id_fields = ['author', 'content_type', 'channel', 'network']
+    list_filter = ('type', 'network__network_type', 'state', Modified, Created, 'rating', 'welcome_post')
+    form = PostForm
+
+    def content(self, obj):
+        if obj.content_type_id and obj.content_type_id != 17:
+            if isinstance(obj.content, Network):
+                return obj.content.name + '[Network]'
+
+
+class PostAttachmentAdmin(admin.ModelAdmin):
+    search_fields = ('post__title', 'post__body', 'post__author__username')
+    raw_id_fields = ['post', 'upload']
+
+
+class CategoryAdmin(admin.ModelAdmin):
+    list_filter = ('type',)
+    prepopulated_fields = {'slug': ('name',)}
+    list_display = ('name', 'slug', 'type',)
+
+
+# class ProductAdmin(admin.ModelAdmin):
+#     prepopulated_fields = {'slug': ('name',)}
+#     list_display = ('name', 'slug',)
+
+admin.site.register(Post, PostAdmin)
+admin.site.register(PostAttachment, PostAttachmentAdmin)
+admin.site.register(Category, CategoryAdmin)
+# admin.site.register(Product, ProductAdmin)

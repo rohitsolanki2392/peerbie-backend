@@ -80,7 +80,7 @@ class ContactInformation(models.Model):
     class Meta:
         verbose_name_plural = 'Contact Information'
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s - %s" % (self.first_name, self.last_name)
 
     # @models.permalink
@@ -156,7 +156,7 @@ class ContactInformation(models.Model):
 #     class Meta:
 #         db_table = 'auth_login'
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     t = self.created.strftime("%Y-%m-%d %H:%M:%S")
     #     ip = self.ip if self.ip else "Unknown"
     #     return "%s@%s (IP: %s)" % (self.user.username, t, ip)
@@ -182,7 +182,7 @@ class ContactInformation(models.Model):
     # class Meta:
     #     db_table = 'admin_log'
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     t = self.created.strftime("%Y-%m-%d %H:%M:%S")
     #     return "%s@%s" % (self.user.username, t)
 
@@ -210,7 +210,7 @@ class UserAddress(models.Model):
         # db_table = 'users_address'
         verbose_name_plural = 'User addresses'
 
-    def __unicode__(self):
+    def __str__(self):
         return str(self.uid)
 
     # @property
@@ -254,7 +254,7 @@ class Work(models.Model):
     def location_name(self):
         return self.location.name if self.location else None
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s" % self.name
 
     class Meta:
@@ -297,7 +297,7 @@ class Education(models.Model):
     def department_name(self):
         return self.department.name if self.department else None
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s" % self.name
 
     # class Meta:
@@ -354,7 +354,7 @@ class Family(models.Model):
     relationship = models.CharField(max_length=50, null=True, blank=True, choices=Relationships.as_user_friendly())
     gender = models.CharField(max_length=1, blank=True, choices=Genders.as_user_friendly(), default=Genders.MALE)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s" % self.name
 
     class Meta:
@@ -387,7 +387,7 @@ class Club(models.Model):
     level = models.CharField(max_length=30, null=True, blank=True)
     club_id = models.CharField(max_length=50, null=True, blank=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s" % self.name
 
     # @property
@@ -455,7 +455,7 @@ class Profile(models.Model):
     zoom_token = JSONField(null=True, blank=True)
     zoom_user_id = models.CharField(max_length=650, null=True, blank=True)
     zoom_acc_id = models.CharField(max_length=650, null=True, blank=True)
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "Profile for: %s" % self.user.username
 
     # @models.permalink
@@ -933,7 +933,7 @@ class Tag(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     label = models.CharField(max_length=100)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s - %s" % (self.user, self.label)
 
     class Meta:
@@ -977,7 +977,7 @@ class NetworkLeave(models.Model):
     # class Meta:
     #     db_table = 'users_network_leave'
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "%s left at %s" % (self.user, self.left)
 
     # def save(self, *args, **kwargs):

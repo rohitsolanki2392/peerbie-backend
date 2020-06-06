@@ -14,7 +14,7 @@ from datetime import datetime
 from django.utils.translation import ugettext as _
 
 from django.db import models
-# from django.db.models.signals import post_save, pre_delete
+from django.db.models.signals import post_save, pre_delete
 from django.conf import settings
 from django.db.models import Q, QuerySet, Sum
 from django.db.models import QuerySet
@@ -840,7 +840,7 @@ class Member(models.Model):
             models.UniqueConstraint(fields=['network', 'user'], name='user_network_pairs')
         ]
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s at %s" % (self.user.username, self.network.formatted_name)
 
     # @models.permalink
@@ -1209,7 +1209,7 @@ class Channel(models.Model):
     custom_privacy = ArrayField(models.IntegerField())
     share_url = models.URLField(max_length=255, blank=True, null=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     # def save(self, *args, **kwargs):
@@ -1367,7 +1367,7 @@ class ChannelMember(models.Model):
     # class Meta:
     #     db_table = 'networks_channel_member'
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return self.channel.name
 
     # def save(self, *args, **kwargs):
@@ -1437,32 +1437,32 @@ class ChannelMember(models.Model):
 #         return json.JSONEncoder.default(self, obj)
 
 
-# def notify_verification(sender, instance, created, raw, **kwargs):
+def notify_verification(sender, instance, created, raw, **kwargs):
 
-#     if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active.value):
-#         import pika
-#         from django.conf import settings
-#         # Start the connection
-#         parameters = pika.URLParameters(settings.BROKER_URL)
-#         connection = pika.BlockingConnection(parameters)
+    if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active.value):
+        import pika
+        from django.conf import settings
+        # Start the connection
+        parameters = pika.URLParameters(settings.BROKER_URL)
+        connection = pika.BlockingConnection(parameters)
 
-#         channel = connection.channel()
-#         profile = instance.user.profile
-#         profile.delete_from_cache()
-#         instance.delete_from_cache()
-#         body = json.dumps({
-#             'type': 'verification',
-#             'user': instance.user.profile.simplified_full(**{
-#                 'network': instance.network,
-#                 'network_type': instance.network.network_type})}, cls=UUIDEncoder)
-#         # channel.exchange_declare(exchange=uri, exchange_type='direct')
-#         channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
-#         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+        channel = connection.channel()
+        profile = instance.user.profile
+        profile.delete_from_cache()
+        instance.delete_from_cache()
+        body = json.dumps({
+            'type': 'verification',
+            'user': instance.user.profile.simplified_full(**{
+                'network': instance.network,
+                'network_type': instance.network.network_type})}, cls=UUIDEncoder)
+        # channel.exchange_declare(exchange=uri, exchange_type='direct')
+        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+        channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
 
-#         connection.close()
+        connection.close()
 
 
-# post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
 
 
 # @receiver(pre_delete, sender=Member)

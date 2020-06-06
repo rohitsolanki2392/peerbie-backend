@@ -87,9 +87,9 @@ class PostQuerySet(QuerySet):
                             and notifications_usercontentnotification.user_id=%s and \
                             notifications_usercontentnotification.network_id=posts_post.network_id limit 1'),
                          ('rel_welcome', 'select generic_welcome.uid from generic_welcome inner join \
-                            posts_post_attachments ON generic_welcome.content_uid = posts_post_attachments.member_id\
-                            and posts_post_attachments.post_id=posts_post.uid\
-                            inner join posts_post on posts_post_attachments.post_id= posts_post.uid\
+                            posts_postattachment ON generic_welcome.content_uid = posts_postattachment.member_id \
+                            and posts_postattachment.post_id=posts_post.uid\
+                            inner join posts_post on posts_postattachment.post_id=posts_post.uid \
                             and generic_welcome.content_type_id=%s \
                             and generic_welcome.user_id=%s limit 1'),
                          ('rel_reminder', 'select uid from generic_reminder where \
@@ -350,7 +350,7 @@ class Post(GeoObject):
     #     if channel.logo:
     #         attachment = PostAttachment(post=post,
     #                                     upload=channel.logo,
-    #                                     type=PostAttachment.AttachmentTypes.PHOTO)
+    #                                     type=PostAttachment.AttachmentTypes.PHOTO.value)
     #         attachment.save()
     #     return post
 
@@ -554,15 +554,14 @@ class Post(GeoObject):
     # @property
     # def photos(self):
     #     return Upload.objects.filter(id__in=self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.PHOTO, upload__isnull=False).values_list('upload', flat=True))
+    #         type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
 
-    # @property
-    # @cached
-    # def photo_attachments(self):
-    #     return [{'image': photo.upload.summarized} for photo in self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.PHOTO, upload__isnull=False)] \
-    #         if self.attachments.filter(type=PostAttachment.AttachmentTypes.PHOTO, upload__isnull=False).exists() \
-    #         else None
+    @property
+    def photo_attachments(self):
+        return [{'image': photo.upload.serialized_data} for photo in self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False)] \
+            if self.attachments.filter(type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists() \
+            else None
 
     # @property
     # @cached
@@ -573,70 +572,63 @@ class Post(GeoObject):
     #         return self.upload.simplified['thumbnails']['112']
     #     return None
 
-    # @property
-    # @cached
-    # def url_attachments(self):
-    #     return [{'url': i.url, 'preview': i.preview_details} for i in self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.URL, url__isnull=False)]
+    @property
+    def url_attachments(self):
+        return [{'url': i.url, 'preview': i.preview} for i in self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.URL.value, url__isnull=False)]
 
-    # @property
-    # @cached
-    # def member_attachments(self):
-    #     return self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.MEMBER).first().member.summarized if self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.MEMBER).exists() else None
+    @property
+    def member_attachments(self):
+        return self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.MEMBER.value).first().member.serialized_data if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
-    # @property
-    # @cached
-    # def location_attachments(self):
-    #     return [self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.LOCATION).first().location.summarized] if self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.LOCATION).exists() \
-    #         else None
+    @property
+    def location_attachments(self):
+        return [self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.LOCATION.value).exists() \
+            else None
 
-    # @property
-    # @cached
-    # def doc_attachments(self):
-    #     return [self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.DOC).first().upload.summarized] if self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.DOC).exists() \
-    #         else None
+    @property
+    def doc_attachments(self):
+        return [self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.DOC.value).first().upload.serialized_data] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.DOC.value).exists() \
+            else None
 
-    # @property
-    # @cached
-    # def audio_attachments(self):
-    #     return [self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.AUDIO).first().upload.summarized] if self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.AUDIO).exists() \
-    #         else None
+    @property
+    def audio_attachments(self):
+        return [self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.AUDIO.value).first().upload.serialized_data] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.AUDIO.value).exists() \
+            else None
 
-    # @property
-    # @cached
-    # def video_attachments(self):
-    #     return [self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.VIDEO).first().upload.summarized] if self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.VIDEO).exists() \
-    #         else None
+    @property
+    def video_attachments(self):
+        return [self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.VIDEO.value).first().upload.serialized_data] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.VIDEO.value).exists() \
+            else None
 
-    # @property
-    # @cached
-    # def attachment_details(self):
-    #     response = {}
-    #     if self.photo_attachments:
-    #         response['gallery'] = self.photo_attachments
-    #     if self.url_attachments:
-    #         response['url'] = self.url_attachments
-    #     if self.member_attachments:
-    #         response['member'] = self.member_attachments
-    #     if self.location_attachments:
-    #         response['location'] = self.location_attachments
-    #     if self.doc_attachments:
-    #         response['doc'] = self.doc_attachments
-    #     if self.audio_attachments:
-    #         response['audio'] = self.audio_attachments
-    #     if self.video_attachments:
-    #         response['video'] = self.video_attachments
-    #     return response
+    @property
+    def attachment_details(self):
+        response = {}
+        if self.photo_attachments:
+            response['gallery'] = self.photo_attachments
+        if self.url_attachments:
+            response['url'] = self.url_attachments
+        if self.member_attachments:
+            response['member'] = self.member_attachments
+        if self.location_attachments:
+            response['location'] = self.location_attachments
+        if self.doc_attachments:
+            response['doc'] = self.doc_attachments
+        if self.audio_attachments:
+            response['audio'] = self.audio_attachments
+        if self.video_attachments:
+            response['video'] = self.video_attachments
+        return response
 
     # @property
     # def vote_count(self):
@@ -693,8 +685,8 @@ class Post(GeoObject):
     # def welcome_count(self, user):
     #     if self.welcome_post:
     #         from generic.models import Welcome
-    #         if self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER).first():
-    #             content = self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER).first().member
+    #         if self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first():
+    #             content = self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first().member
     #             return Welcome.summary_count_for_user(content, user)
     #     return None
 
@@ -706,9 +698,9 @@ class Post(GeoObject):
     #         name = self.city.name
     #     if self.venue_name:
     #         name = self.venue_name
-    #     if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION, location__isnull=False).exists():
+    #     if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
     #         name = self.attachments.filter(
-    #             type=PostAttachment.AttachmentTypes.LOCATION, location__isnull=False).first().location.name
+    #             type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).first().location.name
     #     return name
 
     # @property
@@ -1125,11 +1117,11 @@ class PostAttachment(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     post = models.ForeignKey(Post, on_delete=models.CASCADE)
-    type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
+    type = models.IntegerField(default=AttachmentTypes.PHOTO.value, choices=AttachmentTypes.as_user_friendly())
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True, max_length=500)
     # pdf = models.FileField(null=True, blank=True)
-    preview = models.TextField(null=True, blank=True)
+    preview = JSONField(null=True, blank=True)
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
 
@@ -1147,10 +1139,6 @@ class PostAttachment(models.Model):
     #         "image": self.upload.simplified
     #     }
     #     return simple
-
-    # @property
-    # def preview_details(self):
-    #     return json.loads(self.preview) if self.preview else None
 
     # @property
     # def summarized(self):

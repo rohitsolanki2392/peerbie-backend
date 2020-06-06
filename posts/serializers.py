@@ -17,9 +17,11 @@ class CategorySerializer(serializers.ModelSerializer):
 
 class PostSerializer(serializers.ModelSerializer):
 
+    attachments = serializers.CharField(source='attachment_details')
+
     class Meta:
         model = Post
-        fields = "__all__"
+        exclude = ('point', )
 
 
 class VoteSerializer(serializers.ModelSerializer):

@@ -1,4 +1,6 @@
 import uuid
+from functools import reduce
+import itertools
 # import pytz
 # import ast
 # import json
@@ -12,9 +14,9 @@ from datetime import datetime
 from django.utils.translation import ugettext as _
 
 from django.db import models
-# from django.db.models.signals import post_save, pre_delete
+from django.db.models.signals import post_save, pre_delete
 from django.conf import settings
-# from django.db.models import Q, QuerySet, Sum
+from django.db.models import Q, QuerySet, Sum
 from django.db.models import QuerySet
 
 from django.contrib.postgres.fields import ArrayField, JSONField
@@ -220,7 +222,7 @@ class Network(GeoObject):
     timezone = models.CharField(max_length=20, null=True, blank=True)
     reminder_settings = JSONField()
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     @property
@@ -241,11 +243,11 @@ class Network(GeoObject):
     # def get_api_uri(self):
     #     return ('networks-detail', (), {'network_uid': self.uid})
 
-    # @property
-    # def formatted_name(self):
-    #     if self.network_type == 3 and self.city:
-    #         return '%s (%s)' % (self.city.name, self.name)
-    #     return self.name
+    @property
+    def formatted_name(self):
+        if self.network_type == 3 and self.city:
+            return '%s (%s)' % (self.city.name, self.name)
+        return self.name
 
     # @property
     # def get_network_type(self):
@@ -290,7 +292,7 @@ class Network(GeoObject):
     #         'about': self.about,
     #         'address': self.address.simplified if self.address else None,
     #         'networkTypeOther': self.network_type_other,
-    #         'activeMembersCount': self.member_networks.filter(state=Member.States.Active).count(),
+    #         'activeMembersCount': self.member_networks.filter(state=Member.States.Active.value).count(),
     #         'activeBusinessCount': None,
     #         'activeShopCount': None,
     #         'myRelations': {'state': -1},
@@ -336,7 +338,7 @@ class Network(GeoObject):
     #         'latitude': self.safe_latitude,
     #         'longitude': self.safe_longitude,
     #         'about': self.about,
-    #         'activeMembersCount': self.member_networks.filter(state=Member.States.Active).count(),
+    #         'activeMembersCount': self.member_networks.filter(state=Member.States.Active.value).count(),
     #         'myRelations': {'state': -1},
     #         # 'aggregates': self.aggregates,
     #         'shareability': self.sharability,
@@ -659,7 +661,7 @@ class MemberQueryset(QuerySet):
                 'weight_state', 'case when networks_member.state=%d then 1.0 when \
                         networks_member.state=%d then 2.0 when networks_member.state=%d \
                         then 3.0 else 4.0 end' % (Member.States.Expired.value,
-                                                  Member.States.Active.value,
+                                                  Member.States.Active.value.value,
                                                   Member.States.Pending.value)),
                                ]),
         )
@@ -838,7 +840,7 @@ class Member(models.Model):
             models.UniqueConstraint(fields=['network', 'user'], name='user_network_pairs')
         ]
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s at %s" % (self.user.username, self.network.formatted_name)
 
     # @models.permalink
@@ -1125,29 +1127,27 @@ class Member(models.Model):
     #                                       content_uid=self.pk).delete()
     #     super(Member, self).delete(*args, **kwargs)
 
-    # @property
-    # def content_privacy_conditions(self):
-    #     values = []
-    #     if self.role_details:
-    #         query_str = ''
-    #         for item in self.role_details.split(","):
-    #             query_str = query_str + item if not query_str else query_str + ',' + item
-    #             values.append(query_str + '}' if not query_str.endswith('}') else query_str)
-    #             item = item.strip()
-    #             values.append('{' + item.rstrip('}').lstrip('{') + '}')
-    #     if self.membership_level:
-    #         values.append('{"membership_level": "%s"}' % str(self.membership_level.uid))
-    #         values.append('{"renewalStatus": "%s"}'
-    #                       % str(self.membership_level.RenewalFreequencies.to_slug(
-    #                             self.membership_level.renewal_freequency)))
-    #     if self.member_transaction.first():
-    #         transaction = self.member_transaction.first()
-    #         values.append('{"status": "%s"}' % str(transaction.MembershipStatus.to_slug(transaction.status)))
-    #         values.append('{"trialPeriod": "%s"}' % str(transaction.TrialChoices.to_slug(transaction.on_trial)))
-    #     if values:
-    #         query = reduce(lambda q, value: q | Q(content_privacy=value), set(values), Q())
-    #         return query
-    #     return None
+    @property
+    def content_privacy_conditions(self):
+        values = []
+        if self.role_details:
+            for i in range(len(self.role_details)):
+                for j in map(dict, itertools.combinations(self.role_details.items(),i+1)): 
+                    values.append(j)
+
+        if self.membership_level:
+            values.append({"membership_level": "%s"} % str(self.membership_level.uid))
+            values.append({"renewalStatus": "%s"}
+                          % str(self.membership_level.RenewalFreequencies.to_slug(
+                                self.membership_level.renewal_freequency)))
+        if self.member_transaction.first():
+            transaction = self.member_transaction.first()
+            values.append({"status": "%s"} % str(transaction.MembershipStatus.to_slug(transaction.status)))
+            values.append({"trialPeriod": "%s"} % str(transaction.TrialChoices.to_slug(transaction.on_trial)))
+        if values:
+            query = reduce(lambda q, value: q | Q(content_privacy=value), values, Q())
+            return query
+        return None
 
     # @property
     # def set_notification_controls(self):
@@ -1209,7 +1209,7 @@ class Channel(models.Model):
     custom_privacy = ArrayField(models.IntegerField())
     share_url = models.URLField(max_length=255, blank=True, null=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     # def save(self, *args, **kwargs):
@@ -1246,7 +1246,7 @@ class Channel(models.Model):
     #             channel=self,
     #             state=ChannelMember.States.Requested).count(),
     #         'userIds': self.channel_member.filter(
-    #             state=ChannelMember.States.Active).values_list('member__user__username', flat=True),
+    #             state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True),
     #         'contentPrivacy': self.safe_content_privacy,
     #         'customPrivacy': self.formatted_custom_privacy,
     #         'shareUrl': self.share_url,
@@ -1273,7 +1273,7 @@ class Channel(models.Model):
     #     simple['moderator'] = author_info
     #     simple['membership'] = None
     #     simple['memberCount'] = ChannelMember.objects.filter(
-    #         channel=self, state=ChannelMember.States.Active).count()
+    #         channel=self, state=ChannelMember.States.Active.value).count()
     #     simple['postCount'] = Post.objects.filter(channel=self).count()
 
     #     return simple
@@ -1314,7 +1314,7 @@ class Channel(models.Model):
     #         'network': self.network.formatted_name,
     #         'logo': self.logo.simplified if self.logo else None,
     #         'userIds': self.channel_member.filter(
-    #             state=ChannelMember.States.Active).values_list('member__user__username', flat=True)
+    #             state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True)
     #     }
 
     # def simplified_for_user(self, user):
@@ -1367,7 +1367,7 @@ class ChannelMember(models.Model):
     # class Meta:
     #     db_table = 'networks_channel_member'
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return self.channel.name
 
     # def save(self, *args, **kwargs):
@@ -1437,32 +1437,32 @@ class ChannelMember(models.Model):
 #         return json.JSONEncoder.default(self, obj)
 
 
-# def notify_verification(sender, instance, created, raw, **kwargs):
+def notify_verification(sender, instance, created, raw, **kwargs):
 
-#     if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active):
-#         import pika
-#         from django.conf import settings
-#         # Start the connection
-#         parameters = pika.URLParameters(settings.BROKER_URL)
-#         connection = pika.BlockingConnection(parameters)
+    if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active.value):
+        import pika
+        from django.conf import settings
+        # Start the connection
+        parameters = pika.URLParameters(settings.BROKER_URL)
+        connection = pika.BlockingConnection(parameters)
 
-#         channel = connection.channel()
-#         profile = instance.user.profile
-#         profile.delete_from_cache()
-#         instance.delete_from_cache()
-#         body = json.dumps({
-#             'type': 'verification',
-#             'user': instance.user.profile.simplified_full(**{
-#                 'network': instance.network,
-#                 'network_type': instance.network.network_type})}, cls=UUIDEncoder)
-#         # channel.exchange_declare(exchange=uri, exchange_type='direct')
-#         channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
-#         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+        channel = connection.channel()
+        profile = instance.user.profile
+        profile.delete_from_cache()
+        instance.delete_from_cache()
+        body = json.dumps({
+            'type': 'verification',
+            'user': instance.user.profile.simplified_full(**{
+                'network': instance.network,
+                'network_type': instance.network.network_type})}, cls=UUIDEncoder)
+        # channel.exchange_declare(exchange=uri, exchange_type='direct')
+        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+        channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
 
-#         connection.close()
+        connection.close()
 
 
-# post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
 
 
 # @receiver(pre_delete, sender=Member)

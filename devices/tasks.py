@@ -149,9 +149,9 @@ def send_notifications(content):
             if content.channel:
                 member_uids = ChannelMember.objects.filter(
                     channel=content.channel).values_list('member_id', flat=True)
-                members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active)
+                members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active.value)
             else:
-                members = Member.objects.filter(network=network, state=Member.States.Active)
+                members = Member.objects.filter(network=network, state=Member.States.Active.value)
             for member in members:
                 send_notification = True
                 if not member.role_details:
@@ -170,7 +170,7 @@ def send_notifications(content):
                             continue
 
                 if content.channel and not ChannelMember.objects.filter(
-                        member=member, state=ChannelMember.States.Active,
+                        member=member, state=ChannelMember.States.Active.value,
                         channel=content.channel).exists():
                     send_notification = False
                     continue

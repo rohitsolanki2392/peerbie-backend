@@ -390,15 +390,15 @@ class ToDoForUserListView(BaseView):
                 channel = get_object_or_404(Channel, uid=channel_uid)
                 if not channel.access == Channel.AccessTypes.Open:
                     if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                        state=ChannelMember.States.Active).exists():
+                                                        state=ChannelMember.States.Active.value).exists():
                         raise ErrorPermissions()
                 queryset = queryset.filter(channel=channel)
             else:
                 if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                                state=ChannelMember.States.Active).exists():
+                                                state=ChannelMember.States.Active.value).exists():
                     channel_uids = ChannelMember.objects.filter(channel__network=network,
                                                                 member__user=self.user,
-                                                                state=ChannelMember.States.Active).values_list(
+                                                                state=ChannelMember.States.Active.value).values_list(
                         'channel_id', flat=True)
                     queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
                 else:

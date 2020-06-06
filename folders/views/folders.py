@@ -107,16 +107,16 @@ class FolderListView(BaseView):
                 channel = get_object_or_404(Channel, uid=channel_uid)
                 if not channel.access == Channel.AccessTypes.Open:
                     if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                        state=ChannelMember.States.Active).exists():
+                                                        state=ChannelMember.States.Active.value).exists():
                         raise ErrorPermissions()
                 queryset = queryset.filter(channel=channel)
                 author_folders = author_folders.filter(channel=channel)
             else:
                 if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                                state=ChannelMember.States.Active).exists():
+                                                state=ChannelMember.States.Active.value).exists():
                     channel_uids = ChannelMember.objects.filter(channel__network=network,
                                                                 member__user=self.user,
-                                                                state=ChannelMember.States.Active).values_list(
+                                                                state=ChannelMember.States.Active.value).values_list(
                         'channel_id', flat=True)
                     queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
                 else:
@@ -169,12 +169,12 @@ class FolderListView(BaseView):
                     channel = Channel.objects.get(uid=channel)
                     if not channel.network == network:
                         raise ErrorCredentials()
-                if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
+                if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                              Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
                     raise ErrorPermissions()
 
                 if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                    state=ChannelMember.States.Active).exists():
+                                                    state=ChannelMember.States.Active.value).exists():
                     raise ErrorPermissions()
 
             collaboration = data.get('collaboration', True)
@@ -254,15 +254,15 @@ class FolderForUserListView(FolderListView):
                 channel = get_object_or_404(Channel, uid=channel_uid)
                 if not channel.access == Channel.AccessTypes.Open:
                     if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                        state=ChannelMember.States.Active).exists():
+                                                        state=ChannelMember.States.Active.value).exists():
                         raise ErrorPermissions()
                 queryset = queryset.filter(channel=channel)
             else:
                 if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                                state=ChannelMember.States.Active).exists():
+                                                state=ChannelMember.States.Active.value).exists():
                     channel_uids = ChannelMember.objects.filter(channel__network=network,
                                                                 member__user=self.user,
-                                                                state=ChannelMember.States.Active).values_list(
+                                                                state=ChannelMember.States.Active.value).values_list(
                         'channel_id', flat=True)
                     queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
                 else:
@@ -357,12 +357,12 @@ class FolderDetailView(FolderListView):
                 channel = Channel.objects.get(uid=channel)
                 if not channel.network == network:
                     raise ErrorCredentials()
-            if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
+            if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                          Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
                 raise ErrorPermissions()
 
             if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                state=ChannelMember.States.Active).exists():
+                                                state=ChannelMember.States.Active.value).exists():
                 raise ErrorPermissions()
 
         content_privacy = data.get('content_privacy', None)
@@ -430,15 +430,15 @@ class FolderContentsView(FolderListView):
                     channel = get_object_or_404(Channel, uid=channel_uid)
                     if not channel.access == Channel.AccessTypes.Open:
                         if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                            state=ChannelMember.States.Active).exists():
+                                                            state=ChannelMember.States.Active.value).exists():
                             raise ErrorPermissions()
                     queryset = queryset.filter(channel=channel)
                 else:
                     if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                                    state=ChannelMember.States.Active).exists():
+                                                    state=ChannelMember.States.Active.value).exists():
                         channel_uids = ChannelMember.objects.filter(
                             channel__network=network, member__user=self.user,
-                            state=ChannelMember.States.Active).values_list(
+                            state=ChannelMember.States.Active.value).values_list(
                             'channel_id', flat=True)
                         queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
                     else:
@@ -585,15 +585,15 @@ class IssueCollectionsListView(BaseView):
             channel = get_object_or_404(Channel, uid=channel_uid)
             if not channel.access == Channel.AccessTypes.Open:
                 if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                    state=ChannelMember.States.Active).exists():
+                                                    state=ChannelMember.States.Active.value).exists():
                     raise ErrorPermissions()
             queryset = queryset.filter(channel=channel)
         else:
             if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                            state=ChannelMember.States.Active).exists():
+                                            state=ChannelMember.States.Active.value).exists():
                 channel_uids = ChannelMember.objects.filter(channel__network=network,
                                                             member__user=self.user,
-                                                            state=ChannelMember.States.Active).values_list(
+                                                            state=ChannelMember.States.Active.value).values_list(
                     'channel_id', flat=True)
                 queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
             else:
@@ -669,15 +669,15 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                     channel = get_object_or_404(Channel, uid=channel_uid)
                     if not channel.access == Channel.AccessTypes.Open:
                         if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                            state=ChannelMember.States.Active).exists():
+                                                            state=ChannelMember.States.Active.value).exists():
                             raise ErrorPermissions()
                     queryset = queryset.filter(channel=channel)
                 else:
                     if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                                    state=ChannelMember.States.Active).exists():
+                                                    state=ChannelMember.States.Active.value).exists():
                         channel_uids = ChannelMember.objects.filter(
                             channel__network=network, member__user=self.user,
-                            state=ChannelMember.States.Active).values_list(
+                            state=ChannelMember.States.Active.value).values_list(
                             'channel_id', flat=True)
                         queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
                     else:

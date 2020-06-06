@@ -240,7 +240,7 @@ class NetworkDetailView(BaseView):
             result['channels'] = []
             for item in ChannelMember.objects.filter(channel__network=network,
                                                      member__user=self.user,
-                                                     state=ChannelMember.States.Active):
+                                                     state=ChannelMember.States.Active.value):
                 result['channels'].append({
                     "uid": item.channel_id, "name": item.channel.name, 'channelMemberType': item.member_type})
             return Response(result, status=status.HTTP_200_OK)
@@ -375,7 +375,7 @@ class UserMembershipListView(BaseView):
 
                     # Role validation method goes here
                     if role.validation_method == Role.ValidationMethods.NONE:
-                        member.state = Member.States.Active
+                        member.state = Member.States.Active.value
                     elif role.validation_method in [Role.ValidationMethods.EMAIL, Role.ValidationMethods.EMAIL_DOMAIN]:
                         member.state = Member.States.Pending
                     elif role.validation_method == Role.ValidationMethods.CONFIRM:
@@ -627,9 +627,9 @@ class UserMembershipListView(BaseView):
                                               context=RewardTrigger.Contexts.NETWORK, member=member,
                                               condition_table=member)
                 post = None
-                if network.welcome and member.state == Member.States.Active:
+                if network.welcome and member.state == Member.States.Active.value:
                     post = Post.create_welcome_post(member)
-                if member.state == Member.States.Active:
+                if member.state == Member.States.Active.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-network-member')
                     if not InAppNotifications.objects.filter(
                         content_type=ContentType.objects.get_for_model(Member),
@@ -705,11 +705,11 @@ class UserMembershipDetailView(BaseView):
             else:
                 member.member_id = member_id
         if state and state in ['active', '1', 1]:
-            member.state = Member.States.Active
+            member.state = Member.States.Active.value
         elif state is not None and state in ['pending', '0', 0]:
             member.state = Member.States.Pending
         if member.network.api_request_state == Network.ApiRequestStates.Invite_Only:
-            member.state = Member.States.Active
+            member.state = Member.States.Active.value
         member.save()
 
         # Role update view.
@@ -730,9 +730,9 @@ class UserMembershipDetailView(BaseView):
             result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))
 
             # Role validation method goes here
-            if member.state != Member.States.Active:
+            if member.state != Member.States.Active.value:
                 if role.validation_method == Role.ValidationMethods.NONE:
-                    member.state = Member.States.Active
+                    member.state = Member.States.Active.value
                 elif role.validation_method in [Role.ValidationMethods.EMAIL, Role.ValidationMethods.EMAIL_DOMAIN]:
                     member.state = Member.States.Pending
                 elif role.validation_method == Role.ValidationMethods.CONFIRM:
@@ -946,9 +946,9 @@ class UserMembershipDetailView(BaseView):
             else:
                 member.visibility = False
         member.save()
-        if member.state == Member.States.Active and not (current_member_state == Member.States.Active):
+        if member.state == Member.States.Active.value and not (current_member_state == Member.States.Active.value):
             post = None
-            if member.network.welcome and member.state == Member.States.Active:
+            if member.network.welcome and member.state == Member.States.Active.value:
                 post = Post.create_welcome_post(member)
             inappnotification_type = InAppNotificationType.objects.get(slug='new-network-member')
             if not InAppNotifications.objects.filter(
@@ -1005,7 +1005,7 @@ class MembershipListView(BaseView):
         filter_name = params.get('filter', '')
         last_login = params['lastLogin'] if params.get('lastLogin', False) else params.get('lastlogin', None)
         if filter_name == 'active':
-            queryset = queryset.filter(state=Member.States.Active)
+            queryset = queryset.filter(state=Member.States.Active.value)
         elif filter_name == 'pending':
             queryset = queryset.filter(state=Member.States.Pending)
         elif filter_name == 'inactive':
@@ -1112,12 +1112,9 @@ class MembershipListView(BaseView):
     def check_credentials(self, network):
         if not self.user or not self.user.is_authenticated:
             raise ErrorPermissions()
-        if self.access_level == self.AccessLevels.NETWORK:
-            if not network.admin == self.user:
-                raise ErrorPermissions()
         elif not Member.objects.filter(Q(network=network,
                                          user=self.user,
-                                         state=Member.States.Active) &
+                                         state=Member.States.Active.value) &
                                        Q(expires__isnull=True) |
                                        Q(expires__gt=datetime.utcnow())).exists():
             raise ErrorPermissions()
@@ -1137,9 +1134,9 @@ class MembershipListView(BaseView):
         if not member:
             raise ErrorPermissions()
         if (self.user == network.admin) or (member.type == Member.Types.Admin):
-            queryset = queryset.filter(state__in=[Member.States.Active, Member.States.Pending])
+            queryset = queryset.filter(state__in=[Member.States.Active.value, Member.States.Pending])
         else:
-            queryset = queryset.filter(state=Member.States.Active)
+            queryset = queryset.filter(state=Member.States.Active.value)
 
         # queryset = queryset.exclude(user=self.user)
         queryset = queryset.select_related()
@@ -1220,8 +1217,8 @@ class MembershipDetailView(BaseView):
             if state == 'active':
                 member.activate()
                 post = None
-                if network.welcome and member.state == Member.States.Active \
-                        and not current_member_state == Member.States.Active:
+                if network.welcome and member.state == Member.States.Active.value \
+                        and not current_member_state == Member.States.Active.value:
                     post = Post.create_welcome_post(member)
                 network.delete_from_cache()
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-network-member')
@@ -1371,10 +1368,10 @@ class MembershipVerification(GenericView):
                     else:
                         success = True
                         message = _("Your request has been successfully processed")
-                        member.state = Member.States.Active
+                        member.state = Member.States.Active.value
                         member.save()
                         post = None
-                        if member.network.welcome and member.state == Member.States.Active:
+                        if member.network.welcome and member.state == Member.States.Active.value:
                             post = Post.create_welcome_post(member)
 
                         inappnotification_type = InAppNotificationType.objects.get(slug='new-network-member')
@@ -2618,4 +2615,3 @@ class NetworkMuteDetailView(BaseView):
         mute.delete()
         network.delete_from_cache()
         return Response(status=status.HTTP_204_NO_CONTENT)
-

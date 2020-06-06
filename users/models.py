@@ -5,7 +5,7 @@ from datetime import datetime
 from django.db import models
 from django.db.models import QuerySet, Q
 from utils.datastructures import SortedDict
-# from django.db.models.signals import post_save
+from django.db.models.signals import post_save
 from django.utils.translation import ugettext as _
 
 # from django.db.models.expressions import F
@@ -80,7 +80,7 @@ class ContactInformation(models.Model):
     class Meta:
         verbose_name_plural = 'Contact Information'
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s - %s" % (self.first_name, self.last_name)
 
     # @models.permalink
@@ -156,7 +156,7 @@ class ContactInformation(models.Model):
 #     class Meta:
 #         db_table = 'auth_login'
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     t = self.created.strftime("%Y-%m-%d %H:%M:%S")
     #     ip = self.ip if self.ip else "Unknown"
     #     return "%s@%s (IP: %s)" % (self.user.username, t, ip)
@@ -182,7 +182,7 @@ class ContactInformation(models.Model):
     # class Meta:
     #     db_table = 'admin_log'
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     t = self.created.strftime("%Y-%m-%d %H:%M:%S")
     #     return "%s@%s" % (self.user.username, t)
 
@@ -210,7 +210,7 @@ class UserAddress(models.Model):
         # db_table = 'users_address'
         verbose_name_plural = 'User addresses'
 
-    def __unicode__(self):
+    def __str__(self):
         return str(self.uid)
 
     # @property
@@ -254,7 +254,7 @@ class Work(models.Model):
     def location_name(self):
         return self.location.name if self.location else None
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s" % self.name
 
     class Meta:
@@ -297,7 +297,7 @@ class Education(models.Model):
     def department_name(self):
         return self.department.name if self.department else None
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s" % self.name
 
     # class Meta:
@@ -354,7 +354,7 @@ class Family(models.Model):
     relationship = models.CharField(max_length=50, null=True, blank=True, choices=Relationships.as_user_friendly())
     gender = models.CharField(max_length=1, blank=True, choices=Genders.as_user_friendly(), default=Genders.MALE)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s" % self.name
 
     class Meta:
@@ -387,7 +387,7 @@ class Club(models.Model):
     level = models.CharField(max_length=30, null=True, blank=True)
     club_id = models.CharField(max_length=50, null=True, blank=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s" % self.name
 
     # @property
@@ -455,7 +455,7 @@ class Profile(models.Model):
     zoom_token = JSONField(null=True, blank=True)
     zoom_user_id = models.CharField(max_length=650, null=True, blank=True)
     zoom_acc_id = models.CharField(max_length=650, null=True, blank=True)
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "Profile for: %s" % self.user.username
 
     # @models.permalink
@@ -679,7 +679,7 @@ class Profile(models.Model):
     #     from networks.models import Member
     #     network = kwargs.get('network')
     #     network_type = kwargs.get('network_type')
-    #     memberships = self.user.network_member.filter(state__in=[Member.States.Active, Member.States.Pending])
+    #     memberships = self.user.network_member.filter(state__in=[Member.States.Active.value, Member.States.Pending])
     #     if network:
     #         memberships = memberships.filter(network=network)
     #     if network_type:
@@ -692,7 +692,7 @@ class Profile(models.Model):
     #     from networks.models import ChannelMember, Member
     #     channel_memberships = ChannelMember.objects.filter(
     #         member__user=self.user,
-    #         member__state__in=[Member.States.Active, Member.States.Pending])
+    #         member__state__in=[Member.States.Active.value, Member.States.Pending])
     #     return [membership.summarized for membership in channel_memberships]
 
     # def get_active_contributor_memberships(self):
@@ -866,8 +866,7 @@ class Profile(models.Model):
     def get_membership_count(self):
         """Return all membership count"""
         from networks.models import Network, Member
-        return Member.objects.filter(network__state=Network.States.Active.value, user=self.user,
-                                     state=Member.States.Active.value).filter(
+        return Member.objects.filter(network__state=Network.States.Active.value, user=self.user).filter(
             Q(expires__gte=datetime.utcnow()) | Q(expires__isnull=True)).count()
 
     # @property
@@ -934,7 +933,7 @@ class Tag(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     label = models.CharField(max_length=100)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s - %s" % (self.user, self.label)
 
     class Meta:
@@ -978,8 +977,8 @@ class NetworkLeave(models.Model):
     # class Meta:
     #     db_table = 'users_network_leave'
 
-    # def __unicode__(self):
-    #     return "%s left at %s" % (self.user, self.left)
+    def __str__(self):
+        return "%s left at %s" % (self.user, self.left)
 
     # def save(self, *args, **kwargs):
     #     if self.user:
@@ -996,45 +995,45 @@ class PasswordResetToken(models.Model):
     #     db_table = 'users_password_token'
 
 
-# # Signal handling
-# def create_profile(sender, instance, created, raw, **kwargs):
-#     """Fleshes out the profile for the newly created user"""
-#     from tasks import create_layer_identity_for_user, create_user_identity_in_mongo
-#     if created:
-#         if ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
-#                                              Q(email=instance.username) |
-#                                              Q(phone1=instance.username)).exists():
-#             contact = ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
-#                                                         Q(email=instance.username) |
-#                                                         Q(phone1=instance.username))[0]
-#         else:
-#             contact = ContactInformation(first_name=instance.first_name, last_name=instance.last_name)
-#             if instance.username.isdigit():
-#                 contact.phone1 = instance.username
-#             if instance.email:
-#                 contact.email = instance.email
-#         if instance.first_name:
-#             contact.first_name = instance.first_name
-#         if instance.last_name:
-#             contact.last_name = instance.last_name
-#         contact.save()
-#         if not instance.first_name and not instance.last_name:
-#             instance.first_name = instance.username.replace(instance.username[:8], '*' * 8)
-#             instance.save()
+# Signal handling
+def create_profile(sender, instance, created, raw, **kwargs):
+    """Fleshes out the profile for the newly created user"""
+    from tasks import create_layer_identity_for_user, create_user_identity_in_mongo
+    if created:
+        if ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
+                                             Q(email=instance.username) |
+                                             Q(phone1=instance.username)).exists():
+            contact = ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
+                                                        Q(email=instance.username) |
+                                                        Q(phone1=instance.username))[0]
+        else:
+            contact = ContactInformation(first_name=instance.first_name, last_name=instance.last_name)
+            if instance.username.isdigit():
+                contact.phone1 = instance.username
+            if instance.email:
+                contact.email = instance.email
+        if instance.first_name:
+            contact.first_name = instance.first_name
+        if instance.last_name:
+            contact.last_name = instance.last_name
+        contact.save()
+        if not instance.first_name and not instance.last_name:
+            instance.first_name = instance.username.replace(instance.username[:8], '*' * 8)
+            instance.save()
 
-#         profile = Profile(user=instance, contact=contact)
-#         profile.save()
+        profile = Profile(user=instance, contact=contact)
+        profile.save()
 
-#         create_layer_identity_for_user.delay(instance)
-#         create_user_identity_in_mongo.delay(instance)
+        create_layer_identity_for_user.delay(instance)
+        create_user_identity_in_mongo.delay(instance)
 
 
-# def assign_to_group(sender, instance, created, raw, **kwargs):
-#     """Assigns every newly-created user to the Users group by default"""
-#     if created:
-#         users = AuthGroup.objects.get(name=USERS_GROUP_NAME)
-#         if not (users in instance.groups.all()):
-#             instance.groups.add(users)
+def assign_to_group(sender, instance, created, raw, **kwargs):
+    """Assigns every newly-created user to the Users group by default"""
+    if created:
+        users = AuthGroup.objects.get(name=USERS_GROUP_NAME)
+        if not (users in instance.groups.all()):
+            instance.groups.add(users)
 
 
 def create_signup_credit(sender, instance, created, raw, **kwargs):
@@ -1059,6 +1058,6 @@ def create_signup_credit(sender, instance, created, raw, **kwargs):
 
 # pre_delete.connect(log_deleted_question, sender=Profile)
 
-# post_save.connect(create_profile, sender=User, dispatch_uid='users.models.create_profile')
-# post_save.connect(assign_to_group, sender=User, dispatch_uid='users.models.assign_to_group')
-# post_save.connect(create_signup_credit, sender=User, dispatch_uid='users.models.create_signup_credit')
+post_save.connect(create_profile, sender=User, dispatch_uid='users.models.create_profile')
+post_save.connect(assign_to_group, sender=User, dispatch_uid='users.models.assign_to_group')
+post_save.connect(create_signup_credit, sender=User, dispatch_uid='users.models.create_signup_credit')

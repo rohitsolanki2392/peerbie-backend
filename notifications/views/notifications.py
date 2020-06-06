@@ -149,7 +149,7 @@ class InAppNotificationsListView(BaseView):
         else:
             # Get the messages associated with the user
             queryset = self.user.messages.all()
-            for member in Member.objects.filter(state=Member.States.Active, user=self.user):
+            for member in Member.objects.filter(state=Member.States.Active.value, user=self.user):
                 member_qs = InAppNotifications.objects.filter(network=member.network, channel__isnull=True)
                 if member and member.content_privacy_conditions:
                     member_qs = member_qs.filter(Q(

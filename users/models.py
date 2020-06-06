@@ -5,7 +5,7 @@ from datetime import datetime
 from django.db import models
 from django.db.models import QuerySet, Q
 from utils.datastructures import SortedDict
-# from django.db.models.signals import post_save
+from django.db.models.signals import post_save
 from django.utils.translation import ugettext as _
 
 # from django.db.models.expressions import F
@@ -977,8 +977,8 @@ class NetworkLeave(models.Model):
     # class Meta:
     #     db_table = 'users_network_leave'
 
-    # def __str__(self):
-    #     return "%s left at %s" % (self.user, self.left)
+    def __str__(self):
+        return "%s left at %s" % (self.user, self.left)
 
     # def save(self, *args, **kwargs):
     #     if self.user:
@@ -995,45 +995,45 @@ class PasswordResetToken(models.Model):
     #     db_table = 'users_password_token'
 
 
-# # Signal handling
-# def create_profile(sender, instance, created, raw, **kwargs):
-#     """Fleshes out the profile for the newly created user"""
-#     from tasks import create_layer_identity_for_user, create_user_identity_in_mongo
-#     if created:
-#         if ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
-#                                              Q(email=instance.username) |
-#                                              Q(phone1=instance.username)).exists():
-#             contact = ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
-#                                                         Q(email=instance.username) |
-#                                                         Q(phone1=instance.username))[0]
-#         else:
-#             contact = ContactInformation(first_name=instance.first_name, last_name=instance.last_name)
-#             if instance.username.isdigit():
-#                 contact.phone1 = instance.username
-#             if instance.email:
-#                 contact.email = instance.email
-#         if instance.first_name:
-#             contact.first_name = instance.first_name
-#         if instance.last_name:
-#             contact.last_name = instance.last_name
-#         contact.save()
-#         if not instance.first_name and not instance.last_name:
-#             instance.first_name = instance.username.replace(instance.username[:8], '*' * 8)
-#             instance.save()
+# Signal handling
+def create_profile(sender, instance, created, raw, **kwargs):
+    """Fleshes out the profile for the newly created user"""
+    from tasks import create_layer_identity_for_user, create_user_identity_in_mongo
+    if created:
+        if ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
+                                             Q(email=instance.username) |
+                                             Q(phone1=instance.username)).exists():
+            contact = ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
+                                                        Q(email=instance.username) |
+                                                        Q(phone1=instance.username))[0]
+        else:
+            contact = ContactInformation(first_name=instance.first_name, last_name=instance.last_name)
+            if instance.username.isdigit():
+                contact.phone1 = instance.username
+            if instance.email:
+                contact.email = instance.email
+        if instance.first_name:
+            contact.first_name = instance.first_name
+        if instance.last_name:
+            contact.last_name = instance.last_name
+        contact.save()
+        if not instance.first_name and not instance.last_name:
+            instance.first_name = instance.username.replace(instance.username[:8], '*' * 8)
+            instance.save()
 
-#         profile = Profile(user=instance, contact=contact)
-#         profile.save()
+        profile = Profile(user=instance, contact=contact)
+        profile.save()
 
-#         create_layer_identity_for_user.delay(instance)
-#         create_user_identity_in_mongo.delay(instance)
+        create_layer_identity_for_user.delay(instance)
+        create_user_identity_in_mongo.delay(instance)
 
 
-# def assign_to_group(sender, instance, created, raw, **kwargs):
-#     """Assigns every newly-created user to the Users group by default"""
-#     if created:
-#         users = AuthGroup.objects.get(name=USERS_GROUP_NAME)
-#         if not (users in instance.groups.all()):
-#             instance.groups.add(users)
+def assign_to_group(sender, instance, created, raw, **kwargs):
+    """Assigns every newly-created user to the Users group by default"""
+    if created:
+        users = AuthGroup.objects.get(name=USERS_GROUP_NAME)
+        if not (users in instance.groups.all()):
+            instance.groups.add(users)
 
 
 def create_signup_credit(sender, instance, created, raw, **kwargs):
@@ -1058,6 +1058,6 @@ def create_signup_credit(sender, instance, created, raw, **kwargs):
 
 # pre_delete.connect(log_deleted_question, sender=Profile)
 
-# post_save.connect(create_profile, sender=User, dispatch_uid='users.models.create_profile')
-# post_save.connect(assign_to_group, sender=User, dispatch_uid='users.models.assign_to_group')
-# post_save.connect(create_signup_credit, sender=User, dispatch_uid='users.models.create_signup_credit')
+post_save.connect(create_profile, sender=User, dispatch_uid='users.models.create_profile')
+post_save.connect(assign_to_group, sender=User, dispatch_uid='users.models.assign_to_group')
+post_save.connect(create_signup_credit, sender=User, dispatch_uid='users.models.create_signup_credit')

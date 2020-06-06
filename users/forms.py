@@ -348,9 +348,9 @@ class LevelChoiceField(forms.ChoiceField):
 class ChannelChoiceField(forms.MultipleChoiceField):
 
     def validate(self, values):
-        from networks.models import SubCircle
+        from networks.models import SubNetwork
         for value in values:
-            value = SubCircle.objects.filter(uid=value)
+            value = SubNetwork.objects.filter(uid=value)
             if not value.exists():
                 raise forms.ValidationError(_("Invalid choice"))
 

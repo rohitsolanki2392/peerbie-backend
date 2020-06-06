@@ -705,7 +705,7 @@ class Profile(models.Model):
     #             Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()),
     #             Q(state=Contributor.States.Active)).filter(
     #             Q(network__expires__isnull=True) | Q(network__expires__gt=datetime.utcnow()),
-    #             Q(network__state=Network.States.Active))
+    #             Q(network__state=Network.States.Active.value))
     #         return [membership.simplified_for_account(self.user) for membership in memberships]
     #     return []
 

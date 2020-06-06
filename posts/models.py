@@ -73,13 +73,13 @@ class PostQuerySet(QuerySet):
                             networks_member.posts_last_seen < posts_post.modified then 1 else 0 end as posts_last_seen \
                             from networks_member where networks_member.user_id=%s and \
                             networks_member.network_id=posts_post.network_id limit 1'),
-                         ('rel_vote', 'select "questions_vote"."uid" from "questions_vote" \
-                            where ("questions_vote"."user_id" = %s and "questions_vote"."choice_id" \
-                            in (select U0."uid" from "questions_choice" U0 where U0."post_id" = posts_post.uid)) \
+                         ('rel_vote', 'select "posts_vote"."uid" from "posts_vote" \
+                            where ("posts_vote"."user_id" = %s and "posts_vote"."choice_id" \
+                            in (select U0."uid" from "posts_choice" U0 where U0."post_id" = posts_post.uid)) \
                             limit 1'),
-                         ('rel_choice', 'select "questions_vote"."choice_id" from "questions_vote" \
-                            where ("questions_vote"."user_id" = %s and "questions_vote"."choice_id" \
-                            in (select U0."uid" from "questions_choice" U0 where U0."post_id" = posts_post.uid)) \
+                         ('rel_choice', 'select "posts_vote"."choice_id" from "posts_vote" \
+                            where ("posts_vote"."user_id" = %s and "posts_vote"."choice_id" \
+                            in (select U0."uid" from "posts_choice" U0 where U0."post_id" = posts_post.uid)) \
                             limit 1'),
                          ('rel_muted', 'select uid from notifications_usercontentnotification where \
                             notifications_usercontentnotification.content_uid=posts_post.uid \

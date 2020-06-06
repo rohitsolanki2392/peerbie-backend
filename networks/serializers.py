@@ -2,6 +2,17 @@ from rest_framework import serializers
 from networks.models import Network, Member, Channel, ChannelMember
 
 
+class BaseMemberSerializer(serializers.ModelSerializer):
+
+    formattedRole = serializers.CharField(source='formatted_role')
+    memberId = serializers.CharField(source='uid')
+    primaryRole = serializers.CharField(source='primary_role')
+
+    class Meta:
+        model = Member
+        fields = ('formattedRole', 'memberId', 'primaryRole')
+
+
 class NetworkSerializer(serializers.ModelSerializer):
 
     class Meta:

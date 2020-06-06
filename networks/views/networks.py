@@ -175,7 +175,7 @@ class NetworkListView(BaseView):
             network = form.save()
             network.country = self.user.profile.country
             network.network_type = int(network.network_type)
-            network.state = Network.States.Active
+            network.state = Network.States.Active.value
             if state and state == 'invite_only':
                 network.api_request_state = Network.ApiRequestStates.Invite_Only
             network.save()
@@ -301,7 +301,7 @@ class UserMembershipListView(BaseView):
         # if not self.user == user:
         #     raise ErrorPermissions()
 
-        queryset = Member.objects.filter(user=user, network__state=Network.States.Active, visibility=True)
+        queryset = Member.objects.filter(user=user, network__state=Network.States.Active.value, visibility=True)
         # queryset = queryset.filter(Q(network__expires__gte=datetime.utcnow()) | Q(network__expires__isnull=True))
         queryset = self.filter_results(queryset)
         queryset = queryset.weighted_by_state().order_by('weight_state')
@@ -1574,12 +1574,12 @@ class NetworksSearchListView(BaseView):
         if type_resp['discovery'] == 'Search' and not query:
             raise ErrorBadRequest(_('You must provide a query.'))
 
-        qs = Network.objects.filter(verified=True, network_type=type_resp['value'], state=Network.States.Active)
+        qs = Network.objects.filter(verified=True, network_type=type_resp['value'], state=Network.States.Active.value)
         if search_sub_type:
             qs = Network.objects.filter(
                 verified=True, sub_type=sub_type_resp['value'],
                 network_type=type_resp['value'],
-                state=Network.States.Active)
+                state=Network.States.Active.value)
 
         if '@' in query:
             search_query = query.split('@')[1]
@@ -1961,7 +1961,7 @@ def get_network_report(request):
         if network_type and country:
             result = []
             qs = Network.objects.filter(
-                network_type=network_type, country_id=country, state=Network.States.Active, verified=True)
+                network_type=network_type, country_id=country, state=Network.States.Active.value, verified=True)
             for network in qs:
                 member_qs = Member.objects.filter(network=network)
                 new_member_qs = Member.objects.filter(network=network)
@@ -2040,7 +2040,7 @@ class UniversityInvitesReport(TemplateView):
         context = super(UniversityInvitesReport, self).get_context_data(**kwargs)
         network_type_university = 1
         universities = Network.objects.filter(
-            network_type=network_type_university, state=Network.States.Active, verified=True).values('name', 'pk')
+            network_type=network_type_university, state=Network.States.Active.value, verified=True).values('name', 'pk')
         context.update({
             'universities': universities,
 
@@ -2181,7 +2181,7 @@ def get_networks_for_type(request):
     if request.method == 'GET':
         network_type = request.GET.get('network_type')
         country = request.GET.get('country')
-        qs = Network.objects.filter(state=Network.States.Active, verified=True).order_by('name')
+        qs = Network.objects.filter(state=Network.States.Active.value, verified=True).order_by('name')
         if not country == 'all':
             qs = qs.filter(country_id=country)
         if not network_type == 'all':

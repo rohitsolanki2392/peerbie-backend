@@ -661,7 +661,7 @@ class MemberQueryset(QuerySet):
                 'weight_state', 'case when networks_member.state=%d then 1.0 when \
                         networks_member.state=%d then 2.0 when networks_member.state=%d \
                         then 3.0 else 4.0 end' % (Member.States.Expired.value,
-                                                  Member.States.Active.value.value,
+                                                  Member.States.Active.value,
                                                   Member.States.Pending.value)),
                                ]),
         )

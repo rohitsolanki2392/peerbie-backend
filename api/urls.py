@@ -61,7 +61,7 @@ urlpatterns = [
     path('members/<uuid:content_pk>/welcome/', WelcomeForMemberListView.as_view(), name='member-welcome-root'),
 
     # move to networks
-    path('networks/edit/<uuid:network_uid>/', NetworkLocations.as_view(), name='circle-edit'),
+    path('networks/edit/<uuid:network_uid>/', NetworkLocations.as_view(), name='network-edit'),
 
     path('todolists/<uuid:todolist_uid>/', ToDoListDetailView.as_view(), name='todolist-detail'),
     path('todolists/<uuid:todolist_uid>/todos/', ToDoListView.as_view(), name='todolist-todos'),

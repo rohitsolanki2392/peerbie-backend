@@ -270,7 +270,7 @@ class GenericForContentListView(GenericListViewBase):
         # if gen.__class__.__name__ == 'Comment':
         #     if 'hashtags' in self.DATA:
         #         for hashtag in self.DATA['hashtags'].split(','):
-        #             hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), circle=content.circle)[0]
+        #             hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=content.network)[0]
         #             if hashtag not in gen.tags.all():
         #                 gen.tags.add(hashtag)
         #     if 'mentioned_users' in self.DATA:

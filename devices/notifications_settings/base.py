@@ -38,7 +38,7 @@ class NotificationServiceBase(object):
         return True
 
     @property
-    def circle(self):
+    def network(self):
         return None
 
     def can_send(self, slug):
@@ -114,7 +114,7 @@ class NotificationServiceBase(object):
         collapse_key = content.follow_url.replace('/', '_') if content.follow_url else ''
         body = BeautifulSoup(content.generate_body()).text
         intent = ""
-        title = self.circle.formatted_name if self.circle else "Contacts"
+        title = self.network.formatted_name if self.network else "Contacts"
         if content.inappnotification_type.slug == 'new-device-login':
             title = 'Login Alert'
             intent = "login-alert/"

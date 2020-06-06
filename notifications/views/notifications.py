@@ -80,9 +80,9 @@ class InAppNotificationsListView(BaseView):
             user_ids = User.objects.filter(id__in=profile_ids)
             queryset = queryset.filter(user_id__in=user_ids)
 
-        sub_network_id = params.get('subnetwork', None)
-        if sub_network_id:
-            queryset = queryset.filter(sub_network_id=sub_network_id)
+        channel_id = params.get('channel', None)
+        if channel_id:
+            queryset = queryset.filter(channel_id=channel_id)
 
         network_id = params.get('network', None)
         if network_id:
@@ -150,16 +150,16 @@ class InAppNotificationsListView(BaseView):
             # Get the messages associated with the user
             queryset = self.user.messages.all()
             for member in Member.objects.filter(state=Member.States.Active, user=self.user):
-                member_qs = InAppNotifications.objects.filter(network=member.network, sub_network__isnull=True)
+                member_qs = InAppNotifications.objects.filter(network=member.network, channel__isnull=True)
                 if member and member.content_privacy_conditions:
                     member_qs = member_qs.filter(Q(
                         content_privacy__isnull=True, custom_privacy=[]) |
                         member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
                 queryset = queryset | member_qs
-            subnetwork_uids = ChannelMember.objects.filter(member__user=self.user).values_list(
-                'subnetwork_id', flat=True)
-            queryset = queryset | InAppNotifications.objects.filter(sub_network__isnull=False,
-                                                                    sub_network_id__in=subnetwork_uids)
+            channel_uids = ChannelMember.objects.filter(member__user=self.user).values_list(
+                'channel_id', flat=True)
+            queryset = queryset | InAppNotifications.objects.filter(channel__isnull=False,
+                                                                    channel_id__in=channel_uids)
 
         queryset = queryset.exclude(
             inappnotification_type__type=InAppNotificationType.Types.ACCOUNT)
@@ -212,9 +212,9 @@ class InAppNotificationsForNetworkListView(BaseView):
         if filter_type:
             queryset = queryset.filter(inappnotification_type__type=InAppNotificationType.Types.from_slug(filter_type))
 
-        sub_network_id = params.get('subnetwork', None)
-        if sub_network_id:
-            queryset = queryset.filter(sub_network_id=sub_network_id)
+        channel_id = params.get('channel', None)
+        if channel_id:
+            queryset = queryset.filter(channel_id=channel_id)
 
         follow = params.get('follow', False)
         if follow:
@@ -266,13 +266,13 @@ class InAppNotificationsForNetworkListView(BaseView):
         if not update_user_details:
             update_last_seen.delay(str(member.uid), content_type='member')
 
-        subnetwork_uids = ChannelMember.objects.filter(
-            subnetwork__network_id=network_uid, member=member).values_list('subnetwork_id', flat=True)
+        channel_uids = ChannelMember.objects.filter(
+            channel__network_id=network_uid, member=member).values_list('channel_id', flat=True)
         queryset = InAppNotifications.objects.filter(
             Q(user__isnull=False, network_id=network_uid,
               inappnotification_type__type=InAppNotificationType.Types.ACTIVITY) &
-            Q(Q(sub_network__isnull=True) |
-              Q(sub_network_id__in=subnetwork_uids)))
+            Q(Q(channel__isnull=True) |
+              Q(channel_id__in=channel_uids)))
         account_notifications = self.user.profile.get_content_account_inappnotifications(network=network_uid)
         comment_uids = account_notifications.filter(
             inappnotification_type__slug__in=['comment-mention', 'comment-reply']).values_list('content_uid', flat=True)

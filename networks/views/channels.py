@@ -27,32 +27,32 @@ web_user = User.objects.get(username=WEBUSERNAME)
 
 class ChannelListView(BaseView):
     """
-    Lists all the channels of the circle with given circle uid.
+    Lists all the channels of the network with given network uid.
 
     filter -- Filter channels with given query
 
-    url: alpha/circles/<circle_uid>/channels/
+    url: alpha/networks/<network_uid>/channels/
 
-    form: circles.forms.ChannelForm
+    form: networks.forms.ChannelForm
 
     """
 
     serializer_class = ChannelSerializer
 
-    def get(self, request, circle_uid):
-        circle = get_object_or_404(Network, pk=circle_uid)
-        queryset = Channel.objects.filter(circle=circle)
-        hidden_sub_circles = queryset.filter(access=Channel.AccessTypes.Hidden).values_list('uid', flat=True)
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        queryset = Channel.objects.filter(network=network)
+        hidden_channels = queryset.filter(access=Channel.AccessTypes.Hidden).values_list('uid', flat=True)
         queryset = queryset.exclude(access=Channel.AccessTypes.Hidden)
         if self.user.is_authenticated:
-            hidden_circles = Channel.objects.filter(uid__in=ChannelMember.objects.filter(
+            hidden_networks = Channel.objects.filter(uid__in=ChannelMember.objects.filter(
                 member__user=self.user,
-                channel__uid__in=hidden_sub_circles).values_list('channel__uid', flat=True))
-            queryset = hidden_circles | queryset
+                channel__uid__in=hidden_channels).values_list('channel__uid', flat=True))
+            queryset = hidden_networks | queryset
 
-            if Member.objects.filter(Q(circle=circle, user=self.user, state=Member.States.Active) &
+            if Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
                                      Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
-                member = Member.objects.filter(Q(circle=circle, user=self.user, state=Member.States.Active) &
+                member = Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active) &
                                                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
                 if member and member.content_privacy_conditions:
                     queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
@@ -71,7 +71,7 @@ class ChannelListView(BaseView):
             queryset = Channel.objects.filter(uid__in=uids)
         admin_channels = queryset.filter(moderator=self.user).order_by('name')
         channels_uids = ChannelMember.objects.filter(
-            state=ChannelMember.States.Active, channel__circle=circle,
+            state=ChannelMember.States.Active, channel__network=network,
             member__user=self.user).values_list('channel_id', flat=True)
         member_channels = queryset.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
             uid__in=channels_uids).order_by('name')
@@ -82,23 +82,23 @@ class ChannelListView(BaseView):
         queryset = list(chain(admin_channels, member_channels, other_channels))
         return self.paginate(queryset)
 
-    def post(self, request, circle_uid):
+    def post(self, request, network_uid):
 
         # Load the resource
-        circle = get_object_or_404(Network, pk=circle_uid)
+        network = get_object_or_404(Network, pk=network_uid)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        if not Member.objects.filter(circle=circle, user=self.user, state=Member.States.Active).exists():
+        if not Member.objects.filter(network=network, user=self.user, state=Member.States.Active).exists():
             raise ErrorPermissions()
         data = request.POST.copy()
         if 'access' in data and data['access'] == 4:
-            if self.user != circle.admin:
+            if self.user != network.admin:
                 raise ErrorPermissions()
         form = ChannelForm(data)
         if form.is_valid():
 
             channel = form.save()
-            channel.circle = circle
+            channel.network = network
             channel.moderator = self.user
             custom_privacy = request.POST.get('custom_privacy', None)
             if custom_privacy:
@@ -120,7 +120,7 @@ class ChannelListView(BaseView):
             channel.share_url = generate_branch_io_share_url(channel)
             form.save_m2m(channel)
             channel.save()
-            member = Member.objects.filter(circle=channel.circle, user=channel.moderator,
+            member = Member.objects.filter(network=channel.network, user=channel.moderator,
                                            state=Member.States.Active)[0]
             channel_member = ChannelMember(member=member, channel=channel)
             channel_member.save()
@@ -140,11 +140,11 @@ class ChannelListView(BaseView):
 class ChannelDetailView(BaseView):
 
     """
-    Provides the detail of channel of the circle with given circle uid and channel uid.
+    Provides the detail of channel of the network with given network uid and channel uid.
 
     url: alpha/channels/<channel_uid>/
 
-    form: circles.forms.ChannelForm
+    form: networks.forms.ChannelForm
 
     """
 
@@ -154,10 +154,10 @@ class ChannelDetailView(BaseView):
         """
         Loads database objects and checks ownership.
         """
-        sub_circle = get_object_or_404(Channel, pk=channel_uid)
-        if not (self.user == sub_circle.moderator):
+        channel = get_object_or_404(Channel, pk=channel_uid)
+        if not (self.user == channel.moderator):
             raise ErrorPermissions()
-        return sub_circle
+        return channel
 
     def get(self, request, channel_uid):
 
@@ -167,9 +167,9 @@ class ChannelDetailView(BaseView):
         channel = get_object_or_404(Channel, pk=channel_uid)
 
         member = None
-        if Member.objects.filter(Q(circle=channel.circle, user=self.user, state=Member.States.Active) &
+        if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active) &
                                  Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
-            member = Member.objects.filter(Q(circle=channel.circle, user=self.user, state=Member.States.Active) &
+            member = Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active) &
                                            Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
 
         if web_user == self.user:
@@ -202,11 +202,11 @@ class ChannelDetailView(BaseView):
 
     def delete(self, request, channel_uid):
         channel = self.load_and_check_ownership(channel_uid)
-        # Offer.objects.filter(sub_circle=channel).delete()
-        # Event.objects.filter(sub_circle=channel).delete()
-        # Question.objects.filter(sub_circle=channel).delete()
-        Post.objects.filter(sub_circle=channel).delete()
-        InAppNotifications.objects.filter(sub_circle=channel).delete()
+        # Offer.objects.filter(channel=channel).delete()
+        # Event.objects.filter(channel=channel).delete()
+        # Question.objects.filter(channel=channel).delete()
+        Post.objects.filter(channel=channel).delete()
+        InAppNotifications.objects.filter(channel=channel).delete()
         ChannelMember.objects.filter(channel=channel).delete()
         channel.delete_from_cache()
         channel.delete()
@@ -215,7 +215,7 @@ class ChannelDetailView(BaseView):
 
 class ChannelMemberListView(BaseView):
     """
-    Lists all the members of the channel with given sub_circle uid.
+    Lists all the members of the channel with given channel uid.
     Note: POST only accepts parameter user = username of member, state of memberships is defined by subgroup privacy
     params -- user = username for POST
 
@@ -233,9 +233,9 @@ class ChannelMemberListView(BaseView):
         channel = get_object_or_404(Channel, pk=channel_uid)
 
         member = None
-        if Member.objects.filter(Q(circle=channel.circle, user=self.user, state=Member.States.Active) &
+        if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active) &
                                  Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
-            member = Member.objects.filter(Q(circle=channel.circle, user=self.user, state=Member.States.Active) &
+            member = Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active) &
                                            Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
 
         if member is None:
@@ -276,7 +276,7 @@ class ChannelMemberListView(BaseView):
                 usernames = [i.strip() for i in username.split('|')]
                 users = User.objects.filter(username__in=usernames)
                 for user in users:
-                    member = Member.objects.filter(Q(circle=channel.circle, user=user, state=Member.States.Active) &
+                    member = Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active) &
                                                    Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).first()
                     if member:
                         if not ChannelMember.objects.filter(channel=channel, member=member):
@@ -300,9 +300,9 @@ class ChannelMemberListView(BaseView):
                                                                state=Invite.States.ACTIVE).order_by('created').first()
 
                                 if invite and Member.objects.filter(
-                                        user=invite.invited_user, circle=member.circle).exists():
+                                        user=invite.invited_user, network=member.network).exists():
                                     member.referred_object = Member.objects.filter(
-                                        user=invite.invited_user, circle=member.circle).first()
+                                        user=invite.invited_user, network=member.network).first()
                                     member.save()
                                 Invite.objects.filter(user=member.user, context_id=channel.uid,
                                                       context=Invite.ContextTypes.SUBCIRCLE,
@@ -322,9 +322,9 @@ class ChannelMemberListView(BaseView):
         else:
             user = User.objects.get(username=username)
             member = None
-            if Member.objects.filter(Q(circle=channel.circle, user=user, state=Member.States.Active) &
+            if Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active) &
                                      Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
-                member = Member.objects.filter(Q(circle=channel.circle, user=user, state=Member.States.Active) &
+                member = Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active) &
                                                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
 
             if member is None:
@@ -372,9 +372,9 @@ class ChannelMemberListView(BaseView):
                                                context=Invite.ContextTypes.SUBCIRCLE,
                                                state=Invite.States.ACTIVE).order_by('created').first()
 
-                if invite and Member.objects.filter(user=invite.invited_user, circle=member.circle).exists():
+                if invite and Member.objects.filter(user=invite.invited_user, network=member.network).exists():
                     member.referred_object = Member.objects.filter(
-                        user=invite.invited_user, circle=member.circle).first()
+                        user=invite.invited_user, network=member.network).first()
                     member.save()
             Invite.objects.filter(user=member.user, context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
                                   state=Invite.States.ACTIVE).update(state=Invite.States.ARCHIVED)
@@ -389,7 +389,7 @@ class ChannelMemberListView(BaseView):
 
 class ChannelMemberUserListView(BaseView):
     """
-    Lists all the channels of the circle with where user is a member.
+    Lists all the channels of the network with where user is a member.
 
     url: alpha/users/<username>/memberships/<member_uid>/channels/
 
@@ -404,7 +404,7 @@ class ChannelMemberUserListView(BaseView):
             raise ErrorPermissions()
 
         member = get_object_or_404(Member, pk=member_uid)
-        queryset = Channel.objects.filter(circle=member.circle)
+        queryset = Channel.objects.filter(network=member.network)
         if member and member.content_privacy_conditions:
             queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
                                        member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id) |
@@ -426,7 +426,7 @@ class ChannelMemberUserListView(BaseView):
         channel_uid = request.POST.get('channel_id', None)
 
         if not channel_uid:
-            raise ErrorBadRequest({'channel_id': 'sub circle id required.'})
+            raise ErrorBadRequest({'channel_id': 'sub network id required.'})
 
         channel = get_object_or_404(Channel, pk=channel_uid)
         channel_member = ChannelMember(channel=channel, member=member)
@@ -447,7 +447,7 @@ class ChannelMemberUserListView(BaseView):
 
 class ChannelMemberDetailView(BaseView):
     """
-    Provides the detail member of the channel with given sub_circle uid and member_uid.
+    Provides the detail member of the channel with given channel uid and member_uid.
 
     url: alpha/channels/<channel_uid/members/<member_uid>/
     """

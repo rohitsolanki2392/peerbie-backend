@@ -9,7 +9,7 @@ from networks.models import Network
 class FolderForm(forms.Form):
 
     name = forms.CharField(required=True)
-    circle = forms.CharField(required=False)
+    network = forms.CharField(required=False)
     collaboration = forms.BooleanField(initial=False, required=False)
     visible = forms.BooleanField(initial=True, required=False)
     description = forms.CharField(required=False)
@@ -22,7 +22,7 @@ class FolderForm(forms.Form):
 
     FIELD_NAME_MAP = {
         'name': 'name',
-        'circle': 'circle',
+        'network': 'network',
         'collaboration': 'collaboration',
         'visible': 'visible',
         'description': 'description',
@@ -96,15 +96,15 @@ class FolderForm(forms.Form):
                 value = self.fields[cleaned_name].initial
                 setattr(post, field_name, value)
 
-    def clean_circle(self):
-        """Sets the circle from a uid sent by the app"""
-        circle = self.cleaned_data.get('circle', None)
+    def clean_network(self):
+        """Sets the network from a uid sent by the app"""
+        network = self.cleaned_data.get('network', None)
 
-        if circle:
-            if not Network.objects.filter(uid=circle).exists():
+        if network:
+            if not Network.objects.filter(uid=network).exists():
                 raise forms.ValidationError(_("Invalid Network"))
             else:
-                return Network.objects.get(uid=circle)
+                return Network.objects.get(uid=network)
         return None
 
     def save(self):

@@ -25,7 +25,7 @@ class LocationListView(BaseView):
 
     url: alpha/locations/
 
-    form: circles.forms.LocationForm
+    form: networks.forms.LocationForm
 
     """
 
@@ -61,7 +61,7 @@ class LocationDetailView(BaseView):
 
     url: alpha/locations/<location_uid>/
 
-    form: circles.forms.LocationForm
+    form: networks.forms.LocationForm
 
     """
 
@@ -81,11 +81,11 @@ class LocationDetailView(BaseView):
 class ChekinForLocationView(BaseView):
     """
     Lists all the checkins of the user within the given location.
-    Note: Pass circle = circle_uid when creating check in for a specific circle.
+    Note: Pass network = network_uid when creating check in for a specific network.
 
     url: alpha/locations/<location_uid>/checkins/
 
-    form: circles.forms.CheckinForm
+    form: networks.forms.CheckinForm
 
     """
 
@@ -103,26 +103,26 @@ class ChekinForLocationView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        circle_uid = request.POST.get('circle', None)
-        if circle_uid:
-            circle = get_object_or_404(Network, uid=circle_uid)
+        network_uid = request.POST.get('network', None)
+        if network_uid:
+            network = get_object_or_404(Network, uid=network_uid)
         else:
-            circle = None
+            network = None
 
         form = CheckinForm(request.POST)
         if form.is_valid():
             checkin = form.save()
             checkin.user = self.user
-            checkin.circle = circle
+            checkin.network = network
             checkin.save()
 
-            if circle and (not circle.static_locations) and checkin.location not in circle.locations.all():
-                circle.locations.add(checkin.location)
-                circle.save()
+            if network and (not network.static_locations) and checkin.location not in network.locations.all():
+                network.locations.add(checkin.location)
+                network.save()
 
             inappnotification_type = InAppNotificationType.objects.get(slug='check-in')
             checkin.create_inappnotifications(inappnotification_type, user=self.user)
-            circle.delete_from_cache()
+            network.delete_from_cache()
             serializer = CheckinSerializer(instance=checkin)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
@@ -152,9 +152,9 @@ class UserCheckinsView(BaseView):
 
 class LocationForNetworkView(BaseView):
     """
-    Lists all the locations of the circle.
+    Lists all the locations of the network.
 
-    url: alpha/circles/<circle_uid>/locations/
+    url: alpha/networks/<network_uid>/locations/
 
     filter -- Filter locations options are filter=recommendations|checkin|saved
 
@@ -171,17 +171,17 @@ class LocationForNetworkView(BaseView):
         except:
             raise ErrorBadRequest('Invalid near parameter')
 
-    def get(self, request, circle_uid):
+    def get(self, request, network_uid):
         self.point = None
         near = self.request.GET.get('near', None)
 
-        circle = get_object_or_404(Network, pk=circle_uid)
-        self._circle = circle
+        network = get_object_or_404(Network, pk=network_uid)
+        self._network = network
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        if not Member.objects.filter(user=self.user, circle=circle).exists():
+        if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
 
         if near:
@@ -191,7 +191,7 @@ class LocationForNetworkView(BaseView):
                 raise ErrorBadRequest(_('Invalid near parameter'))
         params = request.GET
 
-        queryset = circle.locations.all()
+        queryset = network.locations.all()
         filter_case = params.get('filter', None)
         if filter_case:
             if filter_case == 'recommendations':
@@ -227,12 +227,12 @@ class SavedLocationListView(BaseView):
     """
     Save Post
 
-    contentType -- content type (circle/contact)
-    contentUid -- content uid in the case of circles
+    contentType -- content type (network/contact)
+    contentUid -- content uid in the case of networks
 
     url: alpha/locations/location_uid/save/
 
-    form: circles.forms.SavedLocationForm
+    form: networks.forms.SavedLocationForm
 
     """
 
@@ -265,13 +265,13 @@ class SavedLocationForUserListView(SavedLocationListView):
     """
     Lists all user saved posts.
 
-    circle -- circle_uid
+    network -- network_uid
     category -- Filter posts matching the category provided
     query -- Filter posts matching given query.
 
     url: alpha/users/<username>/savedposts/
 
-    form: circles.forms.SavedLocationForm
+    form: networks.forms.SavedLocationForm
 
     """
     serializer_class = SavedLocationSerializer
@@ -282,7 +282,7 @@ class SavedLocationForUserListView(SavedLocationListView):
 
         params = self.request.GET
         if params.get('contacts'):
-            queryset = queryset.filter(circle__isnull=True)
+            queryset = queryset.filter(network__isnull=True)
 
         query = params.get('query', '')
         if query:
@@ -292,9 +292,9 @@ class SavedLocationForUserListView(SavedLocationListView):
         if category_slug:
             queryset = queryset.filter(location__category__name__icontains=category_slug)
 
-        circle = params.get('circle', None)
-        if circle:
-            queryset = queryset.filter(circle_id=circle)
+        network = params.get('network', None)
+        if network:
+            queryset = queryset.filter(network_id=network)
 
         return self.paginate(queryset.order_by('-created'))
 
@@ -320,24 +320,24 @@ class SavedLocationDetailView(BaseView):
 
 class LocationCategoryForNetworkView(BaseView):
     """
-    Lists all the locations of the circle.
+    Lists all the locations of the network.
 
-    url: alpha/circles/<circle_uid>/locationcategories/
+    url: alpha/networks/<network_uid>/locationcategories/
 
     """
 
     serializer_class = LocationCategorySerializer
 
-    def get(self, request, circle_uid):
+    def get(self, request, network_uid):
 
-        circle = get_object_or_404(Network, pk=circle_uid)
+        network = get_object_or_404(Network, pk=network_uid)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        if not Member.objects.filter(user=self.user, circle=circle).exists():
+        if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
 
-        queryset = circle.location_categories.all()
+        queryset = network.location_categories.all()
         category_slug = self.request.GET.get('category')
         if category_slug:
             queryset = queryset.filter(name__icontains=category_slug)

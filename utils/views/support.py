@@ -57,9 +57,12 @@ class SupportView(BaseView):
     def categories(self):
         """Returns a list of serialized categories"""
         from posts.models import Category, Post
-        return {'offerCategories': [c.simplified for c in Category.objects.filter(type=Post.Types.OFFER).order_by('name')],
-                'eventCategories': [c.simplified for c in Category.objects.filter(type=Post.Types.EVENT).order_by('name')],
-                'postCategories': [c.simplified for c in Category.objects.filter(type=Post.Types.POST).order_by('name')],
+        return {'offerCategories': [c.serialized_data for c in Category.objects.filter(
+                type=Post.Types.OFFER.value).order_by('name')],
+                'eventCategories': [c.serialized_data for c in Category.objects.filter(
+                    type=Post.Types.EVENT.value).order_by('name')],
+                'postCategories': [c.serialized_data for c in Category.objects.filter(
+                    type=Post.Types.POST.value).order_by('name')],
                 'conditions': [{"slug": u'none', "name": _('None')},
                                {"slug": u'new', "name": _('New')},
                                {"slug": u'used', "name": _('Used')},
@@ -93,7 +96,7 @@ class SupportView(BaseView):
         """Exposes all categories used to catalog events"""
         from posts.models import Post, Category
 
-        return [c.simplified for c in Category.objects.filter(type=Post.Types.EVENT).order_by('name')]
+        return [c.serialized_data for c in Category.objects.filter(type=Post.Types.EVENT.value).order_by('name')]
 
     @section
     def rsvpFilters(self):
@@ -108,32 +111,33 @@ class SupportView(BaseView):
 
         for v in AppVersion.objects.all():
             app = AppVersion.App.to_camel_case(v.app)
-            if not result.has_key(app):
+            if 'app' not in result:
                 result[app] = v.version
 
         return result
 
     @section
-    def circleTypes(self):
+    def networkTypes(self):
         """Exposes all Group Types used in Groups"""
         from django.conf import settings
-        return [{'name': item[1].capitalize(), 'index':item[0]} for item in [(settings.CONFIGURATIONS[i]['value'], i.title())for i in settings.CONFIGURATIONS.keys()]]
+        return [{'name': item[1].capitalize(), 'index':item[0]}
+                for item in [(settings.CONFIGURATIONS[i]['value'], i.title())for i in settings.CONFIGURATIONS.keys()]]
 
     @section
     def offerCategories(self):
         """Exposes all categories used to catalog events"""
         from posts.models import Post, Category
-        return {'key': [c.simplified for c in Category.objects.filter(type=Post.Types.OFFER).order_by('name')]}
+        return {'key': [c.serialized_data for c in Category.objects.filter(type=Post.Types.OFFER.value).order_by('name')]}
 
     @section
-    def circleSettings(self):
+    def networkSettings(self):
         from django.conf import settings
         return settings.CONFIGURATIONS
 
     @section
     def roleDetails(self):
         import copy
-        from circle_settings.models import GROUP_ROLES
+        from network_settings.models import GROUP_ROLES
         result = copy.deepcopy(GROUP_ROLES)
         for i in result:
             for k in result[i]:
@@ -143,7 +147,7 @@ class SupportView(BaseView):
     @section
     def offerFilters(self):
         from posts.models import Post, Category
-        return {'categories': [c.simplified for c in Category.objects.filter(type=Post.Types.OFFER).order_by('name')],
+        return {'categories': [c.serialized_data for c in Category.objects.filter(type=Post.Types.OFFER.value).order_by('name')],
                 'conditions': [{"slug": u'none', "name": _('None')},
                                {"slug": u'new', "name": _('New')},
                                {"slug": u'used', "name": _('Used')},
@@ -154,7 +158,7 @@ class SupportView(BaseView):
     @section
     def SubscriptionTemplateStatus(self):
         from payments.models import Transaction
-        from circle_settings.models import SubscriptionTemplate
+        from network_settings.models import SubscriptionTemplate
         return {'status': Transaction.MembershipStatus.as_user_friendly_slugs(),
                 'renewalStatus': SubscriptionTemplate.RenewalFreequencies.as_user_friendly_slugs(),
                 'trialPeriod': Transaction.TrialChoices.as_user_friendly_slugs()}

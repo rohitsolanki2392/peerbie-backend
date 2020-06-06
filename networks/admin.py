@@ -1,3 +1,397 @@
+import logging
 from django.contrib import admin
+from django import forms
+from django.shortcuts import render
+from django.urls import reverse
+from django.http import HttpResponseRedirect
+from django.contrib import messages
+from django.conf import settings
+from django.utils.safestring import mark_safe
 
-# Register your models here.
+from django.core.mail import EmailMessage
+from django.contrib.contenttypes.models import ContentType
+from utils.forms.widgets.location import LocationFormField
+from uploads.models import Upload
+from .filters import JoinedDateFilter, LastSignInUserFilter, CountryFilter, Created
+from networks.models import Network, Member, Channel, ChannelMember
+from networks.forms import NetworkCreateForm
+from notifications.models import InAppNotificationType
+from devices.models import OnDemandNotification
+from devices.tasks import send_ondemand_notification
+from posts.models import Post, PostAttachment, Category
+from posts.forms import PostForm
+from geo.models import Timezone
+
+DEFAULT_FROM_EMAIL = getattr(settings, 'DEFAULT_FROM_EMAIL')
+logger = logging.getLogger('important')
+
+
+class LocationForm(forms.ModelForm):
+    point = LocationFormField()
+    upload_logo = forms.FileField(required=False)
+    upload_info_image = forms.FileField(required=False)
+
+    upload_app_logo = forms.FileField(required=False)
+    upload_splash_page = forms.FileField(required=False)
+
+    sub_type = forms.ChoiceField(label="Sub Type", required=False)
+    timezone = forms.ChoiceField(label="Timezone", required=False)
+    reminder_settings = forms.CharField(required=False, widget=forms.Textarea(attrs={'placeholder': '''{
+        "week_start": "Monday",
+        "month_start": "1",
+        "this_week": "Till Next Monday",
+        "work_week": "Monday-Friday",
+        "work_day_starts": "7 AM",
+        "work_day_ends": "6 PM"
+        }'''}))
+
+    class Meta:
+        fields = "__all__"
+        model = Network
+
+    def clean_sub_type(self):
+        slug = self.cleaned_data.get('subType', None)
+        if slug:
+            return float(slug)
+
+    def __init__(self, *args, **kwargs):
+        super(LocationForm, self).__init__(*args, **kwargs)
+        self.fields['timezone'].choices = [(str(t.offset), t.name) for t in Timezone.objects.all()]
+        self.fields['timezone'].initial = str(self.instance.timezone)
+        for i in settings.CONFIGURATIONS:
+            if settings.CONFIGURATIONS[i]['value'] == self.instance.network_type:
+                self.fields['sub_type'].choices = [(settings.CONFIGURATIONS[i]['sub_type'][k]['value'], k)
+                                                   for k in settings.CONFIGURATIONS[i]['sub_type']]
+                self.fields['sub_type'].initial = str(self.instance.sub_type)
+
+
+class NotificationForm(forms.ModelForm):
+
+    _selected_action = forms.CharField(widget=forms.MultipleHiddenInput)
+
+    body = forms.CharField(widget=forms.Textarea)
+
+    class Meta:
+        model = OnDemandNotification
+        exclude = ('targetedDevices', 'uid')
+
+    class Media:
+        js = ('admin/js/admin/RelatedObjectLookups.js',)
+
+
+class CreatePostForm(forms.Form):
+
+    _selected_action = forms.CharField(widget=forms.MultipleHiddenInput)
+
+    title = forms.CharField(required=False)
+    body = forms.CharField(widget=forms.Textarea)
+    url = forms.URLField(required=False)
+
+    class Media:
+        js = ('admin/js/admin/RelatedObjectLookups.js',)
+
+
+class NetworkAdmin(admin.ModelAdmin):
+
+    search_fields = ['name', 'mission_statement']
+    list_display = ('name', 'admin', 'state', 'created',
+                    'verified', 'network_type', 'coverage', 'add_locations')
+    date_hierarchy = 'created'
+    form = LocationForm
+    list_filter = ['state', 'network_type', CountryFilter, 'verified', 'coverage', Created]
+    readonly_fields = ['created']
+    raw_id_fields = ['admin', 'app_logo', 'splash_page', 'contributor', 'city',
+                     'geostate', 'logo', 'address', 'country', 'pinned_post']
+
+    fieldsets = (
+        ('Basic', {
+            'fields': ['admin', 'name', 'name_en', 'name_tr', 'created', 'state',
+                       'verified', 'network_type', 'sub_type', 'network_type_other', 'logo',
+                       'upload_logo', 'send_weekly_report', 'department',
+                       'sub_category', 'reward_trigger']}),
+        ('Details', {
+            'fields': ['website', 'mission_statement',
+                       'coverage', 'about', 'validation_value', 'role', 'service', 'subscriptions']}),
+        ('Settings', {
+            'fields': ['sharability', 'welcome', 'referability', 'add_member', 'points_earning', 'welcome_duration',
+                       'account', 'availability_choices', 'volunteer_network']
+        }),
+        ('Address', {
+            'fields': ['point', 'address', 'city', 'geostate', 'country']
+        }),
+        ('Post', {
+            'fields': ['pinned_post', 'pinned_post_expiration', 'post_category_title', 'issue_products',
+                       'post_category']
+        }),
+        ('Locations', {
+            'fields': ['title', 'static_locations', 'list_locations', 'list_votes', 'locations', 'location_categories']
+        }),
+        ('Managed App', {
+            'fields': ['contributor', 'and_app_url', 'ios_app_url', 'ios_app_id', 'and_app_id', 'app_logo',
+                       'upload_app_logo', 'splash_page', 'upload_splash_page',
+                       'and_package_name', 'ios_package_name']
+        }),
+        ('To Dos', {
+            'fields': ['timezone', 'reminder_settings']
+        }),
+    )
+
+    def render_change_form(self, request, context, *args, **kwargs):
+        """Show only added locations in admin form."""
+        network = kwargs.get('obj')
+        if network:
+            context['adminform'].form.fields['locations'].queryset = network.locations.all()
+        return super(NetworkAdmin, self).render_change_form(request, context, *args, **kwargs)
+
+    def get_urls(self):
+        """Override to include custom views."""
+        from django.conf.urls import url
+        from networks.views.networks import NetworksReportView, NetworkReferalReports, NetworkEngagementsReports, UserReports
+        urls = [url(r'^create/$', self.admin_site.admin_view(self.create_network_view),
+                    name="network_create_template"),
+                url(r'^report/$', NetworksReportView.as_view(),
+                    name="networks-report"),
+                url(r'^user-report/$', UserReports.as_view(), name='user-report-view'),
+                url(r'^referals/$', NetworkReferalReports.as_view(), name='networks-referals-view'),
+                url(r'^engagements/$', NetworkEngagementsReports.as_view(), name='networks-engagements-view'),
+                ]
+        return urls + super(NetworkAdmin, self).get_urls()
+
+    def create_network_view(self, request):
+        import json
+        form = networkCreateForm()
+        context = {'form': form}
+        sub_types = {}
+        for i in settings.CONFIGURATIONS:
+            sub_types[str(i.title())] = [(settings.CONFIGURATIONS[i]['sub_type'][k]['value'], k)
+                                         for k in settings.CONFIGURATIONS[i]['sub_type']]
+        context['subTypeChoices'] = json.dumps(sub_types)
+
+        if request.method == 'POST':
+            form = networkCreateForm(request.POST)
+            context['form'] = form
+            if form.is_valid():
+                if not form.cleaned_data.get('admin'):
+                    form.cleaned_data['admin'] = request.user.id
+                network = form.save()
+                network.network_type = int(network.network_type)
+                network.save()
+                form.save_m2m_relations(network)
+                # Success
+                inappnotification_type = InAppNotificationType.objects.get(slug='network-activated')
+                network.create_inappnotifications(inappnotification_type, user=network.admin)
+                messages.add_message(request, messages.INFO, "network created")
+                url = reverse("admin:networks_network_changelist")
+
+                return HttpResponseRedirect(url)
+
+        return render(request, 'admin/create_network.html', context)
+
+    def verify_network(self, request, queryset):
+        for network in queryset:
+            if not network.verified:
+                network.verified = True
+                network.network_type = int(network.network_type)
+                network.state = network.States.Active
+                network.save()
+                form = networkCreateForm({'admin': network.admin,
+                                         'networkType': network.network_type,
+                                         'name': network.name,
+                                         'state': 1,
+                                         'verify': 'on'})
+                form.save_m2m_relations(network)
+                inappnotification_type = InAppNotificationType.objects.get(slug='network-activated')
+                network.create_inappnotifications(inappnotification_type, user=network.admin)
+
+                recipient = network.admin.email
+                if recipient:
+                    subject = 'network verifed'
+                    message = 'Your network named : "%s", has been verifed' % network.formatted_name
+                    email = EmailMessage(subject, message, DEFAULT_FROM_EMAIL, [recipient])
+                    email.send()
+    verify_network.short_description = 'Verify'
+
+    def send_notification(self, request, queryset):
+        form = None
+        if request.method == 'POST' and 'send' in request.POST:
+            form = NotificationForm(request.POST)
+            if form.is_valid():
+                ondemand_notification = form.save()
+                ondemand_notification.save()
+                for member in Member.objects.filter(network_id__in=queryset.values_list('uid', flat=True)):
+                    send_ondemand_notification.delay(
+                        str(member.user.id), str(ondemand_notification.uid), str(member.network_id))
+
+                self.message_user(request, "Notifications has been sent to the \
+                        selected devices were news update notification is enabled")
+
+                return HttpResponseRedirect(request.get_full_path())
+
+        if not form:
+            form = NotificationForm(initial={'_selected_action': request.POST.getlist(admin.ACTION_CHECKBOX_NAME)})
+        return render(request, 'admin/send_notification.html', {
+            'queryset': queryset, 'form': form, 'title': 'Send Notification to devices'})
+    send_notification.short_description = 'Send Notification to members'
+
+    def create_post(self, request, queryset):
+        form = CreatePostForm(initial={'_selected_action': request.POST.getlist(admin.ACTION_CHECKBOX_NAME)})
+        context = {'form': form, 'queryset': queryset, 'title': 'Create Post'}
+        if request.method == 'POST' and 'go' in request.POST:
+            data = request.POST.copy()
+            url = data.get('url', None)
+            if url:
+                preview = PostForm.get_preview(PostForm(), url)
+            for network in queryset:
+                post = Post(title=data.get('title'),
+                            body=data.get('body'),
+                            network=network,
+                            category=Category.objects.get(slug='announcements'),
+                            type=Post.Types.POST,
+                            author=network.admin,
+                            commentable=True,
+                            shareable=True,
+                            state=Post.States.ACTIVE,)
+                post.save()
+                if url:
+                    attachment = PostAttachment(post=post)
+                    attachment.url = url
+                    attachment.type = PostAttachment.AttachmentTypes.URL
+                    attachment.preview = preview
+                    attachment.save()
+                inappnotification_type = InAppNotificationType.objects.get(slug='new-post')
+                post.create_inappnotifications(network.admin, inappnotification_type)
+
+            self.message_user(request, "Posts has been created on selected networks")
+
+            return HttpResponseRedirect(request.get_full_path())
+
+        return render(request, 'admin/create_post.html', context)
+    create_post.short_description = 'Create Post'
+
+    def save_model(self, request, obj, form, change):
+        if form.cleaned_data.get('upload_logo', False):
+            payload = form.cleaned_data['upload_logo']
+            upload = Upload.create_from_file(payload, request.user)
+            obj.logo = upload
+
+        if form.cleaned_data.get('upload_app_logo', False):
+            payload = form.cleaned_data['upload_app_logo']
+            upload = Upload.create_from_file(payload, request.user)
+            obj.app_logo = upload
+
+        if form.cleaned_data.get('upload_splash_page', False):
+            payload = form.cleaned_data['upload_splash_page']
+            upload = Upload.create_from_file(payload, request.user)
+            obj.splash_page = upload
+
+        # if form.cleaned_data.get('upload_info_image', False):
+        #     payload = form.cleaned_data['upload_info_image']
+        #     upload = Upload.create_from_file(payload, request.user)
+        #     obj.info_image = upload
+        if request.POST.get('sub_type'):
+            obj.sub_type = float(request.POST.get('sub_type'))
+        obj.save()
+
+    def add_locations(self, obj):
+        return mark_safe("<a href='/networks/edit/%s/'>Add Locations</a>" % obj.uid)
+
+    add_locations.short_description = ''
+    # add_locations.allow_tags = True
+
+    actions = [verify_network, send_notification, create_post]
+
+
+class MemberAdminForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super(MemberAdminForm, self).__init__(*args, **kwargs)
+        self.fields['membership_level'].queryset = self.instance.network.subscriptions.all()
+
+    class Meta:
+        fields = "__all__"
+        model = Member
+
+
+class MemberAdmin(admin.ModelAdmin):
+
+    form = MemberAdminForm
+
+    search_fields = ['network__name', 'user__username', 'user__email']
+    list_display = ['network', 'user_name', 'role_name', 'email', 'referred_by', 'state', 'joined']
+    list_filter = ['state', 'network__network_type', JoinedDateFilter, LastSignInUserFilter]
+    raw_id_fields = ['network', 'user', 'referred_by_content_type', 'member_role']
+    fieldsets = (
+        ('Basic', {
+            'fields': ['network', 'user', 'state', 'expires', 'joined',
+                       'referred_by_content_type', 'referred_by_id', 'referred_by_member',
+                       'validated', 'formatted_role', 'bio_line', 'availability_status', 'type']
+        }),
+        ('Advanced', {
+            'fields': ['role_details', 'member_role', 'current_location', 'hometown_location']}),
+        ('Membership Level', {
+            'fields': ['membership_level']})
+    )
+
+    def email(self, obj):
+        return obj.user.email
+
+    def role_name(self, obj):
+        return obj.role.name if obj.role else None
+
+    def user_name(self, obj):
+        return obj.user.profile.get_full_name
+
+    def referred_by(self, obj):
+        return_obj = None
+        if obj.referred_by_id and obj.referred_by_id.replace(' ', ''):
+            return_obj = obj.referred_object
+        return return_obj
+
+    def save_model(self, request, obj, form, change):
+        if form.cleaned_data.get('referred_by_content_type', None):
+            content_type = form.cleaned_data['referred_by_content_type']
+            if content_type.app_label == 'auth' and content_type.model == 'group':
+                obj.referred_by_content_type = ContentType.objects.get(app_label="auth", model="group")
+        obj.save()
+
+
+class ChannelAdmin(admin.ModelAdmin):
+
+    search_fields = ['network__name', 'moderator__username', 'moderator__email', 'name']
+    list_display = ['name', 'network', 'moderator', 'email', 'access', 'created']
+    list_filter = ['access']
+    raw_id_fields = ['network', 'moderator', 'logo']
+    list_filter = ('created', 'network__network_type')
+    fieldsets = (
+        ('Basic', {
+            'fields': ['network', 'moderator', 'access', 'logo',
+                       'name', 'description', 'content_privacy', 'custom_privacy']
+        }),
+    )
+
+    def email(self, obj):
+        return obj.moderator.email
+
+
+class ChannelMemberAdmin(admin.ModelAdmin):
+
+    search_fields = ['channel__name', 'member__user__username', 'member__user__email']
+    list_display = ['channel', 'user', 'state', 'email', 'created']
+    raw_id_fields = ['channel', 'member']
+    list_filter = ('state', 'channel__access', 'channel__network__network_type')
+    fieldsets = (
+        ('Basic', {
+            'fields': ['channel', 'member', 'state', 'type']
+        }),
+    )
+
+    def email(self, obj):
+        return obj.member.user.email
+
+    def user(self, obj):
+        return obj.member.user
+
+
+admin.site.register(Network, NetworkAdmin)
+admin.site.register(Member, MemberAdmin)
+admin.site.register(Channel, ChannelAdmin)
+admin.site.register(ChannelMember, ChannelMemberAdmin)

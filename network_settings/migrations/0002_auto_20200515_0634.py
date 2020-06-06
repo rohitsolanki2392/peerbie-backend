@@ -155,17 +155,17 @@ class Migration(migrations.Migration):
             field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to=settings.AUTH_USER_MODEL),
         ),
         migrations.AddField(
-            model_name='circlerole',
+            model_name='networkrole',
             name='network',
             field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='networks.Network'),
         ),
         migrations.AddField(
-            model_name='circlerole',
+            model_name='networkrole',
             name='role',
             field=models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='network_settings.Role'),
         ),
         migrations.AddField(
-            model_name='circlerole',
+            model_name='networkrole',
             name='service',
             field=models.ManyToManyField(blank=True, to='network_settings.Service'),
         ),

@@ -161,8 +161,8 @@ def formatted_privacy_settings(content):
                     if Role.objects.filter(slug=role).exists():
                         return Role.objects.filter(slug=role).first().name
                     return privacy['role']
-            if content.sub_network:
-                return content.sub_network.name
+            if content.channel:
+                return content.channel.name
             if content.network:
                 return content.network.name
 

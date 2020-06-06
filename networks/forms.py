@@ -688,7 +688,7 @@ class ChannelForm(forms.Form):
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
 
-    def copy_values(self, subnetwork):
+    def copy_values(self, channel):
         """
         Iterate over all the fields and decide what to copy from where
         """
@@ -697,27 +697,27 @@ class ChannelForm(forms.Form):
             # Copy over values from cleaned_data if present
             if cleaned_name in self.cleaned_data:
                 value = self.cleaned_data[cleaned_name]
-                setattr(subnetwork, field_name, value)
+                setattr(channel, field_name, value)
             # If initial is defined, reuse that value
             elif cleaned_name in self.initial:
                 value = self.initial[cleaned_name]
-                setattr(subnetwork, field_name, value)
+                setattr(channel, field_name, value)
             # Worst case situation, just use the default
             elif cleaned_name in self.fields:
                 value = self.fields[cleaned_name].initial
-                setattr(subnetwork, field_name, value)
+                setattr(channel, field_name, value)
 
     def save(self):
         # If there's a previous instance, reuse that
         if self.instance is not None:
-            subnetwork = self.instance
+            channel = self.instance
         else:
-            # Set sensible defaults if this is a newly created subnetwork
-            subnetwork = Channel()
+            # Set sensible defaults if this is a newly created channel
+            channel = Channel()
 
         # Save values to the network
-        self.copy_values(subnetwork)
-        return subnetwork
+        self.copy_values(channel)
+        return channel
 
     def save_m2m(self, instance):
         """
@@ -1098,7 +1098,7 @@ class LocationForm(forms.Form):
         return cleaned_data
 
     def clean_category(self):
-        """Sets the subnetwork from a uid sent by the app"""
+        """Sets the channel from a uid sent by the app"""
         category = self.cleaned_data.get('category', None)
 
         if category:

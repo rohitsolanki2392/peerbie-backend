@@ -32,32 +32,32 @@ class FCM(NotificationServiceBase):
     def __init__(self, *args, **kwargs):
         """Initialize the notification service"""
         self.fcm = FCMNotification(api_key=DEVICES_FCM_KEY)
-        self._circle = None
+        self._network = None
         self.user = None
         self.content = None
 
-        circle = kwargs.pop('circle', None)
+        network = kwargs.pop('network', None)
         device = kwargs.pop('device')
-        if circle:
-            if isinstance(circle, str):
-                circle = str(circle)
-            elif isinstance(circle, object):
-                circle = str(circle.uid)
-            self._circle = circle
-            # if circle in FCM_KEYS:
-            #     self.fcm = FCMNotification(api_key=FCM_KEYS[circle])
+        if network:
+            if isinstance(network, str):
+                network = str(network)
+            elif isinstance(network, object):
+                network = str(network.uid)
+            self._network = network
+            # if network in FCM_KEYS:
+            #     self.fcm = FCMNotification(api_key=FCM_KEYS[network])
             # else:
-            #     if self.circle and self.circle.get_sub_type:
-            #         if self.circle.get_sub_type.lower() in FCM_KEYS:
-            #             self.fcm = FCMNotification(api_key=FCM_KEYS[self.circle.get_sub_type.lower()])
-            #     elif self.circle.get_circle_type in FCM_KEYS:
-            #         self.fcm = FCMNotification(api_key=FCM_KEYS[self.circle.get_circle_type])
+            #     if self.network and self.network.get_sub_type:
+            #         if self.network.get_sub_type.lower() in FCM_KEYS:
+            #             self.fcm = FCMNotification(api_key=FCM_KEYS[self.network.get_sub_type.lower()])
+            #     elif self.network.get_network_type in FCM_KEYS:
+            #         self.fcm = FCMNotification(api_key=FCM_KEYS[self.network.get_network_type])
 
         super(FCM, self).__init__(device, *args, **kwargs)
 
     @property
-    def circle(self):
-        return Network.objects.get(uid=self._circle) if self._circle else None
+    def network(self):
+        return Network.objects.get(uid=self._network) if self._network else None
 
     def prepare_notification_payload(self, content):
         """Prepare payload for an offer purchase"""
@@ -74,9 +74,9 @@ class FCM(NotificationServiceBase):
         # collapse_key = content.follow_url.replace('/', '_') if content.follow_url else ''
         collapse_key = None
         body = BeautifulSoup(content.generate_body()).text
-        title = self.circle.formatted_name if self.circle else "Contacts"
-        if self.circle:
-            intent = "circles/%s" % str(self.circle.uid)
+        title = self.network.formatted_name if self.network else "Contacts"
+        if self.network:
+            intent = "networks/%s" % str(self.network.uid)
         else:
             intent = "contacts/"
         intent = intent + content.follow_url if content.follow_url else ''
@@ -94,11 +94,11 @@ class FCM(NotificationServiceBase):
             'message_title': title,
             'message_body': body,
             'uid': str(content.uid),
-            'circle_id': self._circle,
-            'type': self.circle.get_circle_type if self.circle else None,
+            'network_id': self._network,
+            'type': self.network.get_network_type if self.network else None,
             'category': category,
-            'sub_circle_id': content.get_content_property('subcircle_id') or
-            content.get_content_property('sub_circle_id'),
+            'channel_id': content.get_content_property('channel_id') or
+            content.get_content_property('channel_id'),
             'location_id': content.get_content_property('location_id'),
             'post_id': content.get_content_property('post_uid'),
             'member_id': str(member_id) if member_id else None,
@@ -126,13 +126,13 @@ class FCM(NotificationServiceBase):
         self.user = data.get('sender')
 
         collapse_key = None
-        title = self.circle.formatted_name if self.circle else "Contacts"
+        title = self.network.formatted_name if self.network else "Contacts"
         if data['message']:
             body = '%s: %s' % (data['username'], data['message'])
         else:
             body = '%s sent you a %s' % (data['username'], data['message_type'])
-        if self.circle:
-            intent = "circles/%s" % str(self.circle.uid)
+        if self.network:
+            intent = "networks/%s" % str(self.network.uid)
         else:
             intent = "contacts/"
         intent = intent + data['conversation_id']
@@ -143,7 +143,7 @@ class FCM(NotificationServiceBase):
             'message_body': body,
             'conversation_id': str(data['conversation_id']),
             'metadata': data['metadata'],
-            'circle_id': self._circle,
+            'network_id': self._network,
             'conversationName': data['conversation_name'] or data['name'],
             'name': data['name'],
             'username': data['username'],
@@ -239,10 +239,10 @@ class FCM(NotificationServiceBase):
             if isinstance(self.content, OnDemandNotification):
                 inappnotification_type = InAppNotificationType.objects.get(slug='external-demand-notification')
                 content = InAppNotifications.objects.get_or_create(
-                    user=self.circle.admin if self.circle else None,
+                    user=self.network.admin if self.network else None,
                     content_type=ContentType.objects.get_for_model(self.content),
                     content_uid=self.content.uid,
-                    circle=self.circle,
+                    network=self.network,
                     inappnotification_type=inappnotification_type)[0]
             else:
                 content = self.content

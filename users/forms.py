@@ -329,7 +329,7 @@ class BulkUploadForm(forms.Form):
 class RoleChoiceField(forms.ChoiceField):
 
     def validate(self, value):
-        from circle_settings.models import Role
+        from network_settings.models import Role
         value = Role.objects.filter(id=value)
         if not value.exists():
             raise forms.ValidationError(_("Invalid choice"))
@@ -338,7 +338,7 @@ class RoleChoiceField(forms.ChoiceField):
 class LevelChoiceField(forms.ChoiceField):
 
     def validate(self, value):
-        from circle_settings.models import SubscriptionTemplate
+        from network_settings.models import SubscriptionTemplate
         if value and not value == '0':
             value = SubscriptionTemplate.objects.filter(uid=value)
             if not value.exists():
@@ -348,7 +348,7 @@ class LevelChoiceField(forms.ChoiceField):
 class ChannelChoiceField(forms.MultipleChoiceField):
 
     def validate(self, values):
-        from circles.models import SubCircle
+        from networks.models import SubCircle
         for value in values:
             value = SubCircle.objects.filter(uid=value)
             if not value.exists():
@@ -368,7 +368,7 @@ class CSVGenerateForm(forms.Form):
     level = LevelChoiceField(
         choices=CHOICES, required=False, label='Network Levels',
         widget=forms.Select(attrs={'onchange': 'generic_drop_down(this.id);', 'class': 'generic_select'}))
-    sub_circle = ChannelChoiceField(choices=CHOICES, widget=forms.SelectMultiple)
+    channel = ChannelChoiceField(choices=CHOICES, widget=forms.SelectMultiple)
 
     class Media:
         js = ('admin/js/admin/RelatedObjectLookups.js',)

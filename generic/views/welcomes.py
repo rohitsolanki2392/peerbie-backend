@@ -22,10 +22,10 @@ class WelcomeForUserListView(GenericForUserListView):
     serializer_class = WelcomeSerializer
 
     def create_hook(self, obj):
-        "Log a welcome on an circle"
+        "Log a welcome on an network"
 
         if isinstance(obj.content, Network):
-            inappnotification_type = InAppNotificationType.objects.get(slug='circle-welcome')
+            inappnotification_type = InAppNotificationType.objects.get(slug='network-welcome')
             obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
         return
 
@@ -106,9 +106,9 @@ class WelcomeForNetworkListView(WelcomeContentListView):
     serializer_class = WelcomeSerializer
 
     def create_hook(self, obj):
-        "Log a welcome on an circle"
+        "Log a welcome on an network"
 
-        inappnotification_type = InAppNotificationType.objects.get(slug='circle-welcome')
+        inappnotification_type = InAppNotificationType.objects.get(slug='network-welcome')
         obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
         return
 
@@ -128,7 +128,7 @@ class WelcomeForContactListView(WelcomeContentListView):
     serializer_class = WelcomeSerializer
 
     def create_hook(self, obj):
-        "Log a welcome on an circle"
+        "Log a welcome on an network"
 
         inappnotification_type = InAppNotificationType.objects.get(slug='contact-welcome')
         obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
@@ -206,7 +206,7 @@ class WelcomeForMemberListView(WelcomeContentListView):
     serializer_class = WelcomeSerializer
 
     def create_hook(self, obj):
-        "Log a welcome on an circle"
+        "Log a welcome on an network"
 
         inappnotification_type = InAppNotificationType.objects.get(slug='member-welcome')
         obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)

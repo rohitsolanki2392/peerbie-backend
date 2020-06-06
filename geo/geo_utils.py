@@ -45,7 +45,7 @@ def find_relevant_devices(offer, dict_devices, radius=DEFAULT_RELEVANCE_RADIUS):
 
 def find_distance_between_points(lon1, lat1, lon2, lat2):
     """
-    Calculate the great circle distance between two points
+    Calculate the great network distance between two points
     on the earth (specified in decimal degrees)
     """
     from math import radians, cos, sin, asin, sqrt

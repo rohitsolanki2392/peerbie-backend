@@ -90,7 +90,7 @@ class UserVisibilityView(BaseView):
         membership_uids = data.get('memberUid', None)
         visibility = data.get('visibility')
         visibility_list = []
-        # Change user circle visibility settings
+        # Change user network visibility settings
         if membership_uids:
             for member_uid in [uid.strip() for uid in membership_uids.split(',')]:
                 member = Member.objects.filter(uid=member_uid).first()
@@ -141,7 +141,7 @@ class ChangePasswordView(BaseView):
 
 class UserContentMuteView(BaseView):
     """
-    Lists all the circles.
+    Lists all the networks.
 
     url: alpha/users/<username>/mutecontents/
     """
@@ -149,16 +149,16 @@ class UserContentMuteView(BaseView):
     serializer_class = UserContentNotificationSerializer
 
     def get(self, request, username):
-        """Returns a list of circles associated with a account"""
+        """Returns a list of networks associated with a account"""
 
         params = request.GET
 
         user = get_object_or_404(User, username=username)
         queryset = UserContentNotification.objects.filter(user=user)
-        circle = params.get('circle', None)
-        if circle and Network.objects.filter(uid=circle).exists():
-            circle = Network.objects.get(uid=circle)
-            queryset = queryset.filter(circle=circle)
+        network = params.get('network', None)
+        if network and Network.objects.filter(uid=network).exists():
+            network = Network.objects.get(uid=network)
+            queryset = queryset.filter(network=network)
 
         query = params.get('query', '')
         if query:
@@ -171,19 +171,19 @@ class UserContentMuteView(BaseView):
         data = request.POST.copy()
         user = get_object_or_404(User, username=username)
         mute = UserContentNotification(user=user)
-        circle_uid = data.get('circleUid', None)
+        network_uid = data.get('networkUid', None)
         content_uid = data.get('contentUid', None)
         content_type = data.get('contentType', None)
 
-        if circle_uid and Network.objects.filter(uid=circle_uid).exists():
-            circle = Network.objects.get(uid=circle_uid)
-            mute.circle = circle
+        if network_uid and Network.objects.filter(uid=network_uid).exists():
+            network = Network.objects.get(uid=network_uid)
+            mute.network = network
         if content_type and content_uid:
             mute.content_type = ContentType.objects.get(model=content_type)
             mute.content_uid = content_uid
         mute.save()
-        if not mute.circle and mute.content.circle:
-            mute.circle = mute.content.circle
+        if not mute.network and mute.content.network:
+            mute.network = mute.content.network
             mute.save()
         serializer = UserContentNotificationSerializer(instance=mute)
         return Response(serializer.data, status=status.HTTP_201_CREATED)

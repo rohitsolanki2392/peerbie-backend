@@ -9,18 +9,18 @@ from issues.models import Issue, Attachment
 def generate_branch_io_share_url(content):
     content_uid = str(content.uid)
     content_type = content.__class__.__name__
-    circle = content.circle
-    circle_id = str(content.circle_id)
+    network = content.network
+    network_id = str(content.network_id)
 
     branch_key = canonical_identifier = name = description = image_url = desktop_url = None
-    if circle_id in settings.BRANCH_IO:
-        branch_key = settings.BRANCH_IO[circle_id]
+    if network_id in settings.BRANCH_IO:
+        branch_key = settings.BRANCH_IO[network_id]
     else:
-        if circle and circle.get_sub_type:
-            if circle.get_sub_type.lower() in settings.BRANCH_IO:
-                branch_key = settings.BRANCH_IO[circle.get_sub_type.lower()]
-            elif circle.get_circle_type in settings.BRANCH_IO:
-                branch_key = settings.BRANCH_IO[circle.get_circle_type]
+        if network and network.get_sub_type:
+            if network.get_sub_type.lower() in settings.BRANCH_IO:
+                branch_key = settings.BRANCH_IO[network.get_sub_type.lower()]
+            elif network.get_network_type in settings.BRANCH_IO:
+                branch_key = settings.BRANCH_IO[network.get_network_type]
     if not branch_key:
         return None
 
@@ -69,7 +69,7 @@ def generate_branch_io_share_url(content):
             "$fallback_url": desktop_url,
             "contentType": content_type,
             "contentUid": content_uid,
-            "circleId": str(content.circle_id) if content.circle else None,
+            "networkId": str(content.network_id) if content.network else None,
             "$ios_url": canonical_identifier,
             "$android_url": canonical_identifier,
             "$twitter_card": "summary",

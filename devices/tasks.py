@@ -95,7 +95,7 @@ def send_notifications(content):
                 notification_method__icontains='phone').exists():
             phone_notifications = False
         if content.inappnotification_type.slug == 'new-channel-member-request':
-            user = content.sub_network.moderator
+            user = content.channel.moderator
         if content.inappnotification_type.slug == 'new-member-request':
             user = network.admin
 
@@ -146,9 +146,9 @@ def send_notifications(content):
                         device.send_notification(content)
     else:
         if network:
-            if content.sub_network:
+            if content.channel:
                 member_uids = ChannelMember.objects.filter(
-                    subnetwork=content.sub_network).values_list('member_id', flat=True)
+                    channel=content.channel).values_list('member_id', flat=True)
                 members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active)
             else:
                 members = Member.objects.filter(network=network, state=Member.States.Active)
@@ -169,9 +169,9 @@ def send_notifications(content):
                             send_notification = False
                             continue
 
-                if content.sub_network and not ChannelMember.objects.filter(
+                if content.channel and not ChannelMember.objects.filter(
                         member=member, state=ChannelMember.States.Active,
-                        subnetwork=content.sub_network).exists():
+                        channel=content.channel).exists():
                     send_notification = False
                     continue
 

@@ -34,12 +34,11 @@ from uploads.models import Upload
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
 # from geo.models import Postcode
-from network_settings.models import GROUP_ROLES  #   , Service
+from network_settings.models import GROUP_ROLES
 from django.contrib.postgres.search import SearchVector, SearchQuery
 
 DS_MEMBER_ID = "000001"
 # SERVICES_ORDER = list(Service.objects.all().values_list('slug', flat=True))
-
 
 
 def filterable_roles():
@@ -83,9 +82,9 @@ class NetworkQuerySet(QuerySet):
             select_params=(network_ct.pk, user.pk))
 
     def fulltext(self, string):
-        q = self.annotate(search=SearchVector('name', 'about', 'name_tr', 'name_en',
+        q = self.annotate(search=SearchVector(
+            'name', 'about', 'name_tr', 'name_en',
             'validation_value', 'website')).filter(search=SearchQuery(string))
-        print (q.query)
         return q
 
     #     """Add SQL to do a full-text lookup on the tsvector fields"""
@@ -179,8 +178,10 @@ class Network(GeoObject):
     add_member = models.BooleanField(default=True)
     account = models.CharField(max_length=32, null=True, blank=True)
     welcome_duration = models.BigIntegerField(null=True, blank=True, default=30)
-    country = models.ForeignKey('geo.Country', related_name='networks_country', null=True, blank=True, on_delete=models.SET_NULL)
-    sub_type = models.DecimalField(max_digits=10, decimal_places=1, null=True)
+    country = models.ForeignKey(
+        'geo.Country', related_name='networks_country', null=True, blank=True, on_delete=models.SET_NULL)
+    sub_type = models.DecimalField(
+        max_digits=10, decimal_places=1, null=True)
     # info_image = models.ForeignKey(Upload, null=True, blank=True)
     locations = models.ManyToManyField('network_settings.Location', blank=True, related_name="networks_locations")
     static_locations = models.BooleanField(default=False)
@@ -194,7 +195,8 @@ class Network(GeoObject):
     contributor = models.ForeignKey('network_settings.Contributor', related_name='network_contributor',
                                     blank=True, null=True, on_delete=models.SET_NULL)
     app_logo = models.ForeignKey(Upload, related_name='app_logo', blank=True, null=True, on_delete=models.SET_NULL)
-    splash_page = models.ForeignKey(Upload, related_name='app_splash_page', blank=True, null=True, on_delete=models.SET_NULL)
+    splash_page = models.ForeignKey(
+        Upload, related_name='app_splash_page', blank=True, null=True, on_delete=models.SET_NULL)
     ios_app_url = models.CharField(max_length=500, blank=True, null=True)
     and_app_url = models.CharField(max_length=500, blank=True, null=True)
     ios_app_id = models.CharField(max_length=500, blank=True, null=True)
@@ -680,7 +682,7 @@ class Member(models.Model):
     # member_info = models.TextField(null=True, blank=True)
     # primary_role = models.TextField(null=True, blank=True)
     member_role = models.ForeignKey('network_settings.MemberRole',
-        related_name='member_role', null=True, blank=True, on_delete=models.SET_NULL)
+                                    related_name='member_role', null=True, blank=True, on_delete=models.SET_NULL)
     validated = models.BooleanField(default=False, blank=True, null=True)
     # lead = models.BooleanField(default=False)
     verification_code = models.CharField(max_length=8, null=True, blank=True)
@@ -698,12 +700,15 @@ class Member(models.Model):
                                          null=True, blank=True, on_delete=models.SET_NULL)
     hometown_location = models.ForeignKey('users.UserAddress', related_name='member_home_location',
                                           null=True, blank=True, on_delete=models.SET_NULL)
-    folder = models.ForeignKey('folders.Folder', related_name='favorite', null=True, blank=True, on_delete=models.SET_NULL)
+    folder = models.ForeignKey(
+        'folders.Folder', related_name='favorite', null=True, blank=True, on_delete=models.SET_NULL)
     responsibility = models.CharField(max_length=250, null=True, blank=True)
-    volunteer_network = models.ForeignKey(Network, related_name='volunteer_networks', null=True, blank=True, on_delete=models.SET_NULL)
+    volunteer_network = models.ForeignKey(
+        Network, related_name='volunteer_networks', null=True, blank=True, on_delete=models.SET_NULL)
     city = models.ForeignKey('geo.City', null=True, blank=True, on_delete=models.SET_NULL)
     membership_level = models.ForeignKey(
-        'network_settings.SubscriptionTemplate', related_name="subscription", null=True, blank=True, on_delete=models.SET_NULL)
+        'network_settings.SubscriptionTemplate', related_name="subscription",
+        null=True, blank=True, on_delete=models.SET_NULL)
 
     todolist = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.SET_NULL)
 
@@ -1157,12 +1162,12 @@ class ChannelQuerySet(QuerySet):
     #     bits = generate_tsquery(string)
     #     string = '%' + string + '%'
     #     return self.extra(
-    #         tables=['networks_subnetwork'],
+    #         tables=['networks_channel'],
     #         where=[
-    #             "(networks_subnetwork.name_tsv @@ to_tsquery('simple', %s) OR\
-    #               networks_subnetwork.description_tsv @@ to_tsquery('simple', %s) OR\
-    #               networks_subnetwork.description ilike %s OR\
-    #               networks_subnetwork.name ilike %s)"
+    #             "(networks_channel.name_tsv @@ to_tsquery('simple', %s) OR\
+    #               networks_channel.description_tsv @@ to_tsquery('simple', %s) OR\
+    #               networks_channel.description ilike %s OR\
+    #               networks_channel.name ilike %s)"
     #         ],
     #         params=[bits, bits, string, string]
     #     )
@@ -1191,7 +1196,7 @@ class Channel(models.Model):
     moderator = models.ForeignKey(User, related_name='channel_moderator', on_delete=models.CASCADE)
     access = models.IntegerField(default=0, choices=AccessTypes.as_user_friendly())
     created = models.DateTimeField(auto_now_add=True)
-    logo = models.ForeignKey(Upload, related_name='subnetwork_logo', blank=True, null=True, on_delete=models.SET_NULL)
+    logo = models.ForeignKey(Upload, related_name='channel_logo', blank=True, null=True, on_delete=models.SET_NULL)
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True, null=True)
     content_privacy = JSONField()
@@ -1213,7 +1218,7 @@ class Channel(models.Model):
 
     # @property
     # def safe_logo(self):
-    #     """Retrieves the logo for this subnetwork or None"""
+    #     """Retrieves the logo for this channel or None"""
     #     if self.logo:
     #         return self.logo.simplified
     #     else:
@@ -1232,9 +1237,9 @@ class Channel(models.Model):
     #         'networkUid': self.network_id,
     #         'logo': self.logo.simplified if self.logo else None,
     #         'requestCount': ChannelMember.objects.filter(
-    #             subnetwork=self,
+    #             channel=self,
     #             state=ChannelMember.States.Requested).count(),
-    #         'userIds': self.subnetwork_member.filter(
+    #         'userIds': self.channel_member.filter(
     #             state=ChannelMember.States.Active).values_list('member__user__username', flat=True),
     #         'contentPrivacy': self.safe_content_privacy,
     #         'customPrivacy': self.formatted_custom_privacy,
@@ -1262,8 +1267,8 @@ class Channel(models.Model):
     #     simple['moderator'] = author_info
     #     simple['membership'] = None
     #     simple['memberCount'] = ChannelMember.objects.filter(
-    #         subnetwork=self, state=ChannelMember.States.Active).count()
-    #     simple['postCount'] = Post.objects.filter(sub_network=self).count()
+    #         channel=self, state=ChannelMember.States.Active).count()
+    #     simple['postCount'] = Post.objects.filter(channel=self).count()
 
     #     return simple
 
@@ -1302,12 +1307,12 @@ class Channel(models.Model):
     #         'description': self.description,
     #         'network': self.network.formatted_name,
     #         'logo': self.logo.simplified if self.logo else None,
-    #         'userIds': self.subnetwork_member.filter(
+    #         'userIds': self.channel_member.filter(
     #             state=ChannelMember.States.Active).values_list('member__user__username', flat=True)
     #     }
 
     # def simplified_for_user(self, user):
-    #     memberships = ChannelMember.objects.filter(member__user=user, subnetwork=self)
+    #     memberships = ChannelMember.objects.filter(member__user=user, channel=self)
     #     annotated = self.simplified
     #     if memberships:
     #         annotated['membership'] = {'uid': memberships[0].uid,
@@ -1325,9 +1330,9 @@ class ChannelMemberQueryset(QuerySet):
         """Add weights to the query and sort by them"""
         return self.extra(
             select=SortedDict([(
-                'weight_type', 'case when networks_subnetwork_member.type=%d then 1.0 when \
-                        networks_subnetwork_member.type=%d then 2.0 else 3.0 end' % (ChannelMember.Types.Admin,
-                                                                                   ChannelMember.Types.Normal)),
+                'weight_type', 'case when networks_channel_member.type=%d then 1.0 when \
+                        networks_channel_member.type=%d then 2.0 else 3.0 end' % (ChannelMember.Types.Admin,
+                                                                                  ChannelMember.Types.Normal)),
                                ]),
         )
 
@@ -1354,10 +1359,10 @@ class ChannelMember(models.Model):
     objects = BaseManager.from_queryset(ChannelMemberQueryset)()
 
     # class Meta:
-    #     db_table = 'networks_subnetwork_member'
+    #     db_table = 'networks_channel_member'
 
     # def __unicode__(self):
-    #     return self.subnetwork.name
+    #     return self.channel.name
 
     # def save(self, *args, **kwargs):
     #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and
@@ -1374,7 +1379,7 @@ class ChannelMember(models.Model):
     # def simplified(self):
     #     simple = {
     #         'uid': self.uid,
-    #         'subnetwork': {'name': self.subnetwork.name, 'uid': self.subnetwork.uid},
+    #         'channel': {'name': self.channel.name, 'uid': self.channel.uid},
     #         'channelMemberType': self.member_type,
     #         'state': self.state}
     #     return simple
@@ -1383,7 +1388,7 @@ class ChannelMember(models.Model):
     # @cached
     # def member_type(self):
     #     mtype = self.Types.to_slug(self.type)
-    #     if self.subnetwork.moderator == self.member.user:
+    #     if self.channel.moderator == self.member.user:
     #         mtype = 'admin'
     #     return mtype
 
@@ -1394,17 +1399,17 @@ class ChannelMember(models.Model):
     # @property
     # def summarized_for_list_view(self):
     #     summarized = self.member.summarized
-    #     summarized['subnetworkMemberUid'] = self.uid
+    #     summarized['channelMemberUid'] = self.uid
     #     summarized['channelMemberType'] = self.member_type
     #     return summarized
 
     # @property
     # def network(self):
-    #     return self.subnetwork.network
+    #     return self.channel.network
 
     # def create_inappnotifications(self, inappnotification_type, user=None, send_notification_flag=False):
     #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-    #                              user=user, network=self.network, sub_network=self.subnetwork)
+    #                              user=user, network=self.network, channel=self.channel)
     #     msg.save()
 
     # def delete(self, *args, **kwargs):

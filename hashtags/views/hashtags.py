@@ -25,11 +25,11 @@ class HashTagListView(BaseView):
     def get(self, request):
 
         queryset = HashTag.objects.all()
-        circle = request.GET.get('circle', None)
+        network = request.GET.get('network', None)
         query = request.GET.get('query', None)
-        if circle:
-            circle = get_object_or_404(Network, pk=circle)
-            queryset = queryset.filter(circle=circle)
+        if network:
+            network = get_object_or_404(Network, pk=network)
+            queryset = queryset.filter(network=network)
         if query:
             queryset = queryset.filter(name__icontains=query)
         return self.paginate(queryset)
@@ -47,10 +47,10 @@ class HashTagDetailView(HashTagListView):
 
     def get(self, request, hashtag_id):
         hashtag = get_object_or_404(HashTag, pk=hashtag_id)
-        circle = request.GET.get('circle', None)
+        network = request.GET.get('network', None)
         queryset = hashtag.get_posts
-        if circle:
-            queryset = queryset.filter(circle=circle)
+        if network:
+            queryset = queryset.filter(network=network)
 
         return self.paginate(queryset)
 

@@ -28,7 +28,7 @@ class ToDoListQueryset(models.Manager):
 
     def get_queryset(self):
         return super(ToDoListQueryset, self).get_queryset().filter(
-            issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST)
+            issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)
 
 
 class Folder(models.Model):

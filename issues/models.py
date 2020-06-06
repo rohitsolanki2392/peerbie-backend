@@ -26,7 +26,6 @@ from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.db.models import Q
 
 
-
 class ConfigurationError(Exception):
     pass
 
@@ -551,11 +550,11 @@ class Attachment(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE)
-    type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
+    type = models.IntegerField(default=AttachmentTypes.PHOTO.value, choices=AttachmentTypes.as_user_friendly())
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True)
     # pdf = models.FileField(null=True, blank=True)
-    preview = models.TextField(null=True, blank=True)
+    preview = JSONField(null=True, blank=True)
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
 

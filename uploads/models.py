@@ -69,6 +69,11 @@ class Upload(models.Model):
     def __unicode__(self):
         return self.uid
 
+    @property
+    def serialized_data(self):
+        from uploads.serializers import UploadSerializer
+        return UploadSerializer(instance=self).data
+
     #
     # Properties
     #

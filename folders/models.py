@@ -100,7 +100,7 @@ class Folder(models.Model):
     #     post_uids = self.attachments.filter(
     #         content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)
     #     last_post_attachment = PostAttachment.objects.filter(
-    #         type=PostAttachment.AttachmentTypes.PHOTO, post_id__in=post_uids).first()
+    #         type=PostAttachment.AttachmentTypes.PHOTO.value, post_id__in=post_uids).first()
     #     if last_post_attachment:
     #         return last_post_attachment.post.attachment_details
     #     return None

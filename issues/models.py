@@ -173,7 +173,7 @@ class Issue(models.Model):
     custom_privacy = ArrayField(models.IntegerField())
     tags = models.ManyToManyField(HashTag, blank=True)
     mentioned_users = models.ManyToManyField(User, related_name='mentioned_issue_users', blank=True)
-    type = models.IntegerField(default=0, choices=Types.as_user_friendly())
+    type = models.IntegerField(default=Types.ISSUE.value, choices=Types.as_user_friendly())
 
     # For issue
     product = models.ForeignKey('Product', on_delete=models.CASCADE, null=True, blank=True)
@@ -265,14 +265,14 @@ class Issue(models.Model):
     # @property
     # def photos(self):
     #     return Upload.objects.filter(id__in=self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.PHOTO, upload__isnull=False).values_list('upload', flat=True))
+    #         type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
 
     # @property
     # @cached
     # def photo_attachments(self):
     #     return [{'image': photo.upload.summarized} for photo in self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.PHOTO, upload__isnull=False)] \
-    #         if self.attachments.filter(type=Attachment.AttachmentTypes.PHOTO, upload__isnull=False).exists() \
+    #         type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False)] \
+    #         if self.attachments.filter(type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists() \
     #         else None
 
     # @property
@@ -550,7 +550,7 @@ class Attachment(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE)
-    type = models.IntegerField(default=AttachmentTypes.PHOTO.value, choices=AttachmentTypes.as_user_friendly())
+    type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True)
     # pdf = models.FileField(null=True, blank=True)

@@ -1,6 +1,7 @@
 # import pytz
 import os
 import uuid
+import json
 import os.path
 from urllib.request import urlopen, Request, URLError
 from urllib.parse import quote
@@ -73,6 +74,11 @@ class Upload(models.Model):
     def serialized_data(self):
         from uploads.serializers import UploadSerializer
         return UploadSerializer(instance=self).data
+
+    @property
+    def get_image_size(self):
+        return json.loads(self.sizes) if self.sizes else {}
+    
 
     #
     # Properties
@@ -207,7 +213,7 @@ class Upload(models.Model):
                 upload.thumbnail_with_edge_color(edge_color)
                 image = Image.open(upload.full_path)
                 (width, height) = image.size
-                upload.sizes = '''{"width": %d, "height": %d}''' % (image.size[0], image.size[1])
+                upload.sizes = '{"width": %d, "height": %d}' % (image.size[0], image.size[1])
                 upload.save()
                 # Update the event image into square(1*1) format
                 thumbnailer = get_thumbnailer(upload.full_path)
@@ -276,7 +282,7 @@ class Upload(models.Model):
         if not self.sizes and self.full_path:
             try:
                 image = Image.open(self.full_path)
-                self.sizes = '''{"width": %d, "height": %d}''' % (image.size[0], image.size[1])
+                self.sizes = '{"width": %d, "height": %d}' % (image.size[0], image.size[1])
             except:
                 pass
         super(Upload, self).save(*args, **kwargs)

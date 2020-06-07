@@ -22,6 +22,7 @@ from django.db.models import QuerySet
 from django.contrib.postgres.fields import ArrayField, JSONField
 from utils.datastructures import SortedDict
 from django.contrib.gis.db import models as gismodels
+
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
@@ -71,7 +72,7 @@ class GeoObject(gismodels.Model):
         abstract = True
 
 
-class NetworkQuerySet(QuerySet):
+class NetworkQuerySet(gismodels.QuerySet):
 
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
@@ -263,9 +264,9 @@ class Network(GeoObject):
     #                     network_type['sub_type'][i]['value'] == str(self.sub_type)][0]
     #     return sub_type
 
-    # @property
-    # def availability_status_choices(self):
-    #     return self.availability_choices.all().values_list('name', flat=True)
+    @property
+    def availability_status_choices(self):
+        return self.availability_choices.all().values_list('name', flat=True)
 
     # @property
     # # @cached
@@ -580,7 +581,7 @@ class Network(GeoObject):
     #     msg.save()
 
 
-class MemberQueryset(QuerySet):
+class MemberQueryset(gismodels.QuerySet):
 
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
@@ -730,6 +731,10 @@ class Member(models.Model):
 
     todolist = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.SET_NULL)
 
+    @property
+    def my_relations(self):
+        return {'flagged': getattr(self, 'rel_flagged', None)}
+
     # @property
     # def current_city(self):
     #     try:
@@ -796,9 +801,9 @@ class Member(models.Model):
     # def city_name(self):
     #     return self.city.name if self.city else None
 
-    # @property
-    # def contact_work_email(self):
-    #     return self.user.profile.contact.work_email
+    @property
+    def contact_work_email(self):
+        return self.user.profile.contact.work_email
 
     # def __init__(self, *args, **kwargs):
     #     super(Member, self).__init__(*args, **kwargs)
@@ -874,13 +879,12 @@ class Member(models.Model):
     # def get_primary_role(self):
     #     return self.role.summarized_for_user(self.user, self)['primaryRole'] if self.role else None
 
-    # @property
-    # @cached
-    # def member_type(self):
-    #     mtype = self.Types.to_slug(self.type)
-    #     if self.network.admin == self.user:
-    #         mtype = 'admin'
-    #     return mtype
+    @property
+    def member_type(self):
+        mtype = self.Types.to_slug(self.type)
+        if self.network.admin == self.user:
+            mtype = 'admin'
+        return mtype
 
     # @property
     # @cached

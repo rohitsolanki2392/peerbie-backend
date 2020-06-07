@@ -1001,7 +1001,10 @@ class MembershipListView(BaseView):
         similar_to_member_filters = []
         member = Member.objects.filter(user=self.user, network=self._network).first()
         if member and member.role_details:
-            similar_to_member_filters = json.loads(member.role_details).keys()
+            if isinstance(member.role_details, dict):
+                similar_to_member_filters = member.role_details.keys()
+            else:
+                similar_to_member_filters = json.loads(member.role_details).keys()
         filter_name = params.get('filter', '')
         last_login = params['lastLogin'] if params.get('lastLogin', False) else params.get('lastlogin', None)
         if filter_name == 'active':
@@ -1145,8 +1148,8 @@ class MembershipListView(BaseView):
             queryset = queryset.annotate_for_user(self.user)
             point = self.user.profile.point
             # sort by nearme
-            if point:
-                queryset.distance(point, field_name='user__profile__point').order_by('distance')
+            # if point:
+            #     queryset.distance(point, field_name='user__profile__point').order_by('distance')
 
         return self.paginate(queryset)
 

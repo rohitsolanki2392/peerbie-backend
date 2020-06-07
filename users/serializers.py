@@ -1,4 +1,6 @@
+from django.contrib.auth.models import User
 
+from uploads.models import Upload
 from users.models import Profile, UserAddress, ContactInformation, Tag
 
 from rest_framework import serializers
@@ -134,3 +136,19 @@ class TagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tag
         fields = "__all__"
+
+
+class ImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Upload
+        fields = ['sizes', 'thumbnails', 'uid', 'url']
+
+
+class UserSerializer(serializers.ModelSerializer):
+    images = ImageSerializer(source='profile.images', many=True, read_only=True)
+    userId = serializers.CharField(source='id', read_only=True)
+    name = serializers.CharField(source='get_full_name', read_only=True)
+
+    class Meta:
+        model = User
+        fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name']

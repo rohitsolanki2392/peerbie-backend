@@ -17,7 +17,7 @@ class CategorySerializer(serializers.ModelSerializer):
 
 class PostSerializer(serializers.ModelSerializer):
 
-    attachments = serializers.CharField(source='attachment_details')
+    attachments = serializers.DictField(source='attachment_details')
 
     class Meta:
         model = Post

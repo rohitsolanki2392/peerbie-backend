@@ -6,6 +6,7 @@ from users.models import Profile, UserAddress, ContactInformation, Tag
 from rest_framework import serializers
 # from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 # from rest_framework.exceptions import PermissionDenied
+from networks.models import Member
 
 from geo.serializers import AddressSerializer, CountrySerializer
 from uploads.serializers import UploadSerializer
@@ -149,6 +150,34 @@ class UserSerializer(serializers.ModelSerializer):
     userId = serializers.CharField(source='id', read_only=True)
     name = serializers.CharField(source='get_full_name', read_only=True)
 
+    formatted_role = serializers.SerializerMethodField()
+    member_id = serializers.SerializerMethodField()
+    primary_role = serializers.SerializerMethodField()
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(UserSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = User
-        fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name']
+        fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name',
+                  'formatted_role', 'member_id', 'primary_role']
+
+    def get_formatted_role(self, obj):
+        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
+            member = Member.objects.filter(user=obj, network=self.network).first()
+            return member.formatted_role
+        return None
+
+    def get_member_id(self, obj):
+        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
+            member = Member.objects.filter(user=obj, network=self.network).first()
+            return member.uid
+        return None
+
+    def get_primary_role(self, obj):
+        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
+            member = Member.objects.filter(user=obj, network=self.network).first()
+            return member.primary_role
+        return None

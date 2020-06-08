@@ -151,8 +151,8 @@ class InAppNotifications(gismodels.Model):
 
     public = models.BooleanField(default=False)
 
-    content_privacy = JSONField()
-    custom_privacy = ArrayField(models.IntegerField())
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     role_details = JSONField()
 
     class Meta:

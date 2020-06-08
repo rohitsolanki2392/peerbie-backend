@@ -9,7 +9,7 @@ from django.db.models.signals import post_save
 from django.utils.translation import ugettext as _
 
 # from django.db.models.expressions import F
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, Group
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.gis.db import models as gismodels
@@ -998,7 +998,7 @@ class PasswordResetToken(models.Model):
 # Signal handling
 def create_profile(sender, instance, created, raw, **kwargs):
     """Fleshes out the profile for the newly created user"""
-    from tasks import create_layer_identity_for_user, create_user_identity_in_mongo
+    from users.tasks import create_user_identity_in_mongo
     if created:
         if ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
                                              Q(email=instance.username) |
@@ -1024,14 +1024,13 @@ def create_profile(sender, instance, created, raw, **kwargs):
         profile = Profile(user=instance, contact=contact)
         profile.save()
 
-        create_layer_identity_for_user.delay(instance)
         create_user_identity_in_mongo.delay(instance)
 
 
 def assign_to_group(sender, instance, created, raw, **kwargs):
     """Assigns every newly-created user to the Users group by default"""
     if created:
-        users = AuthGroup.objects.get(name=USERS_GROUP_NAME)
+        users = Group.objects.get(name=USERS_GROUP_NAME)
         if not (users in instance.groups.all()):
             instance.groups.add(users)
 

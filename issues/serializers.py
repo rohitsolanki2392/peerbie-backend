@@ -1,15 +1,100 @@
 from rest_framework import serializers
 
 from issues.models import Issue, Product
+from users.serializers import UserSerializer
+from utils.datastructures import formatted_privacy_settings
+from generic.models import Like
+from generic.serializers import CommentSerializer, LikeSerializer
 
 
-class IssueSerializer(serializers.ModelSerializer):
+class BaseIssueSerializer(serializers.ModelSerializer):
+
+    description = serializers.SerializerMethodField()
+    privacy = serializers.SerializerMethodField()
+    comment_count = serializers.SerializerMethodField()
+    mentioned_users = serializers.SerializerMethodField()
+    hashtags = serializers.SerializerMethodField()
+    assigned_user = serializers.SerializerMethodField()
+    author = serializers.SerializerMethodField()
+    channel = serializers.SerializerMethodField()
+    likes_count = serializers.SerializerMethodField()
+    last_comments = serializers.SerializerMethodField()
+    last_likes = serializers.SerializerMethodField()
 
     class Meta:
-        """Defining serializer meta data."""
-
         model = Issue
-        fields = "__all__"
+        fields = ('uid', 'description', 'title', 'created', 'privacy',
+                  'comment_count', 'content_privacy', 'custom_privacy',
+                  'mentioned_users', 'hashtags', 'type', 'attachment_details',
+                  'status', 'closed_date', 'share_url', 'assigned_user',
+                  'author', 'channel', 'priority', 'likes_count', 'my_relations',
+                  'last_comments', 'last_likes')
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(BaseIssueSerializer, self).__init__(*args, **kwargs)
+
+    def get_description(self, obj):
+        return obj.description if obj.description != obj.title else None
+
+    def get_privacy(self, obj):
+        return formatted_privacy_settings(obj)
+
+    def get_comment_count(self, obj):
+        return obj.comments.count()
+
+    def get_mentioned_users(self, obj):
+        if obj.network and obj.mentioned_users.all():
+            return UserSerializer(queryset=obj.mentioned_users.all(), network=obj.network, many=True).data
+        elif not self.network and obj.mentioned_users.all():
+            return UserSerializer(queryset=obj.mentioned_users.all(), many=True).data
+        else:
+            return None
+
+    def get_hashtags(self, obj):
+        return [{'uid': str(tag.uid), 'name': tag.name} for tag in obj.tags.all()]
+
+    def get_assigned_user(self, obj):
+        if obj.assignee:
+            return UserSerializer(instance=obj.assignee, network=obj.network).data
+        return None
+
+    def get_author(self, obj):
+        return UserSerializer(instance=obj.user, network=obj.network).data
+
+    def get_channel(self, obj):
+        return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel else None
+
+    def get_likes_count(self, obj):
+        return Like.summary_count_for_user(obj, self.user)
+
+    def get_last_comments(self, obj):
+        if obj.comments.first():
+            comment = obj.comments.first()  # Comment.summary_for_user(self, user)
+            return [CommentSerializer(instance=comment, network=obj.network)]
+        return None
+
+    def get_last_likes(self, obj):
+        like = obj.likes.first()
+        if like:
+            return [LikeSerializer(instance=like, network=obj.network)]
+        return None
+
+
+class IssueSerializer(BaseIssueSerializer):
+
+    product = serializers.CharField(source='product.name')
+
+    class Meta(BaseIssueSerializer.Meta):
+        fields = BaseIssueSerializer.Meta.fields + (
+            'development_time', 'elapsed_time', 'number_of_opens',
+            'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number',)
+
+
+class ToDoSerializer(BaseIssueSerializer):
+
+    pass
 
 
 class ProductSerializer(serializers.ModelSerializer):

@@ -80,6 +80,6 @@ urlpatterns = [
     path('<int:username>/mute/<uuid:mute_uid>/', UserMuteDetailView.as_view(), name='user-mute-detail'),
     path('<int:username>/reminders/', ReminderForUserListView.as_view(), name='user-bookmarks-root'),
     path('<int:username>/reminders/<uuid:pk>/', ReminderDetailView.as_view(), name='user-bookmarks-detail'),
-    path('<int:username>/reminders/', ToDoForUserListView.as_view(), name='user-todos'),
+    path('<int:username>/todos/', ToDoForUserListView.as_view(), name='user-todos'),
 
 ]

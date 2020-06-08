@@ -19,8 +19,13 @@ class FolderSerializer(serializers.ModelSerializer):
     # issue_status = serializers.CharField(source='issue_status')
     # post_uid = serializers.CharField(source='post_uid')
     privacy = serializers.SerializerMethodField()
-    user = UserSerializer()
+    user = serializers.SerializerMethodField()
     channel = ChannelSerializer()
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(FolderSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         """Defining serializer meta data."""
@@ -51,3 +56,6 @@ class FolderSerializer(serializers.ModelSerializer):
 
     def get_privacy(self, obj):
         return formatted_privacy_settings(obj)
+
+    def get_user(self, obj):
+        return UserSerializer(obj.user, network=self.network).data

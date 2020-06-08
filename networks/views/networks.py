@@ -62,7 +62,7 @@ from uploads.views.uploads import GalleryListView
 from uploads.models import Upload
 from folders.models import Folder
 
-from networks.serializers import NetworkSerializer, MemberSerializer
+from networks.serializers import NetworkSerializer, MemberSerializer, MemberListSerializer
 from network_settings.serializers import RoleSerializer, DepartmentSerializer, SubscriptionTemplateSerializer
 from posts.serializers import CategorySerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
@@ -280,7 +280,7 @@ class UserMembershipListView(BaseView):
     form: networks.forms.NetworkMemberForm
     """
 
-    serializer_class = MemberSerializer
+    serializer_class = MemberListSerializer
 
     def filter_results(self, queryset):
         params = self.request.GET

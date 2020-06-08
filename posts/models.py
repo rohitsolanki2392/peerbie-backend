@@ -228,8 +228,8 @@ class Post(GeoObject):
     network = models.ForeignKey(Network, related_name='posts_network', null=True, blank=True, on_delete=models.CASCADE)
 
     role_details = JSONField()
-    content_privacy = JSONField()
-    custom_privacy = ArrayField(models.IntegerField())
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
 
     related_id = models.CharField(max_length=32, null=True, blank=True)
     shareable = models.BooleanField(default=True)

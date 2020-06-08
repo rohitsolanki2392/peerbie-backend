@@ -19,7 +19,7 @@ from utils.datastructures import CustomEnum, SortedDict
 
 from networks.models import Channel, Network
 from uploads.models import Upload
-# from notifications.models import InAppNotifications
+from notifications.models import InAppNotifications
 from hashtags.models import HashTag
 
 from django.contrib.postgres.search import SearchVector, SearchQuery
@@ -72,10 +72,10 @@ class IssueQuerySet(QuerySet):
         if not string:
             return self
 
-        return self.annotate(search=SearchVector('title', 'description')).filter(Q(search=SearchQuery(string)) | 
-            Q(title__icontains=string) | Q(description__icontains=string) |
-            Q(user__username__icontains=string) | Q(user__first_name__icontains=string) | 
-            Q(user__last_name__icontains=string))
+        return self.annotate(search=SearchVector('title', 'description')).filter(
+            Q(search=SearchQuery(string)) | Q(title__icontains=string) |
+            Q(description__icontains=string) | Q(user__username__icontains=string) |
+            Q(user__first_name__icontains=string) | Q(user__last_name__icontains=string))
 
     #     """Add SQL to do a full-text lookup on the tsvector fields"""
     #     # If the string is empty, then do nothing
@@ -160,7 +160,9 @@ class Issue(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     user = models.ForeignKey(User, related_name='user_issue', on_delete=models.CASCADE)
-    assignee = models.ForeignKey(User, null=True, blank=True, related_name='user_assigned_issue', on_delete=models.SET_NULL)
+    assignee = models.ForeignKey(
+        User, null=True, blank=True, related_name='user_assigned_issue',
+        on_delete=models.SET_NULL)
     title = models.TextField(blank=True, null=True)
     description = models.TextField(blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
@@ -169,8 +171,8 @@ class Issue(models.Model):
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(Network, related_name='network_issue', null=True, blank=True, on_delete=models.CASCADE)
     role_details = JSONField()
-    content_privacy = JSONField()
-    custom_privacy = ArrayField(models.IntegerField())
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     tags = models.ManyToManyField(HashTag, blank=True)
     mentioned_users = models.ManyToManyField(User, related_name='mentioned_issue_users', blank=True)
     type = models.IntegerField(default=Types.ISSUE.value, choices=Types.as_user_friendly())
@@ -196,25 +198,18 @@ class Issue(models.Model):
     def __unicode__(self):
         return self.title if self.title else self.description
 
+    @property
+    def my_relations(self):
+        return {
+            'rsvp': getattr(self, 'rel_rsvp', None),
+            'like': getattr(self, 'rel_like', None),
+            'flagged': getattr(self, 'rel_flagged', None),
+            'muted': getattr(self, 'rel_muted', None)
+        }
+
     # @models.permalink
     # def get_api_uri(self):
     #     return ('issue-detail', (), {'issue_uid': self.uid})
-
-    # @property
-    # def get_tags(self):
-    #     return [{'uid': str(tag.uid), 'name': tag.name} for tag in self.tags.all()]
-
-    # @property
-    # def get_mentioned_users(self):
-    #     from networks.models import Member
-    #     if self.network and self.mentioned_users.all():
-    #         return [m.summarized_with_image_list_view_basic for m in Member.objects.filter(
-    #             network=self.network, user__in=self.mentioned_users.all())]
-    #     elif not self.network and self.mentioned_users.all():
-    #         return [{'userId': user.id, 'name': user.profile.get_full_name,
-    #                  'username': user.username} for user in self.mentioned_users.all()]
-    #     else:
-    #         return None
 
     # @property
     # def attachment_type(self):
@@ -284,70 +279,63 @@ class Issue(models.Model):
     #         return self.upload.simplified['thumbnails']['112']
     #     return None
 
-    # @property
-    # @cached
-    # def url_attachments(self):
-    #     return [{'url': i.url, 'preview': i.preview_details} for i in self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.URL, url__isnull=False)]
+    @property
+    def url_attachments(self):
+        return [{'url': i.url, 'preview': i.preview_details} for i in self.attachments.filter(
+            type=Attachment.AttachmentTypes.URL, url__isnull=False)]
 
-    # @property
-    # @cached
-    # def member_attachments(self):
-    #     return self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.MEMBER).first().member.summarized if self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.MEMBER).exists() else None
+    @property
+    def member_attachments(self):
+        return self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).first().member.serialized_data if self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).exists() else None
 
-    # @property
-    # @cached
-    # def location_attachments(self):
-    #     return [self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.LOCATION).first().location.summarized] if self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.LOCATION).exists() \
-    #         else None
+    @property
+    def location_attachments(self):
+        return [self.attachments.filter(
+            type=Attachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.LOCATION.value).exists() \
+            else None
 
-    # @property
-    # @cached
-    # def doc_attachments(self):
-    #     return [self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.DOC).first().upload.summarized] if self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.DOC).exists() \
-    #         else None
+    @property
+    def doc_attachments(self):
+        return [self.attachments.filter(
+            type=Attachment.AttachmentTypes.DOC.value).first().upload.serialized_data] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.DOC.value).exists() \
+            else None
 
-    # @property
-    # @cached
-    # def audio_attachments(self):
-    #     return [self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.AUDIO).first().upload.summarized] if self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.AUDIO).exists() \
-    #         else None
+    @property
+    def audio_attachments(self):
+        return [self.attachments.filter(
+            type=Attachment.AttachmentTypes.AUDIO.value).first().upload.serialized_data] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.AUDIO.value).exists() \
+            else None
 
-    # @property
-    # @cached
-    # def video_attachments(self):
-    #     return [self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.VIDEO).first().upload.summarized] if self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.VIDEO).exists() \
-    #         else None
+    @property
+    def video_attachments(self):
+        return [self.attachments.filter(
+            type=Attachment.AttachmentTypes.VIDEO.value).first().upload.serialized_data] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.VIDEO.value).exists() \
+            else None
 
-    # @property
-    # @cached
-    # def attachment_details(self):
-    #     response = {}
-    #     if self.photo_attachments:
-    #         response['gallery'] = self.photo_attachments
-    #     if self.url_attachments:
-    #         response['url'] = self.url_attachments
-    #     if self.member_attachments:
-    #         response['member'] = self.member_attachments
-    #     if self.location_attachments:
-    #         response['location'] = self.location_attachments
-    #     if self.doc_attachments:
-    #         response['doc'] = self.doc_attachments
-    #     if self.audio_attachments:
-    #         response['audio'] = self.audio_attachments
-    #     if self.video_attachments:
-    #         response['video'] = self.video_attachments
-    #     return response
+    @property
+    def attachment_details(self):
+        response = {}
+        if self.photo_attachments:
+            response['gallery'] = self.photo_attachments
+        if self.url_attachments:
+            response['url'] = self.url_attachments
+        if self.member_attachments:
+            response['member'] = self.member_attachments
+        if self.location_attachments:
+            response['location'] = self.location_attachments
+        if self.doc_attachments:
+            response['doc'] = self.doc_attachments
+        if self.audio_attachments:
+            response['audio'] = self.audio_attachments
+        if self.video_attachments:
+            response['video'] = self.video_attachments
+        return response
 
     # @property
     # @cached
@@ -478,29 +466,29 @@ class Issue(models.Model):
     # #
     # # Generic models and counts
     # #
-    # @property
-    # def comments(self):
-    #     from generic.models import Comment
-    #     return Comment.for_content(self).order_by('-created')
+    @property
+    def comments(self):
+        from generic.models import Comment
+        return Comment.for_content(self).order_by('-created')
 
-    # @property
-    # def likes(self):
-    #     from generic.models import Like
-    #     return Like.for_content(self).order_by('-created')
+    @property
+    def likes(self):
+        from generic.models import Like
+        return Like.for_content(self).order_by('-created')
 
     # @property
     # def bookmarks(self):
     #     from generic.models import Bookmark
     #     return Bookmark.for_content(self)
 
-    # @property
-    # def flags(self):
-    #     from generic.models import Flag
-    #     return Flag.for_content(self)
+    @property
+    def flags(self):
+        from generic.models import Flag
+        return Flag.for_content(self)
 
-    # def create_inappnotifications(self, user=None, inappnotification_type=None):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
-    #     msg.save()
+    def create_inappnotifications(self, user=None, inappnotification_type=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+        msg.save()
 
     # def delete(self, *args, **kwargs):
     #     InAppNotifications.objects.filter(

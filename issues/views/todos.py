@@ -2,7 +2,6 @@ import logging
 # import operator
 # import math
 from datetime import datetime
-from itertools import chain
 # from decimal import Decimal
 # from dateutil.relativedelta import relativedelta
 # from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
@@ -24,7 +23,7 @@ from posts.models import Post, Category
 from generic.models import Reminder
 from ..models import ToDo, Attachment, Issue
 from ..forms import IssueForm
-from ..serializers import IssueSerializer
+from ..serializers import ToDoSerializer
 
 # from users.models import ContactInformation, Tag
 from notifications.models import InAppNotificationType
@@ -36,6 +35,7 @@ from folders.models import ToDoList, FolderContents
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
+from posts.serializers import PostSerializer
 
 loger = logging.getLogger('todo')
 
@@ -54,7 +54,24 @@ class ToDoListView(BaseView):
 
     """
 
-    serializer_class = IssueSerializer
+    serializer_class = ToDoSerializer
+
+    def paginate(self, queryset, post=None):
+        """Paginator for all views."""
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.serializer_class(page, many=True, context={'network': self.network, 'user': self.user})
+            if self.paginator.offset == 0 and post:
+                data = [PostSerializer(instance=post).data]
+                data.extend(serializer.data)
+                return self.get_paginated_response(data)
+            else:
+                return self.get_paginated_response(serializer.data)
+        else:
+            serializer = self.serializer_class(
+                queryset, many=True, context={'network': self.network, 'user': self.user})
+        return Response(serializer.data)
 
     def get(self, request, todolist_uid):
 
@@ -68,14 +85,15 @@ class ToDoListView(BaseView):
             author=todolist.user,
             collection_post=True, category=Category.objects.get(slug='status'),
             uid__in=todo_uids).first()
-        folder_contents = FolderContents.objects.filter(folder=todolist)
+        # folder_contents = FolderContents.objects.filter(folder=todolist)
         params = self.request.GET
         filtered = any([i for i in params if i in ['query', 'today', 'past', 'priority', 'reminder']])
         if post and not filtered:
-            queryset = list(chain(folder_contents.filter(content_uid=post.uid),
-                                  folder_contents.filter(content_uid__in=queryset.values_list('uid', flat=True))))
-        else:
-            queryset = folder_contents.filter(content_uid__in=queryset.values_list('uid', flat=True))
+            return self.paginate(queryset, post)
+        #     queryset = list(chain(folder_contents.filter(content_uid=post.uid),
+        #                           folder_contents.filter(content_uid__in=queryset.values_list('uid', flat=True))))
+        # else:
+        #     queryset = folder_contents.filter(content_uid__in=queryset.values_list('uid', flat=True))
         return self.paginate(queryset)
 
     def filter_results(self, queryset):
@@ -203,7 +221,7 @@ class ToDoListView(BaseView):
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
 
                 todo.create_inappnotifications(self.user, inappnotification_type)
-                serializer = IssueSerializer(instance=todo)
+                serializer = ToDoSerializer(instance=todo)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -221,14 +239,14 @@ class ToDoDetailView(ToDoListView):
 
     """
 
-    serializer_class = IssueSerializer
+    serializer_class = ToDoSerializer
 
     def get(self, request, todo_uid):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
             todo = ToDo.objects.get(uid=todo_uid)
-            serializer = IssueSerializer(instance=todo)
+            serializer = ToDoSerializer(instance=todo)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todo_uid):
@@ -324,7 +342,7 @@ class ToDoDetailView(ToDoListView):
             todo.create_inappnotifications(self.user, inappnotification_type)
 
             todo.delete_from_cache()
-            serializer = IssueSerializer(instance=todo)
+            serializer = ToDoSerializer(instance=todo)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -360,7 +378,7 @@ class ToDoForUserListView(BaseView):
 
     """
 
-    serializer_class = IssueSerializer
+    serializer_class = ToDoSerializer
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
@@ -422,8 +440,8 @@ class ToDoForUserListView(BaseView):
         queryset = queryset.distinct()
         result = list(filter(None, map(self.filter_results, queryset)))
 
-        return {'meta': {'total_count': len(result)},
-                'objects': result}
+        return Response({'meta': {'total_count': len(result)},
+                         'objects': result})
 
     def filter_results(self, todolist):
         todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
@@ -456,6 +474,8 @@ class ToDoForUserListView(BaseView):
         queryset = queryset.distinct()
         if not queryset:
             return
-        return {todolist.name: [dict(obj.summarized_for_user_list_view(self.user),
-                                **{'todolistUid': str(todolist.uid),
-                                   'postUid': todolist.post_uid}) for obj in queryset]}
+
+        return {todolist.name: [dict(ToDoSerializer(
+            instance=obj, context={'network': self.network, 'user': self.user}).data,
+            **{'todolistUid': str(todolist.uid),
+               'postUid': todolist.post_uid}) for obj in queryset]}

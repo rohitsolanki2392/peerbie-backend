@@ -58,8 +58,8 @@ class Folder(models.Model):
         User, related_name='user_folder', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     collaboration = models.BooleanField(default=False, null=True, blank=True)
-    content_privacy = JSONField()
-    custom_privacy = ArrayField(models.IntegerField())
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     following_users = models.ManyToManyField(
         User, related_name='following_users')
     description = models.TextField(null=True, blank=True)
@@ -230,8 +230,8 @@ class FolderContents(models.Model):
     content = GenericForeignKey('content_type', 'content_uid')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    content_privacy = JSONField()
-    custom_privacy = ArrayField(models.IntegerField())
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     modified = models.DateTimeField(auto_now=True)
     channel = models.ForeignKey(
         'networks.Channel', related_name='channel', null=True, blank=True, on_delete=models.CASCADE)

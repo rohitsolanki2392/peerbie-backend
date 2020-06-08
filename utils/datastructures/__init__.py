@@ -231,7 +231,7 @@ class CustomEnum(Enum):
         if value not in cls.as_values():
             raise KeyError
         else:
-            return cls.as_slugs[cls.as_values.index(value)]
+            return cls.as_slugs()[cls.as_values().index(value)]
 
     # @classmethod
     # def to_camel_case(cls, value):

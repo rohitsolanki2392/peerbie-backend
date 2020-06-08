@@ -68,7 +68,8 @@ class MemberSerializer(serializers.ModelSerializer):
         model = Member
         fields = ['uid', 'bio_line', 'formatted_role', 'member_role', 'my_relations',
                   'todolist_id', 'state', 'user', 'my_todo_list_id',
-                  'favorite_id', 'member_type', 'availability_status',
+                  'favorite_id', 'member_type', 'availability_status', 'verification_email',
+                  'validated', 'visibility', 'joined', 'posts_last_seen'
                   ]
 
     def get_member_role(self, obj):

@@ -33,7 +33,7 @@ class RatingSerializer(serializers.ModelSerializer):
         model = Rating
         fields = "__all__"
 
-    circle = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
+    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
 
 
 class CommentSerializer(serializers.ModelSerializer):
@@ -44,10 +44,10 @@ class CommentSerializer(serializers.ModelSerializer):
 
     text = serializers.CharField()
     parent = serializers.PrimaryKeyRelatedField(queryset=Comment.objects.all(), required=False)
-    attachments = serializers.PrimaryKeyRelatedField(queryset=Upload.objects.all(), required=False)
-    tags = serializers.PrimaryKeyRelatedField(queryset=HashTag.objects.all(), required=False)
-    mentioned_users = serializers.PrimaryKeyRelatedField(queryset=User.objects.all(), required=False)
-    circle = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
+    # attachments = serializers.PrimaryKeyRelatedField(queryset=Upload.objects.all(), required=False)
+    # tags = serializers.PrimaryKeyRelatedField(queryset=HashTag.objects.all(), required=False)
+    # mentioned_users = serializers.PrimaryKeyRelatedField(queryset=User.objects.all(), required=False)
+    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
 
 
 class FlagSerializer(serializers.ModelSerializer):
@@ -58,7 +58,7 @@ class FlagSerializer(serializers.ModelSerializer):
 
     reason = serializers.CharField()
     text = serializers.CharField()
-    circle = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
+    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
 
 
 class PurchaseSerializer(serializers.ModelSerializer):
@@ -82,7 +82,7 @@ class RSVPSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
     attending = serializers.IntegerField()
-    circle = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
+    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
 
 
 class LikeSerializer(serializers.ModelSerializer):

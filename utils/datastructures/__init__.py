@@ -223,7 +223,7 @@ class CustomEnum(Enum):
         if slug not in cls.as_slugs():
             raise KeyError
         else:
-            return cls.as_values[cls.as_slugs().index(slug)]
+            return cls.as_values()[cls.as_slugs().index(slug)]
 
     @classmethod
     def to_slug(cls, value):

@@ -61,7 +61,7 @@ class Device(models.Model):
     # additional data to be stored as json dump
     device_data = models.CharField(max_length=1024, null=True, blank=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return '%s: %s' % (self.get_os_display(), self.udid)
 
     class Meta:
@@ -69,131 +69,130 @@ class Device(models.Model):
             models.UniqueConstraint(fields=['udid', 'token'], name='udid_token_pairs')
         ]
 
-    # @classmethod
-    # def retrieve(cls, os, udid, token, user, email, city, access_level='USER',
-    #              os_version=None, app_version=None, network=None):
-    #     """
-    #     Retrieves a Device from the database. If one exists and the user hasn't
-    #     been associated to it, it'll be associated.
-    #     """
-    #     # delete_log = True
-    #     device = None
+    @classmethod
+    def retrieve(cls, os, udid, token, user, email, city, network=None):
+        """
+        Retrieves a Device from the database. If one exists and the user hasn't
+        been associated to it, it'll be associated.
+        """
+        # delete_log = True
+        device = None
 
-    #     if network:
-    #         network = Network.objects.filter(uid=network).first()
-    #         if cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network=network).exists():
-    #             device = cls.objects.get_queryset(fetch_all=True).filter(
-    #                 os=os, udid=udid, network=network).first()
-    #     else:
-    #         if cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network__isnull=True).exists():
-    #             device = cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network__isnull=True).first()
+        if network:
+            network = Network.objects.filter(uid=network).first()
+            if cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network=network).exists():
+                device = cls.objects.get_queryset(fetch_all=True).filter(
+                    os=os, udid=udid, network=network).first()
+        else:
+            if cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network__isnull=True).exists():
+                device = cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network__isnull=True).first()
 
-    #     if not device:
-    #         # If unable to fetch the device from db, create one new, with available data.
-    #         if network:
-    #             device = cls(os=os, udid=udid, token=token, network=network, user=user, city_id=city)
-    #         else:
-    #             device = cls(os=os, udid=udid, token=token, user=user, city_id=city)
-    #         device.save()
-    #         # delete_log = False
+        if not device:
+            # If unable to fetch the device from db, create one new, with available data.
+            if network:
+                device = cls(os=os, udid=udid, token=token, network=network, user=user, city_id=city)
+            else:
+                device = cls(os=os, udid=udid, token=token, user=user, city_id=city)
+            device.save()
+            # delete_log = False
 
-    #     # Update notification and profile information
-    #     if user and user.is_authenticated and ((device.user is None) or (device.user != user)):
-    #         device.user = user
+        # Update notification and profile information
+        if user and user.is_authenticated and ((device.user is None) or (device.user != user)):
+            device.user = user
 
-    #     if network is not None:
-    #         device.network = network
-    #     if token is not None:
-    #         device.token = token
+        if network is not None:
+            device.network = network
+        if token is not None:
+            device.token = token
 
-    #     device.save()
-    #     return device
+        device.save()
+        return device
 
-    # def save(self, *args, **kwargs):
-    #     "Override to save the sha1 of the token"
-    #     if self.token:
-    #         hash = sha1(self.token)
-    #         self.token_hash = hash.hexdigest()
+    def save(self, *args, **kwargs):
+        "Override to save the sha1 of the token"
+        if self.token:
+            hash = sha1(self.token)
+            self.token_hash = hash.hexdigest()
 
-    #     return super(Device, self).save(*args, **kwargs)
+        return super(Device, self).save(*args, **kwargs)
 
-    # def merge(self, old_device):
-    #     """Merge old device to new device, update records and delete the old_device."""
-    #     from generic.models import Click
-    #     if not self.user:
-    #         self.user = old_device.user
-    #     if not self.city:
-    #         self.city = old_device.city
-    #     if not self.email:
-    #         self.email = old_device.email
-    #     self.save()
-    #     Record.objects.filter(device=old_device).update(device=self)
-    #     NotificationReceipt.objects.filter(device=old_device).update(device=self)
-    #     Click.objects.filter(device=old_device).update(device=self)
-    #     old_device.delete()
-    #     return
-
-    # # @property
-    # def notification_service(self, network):
-    #     """The notification interface to use for this device, initialized"""
-    #     return FCM(device=self, network=network)
-
-    # def send_notification(self, content):
-    #     "Sends an event to this device"
-    #     # Good ole' double-dispatch to the proper place
-    #     network = getattr(content, 'network', None)
-    #     self.notification_service(network).prepare_notification(content)
-
-    # def send_ondemand_notification(self, ondemand_notification, network, user):
-    #     return self.notification_service(network).send_ondemand_notification(ondemand_notification, user)
-
-    # def send_layer_notification(self, data):
-    #     return self.notification_service(data['network']).send_layer_notification(data)
+    def merge(self, old_device):
+        """Merge old device to new device, update records and delete the old_device."""
+        from generic.models import Click
+        if not self.user:
+            self.user = old_device.user
+        if not self.city:
+            self.city = old_device.city
+        if not self.email:
+            self.email = old_device.email
+        self.save()
+        Record.objects.filter(device=old_device).update(device=self)
+        NotificationReceipt.objects.filter(device=old_device).update(device=self)
+        Click.objects.filter(device=old_device).update(device=self)
+        old_device.delete()
+        return
 
     # @property
-    # def canonical(self):
-    #     """
-    #     Eliminates duplicates for this device if they exist, and returns a
-    #     'canonical' device.
-    #     """
-    #     # Find all devices with the same token and OS, but different UDID
+    def notification_service(self, network):
+        """The notification interface to use for this device, initialized"""
+        return FCM(device=self, network=network)
 
-    #     other_devices = Device.objects.filter(token_hash=self.token_hash)\
-    #         .exclude(Q(token_hash=None) | Q(token_hash=''))
-    #     other_devices = other_devices.filter(os=self.os)
-    #     other_devices = other_devices.exclude(udid=self.udid)
-    #     if other_devices.count() == 1 and not Device.objects.filter(udid=self.udid).exists():
-    #         return other_devices[0]
-    #     # Merge records into this one and delete the other devices
-    #     if other_devices.exists():
-    #         for device in other_devices:
-    #             try:
-    #                 if self.user.merchants.exists() == device.user.merchants.exists():
-    #                     if Record.objects.filter(device=self):
-    #                         Record.objects.filter(device__in=other_devices).update(device=self)
-    #                     other_devices.delete()
-    #             except:
-    #                 pass
+    def send_notification(self, content):
+        "Sends an event to this device"
+        # Good ole' double-dispatch to the proper place
+        network = getattr(content, 'network', None)
+        self.notification_service(network).prepare_notification(content)
 
-    #     return self
+    def send_ondemand_notification(self, ondemand_notification, network, user):
+        return self.notification_service(network).send_ondemand_notification(ondemand_notification, user)
+
+    def send_layer_notification(self, data):
+        return self.notification_service(data['network']).send_layer_notification(data)
+
+    @property
+    def canonical(self):
+        """
+        Eliminates duplicates for this device if they exist, and returns a
+        'canonical' device.
+        """
+        # Find all devices with the same token and OS, but different UDID
+
+        other_devices = Device.objects.filter(token_hash=self.token_hash)\
+            .exclude(Q(token_hash=None) | Q(token_hash=''))
+        other_devices = other_devices.filter(os=self.os)
+        other_devices = other_devices.exclude(udid=self.udid)
+        if other_devices.count() == 1 and not Device.objects.filter(udid=self.udid).exists():
+            return other_devices[0]
+        # Merge records into this one and delete the other devices
+        if other_devices.exists():
+            for device in other_devices:
+                try:
+                    if self.user.merchants.exists() == device.user.merchants.exists():
+                        if Record.objects.filter(device=self):
+                            Record.objects.filter(device__in=other_devices).update(device=self)
+                        other_devices.delete()
+                except:
+                    pass
+
+        return self
 
 
-# def create_device(cls, os, udid, access_level, token=None, network=None):
-#     """creating new device"""
-#     device = cls(os=os, udid=udid, token=token, network=network)
-#     # old_udid = []
-#     logger = logging.getLogger('commands')
-#     logger.info("Creating new device.")
+def create_device(cls, os, udid, token=None, network=None):
+    """creating new device"""
+    device = cls(os=os, udid=udid, token=token, network=network)
+    # old_udid = []
+    logger = logging.getLogger('commands')
+    logger.info("Creating new device.")
 
-#     try:
-#         device.save()
-#     except IntegrityError:
-#         from django import db
-#         db.close_old_connections()
-#         logger = logging.getLogger('commands')
-#         logger.info("Skipping saving of already saved device with UDID : '%s' token: '%s'" % (udid, token))
-#         device = cls.objects.get_queryset(fetch_all=True).get(os=os, udid=udid, token=token, network=network)
-#     return device
+    try:
+        device.save()
+    except IntegrityError:
+        from django import db
+        db.close_old_connections()
+        logger = logging.getLogger('commands')
+        logger.info("Skipping saving of already saved device with UDID : '%s' token: '%s'" % (udid, token))
+        device = cls.objects.get_queryset(fetch_all=True).get(os=os, udid=udid, token=token, network=network)
+    return device
 
 
 class Record(models.Model):
@@ -207,22 +206,22 @@ class Record(models.Model):
     class Meta:
         ordering = ('-created',)
 
-    def __unicode__(self):
+    def __str__(self):
         return "[%s] %s" % (self.created.strftime("%Y-%m-%d %H:%M:%S"),
                             unicode(self.device))
 
-    # @classmethod
-    # def create(cls, device, location=None):
-    #     """
-    #     Creates a record for a device, if the device doesn't exist, then it creates
-    #     it.
-    #     """
-    #     record = cls(device=device, point=location)
-    #     record.save()
-    #     return record
+    @classmethod
+    def create(cls, device, location=None):
+        """
+        Creates a record for a device, if the device doesn't exist, then it creates
+        it.
+        """
+        record = cls(device=device, point=location)
+        record.save()
+        return record
 
-    # def save(self, *args, **kwargs):
-    #     super(Record, self).save(*args, **kwargs)
+    def save(self, *args, **kwargs):
+        super(Record, self).save(*args, **kwargs)
 
 
 class NotificationReceipt(models.Model):
@@ -250,35 +249,35 @@ class NotificationReceipt(models.Model):
         receipt.save()
         return receipt
 
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if (
-    #             isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     super(NotificationReceipt, self).save(*args, **kwargs)
+    def save(self, *args, **kwargs):
+        for field in [i.name for i in self._meta.get_fields() if (
+                isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
+            try:
+                value = getattr(self, field).astimezone(pytz.utc)
+            except:
+                value = getattr(self, field)
+            setattr(self, field, value)
+        super(NotificationReceipt, self).save(*args, **kwargs)
 
-    # @classmethod
-    # def exists(cls, device, content):
-    #     """Shortcut to check if a receipt exists for a given (device, content) pair on current day"""
+    @classmethod
+    def exists(cls, device, content):
+        """Shortcut to check if a receipt exists for a given (device, content) pair on current day"""
 
-    #     start = datetime.utcnow()
-    #     start_time = time(hour=0, minute=0, second=0, microsecond=0)
-    #     start = datetime.combine(start, start_time)
-    #     qs = cls.objects.filter(
-    #         device=device,
-    #         content_type=ContentType.objects.get_for_model(content),
-    #         content_uid=content.pk,
-    #         created__gt=start
-    #     )
-    #     return qs.exists()
+        start = datetime.utcnow()
+        start_time = time(hour=0, minute=0, second=0, microsecond=0)
+        start = datetime.combine(start, start_time)
+        qs = cls.objects.filter(
+            device=device,
+            content_type=ContentType.objects.get_for_model(content),
+            content_uid=content.pk,
+            created__gt=start
+        )
+        return qs.exists()
 
-    # @classmethod
-    # def cull_for_content(cls, content):
-    #     """Remove notifications sent for a content that has now become archived"""
-    #     cls.objects.filter(content=content).delete()
+    @classmethod
+    def cull_for_content(cls, content):
+        """Remove notifications sent for a content that has now become archived"""
+        cls.objects.filter(content=content).delete()
 
 
 class OnDemandNotification(models.Model):
@@ -296,18 +295,18 @@ class OnDemandNotification(models.Model):
     # class Meta:
     #     db_table = 'devices_notification_ondemand'
 
-    def __unicode__(self):
+    def __str__(self):
         return self.title
 
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if (
-    #             isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     super(OnDemandNotification, self).save(*args, **kwargs)
+    def save(self, *args, **kwargs):
+        for field in [i.name for i in self._meta.get_fields() if (
+                isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
+            try:
+                value = getattr(self, field).astimezone(pytz.utc)
+            except:
+                value = getattr(self, field)
+            setattr(self, field, value)
+        super(OnDemandNotification, self).save(*args, **kwargs)
 
 
 class AppVersion(models.Model):

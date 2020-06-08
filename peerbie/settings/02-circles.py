@@ -12,7 +12,7 @@ CIRCLE_TYPE_ELECTIONS = 8
 CONFIGURATIONS = {
     'public': {
         'value': 6,
-        'target': 'Circle',
+        'target': 'Network',
         'discovery': 'List',
         'sub_type': {},
         'multiplicity': 0,
@@ -101,7 +101,7 @@ CONFIGURATIONS = {
     },
     'clubs': {
         'value': 4,
-        'target': 'Circle',
+        'target': 'Network',
         'discovery': 'List',
         'multiplicity': 0,
         'volunteer': 'Clubs_volunteer',
@@ -164,7 +164,7 @@ CONFIGURATIONS = {
     },
     'community': {
         'value': 2,
-        'target': 'Circle',
+        'target': 'Network',
         'discovery': 'List',
         'multiplicity': 1,
         'volunteer': 'Community_volunteer',
@@ -196,7 +196,7 @@ CONFIGURATIONS = {
     },
     'elections': {
         'value': 8,
-        'target': 'Circle',
+        'target': 'Network',
         'discovery': 'List',
         'sub_type': {},
         'multiplicity': 0,
@@ -260,4 +260,3 @@ DOMAINS = [
     'terra.com.br', 'ig.com.br', 'itelefonica.com.br', 'r7.com', 'zipmail.com.br',
     'globo.com', 'globomail.com', 'oi.com.br'
 ]
-print ('333333333333333333333333')

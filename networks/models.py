@@ -30,7 +30,7 @@ from utils.datastructures import CustomEnum
 # from api.interfaces import ISerializable
 # from cache.mixins import CacheableMixin
 from uploads.models import Upload
-# from cache.utils import cached
+from utils.cache import cached
 # from users.models import Profile
 # from users.tasks import create_user_identity_in_mongo
 from notifications.models import InAppNotifications, InAppNotificationType
@@ -1421,13 +1421,13 @@ class ChannelMember(models.Model):
     #         'state': self.state}
     #     return simple
 
-    # @property
-    # @cached
-    # def member_type(self):
-    #     mtype = self.Types.to_slug(self.type)
-    #     if self.channel.moderator == self.member.user:
-    #         mtype = 'admin'
-    #     return mtype
+    @property
+    @cached
+    def member_type(self):
+        mtype = self.Types.to_slug(self.type)
+        if self.channel.moderator == self.member.user:
+            mtype = 'admin'
+        return mtype
 
     # @property
     # def summarized(self):

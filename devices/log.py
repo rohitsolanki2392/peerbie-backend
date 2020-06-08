@@ -8,6 +8,9 @@ from django.contrib.gis.geos import Point
 from .models import Device, Record
 from geo.models import City
 from geo.geo_utils import find_distance_between_points
+from .tasks import log_device
+
+
 RECORD_LOCATION_DISTANCE = getattr(
     settings, 'DEVICE_RECORD_LOCATION_DISTANCE_M', 100)
 
@@ -18,6 +21,7 @@ OS_REGEXES = (
 
 
 class Logger(object):
+
     @classmethod
     def log(cls, view, user=None, force_log=False):
         """
@@ -34,39 +38,42 @@ class Logger(object):
 
         # FIX ME: This is only done to log the app and os version to device_log table
         # Once this feature is removed, remove this logic
-        os_version = cls.get_os_version(view.request)
-        app_version = cls.get_device_version(view.request)
+        # os_version = cls.get_os_version(view.request)
+        # app_version = cls.get_device_version(view.request)
 
         create_record = True
         if view.request.method == 'GET':
             sensor = view.request.GET.get('sensor', '0')
             if sensor.upper() in ['0', 'FALSE']:
                 create_record = False
-        if udid and (os is not None):
-            try:
-                # Once the device_log is modified to remove os/app version, stop sending os_version, app_version and
-                # make needed changes
-                device = Device.retrieve(os, udid, token, user, email, city,
-                                         access_level, os_version, app_version, network)
-                if create_record and location:
-                    records = Record.objects.filter(
-                        device=device).order_by('-created')
-                    if records and records[0].point:
-                        if records[0].point:
-                            if find_distance_between_points(
-                                    records[0].point.y, records[0].point.x,
-                                    location.y, location.x) > RECORD_LOCATION_DISTANCE:
-                                if Device.objects.filter(udid=device.udid).exists():
-                                    Record.create(device, location=location)
-                    else:
-                        if Device.objects.filter(udid=device.udid, token=token).exists():
-                            Record.create(device, location=location)
-            except Exception as e:
-                logger = logging.getLogger('important.devices.logging')
-                # print "Error while logging device information, UDID: %s" % udid
-                logger.error("Error while logging device information,  UDID : '%s' token: '%s'" % (
-                    udid, token), exc_info=e)
+        log_device.delay(create_record, os, udid, token, user, email, city, network, location)
 
+        # if udid and (os is not None):
+        #         try:
+        #             # Once the device_log is modified to remove os/app version, stop sending os_version, app_version and
+        #             # make needed changes
+        #             device = Device.retrieve(os, udid, token, user, email, city,
+        #                                      access_level, os_version, app_version, network)
+        #             if create_record and location:
+        #                 records = Record.objects.filter(
+        #                     device=device).order_by('-created')
+        #                 if records and records[0].point:
+        #                     if records[0].point:
+        #                         if find_distance_between_points(
+        #                                 records[0].point.y, records[0].point.x,
+        #                                 location.y, location.x) > RECORD_LOCATION_DISTANCE:
+        #                             if Device.objects.filter(udid=device.udid).exists():
+        #                                 Record.create(device, location=location)
+        #                 else:
+        #                     if Device.objects.filter(udid=device.udid, token=token).exists():
+        #                         Record.create(device, location=location)
+        #         except Exception as e:
+        #             logger = logging.getLogger('important.devices.logging')
+        #             # print "Error while logging device information, UDID: %s" % udid
+        #             logger.error("Error while logging device information,  UDID : '%s' token: '%s'" % (
+        #                 udid, token), exc_info=e)
+
+        #---------------------
         # if location and view.user:
         #     # Save the location of user
         #     view.user.profile.point = location

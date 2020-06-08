@@ -10,6 +10,7 @@ from hashtags.models import HashTag
 from network_settings.models import Location
 from networks.models import Member, Network
 from uploads.models import Upload
+from users.serializers import UserSerializer
 
 
 class GenericBaseSerializer(serializers.ModelSerializer):
@@ -36,18 +37,70 @@ class RatingSerializer(serializers.ModelSerializer):
     network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
 
 
-class CommentSerializer(serializers.ModelSerializer):
+class CommentParentSerializer(serializers.ModelSerializer):
+
+    parent_username = serializers.CharField(source='user.profile.get_full_name')
+    content_type = serializers.SerializerMethodField()
 
     class Meta:
         model = Comment
-        fields = "__all__"
+        fields = ('parent_username', 'content_type', 'content_uid', 'uid')
 
-    text = serializers.CharField()
-    parent = serializers.PrimaryKeyRelatedField(queryset=Comment.objects.all(), required=False)
-    # attachments = serializers.PrimaryKeyRelatedField(queryset=Upload.objects.all(), required=False)
-    # tags = serializers.PrimaryKeyRelatedField(queryset=HashTag.objects.all(), required=False)
-    # mentioned_users = serializers.PrimaryKeyRelatedField(queryset=User.objects.all(), required=False)
-    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
+    def get_content_type(self, obj):
+        return obj.content_type.model if obj.content_type else None
+
+
+class CommentSerializer(serializers.ModelSerializer):
+
+    parent = serializers.SerializerMethodField()
+    mentioned_users = serializers.SerializerMethodField()
+    content_type = serializers.SerializerMethodField()
+    hashtags = serializers.SerializerMethodField(method_name='get_tags')
+    like_count = serializers.SerializerMethodField()
+    user = UserSerializer()
+    children_count = serializers.SerializerMethodField()
+    children = serializers.SerializerMethodField()
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(CommentSerializer, self).__init__(*args, **kwargs)
+
+    class Meta:
+        model = Comment
+        fields = ('uid', 'text', 'parent', 'mentioned_users', 'content_type', 'content_uid',
+                  'created', 'hashtags', 'attachment_details', 'like_count', 'children_count',
+                  'children', 'user')
+
+    def get_parent(self, obj):
+        if obj.parent:
+            data = CommentParentSerializer(instance=obj.parent).data
+            data['parent'] = True
+            return data
+        return None
+
+    def get_content_type(self, obj):
+        return obj.content_type.model if obj.content_type else None
+
+    def get_mentioned_users(self, obj):
+        if obj.network and obj.mentioned_users.all():
+            return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
+        elif not self.network and obj.mentioned_users.all():
+            return UserSerializer(obj.mentioned_users.all(), many=True).data
+        else:
+            return None
+
+    def get_tags(self, obj):
+        return [{'uid': str(tag.uid), 'name': tag.name} for tag in obj.tags.all()]
+
+    def get_like_count(self, obj):
+        return obj.likes.count()
+
+    def get_children_count(self, obj):
+        return obj.children.count()
+
+    def get_children(self, obj):
+        return [{'uid': child.uid, 'text': child.text, 'user': UserSerializer(child.user).data} for child in obj.children]
 
 
 class FlagSerializer(serializers.ModelSerializer):

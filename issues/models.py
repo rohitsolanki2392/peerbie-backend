@@ -211,24 +211,24 @@ class Issue(models.Model):
     # def get_api_uri(self):
     #     return ('issue-detail', (), {'issue_uid': self.uid})
 
-    # @property
-    # def attachment_type(self):
-    #     if self.attachments.all().first():
-    #         return Attachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
-    #     return None
+    @property
+    def attachment_type(self):
+        if self.attachments.all().first():
+            return Attachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
+        return None
 
-    # @property
-    # def member_id(self):
-    #     return self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.MEMBER).first().member.uid if self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.MEMBER).exists() else None
+    @property
+    def member_id(self):
+        return self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).first().member.uid if self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).exists() else None
 
-    # @property
-    # def formatted_custom_privacy(self):
-    #     if self.custom_privacy and self.custom_privacy != []:
-    #         return [{'id': user.id, 'name': user.profile.user_full_name} for user in
-    #                 User.objects.filter(id__in=self.custom_privacy)]
-    #     return None
+    @property
+    def formatted_custom_privacy(self):
+        if self.custom_privacy and self.custom_privacy != []:
+            return [{'id': user.id, 'name': user.profile.user_full_name} for user in
+                    User.objects.filter(id__in=self.custom_privacy)]
+        return None
 
     # @property
     # def safe_role_details(self):
@@ -253,31 +253,29 @@ class Issue(models.Model):
     #             return None
     #     return None
 
-    # @property
-    # def attachments(self):
-    #     return Attachment.objects.filter(issue=self)
+    @property
+    def attachments(self):
+        return Attachment.objects.filter(issue=self)
 
-    # @property
-    # def photos(self):
-    #     return Upload.objects.filter(id__in=self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
+    @property
+    def photos(self):
+        return Upload.objects.filter(id__in=self.attachments.filter(
+            type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
 
-    # @property
-    # @cached
-    # def photo_attachments(self):
-    #     return [{'image': photo.upload.summarized} for photo in self.attachments.filter(
-    #         type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False)] \
-    #         if self.attachments.filter(type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists() \
-    #         else None
+    @property
+    def photo_attachments(self):
+        return [{'image': photo.upload.serialized_data} for photo in self.attachments.filter(
+            type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False)] \
+            if self.attachments.filter(type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists() \
+            else None
 
-    # @property
-    # @cached
-    # def get_image(self):
-    #     if self.photos.exists():
-    #         return self.photos[0].simplified['thumbnails']['112']
-    #     elif self.upload:
-    #         return self.upload.simplified['thumbnails']['112']
-    #     return None
+    @property
+    def get_image(self):
+        if self.photos.exists():
+            return self.photos[0].serialized_data['thumbnails']['112']
+        elif self.upload:
+            return self.upload.serialized_data['thumbnails']['112']
+        return None
 
     @property
     def url_attachments(self):

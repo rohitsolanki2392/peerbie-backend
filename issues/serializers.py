@@ -46,9 +46,9 @@ class BaseIssueSerializer(serializers.ModelSerializer):
 
     def get_mentioned_users(self, obj):
         if obj.network and obj.mentioned_users.all():
-            return UserSerializer(queryset=obj.mentioned_users.all(), network=obj.network, many=True).data
+            return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
         elif not self.network and obj.mentioned_users.all():
-            return UserSerializer(queryset=obj.mentioned_users.all(), many=True).data
+            return UserSerializer(obj.mentioned_users.all(), many=True).data
         else:
             return None
 

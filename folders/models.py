@@ -13,6 +13,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 # from utils.models import ListField
 # from users.models import Profile
 from posts.models import Post
+from issues.models import Issue, ToDo
 # from issues.models import Issue
 # from notifications.models import InAppNotifications, UserContentNotification
 from utils.datastructures import CustomEnum
@@ -57,8 +58,8 @@ class Folder(models.Model):
         User, related_name='user_folder', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     collaboration = models.BooleanField(default=False, null=True, blank=True)
-    content_privacy = JSONField()
-    custom_privacy = ArrayField(models.IntegerField())
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     following_users = models.ManyToManyField(
         User, related_name='following_users')
     description = models.TextField(null=True, blank=True)
@@ -75,9 +76,32 @@ class Folder(models.Model):
     def __unicode__(self):
         return "%s - %s" % (self.user.get_username(), self.name)
 
-    # @property
-    # def attachments(self):
-    #     return FolderContents.objects.filter(folder=self).order_by('-modified')
+    @property
+    def attachments(self):
+        return FolderContents.objects.filter(folder=self).order_by('-modified')
+
+    @property
+    def issues(self):
+        todo_uids = self.attachments.filter(content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+        return ToDo.objects.filter(uid__in=todo_uids)
+
+    def get_issue_with_status(self, status_type=None):
+
+        if status_type:
+            if status_type == Issue.Status.OPEN:
+                return self.issues.filter(status=Issue.Status.OPEN.value)
+            if status_type == Issue.Status.CLOSED:
+                return self.issues.filter(status=Issue.Status.CLOSED.value)
+        return self.issues
+
+    @property
+    def post_uid(self):
+        return Post.objects.filter(folder=self).first().uid \
+            if Post.objects.filter(folder=self).exists() else None
+
+    @property
+    def issue_status(self):
+        return self.slug.split('-')[1] if self.slug and len(self.slug.split('-')) > 1 else None
 
     # @property
     # def safe_content_privacy(self):
@@ -93,17 +117,16 @@ class Folder(models.Model):
     #             return None
     #     return None
 
-    # @property
-    # @cached
-    # def last_content_image(self):
-    #     from posts.models import Post, PostAttachment
-    #     post_uids = self.attachments.filter(
-    #         content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)
-    #     last_post_attachment = PostAttachment.objects.filter(
-    #         type=PostAttachment.AttachmentTypes.PHOTO.value, post_id__in=post_uids).first()
-    #     if last_post_attachment:
-    #         return last_post_attachment.post.attachment_details
-    #     return None
+    @property
+    def last_content_image(self):
+        from posts.models import Post, PostAttachment
+        post_uids = self.attachments.filter(
+            content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)
+        last_post_attachment = PostAttachment.objects.filter(
+            type=PostAttachment.AttachmentTypes.PHOTO.value, post_id__in=post_uids).first()
+        if last_post_attachment:
+            return last_post_attachment.post.attachment_details
+        return None
 
     # @property
     # def summarized(self):
@@ -207,8 +230,8 @@ class FolderContents(models.Model):
     content = GenericForeignKey('content_type', 'content_uid')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    content_privacy = JSONField()
-    custom_privacy = ArrayField(models.IntegerField())
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     modified = models.DateTimeField(auto_now=True)
     channel = models.ForeignKey(
         'networks.Channel', related_name='channel', null=True, blank=True, on_delete=models.CASCADE)

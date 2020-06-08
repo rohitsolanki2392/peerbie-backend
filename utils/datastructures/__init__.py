@@ -1,7 +1,6 @@
 from enum import Enum
 from django.template.defaultfilters import slugify
 import copy
-import json
 from dateutil import relativedelta
 from datetime import datetime
 import warnings
@@ -146,7 +145,7 @@ def formatted_privacy_settings(content):
             return _("Shared Privately")
         else:
             if content.content_privacy:
-                privacy = json.loads(content.content_privacy)
+                privacy = content.content_privacy
                 if len(privacy.keys()) == 2:
                     role = privacy.pop('role', None)
                     if not role:
@@ -154,7 +153,7 @@ def formatted_privacy_settings(content):
                     else:
                         return "%s %s" % (privacy.values()[0], role.capitalize())
                 if len(privacy.keys()) == 1:
-                    return privacy.keys()[0].capitalize()
+                    return list(privacy.keys())[0].capitalize()
 
                 if len(privacy.keys()) == 1 and 'role' in privacy:
                     role = privacy['role']

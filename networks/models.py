@@ -3,10 +3,10 @@ from functools import reduce
 import itertools
 # import pytz
 # import ast
-# import json
+import json
 # import pattern.en
-# from uuid import UUID
-# import datetime as dt
+from uuid import UUID
+import datetime as dt
 from datetime import datetime
 
 # from django.dispatch import receiver
@@ -14,14 +14,15 @@ from datetime import datetime
 from django.utils.translation import ugettext as _
 
 from django.db import models
-from django.db.models.signals import post_save, pre_delete
+from django.db.models.signals import post_save      # , pre_delete
 from django.conf import settings
-from django.db.models import Q, QuerySet, Sum
-from django.db.models import QuerySet
+from django.db.models import Q, QuerySet    # , Sum
+# from django.db.models import QuerySet
 
 from django.contrib.postgres.fields import ArrayField, JSONField
 from utils.datastructures import SortedDict
 from django.contrib.gis.db import models as gismodels
+
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
@@ -32,13 +33,12 @@ from uploads.models import Upload
 from utils.cache import cached
 # from users.models import Profile
 # from users.tasks import create_user_identity_in_mongo
-# from notifications.models import InAppNotifications, InAppNotificationType,\
+from notifications.models import InAppNotifications, InAppNotificationType
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
 # from geo.models import Postcode
 from network_settings.models import GROUP_ROLES
 from django.contrib.postgres.search import SearchVector, SearchQuery
-from django.db.models import Q
 
 
 DS_MEMBER_ID = "000001"
@@ -71,7 +71,7 @@ class GeoObject(gismodels.Model):
         abstract = True
 
 
-class NetworkQuerySet(QuerySet):
+class NetworkQuerySet(gismodels.QuerySet):
 
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
@@ -263,9 +263,9 @@ class Network(GeoObject):
     #                     network_type['sub_type'][i]['value'] == str(self.sub_type)][0]
     #     return sub_type
 
-    # @property
-    # def availability_status_choices(self):
-    #     return self.availability_choices.all().values_list('name', flat=True)
+    @property
+    def availability_status_choices(self):
+        return self.availability_choices.all().values_list('name', flat=True)
 
     # @property
     # # @cached
@@ -351,13 +351,13 @@ class Network(GeoObject):
     #         'SubscriptionTemplates': [level.summarized for level in self.subscriptions.all()]
     #     }
 
-    # @property
-    # def safe_logo(self):
-    #     """Retrieves the logo for this store, the account or None"""
-    #     if self.logo:
-    #         return self.logo.simplified
-    #     else:
-    #         return None
+    @property
+    def safe_logo(self):
+        """Retrieves the logo for this store, the account or None"""
+        if self.logo:
+            return self.logo.serialized_data
+        else:
+            return None
 
     # @property
     # def get_logo_url(self):
@@ -580,7 +580,7 @@ class Network(GeoObject):
     #     msg.save()
 
 
-class MemberQueryset(QuerySet):
+class MemberQueryset(gismodels.QuerySet):
 
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
@@ -730,86 +730,118 @@ class Member(models.Model):
 
     todolist = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.SET_NULL)
 
-    # @property
-    # def current_city(self):
-    #     try:
-    #         city = self.current_location.address.city.name
-    #     except:
-    #         city = None
-    #     return city
+    @property
+    def my_relations(self):
+        return {'flagged': getattr(self, 'rel_flagged', None)}
 
-    # @property
-    # def volunteer_network_name(self):
-    #     return self.volunteer_network.name if self.volunteer_network else None
+    @property
+    def current_city(self):
+        try:
+            city = self.current_location.address.city.name
+        except:
+            city = None
+        return city
 
-    # @property
-    # def current_street(self):
-    #     try:
-    #         street_1 = self.current_location.address.street1
-    #     except:
-    #         street_1 = None
-    #     return street_1
+    @property
+    def volunteer_network_name(self):
+        return self.volunteer_network.name if self.volunteer_network else None
 
-    # @property
-    # def address_building_number(self):
-    #     try:
-    #         building_number = self.current_location.address.building_number
-    #     except:
-    #         building_number = None
-    #     return building_number
+    @property
+    def current_street(self):
+        try:
+            street_1 = self.current_location.address.street1
+        except:
+            street_1 = None
+        return street_1
 
-    # @property
-    # def address_unit(self):
-    #     try:
-    #         unit = self.current_location.address.unit
-    #     except:
-    #         unit = None
-    #     return unit
+    @property
+    def address_building_number(self):
+        try:
+            building_number = self.current_location.address.building_number
+        except:
+            building_number = None
+        return building_number
 
-    # @property
-    # def home_city(self):
-    #     try:
-    #         city = self.hometown_location.address.city.name
-    #     except:
-    #         city = None
-    #     return city
+    @property
+    def address_unit(self):
+        try:
+            unit = self.current_location.address.unit
+        except:
+            unit = None
+        return unit
 
-    # @property
-    # def post_uid(self):
-    #     from posts.models import Post
-    #     if Post.objects.filter(
-    #             postattachment__member=self, welcome_post=True).exists():
-    #         return Post.objects.filter(
-    #             postattachment__member=self, welcome_post=True).first().uid
+    @property
+    def home_city(self):
+        try:
+            city = self.hometown_location.address.city.name
+        except:
+            city = None
+        return city
 
-    #     return None
+    @property
+    def post_uid(self):
+        from posts.models import Post
+        if Post.objects.filter(
+                postattachment__member=self, welcome_post=True).exists():
+            return Post.objects.filter(
+                postattachment__member=self, welcome_post=True).first().uid
 
-    # @property
-    # def current_city_start(self):
-    #     try:
-    #         start = self.current_location.start
-    #     except:
-    #         start = None
-    #     return start
+        return None
 
-    # @property
-    # def city_name(self):
-    #     return self.city.name if self.city else None
+    @property
+    def current_city_start(self):
+        try:
+            start = self.current_location.start
+        except:
+            start = None
+        return start
 
-    # @property
-    # def contact_work_email(self):
-    #     return self.user.profile.contact.work_email
+    @property
+    def city_name(self):
+        return self.city.name if self.city else None
+
+    @property
+    def contact_work_email(self):
+        return self.user.profile.contact.work_email
 
     # def __init__(self, *args, **kwargs):
     #     super(Member, self).__init__(*args, **kwargs)
     #     self.__original_state = self.state
 
-    # @property
-    # def name(self):
-    #     user_name = self.user.first_name if self.user.first_name else self.user.last_name
-    #     if not user_name:
-    #         user_name = self.user.profile.get_full_name
-    #     return user_name
+    @property
+    def activity_notification_count(self):
+        return self.user.messages.filter(
+            network=self.network, state=InAppNotifications.States.UNREAD.value,
+            created__gt=self.last_seen or self.joined).exclude(
+            inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value).count()
+
+    @property
+    def account_notification_count(self):
+        return self.user.profile.get_content_account_inappnotifications(
+            network=self.network).filter(
+            created__gt=self.last_seen or self.joined,
+            state=InAppNotifications.States.UNREAD.value).count(),
+
+    @property
+    def name(self):
+        user_name = self.user.first_name if self.user.first_name else self.user.last_name
+        if not user_name:
+            user_name = self.user.profile.get_full_name
+        return user_name
+
+    @property
+    def get_network_details(self):
+        return {
+            'uid': self.network.uid,
+            'name': self.network.formatted_name,
+            'logo': self.network.safe_logo,
+            'networkType': self.network.network_type,
+            'subType': str(self.network.sub_type) if self.network.sub_type else None,
+            'and_app_url': self.network.and_app_url,
+            'ios_app_url': self.network.ios_app_url,
+            'inviteOnly': self.network.api_request_state == Network.ApiRequestStates.Invite_Only.value,
+            'validationValue': self.network.validation_value
+        }
 
     # @property
     # def points(self):
@@ -874,13 +906,12 @@ class Member(models.Model):
     # def get_primary_role(self):
     #     return self.role.summarized_for_user(self.user, self)['primaryRole'] if self.role else None
 
-    # @property
-    # @cached
-    # def member_type(self):
-    #     mtype = self.Types.to_slug(self.type)
-    #     if self.network.admin == self.user:
-    #         mtype = 'admin'
-    #     return mtype
+    @property
+    def member_type(self):
+        mtype = self.Types.to_slug(self.type)
+        if self.network.admin == self.user:
+            mtype = 'admin'
+        return mtype
 
     # @property
     # @cached
@@ -1132,7 +1163,7 @@ class Member(models.Model):
         values = []
         if self.role_details:
             for i in range(len(self.role_details)):
-                for j in map(dict, itertools.combinations(self.role_details.items(),i+1)): 
+                for j in map(dict, itertools.combinations(self.role_details.items(), i + 1)):
                     values.append(j)
 
         if self.membership_level:
@@ -1205,8 +1236,8 @@ class Channel(models.Model):
     logo = models.ForeignKey(Upload, related_name='channel_logo', blank=True, null=True, on_delete=models.SET_NULL)
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True, null=True)
-    content_privacy = JSONField()
-    custom_privacy = ArrayField(models.IntegerField())
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     share_url = models.URLField(max_length=255, blank=True, null=True)
 
     def __str__(self):
@@ -1424,17 +1455,17 @@ class ChannelMember(models.Model):
     #     super(ChannelMember, self).delete(*args, **kwargs)
 
 
-# class UUIDEncoder(json.JSONEncoder):
-#     def default(self, obj):
-#         if isinstance(obj, UUID):
-#             # if the obj is uuid, we simply return the value of uuid
-#             return obj.hex
-#         elif isinstance(obj, dt.datetime):
-#             return str(obj)
-#         elif isinstance(obj, QuerySet):
-#             return list(obj)
+class UUIDEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, UUID):
+            # if the obj is uuid, we simply return the value of uuid
+            return obj.hex
+        elif isinstance(obj, dt.datetime):
+            return str(obj)
+        elif isinstance(obj, QuerySet):
+            return list(obj)
 
-#         return json.JSONEncoder.default(self, obj)
+        return json.JSONEncoder.default(self, obj)
 
 
 def notify_verification(sender, instance, created, raw, **kwargs):

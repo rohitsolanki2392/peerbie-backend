@@ -2,7 +2,7 @@
 # import logging
 import uuid
 from decimal import Decimal
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.utils.translation import ugettext as _
 
 from django.db import models
@@ -13,7 +13,7 @@ from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.postgres.fields import JSONField
-# from django.conf import settings
+from django.conf import settings
 from django.db.models import QuerySet
 
 # from cache.utils import cached
@@ -29,7 +29,7 @@ from utils.datastructures import CustomEnum
 # from cache.utils import delete
 from users.models import Profile
 from notifications.models import InAppNotifications, InAppNotificationType
-# from posts.models import Post
+from posts.models import Post
 # from issues.models import Issue
 # from search.utils.postgresql import generate_tsquery
 # from signals import generic_deleted
@@ -38,9 +38,9 @@ from notifications.models import InAppNotifications, InAppNotificationType
 
 # DEFAULT_VOUCHER_REFUND_DAYS = getattr(settings, 'PAYMENTS_DEFAULT_VOUCHER_REFUND_DAYS')
 
-# POST_SORTING_TIMEFRAME_REF = getattr(settings, 'POST_SORTING_TIMEFRAME_REF', 24)
-# POST_SORTING_LIKE_COUNT = getattr(settings, 'POST_SORTING_LIKE_COUNT', 5)
-# POST_SORTING_COMMENT_COUNT = getattr(settings, 'POST_SORTING_COMMENT_COUNT', 2)
+POST_SORTING_TIMEFRAME_REF = getattr(settings, 'POST_SORTING_TIMEFRAME_REF', 24)
+POST_SORTING_LIKE_COUNT = getattr(settings, 'POST_SORTING_LIKE_COUNT', 5)
+POST_SORTING_COMMENT_COUNT = getattr(settings, 'POST_SORTING_COMMENT_COUNT', 2)
 
 
 #
@@ -89,77 +89,77 @@ class GenericBase(models.Model):
     # user relationship
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
-    # def save(self, *args, **kwargs):
-    #     if self.content:
-    #         ctype = ContentType.objects.get_for_model(Post)
-    #         time_frame = datetime.now() - timedelta(hours=POST_SORTING_TIMEFRAME_REF)
-    #         if isinstance(self.content, Post):
-    #             if (Like.objects.filter(
-    #                 content_uid=self.content.uid, content_type=ctype,
-    #                 created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (
-    #                 Comment.objects.filter(
-    #                     content_uid=self.content.uid, content_type=ctype,
-    #                     created__gt=time_frame).count() >= POST_SORTING_COMMENT_COUNT):
-    #                 self.content.save()
-    #         if hasattr(self.content, 'content') and isinstance(self.content.content, Post):
-    #             if (Like.objects.filter(
-    #                 content_uid=self.content.content.uid, content_type=ctype,
-    #                 created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (
-    #                 Comment.objects.filter(
-    #                     content_uid=self.content.content.uid, content_type=ctype,
-    #                     created__gt=time_frame).count() >= POST_SORTING_COMMENT_COUNT):
-    #                 self.content.content.save()
+    def save(self, *args, **kwargs):
+        if self.content:
+            ctype = ContentType.objects.get_for_model(Post)
+            time_frame = datetime.now() - timedelta(hours=POST_SORTING_TIMEFRAME_REF)
+            if isinstance(self.content, Post):
+                if (Like.objects.filter(
+                    content_uid=self.content.uid, content_type=ctype,
+                    created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (
+                    Comment.objects.filter(
+                        content_uid=self.content.uid, content_type=ctype,
+                        created__gt=time_frame).count() >= POST_SORTING_COMMENT_COUNT):
+                    self.content.save()
+            if hasattr(self.content, 'content') and isinstance(self.content.content, Post):
+                if (Like.objects.filter(
+                    content_uid=self.content.content.uid, content_type=ctype,
+                    created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (
+                    Comment.objects.filter(
+                        content_uid=self.content.content.uid, content_type=ctype,
+                        created__gt=time_frame).count() >= POST_SORTING_COMMENT_COUNT):
+                    self.content.content.save()
 
-    #         if not self.network and hasattr(self.content, 'network'):
-    #             self.network = self.content.network
-    #     super(GenericBase, self).save(*args, **kwargs)
+            if not self.network and hasattr(self.content, 'network'):
+                self.network = self.content.network
+        super(GenericBase, self).save(*args, **kwargs)
 
-    # @classmethod
-    # def get_supported_types(cls):
-    #     """Returns a dictionary with the supported Models, where the keys
-    #     are the model name as defined in the ContentType objects"""
-    #     model_classes = getattr(cls, '__supported_types__', [])
+    @classmethod
+    def get_supported_types(cls):
+        """Returns a dictionary with the supported Models, where the keys
+        are the model name as defined in the ContentType objects"""
+        model_classes = getattr(cls, '__supported_types__', [])
 
-    #     # make sure the member is defined in the subclass
-    #     if not model_classes:
-    #         raise ConfigurationError("Subclasses of GenericBase must specify \
-    #                 a __supported_types__ member.")
+        # make sure the member is defined in the subclass
+        if not model_classes:
+            raise ConfigurationError("Subclasses of GenericBase must specify \
+                    a __supported_types__ member.")
 
-    #     # generate the dictionary
-    #     result = {}
-    #     for klass in model_classes:
-    #         try:
-    #             content_type = ContentType.objects.get_for_model(klass)
-    #         except ContentType.DoesNotExist:
-    #             raise ConfigurationError("Elements listed in the \
-    #                     __supported_types__ member must be registered models.")
+        # generate the dictionary
+        result = {}
+        for klass in model_classes:
+            try:
+                content_type = ContentType.objects.get_for_model(klass)
+            except ContentType.DoesNotExist:
+                raise ConfigurationError("Elements listed in the \
+                        __supported_types__ member must be registered models.")
 
-    #         result[content_type.model] = klass
+            result[content_type.model] = klass
 
-    #     return result
+        return result
 
-    # @classmethod
-    # def get_sort_options(cls):
-    #     """Returns the dictionary defined in the subclass as
-    #     __sort_options__.
-    #     """
-    #     return getattr(cls, '__sort_options__', {})
+    @classmethod
+    def get_sort_options(cls):
+        """Returns the dictionary defined in the subclass as
+        __sort_options__.
+        """
+        return getattr(cls, '__sort_options__', {})
 
-    # @classmethod
-    # def form_for_fields(cls):
-    #     """If a form is defined in the __form_for_fields__ member, return it.
-    #     Returns None otherwise"""
-    #     return getattr(cls, '__form_for_fields__', None)
+    @classmethod
+    def form_for_fields(cls):
+        """If a form is defined in the __form_for_fields__ member, return it.
+        Returns None otherwise"""
+        return getattr(cls, '__form_for_fields__', None)
 
-    # @classmethod
-    # def for_content(cls, content):
-    #     content_type = ContentType.objects.get_for_model(content)
-    #     return cls.objects.filter(content_type=content_type, content_uid=content.pk)
+    @classmethod
+    def for_content(cls, content):
+        content_type = ContentType.objects.get_for_model(content)
+        return cls.objects.filter(content_type=content_type, content_uid=content.pk)
 
-    # @classmethod
-    # def for_model(cls, model):
-    #     content_type = ContentType.objects.get_for_model(model)
-    #     return cls.objects.filter(content_type=content_type)
+    @classmethod
+    def for_model(cls, model):
+        content_type = ContentType.objects.get_for_model(model)
+        return cls.objects.filter(content_type=content_type)
 
     @classmethod
     def for_user(cls, user):
@@ -1296,44 +1296,44 @@ class RSVP(GenericBase):
     #     summary['user'] = user
     #     return summary
 
-    # @classmethod
-    # def summary_count_for_user(cls, content, selection, user=None):
-    #     rsvps = cls.for_content(content).order_by('-created')
-    #     if selection == 'attending':
-    #         rsvps = rsvps.filter(attending=1)
-    #     elif selection == 'maybe attending':
-    #         rsvps = rsvps.filter(attending=2)
-    #     elif selection == 'not attending':
-    #         rsvps = rsvps.filter(attending=0)
+    @classmethod
+    def summary_count_for_user(cls, content, selection, user=None):
+        rsvps = cls.for_content(content).order_by('-created')
+        if selection == 'attending':
+            rsvps = rsvps.filter(attending=1)
+        elif selection == 'maybe attending':
+            rsvps = rsvps.filter(attending=2)
+        elif selection == 'not attending':
+            rsvps = rsvps.filter(attending=0)
 
-    #     resp = rsvps.count()
-    #     if not rsvps.count():
-    #         return rsvps.count()
-    #     if user:
-    #         if rsvps.filter(user=user).exists():
-    #             if rsvps.count() == 1:
-    #                 return _("You are %(attending)s this") % {'attending': selection}
-    #             elif rsvps.count() == 2:
-    #                 return _("You and %(user)s %(attending)s") % {
-    #                     'user': rsvps.exclude(user=user).first().user.profile.get_full_name, 'attending': selection}
-    #             elif rsvps.count() > 2:
-    #                 return _("You, %(user)s and %(user2)s others") % {
-    #                     'user': rsvps.exclude(user=user).first().user.profile.get_full_name, 'user2': rsvps.count() - 2}
-    #         else:
-    #             if rsvps.count() == 1:
-    #                 return _("%(user)s %(attending)s this") % {
-    #                     'user': rsvps.first().user.profile.get_full_name, 'attending': selection}
-    #             else:
-    #                 return _("%(user)s and %(user2)s others") % {
-    #                     'user': rsvps.first().user.profile.get_full_name, 'user2': rsvps.count() - 1}
-    #     else:
-    #         if rsvps.count() == 1:
-    #             return _("%(user)s %(attending)s this") % {
-    #                 'user': rsvps.first().user.profile.get_full_name, 'attending': selection}
-    #         else:
-    #             return _("%(user)s and %(user2)s others") % {
-    #                 'user': rsvps.first().user.profile.get_full_name, 'user2': rsvps.count() - 1}
-    #     return resp
+        resp = rsvps.count()
+        if not rsvps.count():
+            return rsvps.count()
+        if user:
+            if rsvps.filter(user=user).exists():
+                if rsvps.count() == 1:
+                    return _("You are %(attending)s this") % {'attending': selection}
+                elif rsvps.count() == 2:
+                    return _("You and %(user)s %(attending)s") % {
+                        'user': rsvps.exclude(user=user).first().user.profile.get_full_name, 'attending': selection}
+                elif rsvps.count() > 2:
+                    return _("You, %(user)s and %(user2)s others") % {
+                        'user': rsvps.exclude(user=user).first().user.profile.get_full_name, 'user2': rsvps.count() - 2}
+            else:
+                if rsvps.count() == 1:
+                    return _("%(user)s %(attending)s this") % {
+                        'user': rsvps.first().user.profile.get_full_name, 'attending': selection}
+                else:
+                    return _("%(user)s and %(user2)s others") % {
+                        'user': rsvps.first().user.profile.get_full_name, 'user2': rsvps.count() - 1}
+        else:
+            if rsvps.count() == 1:
+                return _("%(user)s %(attending)s this") % {
+                    'user': rsvps.first().user.profile.get_full_name, 'attending': selection}
+            else:
+                return _("%(user)s and %(user2)s others") % {
+                    'user': rsvps.first().user.profile.get_full_name, 'user2': rsvps.count() - 1}
+        return resp
 
     # @property
     # def message_body(self):
@@ -1375,35 +1375,35 @@ class Like(GenericBase):
     #     summary.update({'type': 'like'})
     #     return summary
 
-    # @classmethod
-    # def summary_count_for_user(cls, content, user=None):
-    #     likes = cls.for_content(content).order_by('-created')
-    #     resp = likes.count()
-    #     if not likes.count():
-    #         return likes.count()
-    #     if user:
-    #         if likes.filter(user=user).exists():
-    #             if likes.count() == 1:
-    #                 return _("You liked this")
-    #             elif likes.count() == 2:
-    #                 return _("You and %(user)s liked") % {
-    #                     'user': likes.exclude(user=user).first().user.profile.get_full_name}
-    #             elif likes.count() > 2:
-    #                 return _("You, %(user)s and %(count)s others") % {
-    #                     'user': likes.exclude(user=user).first().user.profile.get_full_name, 'count': likes.count() - 2}
-    #         else:
-    #             if likes.count() == 1:
-    #                 return _("%(user)s liked this") % {'user': likes.first().user.profile.get_full_name}
-    #             else:
-    #                 return _("%(user)s and %(count)s others") % {
-    #                     'user': likes.first().user.profile.get_full_name, 'count': likes.count() - 1}
-    #     else:
-    #         if likes.count() == 1:
-    #             return _("%(user)s liked this") % {'user': likes.first().user.profile.get_full_name}
-    #         else:
-    #             return _("%(user)s and %(count)s others") % {
-    #                 'user': likes.first().user.profile.get_full_name, 'count': likes.count() - 1}
-    #     return resp
+    @classmethod
+    def summary_count_for_user(cls, content, user=None):
+        likes = cls.for_content(content).order_by('-created')
+        resp = likes.count()
+        if not likes.count():
+            return likes.count()
+        if user:
+            if likes.filter(user=user).exists():
+                if likes.count() == 1:
+                    return _("You liked this")
+                elif likes.count() == 2:
+                    return _("You and %(user)s liked") % {
+                        'user': likes.exclude(user=user).first().user.profile.get_full_name}
+                elif likes.count() > 2:
+                    return _("You, %(user)s and %(count)s others") % {
+                        'user': likes.exclude(user=user).first().user.profile.get_full_name, 'count': likes.count() - 2}
+            else:
+                if likes.count() == 1:
+                    return _("%(user)s liked this") % {'user': likes.first().user.profile.get_full_name}
+                else:
+                    return _("%(user)s and %(count)s others") % {
+                        'user': likes.first().user.profile.get_full_name, 'count': likes.count() - 1}
+        else:
+            if likes.count() == 1:
+                return _("%(user)s liked this") % {'user': likes.first().user.profile.get_full_name}
+            else:
+                return _("%(user)s and %(count)s others") % {
+                    'user': likes.first().user.profile.get_full_name, 'count': likes.count() - 1}
+        return resp
 
 
 class Dislike(GenericBase):

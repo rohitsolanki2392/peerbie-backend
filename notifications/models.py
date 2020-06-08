@@ -151,8 +151,8 @@ class InAppNotifications(gismodels.Model):
 
     public = models.BooleanField(default=False)
 
-    content_privacy = JSONField()
-    custom_privacy = ArrayField(models.IntegerField())
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     role_details = JSONField()
 
     class Meta:
@@ -191,14 +191,14 @@ class InAppNotifications(gismodels.Model):
 
     #     return summary
 
-    # @property
-    # def collection_id(self):
-    #     from folders.models import Folder, FolderContents
-    #     if isinstance(self.content, Folder):
-    #         return str(self.content_uid)
-    #     elif isinstance(self.content, FolderContents):
-    #         return str(self.content.folder_id)
-    #     return None
+    @property
+    def collection_id(self):
+        from folders.models import Folder, FolderContents
+        if isinstance(self.content, Folder):
+            return str(self.content_uid)
+        elif isinstance(self.content, FolderContents):
+            return str(self.content.folder_id)
+        return None
 
     # @property
     # def post(self):
@@ -209,14 +209,14 @@ class InAppNotifications(gismodels.Model):
     #         return self.content.content
     #     return None
 
-    # @property
-    # def get_common_title(self):
-    #     if self.channel:
-    #         return self.channel.name
-    #     elif self.network:
-    #         return self.network.name
-    #     else:
-    #         return 'Contacts'
+    @property
+    def get_common_title(self):
+        if self.channel:
+            return self.channel.name
+        elif self.network:
+            return self.network.name
+        else:
+            return 'Contacts'
 
     # def get_content_property(self, property_name):
     #     try:

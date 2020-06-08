@@ -1,4 +1,6 @@
 from __future__ import unicode_literals
+
+import copy
 import uuid
 # import pytz
 # # from uuid import UUID
@@ -8,7 +10,7 @@ from django.contrib.postgres.fields import ArrayField
 from datetime import datetime
 # from uuidfield import UUIDField
 # from django.utils import translation
-
+from django.utils import translation
 from django.utils.translation import ugettext as _
 from django.db import models
 # from django.db.models import Avg
@@ -19,7 +21,7 @@ from django.db.models import QuerySet
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 # from api.interfaces import ISerializable
-from utils.datastructures import CustomEnum
+from utils.datastructures import CustomEnum, get_date_in_months
 # from cache.mixins import CacheableMixin
 # from contributors.models import Account
 # from cache.utils import cached
@@ -1744,147 +1746,153 @@ class Role(models.Model):
     #     simplified = self.simplified
     #     return simplified
 
-    # def summarized_for_user(self, user=None, member=None):
-    #     result = copy.deepcopy(GROUP_ROLES.get(self.slug, {}))
-    #     response = []
-    #     modified_date = {}
-    #     composite_field_key = None
-    #     composite_fields = []
-    #     composite_values = []
-    #     composite_value_labels = []
-    #     formated_role = self.name
-    #     primary_role = self.primary_role
+    def summarized_for_user(self, user=None, member=None):
+        result = copy.deepcopy(GROUP_ROLES.get(self.slug, {}))
+        response = []
+        modified_date = {}
+        composite_field_key = None
+        composite_fields = []
+        composite_values = []
+        composite_value_labels = []
+        formated_role = self.name
+        primary_role = self.primary_role
 
-    #     if self.primary_role in result.keys():
-    #         primary_role = None
-    #     for item in result:
-    #         if not result[item]['simple']:
-    #             val = result[item].copy()
-    #             val.pop('simple')
-    #             if 'name' in val:
-    #                 val['name'] = translation.gettext(val['name'])
-    #             response.append(val)
-    #             composite_fields = result[item]['related_fields'].split(', ')
-    #             composite_field_key = result[item]['key']
-    #             continue
-    #     for item in result:
-    #         if not result[item]['simple']:
-    #             continue
-    #         if user and member:
-    #             if result[item]['model'] == 'Member':
-    #                 content = [member]
-    #             else:
-    #                 content_type = ContentType.objects.get(model=result[item]['model'].lower())
-    #                 if result[item]['model'] in ['Work', 'Education']:
-    #                     content = content_type.get_all_objects_for_this_type(user=user, current=True,
-    #                                                                          network=member.network)
-    #                 elif result[item]['model'] == 'Account':
-    #                     content = content_type.get_all_objects_for_this_type(admin=user, network=member.network)
-    #                 else:
-    #                     content = content_type.get_all_objects_for_this_type(user=user, network=member.network)
-    #             if content:
-    #                 content = content[0]
-    #                 if '_id' in result[item]['field']:
-    #                     f_name = result[item]['field'].replace('_id', '_name')
-    #                     val = getattr(content, f_name)
-    #                 else:
-    #                     val = getattr(content, result[item]['field'])
+        if self.primary_role in result.keys():
+            primary_role = None
+        for item in result:
+            if not result[item]['simple']:
+                val = result[item].copy()
+                val.pop('simple')
+                if 'name' in val:
+                    val['name'] = translation.gettext(val['name'])
+                response.append(val)
+                composite_fields = result[item]['related_fields'].split(', ')
+                composite_field_key = result[item]['key']
+                continue
+        for item in result:
+            if not result[item]['simple']:
+                continue
+            if user and member:
+                if result[item]['model'] == 'Member':
+                    content = [member]
+                else:
+                    content_type = ContentType.objects.get(model=result[item]['model'].lower())
+                    if result[item]['model'] in ['Work', 'Education']:
+                        content = content_type.get_all_objects_for_this_type(user=user, current=True,
+                                                                             network=member.network)
+                    elif result[item]['model'] == 'Account':
+                        content = content_type.get_all_objects_for_this_type(admin=user, network=member.network)
+                    else:
+                        content = content_type.get_all_objects_for_this_type(user=user, network=member.network)
+                if content:
+                    content = content[0]
+                    if '_id' in result[item]['field']:
+                        f_name = result[item]['field'].replace('_id', '_name')
+                        val = getattr(content, f_name)
+                    else:
+                        val = getattr(content, result[item]['field'])
 
-    #                 if callable(val):
-    #                     val = val()
-    #                 if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
-    #                     if isinstance(val, datetime):
-    #                         formated_date = get_date_in_months(val)
-    #                         val = val.year
-    #                         modified_date[str(val)] = formated_date
+                    if callable(val):
+                        val = val()
+                    if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
+                        if isinstance(val, datetime):
+                            formated_date = get_date_in_months(val)
+                            val = val.year
+                            modified_date[str(val)] = formated_date
 
-    #                 elif result[item]['type'] == 'date':
-    #                     if isinstance(val, datetime):
-    #                         formated_date = get_date_in_months(val)
-    #                         val = val.date()
-    #                         modified_date[str(val)] = formated_date
-    #                 elif result[item]['type'] == 'month_year':
-    #                     if isinstance(val, datetime):
-    #                         formated_date = get_date_in_months(val)
-    #                         val_month = val.month
-    #                         if val_month == 1:
-    #                             val_month = _('January')
-    #                         elif val_month == 2:
-    #                             val_month = _('February')
-    #                         elif val_month == 3:
-    #                             val_month = _('March')
-    #                         elif val_month == 4:
-    #                             val_month = _('April')
-    #                         elif val_month == 5:
-    #                             val_month = _('May')
-    #                         elif val_month == 6:
-    #                             val_month = _('June')
-    #                         elif val_month == 7:
-    #                             val_month = _('July')
-    #                         elif val_month == 8:
-    #                             val_month = _('August')
-    #                         elif val_month == 9:
-    #                             val_month = _('September')
-    #                         elif val_month == 10:
-    #                             val_month = _('October')
-    #                         elif val_month == 11:
-    #                             val_month = _('November')
-    #                         elif val_month == 12:
-    #                             val_month = _('December')
-    #                         val = '%s-%s' % (val_month, val.year)
-    #                         modified_date[unicode(val)] = formated_date
+                    elif result[item]['type'] == 'date':
+                        if isinstance(val, datetime):
+                            formated_date = get_date_in_months(val)
+                            val = val.date()
+                            modified_date[str(val)] = formated_date
+                    elif result[item]['type'] == 'month_year':
+                        if isinstance(val, datetime):
+                            formated_date = get_date_in_months(val)
+                            val_month = val.month
+                            if val_month == 1:
+                                val_month = _('January')
+                            elif val_month == 2:
+                                val_month = _('February')
+                            elif val_month == 3:
+                                val_month = _('March')
+                            elif val_month == 4:
+                                val_month = _('April')
+                            elif val_month == 5:
+                                val_month = _('May')
+                            elif val_month == 6:
+                                val_month = _('June')
+                            elif val_month == 7:
+                                val_month = _('July')
+                            elif val_month == 8:
+                                val_month = _('August')
+                            elif val_month == 9:
+                                val_month = _('September')
+                            elif val_month == 10:
+                                val_month = _('October')
+                            elif val_month == 11:
+                                val_month = _('November')
+                            elif val_month == 12:
+                                val_month = _('December')
+                            val = '%s-%s' % (val_month, val.year)
+                            modified_date[str(val)] = formated_date
 
-    #                 result[item]['valueLabel'] = val
-    #                 if result[item]['field'] in FIELD_NAME_MAP:
-    #                     field_name = FIELD_NAME_MAP[result[item]['field']]['related_field'] + '_id'
-    #                 else:
-    #                     field_name = result[item]['field']
-    #                 if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
-    #                     attr = getattr(content, field_name)
-    #                     result[item]['value'] = attr.year if isinstance(attr, datetime) else attr
-    #                 elif result[item]['type'] == 'date':
-    #                     attr = getattr(content, field_name)
-    #                     result[item]['value'] = attr.date() if isinstance(attr, datetime) else attr
-    #                 elif result[item]['field'] == 'contact_work_email':
-    #                     result[item]['value'] = val
-    #                 elif result[item]['field'] == 'gender':
-    #                     result[item]['valueLabel'] = result[item]['value'] = _('Male') \
-    #                         if val.upper() == 'M' else _('Female')
-    #                 else:
-    #                     result[item]['value'] = getattr(content, field_name)
+                    result[item]['valueLabel'] = val
+                    if result[item]['field'] in FIELD_NAME_MAP:
+                        field_name = FIELD_NAME_MAP[result[item]['field']]['related_field'] + '_id'
+                    else:
+                        field_name = result[item]['field']
+                    if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
+                        attr = getattr(content, field_name)
+                        result[item]['value'] = attr.year if isinstance(attr, datetime) else attr
+                    elif result[item]['type'] == 'date':
+                        attr = getattr(content, field_name)
+                        result[item]['value'] = attr.date() if isinstance(attr, datetime) else attr
+                    elif result[item]['field'] == 'contact_work_email':
+                        result[item]['value'] = val
+                    elif result[item]['field'] == 'gender':
+                        result[item]['valueLabel'] = result[item]['value'] = _('Male') \
+                            if val.upper() == 'M' else _('Female')
+                    else:
+                        result[item]['value'] = getattr(content, field_name)
 
-    #                 if item == self.primary_role:
-    #                     primary_role = result[item]['valueLabel']
+                    if item == self.primary_role:
+                        primary_role = result[item]['valueLabel']
 
-    #                 if result[item]['key'] in composite_fields:
-    #                     composite_value_labels.insert(composite_fields.index(
-    #                         result[item]['key']), result[item]['valueLabel'])
-    #                     composite_values.insert(composite_fields.index(result[item]['key']), result[item]['value'])
+                    if result[item]['key'] in composite_fields:
+                        composite_value_labels.insert(composite_fields.index(
+                            result[item]['key']), result[item]['valueLabel'])
+                        composite_values.insert(composite_fields.index(result[item]['key']), result[item]['value'])
 
-    #         val = result[item].copy()
-    #         if result[item]['valueLabel'] and result[item]['visible']:
-    #             try:
-    #                 formatted_val = str(result[item]['valueLabel'])
-    #             except:
-    #                 formatted_val = result[item]['valueLabel']
-    #             if self.slug in ['parenting', 'resident', 'employee'] and formatted_val in modified_date:
-    #                 formatted_val = modified_date[formatted_val]
-    #             formated_role += '-' + unicode(formatted_val)
-    #         val.pop('field')
-    #         val.pop('model')
-    #         val.pop('simple')
-    #         if 'name' in val:
-    #             val['name'] = translation.gettext(val['name'])
-    #         response.append(val)
-    #         if primary_role == self.slug:
-    #             primary_role = self.name
-    #     if composite_field_key:
-    #         item = next(item for item in response
-    #                     if item["key"] == composite_field_key)
-    #         item['valueLabel'] = ", ".join(map(unicode, composite_value_labels))
-    #         item['value'] = "-".join(map(unicode, composite_values))
-    #     return {'fields': response, 'formattedRole': formated_role,
-    #             'primaryRole': primary_role, 'defaultContentPrivacy': self.default_content_privacy}
+            val = result[item].copy()
+            if result[item]['valueLabel'] and result[item]['visible']:
+                try:
+                    formatted_val = str(result[item]['valueLabel'])
+                except:
+                    formatted_val = result[item]['valueLabel']
+                if self.slug in ['parenting', 'resident', 'employee'] and formatted_val in modified_date:
+                    formatted_val = modified_date[formatted_val]
+                formated_role += '-' + str(formatted_val)
+            val.pop('field')
+            val.pop('model')
+            val.pop('simple')
+            if 'name' in val:
+                val['name'] = translation.gettext(val['name'])
+            response.append(val)
+            if primary_role == self.slug:
+                primary_role = self.name
+        if composite_field_key:
+            item = next(item for item in response
+                        if item["key"] == composite_field_key)
+            item['valueLabel'] = ", ".join(map(str, composite_value_labels))
+            item['value'] = "-".join(map(str, composite_values))
+        return {'fields': response, 'formattedRole': formated_role,
+                'primaryRole': primary_role, 'defaultContentPrivacy': self.default_content_privacy,
+                'role': {
+                    'name': self.name,
+                    'slug': self.slug,
+                    'primaryRole': self.primary_role,
+                }
+                }
 
 
 class MemberRole(models.Model):

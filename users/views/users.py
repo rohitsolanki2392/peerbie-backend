@@ -6,6 +6,7 @@ from django.utils.translation import ugettext as _
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.contenttypes.models import ContentType
 from django.http import JsonResponse
+from djangorestframework_camel_case.parser import CamelCaseJSONParser
 
 from rest_framework.response import Response
 from rest_framework import status
@@ -18,7 +19,8 @@ from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, Tag
 from networks.models import Member, Network
 from users.forms import ContactInformationForm
-
+class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
+    json_underscoreize = {'no_underscore_before_number': True}
 
 class UserListView(BaseView):
     """
@@ -30,6 +32,7 @@ class UserListView(BaseView):
     """
 
     serializer_class = ProfileSerializer
+    # parser_classes = (NoUnderscoreBeforeNumberCamelCaseJSONParser,)
 
     def get(self, request, format=None):
         """Get the list of  user types defined in the system."""

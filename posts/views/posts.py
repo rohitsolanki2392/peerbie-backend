@@ -726,6 +726,8 @@ class PostForNetworkView(PostListView):
 
     """
 
+    serializer_class = PostSerializer
+
     def check_network_credentials(self, network):
 
         if self.user.is_authenticated:
@@ -825,8 +827,8 @@ class PostForNetworkView(PostListView):
                 queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
                     uid=network.pinned_post_id)))
         update_user_details = params.get('update_user_details', False)
-        if not update_user_details:
-            update_last_seen.delay(str(member.uid), content_type='member')
+        # if not update_user_details:
+        #     update_last_seen.delay(str(member.uid), content_type='member')
         return self.paginate(queryset)
 
     def post(self, request, network_uid):

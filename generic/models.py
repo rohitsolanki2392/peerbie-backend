@@ -151,10 +151,10 @@ class GenericBase(models.Model):
     #     Returns None otherwise"""
     #     return getattr(cls, '__form_for_fields__', None)
 
-    # @classmethod
-    # def for_content(cls, content):
-    #     content_type = ContentType.objects.get_for_model(content)
-    #     return cls.objects.filter(content_type=content_type, content_uid=content.pk)
+    @classmethod
+    def for_content(cls, content):
+        content_type = ContentType.objects.get_for_model(content)
+        return cls.objects.filter(content_type=content_type, content_uid=content.pk)
 
     # @classmethod
     # def for_model(cls, model):

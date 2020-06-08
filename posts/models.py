@@ -228,8 +228,8 @@ class Post(GeoObject):
     network = models.ForeignKey(Network, related_name='posts_network', null=True, blank=True, on_delete=models.CASCADE)
 
     role_details = JSONField()
-    content_privacy = JSONField()
-    custom_privacy = ArrayField(models.IntegerField())
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
 
     related_id = models.CharField(max_length=32, null=True, blank=True)
     shareable = models.BooleanField(default=True)
@@ -267,6 +267,7 @@ class Post(GeoObject):
     meeting_id = models.CharField(null=True, blank=True, max_length=200)
     recurrence = models.TextField(blank=True, null=True)
     meeting_password = models.CharField(null=True, blank=True, max_length=100)
+    folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
 
     # def __unicode__(self):
     #     return self.title if self.title else self.body
@@ -1117,7 +1118,7 @@ class PostAttachment(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     post = models.ForeignKey(Post, on_delete=models.CASCADE)
-    type = models.IntegerField(default=AttachmentTypes.PHOTO.value, choices=AttachmentTypes.as_user_friendly())
+    type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True, max_length=500)
     # pdf = models.FileField(null=True, blank=True)

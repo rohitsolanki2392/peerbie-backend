@@ -126,9 +126,9 @@ class InAppNotificationsListView(BaseView):
         params = self.request.GET
         self.check_user_relations(username)
         profile = self.user.profile
-        update_user_details = params.get('update_user_details', False)
-        if not update_user_details:
-            update_last_seen.delay(str(profile.id), content_type='profile_last_seen')
+        # update_user_details = params.get('update_user_details', False)
+        # if not update_user_details:
+        #     update_last_seen.delay(str(profile.id), content_type='profile_last_seen')
 
         if params.get('contentType') and params.get('contentType') == 'contacts':
             queryset = InAppNotifications.objects.filter(network__isnull=True)
@@ -145,7 +145,7 @@ class InAppNotificationsListView(BaseView):
                 content_type=ContentType.objects.get_for_model(Post)).filter(content_uid__in=post_uids)
 
             queryset = posts_queryset | queryset.filter(
-                user_id__in=user_ids, inappnotification_type__type=InAppNotificationType.Types.ACTIVITY)
+                user_id__in=user_ids, inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         else:
             # Get the messages associated with the user
             queryset = self.user.messages.all()
@@ -162,14 +162,14 @@ class InAppNotificationsListView(BaseView):
                                                                     channel_id__in=channel_uids)
 
         queryset = queryset.exclude(
-            inappnotification_type__type=InAppNotificationType.Types.ACCOUNT)
+            inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value)
 
         account_notifications = self.user.profile.get_content_account_inappnotifications()
         comment_uids = account_notifications.filter(
             inappnotification_type__slug__in=['comment-mention', 'comment-reply']).values_list('content_uid', flat=True)
         queryset = queryset.exclude(
             content_uid__in=comment_uids, inappnotification_type__slug='post-comment',
-            inappnotification_type__type=InAppNotificationType.Types.ACTIVITY)
+            inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         queryset = queryset | account_notifications
         queryset = queryset.distinct()
         queryset = self.filter_results(queryset)
@@ -205,7 +205,7 @@ class InAppNotificationsForNetworkListView(BaseView):
     def filter_results(self, queryset, network_id, member=None):
         """Filters the messages"""
         params = self.request.GET
-        queryset = queryset.exclude(user=self.user, inappnotification_type__type=InAppNotificationType.Types.ACTIVITY)
+        queryset = queryset.exclude(user=self.user, inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
 
         # filter by scope
         filter_type = params.get('type', None)
@@ -270,7 +270,7 @@ class InAppNotificationsForNetworkListView(BaseView):
             channel__network_id=network_uid, member=member).values_list('channel_id', flat=True)
         queryset = InAppNotifications.objects.filter(
             Q(user__isnull=False, network_id=network_uid,
-              inappnotification_type__type=InAppNotificationType.Types.ACTIVITY) &
+              inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value) &
             Q(Q(channel__isnull=True) |
               Q(channel_id__in=channel_uids)))
         account_notifications = self.user.profile.get_content_account_inappnotifications(network=network_uid)
@@ -278,7 +278,7 @@ class InAppNotificationsForNetworkListView(BaseView):
             inappnotification_type__slug__in=['comment-mention', 'comment-reply']).values_list('content_uid', flat=True)
         queryset = queryset.exclude(
             content_uid__in=comment_uids, inappnotification_type__slug='post-comment',
-            inappnotification_type__type=InAppNotificationType.Types.ACTIVITY)
+            inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         queryset = queryset | account_notifications
         queryset = self.filter_results(queryset, network_uid, member)
 

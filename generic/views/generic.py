@@ -71,13 +71,7 @@ class GenericListViewBase(BaseView):
         return queryset
 
     def process_queryset(self, request, queryset):
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.serializer_class(page, many=True)
-            return self.get_paginated_response(serializer.data)
-        else:
-            serializer = self.serializer_class(queryset, many=True)
-        return Response(serializer.data)
+        return self.paginate(queryset)
 
 
 class GenericForUserListView(GenericListViewBase):

@@ -56,15 +56,16 @@ from payments.models import Reward, RewardTrigger, Transaction
 from generic.models import Request, Invite, RequestType, Like, Comment
 # from events.models import Event
 # from offers.models import Offer
-# from relationships.models import RelationshipStatus, Relationship
+from relationships.models import RelationshipStatus, Relationship
 
 from uploads.views.uploads import GalleryListView
 from uploads.models import Upload
 from folders.models import Folder
 
-from networks.serializers import NetworkSerializer, MemberSerializer
+from networks.serializers import NetworkSerializer, MemberSerializer, MemberListSerializer
 from network_settings.serializers import RoleSerializer, DepartmentSerializer, SubscriptionTemplateSerializer
 from posts.serializers import CategorySerializer
+from issues.serializers import ProductSerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
 
 CONFIGURATIONS = settings.CONFIGURATIONS
@@ -280,7 +281,7 @@ class UserMembershipListView(BaseView):
     form: networks.forms.NetworkMemberForm
     """
 
-    serializer_class = MemberSerializer
+    serializer_class = MemberListSerializer
 
     def filter_results(self, queryset):
         params = self.request.GET
@@ -676,7 +677,16 @@ class UserMembershipDetailView(BaseView):
         if not member:
             raise ErrorBadRequest()
         serializer = MemberSerializer(instance=member)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        data = serializer.data
+        data['followingCount'] = Relationship.objects.filter(
+            network=member.network,
+            status=RelationshipStatus.objects.following(),
+            from_user=member.user, follow=True).count()
+        data['followerCount'] = Relationship.objects.filter(
+            network=member.network,
+            status=RelationshipStatus.objects.following(),
+            to_user=member.user, follow=True).count()
+        return Response(data, status=status.HTTP_200_OK)
 
     def put(self, request, username, member_uid):
 
@@ -1295,12 +1305,15 @@ class PostCategoryListViewBase(BaseView):
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
         queryset = network.post_category.all()
-        return {'meta': {'total_count': queryset.count()},
-                'objects': [obj.summarized for obj in queryset],
-                'offerCategories': [c.simplified for c in queryset.filter(type=Post.Types.OFFER).order_by('name')],
-                'eventCategories': [c.simplified for c in queryset.filter(type=Post.Types.EVENT).order_by('name')],
-                'postCategories': [c.simplified for c in queryset.filter(type=Post.Types.POST).order_by('name')],
-                'issueProducts': [c.simplified for c in network.issue_products.all()]}
+        return Response({'meta': {'total_count': queryset.count()},
+                         'objects': CategorySerializer(queryset, many=True).data,
+                         'offerCategories': CategorySerializer(
+                         queryset.filter(type=Post.Types.OFFER.value).order_by('name'), many=True).data,
+                         'eventCategories': CategorySerializer(
+                         queryset.filter(type=Post.Types.EVENT.value).order_by('name'), many=True).data,
+                         'postCategories': CategorySerializer(
+                         queryset.filter(type=Post.Types.POST.value).order_by('name'), many=True).data,
+                         'issueProducts': ProductSerializer(network.issue_products.all(), many=True).data})
 
 
 class RoleListViewBase(BaseView):

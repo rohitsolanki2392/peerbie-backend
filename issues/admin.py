@@ -1,3 +1,18 @@
 from django.contrib import admin
+from issues.models import Issue, Product
 
-# Register your models here.
+
+class IssueAdmin(admin.ModelAdmin):
+    list_display = ('title', 'product', 'get_user', 'created')
+    search_fields = ('title', 'description', 'user__username', 'circle__name')
+    raw_id_fields = ('network',)
+
+    def get_user(self, obj):
+        return obj.user.get_full_name()
+
+
+class ProductAdmin(admin.ModelAdmin):
+    list_display = ('name',)
+
+admin.site.register(Issue, IssueAdmin)
+admin.site.register(Product, ProductAdmin)

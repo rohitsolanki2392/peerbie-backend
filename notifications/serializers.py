@@ -2,7 +2,9 @@
 from rest_framework import serializers
 
 from notifications.models import UserNotification, InAppNotifications, UserNetworkNotificationSetting,\
-    UserContentNotification
+    UserContentNotification, InAppNotificationType
+from users.serializers import UserSerializer
+from networks.serializers import ChannelSerializer
 
 
 class UserNotificationSerializer(serializers.ModelSerializer):
@@ -27,9 +29,28 @@ class UserNotificationSerializer(serializers.ModelSerializer):
 
 class InAppNotificationSerializer(serializers.ModelSerializer):
 
+    content_type = serializers.SerializerMethodField()
+    url = serializers.CharField(source='follow_url')
+    common_title = serializers.CharField(source='get_common_title')
+    post_uid = serializers.SerializerMethodField()
+    user = UserSerializer()
+    channel = ChannelSerializer()
+    type = serializers.SerializerMethodField()
+
     class Meta:
         model = InAppNotifications
-        fields = "__all__"
+        fields = ('uid', 'body', 'title', 'content_type', 'collection_id',
+                  'url', 'created', 'common_title', 'post_uid',
+                  'state', 'user', 'channel', 'network_id', 'type', 'public', 'content_uid')
+
+    def get_content_type(self, obj):
+        return obj.content_type.model if obj.content_type_id else None
+
+    def get_post_uid(self, obj):
+        return getattr(obj.content, 'post_uid', None)
+
+    def get_type(self, obj):
+        return InAppNotificationType.Types.to_slug(obj.inappnotification_type.type)
 
 
 class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer):

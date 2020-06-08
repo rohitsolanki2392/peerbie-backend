@@ -1,3 +1,15 @@
 from django.contrib import admin
+from folders.models import Folder
 
-# Register your models here.
+
+class FolderAdmin(admin.ModelAdmin):
+    search_fields = ('name', 'user__username', 'user__first_name',
+                     'user__last_name', 'network__name',)
+    list_display = ('name', 'user_name', 'network')
+    raw_id_fields = ('user', 'network',)
+    list_filter = ('network__network_type',)
+
+    def user_name(self, obj):
+        return obj.user.username if obj.user else '--'
+
+admin.site.register(Folder, FolderAdmin)

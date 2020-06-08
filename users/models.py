@@ -9,7 +9,7 @@ from django.db.models.signals import post_save
 from django.utils.translation import ugettext as _
 
 # from django.db.models.expressions import F
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, Group
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.gis.db import models as gismodels
@@ -888,43 +888,43 @@ class Profile(models.Model):
     #         return startup_type
     #     return None
 
-    # def get_content_account_inappnotifications(self, network=None):
-    #     from posts.models import Post
-    #     from generic.models import Comment
-    #     from networks.models import Member, ChannelMember
-    #     from relationships.models import Relationship
-    #     from notifications.models import InAppNotifications, InAppNotificationType
+    def get_content_account_inappnotifications(self, network=None):
+        from posts.models import Post
+        from generic.models import Comment
+        from networks.models import Member, ChannelMember
+        from relationships.models import Relationship
+        from notifications.models import InAppNotifications, InAppNotificationType
 
-    #     if network:
-    #         posts_uids = map(str, self.user.posts.filter(network_id=network).values_list('uid', flat=True))
-    #         comments = Comment.objects.filter(network_id=network).filter(
-    #             Q(mentioned_users=self.user) | Q(parent__user=self.user))
-    #         comment_uids = map(str, comments.values_list('uid', flat=True))
-    #         member_uids = map(str, self.user.network_member.all().values_list('uid', flat=True))
-    #         channel_member_uids = map(str, ChannelMember.objects.filter(
-    #             member__user=self.user, channel__network_id=network).values_list('uid', flat=True))
-    #     else:
-    #         posts_uids = map(str, self.user.posts.all().values_list('uid', flat=True))
-    #         comments = Comment.objects.filter(
-    #             mentioned_users=self.user) | Comment.objects.filter(parent__user=self.user)
-    #         comment_uids = map(str, comments.values_list('uid', flat=True))
-    #         member_uids = map(str, self.user.network_member.all().values_list('uid', flat=True))
+        if network:
+            posts_uids = map(str, self.user.posts.filter(network_id=network).values_list('uid', flat=True))
+            comments = Comment.objects.filter(network_id=network).filter(
+                Q(mentioned_users=self.user) | Q(parent__user=self.user))
+            comment_uids = map(str, comments.values_list('uid', flat=True))
+            member_uids = map(str, self.user.network_member.all().values_list('uid', flat=True))
+            channel_member_uids = map(str, ChannelMember.objects.filter(
+                member__user=self.user, channel__network_id=network).values_list('uid', flat=True))
+        else:
+            posts_uids = map(str, self.user.posts.all().values_list('uid', flat=True))
+            comments = Comment.objects.filter(
+                mentioned_users=self.user) | Comment.objects.filter(parent__user=self.user)
+            comment_uids = map(str, comments.values_list('uid', flat=True))
+            member_uids = map(str, self.user.network_member.all().values_list('uid', flat=True))
 
-    #         channel_member_uids = map(str, ChannelMember.objects.filter(
-    #             member__user=self.user).values_list('uid', flat=True))
+            channel_member_uids = map(str, ChannelMember.objects.filter(
+                member__user=self.user).values_list('uid', flat=True))
 
-    #     relationships_uids = map(str, Relationship.objects.filter(
-    #         to_user=self.user).values_list('uid', flat=True))
-    #     queryset = InAppNotifications.objects.filter(
-    #         inappnotification_type__type=InAppNotificationType.Types.ACCOUNT).filter(
-    #         Q(content_type=ContentType.objects.get_for_model(Post), content_uid__in=posts_uids) |
-    #         Q(content_type=ContentType.objects.get_for_model(Comment), content_uid__in=comment_uids) |
-    #         Q(content_type=ContentType.objects.get_for_model(Member), content_uid__in=member_uids) |
-    #         Q(content_type=ContentType.objects.get_for_model(ChannelMember), content_uid__in=channel_member_uids) |
-    #         Q(content_type=ContentType.objects.get_for_model(Relationship), content_uid__in=relationships_uids))
-    #     if network:
-    #         queryset = queryset.filter(network=network)
-    #     return queryset
+        relationships_uids = map(str, Relationship.objects.filter(
+            to_user=self.user).values_list('uid', flat=True))
+        queryset = InAppNotifications.objects.filter(
+            inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value).filter(
+            Q(content_type=ContentType.objects.get_for_model(Post), content_uid__in=posts_uids) |
+            Q(content_type=ContentType.objects.get_for_model(Comment), content_uid__in=comment_uids) |
+            Q(content_type=ContentType.objects.get_for_model(Member), content_uid__in=member_uids) |
+            Q(content_type=ContentType.objects.get_for_model(ChannelMember), content_uid__in=channel_member_uids) |
+            Q(content_type=ContentType.objects.get_for_model(Relationship), content_uid__in=relationships_uids))
+        if network:
+            queryset = queryset.filter(network=network)
+        return queryset
 
 
 class Tag(models.Model):
@@ -998,7 +998,7 @@ class PasswordResetToken(models.Model):
 # Signal handling
 def create_profile(sender, instance, created, raw, **kwargs):
     """Fleshes out the profile for the newly created user"""
-    from tasks import create_layer_identity_for_user, create_user_identity_in_mongo
+    from users.tasks import create_user_identity_in_mongo
     if created:
         if ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
                                              Q(email=instance.username) |
@@ -1024,14 +1024,13 @@ def create_profile(sender, instance, created, raw, **kwargs):
         profile = Profile(user=instance, contact=contact)
         profile.save()
 
-        create_layer_identity_for_user.delay(instance)
         create_user_identity_in_mongo.delay(instance)
 
 
 def assign_to_group(sender, instance, created, raw, **kwargs):
     """Assigns every newly-created user to the Users group by default"""
     if created:
-        users = AuthGroup.objects.get(name=USERS_GROUP_NAME)
+        users = Group.objects.get(name=USERS_GROUP_NAME)
         if not (users in instance.groups.all()):
             instance.groups.add(users)
 

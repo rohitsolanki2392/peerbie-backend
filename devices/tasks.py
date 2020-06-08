@@ -18,7 +18,7 @@ from django.template.loader import get_template
 from django.contrib.auth.models import User
 # from utils.layer_client import PlatformClient
 from folders.models import FolderContents
-from devices.models import OnDemandNotification, Device
+from devices.models import OnDemandNotification, Device, Record
 from posts.models import Post
 from relationships.models import Relationship
 from networks.models import Network, Member, ChannelMember
@@ -322,3 +322,30 @@ def update_device_badge_count(**kwargs):
             profile.save()
 
     return None
+
+
+@task
+def log_device(create_record, os, udid, token, user, email, city, network, location):
+    if udid and (os is not None):
+        try:
+            # Once the device_log is modified to remove os/app version, stop sending os_version, app_version and
+            # make needed changes
+            device = Device.retrieve(os, udid, token, user, email, city, network)
+            if create_record and location:
+                records = Record.objects.filter(
+                    device=device).order_by('-created')
+                if records and records[0].point:
+                    if records[0].point:
+                        if find_distance_between_points(
+                                records[0].point.y, records[0].point.x,
+                                location.y, location.x) > RECORD_LOCATION_DISTANCE:
+                            if Device.objects.filter(udid=device.udid).exists():
+                                Record.create(device, location=location)
+                else:
+                    if Device.objects.filter(udid=device.udid, token=token).exists():
+                        Record.create(device, location=location)
+        except Exception as e:
+            logger = logging.getLogger('important.devices.logging')
+            # print "Error while logging device information, UDID: %s" % udid
+            logger.error("Error while logging device information,  UDID : '%s' token: '%s'" % (
+                udid, token), exc_info=e)

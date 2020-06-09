@@ -262,9 +262,9 @@ class InAppNotificationsForNetworkListView(BaseView):
         if not member:
             raise ErrorPermissions()
 
-        update_user_details = request.GET.get('update_user_details', False)
-        if not update_user_details:
-            update_last_seen.delay(str(member.uid), content_type='member')
+        # update_user_details = request.GET.get('update_user_details', False)
+        # if not update_user_details:
+        #     update_last_seen.delay(str(member.uid), content_type='member')
 
         channel_uids = ChannelMember.objects.filter(
             channel__network_id=network_uid, member=member).values_list('channel_id', flat=True)

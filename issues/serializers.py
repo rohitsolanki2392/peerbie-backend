@@ -7,6 +7,15 @@ from generic.models import Like
 from generic.serializers import CommentSerializer, LikeSerializer
 
 
+class ProductSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        """Defining serializer meta data."""
+
+        model = Product
+        fields = "__all__"
+
+
 class BaseIssueSerializer(serializers.ModelSerializer):
 
     description = serializers.SerializerMethodField()
@@ -20,7 +29,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     likes_count = serializers.SerializerMethodField()
     last_comments = serializers.SerializerMethodField()
     last_likes = serializers.SerializerMethodField()
-    product = serializers.CharField(source='product.name')
+    product = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
@@ -82,6 +91,11 @@ class BaseIssueSerializer(serializers.ModelSerializer):
             return [LikeSerializer(instance=like, network=obj.network)]
         return None
 
+    def get_product(self, obj):
+        if obj.product:
+            return ProductSerializer(instance=obj.product).data
+        return None
+
 
 class IssueSerializer(BaseIssueSerializer):
 
@@ -94,12 +108,3 @@ class IssueSerializer(BaseIssueSerializer):
 class ToDoSerializer(BaseIssueSerializer):
 
     pass
-
-
-class ProductSerializer(serializers.ModelSerializer):
-
-    class Meta:
-        """Defining serializer meta data."""
-
-        model = Product
-        fields = "__all__"

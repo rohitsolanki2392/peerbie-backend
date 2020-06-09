@@ -145,9 +145,16 @@ class RSVPSerializer(serializers.ModelSerializer):
 
 class LikeSerializer(serializers.ModelSerializer):
 
+    username = serializers.CharField(source='user.profile.get_full_name')
+    user = serializers.SerializerMethodField()
+
     class Meta:
         model = Like
-        fields = "__all__"
+        fields = ('username', 'created', 'uid', 'user')
+
+    def get_user(self, obj):
+        from users.serializers import UserSerializer
+        return UserSerializer(instance=obj.user).data
 
 
 class ShareSerializer(serializers.ModelSerializer):

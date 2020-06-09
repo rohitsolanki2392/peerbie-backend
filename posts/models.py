@@ -1,6 +1,7 @@
 # import ast
 # import json
 # import pytz
+import json
 import uuid
 from django.db import models
 # from django.db.models.signals import post_save, post_delete
@@ -8,9 +9,9 @@ from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField, JSONField
 # from uuidfield.fields import UUIDField
 # from cache.utils import cached
-from utils.datastructures import SortedDict
-# from django.utils.translation import ugettext as _
-# from django.db.models import Sum
+from utils.datastructures import SortedDict, formatted_privacy_settings
+from django.utils.translation import ugettext as _
+from django.db.models import Sum
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import QuerySet
@@ -268,6 +269,14 @@ class Post(GeoObject):
     recurrence = models.TextField(blank=True, null=True)
     meeting_password = models.CharField(null=True, blank=True, max_length=100)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
+
+    @property
+    def url(self):
+        return "bulaapp://%ss/%s" % (self.content_type.model, self.content_uid)
+
+    @property
+    def privacy(self):
+        return formatted_privacy_settings(self)
 
     # def __unicode__(self):
     #     return self.title if self.title else self.body
@@ -631,78 +640,86 @@ class Post(GeoObject):
             response['video'] = self.video_attachments
         return response
 
-    # @property
-    # def vote_count(self):
-    #     if self.choices.exists():
-    #         return self.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
-    #     return 0
+    @property
+    def vote_count(self):
+        if self.choices.exists():
+            return self.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
+        return 0
 
-    # @property
-    # def votes_formatted(self):
-    #     from network_settings.models import Role, Department
-    #     from geo.models import City
-    #     votes = self.vote_count
-    #     if votes == 1:
-    #         formatted_value = _('%s Vote') % votes
-    #     else:
-    #         formatted_value = _('%s Votes') % votes
-    #     if self.content_privacy:
-    #         content_privacy = json.loads(self.content_privacy)
-    #         if content_privacy.get('role'):
-    #             role = content_privacy.get('role')
-    #             if Role.objects.filter(slug=role).exists():
-    #                 role = Role.objects.filter(slug=role).first().name
-    #             else:
-    #                 role = role.title()
-    #             formatted_value += _(' - Open to %s') % role
-    #         elif content_privacy.get('department'):
-    #             department = Department.objects.filter(
-    #                 uid=content_privacy.get('department')).first().name if Department.objects.filter(
-    #                 uid=content_privacy.get('department')).exists() else None
-    #             formatted_value += _(' - Open to %s') % department
-    #         elif content_privacy.get('classmates'):
-    #             year, department = content_privacy.get('classmates').split('-')
-    #             department = Department.objects.filter(
-    #                 uid=department).first().name if Department.objects.filter(
-    #                 uid=department).exists() else None
-    #             year_department = '%s-%s' % (year, department)
-    #             formatted_value += _(' - Open to %s') % year_department
-    #         elif content_privacy.get('location'):
-    #             location_uid = content_privacy.get('location')
-    #             location = City.objects.filter(
-    #                 uid=location_uid).first().name if City.objects.filter(
-    #                 uid=location_uid).exists() else None
-    #             formatted_value += _(' - Open to %s') % location
-    #     elif self.channel:
-    #         formatted_value = _('%(vote)s Votes - Open to %(channel)s') % {
-    #             'vote': votes, 'channel': self.channel.name}
-    #     else:
-    #         if self.custom_privacy:
-    #             formatted_value = _('%s Votes - Open to you') % votes
-    #         else:
-    #             formatted_value = _('%s Votes - Open to everyone') % votes
-    #     return formatted_value
+    @property
+    def likes_count(self, user=None):
+        if user:
+            from generic.models import Like
+            return Like.summary_count_for_user(self, user)
 
-    # def welcome_count(self, user):
-    #     if self.welcome_post:
-    #         from generic.models import Welcome
-    #         if self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first():
-    #             content = self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first().member
-    #             return Welcome.summary_count_for_user(content, user)
-    #     return None
+    @property
+    def votes_formatted(self):
+        from network_settings.models import Role, Department
+        from geo.models import City
+        votes = self.vote_count
+        if votes == 1:
+            formatted_value = _('%s Vote') % votes
+        else:
+            formatted_value = _('%s Votes') % votes
+        if self.content_privacy:
+            content_privacy = self.content_privacy
+            if not isinstance(content_privacy, dict):
+                content_privacy = json.loads(content_privacy)
+            if content_privacy.get('role'):
+                role = content_privacy.get('role')
+                if Role.objects.filter(slug=role).exists():
+                    role = Role.objects.filter(slug=role).first().name
+                else:
+                    role = role.title()
+                formatted_value += _(' - Open to %s') % role
+            elif content_privacy.get('department'):
+                department = Department.objects.filter(
+                    uid=content_privacy.get('department')).first().name if Department.objects.filter(
+                    uid=content_privacy.get('department')).exists() else None
+                formatted_value += _(' - Open to %s') % department
+            elif content_privacy.get('classmates'):
+                year, department = content_privacy.get('classmates').split('-')
+                department = Department.objects.filter(
+                    uid=department).first().name if Department.objects.filter(
+                    uid=department).exists() else None
+                year_department = '%s-%s' % (year, department)
+                formatted_value += _(' - Open to %s') % year_department
+            elif content_privacy.get('location'):
+                location_uid = content_privacy.get('location')
+                location = City.objects.filter(
+                    uid=location_uid).first().name if City.objects.filter(
+                    uid=location_uid).exists() else None
+                formatted_value += _(' - Open to %s') % location
+        elif self.channel:
+            formatted_value = _('%(vote)s Votes - Open to %(channel)s') % {
+                'vote': votes, 'channel': self.channel.name}
+        else:
+            if self.custom_privacy:
+                formatted_value = _('%s Votes - Open to you') % votes
+            else:
+                formatted_value = _('%s Votes - Open to everyone') % votes
+        return formatted_value
 
-    # @property
-    # @cached
-    # def location_name(self):
-    #     name = None
-    #     if self.city:
-    #         name = self.city.name
-    #     if self.venue_name:
-    #         name = self.venue_name
-    #     if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
-    #         name = self.attachments.filter(
-    #             type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).first().location.name
-    #     return name
+    def welcome_count(self, user):
+        if self.welcome_post:
+            from generic.models import Welcome
+            if self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first():
+                content = self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first().member
+                return Welcome.summary_count_for_user(content, user)
+        return None
+
+    @property
+    # @cached todo needs optimizations
+    def location_name(self):
+        name = None
+        if self.city:
+            name = self.city.name
+        if self.venue_name:
+            name = self.venue_name
+        if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
+            name = self.attachments.filter(
+                type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).first().location.name
+        return name
 
     # @property
     # def translated_condition(self):
@@ -1035,31 +1052,46 @@ class Post(GeoObject):
 
     # #
     # # Generic models and counts
-    # #
-    # @property
-    # def comments(self):
-    #     from generic.models import Comment
-    #     return Comment.for_content(self).order_by('-created')
 
-    # @property
-    # def likes(self):
-    #     from generic.models import Like
-    #     return Like.for_content(self).order_by('-created')
+    @property
+    def comments(self):
+        from generic.models import Comment
+        return Comment.for_content(self).order_by('-created')
 
+    @property
+    def likes(self):
+        from generic.models import Like
+        return Like.for_content(self).order_by('-created')
+    #
     # @property
     # def bookmarks(self):
     #     from generic.models import Bookmark
     #     return Bookmark.for_content(self)
 
-    # @property
-    # def flags(self):
-    #     from generic.models import Flag
-    #     return Flag.for_content(self)
+    @property
+    def flags(self):
+        from generic.models import Flag
+        return Flag.for_content(self)
 
-    # @property
-    # def rsvps(self):
-    #     from generic.models import RSVP
-    #     return RSVP.for_content(self)
+    @property
+    def rsvps(self):
+        from generic.models import RSVP
+        return RSVP.for_content(self)
+
+    @property
+    def rsvp_count(self):
+        return self.rsvps.count()
+
+    @property
+    def rsvp_yes_count(self):
+        return self.rsvps.filter(attending=1).count()
+
+    @property
+    def rsvp_no_count(self):
+        return self.rsvps.filter(attending=0).count()
+    @property
+    def rsvp_maybe_count(self):
+        return self.rsvps.filter(attending=2).count()
 
     # @property
     # def safe_longitude(self):

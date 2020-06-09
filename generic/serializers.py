@@ -40,14 +40,14 @@ class CommentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = "__all__"
+        fields = ['text', 'network']
 
-    text = serializers.CharField()
-    parent = serializers.PrimaryKeyRelatedField(queryset=Comment.objects.all(), required=False)
+    # text = serializers.CharField()
+    # parent = serializers.PrimaryKeyRelatedField(queryset=Comment.objects.all(), required=False)
     # attachments = serializers.PrimaryKeyRelatedField(queryset=Upload.objects.all(), required=False)
     # tags = serializers.PrimaryKeyRelatedField(queryset=HashTag.objects.all(), required=False)
     # mentioned_users = serializers.PrimaryKeyRelatedField(queryset=User.objects.all(), required=False)
-    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
+    # network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
 
 
 class FlagSerializer(serializers.ModelSerializer):
@@ -89,7 +89,7 @@ class LikeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Like
-        fields = "__all__"
+        fields = ('created', 'user', 'type', 'username')
 
 
 class ShareSerializer(serializers.ModelSerializer):

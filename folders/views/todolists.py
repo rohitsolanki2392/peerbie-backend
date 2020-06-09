@@ -231,6 +231,41 @@ class ToDoListDetailView(BaseView):
 
         return
 
+    def check_todolist_credentials(self, todolist):
+
+        if todolist.user == self.user:
+            return True
+
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+
+        # If the request is from web for preview the content then allow
+        if web_user == self.user:
+            return True
+
+        # May need a work around here
+        # if not todolist.collaboration and todolist.user != self.user:
+        #     raise ErrorCredentials()
+        if todolist.collaboration:
+            if todolist.custom_privacy and self.user.id not in todolist.custom_privacy:
+                raise ErrorCredentials()
+            if todolist.network and todolist.content_privacy:
+                todolists = ToDoList.objects.filter(uid=todolist.uid)
+                network = todolist.network
+                member = Member.objects.filter(user=self.user, network=network).first()
+                if not member:
+                    raise ErrorCredentials()
+                if member.content_privacy_conditions:
+                    todolists = todolists.filter(
+                        Q(content_privacy__isnull=True, custom_privacy=[]) |
+                        member.content_privacy_conditions |
+                        Q(custom_privacy__icontains=member.user_id))
+
+                    if todolist not in todolists:
+                        raise ErrorCredentials()
+
+        return True
+
     def get(self, request, todolist_uid):
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
         if not self.check_todolist_credentials(todolist):

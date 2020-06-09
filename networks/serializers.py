@@ -3,16 +3,71 @@ from rest_framework import serializers
 
 from network_settings.models import Role
 from networks.models import Network, Member, Channel, ChannelMember
+from notifications.models import UserNetworkNotificationSetting
 # from uploads.models import Upload
 # from users.models import Profile
 from users.serializers import UserSerializer
+from uploads.serializers import UploadSerializer
+from network_settings.serializers import SubscriptionTemplateSerializer
 
 
 class NetworkSerializer(serializers.ModelSerializer):
 
+    android_app_url = serializers.CharField(source='and_app_url')
+    android_app_id = serializers.CharField(source='and_app_id')
+    android_package_name = serializers.CharField(source='and_package_name')
+    logo = UploadSerializer()
+    muted = serializers.SerializerMethodField()
+    active_members_count = serializers.SerializerMethodField()
+    pending_membership_count = serializers.SerializerMethodField()
+    name = serializers.CharField(source='formatted_name')
+    roles = serializers.SerializerMethodField()
+    subscription_templates = SubscriptionTemplateSerializer(many=True, source='subscriptions')
+    city_name = serializers.SerializerMethodField()
+    email = serializers.CharField(source='admin.email')
+    invite_only = serializers.SerializerMethodField()
+
     class Meta:
         model = Network
-        fields = "__all__"
+        fields = ('uid', 'android_app_url', 'ios_app_url', 'logo', 'network_type',
+                  'list_locations', 'ios_app_id', 'title', 'muted', 'availability_status_choices',
+                  'state', 'sharability', 'active_members_count', 'android_app_id', 'email',
+                  'validation_value', 'android_package_name', 'static_locations', 'ios_package_name',
+                  'ios_app_id', 'ios_package_name', 'pending_membership_count', 'about', 'roles',
+                  'subscription_templates', 'city_name', 'invite_only', 'name')
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user', None)
+        super(NetworkSerializer, self).__init__(*args, **kwargs)
+
+    def get_muted(self, obj):
+        return UserNetworkNotificationSetting.objects.filter(
+            user=self.user, network=obj)[0].uid \
+            if UserNetworkNotificationSetting.objects.filter(
+            user=self.user, network=obj).exists() else None
+
+    def get_active_members_count(self, obj):
+        return Member.objects.filter(network=obj, state=Member.States.Active.value).count()
+
+    def get_pending_membership_count(self, obj):
+        return Member.objects.filter(
+            network=obj, state=Member.States.Pending.value).count()
+
+    def get_roles(self, obj):
+        roles = []
+        for role in obj.role.filter(type=Role.RoleTypes.MEMBER.value):
+            roles.append({
+                'slug': role.slug,
+                'name': role.name,
+                'validationMethod': role.validation_method,
+            })
+        return roles
+
+    def get_invite_only(self, obj):
+        return obj.api_request_state == obj.ApiRequestStates.Invite_Only.value
+
+    def get_city_name(self, obj):
+        return obj.city.name if obj.city else None
 
 
 class RoleSerializer(serializers.ModelSerializer):
@@ -20,7 +75,6 @@ class RoleSerializer(serializers.ModelSerializer):
     info = serializers.SerializerMethodField(method_name='get_info')
 
     def get_info(self, obj):
-        # print(self.context)
         return obj.summarized_for_user(self.context.get('user'))
 
     class Meta:

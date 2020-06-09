@@ -41,7 +41,7 @@ from notifications.models import InAppNotifications, InAppNotificationType, User
 # from users.forms import ExternalUserSignupForm
 from posts.models import Post, PostAttachment
 from ..models import Network, Member, ChannelMember, Channel
-from network_settings.models import Role, MemberRole, GROUP_ROLES, FIELD_NAME_MAP, SubscriptionTemplate
+from network_settings.models import Role, MemberRole, GROUP_ROLES, FIELD_NAME_MAP, SubscriptionTemplate, NetworkRole
 from ..forms import NetworkForm, NetworkMemberForm, NetworkCreateForm, LocationForm
 from ..tasks import membership_verification_email, membership_verification_sms, update_membership
 
@@ -244,6 +244,22 @@ class NetworkDetailView(BaseView):
                                                      state=ChannelMember.States.Active.value):
                 result['channels'].append({
                     "uid": item.channel_id, "name": item.channel.name, 'channelMemberType': item.member_type})
+
+            result['membership'] = None
+            if self.user and Member.objects.filter(user=self.user, network=network).exists():
+                member = Member.objects.get(user=self.user, network=network)
+
+                result['membership'] = {'uid': str(member.uid), 'state': member.state,
+                                        'memberType': member.member_type}
+                if member.member_role:
+                    # result['membership']['memberRole'] = member.member_role.summarized
+                    result['membership']['memberRole'] = member.member_role.role.summarized_for_user(self.user, member)
+                    if NetworkRole.objects.filter(network=network, role=member.member_role.role).exists():
+                        cr = NetworkRole.objects.filter(network=network, role=member.member_role.role)[0]
+                        services = [{'name': i.name, 'slug': i.slug}
+                                    for i in cr.service.all() if i in network.service.all()]
+                        result['services'] = services
+
             return Response(result, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid):
@@ -1156,7 +1172,7 @@ class MembershipListView(BaseView):
         queryset = self.filter_results(queryset)
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
-            point = self.user.profile.point
+            # point = self.user.profile.point
             # sort by nearme
             # if point:
             #     queryset.distance(point, field_name='user__profile__point').order_by('distance')
@@ -1864,7 +1880,7 @@ class NetworksSearchListView(BaseView):
 
 class NetworkLocations(GenericView):
     initial = {'key': 'value'}
-    template_name = 'cirlces_location_add.html'
+    template_name = 'networks_location_add.html'
 
     @method_decorator(network_edit_required)
     def dispatch(self, request, *args, **kwargs):

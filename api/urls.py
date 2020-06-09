@@ -7,7 +7,6 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
 
-from django.views.generic import TemplateView
 # from notifications.views.notifications import InAppNotificationsAllUsersListView
 
 from generic.views.likes import LikeForCommentListView
@@ -54,14 +53,10 @@ urlpatterns = [
     path('memberships/<uuid:membership_uid>/', MembershipReVerification.as_view(), name='membership-re-verification'),
 
     # path('contacts/<uuid:contact_uid>/', ContactsDetailView.as_view(), name='contact-detail'),
-    path('url_preview/', TemplateView.as_view(template_name="url_preview.html"), name='contact-detail'),
 
     # Move to members urls
     path('members/<uuid:member_uid>/', MembershipDetailView.as_view(), name='members-detail'),
     path('members/<uuid:content_pk>/welcome/', WelcomeForMemberListView.as_view(), name='member-welcome-root'),
-
-    # move to networks
-    path('networks/edit/<uuid:network_uid>/', NetworkLocations.as_view(), name='network-edit'),
 
     path('todolists/<uuid:todolist_uid>/', ToDoListDetailView.as_view(), name='todolist-detail'),
     path('todolists/<uuid:todolist_uid>/todos/', ToDoListView.as_view(), name='todolist-todos'),
@@ -70,4 +65,6 @@ urlpatterns = [
     path('zoom-auth/', ZoomOauthView.as_view(), name='zoom_auth'),
     path('zoom-refresh/', ZoomTokenRefreshView.as_view(), name='zoom_refresh'),
     path('zoom-event/', ZoomEventView.as_view(), name='zoom_event'),
+    path('zoom-event', ZoomEventView.as_view(), name='zoom_event'),
+
 ]

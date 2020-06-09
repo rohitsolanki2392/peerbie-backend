@@ -17,7 +17,7 @@ from django.conf import settings
 from django.db.models import QuerySet
 
 # from cache.utils import cached
-# from uploads.models import GalleryItem, Upload
+from uploads.models import Upload
 # from merchants.models import Location
 from networks.models import Member
 # from network_settings.models import Location
@@ -423,91 +423,29 @@ class Comment(GenericBase):
     def __unicode__(self):
         return self.text
 
-    # @property
-    # def message_body(self):
-    #     'Creates message body for comment'
-    #     if isinstance(self.content, Post):
-    #         return '<b>' + encode_html(self.text) + '</b> on <b>' + encode_html(self.content.title or
-    #                                                                             self.content.body) + '</b>'
 
-    # @property
-    # def get_mentioned_users(self):
-        # from networks.models import Member
-    #     if self.network and self.mentioned_users.all():
-    #         return [m.summarized_with_image_list_view_basic for m in Member.objects.filter(
-    #             network=self.network, user__in=self.mentioned_users.all())]
-    #     elif not self.network and self.mentioned_users.all():
-    #         return [{'userId': user.id, 'name': user.profile.get_full_name, 'username': user.username}
-    #                 for user in self.mentioned_users.all()]
-    #     else:
-    #         return None
+    @property
+    def likes(self):
+        return Like.for_content(self)
 
-    # @property
-    # def get_tags(self):
-    #     return [{'uid': str(tag.uid), 'name': tag.name} for tag in self.tags.all()]
+    @property
+    def flags(self):
+        return Flag.for_content(self)
 
-    # @property
-    # def summarized(self):
-    #     summarized = super(Comment, self).summarized
-    #     summarized.update({
-    #         'text': self.text,
-    #         'likeCount': self.likes.count(),
-    #         'childrenCount': self.children.count(),
-    #         'attachmentDetails': self.attachment_details,
-    #         'hashtags': self.get_tags,
-    #         'mentioned_users': self.get_mentioned_users,
+    @property
+    def attachment_type(self):
+        if self.attachments.all().first():
+            return CommentAttachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
+        return None
 
-    #     })
+    @property
+    def attachments(self):
+        return CommentAttachment.objects.filter(comment=self)
 
-    #     return summarized
-
-    # @property
-    # def simplified(self):
-    #     summarized = super(Comment, self).simplified
-    #     summarized['childrenCount'] = self.children.count()
-    #     summarized['children'] = [child.simplified for child in self.children]
-    #     summarized['attachmentDetails'] = self.attachment_details
-    #     summarized['hashtags'] = self.get_tags
-    #     summarized['mentioned_users'] = self.get_mentioned_users
-    #     return summarized
-
-    # @property
-    # def likes(self):
-    #     return Like.for_content(self)
-
-    # @property
-    # def flags(self):
-    #     return Flag.for_content(self)
-
-    # @classmethod
-    # def summary_for_user(cls, content, user):
-    #     comments = cls.for_content(content).order_by('-created')
-    #     users_list = ['author', 'user', 'admin']
-    #     author = None
-    #     for item in users_list:
-    #         if not author:
-    #             author = getattr(content, item, None)
-    #     if comments.filter(user=author).exists():
-    #         return comments.filter(user=author).first()
-    #     elif user and comments.filter(user__in=user.relationships.all()).exists():
-    #         return comments.filter(user__in=user.relationships.all()).first()
-    #     else:
-    #         return comments.first()
-
-    # @property
-    # def attachment_type(self):
-    #     if self.attachments.all().first():
-    #         return CommentAttachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
-    #     return None
-
-    # @property
-    # def attachments(self):
-    #     return CommentAttachment.objects.filter(comment=self)
-
-    # @property
-    # def photos(self):
-    #     return Upload.objects.filter(id__in=self.attachments.filter(
-    #         type=CommentAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
+    @property
+    def photos(self):
+        return Upload.objects.filter(id__in=self.attachments.filter(
+            type=CommentAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
 
     # @property
     # def get_image(self):
@@ -517,47 +455,47 @@ class Comment(GenericBase):
     #         return self.upload.simplified['thumbnails']['112']
     #     return None
 
-    # @property
-    # def url_attachments(self):
-    #     return [{'url': i.url, 'preview': i.preview_details} for i in self.attachments.filter(
-    #         type=CommentAttachment.AttachmentTypes.URL, url__isnull=False)]
+    @property
+    def url_attachments(self):
+        return [{'url': i.url, 'preview': i.preview_details} for i in self.attachments.filter(
+            type=CommentAttachment.AttachmentTypes.URL.value, url__isnull=False)]
 
-    # @property
-    # def member_attachments(self):
-    #     return self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER).first().member.summarized \
-    #         if self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER).exists() else None
+    @property
+    def member_attachments(self):
+        return self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER.value).first().member.serialized_data \
+            if self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
-    # @property
-    # def location_attachments(self):
-    #     return [self.attachments.filter(
-    # type=CommentAttachment.AttachmentTypes.LOCATION).first().location.summarized] \
-    #         if self.attachments.filter(type=CommentAttachment.AttachmentTypes.LOCATION).exists() \
-    #         else None
+    @property
+    def location_attachments(self):
+        return [self.attachments.filter(
+    type=CommentAttachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] \
+            if self.attachments.filter(type=CommentAttachment.AttachmentTypes.LOCATION.value).exists() \
+            else None
 
-    # @property
-    # def get_gallery_simplified(self):
-    #     return [{'image': i.simplified} for i in self.photos] if self.photos else None
+    @property
+    def get_gallery_simplified(self):
+        return [{'image': i.serialized_data} for i in self.photos] if self.photos else None
 
-    # @property
-    # def attachment_details(self):
-    #     response = {}
-    #     if self.photos:
-    #         response['gallery'] = self.get_gallery_simplified
-    #     if self.url_attachments:
-    #         response['url'] = self.url_attachments
-    #     if self.member_attachments:
-    #         response['member'] = self.member_attachments
-    #     if self.location_attachments:
-    #         response['location'] = self.location_attachments
-    #     return response
+    @property
+    def attachment_details(self):
+        response = {}
+        if self.photos:
+            response['gallery'] = self.get_gallery_simplified
+        if self.url_attachments:
+            response['url'] = self.url_attachments
+        if self.member_attachments:
+            response['member'] = self.member_attachments
+        if self.location_attachments:
+            response['location'] = self.location_attachments
+        return response
 
-    # @property
-    # def child(self):
-    #     return Comment.objects.filter(parent=self).first()
+    @property
+    def child(self):
+        return Comment.objects.filter(parent=self).first()
 
-    # @property
-    # def children(self):
-    #     return Comment.objects.filter(parent=self)
+    @property
+    def children(self):
+        return Comment.objects.filter(parent=self)
 
     # def create_inappnotifications(self, inappnotification_type, user=None):
     #     """Creates the message for the given messagestype.

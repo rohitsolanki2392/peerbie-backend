@@ -132,13 +132,38 @@ class MemberSerializer(serializers.ModelSerializer):
         return data
 
 
-class ChannelSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Channel
-        fields = "__all__"
-
-
 class ChannelMemberSerializer(serializers.ModelSerializer):
     class Meta:
         model = ChannelMember
-        fields = "__all__"
+        fields = ['uid']
+
+
+class ChannelSerializer(serializers.ModelSerializer):
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+
+    membership = serializers.SerializerMethodField(method_name='get_memberships')
+    moderator = serializers.SerializerMethodField(method_name='get_moderator')
+    network = serializers.CharField(source='network.name')
+    network_uid = serializers.CharField(source='network.uid')
+
+    class Meta:
+        model = Channel
+        fields = ['access', 'network', 'network_uid', 'content_privacy', 'custom_privacy',
+                  'description', 'logo', 'member_count', 'moderator', 'name',
+                  'post_count', 'request_count', 'share_url', 'uid', 'user_ids',
+                  'membership'
+
+                  ]
+
+    def get_memberships(self, obj):
+        user = self.context.get('user')
+        if user:
+            memberships_list = obj.get_memberships(user)
+            return ChannelMemberSerializer(memberships_list, many=True).data
+        return {}
+
+    def get_moderator(self, obj):
+        return UserSerializer(instance=obj.moderator, context={'network': obj, 'user': self.user}).data

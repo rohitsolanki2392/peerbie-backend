@@ -1,7 +1,7 @@
 
 from rest_framework import serializers
 
-from generic.serializers import CommentSerializer, LikeSerializer
+# from generic.serializers import CommentSerializer, LikeSerializer
 from hashtags.serializers import HashTagSerializer
 from posts.models import Category, Post, Vote, Choice
 
@@ -32,8 +32,8 @@ class PostSerializer(serializers.ModelSerializer):
     my_relations = serializers.SerializerMethodField(method_name='get_my_relations', read_only=True)
     # last_comments = serializers.SerializerMethodField(method_name='get_last_comments', read_only=True)
     # last_likes = serializers.SerializerMethodField(method_name='get_last_likes', read_only=True)
-    last_comments = CommentSerializer(source='comments.first', many=True)
-    last_likes = LikeSerializer(source='likes.first', many=True)
+    # last_comments = CommentSerializer(source='comments.first', many=True)
+    # last_likes = LikeSerializer(source='likes.first', many=True)
 
     class Meta:
         model = Post
@@ -49,7 +49,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'privacy', 'total_vote_count',
                   'likes_count', 'rsvp_count', 'rsvp_maybe_count', 'rsvp_no_count',
                   'rsvp_yes_count', 'url' ,
-                  'last_comments', 'last_likes',
+                  # 'last_comments', 'last_likes',
                   # 'type', 'post_type',
 
                   # needs optimisation

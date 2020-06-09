@@ -42,8 +42,8 @@ class ChannelListView(BaseView):
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Channel.objects.filter(network=network)
-        hidden_channels = queryset.filter(access=Channel.AccessTypes.Hidden).values_list('uid', flat=True)
-        queryset = queryset.exclude(access=Channel.AccessTypes.Hidden)
+        hidden_channels = queryset.filter(access=Channel.AccessTypes.Hidden.value).values_list('uid', flat=True)
+        queryset = queryset.exclude(access=Channel.AccessTypes.Hidden.value)
         if self.user.is_authenticated:
             hidden_networks = Channel.objects.filter(uid__in=ChannelMember.objects.filter(
                 member__user=self.user,
@@ -76,7 +76,7 @@ class ChannelListView(BaseView):
         member_channels = queryset.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
             uid__in=channels_uids).order_by('name')
         other_channels = queryset.filter(
-            access=Channel.AccessTypes.Open).exclude(uid__in=admin_channels.values_list('uid', flat=True)).exclude(
+            access=Channel.AccessTypes.Open.value).exclude(uid__in=admin_channels.values_list('uid', flat=True)).exclude(
             uid__in=member_channels.values_list('uid', flat=True)).order_by('name')
 
         queryset = list(chain(admin_channels, member_channels, other_channels))
@@ -175,7 +175,7 @@ class ChannelDetailView(BaseView):
         if web_user == self.user:
             return channel.simplified_for_user(self.user)
 
-        if (channel.access == Channel.AccessTypes.Hidden):
+        if (channel.access == Channel.AccessTypes.Hidden.value):
             if not member or not ChannelMember.objects.filter(channel=channel, member=member).exists():
                 raise ErrorPermissions()
         serializer = ChannelSerializer(instance=channel)
@@ -241,7 +241,7 @@ class ChannelMemberListView(BaseView):
         if member is None:
             raise ErrorPermissions()
 
-        if channel.access == Channel.AccessTypes.Hidden:
+        if channel.access == Channel.AccessTypes.Hidden.value:
             if not member or not ChannelMember.objects.filter(channel=channel, member=member).exists():
                 raise ErrorPermissions()
         state = self.request.GET.get('state', None)
@@ -250,7 +250,7 @@ class ChannelMemberListView(BaseView):
                 channel=channel, state=ChannelMember.States.from_slug(state))
         else:
             queryset = ChannelMember.objects.filter(channel=channel)
-        queryset = queryset.exclude(channel__access=Channel.AccessTypes.External)
+        queryset = queryset.exclude(channel__access=Channel.AccessTypes.External.value)
         queryset.weighted_by_type().order_by('weight_type')
         return self.paginate(queryset)
 
@@ -261,7 +261,7 @@ class ChannelMemberListView(BaseView):
 
         channel = get_object_or_404(Channel, pk=channel_uid)
 
-        if channel.access == Channel.AccessTypes.External and self.user != channel.moderator:
+        if channel.access == Channel.AccessTypes.External.value and self.user != channel.moderator:
             raise ErrorPermissions()
 
         username = request.POST.get('user', None)
@@ -329,7 +329,7 @@ class ChannelMemberListView(BaseView):
 
             if member is None:
                 raise ErrorPermissions()
-            if channel.access == Channel.AccessTypes.Hidden:
+            if channel.access == Channel.AccessTypes.Hidden.value:
                 if channel.moderator == self.user:
                     if not ChannelMember.objects.filter(channel=channel, member=member).exists():
                         channel_member = ChannelMember(channel=channel, member=member,
@@ -341,7 +341,7 @@ class ChannelMemberListView(BaseView):
                         channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
                 else:
                     raise ErrorPermissions()
-            elif channel.access == Channel.AccessTypes.Open:
+            elif channel.access == Channel.AccessTypes.Open.value:
                 if not ChannelMember.objects.filter(channel=channel, member=member).exists():
                     channel_member = ChannelMember(channel=channel, member=member,
                                                    state=ChannelMember.States.Active.value)
@@ -350,7 +350,7 @@ class ChannelMemberListView(BaseView):
                     channel_member.create_inappnotifications(inappnotification_type, user=self.user)
                 else:
                     channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
-            elif channel.access == Channel.AccessTypes.Closed:
+            elif channel.access == Channel.AccessTypes.Closed.value:
                 if not ChannelMember.objects.filter(channel=channel, member=member).exists():
                     channel_member = ChannelMember(channel=channel, member=member,
                                                    state=ChannelMember.States.Requested)
@@ -413,7 +413,7 @@ class ChannelMemberUserListView(BaseView):
             queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
                                        Q(custom_privacy__icontains=self.user.id) |
                                        Q(moderator=self.user))
-        queryset = queryset.exclude(access=Channel.AccessTypes.External)
+        queryset = queryset.exclude(access=Channel.AccessTypes.External.value)
         return self.paginate(queryset)
 
     def post(self, request, username, member_uid):
@@ -479,7 +479,7 @@ class ChannelMemberDetailView(BaseView):
             member__user=self.user, channel=channel, type=ChannelMember.Types.Admin).exists()
         if (channel_member.channel != channel) or (channel.moderator != self.user and not admin_member):
             raise ErrorPermissions()
-        if channel.access != Channel.AccessTypes.Open and channel.moderator != self.user and not admin_member:
+        if channel.access != Channel.AccessTypes.Open.value and channel.moderator != self.user and not admin_member:
             raise ErrorPermissions()
 
         state = self.DATA.get('state', None)

@@ -1243,6 +1243,30 @@ class Channel(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def member_count(self):
+        return ChannelMember.objects.filter(
+            channel=self, state=ChannelMember.States.Active.value).count()
+
+    def get_memberships(self, user):
+        return ChannelMember.objects.filter(member__user=user, channel=self)
+
+    @property
+    def post_count(self):
+        from posts.models import Post
+        return Post.objects.filter(channel=self).count()
+
+    @property
+    def request_count(self):
+        return ChannelMember.objects.filter(
+                channel=self,
+                state=ChannelMember.States.Requested.value).count()
+
+    @property
+    def user_ids(self):
+        return self.channel_member.filter(
+                state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True),
+
     # def save(self, *args, **kwargs):
     #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and
     #                   getattr(self, i.name))]:

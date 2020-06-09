@@ -133,10 +133,45 @@ class MemberSerializer(serializers.ModelSerializer):
 
 
 class ChannelMemberSerializer(serializers.ModelSerializer):
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+
+    bio_line = serializers.CharField(source='member.bio_line')
+    member_role = serializers.SerializerMethodField(method_name='get_member_role')
+    favorite_id = serializers.CharField(source='member.folder_id')
+    formatted_role = serializers.JSONField(source='member.formatted_role')
+    joined = serializers.CharField(source='member.joined')
+    channel_member_type = serializers.CharField(source='member_type')
+    member_type = serializers.CharField(source='member.get_type_display')
+    my_todo_list_id = serializers.CharField(source='member.todolist_id')
+    posts_last_seen = serializers.CharField(source='member.posts_last_seen')
+    channel_member_uid = serializers.CharField(source='uid')
+    # total_reward = serializers.CharField(source='member.points')
+    # month_reward = serializers.CharField(source='member.month_points')
+    availability_status = serializers.CharField(source='member.availability_status')
+    user = serializers.SerializerMethodField(method_name='get_user')
+    expires = serializers.CharField(source='member.expires')
+
     class Meta:
         model = ChannelMember
-        fields = ['uid']
+        fields = ['uid', 'bio_line', 'formatted_role', 'member_role',
+                  'state', 'user', 'my_todo_list_id',
+                  'channel_member_type', 'availability_status',
+                  'joined', 'posts_last_seen', 'favorite_id',
+                  'expires', 'channel_member_type', 'joined',
+                  'channel_member_uid', 'member_type',
+                  # 'month_reward', 'total_reward'
+                  ]
 
+    def get_member_role(self, obj):
+        data = obj.member.member_role.role.summarized_for_user(obj.member.user, obj.member)
+        data['info'] = obj.member.role_details
+        return data
+
+    def get_user(self, obj):
+        return UserSerializer(instance=obj.member.user, context={'network': obj.member.network, 'user': self.user}).data
 
 class ChannelSerializer(serializers.ModelSerializer):
 
@@ -166,4 +201,4 @@ class ChannelSerializer(serializers.ModelSerializer):
         return {}
 
     def get_moderator(self, obj):
-        return UserSerializer(instance=obj.moderator, context={'network': obj, 'user': self.user}).data
+        return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data

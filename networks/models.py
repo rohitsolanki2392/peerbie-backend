@@ -1446,7 +1446,7 @@ class ChannelMember(models.Model):
     #     return simple
 
     @property
-    @cached
+    # @cached
     def member_type(self):
         mtype = self.Types.to_slug(self.type)
         if self.channel.moderator == self.member.user:

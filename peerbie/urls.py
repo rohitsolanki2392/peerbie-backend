@@ -1,22 +1,10 @@
 """peerbie URL Configuration
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/3.0/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
 from django.conf import settings
 # from django.conf.urls.static import static
 from django.urls import include, path
+from django.views.generic import TemplateView
 
 from rest_framework.documentation import include_docs_urls
 
@@ -25,10 +13,13 @@ from utils.views.webhooks import GetPostView, GetNotificationView,\
     GetChannelView, GetFolderView
 from devices.views import ExternalOnDemandNotification
 from notifications.views.notifications import NotificationReports
+from utils.staffadmin import staff_admin
+from networks.views.networks import NetworkLocations
 
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('staff/', staff_admin.urls),
     path('alpha/', include('api.urls')),
     path('api_docs/', include_docs_urls(title='GearUP API')),
     path('external/send_ondemand_notifications/', ExternalOnDemandNotification.as_view(), name='web-hook'),
@@ -38,6 +29,11 @@ urlpatterns = [
     path('get_channels/<uuid:channel_uid>/<uuid:membership_uid>/', GetChannelView.as_view(),
          name='get-channel-member'),
     path('get_folders/<uuid:folder_uid>/<uuid:membership_uid>/', GetFolderView.as_view(), name='get-folder-member'),
+
+     # move to networks
+    path('networks/edit/<uuid:network_uid>/', NetworkLocations.as_view(), name='network-edit'),
+    path('url_preview/', TemplateView.as_view(template_name="url_preview.html"), name='contact-detail'),
+
 ]
 
 if settings.DEBUG:

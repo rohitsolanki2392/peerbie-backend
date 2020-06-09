@@ -20,6 +20,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     likes_count = serializers.SerializerMethodField()
     last_comments = serializers.SerializerMethodField()
     last_likes = serializers.SerializerMethodField()
+    product = serializers.CharField(source='product.name')
 
     class Meta:
         model = Issue
@@ -28,7 +29,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
                   'mentioned_users', 'hashtags', 'type', 'attachment_details',
                   'status', 'closed_date', 'share_url', 'assigned_user',
                   'author', 'channel', 'priority', 'likes_count', 'my_relations',
-                  'last_comments', 'last_likes')
+                  'last_comments', 'last_likes', 'product')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -83,8 +84,6 @@ class BaseIssueSerializer(serializers.ModelSerializer):
 
 
 class IssueSerializer(BaseIssueSerializer):
-
-    product = serializers.CharField(source='product.name')
 
     class Meta(BaseIssueSerializer.Meta):
         fields = BaseIssueSerializer.Meta.fields + (

@@ -1,16 +1,15 @@
 """Serializers for generic models"""
-from django.contrib.auth.models import User
+# from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
 from generic.models import (Rating, Comment, CommentAttachment, Flag, RSVP,
                             Like, Share, Reminder, Request, Welcome, Invite, Follow,
                             Purchase, Voucher)
-from hashtags.models import HashTag
+# from hashtags.models import HashTag
 from network_settings.models import Location
 from networks.models import Member, Network
 from uploads.models import Upload
-from users.serializers import UserSerializer
 
 
 class GenericBaseSerializer(serializers.ModelSerializer):
@@ -57,7 +56,7 @@ class CommentSerializer(serializers.ModelSerializer):
     content_type = serializers.SerializerMethodField()
     hashtags = serializers.SerializerMethodField(method_name='get_tags')
     like_count = serializers.SerializerMethodField()
-    user = UserSerializer()
+    user = serializers.SerializerMethodField()
     children_count = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
 
@@ -83,6 +82,7 @@ class CommentSerializer(serializers.ModelSerializer):
         return obj.content_type.model if obj.content_type else None
 
     def get_mentioned_users(self, obj):
+        from users.serializers import UserSerializer
         if obj.network and obj.mentioned_users.all():
             return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
         elif not self.network and obj.mentioned_users.all():
@@ -100,7 +100,12 @@ class CommentSerializer(serializers.ModelSerializer):
         return obj.children.count()
 
     def get_children(self, obj):
+        from users.serializers import UserSerializer
         return [{'uid': child.uid, 'text': child.text, 'user': UserSerializer(child.user).data} for child in obj.children]
+
+    def get_user(self, obj):
+        from users.serializers import UserSerializer
+        return UserSerializer(instance=obj.user).data
 
 
 class FlagSerializer(serializers.ModelSerializer):

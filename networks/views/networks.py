@@ -1864,7 +1864,7 @@ class NetworksSearchListView(BaseView):
 
 class NetworkLocations(GenericView):
     initial = {'key': 'value'}
-    template_name = 'cirlces_location_add.html'
+    template_name = 'networks_location_add.html'
 
     @method_decorator(network_edit_required)
     def dispatch(self, request, *args, **kwargs):

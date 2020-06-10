@@ -12,6 +12,11 @@ class UploadSerializer(serializers.ModelSerializer):
     thumbnails = serializers.DictField(source='_gen_thumbnails')
     sizes = serializers.DictField(source='get_image_size')
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(UploadSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         """Defining serializer meta data."""
 

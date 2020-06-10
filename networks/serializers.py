@@ -70,27 +70,6 @@ class NetworkSerializer(serializers.ModelSerializer):
         return obj.city.name if obj.city else None
 
 
-class RoleSerializer(serializers.ModelSerializer):
-
-    info = serializers.SerializerMethodField(method_name='get_info')
-
-    def get_info(self, obj):
-        return obj.summarized_for_user(self.context.get('user'))
-
-    class Meta:
-        model = Role
-        fields = ['info']
-
-
-# class MemberRoleSerializer(serializers.ModelSerializer):
-#
-#     role = RoleSerializer()
-#
-#     class Meta:
-#         model = MemberRole
-#         fields = ['role']
-
-
 class MemberListSerializer(serializers.ModelSerializer):
 
     favorite_id = serializers.CharField(source='folder_id')
@@ -100,6 +79,11 @@ class MemberListSerializer(serializers.ModelSerializer):
     my_todo_list_id = serializers.CharField(source='todolist_id')
     validation_method = serializers.CharField(source='member_role.role.validation_method')
     network = serializers.JSONField(source='get_network_details')
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(MemberListSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = Member
@@ -118,6 +102,11 @@ class MemberSerializer(serializers.ModelSerializer):
     favorite_id = serializers.CharField(source='folder_id')
     member_type = serializers.CharField(source='get_type_display')
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(MemberSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = Member
         fields = ['uid', 'bio_line', 'formatted_role', 'member_role', 'my_relations',
@@ -135,8 +124,9 @@ class MemberSerializer(serializers.ModelSerializer):
 class ChannelMemberSerializer(serializers.ModelSerializer):
 
     def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
-        super().__init__(*args, **kwargs)
+        super(ChannelMemberSerializer, self).__init__(*args, **kwargs)
 
     bio_line = serializers.CharField(source='member.bio_line')
     member_role = serializers.SerializerMethodField(method_name='get_member_role')
@@ -173,11 +163,13 @@ class ChannelMemberSerializer(serializers.ModelSerializer):
     def get_user(self, obj):
         return UserSerializer(instance=obj.member.user, context={'network': obj.member.network, 'user': self.user}).data
 
+
 class ChannelSerializer(serializers.ModelSerializer):
 
     def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
-        super().__init__(*args, **kwargs)
+        super(ChannelSerializer, self).__init__(*args, **kwargs)
 
     membership = serializers.SerializerMethodField(method_name='get_memberships')
     moderator = serializers.SerializerMethodField(method_name='get_moderator')

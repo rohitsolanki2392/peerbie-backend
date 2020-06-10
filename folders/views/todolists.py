@@ -200,7 +200,7 @@ class ToDoListListView(BaseView):
                 Post.create_todolist_post(todolist)
                 todolist.share_url = generate_branch_io_share_url(todolist)
                 todolist.save()
-                serializer = FolderSerializer(instance=todolist)
+                serializer = FolderSerializer(instance=todolist, context={'network': self.network, 'user': self.user})
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -270,7 +270,7 @@ class ToDoListDetailView(BaseView):
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
-        serializer = FolderSerializer(instance=todolist)
+        serializer = FolderSerializer(instance=todolist, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):
@@ -321,7 +321,7 @@ class ToDoListDetailView(BaseView):
                 todolist.channel = None
             todolist.save()
             todolist.delete_from_cache()
-            serializer = FolderSerializer(instance=todolist)
+            serializer = FolderSerializer(instance=todolist, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -429,5 +429,5 @@ class ToDoListForUserListView(BaseView):
             todolist.following_users.add(user)
         elif not follow and user in todolist.following_users.all():
             todolist.following_users.remove(user)
-        serializer = FolderSerializer(instance=todolist)
+        serializer = FolderSerializer(instance=todolist, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_201_CREATED)

@@ -19,6 +19,11 @@ class GenericBaseSerializer(serializers.ModelSerializer):
         """Defining serializer meta data."""
         fields = ('uid', 'created', 'username')
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(GenericBaseSerializer, self).__init__(*args, **kwargs)
+
     uid = serializers.UUIDField()
     created = serializers.DateTimeField()
     # content relationship
@@ -33,6 +38,11 @@ class RatingSerializer(serializers.ModelSerializer):
         model = Rating
         fields = "__all__"
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(RatingSerializer, self).__init__(*args, **kwargs)
+
     network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
 
 
@@ -40,6 +50,11 @@ class CommentParentSerializer(serializers.ModelSerializer):
 
     parent_username = serializers.CharField(source='user.profile.get_full_name')
     content_type = serializers.SerializerMethodField()
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(CommentParentSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = Comment
@@ -101,7 +116,8 @@ class CommentSerializer(serializers.ModelSerializer):
 
     def get_children(self, obj):
         from users.serializers import UserSerializer
-        return [{'uid': child.uid, 'text': child.text, 'user': UserSerializer(child.user).data} for child in obj.children]
+        return [{'uid': child.uid, 'text': child.text,
+                 'user': UserSerializer(child.user).data} for child in obj.children]
 
     def get_user(self, obj):
         from users.serializers import UserSerializer
@@ -110,16 +126,26 @@ class CommentSerializer(serializers.ModelSerializer):
 
 class FlagSerializer(serializers.ModelSerializer):
 
-    class Meta:
-        model = Flag
-        fields = "__all__"
-
     reason = serializers.CharField()
     text = serializers.CharField()
     network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(FlagSerializer, self).__init__(*args, **kwargs)
+
+    class Meta:
+        model = Flag
+        fields = "__all__"
+
 
 class PurchaseSerializer(serializers.ModelSerializer):
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(PurchaseSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = Purchase
@@ -128,6 +154,11 @@ class PurchaseSerializer(serializers.ModelSerializer):
 
 class VoucherSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(VoucherSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = Voucher
         fields = "__all__"
@@ -135,18 +166,28 @@ class VoucherSerializer(serializers.ModelSerializer):
 
 class RSVPSerializer(serializers.ModelSerializer):
 
+    attending = serializers.IntegerField()
+    # network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(RSVPSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = RSVP
         fields = "__all__"
-
-    attending = serializers.IntegerField()
-    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
 
 
 class LikeSerializer(serializers.ModelSerializer):
 
     username = serializers.CharField(source='user.profile.get_full_name')
     user = serializers.SerializerMethodField()
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(LikeSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = Like
@@ -159,12 +200,22 @@ class LikeSerializer(serializers.ModelSerializer):
 
 class ShareSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(ShareSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = Share
         fields = "__all__"
 
 
 class ReminderSerializer(serializers.ModelSerializer):
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(ReminderSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = Reminder
@@ -173,19 +224,25 @@ class ReminderSerializer(serializers.ModelSerializer):
 
 class RequestSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(RequestSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = Request
         fields = "__all__"
 
 
 class WelcomeSerializer(serializers.ModelSerializer):
-
     user = serializers.SerializerMethodField(method_name='get_user')
     content_type = serializers.CharField(source='content_type.name')
 
-    # def __init__(self, *args, **kwargs):
-    #     self.network = kwargs.pop('network', None)
-    #     self.user = kwargs.pop('user', None)
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(WelcomeSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = Welcome
@@ -198,6 +255,11 @@ class WelcomeSerializer(serializers.ModelSerializer):
 
 class InviteSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(InviteSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = Invite
         fields = "__all__"
@@ -205,16 +267,17 @@ class InviteSerializer(serializers.ModelSerializer):
 
 class FollowSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(FollowSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = Follow
         fields = "__all__"
 
 
 class CommentAttachmentSerializer(GenericBaseSerializer):
-    class Meta:
-        """Defining serializer meta data."""
-        fields = ('uid', 'created', 'username')
-        model = CommentAttachment
 
     uid = serializers.UUIDField()
     comment = serializers.PrimaryKeyRelatedField(queryset=Comment.objects.all(), required=False)
@@ -226,3 +289,12 @@ class CommentAttachmentSerializer(GenericBaseSerializer):
     location = serializers.PrimaryKeyRelatedField(queryset=Location.objects.all(), required=False)
     member = serializers.PrimaryKeyRelatedField(queryset=Member.objects.all(), required=False)
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(CommentAttachmentSerializer, self).__init__(*args, **kwargs)
+
+    class Meta:
+        """Defining serializer meta data."""
+        fields = ('uid', 'created', 'username')
+        model = CommentAttachment

@@ -16,6 +16,11 @@ class UserNotificationSerializer(serializers.ModelSerializer):
     mutedUser = serializers.SerializerMethodField(method_name='get_muted_user')
     mutedContent = serializers.CharField(source='get_content_serializer')
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(UserNotificationSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         """Defining serializer meta data."""
 
@@ -37,6 +42,11 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
     channel = ChannelSerializer()
     type = serializers.SerializerMethodField()
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(InAppNotificationSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = InAppNotifications
         fields = ('uid', 'body', 'title', 'content_type', 'collection_id',
@@ -55,6 +65,11 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
 
 class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(UserNetworkNotificationSettingSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = UserNetworkNotificationSetting
         fields = "__all__"
@@ -62,6 +77,11 @@ class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer):
 
 class UserContentNotificationSerializer(serializers.ModelSerializer):
     """docstring for UserContentNotificationSerializer"""
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(UserContentNotificationSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = UserContentNotification

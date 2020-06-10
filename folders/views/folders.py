@@ -206,7 +206,7 @@ class FolderListView(BaseView):
                 Post.create_folder_post(folder)
                 folder.share_url = generate_branch_io_share_url(folder)
                 folder.save()
-                serializer = FolderSerializer(instance=folder)
+                serializer = FolderSerializer(instance=folder, context={'network': self.network, 'user': self.user})
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -305,7 +305,7 @@ class FolderForUserListView(FolderListView):
             folder.following_users.add(user)
         elif not follow and user in folder.following_users.all():
             folder.following_users.remove(user)
-        serializer = FolderSerializer(instance=folder)
+        serializer = FolderSerializer(instance=folder, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -386,7 +386,7 @@ class FolderDetailView(FolderListView):
             else:
                 folder.channel = None
             folder.save()
-            serializer = FolderSerializer(instance=folder)
+            serializer = FolderSerializer(instance=folder, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -483,7 +483,7 @@ class FolderContentsView(FolderListView):
                     inappnotification_type = InAppNotificationType.objects.get(slug='folder-content-added')
                     attachment.create_inappnotifications(self.user, inappnotification_type)
             folder.delete_from_cache()
-            serializer = FolderSerializer(instance=folder)
+            serializer = FolderSerializer(instance=folder, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorPermissions()
@@ -720,7 +720,7 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                 attachment.channel = content.channel
                 attachment.save()
             folder.delete_from_cache()
-            serializer = IssueSerializer(instance=content)
+            serializer = IssueSerializer(instance=content, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorPermissions()

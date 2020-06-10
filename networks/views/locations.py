@@ -48,7 +48,7 @@ class LocationListView(BaseView):
             location.save()
             form.save_m2m(location, user=self.user)
             location.delete_from_cache()
-            serializer = LocationSerializer(instance=location)
+            serializer = LocationSerializer(instance=location, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -74,7 +74,7 @@ class LocationDetailView(BaseView):
 
         location = get_object_or_404(Location, pk=location_uid)
 
-        serializer = LocationSerializer(instance=location)
+        serializer = LocationSerializer(instance=location, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -123,7 +123,7 @@ class ChekinForLocationView(BaseView):
             inappnotification_type = InAppNotificationType.objects.get(slug='check-in')
             checkin.create_inappnotifications(inappnotification_type, user=self.user)
             network.delete_from_cache()
-            serializer = CheckinSerializer(instance=checkin)
+            serializer = CheckinSerializer(instance=checkin, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -253,7 +253,8 @@ class SavedLocationListView(BaseView):
                 # inappnotification_type = InAppNotificationType.objects.get(slug='post-saved')
                 # saved_location.create_inappnotifications(self.user, inappnotification_type)
                 location.delete_from_cache()
-                serializer = SavedLocationSerializer(instance=location)
+                serializer = SavedLocationSerializer(
+                    instance=location, context={'network': self.network, 'user': self.user})
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

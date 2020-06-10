@@ -7,12 +7,27 @@ from network_settings.models import Role, Department, SubscriptionTemplate, Loca
 
 class RoleSerializer(serializers.ModelSerializer):
 
+    info = serializers.SerializerMethodField(method_name='get_info')
+
+    def get_info(self, obj):
+        return obj.summarized_for_user(self.user)
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(RoleSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = Role
-        fields = "__all__"
+        fields = ['info']
 
 
 class DepartmentSerializer(serializers.ModelSerializer):
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(DepartmentSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = Department
@@ -21,12 +36,22 @@ class DepartmentSerializer(serializers.ModelSerializer):
 
 class SubscriptionTemplateSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(SubscriptionTemplateSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = SubscriptionTemplate
         fields = "__all__"
 
 
 class LocationSerializer(serializers.ModelSerializer):
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(LocationSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = Location
@@ -35,6 +60,11 @@ class LocationSerializer(serializers.ModelSerializer):
 
 class CheckinSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(CheckinSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = Checkin
         fields = "__all__"
@@ -42,12 +72,22 @@ class CheckinSerializer(serializers.ModelSerializer):
 
 class SavedLocationSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(SavedLocationSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         model = SavedLocation
         fields = "__all__"
 
 
 class LocationCategorySerializer(serializers.ModelSerializer):
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(LocationCategorySerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = LocationCategory

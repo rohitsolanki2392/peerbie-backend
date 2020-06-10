@@ -19,8 +19,11 @@ from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, Tag
 from networks.models import Member, Network
 from users.forms import ContactInformationForm
+
+
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
     json_underscoreize = {'no_underscore_before_number': True}
+
 
 class UserListView(BaseView):
     """
@@ -188,7 +191,8 @@ class UserContentMuteView(BaseView):
         if not mute.network and mute.content.network:
             mute.network = mute.content.network
             mute.save()
-        serializer = UserContentNotificationSerializer(instance=mute)
+        serializer = UserContentNotificationSerializer(
+            instance=mute, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -205,7 +209,8 @@ class UserContentMuteDetailView(BaseView):
     def get(self, request, username, mute_uid):
         mute = get_object_or_404(UserContentNotification, pk=mute_uid)
 
-        serializer = UserContentNotificationSerializer(instance=mute)
+        serializer = UserContentNotificationSerializer(
+            instance=mute, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, username, mute_uid):
@@ -230,7 +235,7 @@ class UserMuteDetailView(BaseView):
         if mute.user.username != username:
             raise ErrorPermissions()
 
-        serializer = UserNotificationSerializer(instance=mute)
+        serializer = UserNotificationSerializer(instance=mute, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, username, mute_uid):
@@ -251,7 +256,7 @@ class UserMuteDetailView(BaseView):
 
         mute.mute_from = datetime.utcnow()
         mute.save()
-        serializer = UserNotificationSerializer(instance=mute)
+        serializer = UserNotificationSerializer(instance=mute, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, username, mute_uid):

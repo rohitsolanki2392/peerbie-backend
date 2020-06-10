@@ -9,6 +9,11 @@ from generic.serializers import CommentSerializer, LikeSerializer
 
 class ProductSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(ProductSerializer, self).__init__(*args, **kwargs)
+
     class Meta:
         """Defining serializer meta data."""
 

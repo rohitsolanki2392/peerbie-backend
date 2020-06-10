@@ -245,7 +245,7 @@ class IssueListView(IssueViewBase):
                 inappnotification_type = InAppNotificationType.objects.get(slug='issue')
                 for p in multiple_issues:
                         p.create_inappnotifications(self.user, inappnotification_type)
-                serializer = IssueSerializer(instance=issue)
+                serializer = IssueSerializer(instance=issue, context={'network': self.network, 'user': self.user})
                 return Response(serializer.data, status=status.HTTP_200_OK)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -273,7 +273,7 @@ class IssueDetailView(IssueViewBase):
             if not issues.exists():
                 raise ErrorBadRequest()
             issue = issues.annotate_for_user(self.user)[0]
-            serializer = IssueSerializer(instance=issue)
+            serializer = IssueSerializer(instance=issue, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, issue_uid):
@@ -381,7 +381,7 @@ class IssueDetailView(IssueViewBase):
             issue.create_inappnotifications(self.user, inappnotification_type)
 
             issue.delete_from_cache()
-            serializer = IssueSerializer(instance=issue)
+            serializer = IssueSerializer(instance=issue, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -437,7 +437,7 @@ class ProductsListView(IssueViewBase):
                 product = Product.objects.filter(slug=slug).first()
             if product not in network.issue_products.all():
                 network.issue_products.add(product)
-            serializer = ProductSerializer(instance=product)
+            serializer = ProductSerializer(instance=product, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -459,7 +459,7 @@ class ProductDetailView(BaseView):
             product = get_object_or_404(Product, pk=product_uid)
             if product not in network.issue_products.all():
                 raise ErrorBadRequest()
-            serializer = ProductSerializer(instance=product)
+            serializer = ProductSerializer(instance=product, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, product_uid):

@@ -10,3 +10,8 @@ class RelationshipSerializer(serializers.ModelSerializer):
 
         model = Relationship
         fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(RelationshipSerializer, self).__init__(*args, **kwargs)

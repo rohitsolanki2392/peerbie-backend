@@ -76,7 +76,8 @@ class ChannelListView(BaseView):
         member_channels = queryset.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
             uid__in=channels_uids).order_by('name')
         other_channels = queryset.filter(
-            access=Channel.AccessTypes.Open.value).exclude(uid__in=admin_channels.values_list('uid', flat=True)).exclude(
+            access=Channel.AccessTypes.Open.value).exclude(
+            uid__in=admin_channels.values_list('uid', flat=True)).exclude(
             uid__in=member_channels.values_list('uid', flat=True)).order_by('name')
 
         queryset = list(chain(admin_channels, member_channels, other_channels))
@@ -131,7 +132,7 @@ class ChannelListView(BaseView):
             Post.create_channel_post(channel)
             # inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
             # channel_member.create_inappnotifications(inappnotification_type, user=self.user)
-            serializer = ChannelSerializer(instance=channel)
+            serializer = ChannelSerializer(instance=channel, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -169,8 +170,9 @@ class ChannelDetailView(BaseView):
         member = None
         if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
                                  Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
-            member = Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
-                                           Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
+            member = Member.objects.filter(
+                Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
+                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
 
         if web_user == self.user:
             return channel.simplified_for_user(self.user)
@@ -178,7 +180,7 @@ class ChannelDetailView(BaseView):
         if (channel.access == Channel.AccessTypes.Hidden.value):
             if not member or not ChannelMember.objects.filter(channel=channel, member=member).exists():
                 raise ErrorPermissions()
-        serializer = ChannelSerializer(instance=channel)
+        serializer = ChannelSerializer(instance=channel, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def put(self, request, channel_uid):
@@ -195,7 +197,7 @@ class ChannelDetailView(BaseView):
             form.save_m2m(channel)
             channel.save()
             channel.delete_from_cache()
-            serializer = ChannelSerializer(instance=channel)
+            serializer = ChannelSerializer(instance=channel, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -235,8 +237,9 @@ class ChannelMemberListView(BaseView):
         member = None
         if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
                                  Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
-            member = Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
-                                           Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
+            member = Member.objects.filter(
+                Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
+                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
 
         if member is None:
             raise ErrorPermissions()
@@ -276,8 +279,9 @@ class ChannelMemberListView(BaseView):
                 usernames = [i.strip() for i in username.split('|')]
                 users = User.objects.filter(username__in=usernames)
                 for user in users:
-                    member = Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active.value) &
-                                                   Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).first()
+                    member = Member.objects.filter(
+                        Q(network=channel.network, user=user, state=Member.States.Active.value) &
+                        Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).first()
                     if member:
                         if not ChannelMember.objects.filter(channel=channel, member=member):
                             channel_member = ChannelMember(
@@ -383,7 +387,8 @@ class ChannelMemberListView(BaseView):
             channel_member.delete_from_cache()
             channel_member.member.delete_from_cache()
             channel_member.member.user.profile.delete_from_cache()
-            serializer = ChannelMemberSerializer(instance=channel_member)
+            serializer = ChannelMemberSerializer(
+                instance=channel_member, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -441,7 +446,8 @@ class ChannelMemberUserListView(BaseView):
         channel_member.delete_from_cache()
         member.delete_from_cache()
         member.user.profile.delete_from_cache()
-        serializer = ChannelMemberSerializer(instance=channel_member)
+        serializer = ChannelMemberSerializer(
+            instance=channel_member, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -465,7 +471,8 @@ class ChannelMemberDetailView(BaseView):
         if channel_member.channel != channel:
             raise ErrorPermissions()
 
-        serializer = ChannelMemberSerializer(instance=channel_member)
+        serializer = ChannelMemberSerializer(
+            instance=channel_member, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def put(self, request, channel_uid, member_uid):
@@ -498,7 +505,8 @@ class ChannelMemberDetailView(BaseView):
         channel_member.delete_from_cache()
         channel_member.member.delete_from_cache()
         channel_member.member.user.profile.delete_from_cache()
-        serializer = ChannelMemberSerializer(instance=channel_member)
+        serializer = ChannelMemberSerializer(
+            instance=channel_member, context={'network': self.network, 'user': self.user})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, channel_uid, member_uid):

@@ -10,7 +10,7 @@ class RoleSerializer(serializers.ModelSerializer):
     info = serializers.SerializerMethodField(method_name='get_info')
 
     def get_info(self, obj):
-        return obj.summarized_for_user(self.context.get('user'))
+        return obj.summarized_for_user(self.user)
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

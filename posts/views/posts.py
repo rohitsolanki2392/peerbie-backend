@@ -386,7 +386,7 @@ class PostListView(PostViewBase):
 
                 post.save()
                 post.delete_from_cache()
-                serializer = PostSerializer(instance=post)
+                serializer = PostSerializer(instance=post, context={'network': self.network, 'user': self.user})
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -423,7 +423,7 @@ class PostDetailView(PostViewBase):
             if not posts.exists():
                 raise ErrorBadRequest()
             post = posts.annotate_for_user(self.user)[0]
-            serializer = PostSerializer(instance=post)
+            serializer = PostSerializer(instance=post, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, post_uid):
@@ -568,7 +568,7 @@ class PostDetailView(PostViewBase):
                 if old_post:
                     old_post.delete_from_cache()
             post.delete_from_cache()
-            serializer = PostSerializer(instance=post)
+            serializer = PostSerializer(instance=post, context={'network': self.network, 'user': self.user})
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -827,8 +827,8 @@ class PostForNetworkView(PostListView):
                 queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
                     uid=network.pinned_post_id)))
         update_user_details = params.get('update_user_details', False)
-        # if not update_user_details:
-        #     update_last_seen.delay(str(member.uid), content_type='member')
+        if not update_user_details:
+            update_last_seen.delay(str(member.uid), content_type='member')
         return self.paginate(queryset)
 
     def post(self, request, network_uid):
@@ -936,7 +936,7 @@ class PostForNetworkView(PostListView):
                 if PostAttachment.objects.filter(post=post).exists():
                     inappnotification_type = InAppNotificationType.objects.get(slug='post-attachment')
                     post.create_inappnotifications(self.user, inappnotification_type)
-                serializer = PostSerializer(instance=post)
+                serializer = PostSerializer(instance=post, context={'network': self.network, 'user': self.user})
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

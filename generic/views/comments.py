@@ -312,7 +312,7 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
                     CommentAttachment.AttachmentTypes.MEMBER:
                 self.save_member(gen)
         gen.delete_from_cache()
-        serializer = CommentSerializer(instance=gen)
+        serializer = CommentSerializer(instance=gen, context={'network': self.network, 'user': self.user})
         return Response(serializer.data)
 
 

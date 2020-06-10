@@ -111,14 +111,10 @@ class PostSerializer(serializers.ModelSerializer):
         }
 
     def get_last_comments(self, obj):
-        # from generic.serializers import CommentSerializer
         comment = obj.comments.first()
-        # last_comment = comment.summarized_with_simplified_user(content=False, network=self.get_network)
-        #         summarized['lastComments'] = [last_comment]
         return CommentSerializer(instance=comment).data
 
     def get_last_likes(self, obj):
-        # from generic.serializers import LikeSerializer
         like = obj.likes.first()
         return LikeSerializer(instance=like).data
 

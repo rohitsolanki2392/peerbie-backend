@@ -41,7 +41,6 @@ from network_settings.models import GROUP_ROLES
 from django.contrib.postgres.search import SearchVector, SearchQuery
 
 
-DS_MEMBER_ID = "000001"
 # SERVICES_ORDER = list(Service.objects.all().values_list('slug', flat=True))
 
 

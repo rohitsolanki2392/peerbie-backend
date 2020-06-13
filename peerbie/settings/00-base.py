@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     'django.contrib.sites',
     'modeltranslation',
     'rest_framework',
+    'corsheaders',
     'easy_thumbnails',
     # 'rest_framework_swagger',
     'api',
@@ -53,6 +54,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
@@ -398,3 +400,5 @@ CELERY_IGNORE_RESULTS = True
 SITE_ID = 1
 
 PAYMENTS_DEFAULT_VOUCHER_REFUND_DAYS = 7
+    
+CORS_ORIGIN_ALLOW_ALL = True 

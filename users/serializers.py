@@ -4,12 +4,31 @@ from uploads.models import Upload
 from users.models import Profile, UserAddress, ContactInformation, Tag
 
 from rest_framework import serializers
-# from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 # from rest_framework.exceptions import PermissionDenied
 from networks.models import Member
 
 from geo.serializers import AddressSerializer, CountrySerializer
 from uploads.serializers import UploadSerializer
+
+
+
+class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        return token
+
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        refresh = self.get_token(self.user)
+        data['refresh'] = str(refresh)
+        data['access'] = str(refresh.access_token)
+        serializer = ProfileSerializer(instance=self.user.profile)
+        data.update(serializer.data)
+        # Add extra responses here
+        return data
+
 
 
 class UserAddressSerializer(serializers.ModelSerializer):

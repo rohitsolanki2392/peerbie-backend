@@ -30,9 +30,9 @@ from utils.datastructures import CustomEnum
 # from api.interfaces import ISerializable
 # from cache.mixins import CacheableMixin
 from uploads.models import Upload
-from utils.cache import cached
+# from utils.cache import cached
 # from users.models import Profile
-# from users.tasks import create_user_identity_in_mongo
+from users.tasks import create_user_identity_in_mongo
 from notifications.models import InAppNotifications, InAppNotificationType
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
@@ -267,90 +267,6 @@ class Network(GeoObject):
     def availability_status_choices(self):
         return self.availability_choices.all().values_list('name', flat=True)
 
-    # @property
-    # # @cached
-    # def simplified(self):
-    #     """Creates a simplified version of the Network we can
-    #     easily push to the search index, etc.
-    #     """
-    #     # from network_settings.models import Contributor
-    #     simple = {
-    #         'uid': self.uid,
-    #         'name': self.formatted_name,
-    #         'email': self.admin.email,
-    #         'logo': self.safe_logo,
-    #         'websiteUrl': self.website,
-    #         'networkType': self.network_type,
-    #         # 'activeDealCount': self.get_active_offers().count(),
-    #         # 'activeEventCount': None,
-    #         'missionStatement': self.mission_statement,
-    #         'cityName': self.city.name if self.city else None,
-    #         'stateName': self.geostate.name if self.geostate else None,
-    #         'coverage': self.coverage,
-    #         'latitude': self.safe_latitude,
-    #         'longitude': self.safe_longitude,
-    #         'about': self.about,
-    #         'address': self.address.simplified if self.address else None,
-    #         'networkTypeOther': self.network_type_other,
-    #         'activeMembersCount': self.member_networks.filter(state=Member.States.Active.value).count(),
-    #         'activeBusinessCount': None,
-    #         'activeShopCount': None,
-    #         'myRelations': {'state': -1},
-    #         # 'apiRequestState': self.api_request_state,
-    #         # 'aggregates': self.aggregates,
-    #         'deniedAccountsCount': None,
-    #         'deniedMembersCount': self.member_networks.filter(state=Member.States.Denied).count(),
-    #         'author': {
-    #             'firstName': self.admin.first_name,
-    #             'lastName': self.admin.last_name},
-    #         'state': self.state,
-    #         'shareability': self.sharability,
-    #         'welcome': self.welcome,
-    #         'referability': self.referability,
-    #         'addMember': self.add_member,
-    #         'pointsEarning': self.points_earning,
-    #         'staticLocations': self.static_locations,
-    #         'listLocations': self.list_locations,
-    #         'title': self.title,
-    #         'listVotes': self.list_votes,
-    #         'country': self.country.summarized if self.country else None,
-
-    #         'and_app_url': self.and_app_url,
-    #         'ios_app_url': self.ios_app_url,
-    #         'ios_app_id': self.ios_app_id,
-    #         'and_app_url': self.and_app_url,
-    #         'inviteOnly': self.api_request_state == self.ApiRequestStates.Invite_Only,
-    #     }
-    #     return simple
-
-    # @property
-    # @cached
-    # def summarized(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'inviteOnly': self.api_request_state == self.ApiRequestStates.Invite_Only,
-    #         'state': self.state,
-    #         'name': self.formatted_name,
-    #         'email': self.admin.email,
-    #         'logo': self.safe_logo,
-    #         'networkType': self.network_type,
-    #         'cityName': self.city.name if self.city else None,
-    #         'latitude': self.safe_latitude,
-    #         'longitude': self.safe_longitude,
-    #         'about': self.about,
-    #         'activeMembersCount': self.member_networks.filter(state=Member.States.Active.value).count(),
-    #         'myRelations': {'state': -1},
-    #         # 'aggregates': self.aggregates,
-    #         'shareability': self.sharability,
-    #         'staticLocations': self.static_locations,
-    #         'listLocations': self.list_locations,
-    #         'title': self.title,
-    #         'and_app_url': self.and_app_url,
-    #         'ios_app_url': self.ios_app_url,
-    #         'validationValue': self.validation_value,
-    #         'SubscriptionTemplates': [level.summarized for level in self.subscriptions.all()]
-    #     }
-
     @property
     def safe_logo(self):
         """Retrieves the logo for this store, the account or None"""
@@ -359,225 +275,46 @@ class Network(GeoObject):
         else:
             return None
 
-    # @property
-    # def get_logo_url(self):
-    #     media_url = settings.MEDIA_URL
-    #     try:
-    #         logo = self.safe_logo['thumbnails']['112']
-    #     except:
-    #         if self.network_type == 0:
-    #             logo = media_url + 'media/school.jpeg'
-    #         elif self.network_type == 1:
-    #             logo = media_url + 'media/university.jpeg'
-    #         elif self.network_type == 2:
-    #             logo = media_url + 'media/community.jpeg'
-    #         elif self.network_type == 3:
-    #             logo = media_url + 'media/neighborhood.jpeg'
-    #         elif self.network_type == 4:
-    #             logo = media_url + 'media/membership.jpeg'
-    #         elif self.network_type == 5:
-    #             logo = media_url + 'media/work.jpeg'
-    #     return logo
+    @property
+    def get_logo_url(self):
+        media_url = settings.MEDIA_URL
+        try:
+            logo = self.safe_logo['thumbnails']['112']
+        except:
+            if self.network_type == 0:
+                logo = media_url + 'media/school.jpeg'
+            elif self.network_type == 1:
+                logo = media_url + 'media/university.jpeg'
+            elif self.network_type == 2:
+                logo = media_url + 'media/community.jpeg'
+            elif self.network_type == 3:
+                logo = media_url + 'media/neighborhood.jpeg'
+            elif self.network_type == 4:
+                logo = media_url + 'media/membership.jpeg'
+            elif self.network_type == 5:
+                logo = media_url + 'media/work.jpeg'
+        return logo
 
-    # @property
-    # def safe_longitude(self):
-    #     """Retrieves the logo for this store, the account or None"""
-    #     if self.point:
-    #         return self.point.x
-    #     else:
-    #         return None
+    def delete(self, *args, **kwargs):
+        InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
+                                          content_uid=self.pk).delete()
+        super(Network, self).delete(*args, **kwargs)
 
-    # @property
-    # def safe_latitude(self):
-    #     """Retrieves the logo for this store, the account or None"""
-    #     if self.point:
-    #         return self.point.y
-    #     else:
-    #         return None
+    def activate(self):
+        self.state = self.States.Active
+        self.save()
 
-    # def get_cache_associated_values(self):
-    #     return [self.name, self.state, self.mission_statement]
+    def get_distance_of_network(self, location):
+        """Return the distance between network and user."""
+        if self.point and location:
+            from geo.geo_utils import find_distance_between_points
+            return find_distance_between_points(location.y, location.x, self.point.y, self.point.x)
+        return None
 
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and
-    #                   getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     if self.network_type == settings.CONFIGURATIONS.get('neighborhood')['value']:
-    #         postcode = Postcode.objects.filter(code=self.name, country=self.country).first()
-    #         if postcode and postcode.cities.all().first():
-    #             self.city = postcode.cities.all().first()
-    #             self.geostate = self.city.state
-    #     super(Network, self).save(*args, **kwargs)
-    #     self.delete_from_cache()
-
-    # def delete(self, *args, **kwargs):
-    #     InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
-    #                                       content_uid=self.pk).delete()
-    #     super(Network, self).delete(*args, **kwargs)
-
-    # def activate(self):
-    #     self.state = self.States.Active
-    #     self.save()
-
-    # @property
-    # def simplified_for_detail(self):
-    #     annotated = self.simplified
-    #     annotated['validationValue'] = self.validation_value
-    #     annotated['roles'] = []
-    #     from network_settings.models import Role
-    #     for role in self.role.filter(type=Role.RoleTypes.MEMBER):
-    #         annotated['roles'].append({
-    #             'slug': role.slug,
-    #             'name': role.name,
-    #             'validationMethod': role.validation_method,
-    #         })
-
-    #     return annotated
-
-    # def summarized_for_user(self, user=None, add_membership=False, member_role=True):
-    #     from generic.models import Flag
-    #     from network_settings.models import NetworkRole
-
-    #     annotated = self.simplified_for_detail
-    #     annotated['myRelations']['state'] = Member.objects.filter(network=self, user=user)[0].state \
-    #         if Member.objects.filter(network=self, user=user).exists() else -1
-    #     annotated['myRelations']['flagged'] = Flag.objects.filter(content_uid=self.uid, user=user)[0].uid \
-    #         if Flag.objects.filter(content_uid=self.uid, user=user).exists() else None
-
-    #     if add_membership:
-    #         annotated['membership'] = None
-    #         if user and user.network_member.filter(network=self).exists():
-    #             annotated['membership'] = user.network_member.filter(network=self)[0].simplified_for_network
-    #     if member_role:
-    #         if user and user.network_member.filter(network=self).exists():
-    #             member = user.network_member.filter(network=self)[0]
-    #             if 'membership' not in annotated:
-    #                 annotated['membership'] = {'memberType': member.member_type}
-    #             if member.member_role:
-    #                 annotated['membership']['memberRole'] = member.member_role.summarized
-    #                 response = member.member_role.role.summarized_for_user(user, member)
-    #                 annotated['membership']['memberRole'].update(response)
-    #                 if NetworkRole.objects.filter(network=self, role=member.member_role.role).exists():
-    #                     cr = NetworkRole.objects.filter(network=self, role=member.member_role.role)[0]
-    #                     services = [{'name': i.name, 'slug': i.slug} for i in cr.service.all() if
-    #                                 i in self.service.all()]
-    #                     annotated['services'] = services
-
-    #             annotated['muted'] = UserNetworkNotificationSetting.objects.filter(
-    #                 user=user, network=self)[0].uid \
-    #                 if UserNetworkNotificationSetting.objects.filter(
-    #                     user=user, network=self).exists() else None
-
-    #     return annotated
-
-    # def simplified_for_user(self, user):
-    #     return self.summarized_for_user(user)
-
-    # def summarized_details_for_user(self, user=None, add_membership=False, member_role=True, point=None):
-    #     from network_settings.models import NetworkRole, Role
-
-    #     annotated = self.summarized
-    #     annotated['availabilityStatusChoices'] = self.availability_status_choices
-    #     annotated['roles'] = []
-
-    #     for role in self.role.filter(type=Role.RoleTypes.MEMBER):
-    #         annotated['roles'].append({
-    #             'slug': role.slug,
-    #             'name': role.name,
-    #             'validationMethod': role.validation_method,
-    #         })
-    #     if add_membership:
-    #         annotated['membership'] = None
-    #         if user and user.network_member.filter(network=self).exists():
-    #             annotated['membership'] = user.network_member.filter(network=self)[0].simplified_for_network
-    #     if member_role:
-    #         if user and user.network_member.filter(network=self).exists():
-    #             member = user.network_member.filter(network=self)[0]
-    #             annotated['membership'] = {'uid': str(member.uid), 'state': member.state,
-    #                                        'memberType': member.member_type}
-    #             if member.member_role:
-    #                 annotated['membership']['memberRole'] = member.member_role.summarized
-    #                 response = member.role.summarized_for_user(user, member)
-    #                 annotated['membership']['memberRole'].update(response)
-    #                 if NetworkRole.objects.filter(network=self, role=member.member_role.role).exists():
-    #                     cr = NetworkRole.objects.filter(network=self, role=member.member_role.role)[0]
-    #                     services = [{'name': i.name, 'slug': i.slug}
-    #                                 for i in cr.service.all() if i in self.service.all()]
-    #                     annotated['services'] = services
-    #             annotated['muted'] = UserNetworkNotificationSetting.objects.filter(
-    #                 user=user, network=self)[0].uid \
-    #                 if UserNetworkNotificationSetting.objects.filter(
-    #                     user=user, network=self).exists() else None
-    #     annotated['iosAppUrl'] = self.ios_app_url
-    #     annotated['androidAppUrl'] = self.and_app_url
-    #     annotated['iosAppId'] = self.ios_app_id
-    #     annotated['androidAppId'] = self.and_app_id
-    #     annotated['iosPackageName'] = self.ios_package_name
-    #     annotated['androidPackageName'] = self.and_package_name
-    #     annotated['pendingMembershipCount'] = Member.objects.filter(
-    #         network=self, state=Member.States.Pending).count()
-    #     return annotated
-
-    # def summarized_for_contributor(self, user, add_membership=False):
-    #     # from network_settings.models import Contributor
-    #     annotated = self.simplified_for_detail
-    #     annotated['state'] = self.state
-    #     annotated['myRelations']['state'] = None
-    #     if add_membership:
-    #         annotated['membership'] = None
-    #         annotated['membership'] = None
-    #     return annotated
-
-    # def summarized_for_admin(self, user):
-    #     # from network_settings.models import Contributor
-    #     summarized = self.simplified_for_detail
-    #     summarized['engagementMessageCount'] = self.get_engagement_message_count_network()
-    #     summarized_for_user = self.summarized_for_user(user)
-    #     summarized_for_contributor = self.summarized_for_contributor(user)
-    #     summarized['pendingMembersCount'] = self.member_networks.filter(state=Member.States.Pending).count(),
-    #     summarized['pendingBusinessCount'] = 0  # None
-    #     try:
-    #         profile = Profile.objects.get(user=self.admin)
-    #         author_info = profile.summarized
-    #         member = Member.objects.filter(user=self.admin, network=self).first()
-    #         if member:
-    #             author_info['formattedRole'] = member.formatted_role
-    #             author_info['memberId'] = member.uid
-    #             author_info['primaryRole'] = member.primary_role
-    #     except:
-    #         author_info = None
-
-    #     summarized['author'] = author_info
-    #     summarized['pendingMembersCount'] = summarized['pendingMembersCount'][0]
-    #     # summarized['pendingBusinessCount'] = summarized['pendingBusinessCount'][0]
-    #     summarized['newDealCount'] = self.get_new_offers().count()
-    #     summarized_for_user['sendWeeklyReport'] = self.send_weekly_report
-    #     # summarized['pinnedPostExpiration'] = self.pinned_post_expiration
-    #     return dict(summarized.items() + summarized_for_user.items() + summarized_for_contributor.items())
-
-    # def get_engagement_message_count_user(self):
-    #     queryset = InAppNotifications.objects.filter(network=self)
-    #     return queryset.count()
-
-    # def get_engagement_message_count_network(self):
-    #     queryset = InAppNotifications.objects.filter(network=self)
-    #     return queryset.count()
-
-    # def get_distance_of_network(self, location):
-    #     """Return the distance between network and user."""
-    #     if self.point and location:
-    #         from geo.geo_utils import find_distance_between_points
-    #         return find_distance_between_points(location.y, location.x, self.point.y, self.point.x)
-    #     return None
-
-    # def create_inappnotifications(self, inappnotification_type, user=None):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-    #                              user=user, network=self)
-    #     msg.save()
+    def create_inappnotifications(self, inappnotification_type, user=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
+                                 user=user, network=self)
+        msg.save()
 
 
 class MemberQueryset(gismodels.QuerySet):
@@ -610,22 +347,6 @@ class MemberQueryset(gismodels.QuerySet):
                            Q(user__first_name__iexact=string) |
                            Q(user__last_name__iexact=string))
 
-        # # bits = generate_tsquery(string)
-        # return self.extra(
-        #     tables=['"auth_user" AS "atu"'],
-        #     where=[
-        #         'atu.id = networks_member.user_id',
-        #         "((UPPER(atu.username) LIKE %s OR\
-        #         UPPER(atu.first_name) LIKE %s OR\
-        #         UPPER(atu.last_name) LIKE %s OR\
-        #         networks_member.role_details ilike %s OR\
-        #         networks_member.formatted_role ilike %s OR\
-        #         UPPER(atu.email) LIKE %s ))"
-        #     ],
-        #     params=[string.upper(), "%" + string.upper() + "%", "%" + string.upper() + "%",
-        #             '%' + string + '%', '%' + string + '%', "%" + string.upper() + "%"]
-        # )
-
     def textsearch(self, string):
         """Add SQL to do a full-text lookup on the tsvector fields"""
         # If the string is empty, then do nothing
@@ -635,24 +356,6 @@ class MemberQueryset(gismodels.QuerySet):
         return self.filter(Q(role_details__icontains=string) | Q(formatted_role__icontains=string) |
                            Q(network__name__exact=string) | Q(network__about__exact=string) |
                            Q(netwrk__mission_statement__exact=string) | Q(member_id=string))
-
-        # return self.extra(
-        #     tables=['networks_network'],
-        #     where=[
-        #         'networks_network.uid = networks_member.network_id',
-        #         "((UPPER(networks_member.member_id) = %s OR \
-        #         UPPER(networks_network.name) LIKE %s OR\
-        #         UPPER(networks_network.about) LIKE %s OR\
-        #         UPPER(networks_network.mission_statement) LIKE %s OR\
-        #         UPPER(networks_member.role_details) LIKE %s OR\
-        #         UPPER(networks_member.formatted_role) LIKE %s))"
-        #     ],
-        #     params=[string.upper(), "%" + string.upper() + "%",
-        #             "%" + string.upper() + "%",
-        #             "%" + string.upper() + "%",
-        #             "%" + string.upper() + "%",
-        #             "%" + string.upper() + "%"]
-        # )
 
     def weighted_by_state(self):
         """Add weights to the query and sort by them"""
@@ -884,27 +587,23 @@ class Member(models.Model):
     #     self.joined = datetime.utcnow()
     #     self.save()
 
-    # def deactivate(self):
-    #     from users.models import NetworkLeave
-    #     cirlce_leave = NetworkLeave(
-    #         network=self.network, user=self.user, joined=self.joined, left=datetime.utcnow())
-    #     cirlce_leave.save()
-    #     self.delete()
+    def deactivate(self):
+        from users.models import NetworkLeave
+        network_leave = NetworkLeave(
+            network=self.network, user=self.user, joined=self.joined, left=datetime.utcnow())
+        network_leave.save()
+        self.delete()
 
-    # @property
-    # @cached
-    # def role(self):
-    #     return self.member_role.role if (self.member_role and self.member_role.role) else None
+    def role(self):
+        return self.member_role.role if (self.member_role and self.member_role.role) else None
 
-    # @property
-    # @cached
-    # def get_formatted_role(self):
-    #     return self.role.summarized_for_user(self.user, self)['formattedRole'] if self.role else None
+    @property
+    def get_formatted_role(self):
+        return self.role.summarized_for_user(self.user, self)['formattedRole'] if self.role else None
 
-    # @property
-    # @cached
-    # def get_primary_role(self):
-    #     return self.role.summarized_for_user(self.user, self)['primaryRole'] if self.role else None
+    @property
+    def get_primary_role(self):
+        return self.role.summarized_for_user(self.user, self)['primaryRole'] if self.role else None
 
     @property
     def member_type(self):
@@ -913,250 +612,17 @@ class Member(models.Model):
             mtype = 'admin'
         return mtype
 
-    # @property
-    # @cached
-    # def summarized_with_image_list_view_basic(self):
-    #     # select default price
-    #     name = self.user.profile.get_full_name
-    #     annotated = {
-    #         'uid': self.uid,
-    #         'username': self.user.username,
-    #         'name': name,
-    #         'userId': self.user.id,
-    #         'firstName': self.user.first_name,
-    #         'lastName': self.user.last_name,
-    #         'images': [self.user.profile.get_recent_author_image],
-    #         'formattedRole': self.formatted_role,
-    #     }
-    #     return annotated
+    def create_inappnotifications(self, inappnotification_type, user=None, send_notification_flag=False, post=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
+                                 user=user, network=self.network)
+        if post:
+            msg.content_privacy = post.content_privacy
+            msg.custom_privacy = post.custom_privacy
+        msg.save()
 
-    # @property
-    # # @cached
-    # def simplified(self):
-    #     """Creates a simplified version of the Member we can
-    #     easily push to the search index, etc.
-    #     """
-
-    #     simple = {
-    #         'uid': self.uid,
-    #         'expires': self.expires,
-    #         'joined': self.joined,
-    #         'state': self.state,
-    #         # 'lead': self.lead,
-    #         'validated': self.validated,
-    #         'memberRole': self.member_role.summarized if self.member_role else None,
-    #         'formattedRole': self.formatted_role,
-    #         'totalReward': self.points,
-    #         'monthReward': self.month_points,
-    #         'availabilityStatus': self.availability_status,
-    #         'availabilityStatusChoices': self.network.availability_status_choices,
-    #         'bioLine': self.bio_line,
-    #         'postsLastSeen': self.posts_last_seen,
-    #         'memberType': self.member_type,
-    #         'visibility': self.visibility,
-    #         'favoriteId': self.folder_id,
-    #     }
-
-    #     try:
-    #         profile = Profile.objects.get(user=self.user)
-    #         author_info = profile.summarized
-    #         author_info['formattedRole'] = self.formatted_role
-    #         author_info['primaryRole'] = self.primary_role
-    #         author_info['memberId'] = self.uid
-    #         if self.user.first_name:
-    #             name = self.user.first_name + " " + self.user.last_name
-    #             author_info['name'] = name.strip()
-    #         author_info['locations'] = {
-    #             'primary': profile.city.summarized() if profile.city else None
-    #         }
-    #         author_info['images'] = [image.simplified for image in profile.images.all()]
-    #         author_info['firstName'] = self.user.first_name
-    #         author_info['lastName'] = self.user.last_name
-    #     except:
-    #         author_info = None
-    #     simple['user'] = author_info
-    #     return simple
-
-    # @property
-    # def summarized(self):
-    #     summarized = self.simplified
-    #     # summarized['memberInfo'] = self.member_info
-    #     # summarized['deniedReason'] = self.denied_reason
-    #     summarized['verificationEmail'] = self.verification_email
-    #     return summarized
-
-    # @property
-    # def summarized_for_network_admin(self):
-    #     summarized = self.summarized
-    #     if summarized['user']:
-    #         summarized['user']['firstName'] = self.user.first_name
-    #         summarized['user']['lastName'] = self.user.last_name
-    #     return summarized
-
-    # @property
-    # def summarized_for_member(self):
-    #     summarized = self.summarized_for_network_admin
-    #     if summarized['user']:
-    #         summarized['user'].pop('verified')
-    #         summarized['user'].pop('locations')
-    #     return summarized
-
-    # @property
-    # def summarized_for_admin(self):
-    #     summarized = self.summarized
-    #     return summarized
-
-    # def summarized_for_list_view(self, user):
-    #     summarized = {
-    #         'uid': self.uid,
-    #         'state': self.state,
-    #         'memberRole': self.member_role.summarized if self.member_role else None,
-    #         'formattedRole': self.formatted_role,
-    #         'availabilityStatus': self.availability_status,
-    #         'availabilityStatusChoices': self.network.availability_status_choices,
-    #         'bioLine': self.bio_line,
-    #         'memberType': self.member_type,
-    #         'favoriteId': self.folder_id,
-    #     }
-
-    #     try:
-    #         profile = Profile.objects.get(user=self.user)
-    #         author_info = profile.summarized_with_image_list_view
-    #         # author_info['formattedRole'] = self.formatted_role
-    #         # author_info['primaryRole'] = self.primary_role
-    #         # author_info['memberId'] = self.uid
-    #     except:
-    #         author_info = None
-    #     summarized['user'] = author_info
-    #     # summarized['deniedReason'] = self.denied_reason
-    #     summarized['myRelations'] = {'flagged': getattr(self, 'rel_flagged', None)}
-    #     return summarized
-
-    # def summarized_for_user(self, user, member_role=True):
-    #     from network_settings.models import NetworkRole
-
-    #     annotated = self.summarized
-    #     annotated['network'] = self.network.summarized_details_for_user(user, member_role=member_role)
-    #     annotated['network']['myRelations']['state'] = Member.objects.filter(
-    #         network=self.network, user=user)[0].state \
-    #         if Member.objects.filter(network=self.network, user=user).exists() else -1
-    #     annotated['validationMethod'] = self.member_role.role.validation_method\
-    #         if (self.member_role and self.member_role.role) else None
-    #     annotated['services'] = []
-    #     if self.member_role:
-    #         for network_role in NetworkRole.objects.filter(role=self.member_role.role):
-    #             services = [i.slug for i in network_role.service.all() if i in self.network.service.all()]
-    #             services.sort(key=lambda x: SERVICES_ORDER.index(x))
-    #             annotated['services'].extend(services)
-    #     if self.role_details:
-    #         annotated['roleInfo'] = self.role_info
-    #     if annotated['memberRole'] and self.member_role:
-    #         annotated['memberRole']['fields'] = self.member_role.role.summarized_for_user(user, self)['fields']
-    #         annotated['memberRole']['formattedRole'] = self.formatted_role
-    #     annotated['myRelations'] = {'flagged': getattr(self, 'rel_flagged', None)}
-    #     return annotated
-
-    # def simplified_for_user(self, user):
-    #     return self.summarized_for_user(user)
-
-    # @property
-    # def role_info(self):
-    #     if self.role_details:
-    #         info = set(json.loads(self.role_details).values())
-    #         if None in info:
-    #             info.remove(None)
-    #         return ",".join(str(info))
-    #     return None
-
-    # @property
-    # @cached
-    # def simplified_for_network(self):
-    #     """Creates a simplified version of the Member we can
-    #     easily push to the search index, etc.
-    #     """
-    #     simple = {
-    #         'uid': self.uid,
-    #         'expires': self.expires,
-    #         # 'SubscriptionTemplate': self.member_level,
-    #         'joined': self.joined,
-    #         'state': self.state,
-    #         'memberType': self.member_type,
-    #         'favoriteId': self.folder_id,
-    #     }
-    #     return simple
-
-    # @property
-    # @cached
-    # def summarized_for_userdetails(self):
-    #     from network_settings.models import Role
-    #     role_slug = None
-    #     role = json.loads(self.role_details).get('role') if self.role_details else None
-    #     if role and Role.objects.filter(slug=role).first():
-    #         role = Role.objects.filter(slug=role).values('name', 'slug')[0]
-    #         role_slug = role['slug']
-    #         role = role['name']
-    #     simple = {
-    #         'uid': self.uid,
-    #         'state': self.state,
-    #         'role': role,
-    #         'roleSlug': role_slug,
-    #         'memberType': self.member_type,
-    #         'visibility': self.visibility,
-    #         'favoriteId': self.folder_id,
-    #         'activityNotificationCount': self.user.messages.filter(
-    #             network=self.network, state=InAppNotifications.States.UNREAD,
-    #             created__gt=self.last_seen or self.joined).exclude(
-    #             inappnotification_type__type=InAppNotificationType.Types.ACCOUNT).count(),
-    #         'accountNotificationCount': self.user.profile.get_content_account_inappnotifications(
-    #             network=self.network).filter(
-    #             created__gt=self.last_seen or self.joined,
-    #             state=InAppNotifications.States.UNREAD).count(),
-    #         'network': {
-    #             'uid': self.network.uid,
-    #             'name': self.network.formatted_name,
-    #             'logo': self.network.safe_logo,
-    #             'networkType': self.network.network_type,
-    #             'subType': str(self.network.sub_type) if self.network.sub_type else None,
-    #             'and_app_url': self.network.and_app_url,
-    #             'ios_app_url': self.network.ios_app_url,
-    #             'inviteOnly': self.network.api_request_state == Network.ApiRequestStates.Invite_Only,
-    #             'validationValue': self.network.validation_value
-    #         },
-    #         'bioLine': self.bio_line,
-    #         'availabilityStatus': self.availability_status,
-    #         'validationMethod': self.member_role.role.validation_method
-    #         if (self.member_role and self.member_role.role) else None,
-    #     }
-    #     return simple
-
-    # def get_cache_associated_values(self):
-    #     return [self.state, self.joined]
-
-    # def create_inappnotifications(self, inappnotification_type, user=None, send_notification_flag=False, post=None):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-    #                              user=user, network=self.network)
-    #     if post:
-    #         msg.content_privacy = post.content_privacy
-    #         msg.custom_privacy = post.custom_privacy
-    #     msg.save()
-
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and
-    #                   getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     super(Member, self).save(*args, **kwargs)
-    #     self.__original_state = self.state
-    #     self.delete_from_cache()
-    #     create_user_identity_in_mongo.delay(self.user, insert=False)
-
-    # def delete(self, *args, **kwargs):
-    #     InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
-    #                                       content_uid=self.pk).delete()
-    #     super(Member, self).delete(*args, **kwargs)
+    def save(self, *args, **kwargs):
+        super(Member, self).save(*args, **kwargs)
+        create_user_identity_in_mongo.delay(self.user, insert=False)
 
     @property
     def content_privacy_conditions(self):
@@ -1179,24 +645,6 @@ class Member(models.Model):
             query = reduce(lambda q, value: q | Q(content_privacy=value), values, Q())
             return query
         return None
-
-    # @property
-    # def set_notification_controls(self):
-    #     if self.role.slug in ['employee', 'high_school_student', 'candidate',
-    #                           'volunteer']:
-    #         setting = UserNetworkNotificationSetting(
-    #             network=self.network, user=self.user,
-    #             notification_type=UserNetworkNotificationSetting.NotificationType.ALL,
-    #             mute_period=UserNetworkNotificationSetting.MutePeriod.ALL_THE_TIME)
-    #         setting.save()
-    #     elif self.role.slug in ['student', 'high_school_alumni', 'alumni',
-    #                             'school_faculty', 'faculty', 'graduate',
-    #                             'immigrant', 'parent', 'resident']:
-    #         setting = UserNetworkNotificationSetting(
-    #             network=self.network, user=self.user,
-    #             notification_type=UserNetworkNotificationSetting.NotificationType.ONLY_ME,
-    #             mute_period=UserNetworkNotificationSetting.MutePeriod.ALL_THE_TIME)
-    #         setting.save()
 
 
 class ChannelQuerySet(QuerySet):
@@ -1259,13 +707,13 @@ class Channel(models.Model):
     @property
     def request_count(self):
         return ChannelMember.objects.filter(
-                channel=self,
-                state=ChannelMember.States.Requested.value).count()
+            channel=self,
+            state=ChannelMember.States.Requested.value).count()
 
     @property
     def user_ids(self):
         return self.channel_member.filter(
-                state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True),
+            state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True),
 
     # def save(self, *args, **kwargs):
     #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and
@@ -1284,105 +732,6 @@ class Channel(models.Model):
     #         return self.logo.simplified
     #     else:
     #         return None
-
-    # @property
-    # # @cached
-    # def simplified(self):
-    #     from posts.models import Post
-    #     simple = {
-    #         'uid': self.uid,
-    #         'access': self.access,
-    #         'name': self.name,
-    #         'description': self.description,
-    #         'network': self.network.formatted_name,
-    #         'networkUid': self.network_id,
-    #         'logo': self.logo.simplified if self.logo else None,
-    #         'requestCount': ChannelMember.objects.filter(
-    #             channel=self,
-    #             state=ChannelMember.States.Requested).count(),
-    #         'userIds': self.channel_member.filter(
-    #             state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True),
-    #         'contentPrivacy': self.safe_content_privacy,
-    #         'customPrivacy': self.formatted_custom_privacy,
-    #         'shareUrl': self.share_url,
-    #     }
-
-    #     try:
-    #         profile = Profile.objects.get(user=self.moderator)
-    #         author_info = profile.summarized
-    #         member = Member.objects.filter(user=self.moderator, network=self.network).first()
-    #         if member:
-    #             author_info['formattedRole'] = member.formatted_role
-    #             author_info['memberId'] = member.uid
-    #             author_info['primaryRole'] = member.primary_role
-    #         if self.moderator.first_name:
-    #             name = self.moderator.first_name + " " + self.moderator.last_name
-    #             author_info['name'] = name.strip()
-    #         author_info['locations'] = {
-    #             'primary': profile.city.summarized() if profile.city else None
-    #         }
-    #         author_info['images'] = [image.simplified for image in profile.images.all()]
-
-    #     except:
-    #         author_info = None
-    #     simple['moderator'] = author_info
-    #     simple['membership'] = None
-    #     simple['memberCount'] = ChannelMember.objects.filter(
-    #         channel=self, state=ChannelMember.States.Active.value).count()
-    #     simple['postCount'] = Post.objects.filter(channel=self).count()
-
-    #     return simple
-
-    # @property
-    # def formatted_custom_privacy(self):
-    #     if self.custom_privacy and self.custom_privacy != []:
-    #         return [{'id': user.id, 'username': user.profile.user_full_name} for user in User.objects.filter(
-    #             id__in=self.custom_privacy)]
-    #     return None
-
-    # @property
-    # def safe_content_privacy(self):
-    #     from network_settings.models import Role
-    #     if self.content_privacy:
-    #         try:
-    #             resp = ast.literal_eval(self.content_privacy)
-    #             if 'role' in resp and Role.objects.filter(slug=resp['role']).exists():
-    #                 resp['role'] = Role.objects.get(slug=resp['role']).name
-    #             return resp
-
-    #         except:
-    #             return None
-    #     return None
-
-    # @property
-    # def summarized(self):
-    #     return self.simplified
-
-    # @property
-    # @cached
-    # def simplified_for_list_view(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'access': self.access,
-    #         'name': self.name,
-    #         'description': self.description,
-    #         'network': self.network.formatted_name,
-    #         'logo': self.logo.simplified if self.logo else None,
-    #         'userIds': self.channel_member.filter(
-    #             state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True)
-    #     }
-
-    # def simplified_for_user(self, user):
-    #     memberships = ChannelMember.objects.filter(member__user=user, channel=self)
-    #     annotated = self.simplified
-    #     if memberships:
-    #         annotated['membership'] = {'uid': memberships[0].uid,
-    #                                    'state': memberships[0].state, 'channelMemberType': memberships[0].member_type}
-    #     if UserContentNotification.objects.filter(
-    #             user=user, content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).exists():
-    #         annotated['muted'] = UserContentNotification.objects.filter(
-    #             user=user, content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).first().uid
-    #     return annotated
 
 
 class ChannelMemberQueryset(QuerySet):
@@ -1419,32 +768,6 @@ class ChannelMember(models.Model):
 
     objects = BaseManager.from_queryset(ChannelMemberQueryset)()
 
-    # class Meta:
-    #     db_table = 'networks_channel_member'
-
-    # def __str__(self):
-    #     return self.channel.name
-
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and
-    #                   getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     super(ChannelMember, self).save(*args, **kwargs)
-
-    # @property
-    # # @cached
-    # def simplified(self):
-    #     simple = {
-    #         'uid': self.uid,
-    #         'channel': {'name': self.channel.name, 'uid': self.channel.uid},
-    #         'channelMemberType': self.member_type,
-    #         'state': self.state}
-    #     return simple
-
     @property
     # @cached
     def member_type(self):
@@ -1452,31 +775,6 @@ class ChannelMember(models.Model):
         if self.channel.moderator == self.member.user:
             mtype = 'admin'
         return mtype
-
-    # @property
-    # def summarized(self):
-    #     return self.simplified
-
-    # @property
-    # def summarized_for_list_view(self):
-    #     summarized = self.member.summarized
-    #     summarized['channelMemberUid'] = self.uid
-    #     summarized['channelMemberType'] = self.member_type
-    #     return summarized
-
-    # @property
-    # def network(self):
-    #     return self.channel.network
-
-    # def create_inappnotifications(self, inappnotification_type, user=None, send_notification_flag=False):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-    #                              user=user, network=self.network, channel=self.channel)
-    #     msg.save()
-
-    # def delete(self, *args, **kwargs):
-    #     InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
-    #                                       content_uid=self.pk).delete()
-    #     super(ChannelMember, self).delete(*args, **kwargs)
 
 
 class UUIDEncoder(json.JSONEncoder):

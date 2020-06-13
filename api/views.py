@@ -67,6 +67,7 @@ class BaseView(generics.GenericAPIView):
     member = None
     user = None
     serializer_class = BaseSerializer
+    data = None
 
     def paginate(self, queryset):
         """Paginator for all views."""
@@ -85,6 +86,9 @@ class BaseView(generics.GenericAPIView):
         network_uid = request.GET.get('app_id', None)
         self.network = Network.objects.filter(uid=network_uid).first()
         self.user = request.user
+        self.data = request.GET.copy()
+        if request.method == 'POST':
+            self.data = request.POST.copy()
 
         if network_uid and not self.network:
             raise ErrorPermissions

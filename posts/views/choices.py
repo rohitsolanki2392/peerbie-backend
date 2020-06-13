@@ -99,7 +99,7 @@ class ChoiceForPostDetailView(BaseView):
             raise ErrorPermissions()
         self.check_resource_ownership(post)
 
-        form = ChoiceChangeForm(self.DATA, instance=choice)
+        form = ChoiceChangeForm(self.data, instance=choice)
         if form.is_valid():
             choice = form.save()
             choice.save()

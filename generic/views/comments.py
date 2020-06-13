@@ -274,7 +274,7 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
 
         # fetch the item and delete it
         gen = get_object_or_404(self.generic_class, pk=pk)
-        self.data = self.DATA.copy()
+        self.data = self.data.copy()
         text = self.data.get('text', None)
         if text and len(text) < 4096:
             gen.text = text

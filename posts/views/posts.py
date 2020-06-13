@@ -77,7 +77,7 @@ class PostViewBase(BaseView):
             raise ContentError(_('Invalid contentType'))
 
         # Finally, get the UID for the object
-        content_pk = self.DATA.get('contentUid', '')
+        content_pk = self.data.get('contentUid', '')
 
         if content_class and not content_pk:
             if content_class != ContactInformation:
@@ -170,7 +170,7 @@ class PostListView(PostViewBase):
     def post(self, request):
 
         if self.user.is_authenticated:
-            data = self.DATA.copy()
+            data = self.data.copy()
             images = data.getlist('images', [])
             if len(images) == 1 and '|' in images[0]:
                 images = images[0].split('|')
@@ -430,7 +430,7 @@ class PostDetailView(PostViewBase):
 
         post = get_object_or_404(Post, pk=post_uid)
         self.check_resource_ownership(post)
-        data = self.DATA.copy()
+        data = self.data.copy()
 
         content_privacy = data.get('content_privacy', None)
         custom_privacy = data.get('custom_privacy', None)
@@ -523,11 +523,11 @@ class PostDetailView(PostViewBase):
                 update_meeting(self.user, meeting_data, post.meeting_id)
             post.save()
             image_saved = False
-            if self.DATA.get('images', None):
+            if self.data.get('images', None):
                 image_saved = True
                 form.save_m2m(post)
 
-            attachment_type = self.DATA.get('attachmentType', None)
+            attachment_type = self.data.get('attachmentType', None)
             if attachment_type:
                 if PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.PHOTO:
                     if not image_saved:
@@ -834,7 +834,7 @@ class PostForNetworkView(PostListView):
     def post(self, request, network_uid):
 
         if self.user.is_authenticated:
-            data = self.DATA.copy()
+            data = self.data.copy()
             channel = data.get('channel', None)
             network = get_object_or_404(Network, uid=network_uid)
             if channel:

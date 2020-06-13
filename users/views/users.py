@@ -139,7 +139,7 @@ class ChangePasswordView(BaseView):
         user = get_object_or_404(User, username=username)
         if not self.user == user:
             raise ErrorPermissions()
-        form = PasswordChangeForm(user=user, data=self.DATA)
+        form = PasswordChangeForm(user=user, data=self.data)
         if form.is_valid():
             form.save()
             serializer = ProfileSerializer(instance=user.profile)
@@ -245,7 +245,7 @@ class UserMuteDetailView(BaseView):
         if mute.user != self.user:
             raise ErrorPermissions()
 
-        data = self.DATA.copy()
+        data = self.data.copy()
         mute_period = data.get('mute_period')
         if mute_period:
             mute.mute_period = UserNotification.MutePeriod.from_slug(mute_period)
@@ -346,7 +346,7 @@ class ContactsListView(BaseView):
         if self.user.username != username:
             raise ErrorPermissions()
 
-        contacts = self.DATA.get('contacts', None)
+        contacts = self.data.get('contacts', None)
         associated = []
         if contacts is not None:
             for contact in contacts.split("|"):
@@ -392,7 +392,7 @@ class ContactsListView(BaseView):
                     contact.save()
                 associated.append(contact.first_name)
 
-        disassociate = self.DATA.get('disassociate', None)
+        disassociate = self.data.get('disassociate', None)
         disassociated = []
         if disassociate is not None:
             for items in disassociate.split("|"):

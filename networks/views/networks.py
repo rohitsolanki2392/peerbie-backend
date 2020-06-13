@@ -265,15 +265,15 @@ class NetworkDetailView(BaseView):
     def put(self, request, network_uid):
 
         network = self.load_and_check_ownership(network_uid)
-        form = NetworkForm(self.DATA, instance=network)
+        form = NetworkForm(self.data, instance=network)
         if form.is_valid():
             network_instance = form.save()
 
             false_list = [False, 'false', 'False', 'FALSE', 0, '0']
             true_list = [True, 'true', 'True', 'TRUE', 1, '1']
-            if 'sendWeeklyReport' in self.DATA and self.DATA['sendWeeklyReport'] in true_list:
+            if 'sendWeeklyReport' in self.data and self.data['sendWeeklyReport'] in true_list:
                 network_instance.send_weekly_report = True
-            elif 'sendWeeklyReport' in self.DATA and self.DATA['sendWeeklyReport'] in false_list:
+            elif 'sendWeeklyReport' in self.data and self.data['sendWeeklyReport'] in false_list:
                 network_instance.send_weekly_report = False
 
             network_instance.save()
@@ -567,10 +567,10 @@ class UserMembershipListView(BaseView):
                                         setattr(content, field_dict['related_field'], first_related_obj)
                             else:
                                 if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
-                                    date_formated = '01/01/%s' % self.DATA.get(result[item]['key'])
+                                    date_formated = '01/01/%s' % self.data.get(result[item]['key'])
                                     value = dparser.parse(date_formated, fuzzy=True)
                                 elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
-                                    date_formated = '01/%s' % self.DATA.get(result[item]['key'])
+                                    date_formated = '01/%s' % self.data.get(result[item]['key'])
                                     value = dparser.parse(date_formated, fuzzy=True)
                                 else:
                                     value = request.POST.get(result[item]['key'])
@@ -714,10 +714,10 @@ class UserMembershipDetailView(BaseView):
 
         if not self.user == member.user:
             raise ErrorPermissions()
-        # member_info = self.DATA.get('memberInfo', None)
-        state = self.DATA.get('state', None)
-        member_id = self.DATA.get('memberId', None)
-        code = self.DATA.get('smsCode', None)
+        # member_info = self.data.get('memberInfo', None)
+        state = self.data.get('state', None)
+        member_id = self.data.get('memberId', None)
+        code = self.data.get('smsCode', None)
 
         if code is not None:
             if member.verification_code != code:
@@ -739,7 +739,7 @@ class UserMembershipDetailView(BaseView):
         member.save()
 
         # Role update view.
-        role = self.DATA.get('role', None)
+        role = self.data.get('role', None)
         if role is not None:
             try:
                 role = Role.objects.get(slug=role)
@@ -769,11 +769,11 @@ class UserMembershipDetailView(BaseView):
             for item in result:
                 if not result[item]['simple']:
                     continue
-                if self.DATA.get(result[item]['key']):
+                if self.data.get(result[item]['key']):
                     from dateutil import parser
                     try:
-                        date_converted = parser.parse(self.DATA.get(result[item]['key'])).date()
-                        self.DATA[result[item]['key']] = date_converted
+                        date_converted = parser.parse(self.data.get(result[item]['key'])).date()
+                        self.data[result[item]['key']] = date_converted
                     except:
                         pass
                     if result[item]['model'] == 'Member':
@@ -803,10 +803,10 @@ class UserMembershipDetailView(BaseView):
                         if field_dict['level'] == 1:
                             if content._meta.get_field(
                                     field_dict['related_field']).related_model.objects.filter(
-                                    pk=self.DATA.get(result[item]['key'])).exists():
+                                    pk=self.data.get(result[item]['key'])).exists():
                                 first_related_obj = content._meta.get_field(
                                     field_dict['related_field']).related_model.objects.filter(
-                                    pk=self.DATA.get(result[item]['key']))[0]
+                                    pk=self.data.get(result[item]['key']))[0]
                             else:
                                 if not getattr(content, field_dict['related_field']):
                                     first_related_obj = content._meta.get_field(
@@ -815,16 +815,16 @@ class UserMembershipDetailView(BaseView):
                                             field_dict['related_field']).related_model.__name__ == 'City':
                                         if content._meta.get_field(
                                                 field_dict['related_field']).related_model.objects.filter(
-                                                uid=self.DATA.get(result[item]['key'])).exists():
+                                                uid=self.data.get(result[item]['key'])).exists():
                                             first_related_obj = content._meta.get_field(
                                                 field_dict['related_field']).related_model.objects.get(
-                                                uid=self.DATA.get(result[item]['key']))
+                                                uid=self.data.get(result[item]['key']))
                                         elif content._meta.get_field(
                                                 field_dict['related_field']).related_model.objects.filter(
-                                                name=self.DATA.get(result[item]['key'])).exists():
+                                                name=self.data.get(result[item]['key'])).exists():
                                             first_related_obj = content._meta.get_field(
                                                 field_dict['related_field']).related_model.objects.filter(
-                                                name=self.DATA.get(result[item]['key'])).first()
+                                                name=self.data.get(result[item]['key'])).first()
                                         else:
                                             first_related_obj = None
                                     else:
@@ -832,9 +832,9 @@ class UserMembershipDetailView(BaseView):
                                 else:
                                     first_related_obj = getattr(content, field_dict['related_field'])
                             if first_related_obj:
-                                if self.DATA.get(result[item]['key']) and not validate_uuid4(
-                                        self.DATA.get(result[item]['key'])):
-                                    setattr(first_related_obj, field_dict['field'], self.DATA.get(result[item]['key']))
+                                if self.data.get(result[item]['key']) and not validate_uuid4(
+                                        self.data.get(result[item]['key'])):
+                                    setattr(first_related_obj, field_dict['field'], self.data.get(result[item]['key']))
                                 first_related_obj.save()
                                 setattr(content, field_dict['related_field'], first_related_obj)
                         elif field_dict['level'] == 2:
@@ -852,10 +852,10 @@ class UserMembershipDetailView(BaseView):
                                             field_dict['field']).related_model.objects.filter(
                                                 name__icontains=request.POST.get(result[item]['key'])).first()
                                     except:
-                                        if not validate_uuid4(self.DATA.get(result[item]['key'])):
+                                        if not validate_uuid4(self.data.get(result[item]['key'])):
                                             second_related_obj = first_related_obj._meta.get_field(
                                                 field_dict['field']).related_model()
-                                            setattr(second_related_obj, field_dict['name'], self.DATA.get(
+                                            setattr(second_related_obj, field_dict['name'], self.data.get(
                                                 result[item]['key']))
                                             if isinstance(second_related_obj, Address):
                                                 if not second_related_obj.source_id:
@@ -867,17 +867,17 @@ class UserMembershipDetailView(BaseView):
                                                     if member.network.city:
                                                         second_related_obj.city = member.network.city
                                             second_related_obj.save()
-                                if self.DATA.get(result[item]['key']) and not validate_uuid4(
-                                        self.DATA.get(result[item]['key'])):
-                                    setattr(second_related_obj, field_dict['name'], self.DATA.get(result[item]['key']))
+                                if self.data.get(result[item]['key']) and not validate_uuid4(
+                                        self.data.get(result[item]['key'])):
+                                    setattr(second_related_obj, field_dict['name'], self.data.get(result[item]['key']))
                                     second_related_obj.save()
                                 if field_dict['field'] == 'city' and isinstance(second_related_obj, City):
                                     first_related_obj.city = second_related_obj
                                 else:
                                     setattr(first_related_obj, field_dict['field'], second_related_obj)
                             else:
-                                if not validate_uuid4(self.DATA.get(result[item]['key'])):
-                                    setattr(first_related_obj, field_dict['field'], self.DATA.get(result[item]['key']))
+                                if not validate_uuid4(self.data.get(result[item]['key'])):
+                                    setattr(first_related_obj, field_dict['field'], self.data.get(result[item]['key']))
                             if isinstance(first_related_obj, Address):
                                 if not first_related_obj.source_id:
                                     first_related_obj.source = GeoDataSource.objects.get(code='system')
@@ -893,10 +893,10 @@ class UserMembershipDetailView(BaseView):
                                     if second_related_obj._meta.get_field(field_dict['name']).related_model:
                                         if second_related_obj._meta.get_field(
                                                 field_dict['name']).related_model.objects.filter(
-                                                uid=self.DATA.get(result[item]['key'])).exists():
+                                                uid=self.data.get(result[item]['key'])).exists():
                                             obj = second_related_obj._meta.get_field(
                                                 field_dict['name']).related_model.objects.get(
-                                                uid=self.DATA.get(result[item]['key']))
+                                                uid=self.data.get(result[item]['key']))
                                             setattr(second_related_obj, field_dict['name'], obj)
                                         else:
                                             pass
@@ -906,8 +906,8 @@ class UserMembershipDetailView(BaseView):
                                     second_related_obj.save()
                                     setattr(first_related_obj, field_dict['field'], second_related_obj)
                                 else:
-                                    if not validate_uuid4(self.DATA.get(result[item]['key'])):
-                                        setattr(first_related_obj, field_dict['related_field'], self.DATA.get(
+                                    if not validate_uuid4(self.data.get(result[item]['key'])):
+                                        setattr(first_related_obj, field_dict['related_field'], self.data.get(
                                             result[item]['key']))
                                 first_related_obj.save()
                                 setattr(content, field_dict['related_field'], first_related_obj)
@@ -918,10 +918,10 @@ class UserMembershipDetailView(BaseView):
                                     if second_related_obj._meta.get_field(field_dict['name']).related_model:
                                         if second_related_obj._meta.get_field(
                                                 field_dict['name']).related_model.objects.filter(
-                                                uid=self.DATA.get(result[item]['key'])).exists():
+                                                uid=self.data.get(result[item]['key'])).exists():
                                             obj = second_related_obj._meta.get_field(
                                                 field_dict['name']).related_model.objects.get(
-                                                uid=self.DATA.get(result[item]['key']))
+                                                uid=self.data.get(result[item]['key']))
                                             setattr(second_related_obj, field_dict['name'], obj)
                                             second_related_obj.save()
                                     setattr(first_related_obj, field_dict['field'], second_related_obj)
@@ -929,13 +929,13 @@ class UserMembershipDetailView(BaseView):
                                 setattr(content, field_dict['related_field'], first_related_obj)
                     else:
                         if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
-                            date_formated = '01/01/%s' % self.DATA.get(result[item]['key'])
+                            date_formated = '01/01/%s' % self.data.get(result[item]['key'])
                             value = dparser.parse(date_formated, fuzzy=True)
                         elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
-                            date_formated = '01/%s' % self.DATA.get(result[item]['key'])
+                            date_formated = '01/%s' % self.data.get(result[item]['key'])
                             value = dparser.parse(date_formated, fuzzy=True)
                         else:
-                            value = self.DATA.get(result[item]['key'])
+                            value = self.data.get(result[item]['key'])
                             if result[item]['field'] == 'gender':
                                 if value.lower() in ['male', 'm']:
                                     value = 'm'
@@ -961,12 +961,12 @@ class UserMembershipDetailView(BaseView):
                     member.role_details = json.dumps(role_details)
             member.formatted_role = role.summarized_for_user(member.user, member)['formattedRole']
 
-        if self.DATA.get('availabilityStatus'):
-            member.availability_status = self.DATA.get('availabilityStatus')
-        if self.DATA.get('bioLine'):
-            member.bio_line = self.DATA.get('bioLine')
-        if self.DATA.get('visibility'):
-            visibility = self.DATA.get('visibility')
+        if self.data.get('availabilityStatus'):
+            member.availability_status = self.data.get('availabilityStatus')
+        if self.data.get('bioLine'):
+            member.bio_line = self.data.get('bioLine')
+        if self.data.get('visibility'):
+            visibility = self.data.get('visibility')
             if visibility in [True, 1, '1', 'True', 'true']:
                 member.visibility = True
             else:
@@ -1215,8 +1215,8 @@ class MembershipDetailView(BaseView):
         # if self.access_level == self.AccessLevels.NETWORK:
         network, member = self.load_and_check_ownership(network_uid, member_uid)
         current_member_state = member.state
-        state = self.DATA.get('state', None)
-        type = self.DATA.get('type', 0)
+        state = self.data.get('state', None)
+        type = self.data.get('type', 0)
         if type == 'admin':
             member.type = Member.Types.Admin
         elif type == 'lead':
@@ -1225,7 +1225,7 @@ class MembershipDetailView(BaseView):
             member.type = Member.Types.Normal
 
         if state == 'inactive':
-            # denied_reason = self.DATA.get('deniedReason', None)
+            # denied_reason = self.data.get('deniedReason', None)
             # member.denied_reason = denied_reason
             member.save()
             welcome_post = PostAttachment.objects.filter(member=member, post__welcome_post=True).first()

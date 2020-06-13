@@ -153,7 +153,7 @@ class RelationshipUpdateView(BaseView):
         if relationship.from_user != user and relationship.to_user != user:
             raise ErrorPermissions()
 
-        state = self.DATA.get('state', 0)
+        state = self.data.get('state', 0)
         relationship.state = state
         relationship.save()
         serializer = RelationshipSerializer(instance=relationship)

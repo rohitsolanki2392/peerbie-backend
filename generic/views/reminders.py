@@ -54,10 +54,10 @@ class ReminderDetailView(GenericDetailView):
 
     def put(self, request, username, pk):
         reminder = get_object_or_404(Reminder, pk=pk)
-        reminder_option = self.DATA.get('reminderOption', None)
-        event_reminder_option = self.DATA.get('eventReminderOption', None)
-        reminder_at = self.DATA.get('reminder', None)
-        repeat = self.DATA.get('repeat', '')
+        reminder_option = self.data.get('reminderOption', None)
+        event_reminder_option = self.data.get('eventReminderOption', None)
+        reminder_at = self.data.get('reminder', None)
+        repeat = self.data.get('repeat', '')
         if reminder_option:
             reminder.reminder_option = Reminder.ReminderPeriod.from_slug(reminder_option)
 

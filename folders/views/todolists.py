@@ -148,7 +148,7 @@ class ToDoListListView(BaseView):
     def post(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
         if self.user.is_authenticated:
-            data = self.DATA.copy()
+            data = self.data.copy()
             custom_privacy = data.get('custom_privacy', None)
 
             channel = data.get('channel', None)
@@ -280,7 +280,7 @@ class ToDoListDetailView(BaseView):
             raise ErrorPermissions()
 
         self.check_resource_ownership(todolist)
-        data = self.DATA.copy()
+        data = self.data.copy()
 
         channel = data.get('channel', None)
         network = todolist.network

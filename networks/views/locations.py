@@ -240,7 +240,7 @@ class SavedLocationListView(BaseView):
 
     def post(self, request, location_uid):
         if self.user.is_authenticated:
-            data = self.DATA.copy()
+            data = self.data.copy()
             form = SavedLocationForm(data)
             location = get_object_or_404(Location, pk=location_uid)
             if form.is_valid():

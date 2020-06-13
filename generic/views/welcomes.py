@@ -45,13 +45,13 @@ class WelcomeContentListView(GenericForContentListView):
         as-is, and data that isn't required by the object at all will be
         ignored.
         """
-        if not self.user.username == self.DATA.get('username', None):
+        if not self.user.username == self.data.get('username', None):
             raise ErrorPermissions()
 
         # check the content we are attaching this to exists
         content = get_object_or_404(self.content_class, pk=content_pk)
 
-        users = self.DATA.get('users', None)
+        users = self.data.get('users', None)
         if not users:
             try:
                 users = [content.user]
@@ -65,7 +65,7 @@ class WelcomeContentListView(GenericForContentListView):
             gen = None
 
             try:
-                gen = self.generic_class.create(self.user, content, self.DATA, welcomed_user=user)
+                gen = self.generic_class.create(self.user, content, self.data, welcomed_user=user)
                 self.create_hook(gen)
             except ValidationError as e:
                 raise ErrorBadRequest(e.errors)
@@ -157,7 +157,7 @@ class WelcomeForContactListView(WelcomeContentListView):
         as-is, and data that isn't required by the object at all will be
         ignored.
         """
-        if not self.user.username == self.DATA.get('username', None):
+        if not self.user.username == self.data.get('username', None):
             raise ErrorPermissions()
 
         # check the content we are attaching this to exists
@@ -168,7 +168,7 @@ class WelcomeForContactListView(WelcomeContentListView):
         gen = None
 
         try:
-            gen = self.generic_class.create(user, content, self.DATA, welcomed_user=self.user)
+            gen = self.generic_class.create(user, content, self.data, welcomed_user=self.user)
             self.create_hook(gen)
         except ValidationError as e:
             raise ErrorBadRequest(e.errors)

@@ -137,9 +137,9 @@ class RSVPDetailView(GenericDetailView):
 
     def put(self, request, username, pk):
         rsvp = get_object_or_404(RSVP, pk=pk)
-        form = RSVPForm(self.DATA)
+        form = RSVPForm(self.data)
         if form.is_valid():
-            rsvp.attending = self.DATA['attending']
+            rsvp.attending = self.data['attending']
             rsvp.save()
             return Response(rsvp.serialized_data, status=status.HTTP_201_CREATED)
         else:

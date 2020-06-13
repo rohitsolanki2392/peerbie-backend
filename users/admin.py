@@ -170,7 +170,6 @@ class RelationshipInline(admin.TabularInline):
     fk_name = 'from_user'
 
 
-
 class PeerbieUserAdmin(UserAdmin):
     list_display = ('username', 'email', 'name', 'date_joined', 'account_link',
                     'is_staff', 'is_active')
@@ -463,7 +462,7 @@ class PeerbieUserAdmin(UserAdmin):
                         if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
                             value = datetime(year=int(row.get(result[item]['key'])), month=1, day=1)
                         elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
-                            date_formated = '01/%s' % self.DATA.get(result[item]['key'])
+                            date_formated = '01/%s' % self.data.get(result[item]['key'])
                             value = dparser.parse(date_formated, fuzzy=True)
                         else:
                             value = row.get(result[item]['key'])

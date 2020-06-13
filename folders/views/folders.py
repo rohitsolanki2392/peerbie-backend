@@ -154,7 +154,7 @@ class FolderListView(BaseView):
     def post(self, request):
 
         if self.user.is_authenticated:
-            data = self.DATA.copy()
+            data = self.data.copy()
             custom_privacy = data.get('custom_privacy', None)
 
             channel = data.get('channel', None)
@@ -346,7 +346,7 @@ class FolderDetailView(FolderListView):
             raise ErrorPermissions()
 
         self.check_resource_ownership(folder)
-        data = self.DATA.copy()
+        data = self.data.copy()
 
         channel = data.get('channel', None)
         network = folder.network
@@ -461,7 +461,7 @@ class FolderContentsView(FolderListView):
         if self.check_folder_credentials(folder):
             if not folder.collaboration and folder.user != self.user:
                 raise ErrorCredentials()
-            data = self.DATA.copy()
+            data = self.data.copy()
             content = None
             content_type = data.get('contentType', '')
             content_pk = data.get('contentUid', '')
@@ -701,7 +701,7 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
         if self.check_folder_credentials(folder):
             if not folder.collaboration and folder.user != self.user:
                 raise ErrorCredentials()
-            data = self.DATA.copy()
+            data = self.data.copy()
             content = None
             content_type = data.get('contentType', '')
             content_pk = data.get('contentUid', '')

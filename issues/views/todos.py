@@ -138,7 +138,7 @@ class ToDoListView(BaseView):
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
 
         if self.user.is_authenticated:
-            data = self.DATA.copy()
+            data = self.data.copy()
             images = data.getlist('images', [])
             if len(images) == 1 and '|' in images[0]:
                 images = images[0].split('|')
@@ -255,7 +255,7 @@ class ToDoDetailView(ToDoListView):
         assigned_user = None
         # old_status = todo.status
         # self.check_resource_ownership(todo)
-        data = self.DATA.copy()
+        data = self.data.copy()
         if 'products' in data:
             data.pop('products')
 
@@ -317,11 +317,11 @@ class ToDoDetailView(ToDoListView):
             todo.save()
 
             image_saved = False
-            if self.DATA.get('images', None):
+            if self.data.get('images', None):
                 image_saved = True
                 form.save_m2m(todo)
 
-            attachment_type = self.DATA.get('attachmentType', None)
+            attachment_type = self.data.get('attachmentType', None)
             if attachment_type:
                 if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO:
                     if not image_saved:

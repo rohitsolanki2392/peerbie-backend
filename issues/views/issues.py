@@ -105,7 +105,7 @@ class IssueListView(IssueViewBase):
     def post(self, request):
 
         if self.user.is_authenticated:
-            data = self.DATA.copy()
+            data = self.data.copy()
             images = data.getlist('images', [])
             if len(images) == 1 and '|' in images[0]:
                 images = images[0].split('|')
@@ -280,7 +280,7 @@ class IssueDetailView(IssueViewBase):
         issue = get_object_or_404(Issue, pk=issue_uid)
         old_status = issue.status
         # self.check_resource_ownership(issue)
-        data = self.DATA.copy()
+        data = self.data.copy()
         if 'products' in data:
             data.pop('products')
 
@@ -355,11 +355,11 @@ class IssueDetailView(IssueViewBase):
                         issue.development_time = development_time
             issue.save()
             image_saved = False
-            if self.DATA.get('images', None):
+            if self.data.get('images', None):
                 image_saved = True
                 form.save_m2m(issue)
 
-            attachment_type = self.DATA.get('attachmentType', None)
+            attachment_type = self.data.get('attachmentType', None)
             if attachment_type:
                 if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO:
                     if not image_saved:
@@ -373,8 +373,8 @@ class IssueDetailView(IssueViewBase):
                     form.save_member(issue)
                 else:
                     form.save_attachment(issue, attachment_type)
-            assign_folder = True if not self.DATA.get('channel', None) \
-                or not self.DATA.get('channel', None) else False
+            assign_folder = True if not self.data.get('channel', None) \
+                or not self.data.get('channel', None) else False
             Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
             inappnotification_type = InAppNotificationType.objects.get(slug='issue')
 
@@ -427,7 +427,7 @@ class ProductsListView(IssueViewBase):
         network = get_object_or_404(Network, pk=network_uid)
 
         if self.user.is_authenticated:
-            data = self.DATA.copy()
+            data = self.data.copy()
             name = data.get('product')
             slug = slugify(name)
             if not Product.objects.filter(slug=slug).exists():

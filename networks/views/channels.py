@@ -186,11 +186,11 @@ class ChannelDetailView(BaseView):
     def put(self, request, channel_uid):
 
         channel = self.load_and_check_ownership(channel_uid)
-        form = ChannelForm(self.DATA, instance=channel)
+        form = ChannelForm(self.data, instance=channel)
         if form.is_valid():
             channel = form.save()
-            content_privacy = self.DATA.get('content_privacy', None)
-            custom_privacy = self.DATA.get('custom_privacy', None)
+            content_privacy = self.data.get('content_privacy', None)
+            custom_privacy = self.data.get('custom_privacy', None)
             channel.content_privacy = content_privacy
             channel.custom_privacy = custom_privacy
             channel.save()
@@ -489,8 +489,8 @@ class ChannelMemberDetailView(BaseView):
         if channel.access != Channel.AccessTypes.Open.value and channel.moderator != self.user and not admin_member:
             raise ErrorPermissions()
 
-        state = self.DATA.get('state', None)
-        action = self.DATA.get('action', None)
+        state = self.data.get('state', None)
+        action = self.data.get('action', None)
         action = ChannelMember.Types.Admin if action == 'admin' else ChannelMember.Types.Normal
         if channel.moderator == self.user or admin_member:
             channel_member.type = action

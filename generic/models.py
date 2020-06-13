@@ -17,10 +17,11 @@ from django.conf import settings
 from django.db.models import QuerySet
 
 # from cache.utils import cached
-from uploads.models import Upload
+from uploads.models import Upload, GalleryItem
 # from merchants.models import Location
-from networks.models import Member
-# from network_settings.models import Location
+from networks.models import Member, Network
+from network_settings.models import Location
+from users.models import ContactInformation
 # from questions.models import Question
 # from api.interfaces import ISerializable
 # from cache.mixins import CacheableMixin
@@ -30,11 +31,11 @@ from utils.datastructures import CustomEnum
 from users.models import Profile
 from notifications.models import InAppNotifications, InAppNotificationType
 from posts.models import Post
-# from issues.models import Issue
+from issues.models import Issue
 # from search.utils.postgresql import generate_tsquery
 # from signals import generic_deleted
 
-# from forms import CommentForm, RatingForm, FlagForm, PurchaseForm, VoucherForm, RSVPForm
+from .forms import CommentForm, RatingForm, FlagForm, PurchaseForm, VoucherForm, RSVPForm
 
 # DEFAULT_VOUCHER_REFUND_DAYS = getattr(settings, 'PAYMENTS_DEFAULT_VOUCHER_REFUND_DAYS')
 
@@ -353,9 +354,9 @@ class GenericBase(models.Model):
 
 
 class Rating(GenericBase):
-    # __supported_types__ = (Location)
-    # __detail_view_name__ = 'user-ratings-detail'
-    # __form_for_fields__ = RatingForm
+    __supported_types__ = (Location)
+    __detail_view_name__ = 'user-ratings-detail'
+    __form_for_fields__ = RatingForm
 
     rating = models.PositiveSmallIntegerField(
         choices=(
@@ -406,9 +407,9 @@ class CommentQuerySet(QuerySet):
 
 
 class Comment(GenericBase):
-    # __supported_types__ = (Location, Post, GalleryItem, Issue)
-    # __detail_view_name__ = 'user-comments-detail'
-    # __form_for_fields__ = CommentForm
+    __supported_types__ = (Location, Post, GalleryItem, Issue)
+    __detail_view_name__ = 'user-comments-detail'
+    __form_for_fields__ = CommentForm
 
     objects = BaseManager.from_queryset(CommentQuerySet)()
 
@@ -422,7 +423,6 @@ class Comment(GenericBase):
 
     def __unicode__(self):
         return self.text
-
 
     @property
     def likes(self):
@@ -462,13 +462,14 @@ class Comment(GenericBase):
 
     @property
     def member_attachments(self):
-        return self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER.value).first().member.serialized_data \
+        return self.attachments.filter(
+            type=CommentAttachment.AttachmentTypes.MEMBER.value).first().member.serialized_data \
             if self.attachments.filter(type=CommentAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
     def location_attachments(self):
         return [self.attachments.filter(
-    type=CommentAttachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] \
+            type=CommentAttachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] \
             if self.attachments.filter(type=CommentAttachment.AttachmentTypes.LOCATION.value).exists() \
             else None
 
@@ -541,9 +542,9 @@ class CommentAttachment(models.Model):
 
 
 class Flag(GenericBase):
-    # __supported_types__ = (Location, GalleryItem, Post, Network, Member, Comment)
-    # __detail_view_name__ = 'user-flags-detail'
-    # __form_for_fields__ = FlagForm
+    __supported_types__ = (Location, GalleryItem, Post, Network, Member, Comment)
+    __detail_view_name__ = 'user-flags-detail'
+    __form_for_fields__ = FlagForm
 
     reason = models.CharField(max_length=15)
     text = models.CharField(max_length=200, blank=True, null=True)
@@ -626,8 +627,8 @@ class Flag(GenericBase):
 
 
 class Follow(GenericBase):
-    # __supported_types__ = (Location,)
-    # __detail_view_name__ = 'user-follows-detail'
+    __supported_types__ = (Location,)
+    __detail_view_name__ = 'user-follows-detail'
 
     # objects = BaseManager.from_queryset(FollowQuerySet)()
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
@@ -698,9 +699,9 @@ class Purchase(GenericBase):
         NOT_LOCATION = 2
         NO_GPS = 3
 
-    # __supported_types__ = (Post,)
-    # __detail_view_name__ = 'user-purchases-detail'
-    # __form_for_fields__ = PurchaseForm
+    __supported_types__ = (Post,)
+    __detail_view_name__ = 'user-purchases-detail'
+    __form_for_fields__ = PurchaseForm
 
     objects = BaseManager.from_queryset(PurchaseQuerySet)()
 
@@ -820,9 +821,9 @@ class VoucherQuerySet(QuerySet):
 
 class Voucher(GenericBase):
     """ Links a user to offers he's purchased """
-    # __supported_types__ = (Post,)
-    # __detail_view_name__ = 'user-vouchers-detail'
-    # __form_for_fields__ = VoucherForm
+    __supported_types__ = (Post,)
+    __detail_view_name__ = 'user-vouchers-detail'
+    __form_for_fields__ = VoucherForm
 
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
 
@@ -1155,7 +1156,6 @@ class Voucher(GenericBase):
 
 
 class RSVPQuerySet(QuerySet):
-    
     pass
     # def fulltext(self, string):
     #     """Add SQL to do a full-text lookup on the tsvector fields"""
@@ -1177,9 +1177,9 @@ class RSVPQuerySet(QuerySet):
 
 
 class RSVP(GenericBase):
-    # __supported_types__ = (Post,)
-    # __detail_view_name__ = 'user-rsvps-detail'
-    # __form_for_fields__ = RSVPForm
+    __supported_types__ = (Post,)
+    __detail_view_name__ = 'user-rsvps-detail'
+    __form_for_fields__ = RSVPForm
 
     class Attending(CustomEnum):
         NOT_GOING = 0
@@ -1285,8 +1285,8 @@ class RSVP(GenericBase):
 
 
 class Like(GenericBase):
-    # __supported_types__ = (GalleryItem, Post, Comment, Location, Issue)
-    # __detail_view_name__ = 'user-likes-detail'
+    __supported_types__ = (GalleryItem, Post, Comment, Location, Issue)
+    __detail_view_name__ = 'user-likes-detail'
 
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
 
@@ -1345,8 +1345,8 @@ class Like(GenericBase):
 
 
 class Dislike(GenericBase):
-    # __supported_types__ = (Post, Location)
-    # __detail_view_name__ = 'user-dislikes-detail'
+    __supported_types__ = (Post, Location)
+    __detail_view_name__ = 'user-dislikes-detail'
 
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
 
@@ -1371,8 +1371,8 @@ class Dislike(GenericBase):
 
 
 class Share(GenericBase):
-    # __supported_types__ = (Post,)
-    # __detail_view_name__ = 'user-shares-detail'
+    __supported_types__ = (Post,)
+    __detail_view_name__ = 'user-shares-detail'
 
     short_url = models.CharField(max_length=100, blank=True, null=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
@@ -1439,8 +1439,8 @@ class Share(GenericBase):
 
 
 class Reminder(GenericBase):
-    # __supported_types__ = (Post, Issue)
-    # __detail_view_name__ = 'user-reminders-detail'
+    __supported_types__ = (Post, Issue)
+    __detail_view_name__ = 'user-reminders-detail'
 
     class ReminderPeriod(CustomEnum):
         IN_TWENTY_MINUTES = 1
@@ -1674,11 +1674,12 @@ class Request(models.Model):
 
 
 class Welcome(GenericBase):
-    # __supported_types__ = (Network, Member, ContactInformation)
-    # __detail_view_name__ = 'user-likes-detail'
+    __supported_types__ = (Network, Member, ContactInformation)
+    __detail_view_name__ = 'user-likes-detail'
 
     welcomed_user = models.ForeignKey(User, related_name="welcomed_user", on_delete=models.CASCADE)
-    network = models.ForeignKey('networks.Network', null=True, blank=True, related_name="welcome_network", on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        'networks.Network', null=True, blank=True, related_name="welcome_network", on_delete=models.CASCADE)
 
     class Meta(GenericBase.Meta):
         unique_together = ('user', 'content_type', 'content_uid', 'welcomed_user')

@@ -76,8 +76,8 @@ class TagDetailView(BaseView):
         if self.user.username != username:
             raise ErrorPermissions()
         tag = get_object_or_404(Tag, user=self.user, uid=uid)
-        label = self.DATA.get('tag')
-        contacts = self.DATA.get('contacts', None)
+        label = self.data.get('tag')
+        contacts = self.data.get('contacts', None)
         if label:
             try:
                 tag.label = label

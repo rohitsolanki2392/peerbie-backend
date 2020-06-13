@@ -90,25 +90,25 @@ class GenericForUserListView(GenericListViewBase):
 
         # Try to find a paramater in the form %(supportedType)sUid
         for content_type in supported_types.keys():
-            content_pk = self.DATA.get('%sUid' % content_type, '')
+            content_pk = self.data.get('%sUid' % content_type, '')
             if content_pk:
                 return (supported_types[content_type], content_pk)
 
         # Check for contentType parameter
-        content_type = self.DATA.get('contentType', '')
+        content_type = self.data.get('content_type', '')
         # Simple change to support "galleryItem"
         if content_type == "galleryItem":
             content_type = "galleryitem"
         content_class = supported_types.get(content_type, None)
 
         if not content_class:
-            raise ContentError('contentType')
+            raise ContentError('content_type')
 
         # Finally, get the UID for the object
-        content_pk = self.DATA.get('contentUid', '')
+        content_pk = self.data.get('content_uid', '')
 
         if not content_pk:
-            raise ContentError('contentUid')
+            raise ContentError('content_uid')
 
         return (content_class, content_pk)
 
@@ -183,13 +183,14 @@ class GenericForUserListView(GenericListViewBase):
         try:
             content_class, content_pk = self.guess_content()
         except ContentError as e:
+            print (e)
             raise ErrorParameterNeeded(e.message)
 
         content = get_object_or_404(content_class, pk=content_pk)
 
         # send to the create method & validate
         try:
-            gen = self.generic_class.create(self.user, content, self.DATA)
+            gen = self.generic_class.create(self.user, content, self.data)
             self.create_hook(gen)
         except ValidationError as e:
             raise ErrorBadRequest(e)
@@ -244,7 +245,7 @@ class GenericForContentListView(GenericListViewBase):
         as-is, and data that isn't required by the object at all will be
         ignored.
         """
-        if not self.user.username == self.DATA.get('username', None):
+        if not self.user.username == self.data.get('username', None):
             raise ErrorPermissions()
 
         # check the content we are attaching this to exists
@@ -253,7 +254,7 @@ class GenericForContentListView(GenericListViewBase):
         # send to the create method & validate
         # credit = None
         try:
-            gen = self.generic_class.create(self.user, content, self.DATA)
+            gen = self.generic_class.create(self.user, content, self.data)
             self.create_hook(gen)
         except ValidationError as e:
             raise ErrorBadRequest(e.errors)
@@ -262,13 +263,13 @@ class GenericForContentListView(GenericListViewBase):
         except Exception as e:
             raise ErrorBadRequest(e.message)
         # if gen.__class__.__name__ == 'Comment':
-        #     if 'hashtags' in self.DATA:
-        #         for hashtag in self.DATA['hashtags'].split(','):
+        #     if 'hashtags' in self.data:
+        #         for hashtag in self.data['hashtags'].split(','):
         #             hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=content.network)[0]
         #             if hashtag not in gen.tags.all():
         #                 gen.tags.add(hashtag)
-        #     if 'mentioned_users' in self.DATA:
-        #         for mentioned_user in self.DATA.get('mentioned_users').split(','):
+        #     if 'mentioned_users' in self.data:
+        #         for mentioned_user in self.data.get('mentioned_users').split(','):
         #             mentioned_user = mentioned_user.strip()
         #             if User.objects.filter(username=mentioned_user).exists():
         #                 user = User.objects.get(username=mentioned_user)

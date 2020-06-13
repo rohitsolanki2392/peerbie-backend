@@ -1683,8 +1683,8 @@ class Welcome(GenericBase):
     class Meta(GenericBase.Meta):
         unique_together = ('user', 'content_type', 'content_uid', 'welcomed_user')
 
-    def __unicode__(self):
-        return "User %s welcomed you to %s" % (self.user.username, unicode(self.content))
+    def __str__(self):
+        return "User %s welcomed you to %s" % (self.user.username, str(self.content))
 
     # @property
     # def message_body(self):

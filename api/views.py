@@ -22,7 +22,7 @@ class Pagination(LimitOffsetPagination):
             ('next', self.get_next_link()),
             ('previous', self.get_previous_link()),
             ('offset', self.offset),
-            ('results', data)
+            ('objects', data)
         ]))
 
     def get_limit(self, request):

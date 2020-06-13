@@ -12,7 +12,7 @@ from issues.models import Issue, ToDo
 
 class CategorySerializer(serializers.ModelSerializer):
 
-    serviceCategory = serializers.CharField(source='service_category')
+    serviceCategory = serializers.BooleanField(source='service_category')
 
     class Meta:
         """Defining serializer meta data."""

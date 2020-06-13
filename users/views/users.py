@@ -10,10 +10,12 @@ from djangorestframework_camel_case.parser import CamelCaseJSONParser
 
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework_simplejwt.views import TokenObtainPairView
+
 
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
-from users.serializers import ProfileSerializer, ContactInformationSerializer
+from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer
 from notifications.serializers import UserNotificationSerializer, UserContentNotificationSerializer
 from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, Tag
@@ -415,3 +417,7 @@ class ContactsListView(BaseView):
 
                     disassociated.append(contact.first_name)
         return Response({'associated': len(associated), 'disassociated': len(disassociated)}, status=status.HTTP_200_OK)
+
+
+class AuthTokenObtainPairView(TokenObtainPairView):
+    serializer_class = AuthTokenObtainPairSerializer

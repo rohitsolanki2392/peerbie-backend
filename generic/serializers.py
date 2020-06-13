@@ -235,6 +235,9 @@ class RequestSerializer(serializers.ModelSerializer):
 
 
 class WelcomeSerializer(serializers.ModelSerializer):
+    user = serializers.SerializerMethodField(method_name='get_user')
+    content_type = serializers.CharField(source='content_type.name')
+
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -243,7 +246,11 @@ class WelcomeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Welcome
-        fields = "__all__"
+        fields = ['uid', 'content_type', 'content_uid', 'user']
+
+    def get_user(self, obj):
+        from users.serializers import UserSerializer
+        return UserSerializer(instance=obj.user).data
 
 
 class InviteSerializer(serializers.ModelSerializer):

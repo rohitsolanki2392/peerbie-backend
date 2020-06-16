@@ -184,7 +184,7 @@ class GenericForUserListView(GenericListViewBase):
             content_class, content_pk = self.guess_content()
         except ContentError as e:
             print (e)
-            raise ErrorParameterNeeded(e.message)
+            raise ErrorParameterNeeded(e)
 
         content = get_object_or_404(content_class, pk=content_pk)
 
@@ -257,11 +257,11 @@ class GenericForContentListView(GenericListViewBase):
             gen = self.generic_class.create(self.user, content, self.data)
             self.create_hook(gen)
         except ValidationError as e:
-            raise ErrorBadRequest(e.errors)
+            raise ErrorBadRequest(e.error_list)
         except db.IntegrityError:
             raise ErrorBadRequest(_("This resource can only be created once per user and content"))
         except Exception as e:
-            raise ErrorBadRequest(e.message)
+            raise ErrorBadRequest(e)
         # if gen.__class__.__name__ == 'Comment':
         #     if 'hashtags' in self.data:
         #         for hashtag in self.data['hashtags'].split(','):

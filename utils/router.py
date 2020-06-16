@@ -4,12 +4,12 @@ from __future__ import unicode_literals
 import logging
 import random
 from threading import local
+# from django.conf import settings
 
 log = logging.getLogger(__name__)
 
 
-LOG_TABLES = getattr(settings,"LOG_TABLES", ['click', 'device', 'record', \
-    'requesttype', 'logentry', 'login', 'adminlog', 'session', 'contenttype'])
+
 
 
 class ReplicationRouter(object):
@@ -26,6 +26,8 @@ class ReplicationRouter(object):
         self.CHECK_STATE_ON_WRITE = settings.REPLICATED_CHECK_STATE_ON_WRITE
 
         self.all_allowed_aliases = [self.DEFAULT_DB_ALIAS] + self.SLAVES
+        self.LOG_TABLES = getattr(settings,"LOG_TABLES", ['click', 'device', 'record', \
+    		'requesttype', 'logentry', 'login', 'adminlog', 'session', 'contenttype'])
 
     def reset(self):
         self._context.state_stack = []
@@ -78,8 +80,8 @@ class ReplicationRouter(object):
         self.context.state_stack.pop()
 
     def db_for_write(self, *args, **kwargs):
-    	print(args, kwargs," +++++++++++++++")
-        if self.CHECK_STATE_ON_WRITE and self.state() != 'master':
+        model = args[0]
+        if self.CHECK_STATE_ON_WRITE and self.state() != 'master' and not model.__name__.lower() in self.LOG_TABLES:
             raise RuntimeError('Trying to access master database in slave state')
 
         self.context.chosen['master'] = self.DEFAULT_DB_ALIAS

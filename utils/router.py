@@ -10,8 +10,6 @@ log = logging.getLogger(__name__)
 
 
 
-
-
 class ReplicationRouter(object):
 
     def __init__(self):
@@ -46,7 +44,7 @@ class ReplicationRouter(object):
         self.use_state(state)
 
     def is_alive(self, db_name):
-        from .dbchecker import db_is_alive
+        from django_replicated.dbchecker import db_is_alive
 
         return db_is_alive(db_name, self.DOWNTIME)
 

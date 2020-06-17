@@ -75,9 +75,9 @@ class MemberListSerializer(serializers.ModelSerializer):
     favorite_id = serializers.CharField(source='folder_id')
     role_slug = serializers.SerializerMethodField()
     member_type = serializers.CharField(source='get_type_display')
-    role = serializers.CharField(source='member_role.role.name')
+    role = serializers.SerializerMethodField()
     my_todo_list_id = serializers.CharField(source='todolist_id')
-    validation_method = serializers.CharField(source='member_role.role.validation_method')
+    validation_method = serializers.SerializerMethodField()
     network = serializers.JSONField(source='get_network_details')
 
     def __init__(self, *args, **kwargs):
@@ -93,7 +93,13 @@ class MemberListSerializer(serializers.ModelSerializer):
                   'validation_method', 'network',)
 
     def get_role_slug(self, obj):
-        return obj.member_role.role.slug if obj.member_role and obj.member_role.role else None
+        return obj.member_role.role.slug if (obj.member_role and obj.member_role.role) else None
+
+    def get_role(self, obj):
+        return obj.role.name if obj.role else None
+
+    def get_validation_method(self, obj):
+        return obj.role.validation_method if obj.role else None
 
 
 class MemberSerializer(serializers.ModelSerializer):

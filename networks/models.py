@@ -622,7 +622,7 @@ class Member(models.Model):
 
     def save(self, *args, **kwargs):
         super(Member, self).save(*args, **kwargs)
-        create_user_identity_in_mongo.delay(self.user, insert=False)
+        # create_user_identity_in_mongo.delay(self.user, insert=False)
 
     @property
     def content_privacy_conditions(self):

@@ -593,6 +593,7 @@ class Member(models.Model):
         network_leave.save()
         self.delete()
 
+    @property
     def role(self):
         return self.member_role.role if (self.member_role and self.member_role.role) else None
 

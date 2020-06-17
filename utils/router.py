@@ -1,13 +1,14 @@
-
 # coding: utf-8
 from __future__ import unicode_literals
 
+import logging
 import random
 from threading import local
-from django.conf import settings
+# from django.conf import settings
 
-LOG_TABLES = getattr(settings,"LOG_TABLES", ['click', 'device', 'record', \
-    'requesttype', 'logentry', 'login', 'adminlog', 'session', 'contenttype'])
+log = logging.getLogger(__name__)
+
+
 
 class ReplicationRouter(object):
 
@@ -23,8 +24,10 @@ class ReplicationRouter(object):
         self.CHECK_STATE_ON_WRITE = settings.REPLICATED_CHECK_STATE_ON_WRITE
 
         self.all_allowed_aliases = [self.DEFAULT_DB_ALIAS] + self.SLAVES
+        self.LOG_TABLES = getattr(settings,"LOG_TABLES", ['click', 'device', 'record', \
+    		'requesttype', 'logentry', 'login', 'adminlog', 'session', 'contenttype'])
 
-    def _init_context(self):
+    def reset(self):
         self._context.state_stack = []
         self._context.chosen = {}
         self._context.state_change_enabled = True
@@ -33,11 +36,11 @@ class ReplicationRouter(object):
     @property
     def context(self):
         if not getattr(self._context, 'inited', False):
-            self._init_context()
+            self.reset()
         return self._context
 
     def init(self, state):
-        self._init_context()
+        self.reset()
         self.use_state(state)
 
     def is_alive(self, db_name):
@@ -74,17 +77,19 @@ class ReplicationRouter(object):
         '''
         self.context.state_stack.pop()
 
-    def db_for_write(self, model, **hints):
-        if self.CHECK_STATE_ON_WRITE and self.state() != 'master' and not model.__name__.lower() in LOG_TABLES:
+    def db_for_write(self, *args, **kwargs):
+        model = args[0]
+        if self.CHECK_STATE_ON_WRITE and self.state() != 'master' and not model.__name__.lower() in self.LOG_TABLES:
             raise RuntimeError('Trying to access master database in slave state')
 
         self.context.chosen['master'] = self.DEFAULT_DB_ALIAS
 
+        log.debug('db_for_write: %s', self.DEFAULT_DB_ALIAS)
         return self.DEFAULT_DB_ALIAS
 
-    def db_for_read(self, model, **hints):
+    def db_for_read(self, *args, **kwargs):
         if self.state() == 'master':
-            return self.db_for_write(model, **hints)
+            return self.db_for_write(*args, **kwargs)
 
         if self.state() in self.context.chosen:
             return self.context.chosen[self.state()]
@@ -101,6 +106,7 @@ class ReplicationRouter(object):
 
         self.context.chosen[self.state()] = chosen
 
+        log.debug('db_for_read: %s', chosen)
         return chosen
 
     def allow_relation(self, obj1, obj2, **hints):

@@ -9,6 +9,7 @@ from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField, JSONField
 # from uuidfield.fields import UUIDField
 # from cache.utils import cached
+from notifications.models import InAppNotifications
 from utils.datastructures import SortedDict, formatted_privacy_settings
 from django.utils.translation import ugettext as _
 from django.db.models import Sum
@@ -26,7 +27,6 @@ from utils.datastructures import CustomEnum
 from django.contrib.postgres.search import SearchVector, SearchQuery
 
 # from users.models import ContactInformation
-# from notifications.models import InAppNotifications
 # from search.utils.postgresql import generate_tsquery
 
 from django.db.models import Q
@@ -228,7 +228,7 @@ class Post(GeoObject):
     channel = models.ForeignKey(Channel, related_name='posts_channel', null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(Network, related_name='posts_network', null=True, blank=True, on_delete=models.CASCADE)
 
-    role_details = JSONField()
+    role_details = JSONField(null=True, blank=True)
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
 
@@ -1123,9 +1123,9 @@ class Post(GeoObject):
     #             return [image.simplified for image in images]
     #     return [{'image': i.simplified} for i in self.photos] if self.photos else None
 
-    # def create_inappnotifications(self, user=None, inappnotification_type=None):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
-    #     msg.save()
+    def create_inappnotifications(self, user=None, inappnotification_type=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+        msg.save()
 
     # def delete(self, *args, **kwargs):
     #     InAppNotifications.objects.filter(

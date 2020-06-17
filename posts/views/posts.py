@@ -53,36 +53,36 @@ class PostViewBase(BaseView):
         except:
             raise ErrorBadRequest('Invalid near parameter')
 
-    def guess_content(self):
-        """Tries to guess the content type and UID the client is sending by
-        following a series of steps. If at the end of the process no object
-        is found, an exception is thrown.
-
-        Returns:
-            - on success returns a (content_type, content_uid) tuple.
-        """
-        supported_types = Post.get_supported_types()
-
-        # Try to find a paramater in the form %(supportedType)sUid
-        for content_type in supported_types.keys():
-            content_pk = self.request.data.get('%sUid' % content_type, '')
-            if content_pk:
-                return (supported_types[content_type], content_pk)
-
-        # Check for contentType parameter
-        content_type = self.request.data.get('contentType', '')
-        content_class = supported_types.get(content_type, None)
-
-        if content_type and not content_class:
-            raise ContentError(_('Invalid contentType'))
-
-        # Finally, get the UID for the object
-        content_pk = self.data.get('contentUid', '')
-
-        if content_class and not content_pk:
-            if content_class != ContactInformation:
-                raise ContentError(_('contentUid is required'))
-        return (content_class, content_pk)
+    # def guess_content(self):
+    #     """Tries to guess the content type and UID the client is sending by
+    #     following a series of steps. If at the end of the process no object
+    #     is found, an exception is thrown.
+    #
+    #     Returns:
+    #         - on success returns a (content_type, content_uid) tuple.
+    #     """
+    #     supported_types = Post.get_supported_types()
+    #
+    #     # Try to find a paramater in the form %(supportedType)sUid
+    #     for content_type in supported_types.keys():
+    #         content_pk = self.request.data.get('%sUid' % content_type, '')
+    #         if content_pk:
+    #             return (supported_types[content_type], content_pk)
+    #
+    #     # Check for contentType parameter
+    #     content_type = self.request.data.get('contentType', '')
+    #     content_class = supported_types.get(content_type, None)
+    #
+    #     if content_type and not content_class:
+    #         raise ContentError(_('Invalid contentType'))
+    #
+    #     # Finally, get the UID for the object
+    #     content_pk = self.data.get('contentUid', '')
+    #
+    #     if content_class and not content_pk:
+    #         if content_class != ContactInformation:
+    #             raise ContentError(_('contentUid is required'))
+    #     return (content_class, content_pk)
 
 
 class PostListView(PostViewBase):
@@ -153,6 +153,7 @@ class PostListView(PostViewBase):
 
         if params.get('condition'):
             condition = Post.ConditionType.from_slug(params.get('condition'))
+            print(condition)
             queryset = queryset.filter(condition=condition)
         if params.get('near'):
             near = params.get('near')
@@ -247,19 +248,19 @@ class PostListView(PostViewBase):
                 post = form.save()
                 post.author = self.user
                 post.point = self.user.profile.point
-                try:
-                    content_class, content_pk = self.guess_content()
-                except ContentError as e:
-                    raise ErrorBadRequest(e.message)
-                if content_class and content_pk:
-                    content = get_object_or_404(content_class, pk=content_pk)
-                    post.content = content
-                    if isinstance(content, Network):
-                        if Member.objects.filter(user=self.user, network=content).exists():
-                            member = Member.objects.filter(user=self.user, network=content)[0]
-                            if member.member_role:
-                                post.role_details = member.role_details
-                        post.network = content
+                # try:
+                #     content_class, content_pk = self.guess_content()
+                # except ContentError as e:
+                #     raise ErrorBadRequest(e.message)
+                # if content_class and content_pk:
+                #     content = get_object_or_404(content_class, pk=content_pk)
+                #     post.content = content
+                #     if isinstance(content, Network):
+                #         if Member.objects.filter(user=self.user, network=content).exists():
+                #             member = Member.objects.filter(user=self.user, network=content)[0]
+                #             if member.member_role:
+                #                 post.role_details = member.role_details
+                #         post.network = content
 
                 post.duration = duration
                 post.save()
@@ -863,13 +864,13 @@ class PostForNetworkView(PostListView):
                 post = form.save()
                 post.author = self.user
                 post.point = self.user.profile.point
-                try:
-                    content_class, content_pk = self.guess_content()
-                except ContentError as e:
-                    raise ErrorBadRequest(e.message)
-                if content_class and content_pk:
-                    content = get_object_or_404(content_class, pk=content_pk)
-                    post.content = content
+                # try:
+                #     content_class, content_pk = self.guess_content()
+                # except ContentError as e:
+                #     raise ErrorBadRequest(e.message)
+                # if content_class and content_pk:
+                #     content = get_object_or_404(content_class, pk=content_pk)
+                #     post.content = content
                 if channel:
                     post.channel = channel
                     # if not post.content:
@@ -889,17 +890,17 @@ class PostForNetworkView(PostListView):
 
                 if attachment_type:
                     if PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
-                            PostAttachment.AttachmentTypes.PHOTO:
+                            PostAttachment.AttachmentTypes.PHOTO.value:
                         if not image_saved:
                             form.save_m2m(post)
                     elif PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
-                            PostAttachment.AttachmentTypes.URL:
+                            PostAttachment.AttachmentTypes.URL.value:
                         form.save_url(post)
                     elif PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
-                            PostAttachment.AttachmentTypes.LOCATION:
+                            PostAttachment.AttachmentTypes.LOCATION.value:
                         form.save_location(post)
                     elif PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
-                            PostAttachment.AttachmentTypes.MEMBER:
+                            PostAttachment.AttachmentTypes.MEMBER.value:
                         form.save_member(post)
                     else:
                         form.save_attachment(post, attachment_type)

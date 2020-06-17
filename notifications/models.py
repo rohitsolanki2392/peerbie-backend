@@ -153,7 +153,7 @@ class InAppNotifications(gismodels.Model):
 
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
-    role_details = JSONField()
+    role_details = JSONField(null=True, blank=True)
 
     class Meta:
         ordering = ('-created',)

@@ -69,7 +69,7 @@ class PostForm(forms.Form):
                  (u'needs_fixing', _('Needs Fixing')
                   ), (u'open_box', _('Open Box')),
                  (u'refurbished', _('Refurbished'))],
-        initial=Post.ConditionType.NONE,
+        initial=Post.ConditionType.NONE.value,
         required=False
     )
     fixedPrice = forms.BooleanField(initial=True, required=False)

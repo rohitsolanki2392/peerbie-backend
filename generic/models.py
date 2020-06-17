@@ -1698,36 +1698,36 @@ class Welcome(GenericBase):
     #     summary.update({'type': 'welcome'})
     #     return summary
 
-    # @classmethod
-    # def summary_count_for_user(cls, content, user=None):
-    #     welcomes = cls.for_content(content).order_by('-created')
-    #     resp = welcomes.count() if welcomes.count() else None
-    #     if not resp:
-    #         return None
-    #     if user:
-    #         if welcomes.filter(user=user).exists():
-    #             if welcomes.count() == 1:
-    #                 return _("You welcomed")
-    #             elif welcomes.count() == 2:
-    #                 return _("You and %(user)s welcomed") % {
-    #                     'user': welcomes.exclude(user=user).first().user.profile.get_full_name}
-    #             elif welcomes.count() > 2:
-    #                 return _("You, %(user)s and %(count)s others welcomed") % {
-    #                     'user': welcomes.exclude(user=user).first().user.profile.get_full_name,
-    #                     'count': welcomes.count() - 2}
-    #         else:
-    #             if welcomes.count() == 1:
-    #                 return _("%(user)s welcomed") % {'user': welcomes.first().user.profile.get_full_name}
-    #             else:
-    #                 return _("%(user)s and %(count)s others welcomed") % {
-    #                     'user': welcomes.first().user.profile.get_full_name, 'count': welcomes.count() - 1}
-    #     else:
-    #         if welcomes.count() == 1:
-    #             return _("%(user)s welcomed") % {'user': welcomes.first().user.profile.get_full_name}
-    #         else:
-    #             return _("%(user)s and %(count)s others welcomed") % {
-    #                 'user': welcomes.first().user.profile.get_full_name, 'count': welcomes.count() - 1}
-    #     return resp
+    @classmethod
+    def summary_count_for_user(cls, content, user=None):
+        welcomes = cls.for_content(content).order_by('-created')
+        resp = welcomes.count() if welcomes.count() else None
+        if not resp:
+            return None
+        if user:
+            if welcomes.filter(user=user).exists():
+                if welcomes.count() == 1:
+                    return _("You welcomed")
+                elif welcomes.count() == 2:
+                    return _("You and %(user)s welcomed") % {
+                        'user': welcomes.exclude(user=user).first().user.profile.get_full_name}
+                elif welcomes.count() > 2:
+                    return _("You, %(user)s and %(count)s others welcomed") % {
+                        'user': welcomes.exclude(user=user).first().user.profile.get_full_name,
+                        'count': welcomes.count() - 2}
+            else:
+                if welcomes.count() == 1:
+                    return _("%(user)s welcomed") % {'user': welcomes.first().user.profile.get_full_name}
+                else:
+                    return _("%(user)s and %(count)s others welcomed") % {
+                        'user': welcomes.first().user.profile.get_full_name, 'count': welcomes.count() - 1}
+        else:
+            if welcomes.count() == 1:
+                return _("%(user)s welcomed") % {'user': welcomes.first().user.profile.get_full_name}
+            else:
+                return _("%(user)s and %(count)s others welcomed") % {
+                    'user': welcomes.first().user.profile.get_full_name, 'count': welcomes.count() - 1}
+        return resp
 
 
 class Invite(models.Model):

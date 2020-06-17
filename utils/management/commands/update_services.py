@@ -1491,4 +1491,5 @@ class Command(BaseCommand):
             network = Network.objects.filter(uid=i).first()
             if network:
                 network.service.set(Service.objects.filter(id__in=network_services[i]))
+                network.reminder_settings = reminder_settings
                 # network.save()

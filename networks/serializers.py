@@ -73,7 +73,7 @@ class NetworkSerializer(serializers.ModelSerializer):
 class MemberListSerializer(serializers.ModelSerializer):
 
     favorite_id = serializers.CharField(source='folder_id')
-    role_slug = serializers.CharField(source='member_role.role.slug')
+    role_slug = serializers.SerializerMethodField()
     member_type = serializers.CharField(source='get_type_display')
     role = serializers.CharField(source='member_role.role.name')
     my_todo_list_id = serializers.CharField(source='todolist_id')
@@ -91,6 +91,9 @@ class MemberListSerializer(serializers.ModelSerializer):
                   'role_slug', 'member_type', 'visibility', 'state', 'role',
                   'my_todo_list_id', 'account_notification_count', 'availability_status',
                   'validation_method', 'network',)
+
+    def get_role_slug(self, obj):
+        return obj.member_role.role.slug if obj.member_role and obj.member_role.role else None
 
 
 class MemberSerializer(serializers.ModelSerializer):

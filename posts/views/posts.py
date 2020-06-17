@@ -300,10 +300,10 @@ class PostListView(PostViewBase):
                             post.contact_tags.add(tag)
 
                 if not post.custom_privacy:
-                    post.custom_privacy = ast.eval(custom_privacy)
+                    post.custom_privacy = ast.literal_eval(custom_privacy)
                 # Save 'content_privacy'
                 if request.POST.get('content_privacy', None):
-                    post.content_privacy = ast.eval(request.POST.get('content_privacy'))
+                    post.content_privacy = ast.literal_eval(request.POST.get('content_privacy'))
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
@@ -486,8 +486,8 @@ class PostDetailView(PostViewBase):
             post = form.save()
 
             tag = data.get('tag', None)
-            post.content_privacy = ast.eval(content_privacy)
-            post.custom_privacy = ast.eval(custom_privacy)
+            post.content_privacy = ast.literal_eval(content_privacy)
+            post.custom_privacy = ast.literal_eval(custom_privacy)
             if not channel:
                 post.channel = None
             post.save()

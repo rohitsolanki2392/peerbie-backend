@@ -182,10 +182,10 @@ class IssueListView(IssueViewBase):
                         form.save_attachment(issue, attachment_type)
 
                 if custom_privacy:
-                    issue.custom_privacy = ast.eval(custom_privacy)
+                    issue.custom_privacy = ast.literal_eval(custom_privacy)
 
                 if request.POST.get('content_privacy', None):
-                    issue.content_privacy = ast.eval(request.POST.get('content_privacy'))
+                    issue.content_privacy = ast.literal_eval(request.POST.get('content_privacy'))
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=issue.network)[0]
@@ -299,8 +299,8 @@ class IssueDetailView(IssueViewBase):
         if form.is_valid():
             issue = form.save()
             # tag = data.get('tag', None)
-            issue.content_privacy = ast.eval(content_privacy)
-            issue.custom_privacy = ast.eval(custom_privacy)
+            issue.content_privacy = ast.literal_eval(content_privacy)
+            issue.custom_privacy = ast.literal_eval(custom_privacy)
             if not channel:
                 issue.channel = None
             issue.save()

@@ -194,9 +194,9 @@ class FolderListView(BaseView):
                 folder.save()
 
                 if not folder.custom_privacy:
-                    folder.custom_privacy = ast.eval(custom_privacy)
+                    folder.custom_privacy = ast.literal_eval(custom_privacy)
                 if request.POST.get('content_privacy', None):
-                    folder.content_privacy = ast.eval(request.POST.get('content_privacy'))
+                    folder.content_privacy = ast.literal_eval(request.POST.get('content_privacy'))
                 folder.save()
                 if folder.visible:
                     if folder.collaboration:
@@ -379,8 +379,8 @@ class FolderDetailView(FolderListView):
         form = FolderForm(data, instance=folder)
         if form.is_valid():
             folder = form.save()
-            folder.content_privacy = ast.eval(content_privacy)
-            folder.custom_privacy = ast.eval(custom_privacy)
+            folder.content_privacy = ast.literal_eval(content_privacy)
+            folder.custom_privacy = ast.literal_eval(custom_privacy)
             folder.collaboration = collaboration
             if channel:
                 folder.channel = channel

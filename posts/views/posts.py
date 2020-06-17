@@ -1,5 +1,6 @@
 import logging
 # import operator
+import ast
 from itertools import chain
 from datetime import datetime
 from django.utils.translation import ugettext as _
@@ -298,10 +299,10 @@ class PostListView(PostViewBase):
                             post.contact_tags.add(tag)
 
                 if not post.custom_privacy:
-                    post.custom_privacy = custom_privacy
+                    post.custom_privacy = ast.eval(custom_privacy)
                 # Save 'content_privacy'
                 if request.POST.get('content_privacy', None):
-                    post.content_privacy = request.POST.get('content_privacy')
+                    post.content_privacy = ast.eval(request.POST.get('content_privacy'))
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
@@ -484,8 +485,8 @@ class PostDetailView(PostViewBase):
             post = form.save()
 
             tag = data.get('tag', None)
-            post.content_privacy = content_privacy
-            post.custom_privacy = custom_privacy
+            post.content_privacy = ast.eval(content_privacy)
+            post.custom_privacy = ast.eval(custom_privacy)
             if not channel:
                 post.channel = None
             post.save()
@@ -506,7 +507,7 @@ class PostDetailView(PostViewBase):
                 tag = Tag.objects.filter(user=self.user, label=tag).first()
                 user_ids = ContactInformation.objects.filter(
                     tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
-                post.custom_privacy = str([id for id in user_ids if id])
+                post.custom_privacy = [id for id in user_ids if id]
                 post.contact_tags = []
                 post.contact_tags.add(tag)
 

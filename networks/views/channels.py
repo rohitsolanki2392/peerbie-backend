@@ -1,3 +1,4 @@
+import ast
 from itertools import chain
 from datetime import datetime
 from django.conf import settings
@@ -109,10 +110,10 @@ class ChannelListView(BaseView):
                         user_ids = ContactInformation.objects.filter(tags=tag, imported_users=self.user).values_list(
                             'user_contact__user_id', flat=True)
                         custom_privacy = str([id for id in user_ids if id])
-                        channel.custom_privacy = custom_privacy
+                        channel.custom_privacy = ast.eval(custom_privacy)
 
             if not channel.custom_privacy:
-                channel.custom_privacy = custom_privacy
+                channel.custom_privacy = ast.eval(custom_privacy)
 
             if request.POST.get('content_privacy', None):
                 channel.content_privacy = request.POST.get('content_privacy')
@@ -191,8 +192,8 @@ class ChannelDetailView(BaseView):
             channel = form.save()
             content_privacy = self.data.get('content_privacy', None)
             custom_privacy = self.data.get('custom_privacy', None)
-            channel.content_privacy = content_privacy
-            channel.custom_privacy = custom_privacy
+            channel.content_privacy = ast.eval(content_privacy)
+            channel.custom_privacy = ast.eval(custom_privacy)
             channel.save()
             form.save_m2m(channel)
             channel.save()

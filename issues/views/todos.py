@@ -1,4 +1,5 @@
 import logging
+import ast
 # import operator
 # import math
 from datetime import datetime
@@ -194,10 +195,10 @@ class ToDoListView(BaseView):
                         form.save_attachment(todo, attachment_type)
 
                 if custom_privacy:
-                    todo.custom_privacy = custom_privacy
+                    todo.custom_privacy = ast.eval(custom_privacy)
 
                 if request.POST.get('content_privacy', None):
-                    todo.content_privacy = request.POST.get('content_privacy')
+                    todo.content_privacy = ast.eval(request.POST.get('content_privacy'))
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
@@ -284,8 +285,8 @@ class ToDoDetailView(ToDoListView):
         form = IssueForm(data, instance=todo)
         if form.is_valid():
             todo = form.save()
-            todo.content_privacy = content_privacy
-            todo.custom_privacy = custom_privacy
+            todo.content_privacy = ast.eval(content_privacy)
+            todo.custom_privacy = ast.eval(custom_privacy)
             if not channel:
                 todo.channel = None
             todo.assignee = assigned_user

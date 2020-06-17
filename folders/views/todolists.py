@@ -1,4 +1,5 @@
 import logging
+import ast
 from datetime import datetime
 from django.conf import settings
 
@@ -186,9 +187,9 @@ class ToDoListListView(BaseView):
                     todolist.channel = channel
 
                 if not todolist.custom_privacy:
-                    todolist.custom_privacy = custom_privacy
+                    todolist.custom_privacy = ast.eval(custom_privacy)
                 if request.POST.get('content_privacy', None):
-                    todolist.content_privacy = request.POST.get('content_privacy')
+                    todolist.content_privacy = ast.eval(request.POST.get('content_privacy'))
                 todolist.save()
                 if todolist.visible:
                     if todolist.collaboration:
@@ -312,8 +313,8 @@ class ToDoListDetailView(BaseView):
         form = FolderForm(data, instance=todolist)
         if form.is_valid():
             todolist = form.save()
-            todolist.content_privacy = content_privacy
-            todolist.custom_privacy = custom_privacy
+            todolist.content_privacy = ast.eval(content_privacy)
+            todolist.custom_privacy = ast.eval(custom_privacy)
             todolist.collaboration = collaboration
             if channel:
                 todolist.channel = channel

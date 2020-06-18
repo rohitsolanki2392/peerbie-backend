@@ -35,6 +35,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     last_comments = serializers.SerializerMethodField()
     last_likes = serializers.SerializerMethodField()
     product = serializers.SerializerMethodField()
+    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
 
     class Meta:
         model = Issue

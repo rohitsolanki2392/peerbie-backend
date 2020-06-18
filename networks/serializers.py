@@ -184,6 +184,7 @@ class ChannelSerializer(serializers.ModelSerializer):
     moderator = serializers.SerializerMethodField(method_name='get_moderator')
     network = serializers.CharField(source='network.name')
     network_uid = serializers.CharField(source='network.uid')
+    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
 
     class Meta:
         model = Channel

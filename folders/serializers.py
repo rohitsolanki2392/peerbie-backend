@@ -21,6 +21,7 @@ class FolderSerializer(serializers.ModelSerializer):
     privacy = serializers.SerializerMethodField()
     user = serializers.SerializerMethodField()
     channel = ChannelSerializer()
+    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

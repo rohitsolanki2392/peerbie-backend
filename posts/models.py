@@ -457,12 +457,12 @@ class Post(GeoObject):
     #                                              'title': self.title if self.title else ''}
     #     return self.title
 
-    # @property
-    # def formatted_custom_privacy(self):
-    #     if self.custom_privacy and self.custom_privacy != []:
-    #         return [{'id': user.id, 'name': user.profile.user_full_name} for user in
-    #                 User.objects.filter(id__in=self.custom_privacy)]
-    #     return None
+    @property
+    def formatted_custom_privacy(self):
+        if self.custom_privacy and self.custom_privacy != []:
+            return [{'id': user.id, 'name': user.profile.user_full_name} for user in
+                    User.objects.filter(id__in=self.custom_privacy)]
+        return None
 
     # @property
     # def simplified_basic(self):

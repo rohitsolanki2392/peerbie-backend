@@ -183,12 +183,12 @@ class Folder(models.Model):
     #     attachment.channel = issue.channel
     #     attachment.save()
 
-    # @property
-    # def formatted_custom_privacy(self):
-    #     if self.custom_privacy and self.custom_privacy != []:
-    #         return [{'id': user.id, 'username': user.profile.user_full_name} for user in User.objects.filter(
-    #             id__in=self.custom_privacy)]
-    #     return None
+    @property
+    def formatted_custom_privacy(self):
+        if self.custom_privacy and self.custom_privacy != []:
+            return [{'id': user.id, 'username': user.profile.user_full_name} for user in User.objects.filter(
+                id__in=self.custom_privacy)]
+        return None
 
     # def create_inappnotifications(self, user=None, inappnotification_type=None):
     #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)

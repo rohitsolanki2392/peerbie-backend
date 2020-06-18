@@ -59,6 +59,7 @@ class PostSerializer(serializers.ModelSerializer):
     welcome_count = serializers.SerializerMethodField()
     todolist = serializers.SerializerMethodField()
     choices = ChoiceSerializer(many=True)
+    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

@@ -715,6 +715,13 @@ class Channel(models.Model):
         return self.channel_member.filter(
             state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True),
 
+    @property
+    def formatted_custom_privacy(self):
+        if self.custom_privacy and self.custom_privacy != []:
+            return [{'id': user.id, 'name': user.profile.user_full_name} for user in
+                    User.objects.filter(id__in=self.custom_privacy)]
+        return None
+
     # def save(self, *args, **kwargs):
     #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and
     #                   getattr(self, i.name))]:

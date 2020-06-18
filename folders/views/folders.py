@@ -25,6 +25,7 @@ from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
 from issues.models import Issue
 from posts.models import Post
+from posts.serializers import PostSerializer
 from utils.views.branchio import generate_branch_io_share_url
 
 from issues.serializers import IssueSerializer
@@ -409,7 +410,7 @@ class FolderContentsView(FolderListView):
     url: alpha/folders/<folder_uid>/contents/
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = PostSerializer
 
     def get(self, request, folder_uid):
         if not self.user.is_authenticated:
@@ -453,6 +454,8 @@ class FolderContentsView(FolderListView):
                 queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
                                            Q(custom_privacy__icontains=self.user.id) |
                                            Q(user=self.user))
+            post_uids = queryset.values_list('content_uid', flat=True)
+            queryset = Post.objects.filter(uid__in=post_uids)
             return self.paginate(queryset)
         else:
             raise ErrorPermissions()

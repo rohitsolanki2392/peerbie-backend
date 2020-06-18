@@ -236,22 +236,22 @@ class CommentForUserListView(GenericForUserListView):
         network = obj.content.network
         if network and network.points_earning:
             member = Member.objects.filter(network=network, user=self.user).first()
-            if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.network,
+            if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.NETWORK.value,
                                             context_uid=str(network.uid)).exists():
                 reward_trigger = RewardTrigger.objects.filter(slug=slug,
-                                                              context=RewardTrigger.Contexts.network,
+                                                              context=RewardTrigger.Contexts.NETWORK.value,
                                                               context_uid=str(network.uid)).first()
                 credit = Reward.assign_to_user(user=self.user, context=network,
                                                reward_trigger=reward_trigger,
                                                condition_table=obj, member=member)
         else:
             if RewardTrigger.objects.filter(slug=slug,
-                                            context=RewardTrigger.Contexts.SYSTEM).exists():
+                                            context=RewardTrigger.Contexts.SYSTEM.value).exists():
                 reward_trigger = RewardTrigger.objects.filter(
-                    slug=slug, context=RewardTrigger.Contexts.SYSTEM).first()
+                    slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).first()
                 credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
                                                condition_table=obj)
-        obj.delete_from_cache()
+        # obj.delete_from_cache()
         return credit
 
 

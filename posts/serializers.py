@@ -8,6 +8,7 @@ from hashtags.serializers import HashTagSerializer
 from posts.models import Category, Post, Vote, Choice
 from folders.models import FolderContents, Folder
 from issues.models import Issue, ToDo
+from generic.models import Like
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -43,6 +44,9 @@ class PostSerializer(serializers.ModelSerializer):
     new_post = serializers.SerializerMethodField(method_name='check_new_post', read_only=True)
     price = serializers.SerializerMethodField(method_name='get_price', read_only=True)
     post_type = serializers.SerializerMethodField()
+    condition = serializers.SerializerMethodField()
+    state = serializers.SerializerMethodField()
+
     # channel = serializers.CharField(source='channel')
     type = serializers.CharField(source='category.slug')
     total_vote_count = serializers.IntegerField(source='vote_count')
@@ -51,7 +55,7 @@ class PostSerializer(serializers.ModelSerializer):
     last_likes = serializers.SerializerMethodField(method_name='get_last_likes', read_only=True)
     # last_comments = CommentSerializer(source='comments.first', many=True)
     # last_likes = LikeSerializer(source='likes.first', many=True)
-
+    likes_count = serializers.SerializerMethodField()
     welcome_count = serializers.SerializerMethodField()
     todolist = serializers.SerializerMethodField()
     choices = ChoiceSerializer(many=True)
@@ -94,6 +98,12 @@ class PostSerializer(serializers.ModelSerializer):
             'fixed': obj.fixed_price
         }
 
+    def get_condition(self, obj):
+        return Post.ConditionType.to_slug(obj.condition)
+
+    def get_state(self, obj):
+        return Post.States.to_slug(obj.state)
+
     def get_comment_count(self, obj):
         return obj.comments.count()
 
@@ -117,6 +127,9 @@ class PostSerializer(serializers.ModelSerializer):
     def get_last_likes(self, obj):
         like = obj.likes.first()
         return LikeSerializer(instance=like).data
+
+    def get_likes_count(self, obj):
+        return Like.summary_count_for_user(obj, self.user)
 
     def get_welcome_count(self, obj):
         return obj.welcome_count(self.user)

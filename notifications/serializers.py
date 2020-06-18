@@ -38,6 +38,7 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
     url = serializers.CharField(source='follow_url')
     common_title = serializers.CharField(source='get_common_title')
     post_uid = serializers.SerializerMethodField()
+    state = serializers.SerializerMethodField()
     user = UserSerializer()
     channel = ChannelSerializer()
     type = serializers.SerializerMethodField()
@@ -61,6 +62,9 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
 
     def get_type(self, obj):
         return InAppNotificationType.Types.to_slug(obj.inappnotification_type.type)
+
+    def get_state(self, obj):
+        return InAppNotifications.States.to_slug(obj.state)
 
 
 class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer):

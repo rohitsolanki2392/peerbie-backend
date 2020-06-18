@@ -7,7 +7,7 @@ from ..views.networks import (
     NetworkEngagementsReports, UserReports,
     get_networks_for_type, get_network_referrals, get_engagements_for_network,
     get_user_details, get_user_membership_engagement_details, SubscriptionTemplateListViewBase,
-    NetworkMutesView, NetworkMuteDetailView
+    NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView
 )
 # from offers.views.offers import OfferForNetworkListView
 from notifications.views.notifications import InAppNotificationsForNetworkListView
@@ -80,8 +80,8 @@ urlpatterns = [
     path('<uuid:network_uid>/departments/', DepartmentListViewBase.as_view(), name='networks-departments'),
     path('<uuid:network_uid>/postcategories/', PostCategoryListViewBase.as_view(), name='networks-postcategories'),
     path('<uuid:content_pk>/welcome/', WelcomeForNetworkListView.as_view(), name='network-welcome-root'),
-    # path('<uuid:network_uid>/users/', UsersForNetworkView.as_view(),
-    #      name='network-users'),
+    path('<uuid:network_uid>/users/', UsersForNetworkView.as_view(),
+         name='network-users'),
 
     path('<uuid:network_uid>/issue_collections/', IssueCollectionsListView.as_view(),
          name='network-issues'),

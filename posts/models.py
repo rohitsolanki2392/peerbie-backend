@@ -646,11 +646,11 @@ class Post(GeoObject):
             return self.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
         return 0
 
-    @property
-    def likes_count(self, user=None):
-        if user:
-            from generic.models import Like
-            return Like.summary_count_for_user(self, user)
+    # @property
+    # def likes_count(self, user=None):
+    #     if user:
+    #         from generic.models import Like
+    #         return Like.summary_count_for_user(self, user)
 
     @property
     def votes_formatted(self):

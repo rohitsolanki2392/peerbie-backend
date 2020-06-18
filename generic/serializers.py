@@ -50,6 +50,7 @@ class CommentParentSerializer(serializers.ModelSerializer):
 
     parent_username = serializers.CharField(source='user.profile.get_full_name')
     content_type = serializers.SerializerMethodField()
+    user = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -58,10 +59,14 @@ class CommentParentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = ('parent_username', 'content_type', 'content_uid', 'uid')
+        fields = ('parent_username', 'content_type', 'content_uid', 'uid', 'text', 'user')
 
     def get_content_type(self, obj):
         return obj.content_type.model if obj.content_type else None
+
+    def get_user(self, obj):
+        from users.serializers import UserSerializer
+        return UserSerializer(instance=obj.user).data
 
 
 class CommentSerializer(serializers.ModelSerializer):
@@ -237,7 +242,6 @@ class RequestSerializer(serializers.ModelSerializer):
 class WelcomeSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField(method_name='get_user')
     content_type = serializers.CharField(source='content_type.name')
-
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

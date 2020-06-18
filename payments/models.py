@@ -121,7 +121,7 @@ class RewardTrigger(models.Model):
 
     class Contexts(CustomEnum):
         SYSTEM = 0
-        CIRCLE = 1
+        NETWORK = 1
         CONTRIBUTOR = 2
         EXTERNAL = 4
 

@@ -2650,3 +2650,24 @@ class NetworkMuteDetailView(BaseView):
         mute.delete()
         network.delete_from_cache()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class UsersForNetworkView(BaseView):
+
+    serializer_class = MemberListSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        if not self.user.is_authenticated():
+            raise ErrorPermissions()
+        if not Member.objects.filter(user=self.user, network=network).exists():
+            raise ErrorPermissions()
+        query = request.GET.get('query', None)
+        if query:
+            queryset = Member.objects.filter(network=network,
+                                             state=Member.States.Active.value).filter(
+                Q(user__username__icontains=query) | Q(user__first_name__icontains=query) |
+                Q(user__last_name__icontains=query))
+        else:
+            queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
+        return self.paginate(queryset)

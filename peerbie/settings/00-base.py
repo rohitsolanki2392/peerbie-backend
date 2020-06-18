@@ -97,6 +97,7 @@ AUTHENTICATION_BACKENDS = [
 REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
     'PAGE_SIZE': 10,
+    'DATETIME_FORMAT': "%Y-%m-%d %H:%M:%S",
     'DEFAULT_SCHEMA_CLASS': 'rest_framework.schemas.coreapi.AutoSchema',
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework.authentication.SessionAuthentication',
@@ -400,5 +401,5 @@ CELERY_IGNORE_RESULTS = True
 SITE_ID = 1
 
 PAYMENTS_DEFAULT_VOUCHER_REFUND_DAYS = 7
-    
+
 CORS_ORIGIN_ALLOW_ALL = True

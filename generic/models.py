@@ -433,6 +433,11 @@ class Comment(GenericBase):
         return Flag.for_content(self)
 
     @property
+    def serialized_data(self):
+        from generic.serializers import CommentSerializer
+        return CommentSerializer(instance=self).data
+
+    @property
     def attachment_type(self):
         if self.attachments.all().first():
             return CommentAttachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)

@@ -260,6 +260,13 @@ class GenericBase(models.Model):
 
         return summary
 
+    def my_relations(self, user):
+        return {"like": self.likes.filter(user=user)[0].uid
+                if self.likes.filter(user=user).exists() else None,
+                "flag": self.flags.filter(user=user)[0].uid
+                if self.flags.filter(user=user).exists() else None,
+                }
+
     # @property
     # def simplified(self):
     #     summary = self.summarized

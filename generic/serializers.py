@@ -59,7 +59,7 @@ class CommentParentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = ('parent_username', 'content_type', 'content_uid', 'uid', 'text', 'user')
+        fields = ('parent_username', 'content_type', 'content_uid', 'uid', 'text', 'user', 'created')
 
     def get_content_type(self, obj):
         return obj.content_type.model if obj.content_type else None
@@ -79,6 +79,7 @@ class CommentSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField()
     children_count = serializers.SerializerMethodField()
     children = serializers.SerializerMethodField()
+    my_relations = serializers.SerializerMethodField(read_only=True)
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -89,7 +90,10 @@ class CommentSerializer(serializers.ModelSerializer):
         model = Comment
         fields = ('uid', 'text', 'parent', 'mentioned_users', 'content_type', 'content_uid',
                   'created', 'hashtags', 'attachment_details', 'like_count', 'children_count',
-                  'children', 'user')
+                  'children', 'user', 'my_relations')
+
+    def get_my_relations(self, obj):
+        return obj.my_relations(self.user) if self.user else None
 
     def get_parent(self, obj):
         if obj.parent:

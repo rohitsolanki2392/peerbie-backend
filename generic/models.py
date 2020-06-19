@@ -216,7 +216,7 @@ class GenericBase(models.Model):
         return msg
 
     # @property
-    # def get_user_full_name(self):
+    # def get_full_name(self):
     #     username = self.user.profile.get_full_name
     #     return username.strip()
 
@@ -253,7 +253,7 @@ class GenericBase(models.Model):
             summary['attachmentDetails'] = self.attachment_details
         if getattr(self, 'parent', None):
             summary['parent'] = True
-            summary['parentUsername'] = self.parent.get_user_full_name
+            summary['parentUsername'] = self.parent.get_full_name
             summary['parentComment'] = self.parent.summarized
         if getattr(self, 'children', None):
             summary['childrenCount'] = self.children.count()
@@ -271,7 +271,7 @@ class GenericBase(models.Model):
     #         'uid': self.pk,
     #         'created': self.created,
     #         # 'resourceUri': self.get_api_uri(),
-    #         'username': self.get_user_full_name,
+    #         'username': self.get_full_name,
     #     }
     #     user = Profile.objects.get(user=self.user).summarized_with_image_list_view
     #     summary['user'] = user
@@ -295,7 +295,7 @@ class GenericBase(models.Model):
     #         summary['attachmentDetails'] = self.attachment_details
     #     if getattr(self, 'parent', None):
     #         summary['parent'] = True
-    #         summary['parentUsername'] = self.parent.get_user_full_name
+    #         summary['parentUsername'] = self.parent.get_full_name
     #         summary['parentComment'] = self.parent.summarized
     #     if getattr(self, 'children', None):
     #         summary['childrenCount'] = self.children.count()
@@ -608,12 +608,12 @@ class Flag(GenericBase):
     # def message_body(self):
     #     'Creates message body for flag'
     #     if isinstance(self.content, Post):
-    #         return '<b>' + self.get_user_full_name + '<b> flagged <b>' + encode_html(
+    #         return '<b>' + self.get_full_name + '<b> flagged <b>' + encode_html(
     #             self.content.title or self.content.body) + '</b>'
     #     # elif isinstance(self.content, Event):
-    #     #     return '<b>' + self.get_user_full_name + '</b> flagged <b>' + encode_html(self.content.name) + '</b>'
+    #     #     return '<b>' + self.get_full_name + '</b> flagged <b>' + encode_html(self.content.name) + '</b>'
     #     elif isinstance(self.content, Location):
-    #         return '<b>' + self.get_user_full_name + '</b> flagged <b>' + encode_html(self.content.name) + '</b>'
+    #         return '<b>' + self.get_full_name + '</b> flagged <b>' + encode_html(self.content.name) + '</b>'
 
     # @property
     # def summarized(self):
@@ -761,7 +761,7 @@ class Purchase(GenericBase):
     # def message_body(self):
     #     'Creates message body for redeemed'
     #     if isinstance(self.content, Post) and self.redeemed:
-    #         return '<b>' + self.get_user_full_name + '</b> redeemed <b>' + encode_html(
+    #         return '<b>' + self.get_full_name + '</b> redeemed <b>' + encode_html(
     #             self.content.product_name) + '</b>'
 
     # @property
@@ -1282,7 +1282,7 @@ class RSVP(GenericBase):
     # def message_body(self):
     #     'Creates message body for rsvp'
     #     if isinstance(self.content, Post):
-    #         return '<b>' + self.get_user_full_name + '</b> confirmed attendance to <b>' + encode_html(
+    #         return '<b>' + self.get_full_name + '</b> confirmed attendance to <b>' + encode_html(
     #             self.content.body) + '</b>'
 
     # def __unicode__(self):
@@ -1305,12 +1305,12 @@ class Like(GenericBase):
     # def message_body(self):
     #     'Creates message body for like'
     #     if isinstance(self.content, Post):
-    #         return '<b>' + self.get_user_full_name + '</b> liked <b>' + encode_html(self.content.body) + '</b>'
+    #         return '<b>' + self.get_full_name + '</b> liked <b>' + encode_html(self.content.body) + '</b>'
     #     elif isinstance(self.content, GalleryItem):
-    #         return '<b>' + self.get_user_full_name + '</b> liked gallery image for <b>' + encode_html(
+    #         return '<b>' + self.get_full_name + '</b> liked gallery image for <b>' + encode_html(
     #             self.content.gallery.content.name) + '</b>'
     #     # elif isinstance(self.content, Event):
-    #     #     return '<b>' + self.get_user_full_name + '</b> liked <b>' + encode_html(self.content.name) + '</b>'
+    #     #     return '<b>' + self.get_full_name + '</b> liked <b>' + encode_html(self.content.name) + '</b>'
 
     # @property
     # def summarized(self):
@@ -1365,7 +1365,7 @@ class Dislike(GenericBase):
     # def message_body(self):
     #     'Creates message body for dislike'
     #     if isinstance(self.content, Post):
-    #         return '<b>' + self.get_user_full_name + '</b> disliked <b>' + encode_html(
+    #         return '<b>' + self.get_full_name + '</b> disliked <b>' + encode_html(
     #             self.content.body) + '</b>. Dislikes are shared privately with business only.'
 
     # @property
@@ -1429,9 +1429,9 @@ class Share(GenericBase):
     # def message_body(self):
     #     'Creates message body for share'
     #     if isinstance(self.content, Post):
-    #         return '<b>' + self.get_user_full_name + '</b> shared <b>' + encode_html(self.content.body) + '</b>'
+    #         return '<b>' + self.get_full_name + '</b> shared <b>' + encode_html(self.content.body) + '</b>'
     #     # elif isinstance(self.content, Event):
-    #     #     return '<b>' + self.get_user_full_name + '</b> shared <b>' + encode_html(self.content.name) + '</b>'
+    #     #     return '<b>' + self.get_full_name + '</b> shared <b>' + encode_html(self.content.name) + '</b>'
 
     # @property
     # def summarized(self):
@@ -1695,7 +1695,7 @@ class Welcome(GenericBase):
     # @property
     # def message_body(self):
     #     'Creates message body for welcome'
-    #     return '<b>' + self.get_user_full_name + '</b> welcomed you to <b>' + encode_html(self.content.name) + '</b>'
+    #     return '<b>' + self.get_full_name + '</b> welcomed you to <b>' + encode_html(self.content.name) + '</b>'
 
     # @property
     # def summarized(self):

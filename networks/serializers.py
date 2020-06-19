@@ -6,7 +6,7 @@ from networks.models import Network, Member, Channel, ChannelMember
 from notifications.models import UserNetworkNotificationSetting
 # from uploads.models import Upload
 # from users.models import Profile
-from users.serializers import UserSerializer
+from users.serializers import UserSerializer, ImageSerializer
 from uploads.serializers import UploadSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
 
@@ -128,6 +128,20 @@ class MemberSerializer(serializers.ModelSerializer):
         data = obj.member_role.role.summarized_for_user(obj.user, obj)
         data['info'] = obj.role_details
         return data
+
+
+class MemberBaseSerializer(serializers.ModelSerializer):
+    images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
+    username = serializers.CharField(source='user.username')
+    first_name = serializers.CharField(source='user.first_name')
+    last_name = serializers.CharField(source='user.last_name')
+    user_id = serializers.CharField(source='user.id')
+    name = serializers.CharField(source='user.profile.get_full_name', read_only=True)
+
+    class Meta:
+        model = Member
+        fields = ('username', 'uid', 'first_name', 'last_name', 'user_id', 'formatted_role',
+                  'images', 'name')
 
 
 class ChannelMemberSerializer(serializers.ModelSerializer):

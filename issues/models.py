@@ -291,8 +291,8 @@ class Issue(models.Model):
     @property
     def location_attachments(self):
         return [self.attachments.filter(
-            type=Attachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] if self.attachments.filter(
-            type=Attachment.AttachmentTypes.LOCATION.value).exists() \
+            type=Attachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] \
+            if self.attachments.filter(type=Attachment.AttachmentTypes.LOCATION.value).exists() \
             else None
 
     @property

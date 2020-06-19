@@ -167,7 +167,7 @@ class ImageSerializer(serializers.ModelSerializer):
 class UserSerializer(serializers.ModelSerializer):
     images = ImageSerializer(source='profile.images', many=True, read_only=True)
     userId = serializers.CharField(source='id', read_only=True)
-    name = serializers.CharField(source='get_full_name', read_only=True)
+    name = serializers.CharField(source='profile.get_full_name', read_only=True)
 
     formatted_role = serializers.SerializerMethodField()
     member_id = serializers.SerializerMethodField()

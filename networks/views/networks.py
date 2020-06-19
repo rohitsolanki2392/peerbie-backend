@@ -62,7 +62,7 @@ from uploads.views.uploads import GalleryListView
 from uploads.models import Upload
 from folders.models import Folder
 
-from networks.serializers import NetworkSerializer, MemberSerializer, MemberListSerializer
+from networks.serializers import NetworkSerializer, MemberSerializer, MemberListSerializer, MemberBaseSerializer
 from network_settings.serializers import RoleSerializer, DepartmentSerializer, SubscriptionTemplateSerializer
 from posts.serializers import CategorySerializer
 from issues.serializers import ProductSerializer
@@ -2654,7 +2654,7 @@ class NetworkMuteDetailView(BaseView):
 
 class UsersForNetworkView(BaseView):
 
-    serializer_class = MemberListSerializer
+    serializer_class = MemberBaseSerializer
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)

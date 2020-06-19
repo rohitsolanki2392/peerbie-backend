@@ -5,6 +5,7 @@ from api.views import BaseView
 from django.contrib.gis.geos import Point
 from django.core.cache import cache
 from django.urls import reverse
+from rest_framework import generics
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
@@ -105,7 +106,7 @@ class CityDetailView(BaseView):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
-class CountryListView(BaseView):
+class CountryListView(generics.GenericAPIView):
     """
     Displays all the countries that lies within the given near polygon area.
 
@@ -113,6 +114,17 @@ class CountryListView(BaseView):
     """
 
     serializer_class = CountrySerializer
+
+    def paginate(self, queryset):
+        """Paginator for all views."""
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.serializer_class(page, many=True, context={'network': self.network, 'user': self.user})
+            return self.get_paginated_response(serializer.data)
+        else:
+            serializer = self.serializer_class(queryset, many=True, context={'network': self.network, 'user': self.user})
+        return Response(serializer.data)
 
     def parse_point(self, string):
         """Parse a latitude,longitude pair"""
@@ -159,12 +171,12 @@ class CountryListView(BaseView):
             query = self.request.GET.get('query', None)
             if query is None:
                 if 'country_qs' in cache:
-                    return cache.get('country_qs')
+                    return Response(cache.get('country_qs'))
                 else:
                     resp = {'meta': {'total_count': result.count()},
-                            'objects': [obj.simplified for obj in result]}
+                            'objects': CountrySerializer(result, many=True).data}
                     cache.set('country_qs', resp)
-                return resp
+                return Response(resp)
             else:
                 return self.paginate(result)
         except ParseError as e:

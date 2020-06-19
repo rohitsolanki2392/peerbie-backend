@@ -2658,8 +2658,6 @@ class UsersForNetworkView(BaseView):
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        if not self.user.is_authenticated():
-            raise ErrorPermissions()
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
         query = request.GET.get('query', None)

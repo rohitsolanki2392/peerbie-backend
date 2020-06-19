@@ -828,9 +828,9 @@ class PostForNetworkView(PostListView):
             if network.pinned_post in queryset:
                 queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
                     uid=network.pinned_post_id)))
-        update_user_details = params.get('update_user_details', False)
-        if not update_user_details:
-            update_last_seen.delay(str(member.uid), content_type='member')
+        # update_user_details = params.get('update_user_details', False)
+        # if not update_user_details:
+        #     update_last_seen.delay(str(member.uid), content_type='member')
         return self.paginate(queryset)
 
     def post(self, request, network_uid):

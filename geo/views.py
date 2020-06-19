@@ -123,7 +123,8 @@ class CountryListView(generics.GenericAPIView):
             serializer = self.serializer_class(page, many=True, context={'network': self.network, 'user': self.user})
             return self.get_paginated_response(serializer.data)
         else:
-            serializer = self.serializer_class(queryset, many=True, context={'network': self.network, 'user': self.user})
+            serializer = self.serializer_class(
+                queryset, many=True, context={'network': self.network, 'user': self.user})
         return Response(serializer.data)
 
     def parse_point(self, string):

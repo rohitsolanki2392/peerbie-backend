@@ -12,7 +12,6 @@ from geo.serializers import AddressSerializer, CountrySerializer
 from uploads.serializers import UploadSerializer
 
 
-
 class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod
     def get_token(cls, user):
@@ -28,7 +27,6 @@ class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
         data.update(serializer.data)
         # Add extra responses here
         return data
-
 
 
 class UserAddressSerializer(serializers.ModelSerializer):

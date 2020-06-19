@@ -1670,7 +1670,7 @@ class Request(models.Model):
     #         if profile.user in self.users.all():
     #             users_count += 1
     #             if not users_count > 2:
-    #                 users_details += profile.user_full_name + ','
+    #                 users_details += profile.get_full_name + ','
     #     if users_details:
     #         users_details = users_details + '%d number of friends requested for the content' % users_count
     #     annotated['userRequests'] = users_details

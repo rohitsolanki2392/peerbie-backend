@@ -323,7 +323,7 @@ class Post(GeoObject):
     #                    state=cls.States.ACTIVE,
     #                    welcome_post=True,
     #                    title=_('%(fullname)s  just joined! Welcome him.') % {
-    #                        'fullname': member.user.profile.user_full_name},
+    #                        'fullname': member.user.profile.get_full_name},
     #                    category=Category.objects.get(slug='recommendations'))
     #         try:
     #             if member.member_role.role.default_content_privacy:
@@ -381,10 +381,10 @@ class Post(GeoObject):
     #                category=Category.objects.get(slug='announcements'))
     #     if folder.collaboration:
     #         title = _('%(user)s wants to collaborate with you for %(folder)s') % {
-    #             'user': folder.user.profile.user_full_name, 'folder': folder.name}
+    #             'user': folder.user.profile.get_full_name, 'folder': folder.name}
     #     else:
     #         title = _('%(user)s wants to share collection %(folder)s') % {
-    #             'user': folder.user.profile.user_full_name, 'folder': folder.name}
+    #             'user': folder.user.profile.get_full_name, 'folder': folder.name}
     #     post.title = title
     #     post.save()
     #     attachment = FolderContents(folder=folder, content=post, user=folder.user)
@@ -460,7 +460,7 @@ class Post(GeoObject):
     @property
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
-            return [{'id': user.id, 'name': user.profile.user_full_name} for user in
+            return [{'id': user.id, 'name': user.profile.get_full_name} for user in
                     User.objects.filter(id__in=self.custom_privacy)]
         return None
 
@@ -596,8 +596,8 @@ class Post(GeoObject):
     @property
     def location_attachments(self):
         return [self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] if self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.LOCATION.value).exists() \
+            type=PostAttachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] \
+            if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value).exists() \
             else None
 
     @property
@@ -1089,6 +1089,7 @@ class Post(GeoObject):
     @property
     def rsvp_no_count(self):
         return self.rsvps.filter(attending=0).count()
+
     @property
     def rsvp_maybe_count(self):
         return self.rsvps.filter(attending=2).count()
@@ -1376,23 +1377,14 @@ class Vote(models.Model):
     #     reward_trigger = RewardTrigger.objects.filter(trigger='vote').first()
     #     member = None
     #     if self.network:
-    #         if RewardTrigger.objects.filter(context_uid=str(self.network.uid), trigger='vote', context=RewardTrigger.Contexts.CIRCLE).exists():
+    #         if RewardTrigger.objects.filter(context_uid=str(self.network.uid), trigger='vote',
+    # context=RewardTrigger.Contexts.CIRCLE).exists():
     #             reward_trigger = RewardTrigger.objects.filter(context_uid=str(self.network.uid), trigger='vote',
     #                                                           context=RewardTrigger.Contexts.CIRCLE).first()
     #             member = Member.objects.filter(network=self.network, user=self.user).first()
     #     if reward_trigger:
     #         Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
     #                               context=reward_trigger.context, condition_table=self, member=member)
-
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     self.create_rewards
-    #     super(Vote, self).save(*args, **kwargs)
 
 
 # def increment_vote(sender, instance, created, raw, **kwargs):

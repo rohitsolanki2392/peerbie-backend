@@ -1489,7 +1489,7 @@ class MembershipReVerification(BaseView):
                         peerbie_url = '<a href="https://peerbie.com/">peerbie.com</a>'
                     context = {
                         'subject': _('Membership, email verification'),
-                        'full_name': _("Hi %(fullname)s ") % {'fullname': member.user.profile.user_full_name},
+                        'full_name': _("Hi %(fullname)s ") % {'fullname': member.user.profile.get_full_name},
                         'welcome_to': _("Welcome to %(network_name)s") %
                         {'network_name': member.network.formatted_name},
                         'recieved_request': _("We received your request to join the network %(network_name)s ") %

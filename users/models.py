@@ -552,16 +552,6 @@ class Profile(models.Model):
 
     # @property
     # @cached
-    # def user_full_name(self):
-    #     username = self.user.profile.get_full_name
-    #     if username.strip() == '':
-    #         username = self.user.username
-    #     if username[:2] == 'fb':
-    #         username = 'A facebook user'
-    #     return username.strip()
-
-    # @property
-    # @cached
     # def get_safe_user_name(self):
     #     if self.networks.count():
     #         network = self.networks.all()[0]
@@ -591,7 +581,7 @@ class Profile(models.Model):
     # @cached
     # def summarized(self):
     #     # select default price
-    #     name = self.user_full_name
+    #     name = self.get_full_name
 
     #     annotated = {
     #         'username': self.user.username,

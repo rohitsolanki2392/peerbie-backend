@@ -369,13 +369,9 @@ class Rating(GenericBase):
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
 
     @property
-    def summarized(self):
-        summarized = super(Rating, self).summarized
-        summarized.update({
-            'rating': self.rating
-        })
-
-        return summarized
+    def serialized_data(self):
+        from generic.serializers import RatingSerializer
+        return RatingSerializer(instance=self).data
 
     class Meta(GenericBase.Meta):
         unique_together = ('user', 'content_type', 'content_uid')
@@ -538,6 +534,11 @@ class CommentAttachment(models.Model):
     def __unicode__(self):
         return self.comment.text
 
+    @property
+    def serialized_data(self):
+        from generic.serializers import CommentAttachmentSerializer
+        return CommentAttachmentSerializer(instance=self).data
+
     # class Meta:
     #     db_table = 'generic_comment_attachments'
 
@@ -554,6 +555,11 @@ class Flag(GenericBase):
     reason = models.CharField(max_length=15)
     text = models.CharField(max_length=200, blank=True, null=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+
+    @property
+    def serialized_data(self):
+        from generic.serializers import FlagSerializer
+        return FlagSerializer(instance=self).data
 
     @classmethod
     def get_reasons(cls):
@@ -638,6 +644,11 @@ class Follow(GenericBase):
     # objects = BaseManager.from_queryset(FollowQuerySet)()
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
 
+    @property
+    def serialized_data(self):
+        from generic.serializers import FollowSerializer
+        return FollowSerializer(instance=self).data
+
 
 class PurchaseQuerySet(QuerySet):
     "Adds filters and certains calculations"
@@ -716,6 +727,12 @@ class Purchase(GenericBase):
     total_spent = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
     redemption_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
     at_location = models.IntegerField(default=0, choices=InStore.as_user_friendly(), verbose_name="At Location")
+
+
+    @property
+    def serialized_data(self):
+        from generic.serializers import PurchaseSerializer
+        return PurchaseSerializer(instance=self).data
 
     # @classmethod
     # def total_savings_for_user(cls, user):
@@ -879,6 +896,11 @@ class Voucher(GenericBase):
                                                             null=True, blank=True)
     item_type = models.PositiveSmallIntegerField(choices=ItemTypes.as_user_friendly(),
                                                  null=True, blank=True, default=ItemTypes.STANDARD)
+
+    @property
+    def serialized_data(self):
+        from generic.serializers import VoucherSerializer
+        return VoucherSerializer(instance=self).data
 
     # @classmethod
     # def total_savings_for_user(cls, user):
@@ -1199,6 +1221,12 @@ class RSVP(GenericBase):
     class Meta(GenericBase.Meta):
         unique_together = ('user', 'content_type', 'content_uid')
 
+
+    @property
+    def serialized_data(self):
+        from generic.serializers import RSVPSerializer
+        return RSVPSerializer(instance=self).data
+
     # @property
     # def summarized(self):
     #     summary = super(RSVP, self).summarized
@@ -1301,6 +1329,11 @@ class Like(GenericBase):
     def __unicode__(self):
         return "User %s liked %s" % (self.user.username, unicode(self.content))
 
+    @property
+    def serialized_data(self):
+        from generic.serializers import LikeSerializer
+        return LikeSerializer(instance=self).data
+
     # @property
     # def message_body(self):
     #     'Creates message body for like'
@@ -1361,6 +1394,11 @@ class Dislike(GenericBase):
     def __unicode__(self):
         return "User %s disliked %s" % (self.user.username, unicode(self.content))
 
+    @property
+    def serialized_data(self):
+        from generic.serializers import DislikeSerializer
+        return DislikeSerializer(instance=self).data
+
     # @property
     # def message_body(self):
     #     'Creates message body for dislike'
@@ -1387,6 +1425,11 @@ class Share(GenericBase):
         'created': 'added',
         'created_desc': '-added'
     }
+
+    @property
+    def serialized_data(self):
+        from generic.serializers import ShareSerializer
+        return ShareSerializer(instance=self).data
 
     # def __unicode__(self):
     #     return "User %s shared %s" % (self.user.username, unicode(self.content))
@@ -1482,6 +1525,11 @@ class Reminder(GenericBase):
     def __unicode__(self):
         return "User %s added a reminder %s" % (self.user.username, unicode(self.content))
 
+    @property
+    def serialized_data(self):
+        from generic.serializers import ReminderSerializer
+        return ReminderSerializer(instance=self).data
+
     # @property
     # def summarized(self):
     #     summary = super(Reminder, self).summarized
@@ -1551,6 +1599,11 @@ class Request(models.Model):
     class Meta:
         verbose_name = 'Request'
         verbose_name_plural = 'Requests'
+
+    @property
+    def serialized_data(self):
+        from generic.serializers import RequestSerializer
+        return RequestSerializer(instance=self).data
 
     # def save(self, *args, **kwargs):
     #     super(Request, self).save(*args, **kwargs)
@@ -1692,6 +1745,11 @@ class Welcome(GenericBase):
     def __str__(self):
         return "User %s welcomed you to %s" % (self.user.username, str(self.content))
 
+    @property
+    def serialized_data(self):
+        from generic.serializers import WelcomeSerializer
+        return WelcomeSerializer(instance=self).data
+
     # @property
     # def message_body(self):
     #     'Creates message body for welcome'
@@ -1760,6 +1818,11 @@ class Invite(models.Model):
     method_value = models.CharField(max_length=255, null=True, blank=True)
     context = models.PositiveSmallIntegerField(default=0, choices=ContextTypes.as_user_friendly())
     context_id = models.CharField(max_length=32, null=True, blank=True)
+
+    @property
+    def serialized_data(self):
+        from generic.serializers import InviteSerializer
+        return InviteSerializer(instance=self).data
 
     # @property
     # def simplified(self):

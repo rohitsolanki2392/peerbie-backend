@@ -6,10 +6,10 @@ from contextlib import contextmanager as _contextmanager
 
 from fabric.contrib import django
 
-django.settings_module('settings')
+django.settings_module('peerbie.settings')
 from django.conf import settings
-
 FAB_CONF = getattr(settings, 'FAB_CONF')
+
 
 # environment constants
 env.root = os.path.abspath(os.path.dirname(__file__))
@@ -24,17 +24,17 @@ env.roledefs = FAB_CONF['servers']
 #
 def env_common():
     env.user = 'peerbie'
-    env.dest_path = "/home/peerbie/backend/"
+    env.dest_path = "/home/peerbie/peerbie_upgrade/"
     env.deployment = os.path.join(env.dest_path, 'deployment')
     env.socket = os.path.join(env.deployment, 'wsgi.sock')
     env.wsgi_script = 'wsgi'
-    env.activate = '/home/%(user)s/.venv/%(virtualenv_name)s/bin/activate' % env
+    env.activate = '/home/%(user)s/.venv/bin/activate' % env
     env.log = '/var/log/nginx/api_ssl.log'
 
 def production():
     env_common()
-    env.site_url = 'http://api.peerbie.com'
-    env.hosts = ['api.peerbie.com']
+    env.site_url = 'http://api1.peerbie.com'
+    env.hosts = ['api1.peerbie.com']
     env.production = True
     # print "host is ", env.host, FAB_CONF['prod_passwords'].get(env.host)
     # env.passwords = FAB_CONF['prod_password']

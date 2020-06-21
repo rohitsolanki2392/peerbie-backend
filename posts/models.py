@@ -269,6 +269,7 @@ class Post(GeoObject):
     recurrence = models.TextField(blank=True, null=True)
     meeting_password = models.CharField(null=True, blank=True, max_length=100)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
+    last_comment = models.ForeignKey('generic.Comment', null=True, blank=True, on_delete=models.SET_NULL)
 
     @property
     def url(self):
@@ -645,12 +646,6 @@ class Post(GeoObject):
         if self.choices.exists():
             return self.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
         return 0
-
-    # @property
-    # def likes_count(self, user=None):
-    #     if user:
-    #         from generic.models import Like
-    #         return Like.summary_count_for_user(self, user)
 
     @property
     def votes_formatted(self):

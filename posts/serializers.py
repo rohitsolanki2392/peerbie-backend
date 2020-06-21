@@ -132,7 +132,7 @@ class PostSerializer(serializers.ModelSerializer):
     #     return LikeSerializer(instance=like).data
 
     def get_likes_text(self, obj):
-        like = obj.likes.exclude(self.user).first()
+        like = obj.likes.exclude(user=self.user).first()
         if like:
             return like.user.profile.get_full_name
         return None

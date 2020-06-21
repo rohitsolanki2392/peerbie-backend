@@ -1,16 +1,15 @@
-# import ast
-# import json
-# import pytz
+import pytz
+import calendar
 import json
 import uuid
 from django.db import models
+from datetime import datetime, timedelta
+from dateutil.relativedelta import relativedelta
 # from django.db.models.signals import post_save, post_delete
 from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField, JSONField
-# from uuidfield.fields import UUIDField
-# from cache.utils import cached
-from notifications.models import InAppNotifications
 from utils.datastructures import SortedDict, formatted_privacy_settings
+from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.utils.translation import ugettext as _
 from django.db.models import Sum
 from django.contrib.contenttypes.models import ContentType
@@ -22,9 +21,12 @@ from django.contrib.gis.db import models as gismodels
 from networks.models import Channel, Network
 # from cache.mixins import CacheableMixin
 # from utils.models import ListField
+from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum
+from utils.cache.mixins import CacheableMixin
+from utils.cache.utils import cached
+from geo.models import Timezone
 
-from django.contrib.postgres.search import SearchVector, SearchQuery
 
 # from users.models import ContactInformation
 # from search.utils.postgresql import generate_tsquery
@@ -177,7 +179,7 @@ class CurrentPostQuerySet(PostQuerySet):
         return queryset.exclude(state=Post.States.ARCHIVED).order_by('-modified')
 
 
-class Post(GeoObject):
+class Post(CacheableMixin, GeoObject):
     # __supported_types__ = [Circle, ContactInformation]
 
     class States(CustomEnum):
@@ -276,187 +278,217 @@ class Post(GeoObject):
         return "bulaapp://%ss/%s" % (self.content_type.model, self.content_uid)
 
     @property
+    @cached
     def privacy(self):
         return formatted_privacy_settings(self)
 
-    # def __unicode__(self):
-    #     return self.title if self.title else self.body
+    @classmethod
+    def create_welcome_post(cls, member):
+        network = member.network
+        if not network or network.welcome is False:
+            return None
+        if not PostAttachment.objects.filter(member=member,
+                                             type=PostAttachment.AttachmentTypes.MEMBER,
+                                             post__type=cls.Types.RECOMMENDATION,
+                                             post__author=member.user,
+                                             post__network=member.network,
+                                             post__state=cls.States.ACTIVE,
+                                             post__welcome_post=True,
+                                             post__category=Category.objects.get(slug='recommendations')
+                                             ).exists():
+            post = cls(type=cls.Types.RECOMMENDATION,
+                       author=member.user,
+                       network=member.network,
+                       commentable=True,
+                       shareable=True,
+                       state=cls.States.ACTIVE,
+                       welcome_post=True,
+                       title=_('%(fullname)s  just joined! Welcome him.') % {
+                           'fullname': member.user.profile.get_full_name},
+                       category=Category.objects.get(slug='recommendations'))
+            try:
+                if member.member_role.role.default_content_privacy:
+                    resp = json.loads(member.role_details)
+                    post.content_privacy = json.dumps(
+                        {member.member_role.role.default_content_privacy: resp[
+                            member.member_role.role.default_content_privacy]})
+            except:
+                pass
+            post.save()
+            attachment = PostAttachment(post=post)
+            attachment.member = member
+            attachment.type = PostAttachment.AttachmentTypes.MEMBER
+            attachment.save()
+            return post
+        return None
 
-    # @models.permalink
-    # def get_api_uri(self):
-    #     return ('post-detail', (), {'post_uid': self.uid})
+    @classmethod
+    def create_channel_post(cls, channel):
+        post = cls(type=cls.Types.POST,
+                   author=channel.moderator,
+                   network=channel.network,
+                   commentable=True,
+                   shareable=True,
+                   state=cls.States.ACTIVE,
+                   title=_('%(name)s  created on %(date)s') % {
+                       'name': channel.name, 'date': channel.created.date()},
+                   channel=channel,
+                   body=channel.description,
+                   content_privacy=channel.content_privacy,
+                   custom_privacy=channel.custom_privacy,
+                   category=Category.objects.get(slug='announcements'))
+        post.save()
+        if channel.logo:
+            attachment = PostAttachment(post=post,
+                                        upload=channel.logo,
+                                        type=PostAttachment.AttachmentTypes.PHOTO.value)
+            attachment.save()
+        return post
 
-    # # @property
-    # # def is_shareable(self):
-    # #     if not self.shareable:
-    # #         return False
-    # #     else:
-    # #         if self.network and not self.network.sharability:
-    # #             return False
-    # #         elif self.content and isinstance(self.content, Circle):
-    # #             if not self.content.sharability:
-    # #                 return False
-    # #     return True
+    @classmethod
+    def create_folder_post(cls, folder):
+        from folders.models import FolderContents
+        post = cls(type=cls.Types.POST,
+                   author=folder.user,
+                   network=folder.network,
+                   commentable=True,
+                   shareable=True,
+                   state=cls.States.ACTIVE,
+                   channel=folder.channel,
+                   body=folder.description or '',
+                   content_privacy=folder.content_privacy,
+                   custom_privacy=folder.custom_privacy,
+                   collection_post=True,
+                   category=Category.objects.get(slug='announcements'))
+        if folder.collaboration:
+            title = _('%(user)s wants to collaborate with you for %(folder)s') % {
+                'user': folder.user.profile.get_full_name, 'folder': folder.name}
+        else:
+            title = _('%(user)s wants to share collection %(folder)s') % {
+                'user': folder.user.profile.get_full_name, 'folder': folder.name}
+        post.title = title
+        post.save()
+        attachment = FolderContents(folder=folder, content=post, user=folder.user)
+        attachment.content_privacy = post.content_privacy
+        attachment.custom_privacy = post.custom_privacy
+        attachment.channel = post.channel
+        attachment.save()
+        return post
 
-    # @property
-    # def get_tags(self):
-    #     return [{'uid': str(tag.uid), 'name': tag.name} for tag in self.tags.all()]
+    @classmethod
+    def create_todolist_post(cls, folder):
+        from folders.models import FolderContents, Folder
+        from issues.models import Issue, ToDo
+        title = ''
+        body = ''
+        post = cls(type=cls.Types.POST,
+                   author=folder.user,
+                   network=folder.network,
+                   commentable=True,
+                   shareable=True,
+                   state=cls.States.ACTIVE,
+                   channel=folder.channel,
+                   body=folder.description or '',
+                   content_privacy=folder.content_privacy,
+                   custom_privacy=folder.custom_privacy,
+                   collection_post=False,
+                   folder=folder,
+                   category=Category.objects.get(slug='status'))
+        if not folder.visible:
+            post.custom_privacy = [folder.user_id]
+        d = datetime.now()
+        start = d - timedelta(days=d.weekday())
+        end = start + timedelta(days=6)
+        if folder.repeat_cycle == Folder.RepeatCycles.DAILY:
+            title += 'Tasks for %s' % d.strftime("%A %d. %B %Y")
+        elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY:
+            title += 'Tasks for this week ' + '%s %s-%s' % (calendar.month_name[d.month], start.day, end.day)
+        elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY:
+            title += 'Tasks for this month %s' % calendar.month_name[d.month]
+        elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF:
+            title += 'Tasks for %s' % folder.one_off.strftime("%A %d. %B %Y")
+        if not title:
+            title = folder.name
+        post.title = title
+        if FolderContents.objects.filter(folder=folder, content_type=ContentType.objects.get_for_model(Issue)).exists():
+            todo_uids = FolderContents.objects.filter(
+                folder=folder,
+                content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+            todos = ToDo.objects.filter(uid__in=todo_uids)
+            today_item_count = todos.filter(status=Issue.Status.OPEN, closed_date__date=datetime.now().date()).count()
+            this_week_item_count = todos.filter(status=Issue.Status.OPEN, closed_date__date=end.date()).count()
+            month_end_date = datetime(d.year, d.month, calendar.monthrange(d.year, d.month)[-1]).date()
+            this_month_item_count = todos.filter(status=Issue.Status.OPEN, closed_date__date=month_end_date).count()
+            if folder.channel:
+                body = folder.channel.name + ' has'
+            else:
+                body = 'Team has'
 
-    # @classmethod
-    # def create_welcome_post(cls, member):
-    #     network = member.network
-    #     if not network or network.welcome is False:
-    #         return None
-    #     if not PostAttachment.objects.filter(member=member,
-    #                                          type=PostAttachment.AttachmentTypes.MEMBER,
-    #                                          post__type=cls.Types.RECOMMENDATION,
-    #                                          post__author=member.user,
-    #                                          post__network=member.network,
-    #                                          post__state=cls.States.ACTIVE,
-    #                                          post__welcome_post=True,
-    #                                          post__category=Category.objects.get(slug='recommendations')
-    #                                          ).exists():
-    #         post = cls(type=cls.Types.RECOMMENDATION,
-    #                    author=member.user,
-    #                    network=member.network,
-    #                    commentable=True,
-    #                    shareable=True,
-    #                    state=cls.States.ACTIVE,
-    #                    welcome_post=True,
-    #                    title=_('%(fullname)s  just joined! Welcome him.') % {
-    #                        'fullname': member.user.profile.get_full_name},
-    #                    category=Category.objects.get(slug='recommendations'))
-    #         try:
-    #             if member.member_role.role.default_content_privacy:
-    #                 resp = json.loads(member.role_details)
-    #                 post.content_privacy = json.dumps(
-    #                     {member.member_role.role.default_content_privacy: resp[
-    #                         member.member_role.role.default_content_privacy]})
-    #         except:
-    #             pass
-    #         post.save()
-    #         attachment = PostAttachment(post=post)
-    #         attachment.member = member
-    #         attachment.type = PostAttachment.AttachmentTypes.MEMBER
-    #         attachment.save()
-    #         return post
-    #     return None
+            if today_item_count > 0:
+                body += '%s items to complete today,' % today_item_count
+            if this_week_item_count > 0:
+                body += '%s items to complete this week,' % this_week_item_count
+            if this_month_item_count > 0:
+                body += '%s items to complete this month.' % this_month_item_count
+            if body.strip() != 'Team  has':
+                post.body = body
 
-    # @classmethod
-    # def create_channel_post(cls, channel):
-    #     post = cls(type=cls.Types.POST,
-    #                author=channel.moderator,
-    #                network=channel.network,
-    #                commentable=True,
-    #                shareable=True,
-    #                state=cls.States.ACTIVE,
-    #                title=_('%(name)s  created on %(date)s') % {
-    #                    'name': channel.name, 'date': channel.created.date()},
-    #                channel=channel,
-    #                body=channel.description,
-    #                content_privacy=channel.content_privacy,
-    #                custom_privacy=channel.custom_privacy,
-    #                category=Category.objects.get(slug='announcements'))
-    #     post.save()
-    #     if channel.logo:
-    #         attachment = PostAttachment(post=post,
-    #                                     upload=channel.logo,
-    #                                     type=PostAttachment.AttachmentTypes.PHOTO.value)
-    #         attachment.save()
-    #     return post
+        post.save()
+        attachment = FolderContents(folder=folder, content=post, user=folder.user)
+        attachment.content_privacy = post.content_privacy
+        attachment.custom_privacy = post.custom_privacy
+        attachment.channel = post.channel
+        attachment.save()
 
-    # @classmethod
-    # def create_folder_post(cls, folder):
-    #     from folders.models import FolderContents
-    #     post = cls(type=cls.Types.POST,
-    #                author=folder.user,
-    #                network=folder.network,
-    #                commentable=True,
-    #                shareable=True,
-    #                state=cls.States.ACTIVE,
-    #                channel=folder.channel,
-    #                body=folder.description or '',
-    #                content_privacy=folder.content_privacy,
-    #                custom_privacy=folder.custom_privacy,
-    #                collection_post=True,
-    #                category=Category.objects.get(slug='announcements'))
-    #     if folder.collaboration:
-    #         title = _('%(user)s wants to collaborate with you for %(folder)s') % {
-    #             'user': folder.user.profile.get_full_name, 'folder': folder.name}
-    #     else:
-    #         title = _('%(user)s wants to share collection %(folder)s') % {
-    #             'user': folder.user.profile.get_full_name, 'folder': folder.name}
-    #     post.title = title
-    #     post.save()
-    #     attachment = FolderContents(folder=folder, content=post, user=folder.user)
-    #     attachment.content_privacy = post.content_privacy
-    #     attachment.custom_privacy = post.custom_privacy
-    #     attachment.channel = post.channel
-    #     attachment.save()
-    #     return post
+        if folder.network and folder.network.reminder_settings:
+            settings = json.loads(folder.network.reminder_settings)
+            if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
+                tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
+                one_off = datetime.now(tz_info.as_pytz_timezone)
+            else:
+                one_off = datetime.now()
+            hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
+            if folder.repeat_cycle == Folder.RepeatCycles.DAILY:
+                one_off = one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
+            elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY:
+                if settings.get('week_start'):
+                    week_day = list(calendar.day_name).index(settings['week_start'].capitalize())
+                    one_off = cls.next_weekday(cls(), one_off, week_day).replace(hour=hour, minute=0, second=0)
+            elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY:
+                if settings.get('month_start'):
+                    one_off = one_off.replace(
+                        day=int(settings['month_start']), hour=hour, minute=0, second=0) + relativedelta(months=1)
+            if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF:
+                folder.one_off = one_off.astimezone(pytz.utc)
+                folder.save()
+        return post
 
-    # @classmethod
-    # def create_todolist_post(self, todolist):
-    #     from folders.models import FolderContents
-    #     from issues.models import ToDo
-    #     today = datetime.now()
-    #     next_iterate =
-    #     post = cls(type=cls.Types.POST,
-    #                author=folder.user,
-    #                network=folder.network,
-    #                commentable=True,
-    #                shareable=True,
-    #                state=cls.States.ACTIVE,
-    #                channel=folder.channel,
-    #                body=folder.description or '',
-    #                content_privacy=folder.content_privacy,
-    #                custom_privacy=folder.custom_privacy,
-    #                collection_post=True,
-    #                category=Category.objects.get(slug='status'))
-    #     if FolderContents.objects.filter(content_type=ContentType.objects.get_for_model(ToDo), )
-    #     post.title = title
-    #     post.save()
-    #     attachment = FolderContents(folder=folder, content=post, user=folder.user)
-    #     attachment.content_privacy = post.content_privacy
-    #     attachment.custom_privacy = post.custom_privacy
-    #     attachment.channel = post.channel
-    #     attachment.save()
-    #     return post
+    @property
+    @cached
+    def attachment_type(self):
+        if self.attachments.all().first():
+            return PostAttachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
+        return None
 
-    # @property
-    # def get_mentioned_users(self):
-    #     from networks.models import Member
-    #     if self.network and self.mentioned_users.all():
-    #         return [m.summarized_with_image_list_view_basic for m in Member.objects.filter(
-    #             network=self.network, user__in=self.mentioned_users.all())]
-    #     elif not self.network and self.mentioned_users.all():
-    #         return [{'userId': user.id, 'name': user.profile.get_full_name,
-    #                  'username': user.username} for user in self.mentioned_users.all()]
-    #     else:
-    #         return None
+    @property
+    @cached
+    def post_uid(self):
+        return str(self.uid)
 
-    # @property
-    # def attachment_type(self):
-    #     if self.attachments.all().first():
-    #         return PostAttachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
-    #     return None
+    @property
+    @cached
+    def member_id(self):
+        return self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.MEMBER).first().member.uid if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.MEMBER).exists() else None
 
-    # @property
-    # def post_uid(self):
-    #     return str(self.uid)
-
-    # @property
-    # def member_id(self):
-    #     return self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.MEMBER).first().member.uid if self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.MEMBER).exists() else None
-
-    # @property
-    # def title_with_category(self):
-    #     if self.network and self.network.post_category_title:
-    #         return '(%(category)s) %(title)s' % {'category': self.category.name,
-    #                                              'title': self.title if self.title else ''}
-    #     return self.title
+    @property
+    @cached
+    def title_with_category(self):
+        if self.network and self.network.post_category_title:
+            return '(%(category)s) %(title)s' % {'category': self.category.name,
+                                                 'title': self.title if self.title else ''}
+        return self.title
 
     @property
     def formatted_custom_privacy(self):
@@ -465,125 +497,35 @@ class Post(GeoObject):
                     User.objects.filter(id__in=self.custom_privacy)]
         return None
 
-    # @property
-    # def simplified_basic(self):
-    #     return {
-    #         'uid': str(self.uid),
-    #         'resourceUri': self.get_api_uri(),
-    #         'body': self.body,
-    #         'title': self.title_with_category,
-    #         'type': self.category.slug,
-    #         'product': self.product.slug,
-    #         'state': self.States.to_slug(self.state),
-    #         'contentType': self.content_type.model if self.content_type else None,
-    #         'contentUid': self.content_uid,
-    #         'upload': self.upload.simplified if self.upload else None,
-    #         'created': self.created,
-    #         'latitude': self.safe_latitude,
-    #         'longitude': self.safe_longitude,
-    #         'bookmarkCount': self.bookmarks.count(),
-    #         'flagCount': self.flags.count(),
-    #         'commentCount': self.comments.count(),
-    #         'rating': self.rating,
-    #         'channel': self.channel.summarized if self.channel else {},
-    #         'contentPrivacy': self.safe_content_privacy,
-    #         'roleDetails': self.safe_role_details,
-    #         'shareable': self.shareable,
-    #         'commentable': self.commentable,
-    #         'customPrivacy': self.formatted_custom_privacy,
-    #         'relatedId': self.related_id,
-    #         'privacy': formatted_privacy_settings(self),
-    #         'tag': [tag.label for tag in self.contact_tags.all()],
-    #         'mentioned_users': self.get_mentioned_users,
-    #         'hashtags': self.get_tags,
-    #         'shareUrl': self.share_url,
-    #     }
-
-    # @property
-    # # @cached
-    # def simplified(self):
-    #     summary = self.simplified_basic
-    #     try:
-    #         profile = Profile.objects.get(user=self.author)
-    #         author_info = profile.summarized_with_image
-    #     except:
-    #         author_info = self.serialize_user(self.author)
-    #     network = self.get_network
-    #     if network:
-    #         summary['iosPackageName'] = network.ios_package_name
-    #         summary['andPackageName'] = network.and_package_name
-    #         summary['networkName'] = network.name
-    #         member = self.author.network_member.filter(network=network).first()
-    #         if member:
-    #             author_info['formattedRole'] = member.formatted_role
-    #             author_info['memberId'] = member.uid
-    #             author_info['primaryRole'] = member.primary_role
-    #     summary['author'] = author_info
-    #     summary['pinned'] = False
-    #     if self.content_type:
-    #         summary['url'] = "bulaapp://%ss/%s" % (self.content_type.model, self.content_uid)
-    #     return summary
-
-    # @property
-    # def get_network(self):
-    #     if self.network:
-    #         network = self.network
-    #     elif self.content and isinstance(self.content, ContentType.objects.get(app_label="networks",
-    #                                                                            model="network").model_class()):
-    #         network = self.content
-    #     else:
-    #         network = None
-    #     return network
-
-    # @property
-    # def safe_role_details(self):
-    #     if self.role_details:
-    #         try:
-    #             return ast.literal_eval(self.role_details)
-    #         except:
-    #             return None
-    #     return None
-
-    # @property
-    # def safe_content_privacy(self):
-    #     from network_settings.models import Role
-    #     if self.content_privacy:
-    #         try:
-    #             resp = ast.literal_eval(self.content_privacy)
-    #             if 'role' in resp and Role.objects.filter(slug=resp['role']).exists():
-    #                 resp['role'] = Role.objects.get(slug=resp['role']).name
-    #             return resp
-
-    #         except:
-    #             return None
-    #     return None
-
-    # @property
-    # def attachments(self):
-    #     return PostAttachment.objects.filter(post=self)
-
-    # @property
-    # def photos(self):
-    #     return Upload.objects.filter(id__in=self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
+    @property
+    @cached
+    def attachments(self):
+        return PostAttachment.objects.filter(post=self)
 
     @property
+    def photos(self):
+        return Upload.objects.filter(id__in=self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
+
+    @property
+    @cached
     def photo_attachments(self):
         return [{'image': photo.upload.serialized_data} for photo in self.attachments.filter(
             type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False)] \
             if self.attachments.filter(type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists() \
             else None
 
-    # @property
-    # @cached
-    # def get_image(self):
-    #     if self.photos.exists():
-    #         return self.photos[0].simplified['thumbnails']['112']
-    #     elif self.upload:
-    #         return self.upload.simplified['thumbnails']['112']
-    #     return None
+    @property
+    @cached
+    def get_image(self):
+        if self.photos.exists():
+            return self.photos[0].serialized_data['thumbnails']['112']
+        elif self.upload:
+            return self.upload.serialized_data['thumbnails']['112']
+        return None
 
     @property
+    @cached
     def url_attachments(self):
         return [{'url': i.url, 'preview': i.preview} for i in self.attachments.filter(
             type=PostAttachment.AttachmentTypes.URL.value, url__isnull=False)]
@@ -595,6 +537,7 @@ class Post(GeoObject):
             type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
+    @cached
     def location_attachments(self):
         return [self.attachments.filter(
             type=PostAttachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] \
@@ -602,6 +545,7 @@ class Post(GeoObject):
             else None
 
     @property
+    @cached
     def doc_attachments(self):
         return [self.attachments.filter(
             type=PostAttachment.AttachmentTypes.DOC.value).first().upload.serialized_data] if self.attachments.filter(
@@ -609,6 +553,7 @@ class Post(GeoObject):
             else None
 
     @property
+    @cached
     def audio_attachments(self):
         return [self.attachments.filter(
             type=PostAttachment.AttachmentTypes.AUDIO.value).first().upload.serialized_data] if self.attachments.filter(
@@ -616,6 +561,7 @@ class Post(GeoObject):
             else None
 
     @property
+    @cached
     def video_attachments(self):
         return [self.attachments.filter(
             type=PostAttachment.AttachmentTypes.VIDEO.value).first().upload.serialized_data] if self.attachments.filter(
@@ -623,6 +569,7 @@ class Post(GeoObject):
             else None
 
     @property
+    @cached
     def attachment_details(self):
         response = {}
         if self.photo_attachments:
@@ -642,418 +589,52 @@ class Post(GeoObject):
         return response
 
     @property
+    @cached
     def vote_count(self):
         if self.choices.exists():
             return self.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
         return 0
 
     @property
-    def votes_formatted(self):
-        from network_settings.models import Role, Department
-        from geo.models import City
-        votes = self.vote_count
-        if votes == 1:
-            formatted_value = _('%s Vote') % votes
-        else:
-            formatted_value = _('%s Votes') % votes
-        if self.content_privacy:
-            content_privacy = self.content_privacy
-            if not isinstance(content_privacy, dict):
-                content_privacy = json.loads(content_privacy)
-            if content_privacy.get('role'):
-                role = content_privacy.get('role')
-                if Role.objects.filter(slug=role).exists():
-                    role = Role.objects.filter(slug=role).first().name
-                else:
-                    role = role.title()
-                formatted_value += _(' - Open to %s') % role
-            elif content_privacy.get('department'):
-                department = Department.objects.filter(
-                    uid=content_privacy.get('department')).first().name if Department.objects.filter(
-                    uid=content_privacy.get('department')).exists() else None
-                formatted_value += _(' - Open to %s') % department
-            elif content_privacy.get('classmates'):
-                year, department = content_privacy.get('classmates').split('-')
-                department = Department.objects.filter(
-                    uid=department).first().name if Department.objects.filter(
-                    uid=department).exists() else None
-                year_department = '%s-%s' % (year, department)
-                formatted_value += _(' - Open to %s') % year_department
-            elif content_privacy.get('location'):
-                location_uid = content_privacy.get('location')
-                location = City.objects.filter(
-                    uid=location_uid).first().name if City.objects.filter(
-                    uid=location_uid).exists() else None
-                formatted_value += _(' - Open to %s') % location
-        elif self.channel:
-            formatted_value = _('%(vote)s Votes - Open to %(channel)s') % {
-                'vote': votes, 'channel': self.channel.name}
-        else:
-            if self.custom_privacy:
-                formatted_value = _('%s Votes - Open to you') % votes
-            else:
-                formatted_value = _('%s Votes - Open to everyone') % votes
-        return formatted_value
+    def translated_condition(self):
+        if self.condition == -1:
+            return _('None')
+        elif self.condition == 0:
+            return _('New')
+        elif self.condition == 1:
+            return _('Used')
+        elif self.condition == 2:
+            return _('Needs Fixing')
+        elif self.condition == 3:
+            return _('Open Box')
+        elif self.condition == 4:
+            return _('Refurbished')
 
-    def welcome_count(self, user):
-        if self.welcome_post:
-            from generic.models import Welcome
-            if self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first():
-                content = self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first().member
-                return Welcome.summary_count_for_user(content, user)
         return None
-
-    @property
-    # @cached todo needs optimizations
-    def location_name(self):
-        name = None
-        if self.city:
-            name = self.city.name
-        if self.venue_name:
-            name = self.venue_name
-        if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
-            name = self.attachments.filter(
-                type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).first().location.name
-        return name
-
-    # @property
-    # def translated_condition(self):
-    #     if self.condition == -1:
-    #         return _('None')
-    #     elif self.condition == 0:
-    #         return _('New')
-    #     elif self.condition == 1:
-    #         return _('Used')
-    #     elif self.condition == 2:
-    #         return _('Needs Fixing')
-    #     elif self.condition == 3:
-    #         return _('Open Box')
-    #     elif self.condition == 4:
-    #         return _('Refurbished')
-
-    #     return None
-
-    # @property
-    # @cached
-    # def summarized(self):
-    #     from networks.models import Member
-    #     summary = {
-    #         'uid': str(self.uid),
-    #         'body': self.body if self.body != self.title else None,
-    #         'title': self.title_with_category,
-    #         'type': self.category.slug,
-    #         'state': self.States.to_slug(self.state),
-    #         # 'contentType': self.content_type.model if self.content_type else None,
-    #         # 'contentUid': self.content_uid,
-    #         'created': self.created,
-    #         'commentCount': self.comments.count(),
-    #         'rating': self.rating,
-    #         'contentPrivacy': self.safe_content_privacy,
-    #         'shareable': self.shareable,
-    #         'commentable': self.commentable,
-    #         'customPrivacy': self.formatted_custom_privacy,
-    #         # 'relatedId': self.related_id,
-    #         'privacy': formatted_privacy_settings(self),
-    #         # 'tag': [tag.label for tag in self.contact_tags.all()],
-    #         'mentioned_users': self.get_mentioned_users,
-    #         'lastComments': None,
-    #         'lastLikes': None,
-    #         'hashtags': self.get_tags,
-    #         'postType': self.Types.to_slug(self.type),
-    #         'choices': [choice.summarized for choice in self.choices.all()],
-    #         'totalVoteCount': self.vote_count,
-    #         'votesFormatted': self.votes_formatted,
-    #         'price': {
-    #             'sellPrice': float(self.price_high) if self.price_high else 0,
-    #             'fixed': self.fixed_price
-    #         },
-    #         'condition': self.translated_condition,
-    #         'locationName': self.location_name,
-
-    #         # Timestamps
-    #         'rsvpCount': self.rsvps.count(),
-    #         'rsvpYesCount': self.rsvps.filter(attending=1).count(),
-    #         'rsvpNoCount': self.rsvps.filter(attending=0).count(),
-    #         'rsvpMaybeCount': self.rsvps.filter(attending=2).count(),
-
-    #         # Timestamps
-    #         'created': self.created,
-    #         'starts': self.starts,
-    #         'ends': self.ends,
-    #         'attachmentDetails': self.attachment_details,
-    #         'showResults': self.show_results,
-    #         'welcomePost': self.welcome_post,
-    #         'shareUrl': self.share_url,
-    #     }
-
-    #     try:
-    #         profile = self.author.profile
-    #         author_info = profile.summarized_with_image_list_view
-    #     except:
-    #         author_info = self.serialize_user(self.author)
-
-    #     network = self.get_network
-    #     if network:
-    #         if network.pinned_post and network.pinned_post == self:
-    #             summary['pinnedPost'] = True
-    #         # from notifications.models import UserNotification
-    #         # muted_settings = UserNotification.objects.filter(
-    #         #     content_uid=self.uid, content_type=ContentType.objects.get_for_model(self),
-    #         #     network=self.network, user=user).first()
-    #         # summarized['muted'] = muted_settings.uid if muted_settings else None
-    #         member = Member.objects.filter(user=self.author, network=network).values(
-    #             'uid', 'primary_role', 'formatted_role')
-    #         if member:
-    #             author_info['formattedRole'] = member[0]['formatted_role']
-    #             author_info['memberId'] = member[0]['uid']
-    #             author_info['primaryRole'] = member[0]['primary_role']
-    #     summary['author'] = author_info
-    #     if self.channel:
-    #         summary['channel'] = {'uid': self.channel_id, 'name': self.channel.name}
-    #     return summary
-
-    # # @property
-    # # def summarized_with_content(self):
-    # #     summary = self.summarized
-    # #     if self.content_type and self.content_type.model == 'network':
-    # #         summary['network'] = self.content.simplified
-    # #     return summary
-
-    # def summarized_for_user_list_view(self, user):
-    #     from generic.models import Like
-    #     summarized = self.summarized
-    #     # last_comment_uid = None
-    #     summarized['newPost'] = True if getattr(self, 'posts_last_seen', False) else False
-    #     if self.content_type:
-    #         summarized['url'] = "bulaapp://%ss/%s" % (self.content_type.model, self.content_uid)
-
-    #     summarized['likesCount'] = Like.summary_count_for_user(self, user)
-    #     summarized['welcomeCount'] = self.welcome_count(user) if self.welcome_post else None
-
-    #     summarized['myRelations'] = {
-    #         'rsvp': getattr(self, 'rel_rsvp', None),
-    #         'like': getattr(self, 'rel_like', None),
-    #         'flagged': getattr(self, 'rel_flagged', None),
-    #         'attending': getattr(self, 'rel_rsvp_attend', None),
-    #         'welcome': getattr(self, 'rel_welcome', None),
-    #         'vote': getattr(self, 'rel_vote', None),
-    #         'choice': getattr(self, 'rel_choice', None),
-    #         'muted': getattr(self, 'rel_muted', None),
-    #         'reminder': getattr(self, 'rel_reminder', None)
-    #     }
-    #     if self.comments.first():
-    #         comment = self.comments.first()  # Comment.summary_for_user(self, user)
-    #         last_comment = comment.summarized_with_simplified_user(content=False, network=self.get_network)
-    #         summarized['lastComments'] = [last_comment]
-    #         # last_comment_uid = comment.uid
-    #     like = self.likes.first()
-    #     if like:
-    #         summarized['lastLikes'] = [like.summarized_with_simplified_user(content=False, network=self.get_network)]
-    #     return summarized
-
-    # def simplified_for_user(self, user):
-    #     simplified = self.simplified
-    #     simplified['myRelations'] = {'like': None}
-    #     if self.likes.filter(user=user).exists():
-    #         simplified['myRelations']['like'] = self.likes.filter(user=user)[0].uid
-    #     simplified['attachmentDetails'] = self.attachment_details
-    #     simplified['myRelations']['flagged'] = getattr(self, 'rel_flag', None)
-    #     return simplified
-
-    # @property
-    # def summarized_detailview(self):
-    #     summary = self.simplified
-    #     summary.update({'cost': self.cost,
-    #                     'link': self.link,
-    #                     'starts': self.starts,
-    #                     'ends': self.ends,
-    #                     'phone': self.phone,
-    #                     'email': self.email,
-    #                     'venueName': self.venue_name,
-    #                     'price': {
-    #                         'sellPrice': float(self.price_high) if self.price_high else 0,
-    #                         'fixed': self.fixed_price
-    #                     },
-    #                     'public': self.public,
-    #                     'condition': self.translated_condition})
-    #     summary['lastComments'] = None
-    #     summary['lastLikes'] = None
-    #     if self.comments[:1].exists():
-    #         last_comment = self.comments[0].summarized_with_simplified_user(content=False)
-    #         user = self.comments[0].user
-
-    #         network = self.get_network
-    #         if network:
-    #             member = ContentType.objects.get(
-    #                 app_label="networks", model="member").model_class().objects.filter(user=user, network=network)
-    #             if member:
-    #                 member = member[0]
-    #                 last_comment['user']['formattedRole'] = member.formatted_role
-    #                 last_comment['user']['memberId'] = member.uid
-    #                 last_comment['user']['primaryRole'] = member.primary_role
-    #                 summary['lastComments'] = [last_comment]
-
-    #     if self.likes[:1].exists():
-    #         last_like = self.likes[0].summarized_with_simplified_user(content=False)
-    #         user = self.likes[0].user
-    #         network = self.get_network
-    #         if network:
-    #             member = ContentType.objects.get(
-    #                 app_label="networks", model="member").model_class().objects.filter(user=user, network=network)
-    #             if member:
-    #                 member = member[0]
-    #                 last_like['user']['formattedRole'] = member.formatted_role
-    #                 last_like['user']['memberId'] = member.uid
-    #                 last_like['user']['primaryRole'] = member.primary_role
-    #                 summary['lastLikes'] = [last_like]
-    #     summary['attachmentDetails'] = self.attachment_details
-    #     return summary
-
-    # def summarized_for_user_detailview(self, user):
-    #     from networks.models import Member
-    #     summarized = self.summarized_for_user_list_view(user)
-    #     summarized.update({
-    #         'uid': str(self.uid),
-    #         'body': self.body if self.body != self.title else None,
-    #         'title': self.title_with_category,
-    #         'type': self.category.slug,
-    #         'state': self.States.to_slug(self.state),
-    #         # 'contentType': self.content_type.model if self.content_type else None,
-    #         # 'contentUid': self.content_uid,
-    #         'created': self.created,
-    #         'commentCount': self.comments.count(),
-    #         'rating': self.rating,
-    #         'contentPrivacy': self.safe_content_privacy,
-    #         'shareable': self.shareable,
-    #         'commentable': self.commentable,
-    #         'customPrivacy': self.formatted_custom_privacy,
-    #         # 'relatedId': self.related_id,
-    #         'privacy': formatted_privacy_settings(self),
-    #         # 'tag': [tag.label for tag in self.contact_tags.all()],
-    #         'mentioned_users': self.get_mentioned_users,
-    #         'lastComments': None,
-    #         'lastLikes': None,
-    #         'hashtags': self.get_tags,
-    #         'postType': self.Types.to_slug(self.type),
-    #         'choices': [choice.summarized for choice in self.choices.all()],
-    #         'totalVoteCount': self.vote_count,
-    #         'votesFormatted': self.votes_formatted,
-    #         'price': {
-    #             'sellPrice': float(self.price_high) if self.price_high else 0,
-    #             'fixed': self.fixed_price
-    #         },
-    #         'condition': self.translated_condition,
-    #         'locationName': self.location_name,
-
-    #         # Timestamps
-    #         'rsvpCount': self.rsvps.count(),
-    #         'rsvpYesCount': self.rsvps.filter(attending=1).count(),
-    #         'rsvpNoCount': self.rsvps.filter(attending=0).count(),
-    #         'rsvpMaybeCount': self.rsvps.filter(attending=2).count(),
-
-    #         # Timestamps
-    #         'created': self.created,
-    #         'starts': self.starts,
-    #         'ends': self.ends,
-    #         'attachmentDetails': self.attachment_details,
-    #         'showResults': self.show_results
-    #     }
-
-    #     )
-    #     summarized['city'] = self.city.summarized() if self.city else None
-
-    #     try:
-    #         profile = self.author.profile
-    #         author_info = profile.summarized_with_image_list_view
-    #     except:
-    #         author_info = self.serialize_user(self.author)
-    #     network = self.get_network
-    #     if network:
-    #         # from notifications.models import UserNotification
-    #         # muted_settings = UserNotification.objects.filter(
-    #         #     content_uid=self.uid, content_type=ContentType.objects.get_for_model(self),
-    #         #     network=self.network, user=user).first()
-    #         # summarized['muted'] = muted_settings.uid if muted_settings else None
-    #         member = Member.objects.filter(user=self.author, network=network).values('uid', 'primary_role')
-    #         if member:
-    #             # author_info['formattedRole'] = member.formatted_role
-    #             author_info['memberId'] = member[0]['uid']
-    #             author_info['primaryRole'] = member[0]['primary_role']
-    #         summarized['networkId'] = network.uid
-    #     summarized['author'] = author_info
-    #     if self.channel:
-    #         summarized['channel'] = {'uid': self.channel_id, 'name': self.channel.name}
-
-    #     if self.network:
-    #         from notifications.models import UserNotification
-    #         summarized['muted'] = UserNotification.objects.filter(
-    #             content_uid=self.uid, content_type=ContentType.objects.get_for_model(self),
-    #             network=self.network, user=user).values_list('uid', flat=True).first()
-
-    #     # summarized['mentioned_users'] = self.get_mentioned_users
-    #     return summarized
 
     # def get_cache_associated_values(self):
     #     return [self.state, self.category, self.title, self.body]
 
-    # def save(self, *args, **kwargs):
-    #     from folders.models import FolderContents
-    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and getattr(
-    #             self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     super(Post, self).save(*args, **kwargs)
-    #     FolderContents.objects.filter(
-    #         content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).update(
-    #         modified=self.modified, content_privacy=self.content_privacy, custom_privacy=self.custom_privacy,
-    #         channel=self.channel)
-    #     self.delete_from_cache()
-
-    # def serialize_user(self, user):
-    #     """Utility method to serialized broken users"""
-    #     from django.core.urlresolvers import reverse
-    #     return {
-    #         'username': user.username,
-    #         'name': user.profile.get_full_name,
-    #         'resourceUri': reverse('users-detail', args=(), kwargs={'username': user.username})
-    #     }
-
-    # @classmethod
-    # def get_supported_types(cls):
-    #     """Returns a dictionary with the supported Models, where the keys
-    #     are the model name as defined in the ContentType objects"""
-    #     model_classes = getattr(cls, '__supported_types__', [])
-
-    #     # make sure the member is defined in the subclass
-    #     if not model_classes:
-    #         raise ConfigurationError("Subclasses of GenericBase must specify \
-    #                 a __supported_types__ member.")
-
-    #     # generate the dictionary
-    #     result = {}
-    #     for klass in model_classes:
-    #         try:
-    #             content_type = ContentType.objects.get_for_model(klass)
-    #         except ContentType.DoesNotExist:
-    #             raise ConfigurationError("Elements listed in the \
-    #                     __supported_types__ member must be registered models.")
-
-    #         result[content_type.model] = klass
-    #     result[u'contacts'] = result.pop(u'contactinformation')
-    #     return result
+    def save(self, *args, **kwargs):
+        from folders.models import FolderContents
+        super(Post, self).save(*args, **kwargs)
+        FolderContents.objects.filter(
+            content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).update(
+            modified=self.modified, content_privacy=self.content_privacy, custom_privacy=self.custom_privacy,
+            channel=self.channel)
+        self.delete_from_cache()
 
     # #
     # # Generic models and counts
 
     @property
+    @cached
     def comments(self):
         from generic.models import Comment
         return Comment.for_content(self).order_by('-created')
 
     @property
+    @cached
     def likes(self):
         from generic.models import Like
         return Like.for_content(self).order_by('-created')
@@ -1064,44 +645,36 @@ class Post(GeoObject):
     #     return Bookmark.for_content(self)
 
     @property
+    @cached
     def flags(self):
         from generic.models import Flag
         return Flag.for_content(self)
 
     @property
+    @cached
     def rsvps(self):
         from generic.models import RSVP
         return RSVP.for_content(self)
 
     @property
+    @cached
     def rsvp_count(self):
         return self.rsvps.count()
 
     @property
+    @cached
     def rsvp_yes_count(self):
         return self.rsvps.filter(attending=1).count()
 
     @property
+    @cached
     def rsvp_no_count(self):
         return self.rsvps.filter(attending=0).count()
 
     @property
+    @cached
     def rsvp_maybe_count(self):
         return self.rsvps.filter(attending=2).count()
-
-    # @property
-    # def safe_longitude(self):
-    #     if self.point:
-    #         return self.point.x
-    #     else:
-    #         return None
-
-    # @property
-    # def safe_latitude(self):
-    #     if self.point:
-    #         return self.point.y
-    #     else:
-    #         return None
 
     # def get_gallery(self, user=None):
     #     """Returns all galley items linked to the post"""
@@ -1123,10 +696,10 @@ class Post(GeoObject):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
 
-    # def delete(self, *args, **kwargs):
-    #     InAppNotifications.objects.filter(
-    #         content_type=ContentType.objects.get_for_model(self), content_uid=self.pk).delete()
-    #     super(Post, self).delete(*args, **kwargs)
+    def delete(self, *args, **kwargs):
+        InAppNotifications.objects.filter(
+            content_type=ContentType.objects.get_for_model(self), content_uid=self.pk).delete()
+        super(Post, self).delete(*args, **kwargs)
 
 
 class PostAttachment(models.Model):

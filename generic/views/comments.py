@@ -7,6 +7,7 @@ from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
+from django.core.cache import cache
 
 # from api.decorators import credentials_required
 from .generic import GenericForUserListView, GenericDetailView,\
@@ -222,6 +223,9 @@ class CommentForUserListView(GenericForUserListView):
             post.last_comment = obj
             post.modified = post.modified
             post.save()
+
+            cache_key = "posts:Post:%s:get_last_comments" % post.uid
+            cache.delete(cache_key)
         if isinstance(obj.content, Issue):
             inappnotification_type = InAppNotificationType.objects.get(slug='issue-comment')
         if inappnotification_type:

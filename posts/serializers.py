@@ -1,14 +1,17 @@
 from rest_framework import serializers
 from datetime import timedelta
+from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
 
 from generic.serializers import CommentSerializer
 from hashtags.serializers import HashTagSerializer
-from posts.models import Category, Post, Vote, Choice
+from posts.models import Category, Post, Vote, Choice, PostAttachment
 from folders.models import FolderContents, Folder
 from issues.models import Issue, ToDo
-from generic.models import Like
+from generic.models import Welcome
 from utils.cache.utils import cached
+from network_settings.models import Role, Department
+from geo.models import City
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -37,29 +40,25 @@ class ChoiceSerializer(serializers.ModelSerializer):
 
 
 class PostSerializer(serializers.ModelSerializer):
-    # attachments = serializers.JSONField(source='attachment_details')
     author = serializers.SerializerMethodField()
-    comment_count = serializers.SerializerMethodField(method_name='get_comment_count')
-    hashtags = HashTagSerializer(many=True, source='tags')
+    comment_count = serializers.SerializerMethodField()
+    # hashtags = HashTagSerializer(many=True, source='tags')
     new_post = serializers.SerializerMethodField(method_name='check_new_post', read_only=True)
-    price = serializers.SerializerMethodField(method_name='get_price', read_only=True)
+    price = serializers.SerializerMethodField()
     post_type = serializers.SerializerMethodField()
     condition = serializers.SerializerMethodField()
     state = serializers.SerializerMethodField()
-
-    # channel = serializers.CharField(source='channel')
     type = serializers.CharField(source='category.slug')
     total_vote_count = serializers.IntegerField(source='vote_count')
-    my_relations = serializers.SerializerMethodField(method_name='get_my_relations', read_only=True)
-    last_comments = serializers.SerializerMethodField(method_name='get_last_comments', read_only=True)
-    # last_likes = serializers.SerializerMethodField(method_name='get_last_likes', read_only=True)
-    # last_comments = CommentSerializer(source='comments.first', many=True)
-    # last_likes = LikeSerializer(source='likes.first', many=True)
+    my_relations = serializers.SerializerMethodField()
+    last_comments = serializers.SerializerMethodField()
     likes_count = serializers.SerializerMethodField()
     welcome_count = serializers.SerializerMethodField()
     todolist = serializers.SerializerMethodField()
-    choices = ChoiceSerializer(many=True)
+    choices = serializers.SerializerMethodField()
+    votes_formatted = serializers.SerializerMethodField()
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+    location_name = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -68,22 +67,54 @@ class PostSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Post
-        fields = ('point', 'uid', 'author', 'network', 'body',
-                  'commentable', 'condition',
-                  'created', 'custom_privacy', 'duration', 'ends',
-                  'join_url', 'meeting_id', 'meeting_password',
-                  'mentioned_users', 'pinned_post',
-                  'rating', 'recurrence', 'share_url',
-                  'shareable', 'show_results', 'start_url', 'starts', 'state',
-                  'title', 'hashtags', 'new_post', 'price',
-                  'channel', 'comment_count', 'welcome_post', 'my_relations',
-                  'privacy', 'total_vote_count',
-                  'likes_count', 'rsvp_count', 'rsvp_maybe_count', 'rsvp_no_count',
-                  'rsvp_yes_count', 'url', 'attachment_details',
-                  'last_comments', 'content_privacy',
-                  'type', 'post_type', 'todolist', 'choices',
+        fields = ('uid',
+                  'author',
+                  'network',
+                  'comment_count',
+                  'body',
+                  'commentable',
+                  'condition',
+                  'created',
+                  'custom_privacy',
+                  'duration',
+                  'ends',
+                  'join_url',
+                  'meeting_id',
+                  'meeting_password',
+                  'mentioned_users',
+                  'pinned_post',
+                  'rating',
+                  'recurrence',
+                  'share_url',
+                  'shareable',
+                  'show_results',
+                  'start_url',
+                  'starts',
+                  'state',
+                  'title',
+                  # 'hashtags',
+                  'new_post',
+                  'price',
+                  'channel',
+                  'welcome_post',
+                  'my_relations',
+                  'privacy',
+                  'total_vote_count',
+                  'likes_count',
+                  'rsvp_count',
+                  'rsvp_maybe_count',
+                  'rsvp_no_count',
+                  'rsvp_yes_count',
+                  # 'url',
+                  'attachment_details',
+                  'last_comments',
+                  'content_privacy',
+                  'type',
+                  'post_type',
+                  'todolist',
+                  'choices',
 
-                  # needs optimisation
+                  # # needs optimisation
                   'welcome_count',
                   'location_name',
                   'votes_formatted'
@@ -93,18 +124,80 @@ class PostSerializer(serializers.ModelSerializer):
     def check_new_post(self, obj):
         return True if getattr(obj, 'posts_last_seen', False) else False
 
+    @cached
+    def get_votes_formatted(self, obj):
+        if obj.type == Post.Types.QUESTION.value:
+            votes = obj.vote_count
+            if votes == 1:
+                formatted_value = _('%s Vote') % votes
+            else:
+                formatted_value = _('%s Votes') % votes
+            if self.content_privacy:
+                content_privacy = obj.content_privacy
+                if content_privacy.get('role'):
+                    role = content_privacy.get('role')
+                    if Role.objects.filter(slug=role).exists():
+                        role = Role.objects.filter(slug=role).first().name
+                    else:
+                        role = role.title()
+                    formatted_value += _(' - Open to %s') % role
+                elif content_privacy.get('department'):
+                    department = Department.objects.filter(
+                        uid=content_privacy.get('department')).first().name if Department.objects.filter(
+                        uid=content_privacy.get('department')).exists() else None
+                    formatted_value += _(' - Open to %s') % department
+                elif content_privacy.get('classmates'):
+                    year, department = content_privacy.get('classmates').split('-')
+                    department = Department.objects.filter(
+                        uid=department).first().name if Department.objects.filter(
+                        uid=department).exists() else None
+                    year_department = '%s-%s' % (year, department)
+                    formatted_value += _(' - Open to %s') % year_department
+                elif content_privacy.get('location'):
+                    location_uid = content_privacy.get('location')
+                    location = City.objects.filter(
+                        uid=location_uid).first().name if City.objects.filter(
+                        uid=location_uid).exists() else None
+                    formatted_value += _(' - Open to %s') % location
+            elif obj.channel:
+                formatted_value = _('%(vote)s Votes - Open to %(channel)s') % {
+                    'vote': votes, 'channel': obj.channel.name}
+            else:
+                if obj.custom_privacy:
+                    formatted_value = _('%s Votes - Open to you') % votes
+                else:
+                    formatted_value = _('%s Votes - Open to everyone') % votes
+            return formatted_value
+        return None
+
+    @cached
+    def get_location_name(self, obj):
+        name = None
+        if obj.city:
+            return obj.city.name
+        if obj.venue_name:
+            return obj.venue_name
+        if obj.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
+            return obj.attachments.filter(
+                type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).first().location.name
+        return None
+
+    @cached
     def get_price(self, obj):
         return {
             'sellPrice': float(obj.price_high) if obj.price_high else 0,
             'fixed': obj.fixed_price
         }
 
+    @cached
     def get_condition(self, obj):
         return Post.ConditionType.to_slug(obj.condition)
 
+    @cached
     def get_state(self, obj):
         return Post.States.to_slug(obj.state)
 
+    @cached
     def get_comment_count(self, obj):
         return obj.comments.count()
 
@@ -123,22 +216,41 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_last_comments(self, obj):
-        comment = obj.comments.first()
-        return CommentSerializer(instance=comment).data
+        if obj.last_comment:
+            return CommentSerializer(instance=obj.last_comment).data
+        return None
+
+    @cached
+    def get_choices(self, obj):
+        if obj.type == Post.Types.QUESTION.value:
+            return ChoiceSerializer(queryset=obj.choices.all())
+        return None
 
     # def get_last_likes(self, obj):
     #     like = obj.likes.first()
     #     return LikeSerializer(instance=like).data
 
     def get_likes_count(self, obj):
-        return Like.summary_count_for_user(obj, self.user)
+        like = obj.likes.exclude(user=self.user).first()
+        if like:
+            return {'user': like.user.profile.get_full_name, 'count': obj.likes.count()}
+        return {'count': obj.likes.count()}
 
     def get_welcome_count(self, obj):
-        return obj.welcome_count(self.user)
+        if obj.welcome_post:
+            if obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first():
+                content = obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first().member
+                welcome = Welcome.for_content(content).exclude(user=self.user).first()
+                if welcome:
+                    return {'user': welcome.user.profile.get_full_name, 'count': Welcome.for_content(content).count()}
+                return {'count': Welcome.for_content(content).count()}
+        return None
 
+    @cached
     def get_post_type(self, obj):
         return obj.Types.to_slug(obj.type)
 
+    @cached
     def get_todolist(self, obj):
         summarized = {}
         if obj.folder:
@@ -167,6 +279,7 @@ class PostSerializer(serializers.ModelSerializer):
                 summarized['todolist']['openTodos']
         return summarized
 
+    @cached
     def get_author(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(instance=obj.author, context={'network': self.network, 'user': self.user}).data
+        return UserSerializer(instance=obj.author, context={'network': obj.network, 'user': obj.author}).data

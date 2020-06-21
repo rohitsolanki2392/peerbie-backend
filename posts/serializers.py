@@ -93,18 +93,22 @@ class PostSerializer(serializers.ModelSerializer):
     def check_new_post(self, obj):
         return True if getattr(obj, 'posts_last_seen', False) else False
 
+    @cached
     def get_price(self, obj):
         return {
             'sellPrice': float(obj.price_high) if obj.price_high else 0,
             'fixed': obj.fixed_price
         }
 
+    @cached
     def get_condition(self, obj):
         return Post.ConditionType.to_slug(obj.condition)
 
+    @cached
     def get_state(self, obj):
         return Post.States.to_slug(obj.state)
 
+    @cached
     def get_comment_count(self, obj):
         return obj.comments.count()
 
@@ -136,9 +140,11 @@ class PostSerializer(serializers.ModelSerializer):
     def get_welcome_count(self, obj):
         return obj.welcome_count(self.user)
 
+    @cached
     def get_post_type(self, obj):
         return obj.Types.to_slug(obj.type)
 
+    @cached
     def get_todolist(self, obj):
         summarized = {}
         if obj.folder:
@@ -167,6 +173,7 @@ class PostSerializer(serializers.ModelSerializer):
                 summarized['todolist']['openTodos']
         return summarized
 
+    @cached
     def get_author(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(instance=obj.author, context={'network': self.network, 'user': self.user}).data
+        return UserSerializer(instance=obj.author, context={'network': obj.network, 'user': obj.author}).data

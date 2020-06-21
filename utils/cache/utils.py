@@ -64,7 +64,7 @@ def cached(func=None, timeout=300):
             # Cache the result if not already there
             value = key.get()
             if value is None:
-                logger.debug("Cached property wasn't there. Regenerating. %s" % key)
+                # logger.debug("Cached property wasn't there. Regenerating. %s" % key)
                 value = func(self, *args, **kwargs)
                 key.set(value, timeout=timeout)
 

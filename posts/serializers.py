@@ -2,8 +2,8 @@
 from rest_framework import serializers
 from datetime import timedelta
 from django.contrib.contenttypes.models import ContentType
-from django.db.models import CharField, Value
-from django.db.models.functions import Concat
+# from django.db.models import CharField, Value
+# from django.db.models.functions import Concat
 
 from generic.serializers import CommentSerializer
 from hashtags.serializers import HashTagSerializer
@@ -55,7 +55,7 @@ class PostSerializer(serializers.ModelSerializer):
     my_relations = serializers.SerializerMethodField(method_name='get_my_relations', read_only=True)
     last_comments = serializers.SerializerMethodField(method_name='get_last_comments', read_only=True)
     # last_likes = serializers.SerializerMethodField(method_name='get_last_likes', read_only=True)
-
+    likes_text = serializers.SerializerMethodField()
     likes_count = serializers.SerializerMethodField()
     welcome_count = serializers.SerializerMethodField()
     todolist = serializers.SerializerMethodField()
@@ -79,7 +79,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'title', 'hashtags', 'new_post', 'price',
                   'channel', 'comment_count', 'welcome_post', 'my_relations',
                   'privacy', 'total_vote_count',
-                  'likes_count', 'rsvp_count', 'rsvp_maybe_count', 'rsvp_no_count',
+                  'likes_count', 'likes_text', 'rsvp_count', 'rsvp_maybe_count', 'rsvp_no_count',
                   'rsvp_yes_count', 'url', 'attachment_details',
                   'last_comments', 'content_privacy',
                   'type', 'post_type', 'todolist', 'choices',
@@ -131,17 +131,11 @@ class PostSerializer(serializers.ModelSerializer):
     #     like = obj.likes.first()
     #     return LikeSerializer(instance=like).data
 
-    def get_likes_count(self, obj):
-        if obj.likes.count() > 1:
-            return ', '.join(obj.likes[:2].annotate(
-                full_name=Concat(
-                    'user__first_name', Value(' '),
-                    'user__last_name', output_field=CharField())).values_list('full_name', flat=True))
-        else:
-            return obj.likes.annotate(
-                full_name=Concat('user__first_name', Value(' '),
-                                 'user__last_name', output_field=CharField())).values_list(
-                'full_name', flat=True).first()
+    def get_likes_text(self, obj):
+        like = obj.likes.exclude(self.user).first()
+        if like:
+            return like.user.profile.get_full_name
+        return None
 
     def get_welcome_count(self, obj):
         return obj.welcome_count(self.user)
@@ -180,3 +174,6 @@ class PostSerializer(serializers.ModelSerializer):
     def get_author(self, obj):
         from users.serializers import UserSerializer
         return UserSerializer(instance=obj.author, context={'network': self.network, 'user': self.user}).data
+
+    def get_likes_count(self, obj):
+        return obj.likes.count()

@@ -596,75 +596,6 @@ class Post(CacheableMixin, GeoObject):
         return 0
 
     @property
-    @cached
-    def votes_formatted(self):
-        from network_settings.models import Role, Department
-        from geo.models import City
-        votes = self.vote_count
-        if votes == 1:
-            formatted_value = _('%s Vote') % votes
-        else:
-            formatted_value = _('%s Votes') % votes
-        if self.content_privacy:
-            content_privacy = self.content_privacy
-            if not isinstance(content_privacy, dict):
-                content_privacy = json.loads(content_privacy)
-            if content_privacy.get('role'):
-                role = content_privacy.get('role')
-                if Role.objects.filter(slug=role).exists():
-                    role = Role.objects.filter(slug=role).first().name
-                else:
-                    role = role.title()
-                formatted_value += _(' - Open to %s') % role
-            elif content_privacy.get('department'):
-                department = Department.objects.filter(
-                    uid=content_privacy.get('department')).first().name if Department.objects.filter(
-                    uid=content_privacy.get('department')).exists() else None
-                formatted_value += _(' - Open to %s') % department
-            elif content_privacy.get('classmates'):
-                year, department = content_privacy.get('classmates').split('-')
-                department = Department.objects.filter(
-                    uid=department).first().name if Department.objects.filter(
-                    uid=department).exists() else None
-                year_department = '%s-%s' % (year, department)
-                formatted_value += _(' - Open to %s') % year_department
-            elif content_privacy.get('location'):
-                location_uid = content_privacy.get('location')
-                location = City.objects.filter(
-                    uid=location_uid).first().name if City.objects.filter(
-                    uid=location_uid).exists() else None
-                formatted_value += _(' - Open to %s') % location
-        elif self.channel:
-            formatted_value = _('%(vote)s Votes - Open to %(channel)s') % {
-                'vote': votes, 'channel': self.channel.name}
-        else:
-            if self.custom_privacy:
-                formatted_value = _('%s Votes - Open to you') % votes
-            else:
-                formatted_value = _('%s Votes - Open to everyone') % votes
-        return formatted_value
-
-    def welcome_count(self, user):
-        if self.welcome_post:
-            from generic.models import Welcome
-            if self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first():
-                content = self.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first().member
-                return Welcome.summary_count_for_user(content, user)
-        return None
-
-    @property
-    def location_name(self):
-        name = None
-        if self.city:
-            name = self.city.name
-        if self.venue_name:
-            name = self.venue_name
-        if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
-            name = self.attachments.filter(
-                type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).first().location.name
-        return name
-
-    @property
     def translated_condition(self):
         if self.condition == -1:
             return _('None')
@@ -697,11 +628,13 @@ class Post(CacheableMixin, GeoObject):
     # # Generic models and counts
 
     @property
+    @cached
     def comments(self):
         from generic.models import Comment
         return Comment.for_content(self).order_by('-created')
 
     @property
+    @cached
     def likes(self):
         from generic.models import Like
         return Like.for_content(self).order_by('-created')
@@ -712,28 +645,34 @@ class Post(CacheableMixin, GeoObject):
     #     return Bookmark.for_content(self)
 
     @property
+    @cached
     def flags(self):
         from generic.models import Flag
         return Flag.for_content(self)
 
     @property
+    @cached
     def rsvps(self):
         from generic.models import RSVP
         return RSVP.for_content(self)
 
     @property
+    @cached
     def rsvp_count(self):
         return self.rsvps.count()
 
     @property
+    @cached
     def rsvp_yes_count(self):
         return self.rsvps.filter(attending=1).count()
 
     @property
+    @cached
     def rsvp_no_count(self):
         return self.rsvps.filter(attending=0).count()
 
     @property
+    @cached
     def rsvp_maybe_count(self):
         return self.rsvps.filter(attending=2).count()
 

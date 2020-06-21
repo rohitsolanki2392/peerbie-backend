@@ -218,6 +218,10 @@ class CommentForUserListView(GenericForUserListView):
         slug = 'comment'
         if isinstance(obj.content, Post):
             inappnotification_type = InAppNotificationType.objects.get(slug='post-comment')
+            post = obj.content
+            post.last_comment = obj
+            post.modified = post.modified
+            post.save()
         if isinstance(obj.content, Issue):
             inappnotification_type = InAppNotificationType.objects.get(slug='issue-comment')
         if inappnotification_type:
@@ -251,7 +255,6 @@ class CommentForUserListView(GenericForUserListView):
                     slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).first()
                 credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
                                                condition_table=obj)
-        # obj.delete_from_cache()
         return credit
 
 

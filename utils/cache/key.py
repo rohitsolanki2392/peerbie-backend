@@ -16,11 +16,15 @@ SUFFIX_KEY = '#' # This is used to store all known suffixes for an object
 #
 class Key(object):
     """A simple class that wraps key generation"""
-    def __init__(self, obj, suffix=''):
+    def __init__(self, obj, args, suffix=''):
         """
         Given a Django model generates a suitable cache key for it in the form
         "app_label:model_name:pk".
         """
+
+        # Fix for serializer caching
+        if not isinstance(obj, Model) and args and len(args) and isinstance(args[0], Model):
+            obj = args[0]
 
         # Make sure we don't step into nonsense land
         if not isinstance(obj, Model):

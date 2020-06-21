@@ -1,16 +1,14 @@
-
 from rest_framework import serializers
 from datetime import timedelta
 from django.contrib.contenttypes.models import ContentType
-# from django.db.models import CharField, Value
-# from django.db.models.functions import Concat
 
 from generic.serializers import CommentSerializer
 from hashtags.serializers import HashTagSerializer
 from posts.models import Category, Post, Vote, Choice
 from folders.models import FolderContents, Folder
 from issues.models import Issue, ToDo
-# from generic.models import Like
+from generic.models import Like
+from utils.cache.utils import cached
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -55,7 +53,8 @@ class PostSerializer(serializers.ModelSerializer):
     my_relations = serializers.SerializerMethodField(method_name='get_my_relations', read_only=True)
     last_comments = serializers.SerializerMethodField(method_name='get_last_comments', read_only=True)
     # last_likes = serializers.SerializerMethodField(method_name='get_last_likes', read_only=True)
-    likes_text = serializers.SerializerMethodField()
+    # last_comments = CommentSerializer(source='comments.first', many=True)
+    # last_likes = LikeSerializer(source='likes.first', many=True)
     likes_count = serializers.SerializerMethodField()
     welcome_count = serializers.SerializerMethodField()
     todolist = serializers.SerializerMethodField()
@@ -79,7 +78,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'title', 'hashtags', 'new_post', 'price',
                   'channel', 'comment_count', 'welcome_post', 'my_relations',
                   'privacy', 'total_vote_count',
-                  'likes_count', 'likes_text', 'rsvp_count', 'rsvp_maybe_count', 'rsvp_no_count',
+                  'likes_count', 'rsvp_count', 'rsvp_maybe_count', 'rsvp_no_count',
                   'rsvp_yes_count', 'url', 'attachment_details',
                   'last_comments', 'content_privacy',
                   'type', 'post_type', 'todolist', 'choices',
@@ -122,20 +121,17 @@ class PostSerializer(serializers.ModelSerializer):
             'reminder': getattr(obj, 'rel_reminder', None)
         }
 
+    @cached
     def get_last_comments(self, obj):
-        if obj.last_comment:
-            return CommentSerializer(instance=obj.last_comment).data
-        return None
+        comment = obj.comments.first()
+        return CommentSerializer(instance=comment).data
 
     # def get_last_likes(self, obj):
     #     like = obj.likes.first()
     #     return LikeSerializer(instance=like).data
 
-    def get_likes_text(self, obj):
-        like = obj.likes.exclude(user=self.user).first()
-        if like:
-            return like.user.profile.get_full_name
-        return None
+    def get_likes_count(self, obj):
+        return Like.summary_count_for_user(obj, self.user)
 
     def get_welcome_count(self, obj):
         return obj.welcome_count(self.user)
@@ -174,6 +170,3 @@ class PostSerializer(serializers.ModelSerializer):
     def get_author(self, obj):
         from users.serializers import UserSerializer
         return UserSerializer(instance=obj.author, context={'network': self.network, 'user': self.user}).data
-
-    def get_likes_count(self, obj):
-        return obj.likes.count()

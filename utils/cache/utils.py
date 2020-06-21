@@ -1,5 +1,5 @@
 import logging
-from key import Key
+from .key import Key
 
 logger = logging.getLogger('caching')
 
@@ -59,7 +59,7 @@ def cached(func=None, timeout=300):
     def decorated(func):
         def wrapped(self, *args, **kwargs):
             # Generate the key
-            key = Key(self, suffix=func.__name__)
+            key = Key(self, args, suffix=func.__name__)
 
             # Cache the result if not already there
             value = key.get()

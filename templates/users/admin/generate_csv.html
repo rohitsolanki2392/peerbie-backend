@@ -1,0 +1,92 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% load static %}
+{% load i18n admin_urls admin_modify %}
+
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+     <a href="../../../">{% trans "Home" %}</a> &rsaquo;
+     <a href="../../">Auth</a> &rsaquo;
+     <a href="../">Users</a> &rsaquo;
+     {% trans 'Generate sample CSV file for bulk user/membership creation' %}
+</div>
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{{ form.media }}
+<form action="" method="post" >{% csrf_token %}
+    {% for field in  form.visible_fields %}
+       {% if field.field.label == 'Network' %}
+       <p><label>{{field.field.label}}:</label> {{field}}
+       <a href="/admin/networks/network/?_to_field=uid" class="related-lookup" id="lookup_id_network" onclick="return showRelatedObjectLookupPopup(this);"> <img src='{% static "admin/img/search.svg" %}' width="16" height="16" alt="Lookup"></a>&nbsp;<strong></strong>
+        {{field.errors}}</p>
+       {% else %}
+            <p><label>{{field.label}}:</label> {{field}} {{field.errors}}</p>
+        {% endif %}
+    {% endfor %}
+    <input type="checkbox" id="select_all_channel_checkbox">Select all channels<br>
+    <input type="submit" name="go" value="Generate csv" />
+</form>
+<br>
+<div><i>The sample csv file contains dummy values for general fields except 'role_name'. Update it with real data or remove it before upload</i>.</div>
+<script >
+    function generic_drop_down(id){
+      var val = "#"+id;
+
+    }
+      setInterval(function() {
+          var data = $('#id_network').data("value"),
+              val = $('#id_network').val();
+
+          if (data !== val) {
+             $('#id_network').data("value", val);
+              $.ajax({
+                      url: '/admin/auth/user/get-roles/',
+                      data: {
+                        'network': val
+                      },
+                      dataType: 'json',
+                      success: function (data) {
+                              r = '<option value="0">Select a Role</option>'
+                              $.each(data.roles, function (key, val) {
+                                  r+='<option  value="'+val.id+'">'+val.name+'</option>'
+                              });
+
+                              l = '<option value="0">Select a Member Level</option>'
+                              $.each(data.levels, function (key, val) {
+                                  l+='<option value="'+val.id+'">'+val.name+'</option>'
+                              });
+                              console.log(data);
+                              $('#id_role').html(r)
+                              $('#id_level').html(l)
+
+                        }
+                    });
+              $.ajax({
+                      url: '/admin/auth/user/get-subcircles/',
+                      data: {
+                        'network': val
+                      },
+                      dataType: 'json',
+                      success: function (data) {
+                              sub_circle = ''
+                              $.each(data.sub_circles, function (key, val) {
+                                  sub_circle+='<option  value="'+val.uid+'">'+val.name+'</option>'
+                              });
+                              $('#id_sub_circle').html(sub_circle);
+
+                        }
+                    });
+          }
+      }, 100);
+      $("#select_all_channel_checkbox").change(function() {
+          if(this.checked) {
+            $("#id_sub_circle option").prop('selected', true);
+          }else{
+            $("#id_sub_circle option").prop('selected', false);
+          }
+      });
+    </script>
+{% endblock %}

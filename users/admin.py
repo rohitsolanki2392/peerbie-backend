@@ -210,11 +210,11 @@ class PeerbieUserAdmin(UserAdmin):
 
     def get_first_last_names(self, first_name='', last_name='', full_name=''):
         if first_name and last_name:
-            return (first_name, last_name)
+            return first_name, last_name
         elif full_name:
-            return (full_name.split()[0], ' '.join(full_name.split()[1:]))
+            return full_name.split()[0], ' '.join(full_name.split()[1:])
         else:
-            return (first_name, last_name)
+            return first_name, last_name
 
     def get_username(self, first_name='', last_name='', email=''):
 
@@ -226,7 +226,7 @@ class PeerbieUserAdmin(UserAdmin):
             user_name = email.split('@')[0]
         username = user_name[:28].lower()
         if User.objects.filter(username=username).exists():
-            for i in xrange(1, 100):
+            for i in range(1, 100):
                 username = username + str(i)
                 if User.objects.filter(username=username).exists():
                     username = user_name[:28].lower()
@@ -516,13 +516,13 @@ class PeerbieUserAdmin(UserAdmin):
             return JsonResponse(response, safe=False)
 
     def get_network_channels(self, request):
-        from networks.models import Network, SubNetwork
+        from networks.models import Network, Channel
 
         from django.http import JsonResponse
         if request.is_ajax():
             try:
                 network = Network.objects.get(uid=request.GET['network'])
-                sub_networks = [{'name': str(i.name), 'uid': i.uid} for i in SubNetwork.objects.filter(network=network)]
+                sub_networks = [{'name': str(i.name), 'uid': i.uid} for i in Channel.objects.filter(network=network)]
 
             except Exception as e:
                 print (e)
@@ -532,7 +532,7 @@ class PeerbieUserAdmin(UserAdmin):
 
     def generate_csv(self, request):
         from network_settings.models import GROUP_ROLES, Role
-        from networks.models import Network, SubNetwork
+        from networks.models import Network, Channel
         import csv
         import re
 
@@ -587,7 +587,7 @@ class PeerbieUserAdmin(UserAdmin):
 
                 if 'hometown' in filenames:
                     filenames.append('hometown_state')
-                for sub_network in SubNetwork.objects.filter(uid__in=sub_networks):
+                for sub_network in Channel.objects.filter(uid__in=sub_networks):
                     filenames.append('channel: {0}'.format(sub_network.name))
 
                 values = [
@@ -628,7 +628,7 @@ class PeerbieUserAdmin(UserAdmin):
 
     def bulk_user_upload(self, request):
         from django.http import HttpResponse
-        from networks.models import Network, Member, SubNetwork, SubNetworkMember
+        from networks.models import Network, Member, Channel, ChannelMember
         from network_settings.models import NetworkRole
         from users.tasks import send_welcome_email
 
@@ -670,8 +670,8 @@ class PeerbieUserAdmin(UserAdmin):
                 channel_dict = {}
                 for channel in channel_names:
                     channel_name_stripped = channel.replace('channel: ', '')
-                    if SubNetwork.objects.filter(name=channel_name_stripped).exists():
-                        channel_dict[channel] = SubNetwork.objects.get(name=channel_name_stripped)
+                    if Channel.objects.filter(name=channel_name_stripped).exists():
+                        channel_dict[channel] = Channel.objects.get(name=channel_name_stripped)
                     else:
                         invalid_channels.append(channel_name_stripped)
                         invalid_channel_count = invalid_channel_count + 1
@@ -782,9 +782,9 @@ class PeerbieUserAdmin(UserAdmin):
                                     # Create a membership for subnetwork with given subnetworks and user
                                     for channel in channel_dict:
                                         if line[channel] and line[channel].lower() in ['yes', 'true']:
-                                            if not SubNetworkMember.objects.filter(
+                                            if not ChannelMember.objects.filter(
                                                     member=membership, subnetwork=channel_dict.get(channel)).exists():
-                                                SubNetworkMember.objects.create(
+                                                ChannelMember.objects.create(
                                                     member=membership, subnetwork=channel_dict.get(channel))
                                                 added_channel_member_count = added_channel_member_count + 1
                                             else:
@@ -913,9 +913,9 @@ class PeerbieUserAdmin(UserAdmin):
                             if membership:
                                 for channel in channel_dict:
                                     if line[channel] and line[channel].lower() in ['yes', 'true']:
-                                        if not SubNetworkMember.objects.filter(
+                                        if not ChannelMember.objects.filter(
                                                 member=membership, subnetwork=channel_dict.get(channel)).exists():
-                                            SubNetworkMember.objects.create(
+                                            ChannelMember.objects.create(
                                                 member=membership, subnetwork=channel_dict.get(channel))
                                             added_channel_member_count = added_channel_member_count + 1
                                         else:

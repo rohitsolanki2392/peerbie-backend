@@ -622,7 +622,7 @@ class Post(CacheableMixin, GeoObject):
             content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).update(
             modified=self.modified, content_privacy=self.content_privacy, custom_privacy=self.custom_privacy,
             channel=self.channel)
-        self.delete_from_cache()
+        # self.delete_from_cache()
 
     # #
     # # Generic models and counts

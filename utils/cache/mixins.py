@@ -1,3 +1,6 @@
+
+
+
 class CacheableMixin(object):
     """
     Mixin that allows to define at class level what objects related to the current
@@ -18,5 +21,7 @@ class CacheableMixin(object):
         Call this method to delete this object (and all associated objects) from
         the cache.
         """
-        from utils import delete
+        # from utils import delete
+        # from utils.cache import delete
+        from utils.cache import delete
         delete(self)

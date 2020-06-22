@@ -18,7 +18,7 @@ def delete(*args):
     Removes the object (or objects) passed as argument from the cache.
     """
     from .mixins import CacheableMixin
-    from __builtin__ import set
+    from builtins import set
 
     # First generate a list of objects to be deleted
     to_delete = set()
@@ -32,9 +32,10 @@ def delete(*args):
     # Delete the objects
     for obj in to_delete:
         try:
-            Key(obj).delete(everything=True)
-        except:
-            logger.debug("Error while removing '%s' from the cache", unicode(obj))
+            Key(obj, args).delete(everything=True)
+        except Exception as e:
+            logger.debug(e)
+            logger.debug("Error while removing '%s' from the cache", str(obj))
 
 def exists(obj):
     """

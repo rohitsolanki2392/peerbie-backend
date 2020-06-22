@@ -1,4 +1,5 @@
 import logging
+
 from .key import Key
 
 logger = logging.getLogger('caching')
@@ -17,8 +18,9 @@ def delete(*args):
     """
     Removes the object (or objects) passed as argument from the cache.
     """
-    from mixins import CacheableMixin
-    from __builtin__ import set
+    # from mixins import CacheableMixin
+    from utils.cache.mixins import CacheableMixin
+    from builtins import set
 
     # First generate a list of objects to be deleted
     to_delete = set()
@@ -34,7 +36,7 @@ def delete(*args):
         try:
             Key(obj).delete(everything=True)
         except:
-            logger.debug("Error while removing '%s' from the cache", unicode(obj))
+            logger.debug("Error while removing '%s' from the cache", str(obj))
 
 def exists(obj):
     """

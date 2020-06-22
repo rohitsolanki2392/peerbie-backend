@@ -1,13 +1,19 @@
 from django.contrib.contenttypes.models import ContentType
 from django.conf import settings
+from requests import Response
+from rest_framework import status
 
-from api.views import View
-from api.shortcuts import ErrorNotFound, Gone, ErrorBadRequest, Success
-from utils import delete, exists
+from api.exceptions import ErrorBadRequest, ErrorNotFound
+from api.views import BaseView
+
+# from api.views import View
+# from api.shortcuts import ErrorNotFound, Gone, ErrorBadRequest, Success
+# from utils import delete, exists
+from utils.cache import delete, exists
 
 INTERNAL_IPS = getattr(settings, 'INTERNAL_IPS', [])
 
-class CacheInvalidationView(View):
+class CacheInvalidationView(BaseView):
     allowed_methods = ['delete', 'head']
 
     #
@@ -64,8 +70,8 @@ class CacheInvalidationView(View):
 
             # Remove from cache
             delete(content)
-            return Gone()
-        except Exception, e:
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        except Exception as e:
             raise ErrorBadRequest(e.message)
 
     def head(self, request, app, model, pk):
@@ -80,8 +86,8 @@ class CacheInvalidationView(View):
             content = self.get_content(app, model, pk)
 
             if exists(content):
-                return Success()
+                return Response(status=status.HTTP_200_OK)
             else:
                 raise ErrorNotFound()
-        except Exception, e:
+        except Exception as e:
             raise ErrorBadRequest(e.message)

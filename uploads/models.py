@@ -1,7 +1,7 @@
 # import pytz
 import os
 import uuid
-import json
+# import json
 import os.path
 from urllib.request import urlopen, Request, URLError
 from urllib.parse import quote
@@ -11,6 +11,7 @@ from PIL import Image
 from django.db import models
 from django.db.models import QuerySet
 from django.contrib.auth.models import User
+from django.contrib.postgres.fields import JSONField
 from django.conf import settings
 from django.core.files.base import ContentFile
 from utils.datastructures import SortedDict
@@ -58,7 +59,8 @@ class Upload(models.Model):
     storage = models.SmallIntegerField(choices=((0, 'Local'), (1, 'S3')), default=0)
     owner = models.ForeignKey(User, related_name='uploads', on_delete=models.CASCADE)
     path = models.CharField(max_length=100, default="")
-    sizes = models.CharField(max_length=100, null=True, blank=True)
+    # sizes = models.CharField(max_length=100, null=True, blank=True)
+    sizes = JSONField(null=True, blank=True)
     name = models.CharField(max_length=500, null=True, blank=True)
     content_type = models.CharField(max_length=50, null=True, blank=True)
     file_size = models.CharField(max_length=50, null=True, blank=True)
@@ -74,54 +76,6 @@ class Upload(models.Model):
     def serialized_data(self):
         from uploads.serializers import UploadSerializer
         return UploadSerializer(instance=self).data
-
-    @property
-    def get_image_size(self):
-        return json.loads(self.sizes) if self.sizes else {}
-    
-
-    #
-    # Properties
-    #
-    # @property
-    # def simplified(self):
-    #     # FIXME: WebMerchant is uploading broken images
-    #     try:
-    #         return {
-    #             'uid': self.uid,
-    #             # 'created': self.created,
-    #             # 'owner': self.owner.username,
-    #             # 'resourceUri': self.get_api_uri(),
-    #             'url': self.url,
-    #             'thumbnails': self._gen_thumbnails(),
-    #             'sizes': json.loads(self.sizes) if self.sizes else {},
-    #             # 'name': self.name,
-    #             # 'type': self.content_type
-    #         }
-    #     except:
-    #         return {}
-
-    # @property
-    # def summarized(self):
-    #     # FIXME: WebMerchant is uploading broken images
-    #     try:
-    #         return {
-    #             'uid': self.uid,
-    #             'created': self.created,
-    #             'owner': self.owner.username,
-    #             'resourceUri': self.get_api_uri(),
-    #             'url': self.url,
-    #             'thumbnails': self._gen_thumbnails(),
-    #             'sizes': json.loads(self.sizes) if self.sizes else {},
-    #             'name': self.name,
-    #             'type': self.content_type
-    #         }
-    #     except:
-    #         return {}
-
-    # @models.permalink
-    # def get_api_uri(self):
-    #     return ('uploads-detail', (), {'uid': self.uid})
 
     @property
     def full_path(self):
@@ -435,42 +389,6 @@ class GalleryItem(models.Model):
     #     from generic.models import Flag
     #     return Flag.for_content(self)
 
-    # @property
-    # def comments(self):
-    #     from generic.models import Comment
-    #     return Comment.for_content(self)
-
-    # @property
-    # def simplified(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'resourceUri': self.get_api_uri(),
-    #         'caption': self.caption,
-    #         'image': self.image.simplified,
-    #         'owner': self.image.owner.profile.simplified_for_gallery,
-    #         # counters
-    #         'likeCount': self.likes.count(),
-    #         'contentUid': self.gallery.content.uid if self.gallery.content else None,
-    #         'contentType': self.safe_content_type,
-    #         'content': self.gallery.content.summarized if self.gallery.content else None,
-    #         'commentCount': self.comments.count(),
-    #         'comments': self.comments[0].summarized_with_simplified_user(content=False) if self.comments.order_by('-created')[:1].exists() else None,
-    #         'likes': self.likes[0].summarized_with_simplified_user(content=False) if self.likes.order_by('-created')[:1].exists() else None,
-    #         'created': self.image.created if self.image else None,
-    #         'post': self.safe_post
-    #     }
-
-    # def simplified_for_user(self, user):
-    #     """Appends information about the galleryitem's relationships to the specified
-    #     user to the generated dictionary"""
-    #     annotated = self.simplified
-
-    #     annotated['myRelations'] = {
-    #         'like': getattr(self, 'rel_like', None),
-    #         'flagged': getattr(self, 'rel_flag', None),
-    #     }
-
-    #     return annotated
 
     # @property
     # def summarized(self):

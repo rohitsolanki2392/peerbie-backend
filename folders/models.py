@@ -186,13 +186,13 @@ class FolderContents(models.Model):
             return self.content.title or self.content_uid
         return self.content_uid
 
-    @property
-    def content_privacy(self):
-        return self.folder.content_privacy
+    # @property
+    # def content_privacy(self):
+    #     return self.folder.content_privacy
 
-    @property
-    def custom_privacy(self):
-        return self.folder.custom_privacy
+    # @property
+    # def custom_privacy(self):
+    #     return self.folder.custom_privacy
 
     @property
     def post_uid(self):

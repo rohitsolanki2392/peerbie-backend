@@ -8,14 +8,13 @@ from django.contrib.auth.models import User
 # from django.template.defaultfilters import slugify
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
-
-# from cache.mixins import CacheableMixin
+from utils.cache.mixins import CacheableMixin
 # from utils.models import ListField
 # from users.models import Profile
 from posts.models import Post
 from issues.models import Issue, ToDo
 # from issues.models import Issue
-# from notifications.models import InAppNotifications, UserContentNotification
+from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum
 
 
@@ -32,7 +31,7 @@ class ToDoListQueryset(models.Manager):
             issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)
 
 
-class Folder(models.Model):
+class Folder(CacheableMixin, models.Model):
 
     class RepeatCycles(CustomEnum):
         NONE = 0
@@ -82,7 +81,8 @@ class Folder(models.Model):
 
     @property
     def issues(self):
-        todo_uids = self.attachments.filter(content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+        todo_uids = self.attachments.filter(
+            content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
         return ToDo.objects.filter(uid__in=todo_uids)
 
     def get_issue_with_status(self, status_type=None):
@@ -128,61 +128,6 @@ class Folder(models.Model):
             return last_post_attachment.post.attachment_details
         return None
 
-    # @property
-    # def summarized(self):
-    #     profile = Profile.objects.get(user=self.user)
-    #     author_info = profile.summarized_with_image_list_view
-    #     return {'uid': self.uid,
-    #             'name': self.name,
-    #             'network': self.network.summarized if self.network else None,
-    #             'user': author_info,
-    #             'collaboration': self.collaboration,
-    #             'privacy': formatted_privacy_settings(self),
-    #             'contentPrivacy': self.safe_content_privacy,
-    #             'customPrivacy': self.formatted_custom_privacy,
-    #             'visible': self.visible,
-    #             'description': self.description,
-    #             'lastImage': self.last_content_image,
-    #             'postCount': self.attachments.count(),
-    #             'shareUrl': self.share_url,
-    #             'channel': self.channel.summarized if self.channel else {},
-    #             'issueStatus': self.slug.split('-')[1] if self.slug and len(self.slug.split('-')) > 1 else None
-    #             }
-
-    # def summarized_for_user(self, user=None):
-    #     summarized = self.summarized
-    #     summarized['follow'] = True if user and user in self.following_users.all() else False
-
-    #     if user and UserContentNotification.objects.filter(
-    #             user=user, content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).exists():
-    #         summarized['muted'] = UserContentNotification.objects.filter(
-    #             user=user, content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).first().uid
-    #     return summarized
-
-    # @classmethod
-    # def fetch_and_assign_issue(cls, issue):
-    #     product = issue.product
-    #     name = '%s %s issues' % (product.slug,
-    #                              Issue.Status.to_slug(issue.status))
-    #     name = name.capitalize()
-    #     slug = slugify(name)
-    #     if cls.objects.filter(slug=slug, network=issue.network, issue_collection=True).exists():
-    #         folder = cls.objects.filter(slug=slug, network=issue.network, issue_collection=True).first()
-    #     else:
-    #         folder = cls(slug=slug, user=issue.network.admin,
-    #                      name=name, issue_collection=True, collaboration=False, network=issue.network)
-    #         folder.save()
-
-    #     FolderContents.objects.filter(
-    #         folder__issue_collection=True,
-    #         content_type=ContentType.objects.get_for_model(Issue),
-    #         content_uid=issue.pk).delete()
-    #     attachment = FolderContents(folder=folder, content=issue, user=issue.user)
-    #     attachment.content_privacy = issue.content_privacy
-    #     attachment.custom_privacy = issue.custom_privacy
-    #     attachment.channel = issue.channel
-    #     attachment.save()
-
     @property
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
@@ -190,9 +135,9 @@ class Folder(models.Model):
                 id__in=self.custom_privacy)]
         return None
 
-    # def create_inappnotifications(self, user=None, inappnotification_type=None):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
-    #     msg.save()
+    def create_inappnotifications(self, user=None, inappnotification_type=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+        msg.save()
 
 
 class FolderContentsQuerySet(QuerySet):
@@ -241,25 +186,25 @@ class FolderContents(models.Model):
             return self.content.title or self.content_uid
         return self.content_uid
 
-    # @property
-    # def content_privacy(self):
-    #     return self.folder.content_privacy
+    @property
+    def content_privacy(self):
+        return self.folder.content_privacy
 
-    # @property
-    # def custom_privacy(self):
-    #     return self.folder.custom_privacy
+    @property
+    def custom_privacy(self):
+        return self.folder.custom_privacy
 
-    # @property
-    # def post_uid(self):
-    #     return self.content.uid if self.content and isinstance(self.content, Post) else None
+    @property
+    def post_uid(self):
+        return self.content.uid if self.content and isinstance(self.content, Post) else None
 
-    # @property
-    # def title(self):
-    #     return self.content.title or self.content.body
+    @property
+    def title(self):
+        return self.content.title or self.content.body
 
-    # def create_inappnotifications(self, user=None, inappnotification_type=None):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
-    #     msg.save()
+    def create_inappnotifications(self, user=None, inappnotification_type=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+        msg.save()
 
 
 class ToDoList(Folder):

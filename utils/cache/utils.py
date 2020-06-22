@@ -6,12 +6,15 @@ logger = logging.getLogger('caching')
 #
 # High level functionality
 #
+
+
 def set(obj, value, suffix='', timeout=300):
     """
     Stores an object in the cache.
     """
     key = Key(obj, suffix=suffix)
     key.set(value, timeout=timeout)
+
 
 def delete(*args):
     """
@@ -36,6 +39,7 @@ def delete(*args):
         except:
             logger.debug("Error while removing '%s' from the cache", unicode(obj))
 
+
 def exists(obj):
     """
     Checks if an object is in the cache.
@@ -46,6 +50,8 @@ def exists(obj):
 #
 # Decorators
 #
+
+
 def cached(func=None, timeout=300):
     """
     Decorates a method or property in a model to automatically perform caching

@@ -39,6 +39,11 @@ class UserAddressSerializer(serializers.ModelSerializer):
         model = UserAddress
         exclude = ('network', )
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(UserAddressSerializer, self).__init__(*args, **kwargs)
+
 
 class ProfileSerializer(serializers.ModelSerializer):
     """Serializer of Device data, entered when a device first registered."""
@@ -141,6 +146,11 @@ class ProfileSerializer(serializers.ModelSerializer):
         else:
             return obj.user.messages.count()
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(ProfileSerializer, self).__init__(*args, **kwargs)
+
 
 class ContactInformationSerializer(serializers.ModelSerializer):
 
@@ -148,12 +158,22 @@ class ContactInformationSerializer(serializers.ModelSerializer):
         model = ContactInformation
         fields = "__all__"
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(ContactInformationSerializer, self).__init__(*args, **kwargs)
+
 
 class TagSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Tag
         fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(TagSerializer, self).__init__(*args, **kwargs)
 
 
 class ImageSerializer(serializers.ModelSerializer):

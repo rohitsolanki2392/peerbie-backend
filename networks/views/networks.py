@@ -25,6 +25,7 @@ from django.shortcuts import get_object_or_404
 from django.db.models import Q, Count
 from django.conf import settings
 # from django.db import models
+from validate_email import validate_email
 
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import render
@@ -181,7 +182,7 @@ class NetworkListView(BaseView):
             network.save()
             form.save_m2m_relations(network)
             network.delete_from_cache()
-            serializer = NetworkSerializer(instance=network, context={'network': self.network, 'user': self.user})
+            serializer = NetworkSerializer(instance=network, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -279,7 +280,7 @@ class NetworkDetailView(BaseView):
             network_instance.save()
             form.save_m2m(network_instance)
             network_instance.delete_from_cache()
-            serializer = NetworkSerializer(instance=network, context={'network': self.network, 'user': self.user})
+            serializer = NetworkSerializer(instance=network, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         raise ErrorBadRequest(form.errors)
@@ -662,13 +663,13 @@ class UserMembershipListView(BaseView):
                 member.delete_from_cache()
                 member.user.profile.delete_from_cache()
                 update_membership.delay(str(member.uid))
-                serializer = MemberSerializer(instance=member, context={'network': self.network, 'user': self.user})
+                serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
         else:
             member = Member.objects.filter(user=self.user, network=network).first()
-            serializer = MemberSerializer(instance=member, context={'network': self.network, 'user': self.user})
+            serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -692,7 +693,7 @@ class UserMembershipDetailView(BaseView):
         member = Member.objects.filter(uid=member_uid).annotate_for_user(self.user).first()
         if not member:
             raise ErrorBadRequest()
-        serializer = MemberSerializer(instance=member, context={'network': self.network, 'user': self.user})
+        serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         data = serializer.data
         data['followingCount'] = Relationship.objects.filter(
             network=member.network,
@@ -716,8 +717,8 @@ class UserMembershipDetailView(BaseView):
             raise ErrorPermissions()
         # member_info = self.data.get('memberInfo', None)
         state = self.data.get('state', None)
-        member_id = self.data.get('memberId', None)
-        code = self.data.get('smsCode', None)
+        member_id = self.data.get('member_id', None)
+        code = self.data.get('sms_code', None)
 
         if code is not None:
             if member.verification_code != code:
@@ -961,10 +962,10 @@ class UserMembershipDetailView(BaseView):
                     member.role_details = json.dumps(role_details)
             member.formatted_role = role.summarized_for_user(member.user, member)['formattedRole']
 
-        if self.data.get('availabilityStatus'):
-            member.availability_status = self.data.get('availabilityStatus')
-        if self.data.get('bioLine'):
-            member.bio_line = self.data.get('bioLine')
+        if self.data.get('availability_status'):
+            member.availability_status = self.data.get('availability_status')
+        if self.data.get('bio_line'):
+            member.bio_line = self.data.get('bio_line')
         if self.data.get('visibility'):
             visibility = self.data.get('visibility')
             if visibility in [True, 1, '1', 'True', 'true']:
@@ -985,7 +986,7 @@ class UserMembershipDetailView(BaseView):
         member.user.profile.delete_from_cache()
         update_membership.delay(str(member.uid))
 
-        serializer = MemberSerializer(instance=member, context={'network': self.network, 'user': self.user})
+        serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, username, member_uid):
@@ -1121,7 +1122,7 @@ class MembershipListView(BaseView):
     def post(self, request, network_uid):
         network = self.load_and_check_ownership(network_uid)
         post_data = self.request.POST.copy()
-        member_uids = post_data.get('memberId', '')
+        member_uids = post_data.get('member_id', '')
         action = post_data.get('action')
         member_uids = member_uids.split('|')
         if member_uids:
@@ -1207,7 +1208,7 @@ class MembershipDetailView(BaseView):
 
         network, member = self.load_and_check_ownership(network_uid, member_uid)
 
-        serializer = MemberSerializer(instance=member, context={'network': self.network, 'user': self.user})
+        serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid, member_uid):
@@ -1239,7 +1240,7 @@ class MembershipDetailView(BaseView):
                 member.user.profile.startup_uid = None
                 member.user.profile.save()
             network.delete_from_cache()
-            serializer = MemberSerializer(instance=member, context={'network': self.network, 'user': self.user})
+            serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
             return Response({'status': 'Member deactivated'}, status=status.HTTP_200_OK)
 
         else:
@@ -1260,7 +1261,7 @@ class MembershipDetailView(BaseView):
 
             member.delete_from_cache()
             member.user.profile.delete_from_cache()
-            serializer = MemberSerializer(instance=member, context={'network': self.network, 'user': self.user})
+            serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, member_uid):
@@ -2596,7 +2597,7 @@ class NetworkMutesView(BaseView):
         mute.save()
         network.delete_from_cache()
         serializer = UserNetworkNotificationSettingSerializer(
-            instance=mute, context={'network': self.network, 'user': self.user})
+            instance=mute, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -2618,7 +2619,7 @@ class NetworkMuteDetailView(BaseView):
         if mute.user != self.user and not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
         serializer = UserNetworkNotificationSettingSerializer(
-            instance=mute, context={'network': self.network, 'user': self.user})
+            instance=mute, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid, mute_uid):
@@ -2639,7 +2640,7 @@ class NetworkMuteDetailView(BaseView):
         mute.save()
         network.delete_from_cache()
         serializer = UserNetworkNotificationSettingSerializer(
-            instance=mute, context={'network': self.network, 'user': self.user})
+            instance=mute, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, mute_uid):

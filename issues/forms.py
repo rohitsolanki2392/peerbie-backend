@@ -239,9 +239,9 @@ class IssueForm(forms.Form):
                 return network
         return None
 
-    def clean_assignedUser(self):
+    def clean_assigned_user(self):
         """Sets the network from a uid sent by the app"""
-        assignee = self.cleaned_data.get('assignedUser', None)
+        assignee = self.cleaned_data.get('assigned_user', None)
 
         if assignee:
             if not User.objects.filter(username=assignee).exists():

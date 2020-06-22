@@ -4,7 +4,7 @@ from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
 
 from generic.serializers import CommentSerializer
-from hashtags.serializers import HashTagSerializer
+# from hashtags.serializers import HashTagSerializer
 from posts.models import Category, Post, Vote, Choice, PostAttachment
 from folders.models import FolderContents, Folder
 from issues.models import Issue, ToDo
@@ -172,7 +172,6 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_location_name(self, obj):
-        name = None
         if obj.city:
             return obj.city.name
         if obj.venue_name:
@@ -282,4 +281,4 @@ class PostSerializer(serializers.ModelSerializer):
     @cached
     def get_author(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(instance=obj.author, context={'network': obj.network, 'user': obj.author}).data
+        return UserSerializer(instance=obj.author, network=obj.network, user=obj.author).data

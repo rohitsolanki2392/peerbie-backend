@@ -39,11 +39,11 @@ class InvitesListView(BaseView):
 
         page = self.paginate_queryset(queryset)
         if page is not None:
-            serializer = self.serializer_class(page, many=True, context={'network': self.network, 'user': self.user})
+            serializer = self.serializer_class(page, many=True, network=self.network, user=self.user)
             return self.get_paginated_response(serializer.data)
         else:
             serializer = self.serializer_class(
-                queryset, many=True, context={'network': self.network, 'user': self.user})
+                queryset, many=True, network=self.network, user=self.user)
         return Response(serializer.data)
 
     def post(self, request, username):
@@ -83,7 +83,7 @@ class InvitesListView(BaseView):
                                       context=RewardTrigger.Contexts.NETWORK, condition_table=invite)
         elif invite.context == Invite.ContextTypes.CHANNEL:
             pass
-        serializer = InviteSerializer(instance=invite, context={'network': self.network, 'user': self.user})
+        serializer = InviteSerializer(instance=invite, network=self.network, user=self.user)
         return Response(serializer.data)
 
 
@@ -98,7 +98,7 @@ class InviteDetailView(BaseView):
     def get(self, request, invite_uid):
         invite = get_object_or_404(Invite, pk=invite_uid)
 
-        serializer = InviteSerializer(instance=invite, context={'network': self.network, 'user': self.user})
+        serializer = InviteSerializer(instance=invite, network=self.network, user=self.user)
         return Response(serializer.data)
 
     def delete(self, request, invite_uid):

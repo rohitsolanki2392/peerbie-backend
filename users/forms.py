@@ -171,14 +171,14 @@ class ProfileForm(forms.Form):
             profile = Profile.objects.get(user=self.user)
             user = self.user
             user.email = self.cleaned_data.get('email', '') or self.user.email
-            user.first_name = self.cleaned_data.get('firstName', '') or self.user.first_name
-            user.last_name = self.cleaned_data.get('lastName', '') or self.user.last_name
+            user.first_name = self.cleaned_data.get('first_name', '') or self.user.first_name
+            user.last_name = self.cleaned_data.get('last_name', '') or self.user.last_name
             if self.cleaned_data.get('gender', None):
                 profile.gender = self.cleaned_data.get('gender', None)
             if self.cleaned_data.get('dob', None):
                 profile.dob = self.cleaned_data.get('dob', None)
-            if self.cleaned_data.get('phoneNumber', None):
-                profile.phone_number = self.cleaned_data.get('phoneNumber', None)
+            if self.cleaned_data.get('phone_number', None):
+                profile.phone_number = self.cleaned_data.get('phone_number', None)
             profile.save()
 
             user.save()

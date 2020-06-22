@@ -143,6 +143,11 @@ class MemberBaseSerializer(serializers.ModelSerializer):
         fields = ('username', 'uid', 'first_name', 'last_name', 'user_id', 'formatted_role',
                   'images', 'name')
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(MemberBaseSerializer, self).__init__(*args, **kwargs)
+
 
 class ChannelMemberSerializer(serializers.ModelSerializer):
 
@@ -211,8 +216,8 @@ class ChannelSerializer(serializers.ModelSerializer):
 
     def get_memberships(self, obj):
         if self.user:
-            memberships_list = obj.get_memberships(self.user)
-            return ChannelMemberSerializer(memberships_list, many=True).data
+            membership = obj.get_memberships(self.user)
+            return ChannelMemberSerializer(instance=membership).data
         return {}
 
     def get_moderator(self, obj):

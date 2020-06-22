@@ -697,7 +697,7 @@ class Channel(models.Model):
             channel=self, state=ChannelMember.States.Active.value).count()
 
     def get_memberships(self, user):
-        return ChannelMember.objects.filter(member__user=user, channel=self)
+        return ChannelMember.objects.filter(member__user=user, channel=self).first()
 
     @property
     def post_count(self):

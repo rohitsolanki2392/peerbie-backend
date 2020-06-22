@@ -199,7 +199,7 @@ class CommentForUserListView(GenericForUserListView):
                     user = User.objects.get(username=mentioned_user)
                     if user not in obj.mentioned_users.all():
                         obj.mentioned_users.add(user)
-        attachment_type = self.data.get('attachmentType', None)
+        attachment_type = self.data.get('attachment_type', None)
         if attachment_type:
             if CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
                     CommentAttachment.AttachmentTypes.PHOTO:
@@ -304,7 +304,7 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
                     if user not in gen.mentioned_users.all():
                         gen.mentioned_users.add(user)
 
-        attachment_type = self.data.get('attachmentType', None)
+        attachment_type = self.data.get('attachment_type', None)
         if attachment_type:
             if CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
                     CommentAttachment.AttachmentTypes.PHOTO:
@@ -318,8 +318,8 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
             elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
                     CommentAttachment.AttachmentTypes.MEMBER:
                 self.save_member(gen)
-        gen.delete_from_cache()
-        serializer = CommentSerializer(instance=gen, context={'network': self.network, 'user': self.user})
+        # gen.delete_from_cache()
+        serializer = CommentSerializer(instance=gen, network=self.network, user=self.user)
         return Response(serializer.data)
 
 

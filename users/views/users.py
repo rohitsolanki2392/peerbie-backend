@@ -95,7 +95,7 @@ class UserVisibilityView(BaseView):
             raise ErrorPermissions()
 
         data = self.request.POST.copy()
-        membership_uids = data.get('memberUid', None)
+        membership_uids = data.get('member_uid', None)
         visibility = data.get('visibility')
         visibility_list = []
         # Change user network visibility settings
@@ -179,9 +179,9 @@ class UserContentMuteView(BaseView):
         data = request.POST.copy()
         user = get_object_or_404(User, username=username)
         mute = UserContentNotification(user=user)
-        network_uid = data.get('networkUid', None)
-        content_uid = data.get('contentUid', None)
-        content_type = data.get('contentType', None)
+        network_uid = data.get('network_uid', None)
+        content_uid = data.get('content_uid', None)
+        content_type = data.get('content_type', None)
 
         if network_uid and Network.objects.filter(uid=network_uid).exists():
             network = Network.objects.get(uid=network_uid)
@@ -194,7 +194,7 @@ class UserContentMuteView(BaseView):
             mute.network = mute.content.network
             mute.save()
         serializer = UserContentNotificationSerializer(
-            instance=mute, context={'network': self.network, 'user': self.user})
+            instance=mute, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -212,7 +212,7 @@ class UserContentMuteDetailView(BaseView):
         mute = get_object_or_404(UserContentNotification, pk=mute_uid)
 
         serializer = UserContentNotificationSerializer(
-            instance=mute, context={'network': self.network, 'user': self.user})
+            instance=mute, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, username, mute_uid):
@@ -237,7 +237,7 @@ class UserMuteDetailView(BaseView):
         if mute.user.username != username:
             raise ErrorPermissions()
 
-        serializer = UserNotificationSerializer(instance=mute, context={'network': self.network, 'user': self.user})
+        serializer = UserNotificationSerializer(instance=mute, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, username, mute_uid):
@@ -258,7 +258,7 @@ class UserMuteDetailView(BaseView):
 
         mute.mute_from = datetime.utcnow()
         mute.save()
-        serializer = UserNotificationSerializer(instance=mute, context={'network': self.network, 'user': self.user})
+        serializer = UserNotificationSerializer(instance=mute, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, username, mute_uid):

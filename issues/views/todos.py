@@ -62,16 +62,16 @@ class ToDoListView(BaseView):
 
         page = self.paginate_queryset(queryset)
         if page is not None:
-            serializer = self.serializer_class(page, many=True, context={'network': self.network, 'user': self.user})
+            serializer = self.serializer_class(page, many=True, network=self.network, user=self.user)
             if self.paginator.offset == 0 and post:
-                data = [PostSerializer(instance=post, context={'network': self.network, 'user': self.user}).data]
+                data = [PostSerializer(instance=post, network=self.network, user=self.user).data]
                 data.extend(serializer.data)
                 return self.get_paginated_response(data)
             else:
                 return self.get_paginated_response(serializer.data)
         else:
             serializer = self.serializer_class(
-                queryset, many=True, context={'network': self.network, 'user': self.user})
+                queryset, many=True, network=self.network, user=self.user)
         return Response(serializer.data)
 
     def get(self, request, todolist_uid):
@@ -168,11 +168,11 @@ class ToDoListView(BaseView):
                 if not data.get('status', None):
                     todo.status = ToDo.Status.OPEN
                 todo.network = todolist.network
-                if data.get('fixDate'):
-                    todo.fix_date = data.get('fixDate')
+                if data.get('fix_date'):
+                    todo.fix_date = data.get('fix_date')
                 todo.save()
                 image_saved = False
-                attachment_type = data.get('attachmentType', None)
+                attachment_type = data.get('attachment_type', None)
                 if data.get('images', None):
                     image_saved = True
                     form.save_m2m(todo)
@@ -222,7 +222,7 @@ class ToDoListView(BaseView):
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
 
                 todo.create_inappnotifications(self.user, inappnotification_type)
-                serializer = ToDoSerializer(instance=todo, context={'network': self.network, 'user': self.user})
+                serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -247,7 +247,7 @@ class ToDoDetailView(ToDoListView):
             raise ErrorCredentials()
         else:
             todo = ToDo.objects.get(uid=todo_uid)
-            serializer = ToDoSerializer(instance=todo, context={'network': self.network, 'user': self.user})
+            serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todo_uid):
@@ -265,7 +265,7 @@ class ToDoDetailView(ToDoListView):
         images = data.getlist('images', [])
         channel = data.get('channel', None)
         data['channel'] = channel
-        todolist_uid = data.get('todolistUid', None)
+        todolist_uid = data.get('todolist_uid', None)
         if todolist_uid:
             if not ToDoList.objects.filter(uid=todolist_uid).exists():
                 raise ErrorBadRequest('Invalid todolistUid')
@@ -277,10 +277,10 @@ class ToDoDetailView(ToDoListView):
             data.setlist('images', images)
 
         if 'assignedUser' in data:
-            if not User.objects.filter(username=data.get('assignedUser')).exists():
+            if not User.objects.filter(username=data.get('assigned_user')).exists():
                 raise ErrorBadRequest('Invalid assignedUser')
             else:
-                assigned_user = User.objects.filter(username=data.get('assignedUser')).first()
+                assigned_user = User.objects.filter(username=data.get('assigned_user')).first()
 
         form = IssueForm(data, instance=todo)
         if form.is_valid():
@@ -290,8 +290,8 @@ class ToDoDetailView(ToDoListView):
             if not channel:
                 todo.channel = None
             todo.assignee = assigned_user
-            if data.get('fixDate'):
-                todo.fix_date = data.get('fixDate')
+            if data.get('fix_date'):
+                todo.fix_date = data.get('fix_date')
             todo.save()
             if todolist:
                 FolderContents.objects.filter(
@@ -322,7 +322,7 @@ class ToDoDetailView(ToDoListView):
                 image_saved = True
                 form.save_m2m(todo)
 
-            attachment_type = self.data.get('attachmentType', None)
+            attachment_type = self.data.get('attachment_type', None)
             if attachment_type:
                 if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO:
                     if not image_saved:
@@ -343,7 +343,7 @@ class ToDoDetailView(ToDoListView):
             todo.create_inappnotifications(self.user, inappnotification_type)
 
             todo.delete_from_cache()
-            serializer = ToDoSerializer(instance=todo, context={'network': self.network, 'user': self.user})
+            serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -477,6 +477,6 @@ class ToDoForUserListView(BaseView):
             return
 
         return {todolist.name: [dict(ToDoSerializer(
-            instance=obj, context={'network': self.network, 'user': self.user}).data,
+            instance=obj, network=self.network, user=self.user).data,
             **{'todolistUid': str(todolist.uid),
                'postUid': todolist.post_uid}) for obj in queryset]}

@@ -29,8 +29,8 @@ class ReminderForUserListView(GenericForUserListView):
         "Log a like on an offer"
 
         self.data = self.request.POST.copy()
-        reminder_option = self.data.get('reminderOption', None)
-        event_reminder_option = self.data.get('eventReminderOption', None)
+        reminder_option = self.data.get('reminder_option', None)
+        event_reminder_option = self.data.get('event_reminder_option', None)
         reminder_at = self.data.get('reminder', None)
         repeat = self.data.get('repeat', '')
         if reminder_option:
@@ -54,8 +54,8 @@ class ReminderDetailView(GenericDetailView):
 
     def put(self, request, username, pk):
         reminder = get_object_or_404(Reminder, pk=pk)
-        reminder_option = self.data.get('reminderOption', None)
-        event_reminder_option = self.data.get('eventReminderOption', None)
+        reminder_option = self.data.get('reminder_option', None)
+        event_reminder_option = self.data.get('event_reminder_option', None)
         reminder_at = self.data.get('reminder', None)
         repeat = self.data.get('repeat', '')
         if reminder_option:

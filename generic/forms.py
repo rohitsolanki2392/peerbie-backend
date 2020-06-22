@@ -81,7 +81,7 @@ class PurchaseForm(GenericForm):
         instance.redeemed = self.cleaned_data['redeemed']
 
         # Only add the total spent if specified
-        total_spent = self.cleaned_data.get('totalSpent', None)
+        total_spent = self.cleaned_data.get('total_spent', None)
         if total_spent:
             instance.total_spent = total_spent
         else:
@@ -89,7 +89,7 @@ class PurchaseForm(GenericForm):
             # objects that aren't offers
             instance.total_spent = 0  # instance.content.price_low
         instance.redemption_amount = 0  # instance.content.price_low
-        instance.at_location = self.cleaned_data['inStore'] if self.cleaned_data.get('inStore') else 0
+        instance.at_location = self.cleaned_data['in_store'] if self.cleaned_data.get('in_store') else 0
 
         # Save if required
         if commit:
@@ -153,7 +153,7 @@ class VoucherForm(GenericForm):
         "Make sure the payment method exists and belongs to the user"
         from payments.models import PaymentMethod
 
-        pm_pk = self.cleaned_data.get('paymentMethod', None)
+        pm_pk = self.cleaned_data.get('payment_method', None)
 
         # Only validate if the payment method has been specified
         if bool(pm_pk):
@@ -200,7 +200,7 @@ class VoucherForm(GenericForm):
     def clean_gift_user_id(self):
         from django.contrib.auth.models import User
 
-        user_pk = self.cleaned_data.get('giftUserId', None)
+        user_pk = self.cleaned_data.get('gift_user_id', None)
         if user_pk:
             try:
                 User.objects.get(pk=user_pk)
@@ -222,7 +222,7 @@ class VoucherForm(GenericForm):
     def clean_stripe_token(self):
         "Make sure the stripe token exists and belongs to the user"
 
-        strip_token = self.cleaned_data.get('stripeToken', None)
+        strip_token = self.cleaned_data.get('stripe_token', None)
         if bool(strip_token):
             # Save in the property
             self._stripe_token = strip_token
@@ -231,8 +231,8 @@ class VoucherForm(GenericForm):
 
     def save(self, instance, commit=True):
         from models import Voucher
-        gift_flag = self.cleaned_data.get('giftFlag', None)
-        instance.gift_delivery_method = self.cleaned_data.get('giftDeliveryMethod', None)
+        gift_flag = self.cleaned_data.get('gift_flag', None)
+        instance.gift_delivery_method = self.cleaned_data.get('gift_delivery_method', None)
         if gift_flag:
             if instance.gift_delivery_method is None:
                 instance.gift_delivery_method = Voucher.DeliveryMethod.EMAIL
@@ -302,7 +302,7 @@ class VoucherPutForm(GenericForm):
             self.instance.used = used
 
         # Save total_spent if specified
-        total_spent = self.cleaned_data.get('totalSpent', None)
+        total_spent = self.cleaned_data.get('total_spent', None)
         if total_spent is not None:
             self.instance.total_spent = total_spent
 
@@ -325,7 +325,7 @@ class UserVoucherPutForm(VoucherPutForm):
             self.instance.used = used
 
         # Save total_spent if specified
-        total_spent = self.cleaned_data.get('totalSpent', None)
+        total_spent = self.cleaned_data.get('total_spent', None)
         price_low = 0  # self.instance.content.price_low
 
         if total_spent is not None:

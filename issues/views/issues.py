@@ -159,7 +159,7 @@ class IssueListView(IssueViewBase):
 
                 issue.save()
                 image_saved = False
-                attachment_type = data.get('attachmentType', None)
+                attachment_type = data.get('attachment_type', None)
                 if data.get('images', None):
                     image_saved = True
                     form.save_m2m(issue)
@@ -218,7 +218,7 @@ class IssueListView(IssueViewBase):
                     new_issue.save()
                     new_issue.share_url = generate_branch_io_share_url(issue)
                     new_issue.save()
-                    attachment_type = data.get('attachmentType', None)
+                    attachment_type = data.get('attachment_type', None)
                     if data.get('images', None):
                         image_saved = True
                         form.save_m2m(new_issue)
@@ -246,7 +246,7 @@ class IssueListView(IssueViewBase):
                 inappnotification_type = InAppNotificationType.objects.get(slug='issue')
                 for p in multiple_issues:
                         p.create_inappnotifications(self.user, inappnotification_type)
-                serializer = IssueSerializer(instance=issue, context={'network': self.network, 'user': self.user})
+                serializer = IssueSerializer(instance=issue, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_200_OK)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -274,7 +274,7 @@ class IssueDetailView(IssueViewBase):
             if not issues.exists():
                 raise ErrorBadRequest()
             issue = issues.annotate_for_user(self.user)[0]
-            serializer = IssueSerializer(instance=issue, context={'network': self.network, 'user': self.user})
+            serializer = IssueSerializer(instance=issue, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, issue_uid):
@@ -360,7 +360,7 @@ class IssueDetailView(IssueViewBase):
                 image_saved = True
                 form.save_m2m(issue)
 
-            attachment_type = self.data.get('attachmentType', None)
+            attachment_type = self.data.get('attachment_type', None)
             if attachment_type:
                 if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO:
                     if not image_saved:
@@ -382,7 +382,7 @@ class IssueDetailView(IssueViewBase):
             issue.create_inappnotifications(self.user, inappnotification_type)
 
             issue.delete_from_cache()
-            serializer = IssueSerializer(instance=issue, context={'network': self.network, 'user': self.user})
+            serializer = IssueSerializer(instance=issue, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -438,7 +438,7 @@ class ProductsListView(IssueViewBase):
                 product = Product.objects.filter(slug=slug).first()
             if product not in network.issue_products.all():
                 network.issue_products.add(product)
-            serializer = ProductSerializer(instance=product, context={'network': self.network, 'user': self.user})
+            serializer = ProductSerializer(instance=product, network=self.networ, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -460,7 +460,7 @@ class ProductDetailView(BaseView):
             product = get_object_or_404(Product, pk=product_uid)
             if product not in network.issue_products.all():
                 raise ErrorBadRequest()
-            serializer = ProductSerializer(instance=product, context={'network': self.network, 'user': self.user})
+            serializer = ProductSerializer(instance=product, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, product_uid):

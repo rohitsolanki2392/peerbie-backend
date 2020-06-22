@@ -212,20 +212,20 @@ class PostListView(PostViewBase):
                 public = False
             data['public'] = public
 
-            fixed_price = data.get('fixedPrice', True)
+            fixed_price = data.get('fixed_price', True)
             if fixed_price in ['True', 'true', True, 1, '1']:
                 fixed_price = True
             elif fixed_price in ['False', 'false', False, 0, '0']:
                 fixed_price = False
             data['fixedPrice'] = fixed_price
 
-            show_results = data.get('showResults', True)
+            show_results = data.get('showR_results', True)
             if show_results in ['True', 'true', True, 1, '1']:
                 show_results = True
             elif show_results in ['False', 'false', False, 0, '0']:
                 show_results = False
             data['showResults'] = show_results
-            attachment_type = data.get('attachmentType', None)
+            attachment_type = data.get('attachment_type', None)
             if attachment_type:
                 if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
                         PostAttachment.AttachmentTypes.URL and not data.get('url'):
@@ -388,7 +388,7 @@ class PostListView(PostViewBase):
 
                 post.save()
                 post.delete_from_cache()
-                serializer = PostSerializer(instance=post, context={'network': self.network, 'user': self.user})
+                serializer = PostSerializer(instance=post, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -425,7 +425,7 @@ class PostDetailView(PostViewBase):
             if not posts.exists():
                 raise ErrorBadRequest()
             post = posts.annotate_for_user(self.user)[0]
-            serializer = PostSerializer(instance=post, context={'network': self.network, 'user': self.user})
+            serializer = PostSerializer(instance=post, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, post_uid):
@@ -459,14 +459,14 @@ class PostDetailView(PostViewBase):
             public = False
         data['public'] = public
 
-        fixed_price = data.get('fixedPrice', True)
+        fixed_price = data.get('fixed_price', True)
         if fixed_price in ['True', 'true', True, 1, '1']:
             fixed_price = True
         elif fixed_price in ['False', 'false', False, 0, '0']:
             fixed_price = False
         data['fixedPrice'] = fixed_price
 
-        show_results = data.get('showResults', True)
+        show_results = data.get('show_results', True)
         if show_results in ['True', 'true', True, 1, '1']:
             show_results = True
         elif show_results in ['False', 'false', False, 0, '0']:
@@ -529,7 +529,7 @@ class PostDetailView(PostViewBase):
                 image_saved = True
                 form.save_m2m(post)
 
-            attachment_type = self.data.get('attachmentType', None)
+            attachment_type = self.data.get('attachment_type', None)
             if attachment_type:
                 if PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.PHOTO:
                     if not image_saved:
@@ -570,7 +570,7 @@ class PostDetailView(PostViewBase):
                 if old_post:
                     old_post.delete_from_cache()
             post.delete_from_cache()
-            serializer = PostSerializer(instance=post, context={'network': self.network, 'user': self.user})
+            serializer = PostSerializer(instance=post, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -884,23 +884,23 @@ class PostForNetworkView(PostListView):
                 post.network = network
                 post.save()
                 image_saved = False
-                attachment_type = data.get('attachmentType', None)
+                attachment_type = data.get('attachment_type', None)
                 if data.get('images', None):
                     image_saved = True
                     form.save_m2m(post)
 
                 if attachment_type:
-                    if PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
+                    if PostAttachment.AttachmentTypes.from_slug(attachment_type) ==\
                             PostAttachment.AttachmentTypes.PHOTO.value:
                         if not image_saved:
                             form.save_m2m(post)
-                    elif PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
+                    elif PostAttachment.AttachmentTypes.from_slug(attachment_type) ==\
                             PostAttachment.AttachmentTypes.URL.value:
                         form.save_url(post)
-                    elif PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
+                    elif PostAttachment.AttachmentTypes.from_slug(attachment_type) ==\
                             PostAttachment.AttachmentTypes.LOCATION.value:
                         form.save_location(post)
-                    elif PostAttachment.AttachmentTypes.from_slug(data.get('attachmentType')) ==\
+                    elif PostAttachment.AttachmentTypes.from_slug(attachment_type) ==\
                             PostAttachment.AttachmentTypes.MEMBER.value:
                         form.save_member(post)
                     else:
@@ -938,7 +938,7 @@ class PostForNetworkView(PostListView):
                 if PostAttachment.objects.filter(post=post).exists():
                     inappnotification_type = InAppNotificationType.objects.get(slug='post-attachment')
                     post.create_inappnotifications(self.user, inappnotification_type)
-                serializer = PostSerializer(instance=post, context={'network': self.network, 'user': self.user})
+                serializer = PostSerializer(instance=post, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

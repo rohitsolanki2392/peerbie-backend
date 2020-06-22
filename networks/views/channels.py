@@ -133,7 +133,7 @@ class ChannelListView(BaseView):
             Post.create_channel_post(channel)
             # inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
             # channel_member.create_inappnotifications(inappnotification_type, user=self.user)
-            serializer = ChannelSerializer(instance=channel, context={'network': self.network, 'user': self.user})
+            serializer = ChannelSerializer(instance=channel, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -181,7 +181,7 @@ class ChannelDetailView(BaseView):
         if (channel.access == Channel.AccessTypes.Hidden.value):
             if not member or not ChannelMember.objects.filter(channel=channel, member=member).exists():
                 raise ErrorPermissions()
-        serializer = ChannelSerializer(instance=channel, context={'network': self.network, 'user': self.user})
+        serializer = ChannelSerializer(instance=channel, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def put(self, request, channel_uid):
@@ -198,7 +198,7 @@ class ChannelDetailView(BaseView):
             form.save_m2m(channel)
             channel.save()
             channel.delete_from_cache()
-            serializer = ChannelSerializer(instance=channel, context={'network': self.network, 'user': self.user})
+            serializer = ChannelSerializer(instance=channel, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -389,7 +389,7 @@ class ChannelMemberListView(BaseView):
             channel_member.member.delete_from_cache()
             channel_member.member.user.profile.delete_from_cache()
             serializer = ChannelMemberSerializer(
-                instance=channel_member, context={'network': self.network, 'user': self.user})
+                instance=channel_member, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -448,7 +448,7 @@ class ChannelMemberUserListView(BaseView):
         member.delete_from_cache()
         member.user.profile.delete_from_cache()
         serializer = ChannelMemberSerializer(
-            instance=channel_member, context={'network': self.network, 'user': self.user})
+            instance=channel_member, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -473,7 +473,7 @@ class ChannelMemberDetailView(BaseView):
             raise ErrorPermissions()
 
         serializer = ChannelMemberSerializer(
-            instance=channel_member, context={'network': self.network, 'user': self.user})
+            instance=channel_member, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def put(self, request, channel_uid, member_uid):
@@ -507,7 +507,7 @@ class ChannelMemberDetailView(BaseView):
         channel_member.member.delete_from_cache()
         channel_member.member.user.profile.delete_from_cache()
         serializer = ChannelMemberSerializer(
-            instance=channel_member, context={'network': self.network, 'user': self.user})
+            instance=channel_member, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, channel_uid, member_uid):

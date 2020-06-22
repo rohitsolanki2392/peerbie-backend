@@ -30,7 +30,7 @@ class RequestListView(BaseView):
         Returns:
             - on success returns a (content_type, content_uid) tuple.
         """
-        content_type = self.data.get('contentType', '')
+        content_type = self.data.get('content_type', '')
 
         if not content_type:
             raise ContentError('contentType')
@@ -42,7 +42,7 @@ class RequestListView(BaseView):
             raise ContentError('contentType')
 
         # Finally, get the UID for the object
-        content_pk = self.data.get('contentUid', '')
+        content_pk = self.data.get('content_uid', '')
 
         if not content_pk:
             raise ContentError('contentUid')

@@ -1,0 +1,47 @@
+Summary
+-------
+
+Users added: {{ added_user_count }}
+Members added: {{ added_member_count }}
+Existing users: {{ existing_user_count }}
+User and member already exists: {{user_member_exist_count}}
+
+Invalid emails: {{ invalid_email_count }}
+Invalid phone numbers: {{ invalid_phone_count}}
+Invalid country: {{invalid_country_count}}
+
+Invalid channel count: {{invalid_channel_count}}
+Invalid channels : {{invalid_channels}}
+Added channel member count: {{added_channel_member_count}}
+Existing channel member count: {{existing_channel_member_count}}
+
+{% if existing_users %}
+Existing Users
+--------------
+{% for obj in existing_users %}
+Line Number: {{ obj.line_no }}, Phone: {{ obj.phone }}, Name: {{ obj.name }}{% endfor %}
+{% endif %}
+{% if invalid_emails %}
+Invalid Emails
+--------------
+{% for obj in invalid_emails %}
+Line Number: {{ obj.line_no }}, Email: {{ obj.email }}, Name: {{ obj.name }}{% endfor %}
+{% endif %}
+{% if invalid_phoneno %}
+Invalid Phone Numbers
+--------------
+{% for obj in invalid_phoneno %}
+Line Number: {{ obj.line_no }}, Phone: {{ obj.phone }}, Name: {{ obj.name }}{% endfor %}
+{% endif %}
+{% if invalid_phonee %}
+Invalid Phone Numbers
+--------------
+{% for obj in invalid_country %}
+Line Number: {{ obj.line_no }}, Country: {{ obj.country }}, Name: {{ obj.name }}{% endfor %}
+{% endif %}
+{% if user_membership_already_exists%}
+User and member already exists
+--------------
+{% for obj in user_membership_already_exists %}
+Line Number: {{ obj.line_no }}, Phone: {{ obj.phone }}, Name: {{ obj.name }}{% endfor %}
+{% endif %}

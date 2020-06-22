@@ -1,0 +1,57 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% load i18n admin_urls admin_static admin_modify %}
+
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+     <a href="../../../">{% trans "Home" %}</a> &rsaquo;
+     <a href="../../">Auth</a> &rsaquo;
+     <a href="../">Users</a> &rsaquo;
+     {% trans 'Import CSV file for bulk user/membership creation' %}
+</div>
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{{ form.media }}
+<form action="" method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% for field in  form.visible_fields %}
+       {% if field.field.label = 'Network' %}
+       <p><label>{{field.field.label}}:</label> {{field}}
+       <a href="/admin/circles/circle/?_to_field=uid" class="related-lookup" id="lookup_id_network" onclick="return showRelatedObjectLookupPopup(this);"> <img src='{% static "admin/img/search.svg"%}' width="16" height="16" alt="Lookup"></a>&nbsp;<strong></strong>
+        {{field.errors}}</p>
+       {% else %}
+            <p><label>{{field.field.label}}:</label> {{field}} {{field.errors}}</p>
+        {% endif %}
+    {% endfor %}
+    <input type="submit" name="go" value="Go" />
+</form>
+<br>
+<h2>Info</h2>
+<table>
+<tr><th>Column name</th><th>Context</th><th>Explanation</th><th>Example</th></tr>
+  <tr><td>phone_number</td><td>Generic</td><td>10 digit plus country code is required. </td><td>902342343423</td></tr>
+  <tr><td>first_name</td><td>Generic</td><td>First name of the user</td><td>John</td></tr>
+  <tr><td>last_name</td><td>Generic</td><td>Last name of the user</td><td>Smith</td></tr>
+   <tr><td>email</td><td>Generic</td><td>Required a valid format</td><td>semih@peerbie.com</td></tr>
+   <tr><td>DOB</td><td>Generic</td><td>Date field format should be in ‘MM/DD/YY’.
+</td><td>12/29/1987</td></tr>
+   <tr><td>country</td><td>Generic</td><td>Country code. You can find it from country detail page.
+   <a href="/admin/geo/country/1869af5cef9611e08a8ef23c91df419d/change/">Link</a></td><td>IN</td></tr>
+   <tr><td>sex</td><td>Generic</td><td>m - for Male. <br>f - for Female</td><td>m</td></tr>
+   <tr><td>location</td><td>Role</td><td>city name</td><td>Çankaya</td></tr>
+   <tr><td>location_state</td><td>Role</td><td>State the city belongs</td><td>Ankara</td></tr>
+   <tr><td>hometown</td><td>Role</td><td>city name</td><td>Çankaya</td></tr>
+   <tr><td>hometown_state</td><td>Role</td><td>State the city belongs</td><td>Ankara</td></tr>
+   <tr><td>role_name</td><td>Role</td><td>Role name</td><td>immigrant</td></tr>
+   <tr><td>kid_sex</td><td>Role</td><td>m - for Male. <br>f - for Female</td><td>f</td></tr>
+<tr><td>kid_age</td><td>Role</td><td>Date field format should be in ‘MM/DD/YY’.
+</td><td>12/29/2015</td></tr>
+   <tr><td>gender</td><td>Role</td><td>m - for Male. <br>f - for Female</td><td>f</td></tr>
+<tr><td>move</td><td>Role</td><td>Date field format should be in ‘MM/DD/YY’.
+</td><td>12/29/2015</td></tr>
+   <tr><td>grew_location</td><td>Role</td><td>city name</td><td>Sacramento</td></tr>
+   <tr><td>grew_location_state</td><td>Role</td><td>State the city belongs</td><td>California</td></tr>
+</table>
+{% endblock %}

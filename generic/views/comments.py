@@ -335,26 +335,6 @@ class CommentForPostListView(GenericForContentListView):
         queryset = Comment.objects.filter(content_type=content_type, content_uid=post.uid)
         return self.process_queryset(request, queryset)
 
-    # def process_object(self, obj):
-    #     """Decides how to serialize the objects"""
-
-    #     # If content is broken, return None
-    #     from user_agents import parse
-    #     agent = parse(self.request.META.get('HTTP_USER_AGENT', ''))
-    #     if obj.content:
-    #         if self.user.is_authenticated:
-    #             result = obj.simplified_for_user_post_comment(self.user)
-    #             if agent.is_pc:
-    #                 result['children'] = [c.simplified_for_user_post_comment(self.user) for c in obj.children]
-    #         else:
-    #             result = obj.summarized_with_simplified_user()
-    #             if agent.is_pc:
-    #                 result['children'] = [c.summarized_with_simplified_user() for c in obj.children]
-    #     else:
-    #         result = None
-
-    #     return result
-
 
 class CommentForIssueListView(GenericForContentListView):
     __generic_class__ = Comment
@@ -367,26 +347,6 @@ class CommentForIssueListView(GenericForContentListView):
         issue = get_object_or_404(Issue, pk=content_pk)
         queryset = Comment.objects.filter(content_type=content_type, content_uid=issue.uid)
         return self.process_queryset(request, queryset)
-
-    # def process_object(self, obj):
-    #     """Decides how to serialize the objects"""
-
-    #     # If content is broken, return None
-    #     from user_agents import parse
-    #     agent = parse(self.request.META.get('HTTP_USER_AGENT', ''))
-    #     if obj.content:
-    #         if self.user.is_authenticated:
-    #             result = obj.simplified_for_user_post_comment(self.user)
-    #             if agent.is_pc:
-    #                 result['children'] = [c.simplified_for_user_post_comment(self.user) for c in obj.children]
-    #         else:
-    #             result = obj.summarized_with_simplified_user()
-    #             if agent.is_pc:
-    #                 result['children'] = [c.summarized_with_simplified_user() for c in obj.children]
-    #     else:
-    #         result = None
-
-    #     return result
 
 
 class CommentForGalleryItemListView(GenericForContentListView):

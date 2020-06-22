@@ -233,7 +233,6 @@ class GenericForContentListView(GenericListViewBase):
 
         queryset = self.generic_class.objects.filter(
             content_type=content_type, content_uid=content_pk)
-
         return self.process_queryset(request, queryset)
 
     def post(self, request, content_pk):

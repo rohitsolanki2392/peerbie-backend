@@ -210,9 +210,8 @@ class ChannelSerializer(serializers.ModelSerializer):
                   ]
 
     def get_memberships(self, obj):
-        user = self.context.get('user')
-        if user:
-            memberships_list = obj.get_memberships(user)
+        if self.user:
+            memberships_list = obj.get_memberships(self.user)
             return ChannelMemberSerializer(memberships_list, many=True).data
         return {}
 

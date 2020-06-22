@@ -196,7 +196,9 @@ class GenericForUserListView(GenericListViewBase):
             raise ErrorBadRequest(e)
         except db.IntegrityError:
             raise ErrorBadRequest(_("This resource can only be created once per user and content"))
-        return Response(gen.serialized_data, status=status.HTTP_201_CREATED)
+        return Response(
+            self.serializer_class(instance=gen, user=self.user, network=self.network).data,
+            status=status.HTTP_201_CREATED)
 
 
 class GenericForContentListView(GenericListViewBase):
@@ -231,7 +233,6 @@ class GenericForContentListView(GenericListViewBase):
 
         queryset = self.generic_class.objects.filter(
             content_type=content_type, content_uid=content_pk)
-
         return self.process_queryset(request, queryset)
 
     def post(self, request, content_pk):
@@ -278,7 +279,9 @@ class GenericForContentListView(GenericListViewBase):
         # result = gen.simplified
         # if credit:
         #     result['earnedCredit'] = credit.simplified_with_totalcredit
-        return Response(gen.serialized_data, status=status.HTTP_201_CREATED)
+        return Response(
+            self.serializer_class(instance=gen, user=self.user, network=self.network).data,
+            status=status.HTTP_201_CREATED)
 
     def delete(self, request, content_pk):
 
@@ -333,7 +336,9 @@ class GenericDetailView(BaseView):
         gen = get_object_or_404(self.generic_class, pk=pk)
         # if self.user and self.user.is_authenticated and gen.content.__class__.__name__ == 'Event':
         #     return gen.simplified_for_user(self.user)
-        return Response(gen.serialized_data)
+        return Response(
+            self.serializer_class(instance=gen, user=self.user, network=self.network).data,
+            status=status.HTTP_200_OK)
 
     def delete(self, request, username, pk):
         """Deletes the generic object."""

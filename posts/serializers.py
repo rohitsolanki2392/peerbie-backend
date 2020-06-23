@@ -2,6 +2,7 @@ from rest_framework import serializers
 from datetime import timedelta
 from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
+from django.db.models import Sum
 
 from generic.serializers import CommentSerializer
 # from hashtags.serializers import HashTagSerializer
@@ -10,6 +11,7 @@ from folders.models import FolderContents, Folder
 from issues.models import Issue, ToDo
 from generic.models import Welcome
 from utils.cache.utils import cached
+from utils.datastructures import formatted_privacy_settings
 from network_settings.models import Role, Department
 from geo.models import City
 
@@ -49,7 +51,7 @@ class PostSerializer(serializers.ModelSerializer):
     condition = serializers.SerializerMethodField()
     state = serializers.SerializerMethodField()
     type = serializers.CharField(source='category.slug')
-    total_vote_count = serializers.IntegerField(source='vote_count')
+    total_vote_count = serializers.SerializerMethodField()
     my_relations = serializers.SerializerMethodField()
     last_comments = serializers.SerializerMethodField()
     likes_count = serializers.SerializerMethodField()
@@ -59,6 +61,13 @@ class PostSerializer(serializers.ModelSerializer):
     votes_formatted = serializers.SerializerMethodField()
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     location_name = serializers.SerializerMethodField()
+    privacy = serializers.SerializerMethodField()
+    rsvp_count = serializers.SerializerMethodField()
+    rsvp_maybe_count = serializers.SerializerMethodField()
+    rsvp_no_count = serializers.SerializerMethodField()
+    rsvp_yes_count = serializers.SerializerMethodField()
+    # welcome_post = serializers.SerializerMethodField()
+    channel = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -123,6 +132,47 @@ class PostSerializer(serializers.ModelSerializer):
 
     def check_new_post(self, obj):
         return True if getattr(obj, 'posts_last_seen', False) else False
+
+    @cached
+    def get_rsvp_count(self, obj):
+        if obj.type == Post.Types.EVENT.value:
+            return obj.rsvps.count()
+        return 0
+
+    @cached
+    def get_channel(self, obj):
+        if obj.channel:
+            from networks.serializers import ChannelSerializer
+            return ChannelSerializer(instance=obj.channel).data
+        return None
+
+    @cached
+    def get_privacy(self, obj):
+        return formatted_privacy_settings(obj)
+
+    @cached
+    def get_total_vote_count(self, obj):
+        if obj.choices.exists():
+            return obj.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
+        return 0
+
+    @cached
+    def get_rsvp_yes_count(self, obj):
+        if obj.type == Post.Types.EVENT.value:
+            return obj.rsvps.filter(attending=1).count()
+        return 0
+
+    @cached
+    def get_rsvp_no_count(self, obj):
+        if obj.type == Post.Types.EVENT.value:
+            return obj.rsvps.filter(attending=0).count()
+        return 0
+
+    @cached
+    def get_rsvp_maybe_count(self, obj):
+        if obj.type == Post.Types.EVENT.value:
+            return obj.rsvps.filter(attending=2).count()
+        return 0
 
     @cached
     def get_votes_formatted(self, obj):

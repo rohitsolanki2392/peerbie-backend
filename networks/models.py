@@ -20,6 +20,8 @@ from django.db.models import Q, QuerySet    # , Sum
 # from django.db.models import QuerySet
 
 from django.contrib.postgres.fields import ArrayField, JSONField
+
+from utils.cache.mixins import CacheableMixin
 from utils.datastructures import SortedDict
 from django.contrib.gis.db import models as gismodels
 
@@ -123,7 +125,7 @@ class NetworkManagerQuerySet(NetworkQuerySet):
         return NetworkQuerySet(self.model, using=self._db)
 
 
-class Network(GeoObject):
+class Network(GeoObject, CacheableMixin):
 
     objects = BaseManager.from_queryset(NetworkManagerQuerySet)()
 
@@ -369,7 +371,7 @@ class MemberQueryset(gismodels.QuerySet):
         )
 
 
-class Member(models.Model):
+class Member(models.Model, CacheableMixin):
 
     objects = BaseManager.from_queryset(MemberQueryset)()
 
@@ -664,7 +666,7 @@ class ChannelManagerQuerySet(ChannelQuerySet):
         return ChannelQuerySet(self.model, using=self._db)
 
 
-class Channel(models.Model):
+class Channel(models.Model, CacheableMixin):
 
     objects = BaseManager.from_queryset(ChannelQuerySet)()
 
@@ -754,7 +756,7 @@ class ChannelMemberQueryset(QuerySet):
         )
 
 
-class ChannelMember(models.Model):
+class ChannelMember(models.Model, CacheableMixin):
 
     class States(CustomEnum):
         Requested = 0

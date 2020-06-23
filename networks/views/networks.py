@@ -2,6 +2,8 @@ import ast
 import copy
 import json
 import re
+from functools import reduce
+
 import whois
 import requests
 import urllib
@@ -1115,7 +1117,7 @@ class MembershipListView(BaseView):
         """
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(user=self.user, network=network).first()
-        if (not self.user == network.admin) and not (member and member.type == Member.Types.Admin):
+        if (not self.user == network.admin) and not (member and member.type == Member.Types.Admin.value):
             raise ErrorPermissions()
         return network
 
@@ -1128,12 +1130,12 @@ class MembershipListView(BaseView):
         if member_uids:
             if action == 'admin':
                 for member in Member.objects.filter(network=network, uid__in=member_uids):
-                    member.type = Member.Types.Admin
+                    member.type = Member.Types.Admin.value
                     member.save()
                     member.delete_from_cache()
             elif action == 'normal':
                 for member in Member.objects.filter(network=network, uid__in=member_uids):
-                    member.type = Member.Types.Normal
+                    member.type = Member.Types.Normal.value
                     member.save()
                     member.delete_from_cache()
             return Response({'success': 'Successfully updated members'}, status=status.HTTP_201_CREATED)
@@ -1163,7 +1165,7 @@ class MembershipListView(BaseView):
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        if (self.user == network.admin) or (member.type == Member.Types.Admin):
+        if (self.user == network.admin) or (member.type == Member.Types.Admin.value):
             queryset = queryset.filter(state__in=[Member.States.Active.value, Member.States.Pending])
         else:
             queryset = queryset.filter(state=Member.States.Active.value)
@@ -1219,11 +1221,11 @@ class MembershipDetailView(BaseView):
         state = self.data.get('state', None)
         type = self.data.get('type', 0)
         if type == 'admin':
-            member.type = Member.Types.Admin
+            member.type = Member.Types.Admin.value
         elif type == 'lead':
-            member.type = Member.Types.Lead
+            member.type = Member.Types.Lead.value
         elif type == 'normal':
-            member.type = Member.Types.Normal
+            member.type = Member.Types.Normal.value
 
         if state == 'inactive':
             # denied_reason = self.data.get('deniedReason', None)
@@ -1265,7 +1267,7 @@ class MembershipDetailView(BaseView):
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, member_uid):
-        status = 'failed'
+        # status = 'failed'
         network, member = self.load_and_check_ownership(network_uid, member_uid)
         # if self.user == network.admin:
         user = member.user
@@ -1282,7 +1284,7 @@ class MembershipDetailView(BaseView):
             user.profile.startup_type = None
             user.profile.startup_uid = None
             user.profile.save()
-        status = 'success'
+        # status = 'success'
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -1917,7 +1919,7 @@ class NetworkLocations(GenericView):
             member = Member.objects.filter(user=request.user, network=network).first()
             if not network.static_locations:
                 network.locations.add(location)
-            elif (request.user == network.admin) or (member and (member.type == Member.Types.Admin)):
+            elif (request.user == network.admin) or (member and (member.type == Member.Types.Admin.value)):
                 network.locations.add(location)
             if request.is_ajax():
                 return HttpResponse(json.dumps({'success': True}), content_type="application/json")

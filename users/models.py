@@ -4,6 +4,8 @@ import uuid
 from datetime import datetime
 from django.db import models
 from django.db.models import QuerySet, Q
+
+from utils.cache.mixins import CacheableMixin
 from utils.datastructures import SortedDict
 from django.db.models.signals import post_save
 from django.utils.translation import ugettext as _
@@ -406,7 +408,7 @@ class Club(models.Model):
     #     return self.summarized
 
 
-class Profile(models.Model):
+class Profile(models.Model, CacheableMixin):
     """The profile for a user as a consumer.
     """
 

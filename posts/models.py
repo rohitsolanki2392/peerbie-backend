@@ -8,10 +8,9 @@ from dateutil.relativedelta import relativedelta
 # from django.db.models.signals import post_save, post_delete
 from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField, JSONField
-from utils.datastructures import SortedDict, formatted_privacy_settings
+from utils.datastructures import SortedDict
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.utils.translation import ugettext as _
-from django.db.models import Sum
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import QuerySet
@@ -277,11 +276,6 @@ class Post(CacheableMixin, GeoObject):
     def url(self):
         return "bulaapp://%ss/%s" % (self.content_type.model, self.content_uid)
 
-    @property
-    @cached
-    def privacy(self):
-        return formatted_privacy_settings(self)
-
     @classmethod
     def create_welcome_post(cls, member):
         network = member.network
@@ -463,12 +457,12 @@ class Post(CacheableMixin, GeoObject):
                 folder.save()
         return post
 
-    @property
-    @cached
-    def attachment_type(self):
-        if self.attachments.all().first():
-            return PostAttachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
-        return None
+    # @property
+    # @cached
+    # def attachment_type(self):
+    #     if self.attachments.all().first():
+    #         return PostAttachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
+    #     return None
 
     @property
     @cached
@@ -491,6 +485,7 @@ class Post(CacheableMixin, GeoObject):
         return self.title
 
     @property
+    @cached
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
             return [{'id': user.id, 'name': user.profile.get_full_name} for user in
@@ -589,13 +584,6 @@ class Post(CacheableMixin, GeoObject):
         return response
 
     @property
-    @cached
-    def vote_count(self):
-        if self.choices.exists():
-            return self.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
-        return 0
-
-    @property
     def translated_condition(self):
         if self.condition == -1:
             return _('None')
@@ -638,11 +626,6 @@ class Post(CacheableMixin, GeoObject):
     def likes(self):
         from generic.models import Like
         return Like.for_content(self).order_by('-created')
-    #
-    # @property
-    # def bookmarks(self):
-    #     from generic.models import Bookmark
-    #     return Bookmark.for_content(self)
 
     @property
     @cached
@@ -655,42 +638,6 @@ class Post(CacheableMixin, GeoObject):
     def rsvps(self):
         from generic.models import RSVP
         return RSVP.for_content(self)
-
-    @property
-    @cached
-    def rsvp_count(self):
-        return self.rsvps.count()
-
-    @property
-    @cached
-    def rsvp_yes_count(self):
-        return self.rsvps.filter(attending=1).count()
-
-    @property
-    @cached
-    def rsvp_no_count(self):
-        return self.rsvps.filter(attending=0).count()
-
-    @property
-    @cached
-    def rsvp_maybe_count(self):
-        return self.rsvps.filter(attending=2).count()
-
-    # def get_gallery(self, user=None):
-    #     """Returns all galley items linked to the post"""
-
-    #     from uploads.models import Gallery, GalleryItem
-    #     galley = Gallery.objects.filter(
-    #         content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).first()
-    #     if self.photos and galley:
-    #         uploads = self.photos
-    #         images = GalleryItem.objects.filter(gallery=galley, image__in=uploads).order_by('image__created')
-    #         if user:
-    #             images = images.annotate_for_user(user).order_by('image__created')
-    #             return [image.simplified_for_user(user) for image in images]
-    #         else:
-    #             return [image.simplified for image in images]
-    #     return [{'image': i.simplified} for i in self.photos] if self.photos else None
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)

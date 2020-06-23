@@ -70,6 +70,68 @@ class UserMuteView(BaseView):
 
         return self.paginate(queryset)
 
+    def post(self, request, username):
+        """Allows updates on the user profile"""
+        # Load user and make sure the current user can modify it
+        user = get_object_or_404(User, username=username)
+        if not self.user == user:
+            raise ErrorPermissions()
+
+        data = self.request.POST.copy()
+        # Change user circle mute settings
+        # circle_uid = data.get('circleUid', None)
+        # mute a specific content or user
+        # content_uid = data.get('contentUid', None)
+        # content_type = data.get('contentType', None)
+        # user_id = data.get('UserId', None)
+        # mute_id = data.get("muteUid", None)
+
+        # if mute_id:
+        #     if UserNotification.objects.filter(uid=mute_id).exists():
+        #         UserNotification.objects.get(uid=mute_id).delete()
+        #         return Created({'success': 'Successfully unmuted'})
+        #     else:
+        #         return ErrorNotFound()
+
+        # muted_user = User.objects.filter(username=user_id).first() or User.objects.filter(pk=user_id).first()
+        # if user_id and not muted_user:
+        #     ErrorBadRequest(_("UserId is not valid"))
+        # if circle_uid is not None:
+        #     circle_ids = [uid.strip() for uid in circle_uid.split("|")]
+        #     for circle in Circle.objects.filter(uid__in=circle_ids):
+        #         if Member.objects.filter(user=user, circle=circle).exists():
+        #             if content_type and content_uid:
+        #                 user_notification = UserNotification.objects.get_or_create(
+        #                     user=user, content_type=ContentType.objects.get(model=content_type),
+        #                     content_uid=content_uid, circle=circle)[0]
+        #             elif user_id:
+        #                 user_notification = UserNotification.objects.get_or_create(
+        #                     user=user, muted_user=muted_user, circle=circle)[0]
+        #             else:
+        #                 raise ErrorBadRequest(_("Invalid Request"))
+
+        user_notification = UserNotification.objects.filter(user=user).first()
+        if not user_notification:
+            user_notification = UserNotification.objects.create(user=user)
+        mute_period = data.get('mute_period')
+        if mute_period:
+            user_notification.mute_period = UserNotification.MutePeriod.from_slug(mute_period)
+        notification_type = data.get('notification_type')
+        if notification_type:
+            user_notification.notification_type = UserNotification.NotificationType.from_slug(
+                notification_type)
+        notification_method = data.get('notification_method')
+        if notification_method:
+            user_notification.notification_method = [meth.strip() for meth in notification_method.split(',')]
+        if data.get('daily_digest') and data.get('daily_digest') in [True, 'true', 'True', '1', 1]:
+            user_notification.daily_digest = True
+        user_notification.mute_from = datetime.utcnow()
+
+        user_notification.mute = True
+        user_notification.save()
+        response_data = UserNotificationSerializer(instance=user_notification)
+        return Response(response_data.data, status=status.HTTP_201_CREATED)
+
 
 class UserVisibilityView(BaseView):
     """Docstring."""

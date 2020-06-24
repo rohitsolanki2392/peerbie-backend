@@ -229,13 +229,13 @@ class PostListView(PostViewBase):
             attachment_type = data.get('attachment_type', None)
             if attachment_type:
                 if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                        PostAttachment.AttachmentTypes.URL and not data.get('url'):
+                        PostAttachment.AttachmentTypes.URL.value and not data.get('url'):
                     raise ValidationError('url should be specified')
                 elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                        PostAttachment.AttachmentTypes.LOCATION and not data.get('location'):
+                        PostAttachment.AttachmentTypes.LOCATION.value and not data.get('location'):
                     raise ValidationError('location should be specified')
                 elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                        PostAttachment.AttachmentTypes.MEMBER and not data.get('member'):
+                        PostAttachment.AttachmentTypes.MEMBER.value and not data.get('member'):
                     raise ValidationError('member should be specified')
 
             form = PostForm(data)
@@ -273,17 +273,17 @@ class PostListView(PostViewBase):
 
                 if attachment_type:
                     if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                            PostAttachment.AttachmentTypes.PHOTO:
+                            PostAttachment.AttachmentTypes.PHOTO.value:
                         if not image_saved:
                             form.save_m2m(post)
                     elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                            PostAttachment.AttachmentTypes.URL:
+                            PostAttachment.AttachmentTypes.URL.value:
                         form.save_url(post)
                     elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                            PostAttachment.AttachmentTypes.LOCATION:
+                            PostAttachment.AttachmentTypes.LOCATION.value:
                         form.save_location(post)
                     elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                            PostAttachment.AttachmentTypes.MEMBER:
+                            PostAttachment.AttachmentTypes.MEMBER.value:
                         form.save_member(post)
                     else:
                         form.save_attachment(post, attachment_type)
@@ -532,15 +532,18 @@ class PostDetailView(PostViewBase):
 
             attachment_type = self.data.get('attachment_type', None)
             if attachment_type:
-                if PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.PHOTO:
+                if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.PHOTO.value:
                     if not image_saved:
                         form.save_m2m(post)
-                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.URL:
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.URL.value:
                     form.save_url(post)
-                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) ==\
-                        PostAttachment.AttachmentTypes.LOCATION:
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.LOCATION.value:
                     form.save_location(post)
-                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.MEMBER:
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.MEMBER.value:
                     form.save_member(post)
                 else:
                     form.save_attachment(post, attachment_type)

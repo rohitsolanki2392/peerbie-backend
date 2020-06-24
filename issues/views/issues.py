@@ -166,17 +166,17 @@ class IssueListView(IssueViewBase):
 
                 if attachment_type:
                     if Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                            Attachment.AttachmentTypes.PHOTO:
+                            Attachment.AttachmentTypes.PHOTO.value:
                         if not image_saved:
                             form.save_m2m(issue)
                     elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                            Attachment.AttachmentTypes.URL:
+                            Attachment.AttachmentTypes.URL.value:
                         form.save_url(issue)
                     elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                            Attachment.AttachmentTypes.LOCATION:
+                            Attachment.AttachmentTypes.LOCATION.value:
                         form.save_location(issue)
                     elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                            Attachment.AttachmentTypes.MEMBER:
+                            Attachment.AttachmentTypes.MEMBER.value:
                         form.save_member(issue)
                     else:
                         form.save_attachment(issue, attachment_type)
@@ -225,17 +225,17 @@ class IssueListView(IssueViewBase):
 
                     if attachment_type:
                         if Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                                Attachment.AttachmentTypes.PHOTO:
+                                Attachment.AttachmentTypes.PHOTO.value:
                             if not image_saved:
                                 form.save_m2m(new_issue)
                         elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                                Attachment.AttachmentTypes.URL:
+                                Attachment.AttachmentTypes.URL.value:
                             form.save_url(new_issue)
                         elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                                Attachment.AttachmentTypes.LOCATION:
+                                Attachment.AttachmentTypes.LOCATION.value:
                             form.save_location(new_issue)
                         elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                                Attachment.AttachmentTypes.MEMBER:
+                                Attachment.AttachmentTypes.MEMBER.value:
                             form.save_member(new_issue)
                         else:
                             form.save_attachment(issue, attachment_type)
@@ -362,15 +362,15 @@ class IssueDetailView(IssueViewBase):
 
             attachment_type = self.data.get('attachment_type', None)
             if attachment_type:
-                if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO:
+                if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO.value:
                     if not image_saved:
                         form.save_m2m(issue)
-                elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.URL:
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.URL.value:
                     form.save_url(issue)
                 elif Attachment.AttachmentTypes.from_slug(attachment_type) ==\
-                        Attachment.AttachmentTypes.LOCATION:
+                        Attachment.AttachmentTypes.LOCATION.value:
                     form.save_location(issue)
-                elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.MEMBER:
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.MEMBER.value:
                     form.save_member(issue)
                 else:
                     form.save_attachment(issue, attachment_type)

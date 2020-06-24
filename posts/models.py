@@ -283,7 +283,7 @@ class Post(CacheableMixin, GeoObject):
         if not network or network.welcome is False:
             return None
         if not PostAttachment.objects.filter(member=member,
-                                             type=PostAttachment.AttachmentTypes.MEMBER,
+                                             type=PostAttachment.AttachmentTypes.MEMBER.value,
                                              post__type=cls.Types.RECOMMENDATION,
                                              post__author=member.user,
                                              post__network=member.network,
@@ -312,7 +312,7 @@ class Post(CacheableMixin, GeoObject):
             post.save()
             attachment = PostAttachment(post=post)
             attachment.member = member
-            attachment.type = PostAttachment.AttachmentTypes.MEMBER
+            attachment.type = PostAttachment.AttachmentTypes.MEMBER.value
             attachment.save()
             return post
         return None
@@ -474,8 +474,8 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def member_id(self):
         return self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.MEMBER).first().member.uid if self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.MEMBER).exists() else None
+            type=PostAttachment.AttachmentTypes.MEMBER.value).first().member.uid if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
     @cached

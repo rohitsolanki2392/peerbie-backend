@@ -28,7 +28,7 @@ def generate_branch_io_share_url(content):
         canonical_identifier = "posts/%s" % content_uid
         name = content.title
         description = content.body
-        upload = PostAttachment.objects.filter(post=content, type=PostAttachment.AttachmentTypes.PHOTO).first()
+        upload = PostAttachment.objects.filter(post=content, type=PostAttachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
         desktop_url = "https://my.peerbie.com/posts/%s" % content_uid
     if isinstance(content, Folder):
@@ -49,7 +49,7 @@ def generate_branch_io_share_url(content):
         canonical_identifier = "issues/%s" % content_uid
         name = content.title
         description = content.description
-        upload = Attachment.objects.filter(issue=content, type=Attachment.AttachmentTypes.PHOTO).first()
+        upload = Attachment.objects.filter(issue=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
         desktop_url = "https://my.peerbie.com/network/issue?id=%s" % content_uid
 

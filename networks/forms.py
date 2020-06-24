@@ -350,7 +350,7 @@ class NetworkMemberForm(forms.Form):
     deniedReason = forms.CharField(widget=forms.Textarea, required=False)
     state = forms.ChoiceField(
         choices=Member.States.as_user_friendly(),
-        initial=Member.States.Pending,
+        initial=Member.States.Pending.value,
         required=False
     )
 
@@ -455,7 +455,7 @@ class ContributorForm(forms.Form):
     memberInfo = forms.CharField(widget=forms.Textarea, required=False)
     state = forms.ChoiceField(
         choices=Contributor.States.as_user_friendly(),
-        initial=Contributor.States.Pending,
+        initial=Contributor.States.Pending.value,
         required=False
     )
     weeklyEmail = forms.BooleanField(required=False, initial=True)

@@ -381,8 +381,8 @@ class UserMembershipListView(BaseView):
             if form.is_valid():
                 member = form.save()
                 member.user = self.user
-                if member.network.api_request_state == Network.ApiRequestStates.Invite_Only:
-                    member.state = Member.States.Pending
+                if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
+                    member.state = Member.States.Pending.value
                 member.save()
 
                 # Creating member role
@@ -394,14 +394,14 @@ class UserMembershipListView(BaseView):
                     member.set_notification_controls
 
                     # Role validation method goes here
-                    if role.validation_method == Role.ValidationMethods.NONE:
+                    if role.validation_method == Role.ValidationMethods.NONE.value:
                         member.state = Member.States.Active.value
-                    elif role.validation_method in [Role.ValidationMethods.EMAIL, Role.ValidationMethods.EMAIL_DOMAIN]:
-                        member.state = Member.States.Pending
-                    elif role.validation_method == Role.ValidationMethods.CONFIRM:
-                        member.state = Member.States.Pending
-                    elif role.validation_method == Role.ValidationMethods.PHONE:
-                        member.state = Member.States.Pending
+                    elif role.validation_method in [Role.ValidationMethods.EMAIL.value, Role.ValidationMethods.EMAIL_DOMAIN.value]:
+                        member.state = Member.States.Pending.value
+                    elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
+                        member.state = Member.States.Pending.value
+                    elif role.validation_method == Role.ValidationMethods.PHONE.value:
+                        member.state = Member.States.Pending.value
 
                     member.user.profile.delete_from_cache()
                     folder = Folder.objects.get_or_create(
@@ -655,7 +655,7 @@ class UserMembershipListView(BaseView):
                         content_type=ContentType.objects.get_for_model(Member),
                             content_uid=member.uid, inappnotification_type=inappnotification_type).exists():
                         member.create_inappnotifications(inappnotification_type, user=self.user, post=post)
-                elif member.state == Member.States.Pending:
+                elif member.state == Member.States.Pending.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-member-request')
                     if not InAppNotifications.objects.filter(
                         content_type=ContentType.objects.get_for_model(Member),
@@ -736,7 +736,7 @@ class UserMembershipDetailView(BaseView):
         if state and state in ['active', '1', 1]:
             member.state = Member.States.Active.value
         elif state is not None and state in ['pending', '0', 0]:
-            member.state = Member.States.Pending
+            member.state = Member.States.Pending.value
         if member.network.api_request_state == Network.ApiRequestStates.Invite_Only:
             member.state = Member.States.Active.value
         member.save()
@@ -760,14 +760,14 @@ class UserMembershipDetailView(BaseView):
 
             # Role validation method goes here
             if member.state != Member.States.Active.value:
-                if role.validation_method == Role.ValidationMethods.NONE:
+                if role.validation_method == Role.ValidationMethods.NONE.value:
                     member.state = Member.States.Active.value
-                elif role.validation_method in [Role.ValidationMethods.EMAIL, Role.ValidationMethods.EMAIL_DOMAIN]:
-                    member.state = Member.States.Pending
-                elif role.validation_method == Role.ValidationMethods.CONFIRM:
-                    member.state = Member.States.Pending
-                elif role.validation_method == Role.ValidationMethods.PHONE:
-                    member.state = Member.States.Pending
+                elif role.validation_method in [Role.ValidationMethods.EMAIL.value, Role.ValidationMethods.EMAIL_DOMAIN.value]:
+                    member.state = Member.States.Pending.value
+                elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
+                    member.state = Member.States.Pending.value
+                elif role.validation_method == Role.ValidationMethods.PHONE.value:
+                    member.state = Member.States.Pending.value
 
             for item in result:
                 if not result[item]['simple']:
@@ -1039,9 +1039,9 @@ class MembershipListView(BaseView):
         if filter_name == 'active':
             queryset = queryset.filter(state=Member.States.Active.value)
         elif filter_name == 'pending':
-            queryset = queryset.filter(state=Member.States.Pending)
+            queryset = queryset.filter(state=Member.States.Pending.value)
         elif filter_name == 'inactive':
-            queryset = queryset.filter(state=Member.States.Denied)
+            queryset = queryset.filter(state=Member.States.Denied.value)
         elif filter_name:
             raise ErrorBadRequest(_("Invalid filter %s") % filter_name)
 
@@ -1166,7 +1166,7 @@ class MembershipListView(BaseView):
         if not member:
             raise ErrorPermissions()
         if (self.user == network.admin) or (member.type == Member.Types.Admin.value):
-            queryset = queryset.filter(state__in=[Member.States.Active.value, Member.States.Pending])
+            queryset = queryset.filter(state__in=[Member.States.Active.value, Member.States.Pending.value])
         else:
             queryset = queryset.filter(state=Member.States.Active.value)
 

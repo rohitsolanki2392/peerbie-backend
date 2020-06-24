@@ -316,7 +316,7 @@ class PeerbieUserAdmin(UserAdmin):
         membership, created = Member.objects.get_or_create(network=network, user=user)
         if created:
             membership.joined = datetime.now()
-            membership.state = Member.States.Active
+            membership.state = Member.States.Active.value
             membership.validated = True
             member_role = MemberRole(role=role, content=membership)
             member_role.save()

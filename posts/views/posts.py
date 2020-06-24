@@ -178,7 +178,7 @@ class PostListView(PostViewBase):
                 images = images[0].split('|')
                 data.pop("images")
                 data.setlist('images', images)
-            custom_privacy = data.get('custom_privacy', None)
+            custom_privacy = data.get('custom_privacy', '[]')
             if custom_privacy:
                 if not custom_privacy.startswith('['):
                     tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
@@ -362,7 +362,7 @@ class PostListView(PostViewBase):
                     member = Member.objects.filter(user=self.user, network=post.network).first()
                 else:
                     reward_trigger = RewardTrigger.objects.filter(
-                        trigger='post-create', context=RewardTrigger.Contexts.SYSTEM).first()
+                        trigger='post-create', context=RewardTrigger.Contexts.SYSTEM.value).first()
                     member = None
                 if reward_trigger:
                     Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,

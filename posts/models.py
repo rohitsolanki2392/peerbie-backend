@@ -207,6 +207,7 @@ class Post(CacheableMixin, GeoObject):
         QUESTION = 3
         RECOMMENDATION = 4
         ISSUE = 5
+        MEETING = 6
 
     objects = models.Manager.from_queryset(PostQuerySet)()
     current_posts = models.Manager.from_queryset(CurrentPostQuerySet)()

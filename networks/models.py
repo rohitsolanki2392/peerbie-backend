@@ -250,19 +250,19 @@ class Network(GeoObject, CacheableMixin):
             return '%s (%s)' % (self.city.name, self.name)
         return self.name
 
-    # @property
-    # def get_network_type(self):
-    #     return [i for i in settings.CONFIGURATIONS if settings.CONFIGURATIONS[i]['value'] == self.network_type][0]
+    @property
+    def get_network_type(self):
+        return [i for i in settings.CONFIGURATIONS if settings.CONFIGURATIONS[i]['value'] == self.network_type][0]
 
-    # @property
-    # def get_sub_type(self):
-    #     sub_type = None
-    #     if self.sub_type:
-    #         network_type = settings.CONFIGURATIONS[[i for i in settings.CONFIGURATIONS if
-    #                                               settings.CONFIGURATIONS[i]['value'] == self.network_type][0]]
-    #         sub_type = [i for i in network_type['sub_type'] if
-    #                     network_type['sub_type'][i]['value'] == str(self.sub_type)][0]
-    #     return sub_type
+    @property
+    def get_sub_type(self):
+        sub_type = None
+        if self.sub_type:
+            network_type = settings.CONFIGURATIONS[[i for i in settings.CONFIGURATIONS if
+                                                  settings.CONFIGURATIONS[i]['value'] == self.network_type][0]]
+            sub_type = [i for i in network_type['sub_type'] if
+                        network_type['sub_type'][i]['value'] == str(self.sub_type)][0]
+        return sub_type
 
     @property
     def availability_status_choices(self):

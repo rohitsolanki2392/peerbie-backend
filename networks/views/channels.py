@@ -290,28 +290,30 @@ class ChannelMemberListView(BaseView):
                             channel_member.save()
 
                             if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
-                                                     context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
-                                                     state=Invite.States.ACTIVE).exists():
+                                                     context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
+                                                     state=Invite.States.ACTIVE.value).exists():
                                 Invite.objects.filter(user__isnull=True, method_value=member.user.username,
-                                                      context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
-                                                      state=Invite.States.ACTIVE).update(user=member.user)
+                                                      context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
+                                                      state=Invite.States.ACTIVE.value).update(user=member.user)
 
                             if Invite.objects.filter(user=member.user, context_id=channel.uid,
-                                                     context=Invite.ContextTypes.SUBCIRCLE,
-                                                     state=Invite.States.ACTIVE).exists():
+                                                     context=Invite.ContextTypes.CHANNEL.value,
+                                                     state=Invite.States.ACTIVE.value).exists():
 
-                                invite = Invite.objects.filter(user=member.user, context_id=channel.uid,
-                                                               context=Invite.ContextTypes.SUBCIRCLE,
-                                                               state=Invite.States.ACTIVE).order_by('created').first()
+                                invite = Invite.objects.filter(
+                                    user=member.user, context_id=channel.uid,
+                                    context=Invite.ContextTypes.CHANNEL.value,
+                                    state=Invite.States.ACTIVE.value).order_by('created').first()
 
                                 if invite and Member.objects.filter(
                                         user=invite.invited_user, network=member.network).exists():
                                     member.referred_object = Member.objects.filter(
                                         user=invite.invited_user, network=member.network).first()
                                     member.save()
-                                Invite.objects.filter(user=member.user, context_id=channel.uid,
-                                                      context=Invite.ContextTypes.SUBCIRCLE,
-                                                      state=Invite.States.ACTIVE).update(state=Invite.States.ARCHIVED)
+                                Invite.objects.filter(
+                                    user=member.user, context_id=channel.uid,
+                                    context=Invite.ContextTypes.CHANNEL.value,
+                                    state=Invite.States.ACTIVE.value).update(state=Invite.States.ARCHIVED.value)
 
                             result.append(channel_member.summarized)
 
@@ -365,24 +367,25 @@ class ChannelMemberListView(BaseView):
                 else:
                     channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
             if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
-                                     context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
-                                     state=Invite.States.ACTIVE).exists():
+                                     context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
+                                     state=Invite.States.ACTIVE.value).exists():
                 Invite.objects.filter(user__isnull=True, method_value=member.user.username,
-                                      context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
-                                      state=Invite.States.ACTIVE).update(user=member.user)
+                                      context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
+                                      state=Invite.States.ACTIVE.value).update(user=member.user)
 
-            if Invite.objects.filter(user=member.user, context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
-                                     state=Invite.States.ACTIVE).exists():
+            if Invite.objects.filter(
+                    user=member.user, context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
+                    state=Invite.States.ACTIVE.value).exists():
                 invite = Invite.objects.filter(user=member.user, context_id=channel.uid,
-                                               context=Invite.ContextTypes.SUBCIRCLE,
-                                               state=Invite.States.ACTIVE).order_by('created').first()
+                                               context=Invite.ContextTypes.CHANNEL.value,
+                                               state=Invite.States.ACTIVE.value).order_by('created').first()
 
                 if invite and Member.objects.filter(user=invite.invited_user, network=member.network).exists():
                     member.referred_object = Member.objects.filter(
                         user=invite.invited_user, network=member.network).first()
                     member.save()
-            Invite.objects.filter(user=member.user, context_id=channel.uid, context=Invite.ContextTypes.SUBCIRCLE,
-                                  state=Invite.States.ACTIVE).update(state=Invite.States.ARCHIVED)
+            Invite.objects.filter(user=member.user, context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
+                                  state=Invite.States.ACTIVE.value).update(state=Invite.States.ARCHIVED.value)
 
             channel.delete_from_cache()
             channel_member.delete_from_cache()

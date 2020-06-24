@@ -359,7 +359,7 @@ class PostListView(PostViewBase):
                 if post.network and post.network.points_earning:
                     reward_trigger = RewardTrigger.objects.filter(
                         context_uid=str(post.network.uid), trigger='post-create',
-                        context=RewardTrigger.Contexts.CIRCLE).first()
+                        context=RewardTrigger.Contexts.NETWORK.value).first()
                     member = Member.objects.filter(user=self.user, network=post.network).first()
                 else:
                     reward_trigger = RewardTrigger.objects.filter(

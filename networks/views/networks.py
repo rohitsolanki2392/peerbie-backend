@@ -396,7 +396,8 @@ class UserMembershipListView(BaseView):
                     # Role validation method goes here
                     if role.validation_method == Role.ValidationMethods.NONE.value:
                         member.state = Member.States.Active.value
-                    elif role.validation_method in [Role.ValidationMethods.EMAIL.value, Role.ValidationMethods.EMAIL_DOMAIN.value]:
+                    elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
+                                                    Role.ValidationMethods.EMAIL_DOMAIN.value]:
                         member.state = Member.States.Pending.value
                     elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
                         member.state = Member.States.Pending.value
@@ -611,19 +612,19 @@ class UserMembershipListView(BaseView):
 
                 # check inviatation exists for this user
                 if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
-                                         context_id=member.network_id, context=Invite.ContextTypes.NETWORK,
-                                         state=Invite.States.ACTIVE).exists():
+                                         context_id=member.network_id, context=Invite.ContextTypes.NETWORK.value,
+                                         state=Invite.States.ACTIVE.value).exists():
                     Invite.objects.filter(user__isnull=True, method_value=member.user.username,
-                                          context_id=member.network_id, context=Invite.ContextTypes.NETWORK,
-                                          state=Invite.States.ACTIVE).update(user=member.user)
+                                          context_id=member.network_id, context=Invite.ContextTypes.NETWORK.value,
+                                          state=Invite.States.ACTIVE.value).update(user=member.user)
 
                 if Invite.objects.filter(
                         user=member.user, context_id=member.network_id,
-                        context=Invite.ContextTypes.NETWORK, state=Invite.States.ACTIVE).exists():
+                        context=Invite.ContextTypes.NETWORK.value, state=Invite.States.ACTIVE.value).exists():
 
                     invite = Invite.objects.filter(user=member.user, context_id=member.network_id,
-                                                   context=Invite.ContextTypes.NETWORK,
-                                                   state=Invite.States.ACTIVE).order_by('created').first()
+                                                   context=Invite.ContextTypes.NETWORK.value,
+                                                   state=Invite.States.ACTIVE.value).order_by('created').first()
 
                     if invite and member.network.reward_trigger.filter(slug='network-invite').exists():
                         reward_trigger = RewardTrigger.objects.get(slug='network-invite')
@@ -635,16 +636,17 @@ class UserMembershipListView(BaseView):
                             user=invite.invited_user, network=member.network).first()
                         member.save()
                     Invite.objects.filter(user=member.user, context_id=member.network_id,
-                                          context=Invite.ContextTypes.NETWORK,
-                                          state=Invite.States.ACTIVE).update(state=Invite.States.ARCHIVED)
+                                          context=Invite.ContextTypes.NETWORK.value,
+                                          state=Invite.States.ACTIVE.value).update(state=Invite.States.ARCHIVED.value)
                 if member.network.points_earning:
                     if RewardTrigger.objects.filter(context_uid=str(member.network.uid), trigger='network-join',
-                                                    context=RewardTrigger.Contexts.NETWORK).exists():
-                        reward_trigger = RewardTrigger.objects.filter(context_uid=str(member.network.uid),
-                                                                      trigger='network-join',
-                                                                      context=RewardTrigger.Contexts.NETWORK).first()
+                                                    context=RewardTrigger.Contexts.NETWORK.value).exists():
+                        reward_trigger = RewardTrigger.objects.filter(
+                            context_uid=str(member.network.uid),
+                            trigger='network-join',
+                            context=RewardTrigger.Contexts.NETWORK.value).first()
                         Reward.assign_to_user(user=member.user, reward_trigger=reward_trigger,
-                                              context=RewardTrigger.Contexts.NETWORK, member=member,
+                                              context=RewardTrigger.Contexts.NETWORK.value, member=member,
                                               condition_table=member)
                 post = None
                 if network.welcome and member.state == Member.States.Active.value:
@@ -762,7 +764,8 @@ class UserMembershipDetailView(BaseView):
             if member.state != Member.States.Active.value:
                 if role.validation_method == Role.ValidationMethods.NONE.value:
                     member.state = Member.States.Active.value
-                elif role.validation_method in [Role.ValidationMethods.EMAIL.value, Role.ValidationMethods.EMAIL_DOMAIN.value]:
+                elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
+                                                Role.ValidationMethods.EMAIL_DOMAIN.value]:
                     member.state = Member.States.Pending.value
                 elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
                     member.state = Member.States.Pending.value

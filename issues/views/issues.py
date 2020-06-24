@@ -50,7 +50,7 @@ class IssueViewBase(BaseView):
         try:
             latitude, longitude = string.split(',')
             latitude, longitude = (float(latitude), float(longitude))
-            return Point(longitude, latitude)
+            return Point(longitude, latitude, srid=4326)
         except:
             raise ErrorBadRequest('Invalid near parameter')
 

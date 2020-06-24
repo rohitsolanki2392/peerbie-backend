@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404
 from django.db.models import Q
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
+from django.contrib.gis.db.models.functions import Distance
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.gis.geos import Point
 
@@ -50,7 +51,7 @@ class PostViewBase(BaseView):
         try:
             latitude, longitude = string.split(',')
             latitude, longitude = (float(latitude), float(longitude))
-            return Point(longitude, latitude)
+            return Point(longitude, latitude, srid=4326)
         except:
             raise ErrorBadRequest('Invalid near parameter')
 
@@ -165,7 +166,7 @@ class PostListView(PostViewBase):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.distance(self.point).order_by('distance')
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
         queryset = queryset.distinct()
         return queryset
 
@@ -702,7 +703,7 @@ class PostForUserListView(PostListView):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.distance(self.point).order_by('distance')
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
         else:
             queryset = queryset.order_by('-modified')
         if user != self.user:
@@ -821,7 +822,7 @@ class PostForNetworkView(PostListView):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.distance(self.point).order_by('distance')
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
         else:
             queryset = queryset.order_by('-modified')
         if not any(name in params for name in filter_keys) and network.pinned_post:

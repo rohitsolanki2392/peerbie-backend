@@ -265,7 +265,7 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_last_comments(self, obj):
-        if obj.last_comment:
+        if obj.last_comment_id:
             return CommentSerializer(instance=obj.last_comment).data
         return None
 

@@ -25,6 +25,15 @@ class Pagination(LimitOffsetPagination):
             ('objects', data)
         ]))
 
+    def get_count(self, queryset):
+        """
+        Determine an object count, supporting either querysets or regular lists.
+        """
+        try:
+            return queryset.only('pk').order_by().count()
+        except (AttributeError, TypeError):
+            return len(queryset)
+            
     def get_limit(self, request):
         """Test."""
         if request._request.method == 'POST':

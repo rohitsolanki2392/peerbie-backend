@@ -129,7 +129,7 @@ class CommentForUserListView(GenericForUserListView):
                     upload = upload.filter(owner=instance.user)
                 upload = upload[0]
             photo = CommentAttachment(comment=instance, upload=upload)
-            photo.type = CommentAttachment.AttachmentTypes.PHOTO
+            photo.type = CommentAttachment.AttachmentTypes.PHOTO.value
             photo.save()
             if not GalleryItem.objects.filter(gallery__content_uid=instance.content_uid,
                                               image__uid=upload.uid,
@@ -202,16 +202,16 @@ class CommentForUserListView(GenericForUserListView):
         attachment_type = self.data.get('attachment_type', None)
         if attachment_type:
             if CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.PHOTO:
+                    CommentAttachment.AttachmentTypes.PHOTO.value:
                 self.save_images(obj)
             elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.URL:
+                    CommentAttachment.AttachmentTypes.URL.value:
                 self.save_url(obj)
             elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.LOCATION:
+                    CommentAttachment.AttachmentTypes.LOCATION.value:
                 self.save_location(obj)
             elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.MEMBER:
+                    CommentAttachment.AttachmentTypes.MEMBER.value:
                 self.save_member(obj)
 
         credit = None
@@ -307,16 +307,16 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
         attachment_type = self.data.get('attachment_type', None)
         if attachment_type:
             if CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.PHOTO:
+                    CommentAttachment.AttachmentTypes.PHOTO.value:
                 self.save_images(gen)
             elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.URL:
+                    CommentAttachment.AttachmentTypes.URL.value:
                 self.save_url(gen)
             elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.LOCATION:
+                    CommentAttachment.AttachmentTypes.LOCATION.value:
                 self.save_location(gen)
             elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                    CommentAttachment.AttachmentTypes.MEMBER:
+                    CommentAttachment.AttachmentTypes.MEMBER.value:
                 self.save_member(gen)
         # gen.delete_from_cache()
         serializer = CommentSerializer(instance=gen, network=self.network, user=self.user)

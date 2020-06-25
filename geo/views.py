@@ -38,7 +38,7 @@ class CityListView(BaseView):
         try:
             latitude, longitude = string.split(',')
             latitude, longitude = (float(latitude), float(longitude))
-            return Point(longitude, latitude)
+            return Point(longitude, latitude, srid=4326)
         except:
             raise ErrorBadRequest('Invalid near parameter')
 
@@ -132,7 +132,7 @@ class CountryListView(generics.GenericAPIView):
         try:
             latitude, longitude = string.split(',')
             latitude, longitude = (float(latitude), float(longitude))
-            return Point(longitude, latitude)
+            return Point(longitude, latitude, srid=4326)
         except:
             raise ErrorBadRequest(_('Invalid near parameter'))
 
@@ -427,7 +427,7 @@ class NeighbourhoodListView(BaseView):
         try:
             latitude, longitude = string.split(',')
             latitude, longitude = (float(latitude), float(longitude))
-            return Point(longitude, latitude)
+            return Point(longitude, latitude, srid=4326)
         except:
             raise ErrorBadRequest('Invalid near parameter')
 

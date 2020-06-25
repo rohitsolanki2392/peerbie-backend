@@ -28,7 +28,7 @@ class IssueForm(forms.Form):
     location = forms.CharField(required=False)
     attachmentType = forms.ChoiceField(
         choices=Attachment.AttachmentTypes.as_user_friendly_slugs(),
-        initial=Attachment.AttachmentTypes.PHOTO,
+        initial=Attachment.AttachmentTypes.PHOTO.value,
         required=False
     )
 
@@ -286,7 +286,7 @@ class IssueForm(forms.Form):
         if not images:
             return
         # Attachment.objects.filter(issue=instance).delete()
-        instance.attachments.filter(type=Attachment.AttachmentTypes.PHOTO).delete()
+        instance.attachments.filter(type=Attachment.AttachmentTypes.PHOTO.value).delete()
         content_type = ContentType.objects.get_for_model(instance)
         gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
 
@@ -300,7 +300,7 @@ class IssueForm(forms.Form):
                 upload = upload[0]
             if not Attachment.objects.filter(issue=instance, upload=upload).exists():
                 photo = Attachment(issue=instance, upload=upload)
-                photo.type = Attachment.AttachmentTypes.PHOTO
+                photo.type = Attachment.AttachmentTypes.PHOTO.value
                 photo.save()
                 # if not GalleryItem.objects.filter(gallery__content_uid=instance.content_uid,
                 #                                   image__uid=upload.uid,

@@ -93,7 +93,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'mentioned_users',
                   'pinned_post',
                   'rating',
-                  'recurrence',
+                  # 'recurrence',
                   'share_url',
                   'shareable',
                   'show_results',

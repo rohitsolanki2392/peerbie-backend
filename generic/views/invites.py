@@ -71,17 +71,17 @@ class InvitesListView(BaseView):
         if user:
             invite.user = user
         invite.save()
-        if invite.context == Invite.ContextTypes.NETWORK and invite.network:
+        if invite.context == Invite.ContextTypes.NETWORK.value and invite.network:
             inappnotification_type = InAppNotificationType.objects.get(slug='network-invite')
             invite.create_inappnotifications(inappnotification_type, self.user)
 
             if RewardTrigger.objects.filter(context_uid=str(context_id), trigger='invite',
-                                            context=RewardTrigger.Contexts.NETWORK).exists():
+                                            context=RewardTrigger.Contexts.NETWOR.valueK).exists():
                 reward_trigger = RewardTrigger.objects.filter(context_uid=str(context_id), trigger='invite',
-                                                              context=RewardTrigger.Contexts.NETWORK).first()
+                                                              context=RewardTrigger.Contexts.NETWORK.value).first()
                 Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
-                                      context=RewardTrigger.Contexts.NETWORK, condition_table=invite)
-        elif invite.context == Invite.ContextTypes.CHANNEL:
+                                      context=RewardTrigger.Contexts.NETWORK.value, condition_table=invite)
+        elif invite.context == Invite.ContextTypes.CHANNEL.value:
             pass
         serializer = InviteSerializer(instance=invite, network=self.network, user=self.user)
         return Response(serializer.data)

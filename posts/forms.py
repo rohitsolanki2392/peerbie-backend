@@ -41,7 +41,7 @@ class PostForm(forms.Form):
     member = forms.CharField(required=False)
     attachmentType = forms.ChoiceField(
         choices=PostAttachment.AttachmentTypes.as_user_friendly_slugs(),
-        initial=PostAttachment.AttachmentTypes.PHOTO,
+        initial=PostAttachment.AttachmentTypes.PHOTO.value,
         required=False
     )
 
@@ -371,7 +371,7 @@ class PostForm(forms.Form):
             images = images[0].split(',')
         # PostAttachment.objects.filter(post=instance).delete()
         instance.attachments.filter(
-            type=PostAttachment.AttachmentTypes.PHOTO).delete()
+            type=PostAttachment.AttachmentTypes.PHOTO.value).delete()
         content_type = ContentType.objects.get_for_model(instance)
         gallery, created = Gallery.objects.get_or_create(
             content_type=content_type, content_uid=instance.uid)
@@ -386,7 +386,7 @@ class PostForm(forms.Form):
                 upload = upload[0]
             if not PostAttachment.objects.filter(post=instance, upload=upload).exists():
                 photo = PostAttachment(post=instance, upload=upload)
-                photo.type = PostAttachment.AttachmentTypes.PHOTO
+                photo.type = PostAttachment.AttachmentTypes.PHOTO.value
                 photo.save()
                 if not GalleryItem.objects.filter(gallery__content_uid=instance.content_uid,
                                                   image__uid=upload.uid,
@@ -397,12 +397,12 @@ class PostForm(forms.Form):
     def save_url(self, instance):
         # PostAttachment.objects.filter(post=instance).delete()
         PostAttachment.objects.filter(
-            post=instance, type=PostAttachment.AttachmentTypes.URL).delete()
-        if not instance.type == Post.Types.EVENT:
+            post=instance, type=PostAttachment.AttachmentTypes.URL.value).delete()
+        if not instance.type == Post.Types.EVENT.value:
             url = self.cleaned_data.get('url')
             attachment = PostAttachment(post=instance)
             attachment.url = url
-            attachment.type = PostAttachment.AttachmentTypes.URL
+            attachment.type = PostAttachment.AttachmentTypes.URL.value
             attachment.preview = self.get_preview(url)
             attachment.save()
 
@@ -410,11 +410,11 @@ class PostForm(forms.Form):
         location = self.cleaned_data.get('location')
         location = Location.objects.get(uid=location)
         PostAttachment.objects.filter(
-            post=instance, type=PostAttachment.AttachmentTypes.LOCATION).exclude(location=location).delete()
+            post=instance, type=PostAttachment.AttachmentTypes.LOCATION.value).exclude(location=location).delete()
         if not PostAttachment.objects.filter(post=instance, location=location).exists():
             attachment = PostAttachment(post=instance)
             attachment.location = location
-            attachment.type = PostAttachment.AttachmentTypes.LOCATION
+            attachment.type = PostAttachment.AttachmentTypes.LOCATION.value
             attachment.save()
         else:
             attachment = PostAttachment.objects.filter(
@@ -426,7 +426,7 @@ class PostForm(forms.Form):
             network.save()
 
         # create checkin for this.
-        if instance.type == Post.Types.RECOMMENDATION:
+        if instance.type == Post.Types.RECOMMENDATION.value:
             ck = Checkin(location=attachment.location)
             ck.checkin_date = instance.created
             ck.network = instance.network
@@ -439,12 +439,12 @@ class PostForm(forms.Form):
         member = self.cleaned_data.get('member')
         member = Member.objects.get(uid=member)
         PostAttachment.objects.filter(
-            post=instance, type=PostAttachment.AttachmentTypes.MEMBER).exclude(member=member).delete()
-        if not instance.type == Post.Types.EVENT and not \
+            post=instance, type=PostAttachment.AttachmentTypes.MEMBER.value).exclude(member=member).delete()
+        if not instance.type == Post.Types.EVENT.value and not \
                 PostAttachment.objects.filter(post=instance, member=member).exists():
             attachment = PostAttachment(post=instance)
             attachment.member = member
-            attachment.type = PostAttachment.AttachmentTypes.MEMBER
+            attachment.type = PostAttachment.AttachmentTypes.MEMBER.value
             attachment.save()
 
     def save_attachment(self, instance, attachment_type):
@@ -600,7 +600,7 @@ class PostChangeForm(PostForm):
             else:
                 upload = upload[0]
             photo = PostAttachment(post=instance, upload=upload)
-            photo.type = PostAttachment.AttachmentTypes.PHOTO
+            photo.type = PostAttachment.AttachmentTypes.PHOTO.value
             photo.save()
             if not GalleryItem.objects.filter(gallery__content_uid=instance.uid, image__uid=upload.uid).exists():
                 gallery_item = GalleryItem(gallery=gallery, image=upload)

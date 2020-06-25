@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404
 from django.db.models import Q, Prefetch
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
+from django.contrib.gis.db.models.functions import Distance
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.gis.geos import Point
 
@@ -50,7 +51,7 @@ class PostViewBase(BaseView):
         try:
             latitude, longitude = string.split(',')
             latitude, longitude = (float(latitude), float(longitude))
-            return Point(longitude, latitude)
+            return Point(longitude, latitude, srid=4326)
         except:
             raise ErrorBadRequest('Invalid near parameter')
 
@@ -165,7 +166,7 @@ class PostListView(PostViewBase):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.distance(self.point).order_by('distance')
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
         queryset = queryset.distinct()
         return queryset
 
@@ -178,7 +179,7 @@ class PostListView(PostViewBase):
                 images = images[0].split('|')
                 data.pop("images")
                 data.setlist('images', images)
-            custom_privacy = data.get('custom_privacy', None)
+            custom_privacy = data.get('custom_privacy', '[]')
             if custom_privacy:
                 if not custom_privacy.startswith('['):
                     tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
@@ -228,13 +229,13 @@ class PostListView(PostViewBase):
             attachment_type = data.get('attachment_type', None)
             if attachment_type:
                 if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                        PostAttachment.AttachmentTypes.URL and not data.get('url'):
+                        PostAttachment.AttachmentTypes.URL.value and not data.get('url'):
                     raise ValidationError('url should be specified')
                 elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                        PostAttachment.AttachmentTypes.LOCATION and not data.get('location'):
+                        PostAttachment.AttachmentTypes.LOCATION.value and not data.get('location'):
                     raise ValidationError('location should be specified')
                 elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                        PostAttachment.AttachmentTypes.MEMBER and not data.get('member'):
+                        PostAttachment.AttachmentTypes.MEMBER.value and not data.get('member'):
                     raise ValidationError('member should be specified')
 
             form = PostForm(data)
@@ -272,17 +273,17 @@ class PostListView(PostViewBase):
 
                 if attachment_type:
                     if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                            PostAttachment.AttachmentTypes.PHOTO:
+                            PostAttachment.AttachmentTypes.PHOTO.value:
                         if not image_saved:
                             form.save_m2m(post)
                     elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                            PostAttachment.AttachmentTypes.URL:
+                            PostAttachment.AttachmentTypes.URL.value:
                         form.save_url(post)
                     elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                            PostAttachment.AttachmentTypes.LOCATION:
+                            PostAttachment.AttachmentTypes.LOCATION.value:
                         form.save_location(post)
                     elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
-                            PostAttachment.AttachmentTypes.MEMBER:
+                            PostAttachment.AttachmentTypes.MEMBER.value:
                         form.save_member(post)
                     else:
                         form.save_attachment(post, attachment_type)
@@ -358,11 +359,11 @@ class PostListView(PostViewBase):
                 if post.network and post.network.points_earning:
                     reward_trigger = RewardTrigger.objects.filter(
                         context_uid=str(post.network.uid), trigger='post-create',
-                        context=RewardTrigger.Contexts.CIRCLE).first()
+                        context=RewardTrigger.Contexts.NETWORK.value).first()
                     member = Member.objects.filter(user=self.user, network=post.network).first()
                 else:
                     reward_trigger = RewardTrigger.objects.filter(
-                        trigger='post-create', context=RewardTrigger.Contexts.SYSTEM).first()
+                        trigger='post-create', context=RewardTrigger.Contexts.SYSTEM.value).first()
                     member = None
                 if reward_trigger:
                     Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
@@ -531,15 +532,18 @@ class PostDetailView(PostViewBase):
 
             attachment_type = self.data.get('attachment_type', None)
             if attachment_type:
-                if PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.PHOTO:
+                if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.PHOTO.value:
                     if not image_saved:
                         form.save_m2m(post)
-                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.URL:
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.URL.value:
                     form.save_url(post)
-                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) ==\
-                        PostAttachment.AttachmentTypes.LOCATION:
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.LOCATION.value:
                     form.save_location(post)
-                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == PostAttachment.AttachmentTypes.MEMBER:
+                elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
+                        PostAttachment.AttachmentTypes.MEMBER.value:
                     form.save_member(post)
                 else:
                     form.save_attachment(post, attachment_type)
@@ -702,7 +706,7 @@ class PostForUserListView(PostListView):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.distance(self.point).order_by('distance')
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
         else:
             queryset = queryset.order_by('-modified')
         if user != self.user:
@@ -823,7 +827,7 @@ class PostForNetworkView(PostListView):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.distance(self.point).order_by('distance')
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
         else:
             queryset = queryset.order_by('-modified')
         if not any(name in params for name in filter_keys) and network.pinned_post:

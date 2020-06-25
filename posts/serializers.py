@@ -279,6 +279,7 @@ class PostSerializer(serializers.ModelSerializer):
     #     like = obj.likes.first()
     #     return LikeSerializer(instance=like).data
 
+    @cached
     def get_likes_count(self, obj):
         like = obj.likes.exclude(user=self.user).first()
         if like:

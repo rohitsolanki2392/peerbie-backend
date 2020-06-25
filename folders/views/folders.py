@@ -1,5 +1,5 @@
 import logging
-import ast
+# import ast
 from datetime import datetime
 from itertools import chain
 from django.conf import settings
@@ -107,7 +107,7 @@ class FolderListView(BaseView):
                 raise ErrorPermissions()
             if channel_uid:
                 channel = get_object_or_404(Channel, uid=channel_uid)
-                if not channel.access == Channel.AccessTypes.Open:
+                if not channel.access == Channel.AccessTypes.Open.value:
                     if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
                                                         state=ChannelMember.States.Active.value).exists():
                         raise ErrorPermissions()
@@ -158,6 +158,7 @@ class FolderListView(BaseView):
         if self.user.is_authenticated:
             data = self.data.copy()
             custom_privacy = data.get('custom_privacy', None)
+            content_privacy = data.get('content_privacy', None)
 
             channel = data.get('channel', None)
             network = data.get('network', None)
@@ -195,9 +196,9 @@ class FolderListView(BaseView):
                 folder.save()
 
                 if not folder.custom_privacy:
-                    folder.custom_privacy = ast.literal_eval(custom_privacy)
-                if request.POST.get('content_privacy', None):
-                    folder.content_privacy = ast.literal_eval(request.POST.get('content_privacy'))
+                    folder.custom_privacy = custom_privacy
+                if content_privacy:
+                    folder.content_privacy = content_privacy
                 folder.save()
                 if folder.visible:
                     if folder.collaboration:
@@ -254,7 +255,7 @@ class FolderForUserListView(FolderListView):
                 raise ErrorPermissions()
             if channel_uid:
                 channel = get_object_or_404(Channel, uid=channel_uid)
-                if not channel.access == Channel.AccessTypes.Open:
+                if not channel.access == Channel.AccessTypes.Open.value:
                     if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
                                                         state=ChannelMember.States.Active.value).exists():
                         raise ErrorPermissions()
@@ -380,8 +381,8 @@ class FolderDetailView(FolderListView):
         form = FolderForm(data, instance=folder)
         if form.is_valid():
             folder = form.save()
-            folder.content_privacy = ast.literal_eval(content_privacy)
-            folder.custom_privacy = ast.literal_eval(custom_privacy)
+            folder.content_privacy = content_privacy
+            folder.custom_privacy = custom_privacy
             folder.collaboration = collaboration
             if channel:
                 folder.channel = channel
@@ -430,7 +431,7 @@ class FolderContentsView(FolderListView):
 
                 if channel_uid:
                     channel = get_object_or_404(Channel, uid=channel_uid)
-                    if not channel.access == Channel.AccessTypes.Open:
+                    if not channel.access == Channel.AccessTypes.Open.value:
                         if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
                                                             state=ChannelMember.States.Active.value).exists():
                             raise ErrorPermissions()
@@ -587,7 +588,7 @@ class IssueCollectionsListView(BaseView):
             raise ErrorPermissions()
         if channel_uid:
             channel = get_object_or_404(Channel, uid=channel_uid)
-            if not channel.access == Channel.AccessTypes.Open:
+            if not channel.access == Channel.AccessTypes.Open.value:
                 if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
                                                     state=ChannelMember.States.Active.value).exists():
                     raise ErrorPermissions()
@@ -671,7 +672,7 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
 
                 if channel_uid:
                     channel = get_object_or_404(Channel, uid=channel_uid)
-                    if not channel.access == Channel.AccessTypes.Open:
+                    if not channel.access == Channel.AccessTypes.Open.value:
                         if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
                                                             state=ChannelMember.States.Active.value).exists():
                             raise ErrorPermissions()

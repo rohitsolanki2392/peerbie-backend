@@ -30,16 +30,16 @@ class LikeForUserListView(GenericForUserListView):
             obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
         elif isinstance(obj.content, Post):
             inappnotification_type = None
-            if obj.content.type == Post.Types.POST:
+            if obj.content.type == Post.Types.POST.value:
                 slug = 'post-like'
                 inappnotification_type = InAppNotificationType.objects.get(slug='post-like')
-            if obj.content.type == Post.Types.QUESTION:
+            if obj.content.type == Post.Types.QUESTION.value:
                 slug = 'question-like'
                 inappnotification_type = InAppNotificationType.objects.get(slug='question-like')
-            if obj.content.type == Post.Types.EVENT:
+            if obj.content.type == Post.Types.EVENT.value:
                 slug = 'event-like'
                 inappnotification_type = InAppNotificationType.objects.get(slug='event-like')
-            if obj.content.type == Post.Types.OFFER:
+            if obj.content.type == Post.Types.OFFER.value:
                 slug = 'offer-like'
             if inappnotification_type:
                 obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
@@ -50,7 +50,7 @@ class LikeForUserListView(GenericForUserListView):
                 Reward.assign_to_user(user=obj.content.author, credit_value=reward_trigger.amount,
                                       context=obj.content.network, reward_trigger=reward_trigger)
         elif obj.content.__class__.__name__ == 'Comment' and isinstance(obj.content.content, Post):
-            if obj.content.content.type == Post.Types.QUESTION:
+            if obj.content.content.type == Post.Types.QUESTION.value:
                 inappnotification_type = InAppNotificationType.objects.get(slug='question-comment-like')
                 obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
 
@@ -72,7 +72,9 @@ class LikeForUserListView(GenericForUserListView):
                     condition_table=obj, member=member)
         else:
             if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).exists():
-                reward_trigger = RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).first()
+                reward_trigger = RewardTrigger.objects.filter(
+                    slug=slug,
+                    context=RewardTrigger.Contexts.SYSTEM.value).first()
                 credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger, condition_table=obj)
         return credit
 

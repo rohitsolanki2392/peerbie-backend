@@ -1,5 +1,5 @@
 import logging
-import ast
+# import ast
 from datetime import datetime
 from django.conf import settings
 
@@ -100,7 +100,7 @@ class ToDoListListView(BaseView):
 
         if channel_uid:
             channel = get_object_or_404(Channel, uid=channel_uid)
-            if not channel.access == Channel.AccessTypes.Open:
+            if not channel.access == Channel.AccessTypes.Open.value:
                 if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
                                                     state=ChannelMember.States.Active.value).exists():
                     raise ErrorPermissions()
@@ -151,6 +151,7 @@ class ToDoListListView(BaseView):
         if self.user.is_authenticated:
             data = self.data.copy()
             custom_privacy = data.get('custom_privacy', None)
+            content_privacy = data.get('content_privacy', None)
 
             channel = data.get('channel', None)
 
@@ -182,14 +183,14 @@ class ToDoListListView(BaseView):
                 todolist.network = network
                 todolist.user = self.user
                 todolist.issue_collection = True
-                todolist.collection_type = Folder.CollectionTypes.TODOLIST
+                todolist.collection_type = Folder.CollectionTypes.TODOLIST.value
                 if channel:
                     todolist.channel = channel
 
                 if not todolist.custom_privacy:
-                    todolist.custom_privacy = ast.literal_eval(custom_privacy)
-                if request.POST.get('content_privacy', None):
-                    todolist.content_privacy = ast.literal_eval(request.POST.get('content_privacy'))
+                    todolist.custom_privacy = custom_privacy
+                if content_privacy:
+                    todolist.content_privacy = custom_privacy
                 todolist.save()
                 if todolist.visible:
                     if todolist.collaboration:
@@ -313,8 +314,8 @@ class ToDoListDetailView(BaseView):
         form = FolderForm(data, instance=todolist)
         if form.is_valid():
             todolist = form.save()
-            todolist.content_privacy = ast.literal_eval(content_privacy)
-            todolist.custom_privacy = ast.literal_eval(custom_privacy)
+            todolist.content_privacy = content_privacy
+            todolist.custom_privacy = custom_privacy
             todolist.collaboration = collaboration
             if channel:
                 todolist.channel = channel
@@ -377,7 +378,7 @@ class ToDoListForUserListView(BaseView):
                 raise ErrorPermissions()
             if channel_uid:
                 channel = get_object_or_404(Channel, uid=channel_uid)
-                if not channel.access == Channel.AccessTypes.Open:
+                if not channel.access == Channel.AccessTypes.Open.value:
                     if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
                                                         state=ChannelMember.States.Active.value).exists():
                         raise ErrorPermissions()

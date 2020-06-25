@@ -146,7 +146,8 @@ class NetworkAdmin(admin.ModelAdmin):
     def get_urls(self):
         """Override to include custom views."""
         from django.conf.urls import url
-        from networks.views.networks import NetworksReportView, NetworkReferalReports, NetworkEngagementsReports, UserReports
+        from networks.views.networks import NetworksReportView, \
+            NetworkReferalReports, NetworkEngagementsReports, UserReports
         urls = [url(r'^create/$', self.admin_site.admin_view(self.create_network_view),
                     name="network_create_template"),
                 url(r'^report/$', NetworksReportView.as_view(),
@@ -159,7 +160,7 @@ class NetworkAdmin(admin.ModelAdmin):
 
     def create_network_view(self, request):
         import json
-        form = networkCreateForm()
+        form = NetworkCreateForm()
         context = {'form': form}
         sub_types = {}
         for i in settings.CONFIGURATIONS:
@@ -168,7 +169,7 @@ class NetworkAdmin(admin.ModelAdmin):
         context['subTypeChoices'] = json.dumps(sub_types)
 
         if request.method == 'POST':
-            form = networkCreateForm(request.POST)
+            form = NetworkCreateForm(request.POST)
             context['form'] = form
             if form.is_valid():
                 if not form.cleaned_data.get('admin'):
@@ -194,11 +195,11 @@ class NetworkAdmin(admin.ModelAdmin):
                 network.network_type = int(network.network_type)
                 network.state = network.States.Active
                 network.save()
-                form = networkCreateForm({'admin': network.admin,
-                                         'networkType': network.network_type,
-                                         'name': network.name,
-                                         'state': 1,
-                                         'verify': 'on'})
+                form = NetworkCreateForm({'admin': network.admin,
+                                          'networkType': network.network_type,
+                                          'name': network.name,
+                                          'state': 1,
+                                          'verify': 'on'})
                 form.save_m2m_relations(network)
                 inappnotification_type = InAppNotificationType.objects.get(slug='network-activated')
                 network.create_inappnotifications(inappnotification_type, user=network.admin)
@@ -255,7 +256,7 @@ class NetworkAdmin(admin.ModelAdmin):
                 if url:
                     attachment = PostAttachment(post=post)
                     attachment.url = url
-                    attachment.type = PostAttachment.AttachmentTypes.URL
+                    attachment.type = PostAttachment.AttachmentTypes.URL.value
                     attachment.preview = preview
                     attachment.save()
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-post')

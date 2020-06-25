@@ -1509,8 +1509,10 @@ class Contributor(models.Model):
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
-    network = models.ForeignKey('networks.Network', related_name='contributor_network', null=True, blank=True, on_delete=models.CASCADE)
-    contributor = models.ForeignKey('Account', related_name='contributor', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey('networks.Network', related_name='contributor_network',
+                                null=True, blank=True, on_delete=models.CASCADE)
+    contributor = models.ForeignKey('Account', related_name='contributor', null=True,
+                                    blank=True, on_delete=models.CASCADE)
     state = models.IntegerField(default=0, choices=States.as_user_friendly())
     joined = models.DateTimeField(default=datetime.utcnow)
     expires = models.DateTimeField(null=True, blank=True)
@@ -2043,14 +2045,15 @@ class GeoObject(gismodels.Model):
     class Meta:
         abstract = True
 
+
 class LocationQueryset(QuerySet):
 
     def fulltext(self, string):
         if not string:
             return self
-            
-        return self.annotate(search=SearchVector('name', 'description')).filter(Q(search=SearchQuery(string)) | 
-            Q(name__icontains=string) | Q(description__icontains=string))
+
+        return self.annotate(search=SearchVector('name', 'description')).filter(
+            Q(search=SearchQuery(string)) | Q(name__icontains=string) | Q(description__icontains=string))
 
 #         """Add SQL to do a full-text lookup on the tsvector fields"""
 #         # If the string is empty, then do nothing
@@ -2431,7 +2434,8 @@ class SubscriptionTemplate(models.Model):
                                        verbose_name='Network Types')
     network_sub_type = models.DecimalField(max_digits=10, decimal_places=1, null=True, verbose_name="Network Sub Types")
     subscription_type = models.IntegerField(default=0, choices=SubscriptionTypes.as_user_friendly())
-    network = models.ForeignKey('networks.Network', null=True, blank=True, verbose_name="Network", on_delete=models.CASCADE)
+    network = models.ForeignKey('networks.Network', null=True,
+                                blank=True, verbose_name="Network", on_delete=models.CASCADE)
     external_purchase_link = models.URLField(max_length=255, blank=True, null=True)
 
     def __unicode__(self):
@@ -2487,7 +2491,8 @@ class Account(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
     admin = models.ForeignKey(User, related_name='accounts', on_delete=models.CASCADE)
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE, related_name="network_account")
+    network = models.ForeignKey('networks.Network', null=True, blank=True,
+                                on_delete=models.CASCADE, related_name="network_account")
     # staff = models.ForeignKey(User, related_name='managed_accounts', null=True, blank=True)
     # parent = models.ForeignKey('contributors.Account', related_name='children', null=True, blank=True)
     # type = models.PositiveSmallIntegerField(default=Types.DEFAULT, choices=Types.as_user_friendly())

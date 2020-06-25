@@ -5,7 +5,7 @@ from django.contrib.contenttypes.models import ContentType
 
 from posts.models import Post
 from uploads.models import GalleryItem
-from .models import Voucher      
+from .models import Voucher
 from decimal import Decimal
 
 
@@ -34,7 +34,6 @@ class Trend(SimpleListFilter):
 
         if self.value() == '3':
             return queryset.filter(created__gte=now - timedelta(days=365))
-
 
 
 class ContentFilterforLike(SimpleListFilter):
@@ -143,42 +142,50 @@ class StateFilter(SimpleListFilter):
             return queryset
         if self.value() == '0':
             uids = queryset.filter(content_type_id=post_ct_id).values_list('content_uid', flat=True)
-            post_uids = Post.objects.filter(uid__in=uids).filter(state=Post.States.DRAFT).values_list('uid', flat=True)
+            post_uids = Post.objects.filter(
+                uid__in=uids).filter(state=Post.States.DRAFT.value).values_list('uid', flat=True)
             queryset = queryset.filter(Q(content_type__pk=post_ct_id, content_uid__in=post_uids))
             return queryset
         if self.value() == '1':
             ouids = queryset.filter(content_type_id=post_ct_id).values_list('content_uid', flat=True)
-            post_uids = Post.objects.filter(uid__in=ouids).filter(state=Post.States.ACTIVE).values_list('uid', flat=True)
+            post_uids = Post.objects.filter(uid__in=ouids).filter(
+                state=Post.States.ACTIVE.value).values_list('uid', flat=True)
             queryset = queryset.filter(Q(content_type__pk=post_ct_id, content_uid__in=post_uids))
             return queryset
         if self.value() == '2':
             ouids = queryset.filter(content_type_id=post_ct_id).values_list('content_uid', flat=True)
-            post_uids = Post.objects.filter(uid__in=ouids).filter(state=Post.States.ARCHIVED).values_list('uid', flat=True)
+            post_uids = Post.objects.filter(uid__in=ouids).filter(
+                state=Post.States.ARCHIVED.value).values_list('uid', flat=True)
             queryset = queryset.filter(Q(content_type__pk=post_ct_id, content_uid__in=post_uids))
             return queryset
         if self.value() == '3':
             ouids = queryset.filter(content_type_id=post_ct_id).values_list('content_uid', flat=True)
-            post_uids = Post.objects.filter(uid__in=ouids).filter(state=Post.States.DELETED_BY_SYSTEM).values_list('uid', flat=True)
+            post_uids = Post.objects.filter(uid__in=ouids).filter(
+                state=Post.States.DELETED_BY_SYSTEM.value).values_list('uid', flat=True)
             queryset = queryset.filter(Q(content_type__pk=post_ct_id, content_uid__in=post_uids))
             return queryset
         if self.value() == '4':
             ouids = queryset.filter(content_type_id=post_ct_id).values_list('content_uid', flat=True)
-            post_uids = Post.objects.filter(uid__in=ouids).filter(state=Post.States.DELETED_BY_USER).values_list('uid', flat=True)
+            post_uids = Post.objects.filter(uid__in=ouids).filter(
+                state=Post.States.DELETED_BY_USER.value).values_list('uid', flat=True)
             queryset = queryset.filter(Q(content_type__pk=post_ct_id, content_uid__in=post_uids))
             return queryset
         if self.value() == '5':
             ouids = queryset.filter(content_type_id=post_ct_id).values_list('content_uid', flat=True)
-            post_uids = Post.objects.filter(uid__in=ouids).filter(state=Post.States.DELETED_ON_CASCADE).values_list('uid', flat=True)
+            post_uids = Post.objects.filter(uid__in=ouids).filter(
+                state=Post.States.DELETED_ON_CASCADE.value).values_list('uid', flat=True)
             queryset = queryset.filter(Q(content_type__pk=post_ct_id, content_uid__in=post_uids))
             return queryset
         if self.value() == '6':
             ouids = queryset.filter(content_type_id=post_ct_id).values_list('content_uid', flat=True)
-            post_uids = Post.objects.filter(uid__in=ouids).filter(state=Post.States.DELETED_BY_STAFF).values_list('uid', flat=True)
+            post_uids = Post.objects.filter(uid__in=ouids).filter(
+                state=Post.States.DELETED_BY_STAFF.value).values_list('uid', flat=True)
             queryset = queryset.filter(Q(content_type__pk=post_ct_id, content_uid__in=post_uids))
             return queryset
         if self.value() == '7':
             uids = queryset.filter(content_type_id=post_ct_id).values_list('content_uid', flat=True)
-            post_uids = Post.objects.filter(uid__in=uids).filter(state=Post.States.PENDING_ACTIVATION).values_list('uid', flat=True)
+            post_uids = Post.objects.filter(uid__in=uids).filter(
+                state=Post.States.PENDING_ACTIVATION.value).values_list('uid', flat=True)
             queryset = queryset.filter(content_type__pk=post_ct_id, content_uid__in=post_uids)
             return queryset
 
@@ -241,14 +248,14 @@ class VoucherStateFilter(SimpleListFilter):
             return queryset
 
         if self.value() == '0':
-            return queryset.filter(state=Voucher.States.OK)
+            return queryset.filter(state=Voucher.States.OK.value)
         if self.value() == '1':
-            return queryset.filter(state__exact=Voucher.States.FAILED)
+            return queryset.filter(state__exact=Voucher.States.FAILED.value)
         if self.value() == '2':
-            return queryset.filter(state=Voucher.States.REFUNDED)
+            return queryset.filter(state=Voucher.States.REFUNDED.value)
         if self.value() == '3':
-            return queryset.filter(state=Voucher.States.EXPIRED)
+            return queryset.filter(state=Voucher.States.EXPIRED.value)
         if self.value() == '4':
-            return queryset.filter(state=Voucher.States.UNCLAIMED)
+            return queryset.filter(state=Voucher.States.UNCLAIMED.value)
         if self.value() == '5':
             return queryset.exclude(used__isnull=True)

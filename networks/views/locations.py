@@ -199,7 +199,7 @@ class LocationForNetworkView(BaseView):
                 post_uids = self.user.posts.all().filter(category__slug='recommendations').values_list('uid', flat=True)
                 uids = PostAttachment.objects.filter(
                     post_id__in=post_uids,
-                    type=PostAttachment.AttachmentTypes.LOCATION).values_list(
+                    type=PostAttachment.AttachmentTypes.LOCATION.value).values_list(
                     'location_id', flat=True)
                 queryset = queryset.filter(uid__in=uids)
             if filter_case == 'checkin':

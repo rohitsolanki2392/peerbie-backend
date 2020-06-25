@@ -30,8 +30,6 @@ from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.db.models import Q
 
 
-
-
 error_log = logging.getLogger('commands')
 
 UA_URL_SCHEMA = "bulaapp://"
@@ -873,19 +871,19 @@ class UserNotification(models.Model):
         if self.mute:
             return True
         today = datetime.now()
-        if self.mute_period == self.MutePeriod.ALL_THE_TIME:
+        if self.mute_period == self.MutePeriod.ALL_THE_TIME.value:
             return True
-        elif self.mute_period == self.MutePeriod.THIRTY_MINUTES:
+        elif self.mute_period == self.MutePeriod.THIRTY_MINUTES.value:
             return today <= self.mute_from + timedelta(minutes=30)
-        elif self.mute_period == self.MutePeriod.ONE_HOUR:
+        elif self.mute_period == self.MutePeriod.ONE_HOUR.value:
             return today <= self.mute_from + timedelta(hours=1)
-        elif self.mute_period == self.MutePeriod.TWO_HOUR:
+        elif self.mute_period == self.MutePeriod.TWO_HOUR.value:
             return today <= self.mute_from + timedelta(hours=2)
-        elif self.mute_period == self.MutePeriod.FOUR_HOUR:
+        elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
             return today <= self.mute_from + timedelta(hours=4)
-        elif self.mute_period == self.MutePeriod.FOUR_HOUR:
+        elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
             return today.date() == self.mute_from.date
-        elif self.mute_period == self.MutePeriod.THIS_WEEK:
+        elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
             today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
     # def __unicode__(self):
@@ -944,23 +942,23 @@ class UserNetworkNotificationSetting(models.Model):
         default=0,
         null=True, blank=True, choices=NotificationType.as_user_friendly())
 
-    # @property
-    # def is_muted(self):
-    #     today = datetime.now()
-    #     if self.mute_period == self.MutePeriod.ALL_THE_TIME:
-    #         return True
-    #     elif self.mute_period == self.MutePeriod.THIRTY_MINUTES:
-    #         return today <= self.mute_from + timedelta(minutes=30)
-    #     elif self.mute_period == self.MutePeriod.ONE_HOUR:
-    #         return today <= self.mute_from + timedelta(hours=1)
-    #     elif self.mute_period == self.MutePeriod.TWO_HOUR:
-    #         return today <= self.mute_from + timedelta(hours=2)
-    #     elif self.mute_period == self.MutePeriod.FOUR_HOUR:
-    #         return today <= self.mute_from + timedelta(hours=4)
-    #     elif self.mute_period == self.MutePeriod.FOUR_HOUR:
-    #         return today.date() == self.mute_from.date
-    #     elif self.mute_period == self.MutePeriod.THIS_WEEK:
-    #         today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
+    @property
+    def is_muted(self):
+        today = datetime.now()
+        if self.mute_period == self.MutePeriod.ALL_THE_TIME.value:
+            return True
+        elif self.mute_period == self.MutePeriod.THIRTY_MINUTES.value:
+            return today <= self.mute_from + timedelta(minutes=30)
+        elif self.mute_period == self.MutePeriod.ONE_HOUR.value:
+            return today <= self.mute_from + timedelta(hours=1)
+        elif self.mute_period == self.MutePeriod.TWO_HOUR.value:
+            return today <= self.mute_from + timedelta(hours=2)
+        elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
+            return today <= self.mute_from + timedelta(hours=4)
+        elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
+            return today.date() == self.mute_from.date
+        elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
+            today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
     # @property
     # def summarized(self):
@@ -993,23 +991,23 @@ class UserContentNotification(models.Model):
     #     }
     #     return summary
 
-    # @property
-    # def is_muted(self):
-    #     today = datetime.now()
-    #     if self.mute_period == self.MutePeriod.ALL_THE_TIME:
-    #         return True
-    #     elif self.mute_period == self.MutePeriod.THIRTY_MINUTES:
-    #         return today <= self.mute_from + timedelta(minutes=30)
-    #     elif self.mute_period == self.MutePeriod.ONE_HOUR:
-    #         return today <= self.mute_from + timedelta(hours=1)
-    #     elif self.mute_period == self.MutePeriod.TWO_HOUR:
-    #         return today <= self.mute_from + timedelta(hours=2)
-    #     elif self.mute_period == self.MutePeriod.FOUR_HOUR:
-    #         return today <= self.mute_from + timedelta(hours=4)
-    #     elif self.mute_period == self.MutePeriod.FOUR_HOUR:
-    #         return today.date() == self.mute_from.date
-    #     elif self.mute_period == self.MutePeriod.THIS_WEEK:
-    #         today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
+    @property
+    def is_muted(self):
+        today = datetime.now()
+        if self.mute_period == self.MutePeriod.ALL_THE_TIME.value:
+            return True
+        elif self.mute_period == self.MutePeriod.THIRTY_MINUTES.value:
+            return today <= self.mute_from + timedelta(minutes=30)
+        elif self.mute_period == self.MutePeriod.ONE_HOUR.value:
+            return today <= self.mute_from + timedelta(hours=1)
+        elif self.mute_period == self.MutePeriod.TWO_HOUR.value:
+            return today <= self.mute_from + timedelta(hours=2)
+        elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
+            return today <= self.mute_from + timedelta(hours=4)
+        elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
+            return today.date() == self.mute_from.date
+        elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
+            today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
 
 class InAppNotificationReport(models.Model):

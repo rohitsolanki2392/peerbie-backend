@@ -187,15 +187,14 @@ class PeerbieUserAdmin(UserAdmin):
         urls = super(PeerbieUserAdmin, self).get_urls()
 
         bulk_upload_url = [
-                            path('upload/', self.admin_site.admin_view(self.bulk_user_upload),
-                                       name='bulk-user-upload'),
-                            path('generate-csv/', self.admin_site.admin_view(self.generate_csv),
-                                       name='generate-csv'),
-                            path('get-roles/', self.admin_site.admin_view(self.get_network_roles),
-                                       name='get-network-roles'),
-                            path('get-channels/', self.admin_site.admin_view(self.get_network_channels),
-                                       name='get-network-channels')
-                            ]
+            path('upload/', self.admin_site.admin_view(self.bulk_user_upload),
+                 name='bulk-user-upload'),
+            path('generate-csv/', self.admin_site.admin_view(self.generate_csv),
+                 name='generate-csv'),
+            path('get-roles/', self.admin_site.admin_view(self.get_network_roles),
+                 name='get-network-roles'),
+            path('get-channels/', self.admin_site.admin_view(self.get_network_channels),
+                 name='get-network-channels')]
         return bulk_upload_url + urls
 
     def invalid_email(self, email):
@@ -345,9 +344,11 @@ class PeerbieUserAdmin(UserAdmin):
                             contents = content_type.get_all_objects_for_this_type(
                                 user=membership.user, current=True, network=network)
                         elif result[item]['model'] == 'Account':
-                            contents = content_type.get_all_objects_for_this_type(admin=membership.user, network=network)
+                            contents = content_type.get_all_objects_for_this_type(
+                                admin=membership.user, network=network)
                         else:
-                            contents = content_type.get_all_objects_for_this_type(user=membership.user, network=network)
+                            contents = content_type.get_all_objects_for_this_type(
+                                user=membership.user, network=network)
                     if contents:
                         content = contents[0]
                     else:
@@ -758,10 +759,10 @@ class PeerbieUserAdmin(UserAdmin):
                                                 renewable_date = dparser.parse(renewable_date)
                                             else:
                                                 if renewal_freequency == \
-                                                        SubscriptionTemplate.RenewalFreequencies.MONTHLY:
+                                                        SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
                                                     renewable_date = subscription_start_date + timedelta(days=30)
                                                 elif renewal_freequency == \
-                                                        SubscriptionTemplate.RenewalFreequencies.YEARLY:
+                                                        SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
                                                     renewable_date = subscription_start_date + timedelta(days=365)
                                             if isinstance(renewable_date, datetime) and isinstance(
                                                     subscription_start_date, datetime):
@@ -857,9 +858,9 @@ class PeerbieUserAdmin(UserAdmin):
                                 except:
                                     pass
                         if sex.lower() == 'f':
-                            profile.gender = Profile.Genders.FEMALE
+                            profile.gender = Profile.Genders.FEMALE.value
                         elif sex.lower() == 'm':
-                            profile.gender = Profile.Genders.MALE
+                            profile.gender = Profile.Genders.MALE.value
 
                         profile.save()
                         if network and role and not Member.objects.filter(user=user, network=network).exists():
@@ -887,9 +888,10 @@ class PeerbieUserAdmin(UserAdmin):
                                     if renewable_date and renewable_date != '':
                                         renewable_date = dparser.parse(renewable_date)
                                     else:
-                                        if renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY:
+                                        if renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
                                             renewable_date = subscription_start_date + timedelta(days=30)
-                                        elif renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY:
+                                        elif renewal_freequency == \
+                                                SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
                                             renewable_date = subscription_start_date + timedelta(days=365)
                                     if isinstance(renewable_date, datetime) and \
                                             isinstance(subscription_start_date, datetime):
@@ -1065,7 +1067,7 @@ def dd_email_preview(request):
     date = datetime.utcnow() + timedelta(hours=-data_selection_period)
 
     network_types = {0: "School", 1: "University", 2: "Community",
-                    3: "Neighborhood", 4: "Clubs", 5: "Enterprise", 6: "Public"}
+                     3: "Neighborhood", 4: "Clubs", 5: "Enterprise", 6: "Public"}
 
     network_names = {
         "Enterprise": "WORK",
@@ -1118,7 +1120,7 @@ def dd_email_preview(request):
         del user_data['Friends and Family']
 
     for m in user.network_member.filter(network__ios_app_url__isnull=True,
-                                       network__and_app_url__isnull=True).order_by('network__network_type'):
+                                        network__and_app_url__isnull=True).order_by('network__network_type'):
         has_content = True
         network = m.network
         # if not profile.has_enabled_dd(network):

@@ -20,7 +20,7 @@ from utils.datastructures import CustomEnum
 from geo.models import Country
 from generic.models import Voucher
 from network_settings.models import Account
-# from utils.models import get_system_user
+from utils.models import get_system_user
 # from users.models import Profile
 from generic.models import Purchase
 # from uploads.models import Upload
@@ -93,7 +93,7 @@ class PointTotal(models.Model):
 
     class Contexts(CustomEnum):
         SYSTEM = 0
-        CIRCLE = 1
+        NETWORK = 1
         CONTRIBUTOR = 2
         EXTERNAL = 4
 
@@ -217,7 +217,7 @@ class Reward(models.Model):
 
     class Contexts(CustomEnum):
         SYSTEM = 0
-        CIRCLE = 1
+        NETWORK = 1
         CONTRIBUTOR = 2
         EXTERNAL = 4
 
@@ -255,7 +255,9 @@ class Reward(models.Model):
     expires = models.DateTimeField(blank=True, null=True)
     used = models.DateTimeField(blank=True, null=True)
 
-    reward_trigger = models.ForeignKey(RewardTrigger, related_name='reward_triggers', null=True, blank=True, on_delete=models.CASCADE)
+    reward_trigger = models.ForeignKey(
+        RewardTrigger, related_name='reward_triggers',
+        null=True, blank=True, on_delete=models.CASCADE)
     context = models.IntegerField(default=Contexts.SYSTEM, choices=Contexts.as_user_friendly())
     context_uid = models.CharField(max_length=36, null=True, blank=True)
 
@@ -319,117 +321,118 @@ class Reward(models.Model):
     def __unicode__(self):
         return "%s: %s" % (self.reward_value, self.description)
 
-    # @classmethod
-    # def assign_to_user(cls, user, reward_trigger, context=0, member=None, condition_table=None,
-    #                    user_field=None, date_field=None):
-    #     """Create reward for users.
-    #     """
-    #     from posts.models import Post
-    #     # from offers.models import Offer
-    #     # from events.models import Event
-    #     # from questions.models import Question
-    #     # from users.tasks import assign_credit_email
-    #     create = True
-    #     if reward_trigger.total_quantity and Reward.objects.filter(
-    #             reward_trigger=reward_trigger).count() >= reward_trigger.total_quantity:
-    #         return None
+    @classmethod
+    def assign_to_user(cls, user, reward_trigger, context=0, member=None, condition_table=None,
+                       user_field=None, date_field=None):
+        """Create reward for users.
+        """
+        from posts.models import Post
+        from generic.models import Invite
+        # from offers.models import Offer
+        # from events.models import Event
+        # from questions.models import Question
+        # from users.tasks import assign_credit_email
+        create = True
+        if reward_trigger.total_quantity and Reward.objects.filter(
+                reward_trigger=reward_trigger).count() >= reward_trigger.total_quantity:
+            return None
 
-    #     if reward_trigger.member_limit and Reward.objects.filter(
-    #             reward_trigger=reward_trigger, user=user).count() >= reward_trigger.member_limit:
-    #         return None
+        if reward_trigger.member_limit and Reward.objects.filter(
+                reward_trigger=reward_trigger, user=user).count() >= reward_trigger.member_limit:
+            return None
 
-    #     if reward_trigger and reward_trigger.active:
-    #         if context == RewardTrigger.Contexts.CIRCLE:
-    #             if (member and reward_trigger.role.all()) and (member.member_role.role not in reward_trigger.role):
-    #                 return None
+        if reward_trigger and reward_trigger.active:
+            if context == RewardTrigger.Contexts.NETWORK.value:
+                if (member and reward_trigger.role.all()) and (member.member_role.role not in reward_trigger.role):
+                    return None
 
-    #         if reward_trigger.count and not condition_table:
-    #             return None
-    #         else:
-    #             if reward_trigger.count:
-    #                 if isinstance(condition_table, Invite):
-    #                     if Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
-    #                         last_reward = Reward.objects.filter(
-    #                             reward_trigger=reward_trigger, user=user).order_by('-created').first().created
-    #                         if Invite.objects.filter(
-    #                             invited_user=user, context_id=condition_table.context_id,
-    #                                 created__gte=last_reward).count() != reward_trigger.count:
-    #                             return None
-    #                     else:
-    #                         if Invite.objects.filter(
-    #                                 invited_user=user,
-    #                                 context_id=condition_table.context_id).count() != reward_trigger.count:
-    #                             return None
-    #                 elif isinstance(condition_table, Post):
-    #                     if Reward.objects.filter(
-    #                             reward_trigger=reward_trigger, user=user).exists():
-    #                         last_reward = Reward.objects.filter(
-    #                             reward_trigger=reward_trigger, user=user).order_by('-created').first().created
-    #                         if condition_table.__class__.objects.filter(
-    #                                 author=user, network_id=condition_table.network_id,
-    #                                 created__gte=last_reward).count() != reward_trigger.count:
-    #                             return None
-    #                     else:
-    #                         if condition_table.__class__.objects.filter(
-    #                                 author=user, network_id=condition_table.network_id).count() != reward_trigger.count:
-    #                             return None
-    #                 else:
-    #                     if Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
-    #                         last_reward = Reward.objects.filter(
-    #                             reward_trigger=reward_trigger, user=user).order_by('-created').first().created
-    #                         if getattr(condition_table, 'network', None):
-    #                             if condition_table.__class__.objects.filter(
-    #                                     user=user, network=condition_table.network,
-    #                                     created__gte=last_reward).count() != reward_trigger.count:
-    #                                 return None
-    #                         else:
-    #                             if condition_table.__class__.objects.filter(
-    #                                     user=user, created__gte=last_reward).count() != reward_trigger.count:
-    #                                 return None
-    #                     else:
-    #                         if getattr(condition_table, 'network_id', None):
-    #                             if condition_table.__class__.objects.filter(
-    #                                     user=user, network=condition_table.network).count() != reward_trigger.count:
-    #                                 return None
-    #                         else:
-    #                             if condition_table.__class__.objects.filter(user=user).count() != reward_trigger.count:
-    #                                 return None
+            if reward_trigger.count and not condition_table:
+                return None
+            else:
+                if reward_trigger.count:
+                    if isinstance(condition_table, Invite):
+                        if Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
+                            last_reward = Reward.objects.filter(
+                                reward_trigger=reward_trigger, user=user).order_by('-created').first().created
+                            if Invite.objects.filter(
+                                invited_user=user, context_id=condition_table.context_id,
+                                    created__gte=last_reward).count() != reward_trigger.count:
+                                return None
+                        else:
+                            if Invite.objects.filter(
+                                    invited_user=user,
+                                    context_id=condition_table.context_id).count() != reward_trigger.count:
+                                return None
+                    elif isinstance(condition_table, Post):
+                        if Reward.objects.filter(
+                                reward_trigger=reward_trigger, user=user).exists():
+                            last_reward = Reward.objects.filter(
+                                reward_trigger=reward_trigger, user=user).order_by('-created').first().created
+                            if condition_table.__class__.objects.filter(
+                                    author=user, network_id=condition_table.network_id,
+                                    created__gte=last_reward).count() != reward_trigger.count:
+                                return None
+                        else:
+                            if condition_table.__class__.objects.filter(
+                                    author=user, network_id=condition_table.network_id).count() != reward_trigger.count:
+                                return None
+                    else:
+                        if Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
+                            last_reward = Reward.objects.filter(
+                                reward_trigger=reward_trigger, user=user).order_by('-created').first().created
+                            if getattr(condition_table, 'network', None):
+                                if condition_table.__class__.objects.filter(
+                                        user=user, network=condition_table.network,
+                                        created__gte=last_reward).count() != reward_trigger.count:
+                                    return None
+                            else:
+                                if condition_table.__class__.objects.filter(
+                                        user=user, created__gte=last_reward).count() != reward_trigger.count:
+                                    return None
+                        else:
+                            if getattr(condition_table, 'network_id', None):
+                                if condition_table.__class__.objects.filter(
+                                        user=user, network=condition_table.network).count() != reward_trigger.count:
+                                    return None
+                            else:
+                                if condition_table.__class__.objects.filter(user=user).count() != reward_trigger.count:
+                                    return None
 
-    #         if reward_trigger.period and Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
-    #             existing_reward = Reward.objects.filter(reward_trigger=reward_trigger, user=user).first()
-    #             if (datetime.utcnow().date() - existing_reward.created.date()).days < reward_trigger.period:
-    #                 return None
+            if reward_trigger.period and Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
+                existing_reward = Reward.objects.filter(reward_trigger=reward_trigger, user=user).first()
+                if (datetime.utcnow().date() - existing_reward.created.date()).days < reward_trigger.period:
+                    return None
 
-    #         if create:
-    #             data_dict = {
-    #                 'user': user,
-    #                 'granted_by': get_system_user(),
-    #                 'description': reward_trigger.title,
-    #                 'currency': Currency.objects.get_default_currency(),
-    #                 'reward_trigger': reward_trigger,
-    #                 'reward_type': reward_trigger.reward_type,
-    #                 'reward_value': reward_trigger.reward_value,
-    #                 'context': reward_trigger.context,
-    #                 'context_uid': reward_trigger.context_uid,
-    #             }
+            if create:
+                data_dict = {
+                    'user': user,
+                    'granted_by': get_system_user(),
+                    'description': reward_trigger.title,
+                    'currency': Currency.objects.get_default_currency(),
+                    'reward_trigger': reward_trigger,
+                    'reward_type': reward_trigger.reward_type,
+                    'reward_value': reward_trigger.reward_value,
+                    'context': reward_trigger.context,
+                    'context_uid': reward_trigger.context_uid,
+                }
 
-    #             reward = cls(**data_dict)
-    #             reward.save()
+                reward = cls(**data_dict)
+                reward.save()
 
-    #             if reward_trigger.reward_type == 0:
-    #                 if PointTotal.objects.filter(user=user).exists():
-    #                     point_total = PointTotal.objects.get(user=user)
-    #                     point_total.total += int(reward_trigger.reward_value)
-    #                     point_total.save()
+                if reward_trigger.reward_type == 0:
+                    if PointTotal.objects.filter(user=user).exists():
+                        point_total = PointTotal.objects.get(user=user)
+                        point_total.total += int(reward_trigger.reward_value)
+                        point_total.save()
 
-    #                 else:
-    #                     point_total = PointTotal(user=user)
-    #                     point_total.total = int(reward_trigger.reward_value)
-    #                     point_total.save()
-    #             PointTotal.objects.filter(user=user).update(expires=datetime.utcnow())
+                    else:
+                        point_total = PointTotal(user=user)
+                        point_total.total = int(reward_trigger.reward_value)
+                        point_total.save()
+                PointTotal.objects.filter(user=user).update(expires=datetime.utcnow())
 
-    #             return reward
-    #     return None
+                return reward
+        return None
 
     # def create_inappnotifications(self):
     #     from notifications.models import InAppNotifications, InAppNotificationType
@@ -484,7 +487,8 @@ class Transaction(models.Model):
     voucher = models.ForeignKey(Voucher, related_name='payments', null=True, blank=True, on_delete=models.CASCADE)
     processed = models.DateTimeField(blank=True, null=True)
     currency = models.ForeignKey(Currency, related_name='payments', on_delete=models.CASCADE)
-    payment_method = models.ForeignKey('PaymentMethod', related_name='payments', null=True, blank=True, on_delete=models.CASCADE)
+    payment_method = models.ForeignKey(
+        'PaymentMethod', related_name='payments', null=True, blank=True, on_delete=models.CASCADE)
     refunded = models.DateTimeField(null=True, blank=True)
     apply_credit = models.ForeignKey(Reward, related_name='used_in', null=True, blank=True, on_delete=models.SET_NULL)
 

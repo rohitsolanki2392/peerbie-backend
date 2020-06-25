@@ -111,10 +111,10 @@ class RSVPForUserListView(GenericForUserListView):
             member = Member.objects.filter(network=network, user=self.user).first()
             if RewardTrigger.objects.filter(
                 slug='event-attendance',
-                context=RewardTrigger.Contexts.NETWORK,
+                context=RewardTrigger.Contexts.NETWORK.value,
                     context_uid=str(network.uid)).exists():
                 reward_trigger = RewardTrigger.objects.filter(
-                    slug='event-attendance', context=RewardTrigger.Contexts.NETWORK,
+                    slug='event-attendance', context=RewardTrigger.Contexts.NETWORK.value,
                     context_uid=str(network.uid)).first()
                 Reward.assign_to_user(
                     user=self.user, context=network, reward_trigger=reward_trigger,

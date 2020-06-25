@@ -125,7 +125,7 @@ class GetNotificationView(BaseView):
                     uid=notification_uid, channel__isnull=False, channel_id__in=channel_uids)
 
             queryset = queryset.exclude(
-                inappnotification_type__type=InAppNotificationType.Types.ACCOUNT)
+                inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value)
 
             queryset = queryset | user.profile.get_content_account_inappnotifications().filter(uid=notification_uid)
             queryset = queryset.exclude(user__isnull=True)

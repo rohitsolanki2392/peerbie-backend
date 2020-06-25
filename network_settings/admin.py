@@ -92,7 +92,7 @@ class DepartmentAdminForm(forms.ModelForm):
             ('elections', 'Elections'),))
     )
     network_type = forms.MultipleChoiceField(required=False, widget=forms.SelectMultiple(),
-                                            choices=CHOICES, label='Network Types')
+                                             choices=CHOICES, label='Network Types')
 
     class Meta:
         model = Department
@@ -324,7 +324,7 @@ class LocationAdmin(admin.ModelAdmin):
             form = CustomLocationForm(data)
             context['form'] = form
             # if form.is_valid():
-            location = Location(source=Location.Sources.MANUAL, venue_id='manual', website=data['website'],
+            location = Location(source=Location.Sources.MANUAL.value, venue_id='manual', website=data['website'],
                                 name=data['name'], phone=data['phone'], category_id=data['category'])
             if data['city'] and data['address']:
                 address = Address(source=GeoDataSource.from_code('geonames'),
@@ -451,7 +451,7 @@ class SubscriptionTemplateForm(forms.ModelForm):
         for i in settings.CONFIGURATIONS:
             if settings.CONFIGURATIONS[i]['value'] == self.instance.network_type:
                 self.fields['network_sub_type'].choices = [(settings.CONFIGURATIONS[i]['sub_type'][k]['value'], k)
-                                                          for k in settings.CONFIGURATIONS[i]['sub_type']]
+                                                           for k in settings.CONFIGURATIONS[i]['sub_type']]
                 self.fields['network_sub_type'].initial = str(self.instance.network_sub_type)
 
 

@@ -182,7 +182,7 @@ class PostSerializer(serializers.ModelSerializer):
                 formatted_value = _('%s Vote') % votes
             else:
                 formatted_value = _('%s Votes') % votes
-            if self.content_privacy:
+            if obj.content_privacy:
                 content_privacy = obj.content_privacy
                 if content_privacy.get('role'):
                     role = content_privacy.get('role')
@@ -312,16 +312,16 @@ class PostSerializer(serializers.ModelSerializer):
                 'openTodos': todos.filter(status=Issue.Status.OPEN.value).count(),
                 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
             }
-            if self.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-                end = self.created
+            if obj.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
+                end = obj.created
                 summarized['todolist']['closedTodos'] = todos.filter(
                     status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
-            elif self.folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
-                end = self.created + timedelta(days=5)
+            elif obj.folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
+                end = obj.created + timedelta(days=5)
                 summarized['todolist']['closedTodos'] = todos.filter(
                     status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
-            elif self.folder.repeat_cycle == Folder.RepeatCycles.MONTHLY:
-                end = self.created + timedelta(days=30)
+            elif obj.folder.repeat_cycle == Folder.RepeatCycles.MONTHLY:
+                end = obj.created + timedelta(days=30)
                 summarized['todolist']['closedTodos'] = todos.filter(
                     status=Issue.Status.CLOSED, closed_date__date=end.date()).count()
             summarized['todolist']['totalCount'] = summarized['todolist']['closedTodos'] + \

@@ -13,12 +13,12 @@ class FolderForm(forms.Form):
     collaboration = forms.BooleanField(initial=False, required=False)
     visible = forms.BooleanField(initial=True, required=False)
     description = forms.CharField(required=False)
-    repeatCycle = forms.ChoiceField(
+    repeat_cycle = forms.ChoiceField(
         choices=Folder.RepeatCycles.as_user_friendly_slugs(),
-        initial=Folder.RepeatCycles.NONE,
+        initial=Folder.RepeatCycles.NONE.value,
         required=False
     )
-    oneOff = forms.DateTimeField(required=False)
+    one_off = forms.DateTimeField(required=False)
 
     FIELD_NAME_MAP = {
         'name': 'name',
@@ -26,8 +26,8 @@ class FolderForm(forms.Form):
         'collaboration': 'collaboration',
         'visible': 'visible',
         'description': 'description',
-        'repeat_cycle': 'repeatCycle',
-        'one_off': 'oneOff'
+        'repeat_cycle': 'repeat_cycle',
+        'one_off': 'one_off'
     }
 
     def _load_initial(self):
@@ -73,8 +73,8 @@ class FolderForm(forms.Form):
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
 
-        if 'repeatCycle' in cleaned_data:
-            cleaned_data['repeatCycle'] = Folder.RepeatCycles.from_slug(cleaned_data['repeatCycle'])
+        if 'repeat_cycle' in cleaned_data:
+            cleaned_data['repeat_cycle'] = Folder.RepeatCycles.from_slug(cleaned_data['repeat_cycle'])
 
         return cleaned_data
 

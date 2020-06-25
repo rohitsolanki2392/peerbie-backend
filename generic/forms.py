@@ -235,12 +235,12 @@ class VoucherForm(GenericForm):
         instance.gift_delivery_method = self.cleaned_data.get('gift_delivery_method', None)
         if gift_flag:
             if instance.gift_delivery_method is None:
-                instance.gift_delivery_method = Voucher.DeliveryMethod.EMAIL
+                instance.gift_delivery_method = Voucher.DeliveryMethod.EMAIL.value
 
-            if instance.gift_delivery_method == Voucher.DeliveryMethod.PRINT:
-                instance.state = Voucher.States.OK
+            if instance.gift_delivery_method == Voucher.DeliveryMethod.PRINT.value:
+                instance.state = Voucher.States.OK.value
             else:
-                instance.state = Voucher.States.UNCLAIMED
+                instance.state = Voucher.States.UNCLAIMED.value
 
         # Save the instance
         if commit:

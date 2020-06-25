@@ -634,7 +634,7 @@ class ChannelForm(forms.Form):
     description = forms.CharField(widget=forms.Textarea, required=False)
     access = forms.ChoiceField(
         choices=[(0, _('Open')), (1, _('Closed')), (2, _('Hidden')), (3, _('Secret')), (4, _('External'))],
-        initial=Channel.AccessTypes.Open,
+        initial=Channel.AccessTypes.Open.value,
         required=False
     )
     name = forms.CharField(required=True, max_length=100)

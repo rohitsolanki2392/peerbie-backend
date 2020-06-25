@@ -413,7 +413,7 @@ class UserMembershipListView(BaseView):
                     todolist = Folder.objects.get_or_create(
                         name=_('My Todo List'), network=member.network,
                         user=member.user, collaboration=False, visible=False,
-                        issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST)[0]
+                        issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
                     todolist.save()
                     member.todolist = todolist
                     member.save()
@@ -1421,12 +1421,12 @@ class MembershipVerification(GenericView):
                         member.user.profile.delete_from_cache()
                         if member.network.points_earning:
                             if RewardTrigger.objects.filter(context_uid=str(member.network.uid), trigger='network-join',
-                                                            context=RewardTrigger.Contexts.NETWORK).exists():
+                                                            context=RewardTrigger.Contexts.NETWORK.value).exists():
                                 reward_trigger = RewardTrigger.objects.filter(
                                     context_uid=str(member.network.uid), trigger='network-join',
-                                    context=RewardTrigger.Contexts.NETWORK).first()
+                                    context=RewardTrigger.Contexts.NETWORK.value).first()
                                 Reward.assign_to_user(user=member.user, reward_trigger=reward_trigger,
-                                                      context=RewardTrigger.Contexts.NETWORK, member=member,
+                                                      context=RewardTrigger.Contexts.NETWORK.value, member=member,
                                                       condition_table=member)
 
         request_format = request.POST.get('format')
@@ -1462,7 +1462,8 @@ class MembershipReVerification(BaseView):
         if role is None:
             raise ErrorBadRequest(_("Member has no proper Role associiated with"))
         else:
-            if role.validation_method in [Role.ValidationMethods.EMAIL, Role.ValidationMethods.EMAIL_DOMAIN]:
+            if role.validation_method in [Role.ValidationMethods.EMAIL.value,
+                                          Role.ValidationMethods.EMAIL_DOMAIN.value]:
                 if email is None:
                     raise ErrorBadRequest(_("Please provide a valid email adddress."))
                 else:
@@ -1518,7 +1519,7 @@ class MembershipReVerification(BaseView):
                     print (verify_link)
                     return {'status': 'success', 'verificationCode': '%s' % str(member.verification_code),
                             'validatePeriod': 15}
-            elif role.validation_method == Role.ValidationMethods.PHONE:
+            elif role.validation_method == Role.ValidationMethods.PHONE.value:
                 if phone is not None:
                     verification_code = str(randint(100000, 999999))
                     message = _('Verification code is  %s for your signup request on PeerBie') % verification_code

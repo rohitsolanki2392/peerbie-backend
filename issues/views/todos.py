@@ -407,7 +407,7 @@ class ToDoForUserListView(BaseView):
                 raise ErrorPermissions()
             if channel_uid:
                 channel = get_object_or_404(Channel, uid=channel_uid)
-                if not channel.access == Channel.AccessTypes.Open:
+                if not channel.access == Channel.AccessTypes.Open.value:
                     if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
                                                         state=ChannelMember.States.Active.value).exists():
                         raise ErrorPermissions()

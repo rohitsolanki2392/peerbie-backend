@@ -22,6 +22,7 @@ class FolderSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField()
     channel = ChannelSerializer()
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+    repeat_cycle = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -41,16 +42,16 @@ class FolderSerializer(serializers.ModelSerializer):
         return obj.attachments.count()
 
     def get_one_off(self, obj):
-        return obj.one_off if obj.repeat_cycle == obj.RepeatCycles.ONE_OFF else None
+        return obj.one_off if obj.repeat_cycle == obj.RepeatCycles.ONE_OFF.value else None
 
     def get_follow(self, obj):
         return True if self.user and self.user in obj.following_users.all() else False
 
     def get_open_todos(self, obj):
-        return obj.get_issue_with_status(Issue.Status.OPEN).count()
+        return obj.get_issue_with_status(Issue.Status.OPEN.value).count()
 
     def get_closed_todos(self, obj):
-        return obj.get_issue_with_status(Issue.Status.CLOSED).count()
+        return obj.get_issue_with_status(Issue.Status.CLOSED.value).count()
 
     def get_total_count(self, obj):
         return obj.issues.count()
@@ -60,3 +61,6 @@ class FolderSerializer(serializers.ModelSerializer):
 
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network).data
+
+    def get_repeat_cycle(self, obj):
+        return Folder.RepeatCycles.to_slug(obj.repeat_cycle) if obj.repeat_cycle else None

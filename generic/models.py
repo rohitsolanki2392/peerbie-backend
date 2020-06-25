@@ -19,7 +19,7 @@ from django.db.models import QuerySet
 # from cache.utils import cached
 from uploads.models import Upload, GalleryItem
 # from merchants.models import Location
-from networks.models import Member, Network
+from networks.models import Member, Network, Channel
 from network_settings.models import Location
 from users.models import ContactInformation
 # from questions.models import Question
@@ -95,6 +95,7 @@ class GenericBase(models.Model):
             ctype = ContentType.objects.get_for_model(Post)
             time_frame = datetime.now() - timedelta(hours=POST_SORTING_TIMEFRAME_REF)
             if isinstance(self.content, Post):
+                self.post = self.content
                 if (Like.objects.filter(
                     content_uid=self.content.uid, content_type=ctype,
                     created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (
@@ -103,6 +104,7 @@ class GenericBase(models.Model):
                         created__gt=time_frame).count() >= POST_SORTING_COMMENT_COUNT):
                     self.content.save()
             if hasattr(self.content, 'content') and isinstance(self.content.content, Post):
+                self.post = self.content
                 if (Like.objects.filter(
                     content_uid=self.content.content.uid, content_type=ctype,
                     created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (
@@ -423,6 +425,7 @@ class Comment(GenericBase):
     tags = models.ManyToManyField('hashtags.HashTag', related_name='tags_comments', blank=True)
     mentioned_users = models.ManyToManyField(User, related_name='comment_mentioned_users', blank=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
 
     def __unicode__(self):
         return self.text
@@ -735,7 +738,6 @@ class Purchase(GenericBase):
     redemption_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0.0)
     at_location = models.IntegerField(default=0, choices=InStore.as_user_friendly(), verbose_name="At Location")
 
-
     @property
     def serialized_data(self):
         from generic.serializers import PurchaseSerializer
@@ -809,22 +811,22 @@ class VoucherQuerySet(QuerySet):
     def available(self):
         "Return only unused vouchers"
         q = Q(used__isnull=True) & Q(expires__gt=datetime.utcnow())
-        q &= Q(state=Voucher.States.OK)
+        q &= Q(state=Voucher.States.OK.value)
         return self.filter(q)
 
     def user_available(self):
         "Return only unused vouchers"
         q = Q(gift_flag=False) & Q(expires__gt=datetime.utcnow())
-        q &= Q(state=Voucher.States.OK) & Q(used__isnull=True)
+        q &= Q(state=Voucher.States.OK.value) & Q(used__isnull=True)
         return self.filter(q)
 
     def expired(self):
         "Return deals with the state set to expired"
-        return self.filter(state=Voucher.States.EXPIRED)
+        return self.filter(state=Voucher.States.EXPIRED.value)
 
     def refunded(self):
         "Return deals with the state set to refunded"
-        return self.filter(state=Voucher.States.REFUNDED)
+        return self.filter(state=Voucher.States.REFUNDED.value)
 
     def sum_revenue(self):
         "Returns the total of all vouchers `total_spent` field"
@@ -840,7 +842,7 @@ class VoucherQuerySet(QuerySet):
 
     def payable(self):
         "Returns vouchers that should be paid to the merchant (not failed or refunded)"
-        f = Q(state=Voucher.States.OK) | Q(state=Voucher.States.EXPIRED)
+        f = Q(state=Voucher.States.OK.value) | Q(state=Voucher.States.EXPIRED.value)
         return self.filter(f)
 
     def for_content(self, content):
@@ -1228,7 +1230,6 @@ class RSVP(GenericBase):
     class Meta(GenericBase.Meta):
         unique_together = ('user', 'content_type', 'content_uid')
 
-
     @property
     def serialized_data(self):
         from generic.serializers import RSVPSerializer
@@ -1329,6 +1330,7 @@ class Like(GenericBase):
     __detail_view_name__ = 'user-likes-detail'
 
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
 
     class Meta(GenericBase.Meta):
         unique_together = ('user', 'content_type', 'content_uid')
@@ -1843,22 +1845,22 @@ class Invite(models.Model):
     #         'contextId': self.context_id
     #     }
 
-    # @property
-    # def network(self):
-    #     if self.context == self.ContextTypes.NETWORK:
-    #         return Network.objects.filter(uid=self.context_id).first()
-    #     elif self.context == self.ContextTypes.CHANNEL:
-    #         channel = Channel.objects.filter(uid=self.context_id).first()
-    #         return channel.network if channel else None
-    #     return None
+    @property
+    def network(self):
+        if self.context == self.ContextTypes.NETWORK.value:
+            return Network.objects.filter(uid=self.context_id).first()
+        elif self.context == self.ContextTypes.CHANNEL.value:
+            channel = Channel.objects.filter(uid=self.context_id).first()
+            return channel.network if channel else None
+        return None
 
-    # def create_inappnotifications(self, inappnotification_type, user=None):
-    #     """Creates the message for the given messagestype.
-    #     """
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-    #                              user=user, network=self.network)
-    #     msg.save()
-    #     return msg
+    def create_inappnotifications(self, inappnotification_type, user=None):
+        """Creates the message for the given messagestype.
+        """
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
+                                 user=user, network=self.network)
+        msg.save()
+        return msg
 
     # def delete(self, *args, **kwargs):
     #     InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),

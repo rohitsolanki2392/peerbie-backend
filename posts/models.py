@@ -175,7 +175,7 @@ class CurrentPostQuerySet(PostQuerySet):
 
     def get_query_set(self):
         queryset = super(PostQuerySet, self).get_query_set()
-        return queryset.exclude(state=Post.States.ARCHIVED).order_by('-modified')
+        return queryset.exclude(state=Post.States.ARCHIVED.value).order_by('-modified')
 
 
 class Post(CacheableMixin, GeoObject):
@@ -271,7 +271,7 @@ class Post(CacheableMixin, GeoObject):
     recurrence = models.TextField(blank=True, null=True)
     meeting_password = models.CharField(null=True, blank=True, max_length=100)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
-    last_comment = models.ForeignKey('generic.Comment', null=True, blank=True, on_delete=models.SET_NULL)
+    last_comment = models.ForeignKey('generic.Comment', related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
 
     @property
     def url(self):
@@ -284,14 +284,14 @@ class Post(CacheableMixin, GeoObject):
             return None
         if not PostAttachment.objects.filter(member=member,
                                              type=PostAttachment.AttachmentTypes.MEMBER.value,
-                                             post__type=cls.Types.RECOMMENDATION,
+                                             post__type=cls.Types.RECOMMENDATION.value,
                                              post__author=member.user,
                                              post__network=member.network,
-                                             post__state=cls.States.ACTIVE,
+                                             post__state=cls.States.ACTIVE.value,
                                              post__welcome_post=True,
                                              post__category=Category.objects.get(slug='recommendations')
                                              ).exists():
-            post = cls(type=cls.Types.RECOMMENDATION,
+            post = cls(type=cls.Types.RECOMMENDATION.value,
                        author=member.user,
                        network=member.network,
                        commentable=True,
@@ -319,12 +319,12 @@ class Post(CacheableMixin, GeoObject):
 
     @classmethod
     def create_channel_post(cls, channel):
-        post = cls(type=cls.Types.POST,
+        post = cls(type=cls.Types.POST.value,
                    author=channel.moderator,
                    network=channel.network,
                    commentable=True,
                    shareable=True,
-                   state=cls.States.ACTIVE,
+                   state=cls.States.ACTIVE.value,
                    title=_('%(name)s  created on %(date)s') % {
                        'name': channel.name, 'date': channel.created.date()},
                    channel=channel,
@@ -343,12 +343,12 @@ class Post(CacheableMixin, GeoObject):
     @classmethod
     def create_folder_post(cls, folder):
         from folders.models import FolderContents
-        post = cls(type=cls.Types.POST,
+        post = cls(type=cls.Types.POST.value,
                    author=folder.user,
                    network=folder.network,
                    commentable=True,
                    shareable=True,
-                   state=cls.States.ACTIVE,
+                   state=cls.States.ACTIVE.value,
                    channel=folder.channel,
                    body=folder.description or '',
                    content_privacy=folder.content_privacy,
@@ -376,12 +376,12 @@ class Post(CacheableMixin, GeoObject):
         from issues.models import Issue, ToDo
         title = ''
         body = ''
-        post = cls(type=cls.Types.POST,
+        post = cls(type=cls.Types.POST.value,
                    author=folder.user,
                    network=folder.network,
                    commentable=True,
                    shareable=True,
-                   state=cls.States.ACTIVE,
+                   state=cls.States.ACTIVE.value,
                    channel=folder.channel,
                    body=folder.description or '',
                    content_privacy=folder.content_privacy,
@@ -394,13 +394,13 @@ class Post(CacheableMixin, GeoObject):
         d = datetime.now()
         start = d - timedelta(days=d.weekday())
         end = start + timedelta(days=6)
-        if folder.repeat_cycle == Folder.RepeatCycles.DAILY:
+        if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
             title += 'Tasks for %s' % d.strftime("%A %d. %B %Y")
-        elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY:
+        elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
             title += 'Tasks for this week ' + '%s %s-%s' % (calendar.month_name[d.month], start.day, end.day)
-        elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY:
+        elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
             title += 'Tasks for this month %s' % calendar.month_name[d.month]
-        elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF:
+        elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value:
             title += 'Tasks for %s' % folder.one_off.strftime("%A %d. %B %Y")
         if not title:
             title = folder.name
@@ -443,17 +443,17 @@ class Post(CacheableMixin, GeoObject):
             else:
                 one_off = datetime.now()
             hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
-            if folder.repeat_cycle == Folder.RepeatCycles.DAILY:
+            if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
                 one_off = one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
-            elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY:
+            elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
                 if settings.get('week_start'):
                     week_day = list(calendar.day_name).index(settings['week_start'].capitalize())
                     one_off = cls.next_weekday(cls(), one_off, week_day).replace(hour=hour, minute=0, second=0)
-            elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY:
+            elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
                 if settings.get('month_start'):
                     one_off = one_off.replace(
                         day=int(settings['month_start']), hour=hour, minute=0, second=0) + relativedelta(months=1)
-            if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF:
+            if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF.value:
                 folder.one_off = one_off.astimezone(pytz.utc)
                 folder.save()
         return post
@@ -620,13 +620,17 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def comments(self):
         from generic.models import Comment
-        return Comment.for_content(self).order_by('-created')
+        if self.network:
+            return Comment.objects.filter(post=self, network=self.network).order_by('-created')
+        return Comment.objects.filter(post=self).order_by('-created')
 
     @property
     @cached
     def likes(self):
         from generic.models import Like
-        return Like.for_content(self).order_by('-created')
+        if self.network:
+            return Like.objects.filter(post=self, network=self.network).order_by('-created')
+        return Like.objects.filter(post=self).order_by('-created')
 
     @property
     @cached
@@ -894,9 +898,9 @@ class Vote(models.Model):
     #     member = None
     #     if self.network:
     #         if RewardTrigger.objects.filter(context_uid=str(self.network.uid), trigger='vote',
-    # context=RewardTrigger.Contexts.CIRCLE).exists():
+    # context=RewardTrigger.Contexts.NETWORK).exists():
     #             reward_trigger = RewardTrigger.objects.filter(context_uid=str(self.network.uid), trigger='vote',
-    #                                                           context=RewardTrigger.Contexts.CIRCLE).first()
+    #                                                           context=RewardTrigger.Contexts.NETWORK).first()
     #             member = Member.objects.filter(network=self.network, user=self.user).first()
     #     if reward_trigger:
     #         Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,

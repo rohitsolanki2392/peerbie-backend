@@ -142,7 +142,7 @@ class CommentForUserListView(GenericForUserListView):
         url = self.clean_url(self.data.get('url'))
         attachment = CommentAttachment(comment=instance)
         attachment.url = url
-        attachment.type = CommentAttachment.AttachmentTypes.URL
+        attachment.type = CommentAttachment.AttachmentTypes.URL.value
         attachment.preview = self.get_preview(url)
         attachment.save()
 
@@ -156,7 +156,7 @@ class CommentForUserListView(GenericForUserListView):
                 CommentAttachment.objects.filter(comment=instance).delete()
                 attachment = CommentAttachment(comment=instance)
                 attachment.location = Location.objects.get(uid=location)
-                attachment.type = CommentAttachment.AttachmentTypes.LOCATION
+                attachment.type = CommentAttachment.AttachmentTypes.LOCATION.value
                 attachment.save()
 
                 network = instance.content.network
@@ -173,7 +173,7 @@ class CommentForUserListView(GenericForUserListView):
             raise ValidationError(_("'%s' is not a valid member uid") % member)
         attachment = CommentAttachment(comment=instance)
         attachment.member = Member.objects.get(uid=member)
-        attachment.type = CommentAttachment.AttachmentTypes.MEMBER
+        attachment.type = CommentAttachment.AttachmentTypes.MEMBER.value
         attachment.save()
 
     def create_hook(self, obj):

@@ -88,9 +88,9 @@ class Folder(CacheableMixin, models.Model):
     def get_issue_with_status(self, status_type=None):
 
         if status_type:
-            if status_type == Issue.Status.OPEN:
+            if status_type == Issue.Status.OPEN.value:
                 return self.issues.filter(status=Issue.Status.OPEN.value)
-            if status_type == Issue.Status.CLOSED:
+            if status_type == Issue.Status.CLOSED.value:
                 return self.issues.filter(status=Issue.Status.CLOSED.value)
         return self.issues
 

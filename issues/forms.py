@@ -310,12 +310,12 @@ class IssueForm(forms.Form):
 
     def save_url(self, instance):
         # Attachment.objects.filter(issue=instance).delete()
-        Attachment.objects.filter(issue=instance, type=Attachment.AttachmentTypes.URL).delete()
+        Attachment.objects.filter(issue=instance, type=Attachment.AttachmentTypes.URL.value).delete()
         # if not instance.type == Issue.Types.EVENT:
         url = self.cleaned_data.get('url')
         attachment = Attachment(issue=instance)
         attachment.url = url
-        attachment.type = Attachment.AttachmentTypes.URL
+        attachment.type = Attachment.AttachmentTypes.URL.value
         attachment.preview = self.get_preview(url)
         attachment.save()
 
@@ -323,11 +323,11 @@ class IssueForm(forms.Form):
         location = self.cleaned_data.get('location')
         location = Location.objects.get(uid=location)
         Attachment.objects.filter(
-            issue=instance, type=Attachment.AttachmentTypes.LOCATION).exclude(location=location).delete()
+            issue=instance, type=Attachment.AttachmentTypes.LOCATION.value).exclude(location=location).delete()
         if not Attachment.objects.filter(issue=instance, location=location).exists():
             attachment = Attachment(issue=instance)
             attachment.location = location
-            attachment.type = Attachment.AttachmentTypes.LOCATION
+            attachment.type = Attachment.AttachmentTypes.LOCATION.value
             attachment.save()
         else:
             attachment = Attachment.objects.filter(issue=instance, location=location).first()
@@ -341,10 +341,10 @@ class IssueForm(forms.Form):
         member = self.cleaned_data.get('member')
         member = Member.objects.get(uid=member)
         Attachment.objects.filter(
-            issue=instance, type=Attachment.AttachmentTypes.MEMBER).exclude(member=member).delete()
+            issue=instance, type=Attachment.AttachmentTypes.MEMBER.value).exclude(member=member).delete()
         attachment = Attachment(issue=instance)
         attachment.member = member
-        attachment.type = Attachment.AttachmentTypes.MEMBER
+        attachment.type = Attachment.AttachmentTypes.MEMBER.value
         attachment.save()
 
     def save_attachment(self, instance, attachment_type):

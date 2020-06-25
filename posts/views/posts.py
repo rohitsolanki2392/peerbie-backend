@@ -793,7 +793,7 @@ class PostForNetworkView(PostListView):
 
         queryset = queryset | author_posts
 
-        queryset = queryset.select_related('author', 'last_comment')
+        # queryset = queryset.select_related('author', 'last_comment')
         # queryset = queryset.prefetch_related(Prefetch('postattachment_set', to_attr='attachments'))
         if owner:
             if owner == 'me':

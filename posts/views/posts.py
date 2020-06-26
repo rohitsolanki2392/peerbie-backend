@@ -30,6 +30,7 @@ from network_settings.models import Location as NetworkLocation
 from users.models import Profile
 from users.tasks import update_last_seen
 from hashtags.models import HashTag
+from generic.models import RSVP
 
 from ..models import Post, PostAttachment, Choice
 from ..forms import PostForm
@@ -807,6 +808,12 @@ class PostForNetworkView(PostListView):
 
         if 'only_me' in params:
             queryset = queryset.filter(author=self.user, custom_privacy=[self.user.id])
+
+        if 'rsvp' in params:
+            rsvp = params.get('rsvp')
+            uids = RSVP.objects.filter(
+                attending=RSVP.Attending.from_slug(rsvp), user=self.user).values_list('content_uid', flat=True)
+            queryset = queryset.filter(uid__in=uids)
 
         if role is not None:
             search_pattern = '"role": "%s"' % role

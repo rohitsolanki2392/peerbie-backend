@@ -288,11 +288,11 @@ class PostListView(PostViewBase):
                     else:
                         form.save_attachment(post, attachment_type)
 
-                if request.POST.get('contentType', None):
-                    if request.POST.get('contentType') == 'contacts':
+                if self.data.get('contentType', None):
+                    if self.data.get('contentType') == 'contacts':
                         post.content_type = ContentType.objects.get_for_model(ContactInformation)
 
-                        tag = request.POST.get('tag', None)
+                        tag = self.data.get('tag', None)
                         if tag and Tag.objects.filter(user=self.user, label=tag):
                             tag = Tag.objects.filter(user=self.user, label=tag).first()
                             user_ids = ContactInformation.objects.filter(
@@ -303,8 +303,8 @@ class PostListView(PostViewBase):
                 if not post.custom_privacy:
                     post.custom_privacy = ast.literal_eval(custom_privacy)
                 # Save 'content_privacy'
-                if request.POST.get('content_privacy', None):
-                    post.content_privacy = ast.literal_eval(request.POST.get('content_privacy'))
+                if self.data.get('content_privacy', None):
+                    post.content_privacy = self.data.get('content_privacy')
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
@@ -320,7 +320,7 @@ class PostListView(PostViewBase):
                                 post.mentioned_users.add(user)
                 post.save()
 
-                choices = request.POST.get('choices', None)
+                choices = self.data.get('choices', None)
                 if choices:
                     for items in choices.split('|'):
                         choice_dict = {}

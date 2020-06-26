@@ -29,10 +29,10 @@ class VoteForPostListView(BaseView):
 
         post = get_object_or_404(Post, pk=post_uid)
 
-        form = VoteForm(request.POST)
+        form = VoteForm(self.data)
         if self.user.is_authenticated:
             if form.is_valid():
-                choice = Choice.objects.get(uid=request.POST['choice'])
+                choice = Choice.objects.get(uid=self.data['choice'])
                 if self.user.votes.filter(choice=choice).exists():
                     raise ErrorBadRequest(_('User already voted for this question'))
                 if post.state != Post.States.ACTIVE:

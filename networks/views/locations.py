@@ -43,7 +43,7 @@ class LocationListView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        form = LocationForm(request.POST)
+        form = LocationForm(self.data)
         if form.is_valid():
             location = form.save()
             location.save()
@@ -104,13 +104,13 @@ class ChekinForLocationView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network_uid = request.POST.get('network', None)
+        network_uid = self.data.get('network', None)
         if network_uid:
             network = get_object_or_404(Network, uid=network_uid)
         else:
             network = None
 
-        form = CheckinForm(request.POST)
+        form = CheckinForm(self.data)
         if form.is_valid():
             checkin = form.save()
             checkin.user = self.user

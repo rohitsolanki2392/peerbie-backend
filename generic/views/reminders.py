@@ -28,7 +28,6 @@ class ReminderForUserListView(GenericForUserListView):
     def create_hook(self, obj):
         "Log a like on an offer"
 
-        self.data = self.request.POST.copy()
         reminder_option = self.data.get('reminder_option', None)
         event_reminder_option = self.data.get('event_reminder_option', None)
         reminder_at = self.data.get('reminder', None)

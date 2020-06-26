@@ -162,17 +162,16 @@ class NetworkListView(BaseView):
     def post(self, request):
 
         # user_agent = request.META.get('HTTP_USER_AGENT', '')
-        data = request.POST.copy()
-        network_type = data.get('type', '')
+        network_type = self.data.get('type', '')
         if not network_type:
             raise ErrorBadRequest('type needs to be specified')
-        data['admin'] = self.user.id
-        state = data.get('state', None)
+        self.data['admin'] = self.user.id
+        state = self.data.get('state', None)
         if state and state == 'invite_only':
-            data.pop('state')
+            self.data.pop('state')
 
-        data['networkType'] = CONFIGURATIONS[network_type]['value']
-        form = NetworkCreateForm(data)
+        self.data['networkType'] = CONFIGURATIONS[network_type]['value']
+        form = NetworkCreateForm(self.data)
 
         if form.is_valid():
             network = form.save()
@@ -346,10 +345,10 @@ class UserMembershipListView(BaseView):
         content = None
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network_uid = request.POST.get('network', None)
-        role = request.POST.get('role')
-        education = request.POST.get('education')
-        work = request.POST.get('work')
+        network_uid = self.data.get('network', None)
+        role = self.data.get('role')
+        education = self.data.get('education')
+        work = self.data.get('work')
         if role is not None:
             try:
                 role = Role.objects.get(slug=role)
@@ -375,9 +374,8 @@ class UserMembershipListView(BaseView):
         except Exception as e:
             raise ErrorBadRequest(e.message)
 
-        # member_id = request.POST.get('memberId', None)
         if not Member.objects.filter(user=self.user, network=network).exists():
-            form = NetworkMemberForm(request.POST)
+            form = NetworkMemberForm(self.data)
             if form.is_valid():
                 member = form.save()
                 member.user = self.user
@@ -423,12 +421,12 @@ class UserMembershipListView(BaseView):
                     for item in result:
                         if not result[item]['simple']:
                             continue
-                        if request.POST.get(result[item]['key']):
+                        if self.data.get(result[item]['key']):
                             from dateutil import parser
                             try:
-                                converted_val = parser.parse(request.POST.get(result[item]['key'])).date()
+                                converted_val = parser.parse(self.data.get(result[item]['key'])).date()
                             except Exception as e:
-                                converted_val = request.POST.get(result[item]['key'])
+                                converted_val = self.data.get(result[item]['key'])
                             if result[item]['model'] == 'Member':
                                 contents = [member]
                             else:
@@ -456,7 +454,7 @@ class UserMembershipListView(BaseView):
                                 if field_dict['level'] == 1:
                                     if content._meta.get_field(
                                             field_dict['related_field']).related_model.objects.filter(
-                                            pk=request.POST.get(result[item]['key'])).exists():
+                                            pk=self.data.get(result[item]['key'])).exists():
                                         first_related_obj = content._meta.get_field(
                                             field_dict['related_field']).related_model.objects.filter(
                                             pk=converted_val)[0]
@@ -466,10 +464,10 @@ class UserMembershipListView(BaseView):
                                                     field_dict['related_field']).related_model.__name__ == 'City':
                                                 if content._meta.get_field(
                                                         field_dict['related_field']).related_model.objects.filter(
-                                                        uid=request.POST.get(result[item]['key'])).exists():
+                                                        uid=self.data.get(result[item]['key'])).exists():
                                                     first_related_obj = content._meta.get_field(
                                                         field_dict['related_field']).related_model.objects.get(
-                                                        uid=request.POST.get(result[item]['key']))
+                                                        uid=self.data.get(result[item]['key']))
                                                 else:
                                                     first_related_obj = None
                                             else:
@@ -481,7 +479,7 @@ class UserMembershipListView(BaseView):
                                                 else:
                                                     first_related_obj = content._meta.get_field(
                                                         field_dict['related_field']).related_model.objects.get(
-                                                        uid=request.POST.get(result[item]['key'])).first()
+                                                        uid=self.data.get(result[item]['key'])).first()
                                         else:
                                             first_related_obj = getattr(content, field_dict['related_field'])
                                     if first_related_obj:
@@ -577,7 +575,7 @@ class UserMembershipListView(BaseView):
                                     date_formated = '01/%s' % self.data.get(result[item]['key'])
                                     value = dparser.parse(date_formated, fuzzy=True)
                                 else:
-                                    value = request.POST.get(result[item]['key'])
+                                    value = self.data.get(result[item]['key'])
                                     if result[item]['field'] == 'gender':
                                         if value.lower() in ['male', 'm']:
                                             value = 'm'
@@ -605,7 +603,7 @@ class UserMembershipListView(BaseView):
                             member.role_details = json.dumps(role_details)
                             network_availability_statuses = member.network.availability_choices.all().first()
                             default_availability = _(getattr(network_availability_statuses, 'name', ''))
-                            member.availability_status = request.POST.get('availabilityStatus', default_availability)
+                            member.availability_status = self.data.get('availabilityStatus', default_availability)
                             member.save()
                     member.formatted_role = role.summarized_for_user(member.user, member)['formattedRole']
                     member.save()
@@ -856,7 +854,7 @@ class UserMembershipDetailView(BaseView):
                                     try:
                                         second_related_obj = first_related_obj._meta.get_field(
                                             field_dict['field']).related_model.objects.filter(
-                                                name__icontains=request.POST.get(result[item]['key'])).first()
+                                                name__icontains=self.data.get(result[item]['key'])).first()
                                     except:
                                         if not validate_uuid4(self.data.get(result[item]['key'])):
                                             second_related_obj = first_related_obj._meta.get_field(
@@ -1126,7 +1124,7 @@ class MembershipListView(BaseView):
 
     def post(self, request, network_uid):
         network = self.load_and_check_ownership(network_uid)
-        post_data = self.request.POST.copy()
+        post_data = self.data
         member_uids = post_data.get('member_id', '')
         action = post_data.get('action')
         member_uids = member_uids.split('|')
@@ -1375,11 +1373,11 @@ class MembershipVerification(GenericView):
             code = code[0]
             member_uid = member_uid[0]
 
-        username = request.POST.get('username', None)
+        username = self.data.get('username', None)
         if username is None:
             success = True
             message = _("Username is required.")
-        password = request.POST.get('password', None)
+        password = self.data.get('password', None)
         if password is None:
             success = True
             message = _("Password is required.")
@@ -1429,7 +1427,7 @@ class MembershipVerification(GenericView):
                                                       context=RewardTrigger.Contexts.NETWORK.value, member=member,
                                                       condition_table=member)
 
-        request_format = request.POST.get('format')
+        request_format = self.data.get('format')
         result = {'success': success, 'message': message}
         if request_format == 'json':
             return HttpResponse(json.dumps(result))
@@ -1456,8 +1454,8 @@ class MembershipReVerification(BaseView):
         if self.user != member.user:
             raise ErrorPermissions()
 
-        phone = self.request.POST.get('phone', None)
-        email = self.request.POST.get('email', None)
+        phone = self.data.get('phone', None)
+        email = self.data.get('email', None)
         role = member.member_role.role if member.member_role else None
         if role is None:
             raise ErrorBadRequest(_("Member has no proper Role associiated with"))
@@ -2590,13 +2588,12 @@ class NetworkMutesView(BaseView):
     def post(self, request, network_uid):
 
         # user_agent = request.META.get('HTTP_USER_AGENT', '')
-        data = request.POST.copy()
         network = get_object_or_404(Network, pk=network_uid)
         mute = UserNetworkNotificationSetting.objects.get_or_create(network=network, user=self.user)[0]
-        mute_period = data.get('mute_period')
+        mute_period = self.data.get('mute_period')
         if mute_period:
             mute.mute_period = UserNetworkNotificationSetting.MutePeriod.from_slug(mute_period)
-        notification_type = data.get('notification_type')
+        notification_type = self.data.get('notification_type')
         if notification_type:
             mute.notification_type = UserNetworkNotificationSetting.NotificationType.from_slug(notification_type)
         mute.mute_from = datetime.utcnow()
@@ -2630,16 +2627,14 @@ class NetworkMuteDetailView(BaseView):
 
     def put(self, request, network_uid, mute_uid):
 
-        # user_agent = request.META.get('HTTP_USER_AGENT', '')
-        data = request.POST.copy()
         mute = get_object_or_404(UserNetworkNotificationSetting, pk=mute_uid)
         network = get_object_or_404(Network, pk=network_uid)
         if mute.user != self.user and not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
-        mute_period = data.get('mute_period')
+        mute_period = self.data.get('mute_period')
         if mute_period:
             mute.mute_period = UserNetworkNotificationSetting.MutePeriod.from_slug(mute_period)
-        notification_type = data.get('notification_type')
+        notification_type = self.data.get('notification_type')
         if notification_type:
             mute.notification_type = UserNetworkNotificationSetting.NotificationType.from_slug(notification_type)
         mute.mute_from = datetime.utcnow()

@@ -118,9 +118,9 @@ class IssueListView(IssueViewBase):
                 raise ErrorBadRequest('Invalid Network')
 
             try:
-                products = request.POST.getlist('products')
+                products = self.data.getlist('products')
             except:
-                products = request.POST['products']
+                products = self.data['products']
             if isinstance(products, basestring):
                 products = products.split(',')
             if len(products) == 1:
@@ -184,8 +184,8 @@ class IssueListView(IssueViewBase):
                 if custom_privacy:
                     issue.custom_privacy = ast.literal_eval(custom_privacy)
 
-                if request.POST.get('content_privacy', None):
-                    issue.content_privacy = ast.literal_eval(request.POST.get('content_privacy'))
+                if self.data.get('content_privacy', None):
+                    issue.content_privacy = self.data.get('content_privacy')
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=issue.network)[0]
@@ -280,8 +280,8 @@ class IssueDetailView(IssueViewBase):
     def put(self, request, issue_uid):
         issue = get_object_or_404(Issue, pk=issue_uid)
         old_status = issue.status
+        data = self.data
         # self.check_resource_ownership(issue)
-        data = self.data.copy()
         if 'products' in data:
             data.pop('products')
 

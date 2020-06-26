@@ -38,8 +38,8 @@ class TagsListView(BaseView):
     def post(self, request, username):
         if self.user.username != username:
             raise ErrorPermissions()
-        contacts = request.POST.get('contacts', None)
-        tag = request.POST.get('tag', None)
+        contacts = self.data.get('contacts', None)
+        tag = self.data.get('tag', None)
         if not tag:
             raise ErrorBadRequest(_("tag needs to be specified."))
         if not contacts:

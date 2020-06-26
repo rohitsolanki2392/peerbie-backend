@@ -20,7 +20,7 @@ class ZoomOauthView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         msg = 'Failed'
-        data = request.POST.copy()
+        data = self.data.copy()
         if data['action'] == 'unlink':
             profile = Profile.objects.get(user=self.user)
             profile.zoom_token = None

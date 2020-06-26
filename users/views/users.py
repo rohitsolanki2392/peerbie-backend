@@ -76,8 +76,6 @@ class UserMuteView(BaseView):
         user = get_object_or_404(User, username=username)
         if not self.user == user:
             raise ErrorPermissions()
-
-        data = self.request.POST.copy()
         # Change user circle mute settings
         # circle_uid = data.get('circleUid', None)
         # mute a specific content or user
@@ -113,17 +111,17 @@ class UserMuteView(BaseView):
         user_notification = UserNotification.objects.filter(user=user).first()
         if not user_notification:
             user_notification = UserNotification.objects.create(user=user)
-        mute_period = data.get('mute_period')
+        mute_period = self.data.get('mute_period')
         if mute_period:
             user_notification.mute_period = UserNotification.MutePeriod.from_slug(mute_period)
-        notification_type = data.get('notification_type')
+        notification_type = self.data.get('notification_type')
         if notification_type:
             user_notification.notification_type = UserNotification.NotificationType.from_slug(
                 notification_type)
-        notification_method = data.get('notification_method')
+        notification_method = self.data.get('notification_method')
         if notification_method:
             user_notification.notification_method = [meth.strip() for meth in notification_method.split(',')]
-        if data.get('daily_digest') and data.get('daily_digest') in [True, 'true', 'True', '1', 1]:
+        if self.data.get('daily_digest') and self.data.get('daily_digest') in [True, 'true', 'True', '1', 1]:
             user_notification.daily_digest = True
         user_notification.mute_from = datetime.utcnow()
 
@@ -156,9 +154,8 @@ class UserVisibilityView(BaseView):
         if not self.user == user:
             raise ErrorPermissions()
 
-        data = self.request.POST.copy()
-        membership_uids = data.get('member_uid', None)
-        visibility = data.get('visibility')
+        membership_uids = self.data.get('member_uid', None)
+        visibility = self.data.get('visibility')
         visibility_list = []
         # Change user network visibility settings
         if membership_uids:
@@ -238,12 +235,11 @@ class UserContentMuteView(BaseView):
 
     def post(self, request, username):
 
-        data = request.POST.copy()
         user = get_object_or_404(User, username=username)
         mute = UserContentNotification(user=user)
-        network_uid = data.get('network_uid', None)
-        content_uid = data.get('content_uid', None)
-        content_type = data.get('content_type', None)
+        network_uid = self.data.get('network_uid', None)
+        content_uid = self.data.get('content_uid', None)
+        content_type = self.data.get('content_type', None)
 
         if network_uid and Network.objects.filter(uid=network_uid).exists():
             network = Network.objects.get(uid=network_uid)
@@ -359,7 +355,7 @@ class ContactsListView(BaseView):
     def post(self, request, username):
         if self.user.username != username:
             raise ErrorPermissions()
-        contacts = request.POST.get('contacts', None)
+        contacts = self.data.get('contacts', None)
         result = []
         for contact in contacts.split("|"):
             data = {}

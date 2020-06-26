@@ -61,11 +61,11 @@ class RelationShipListView(BaseView):
         if not self.user == user:
             raise ErrorPermissions()
 
-        add_user = self.request.POST.get('user', None)
-        follow = self.request.POST.get('follow', False)
-        state = self.request.POST.get('state', 0)
-        label = self.request.POST.get('label', None)
-        network = self.request.POST.get('network', None)
+        add_user = self.data.get('user', None)
+        follow = self.data.get('follow', False)
+        state = self.data.get('state', 0)
+        label = self.data.get('label', None)
+        network = self.data.get('network', None)
         if not follow and 'follow' in status_slug:
             follow = True
         if network:

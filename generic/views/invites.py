@@ -50,15 +50,15 @@ class InvitesListView(BaseView):
         if self.user.username != username:
             raise ErrorPermissions()
 
-        if request.POST.get('user', None):
-            user = request.POST.get('user')
+        if self.data.get('user', None):
+            user = self.data.get('user')
             user = get_object_or_404(User, username=user)
         else:
             user = None
-        method = request.POST.get('method')
-        method_value = request.POST.get('methodValue')
-        context = request.POST.get('context')
-        context_id = request.POST.get('contextId')
+        method = self.data.get('method')
+        method_value = self.data.get('methodValue')
+        context = self.data.get('context')
+        context_id = self.data.get('contextId')
         if not context_id:
             context_id = self.network.uid if self.network else None
 

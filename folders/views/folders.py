@@ -295,8 +295,8 @@ class FolderForUserListView(FolderListView):
 
     def post(self, request, username):
         user = get_object_or_404(User, username=username)
-        folder = request.POST.get('folder')
-        follow = request.POST.get('follow', True)
+        folder = self.data.get('folder')
+        follow = self.data.get('follow', True)
         if follow in ['True', 'true', True, 1, '1']:
             follow = True
         elif follow in ['False', 'false', False, 0, '0']:

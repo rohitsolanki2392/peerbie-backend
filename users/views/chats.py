@@ -13,12 +13,12 @@ class SendMessageNotification(BaseView):
         if self.user.username != username:
             raise ErrorPermissions()
 
-        conversation_id = request.POST.get('conversation', None)
-        message_type = request.POST.get('type', 'text')
-        message = request.POST.get('message', '')
+        conversation_id = self.data.get('conversation', None)
+        message_type = self.data.get('type', 'text')
+        message = self.data.get('message', '')
         # print "////////\n%s/////////////" % conversation_id
         print ("--------------------------------------\n\n\n")
-        print (request.POST.copy())
+        print (self.data.copy())
         # print "message_type", message_type
         # print "message", str(message)
         print ("\n\n\n--------------------------------------")

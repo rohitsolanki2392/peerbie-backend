@@ -1,3 +1,4 @@
+import ast
 from collections import OrderedDict
 
 from rest_framework.response import Response
@@ -33,7 +34,7 @@ class Pagination(LimitOffsetPagination):
             return queryset.only('pk').order_by().count()
         except (AttributeError, TypeError):
             return len(queryset)
-            
+
     def get_limit(self, request):
         """Test."""
         if request._request.method == 'POST':
@@ -76,7 +77,7 @@ class BaseView(generics.GenericAPIView):
     member = None
     user = None
     serializer_class = BaseSerializer
-    data = None
+    data = {}
 
     def paginate(self, queryset):
         """Paginator for all views."""
@@ -98,6 +99,16 @@ class BaseView(generics.GenericAPIView):
         self.data = request.GET.copy()
         if request.method == 'POST':
             self.data = request.POST.copy()
+        elif request.method == 'PUT':
+            self.data = request.data.copy()
+        else:
+            self.data = request.data.copy()
+
+        if 'content_privacy' in self.data:
+            self.data['content_privacy'] = ast.literal_eval(self.data['content_privacy'])
+
+        if 'custom_privacy' in self.data:
+            self.data['custom_privacy'] = ast.literal_eval(self.data['custom_privacy'])
 
         if network_uid and not self.network:
             raise ErrorPermissions

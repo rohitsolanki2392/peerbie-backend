@@ -197,8 +197,8 @@ class ToDoListView(BaseView):
                 if custom_privacy:
                     todo.custom_privacy = ast.literal_eval(custom_privacy)
 
-                if request.POST.get('content_privacy', None):
-                    todo.content_privacy = ast.literal_eval(request.POST.get('content_privacy'))
+                if self.data.get('content_privacy', None):
+                    todo.content_privacy = self.data.get('content_privacy')
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
@@ -256,7 +256,7 @@ class ToDoDetailView(ToDoListView):
         assigned_user = None
         # old_status = todo.status
         # self.check_resource_ownership(todo)
-        data = self.data.copy()
+        data = self.data
         if 'products' in data:
             data.pop('products')
 

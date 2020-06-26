@@ -92,17 +92,16 @@ class ChannelListView(BaseView):
             raise ErrorPermissions()
         if not Member.objects.filter(network=network, user=self.user, state=Member.States.Active.value).exists():
             raise ErrorPermissions()
-        data = request.POST.copy()
-        if 'access' in data and data['access'] == 4:
+        if 'access' in self.data and self.data['access'] == 4:
             if self.user != network.admin:
                 raise ErrorPermissions()
-        form = ChannelForm(data)
+        form = ChannelForm(self.data)
         if form.is_valid():
 
             channel = form.save()
             channel.network = network
             channel.moderator = self.user
-            custom_privacy = request.POST.get('custom_privacy', None)
+            custom_privacy = self.data.get('custom_privacy', None)
             if custom_privacy:
                 if not custom_privacy.startswith('['):
                     tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
@@ -115,8 +114,8 @@ class ChannelListView(BaseView):
             if not channel.custom_privacy:
                 channel.custom_privacy = ast.literal_eval(custom_privacy)
 
-            if request.POST.get('content_privacy', None):
-                channel.content_privacy = request.POST.get('content_privacy')
+            if self.data.get('content_privacy', None):
+                channel.content_privacy = self.data.get('content_privacy')
 
             channel.save()
             channel.share_url = generate_branch_io_share_url(channel)
@@ -268,11 +267,11 @@ class ChannelMemberListView(BaseView):
         if channel.access == Channel.AccessTypes.External.value and self.user != channel.moderator:
             raise ErrorPermissions()
 
-        username = request.POST.get('user', None)
-        action = request.POST.get('action', 'normal')
+        username = self.data.get('user', None)
+        action = self.data.get('action', 'normal')
         action = ChannelMember.Types.Admin.value if action == 'admin' else ChannelMember.Types.Normal.value
         channel_member = ChannelMember.objects.filter(channel=channel, member__user=self.user).first()
-        delete_users = request.POST.get('delete_users', None)
+        delete_users = self.data.get('delete_users', None)
         if self.user == channel.moderator or\
                 (channel_member and channel_member.type == ChannelMember.Types.Admin.value):
             result = []
@@ -432,7 +431,7 @@ class ChannelMemberUserListView(BaseView):
             raise ErrorPermissions()
 
         member = get_object_or_404(Member, pk=member_uid)
-        channel_uid = request.POST.get('channel_id', None)
+        channel_uid = self.data.get('channel_id', None)
 
         if not channel_uid:
             raise ErrorBadRequest({'channel_id': 'sub network id required.'})

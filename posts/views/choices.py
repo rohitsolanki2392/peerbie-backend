@@ -50,7 +50,7 @@ class ChoiceForPostListView(BaseView):
 
         post = get_object_or_404(Post, pk=post_uid)
         self.check_resource_ownership(post)
-        form = ChoiceForm(request.POST)
+        form = ChoiceForm(self.data)
         if form.is_valid():
             choice = form.save()
             choice.post = post

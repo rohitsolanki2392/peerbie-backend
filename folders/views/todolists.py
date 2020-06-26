@@ -418,8 +418,8 @@ class ToDoListForUserListView(BaseView):
 
     def post(self, request, username):
         user = get_object_or_404(User, username=username)
-        todolist = request.POST.get('todolist')
-        follow = request.POST.get('follow', True)
+        todolist = self.data.get('todolist')
+        follow = self.data.get('follow', True)
         if follow in ['True', 'true', True, 1, '1']:
             follow = True
         elif follow in ['False', 'false', False, 0, '0']:

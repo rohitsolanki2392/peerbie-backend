@@ -105,7 +105,7 @@ class RSVPForUserListView(GenericForUserListView):
         # ~ user = obj.content.author
         obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
 
-        attending = self.request.POST.get('attending', 0)
+        attending = self.data.get('attending', 0)
         network = obj.content.network
         if network and network.points_earning and int(attending) == 1:
             member = Member.objects.filter(network=network, user=self.user).first()

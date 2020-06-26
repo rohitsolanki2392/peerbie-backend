@@ -180,7 +180,7 @@ class CommentForUserListView(GenericForUserListView):
         "Log a comment made by a user"
         from posts.models import Post
         from payments.models import RewardTrigger, Reward
-        self.data = self.request.POST.copy()
+        # self.data = self.request.POST.copy()
         parent = self.data.get('parent', None)
         if parent and Comment.objects.filter(uid=parent).first():
             obj.parent_id = parent
@@ -281,7 +281,6 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
 
         # fetch the item and delete it
         gen = get_object_or_404(self.generic_class, pk=pk)
-        self.data = self.data.copy()
         text = self.data.get('text', None)
         if text and len(text) < 4096:
             gen.text = text

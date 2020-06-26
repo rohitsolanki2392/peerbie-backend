@@ -1,5 +1,5 @@
 import requests
-import json
+# import json
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 from django.utils.translation import ugettext as _
@@ -86,8 +86,8 @@ class CommentForUserListView(GenericForUserListView):
                     image = i.attrs.get('src')
         parsed_uri = urlparse(url)
         domain = '{uri.scheme}://{uri.netloc}/'.format(uri=parsed_uri)
-        return json.dumps({'title': title, 'description': description, 'image': image,
-                           'source': domain})
+        return {'title': title, 'description': description, 'image': image,
+                'source': domain}
 
     def clean_url(self, url):
         if url:

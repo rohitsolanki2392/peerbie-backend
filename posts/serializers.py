@@ -38,13 +38,13 @@ class ChoiceSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Choice
-        fields = "__all__"
+        exclude = ('post', )
 
 
 class PostSerializer(serializers.ModelSerializer):
     author = serializers.SerializerMethodField()
     comment_count = serializers.SerializerMethodField()
-    # hashtags = HashTagSerializer(many=True, source='tags')
+    # # hashtags = HashTagSerializer(many=True, source='tags')
     new_post = serializers.SerializerMethodField(method_name='check_new_post', read_only=True)
     price = serializers.SerializerMethodField()
     post_type = serializers.SerializerMethodField()
@@ -68,6 +68,7 @@ class PostSerializer(serializers.ModelSerializer):
     rsvp_yes_count = serializers.SerializerMethodField()
     # welcome_post = serializers.SerializerMethodField()
     channel = serializers.SerializerMethodField()
+    choices = ChoiceSerializer(many=True)
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -93,7 +94,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'mentioned_users',
                   'pinned_post',
                   'rating',
-                  # 'recurrence',
+                  # # 'recurrence',
                   'share_url',
                   'shareable',
                   'show_results',
@@ -101,7 +102,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'starts',
                   'state',
                   'title',
-                  # 'hashtags',
+                  # # 'hashtags',
                   'new_post',
                   'price',
                   'channel',
@@ -114,7 +115,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'rsvp_maybe_count',
                   'rsvp_no_count',
                   'rsvp_yes_count',
-                  # 'url',
+                  # # 'url',
                   'attachment_details',
                   'last_comments',
                   'content_privacy',
@@ -123,11 +124,10 @@ class PostSerializer(serializers.ModelSerializer):
                   'todolist',
                   'choices',
 
-                  # # needs optimisation
+                  # # # needs optimisation
                   'welcome_count',
                   'location_name',
                   'votes_formatted'
-
                   )
 
     def check_new_post(self, obj):
@@ -177,7 +177,7 @@ class PostSerializer(serializers.ModelSerializer):
     @cached
     def get_votes_formatted(self, obj):
         if obj.type == Post.Types.QUESTION.value:
-            votes = obj.vote_count
+            votes = obj.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
             if votes == 1:
                 formatted_value = _('%s Vote') % votes
             else:
@@ -269,11 +269,11 @@ class PostSerializer(serializers.ModelSerializer):
             return CommentSerializer(instance=obj.last_comment).data
         return None
 
-    @cached
-    def get_choices(self, obj):
-        if obj.type == Post.Types.QUESTION.value:
-            return ChoiceSerializer(queryset=obj.choices.all())
-        return None
+    # @cached
+    # def get_choices(self, obj):
+    #     if obj.type == Post.Types.QUESTION.value:
+    #         return ChoiceSerializer(obj.choices.all(), many=True)
+    #     return None
 
     # def get_last_likes(self, obj):
     #     like = obj.likes.first()

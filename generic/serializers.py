@@ -98,7 +98,7 @@ class CommentSerializer(serializers.ModelSerializer):
     def get_parent(self, obj):
         if obj.parent:
             data = CommentParentSerializer(instance=obj.parent).data
-            data['parent'] = True
+            # data['parent'] = True
             return data
         return None
 

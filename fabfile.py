@@ -140,6 +140,9 @@ def prod_deploy():
     require('dest_path')
     with cd(env.dest_path):
         run('git pull')
+
+    with virtualenv():
+        run('python manage.py migrate')
     production_restart()
 
 @parallel
@@ -150,6 +153,9 @@ def staging_deploy():
     require('dest_path')
     with cd(env.dest_path):
         run('git pull')
+
+    with virtualenv():
+        run('python manage.py migrate')
     production_restart()
 
 @parallel

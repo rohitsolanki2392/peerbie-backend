@@ -280,7 +280,7 @@ class Issue(models.Model):
 
     @property
     def url_attachments(self):
-        return [{'url': i.url, 'preview': i.preview_details} for i in self.attachments.filter(
+        return [{'url': i.url, 'preview': i.preview} for i in self.attachments.filter(
             type=Attachment.AttachmentTypes.URL.value, url__isnull=False)]
 
     @property

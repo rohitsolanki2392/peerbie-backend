@@ -468,7 +468,7 @@ class Comment(GenericBase):
 
     @property
     def url_attachments(self):
-        return [{'url': i.url, 'preview': i.preview_details} for i in self.attachments.filter(
+        return [{'url': i.url, 'preview': i.preview} for i in self.attachments.filter(
             type=CommentAttachment.AttachmentTypes.URL.value, url__isnull=False)]
 
     @property
@@ -551,10 +551,6 @@ class CommentAttachment(models.Model):
 
     # class Meta:
     #     db_table = 'generic_comment_attachments'
-
-    # @property
-    # def preview_details(self):
-    #     return json.loads(self.preview) if self.preview else None
 
 
 class Flag(GenericBase):

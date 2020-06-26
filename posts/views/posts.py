@@ -178,7 +178,7 @@ class PostListView(PostViewBase):
                 images = images[0].split('|')
                 data.pop("images")
                 data.setlist('images', images)
-            custom_privacy = data.get('custom_privacy', '[]')
+            custom_privacy = data.get('custom_privacy', None)
             if custom_privacy:
                 if not custom_privacy.startswith('['):
                     tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()

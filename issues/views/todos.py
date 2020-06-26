@@ -121,7 +121,7 @@ class ToDoListView(BaseView):
             queryset = queryset.filter(fix_date__date=datetime.now().date())
         if 'past' in params:
             queryset = queryset.filter(fix_date__date__lt=datetime.now().date(),
-                                       status=ToDo.Status.OPEN)
+                                       status=ToDo.Status.OPEN.value)
         if 'priority' in params:
             priority = params.get('priority')
             queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))
@@ -166,10 +166,12 @@ class ToDoListView(BaseView):
                     network = Network.objects.filter(uid=data.get('network')).first()
                     todo.network = network
                 if not data.get('status', None):
-                    todo.status = ToDo.Status.OPEN
+                    todo.status = ToDo.Status.OPEN.value
                 todo.network = todolist.network
                 if data.get('fix_date'):
                     todo.fix_date = data.get('fix_date')
+                if 'priority' not in data:
+                    todo.priority = Issue.PriorityType.NONE.value
                 todo.save()
                 image_saved = False
                 attachment_type = data.get('attachment_type', None)
@@ -216,7 +218,7 @@ class ToDoListView(BaseView):
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.todolist = todolist
                 todo.save()
-                foldercontent = FolderContents(folder=todolist, content=todo)
+                foldercontent = FolderContents(folder=todolist, content=todo, user=self.user)
                 foldercontent.save()
 
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
@@ -462,7 +464,7 @@ class ToDoForUserListView(BaseView):
             queryset = queryset.filter(fix_date__date=datetime.now().date())
         if 'past' in params:
             queryset = queryset.filter(fix_date__date__lt=datetime.now().date(),
-                                       status=ToDo.Status.OPEN)
+                                       status=ToDo.Status.OPEN.value)
         if 'priority' in params:
             priority = params.get('priority')
             queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))

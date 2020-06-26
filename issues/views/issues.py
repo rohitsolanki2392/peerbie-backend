@@ -155,7 +155,7 @@ class IssueListView(IssueViewBase):
                     network = Network.objects.filter(uid=data.get('network')).first()
                     issue.network = network
                 if not data.get('status', None):
-                    issue.status = Issue.Status.OPEN
+                    issue.status = Issue.Status.OPEN.value
 
                 issue.save()
                 image_saved = False
@@ -321,19 +321,19 @@ class IssueDetailView(IssueViewBase):
 
             issue.save()
             if old_status != issue.status:
-                if issue.status == Issue.Status.IN_PROGRESS:
+                if issue.status == Issue.Status.IN_PROGRESS.value:
                     issue.assignee = self.user
                     issue.in_progress_date = datetime.now()
-                if issue.status == Issue.Status.OPEN:
+                if issue.status == Issue.Status.OPEN.value:
                     issue.open_date = datetime.now()
                     issue.number_of_opens += 1
 
-                if issue.status == Issue.Status.CLOSED:
+                if issue.status == Issue.Status.CLOSED.value:
                     issue.closed_date = datetime.now()
                     diff = issue.closed_date - issue.open_date
                     issue.elapsed_time += diff.days
 
-                if issue.status == Issue.Status.FIXED:
+                if issue.status == Issue.Status.FIXED.value:
                     issue.fix_date = datetime.now()
                     diff = relativedelta(issue.fix_date, issue.in_progress_date)
                     hours, minutes = diff.hours, diff.minutes

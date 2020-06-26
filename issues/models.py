@@ -147,6 +147,7 @@ class Issue(models.Model):
         P1 = 0
         P2 = 1
         P3 = 2
+        NONE = 4
 
     class RepeatCycles(CustomEnum):
         NONE = 0
@@ -170,7 +171,7 @@ class Issue(models.Model):
     attachments = models.ManyToManyField("Attachment", related_name="attachments")
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(Network, related_name='network_issue', null=True, blank=True, on_delete=models.CASCADE)
-    role_details = JSONField()
+    # role_details = JSONField()
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     tags = models.ManyToManyField(HashTag, blank=True)

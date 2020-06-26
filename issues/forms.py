@@ -47,7 +47,8 @@ class IssueForm(forms.Form):
     )
     priority = forms.ChoiceField(
         choices=Issue.PriorityType.as_user_friendly_slugs(),
-        required=False
+        required=False,
+        initial=Issue.PriorityType.NONE.value,
     )
     estimate = forms.IntegerField(required=False, initial=0)
     # elapsedTime = forms.IntegerField(required=False, initial=0)
@@ -57,14 +58,14 @@ class IssueForm(forms.Form):
     # inProgressDate = TZAwareDateTimeField(required=False)
     # fixDate = TZAwareDateTimeField(required=False)
     # closedDate = TZAwareDateTimeField(required=False)
-    versionNumber = forms.FloatField(required=False, initial=0)
+    version_number = forms.FloatField(required=False, initial=0)
     assignedUser = forms.CharField(required=False)
-    repeatCycle = forms.ChoiceField(
+    repeat_cycle = forms.ChoiceField(
         choices=Issue.RepeatCycles.as_user_friendly_slugs(),
-        initial=Issue.RepeatCycles.NONE,
+        initial=Issue.RepeatCycles.NONE.value,
         required=False
     )
-    oneOff = forms.DateTimeField(required=False)
+    one_off = forms.DateTimeField(required=False)
 
     FIELD_NAME_MAP = {
         'title': 'title',
@@ -78,11 +79,11 @@ class IssueForm(forms.Form):
         # 'in_progress_date': 'inProgressDate',
         # 'fix_date': 'fixDate',
         # 'closed_date': 'closedDate',
-        'repeat_cycle': 'repeatCycle',
-        'version_number': 'versionNumber',
+        'repeat_cycle': 'repeat_cycle',
+        'version_number': 'version_number',
         'network': 'network',
         'assignee': 'assignedUser',
-        'one_off': 'oneOff'
+        'one_off': 'one_off'
     }
 
     def get_preview(self, url):
@@ -165,8 +166,8 @@ class IssueForm(forms.Form):
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
 
-        if 'repeatCycle' in cleaned_data:
-            cleaned_data['repeatCycle'] = Issue.RepeatCycles.from_slug(cleaned_data['repeatCycle'])
+        if 'repeat_cycle' in cleaned_data:
+            cleaned_data['repeat_cycle'] = Issue.RepeatCycles.from_slug(cleaned_data['repeat_cycle'])
 
         return cleaned_data
 

@@ -187,10 +187,10 @@ class ToDoListListView(BaseView):
                 if channel:
                     todolist.channel = channel
 
-                if not todolist.custom_privacy:
+                if todolist.custom_privacy:
                     todolist.custom_privacy = custom_privacy
                 if content_privacy:
-                    todolist.content_privacy = custom_privacy
+                    todolist.content_privacy = content_privacy
                 todolist.save()
                 if todolist.visible:
                     if todolist.collaboration:

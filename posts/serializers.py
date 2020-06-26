@@ -321,10 +321,10 @@ class PostSerializer(serializers.ModelSerializer):
                 end = obj.created + timedelta(days=5)
                 summarized['todolist']['closedTodos'] = todos.filter(
                     status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
-            elif obj.folder.repeat_cycle == Folder.RepeatCycles.MONTHLY:
+            elif obj.folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
                 end = obj.created + timedelta(days=30)
                 summarized['todolist']['closedTodos'] = todos.filter(
-                    status=Issue.Status.CLOSED, closed_date__date=end.date()).count()
+                    status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
             summarized['todolist']['totalCount'] = summarized['todolist']['closedTodos'] + \
                 summarized['todolist']['openTodos']
         return summarized

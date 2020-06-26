@@ -271,7 +271,9 @@ class Post(CacheableMixin, GeoObject):
     recurrence = models.TextField(blank=True, null=True)
     meeting_password = models.CharField(null=True, blank=True, max_length=100)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
-    last_comment = models.ForeignKey('generic.Comment', related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
+    last_comment = models.ForeignKey(
+        'generic.Comment',
+        related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
 
     @property
     def url(self):
@@ -410,10 +412,13 @@ class Post(CacheableMixin, GeoObject):
                 folder=folder,
                 content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
             todos = ToDo.objects.filter(uid__in=todo_uids)
-            today_item_count = todos.filter(status=Issue.Status.OPEN, closed_date__date=datetime.now().date()).count()
-            this_week_item_count = todos.filter(status=Issue.Status.OPEN, closed_date__date=end.date()).count()
+            today_item_count = todos.filter(
+                status=Issue.Status.OPEN.value, closed_date__date=datetime.now().date()).count()
+            this_week_item_count = todos.filter(
+                status=Issue.Status.OPEN.value, closed_date__date=end.date()).count()
             month_end_date = datetime(d.year, d.month, calendar.monthrange(d.year, d.month)[-1]).date()
-            this_month_item_count = todos.filter(status=Issue.Status.OPEN, closed_date__date=month_end_date).count()
+            this_month_item_count = todos.filter(
+                status=Issue.Status.OPEN.value, closed_date__date=month_end_date).count()
             if folder.channel:
                 body = folder.channel.name + ' has'
             else:

@@ -702,17 +702,17 @@ class InAppNotifications(gismodels.Model):
             #     'priority': Post.PriorityType.to_camel_case(self.content.priority),
             #     'title': encode_html(self.content.title or self.content.body)}
             post = encode_html(self.content.title or self.content.description)
-            if self.content.status == Issue.Status.OPEN:
+            if self.content.status == Issue.Status.OPEN.value:
                 body = _('New Issue Created %(post)s') % {'post': post}
-            elif self.content.status == Issue.Status.FIXED:
+            elif self.content.status == Issue.Status.FIXED.value:
                 body = _('Issue Fixed %(post)s') % {'post': post}
-            elif self.content.status == Issue.Status.CLOSED:
+            elif self.content.status == Issue.Status.CLOSED.value:
                 body = _('Issue Closed %(post)s') % {'post': post}
-            elif self.content.status == Issue.Status.POOL:
+            elif self.content.status == Issue.Status.POOL.value:
                 body = _('Feature Pooled %(post)s') % {'post': post}
-            elif self.content.status == Issue.Status.RELEASED:
+            elif self.content.status == Issue.Status.RELEASED.value:
                 body = _('Feature Released %(post)s') % {'post': post}
-            elif self.content.status == Issue.Status.IN_PROGRESS:
+            elif self.content.status == Issue.Status.IN_PROGRESS.value:
                 body = _('Work Got Started %(post)s') % {'post': post}
         elif self.inappnotification_type.slug == 'new-reminder':
             title = encode_html(

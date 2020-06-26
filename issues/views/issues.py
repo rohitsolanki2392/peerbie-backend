@@ -438,7 +438,7 @@ class ProductsListView(IssueViewBase):
                 product = Product.objects.filter(slug=slug).first()
             if product not in network.issue_products.all():
                 network.issue_products.add(product)
-            serializer = ProductSerializer(instance=product, network=self.networ, user=self.user)
+            serializer = ProductSerializer(instance=product, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
 

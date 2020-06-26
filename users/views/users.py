@@ -357,46 +357,46 @@ class ContactsListView(BaseView):
             raise ErrorPermissions()
         contacts = self.data.get('contacts', None)
         result = []
-        for contact in contacts.split("|"):
-            data = {}
-            for item in contact.split(","):
-                j = item.split("=")
-                k = iter(j)
-                d = dict(zip(k, k))
-                data.update(d)
-            if 'phone' in data and ContactInformation.objects.filter(phone1=data['phone']).exists():
-                contact = ContactInformation.objects.filter(phone1=data['phone'])[0]
-            elif 'email' in data and ContactInformation.objects.filter(email=data['email']).exists():
-                contact = ContactInformation.objects.filter(email=data['email'])[0]
-            else:
-                form = ContactInformationForm(data)
-                if form.is_valid():
-                    contact = form.save()
-            if not isinstance(contact, ContactInformation):
-                continue
-            contact.first_name = contact.first_name or data.get('firstname', None)
-            contact.last_name = contact.last_name or data.get('lastname', None)
-            contact.email = contact.email or data.get('email', None)
-            contact.phone1 = contact.phone1 or data.get('phone', None)
-            if not contact.user and User.objects.filter(
-                Q(username=contact.phone1) | Q(username=contact.email) |
-                    Q(email=contact.email)).exists():
-                user = User.objects.filter(
-                    Q(username=contact.phone1) | Q(username=contact.email) | Q(email=contact.email))[0]
-                user.profile.contact = contact
-                contact.save()
-                user.profile.save()
+        # for contact in contacts.split("|"):
+        #     data = {}
+        #     for item in contact.split(","):
+        #         j = item.split("=")
+        #         k = iter(j)
+        #         d = dict(zip(k, k))
+        #         data.update(d)
+        #     if 'phone' in data and ContactInformation.objects.filter(phone1=data['phone']).exists():
+        #         contact = ContactInformation.objects.filter(phone1=data['phone'])[0]
+        #     elif 'email' in data and ContactInformation.objects.filter(email=data['email']).exists():
+        #         contact = ContactInformation.objects.filter(email=data['email'])[0]
+        #     else:
+        #         form = ContactInformationForm(data)
+        #         if form.is_valid():
+        #             contact = form.save()
+        #     if not isinstance(contact, ContactInformation):
+        #         continue
+        #     contact.first_name = contact.first_name or data.get('firstname', None)
+        #     contact.last_name = contact.last_name or data.get('lastname', None)
+        #     contact.email = contact.email or data.get('email', None)
+        #     contact.phone1 = contact.phone1 or data.get('phone', None)
+        #     if not contact.user and User.objects.filter(
+        #         Q(username=contact.phone1) | Q(username=contact.email) |
+        #             Q(email=contact.email)).exists():
+        #         user = User.objects.filter(
+        #             Q(username=contact.phone1) | Q(username=contact.email) | Q(email=contact.email))[0]
+        #         user.profile.contact = contact
+        #         contact.save()
+        #         user.profile.save()
 
-            if contact.user:
-                if self.user != contact.user:
-                    tag = Tag.objects.get_or_create(label='friend', user=self.user)[0]
-                    contact.tags.add(tag)
+        #     if contact.user:
+        #         if self.user != contact.user:
+        #             tag = Tag.objects.get_or_create(label='friend', user=self.user)[0]
+        #             contact.tags.add(tag)
 
-            contact.save()
-            if self.user not in contact.imported_users.all():
-                contact.imported_users.add(self.user)
-                contact.save()
-            result.append(contact.first_name)
+        #     contact.save()
+        #     if self.user not in contact.imported_users.all():
+        #         contact.imported_users.add(self.user)
+        #         contact.save()
+        #     result.append(contact.first_name)
 
         return Response({"success": "ok"}, status=status.HTTP_200_OK)
 
@@ -404,76 +404,76 @@ class ContactsListView(BaseView):
         if self.user.username != username:
             raise ErrorPermissions()
 
-        contacts = self.data.get('contacts', None)
+        # contacts = self.data.get('contacts', None)
         associated = []
-        if contacts is not None:
-            for contact in contacts.split("|"):
-                data = {}
-                for item in contact.split(","):
-                    j = item.split("=")
-                    k = iter(j)
-                    d = dict(zip(k, k))
-                    data.update(d)
-                if 'phone' in data and ContactInformation.objects.filter(phone1=data['phone']).exists():
-                    contact = ContactInformation.objects.filter(phone1=data['phone'])[0]
-                elif 'email' in data and ContactInformation.objects.filter(email=data['email']).exists():
-                    contact = ContactInformation.objects.filter(email=data['email'])[0]
-                else:
-                    form = ContactInformationForm(data)
-                    if form.is_valid():
-                        contact = form.save()
-                    if not isinstance(contact, ContactInformation):
-                        continue
-                    contact.first_name = contact.first_name or data.get('firstname', None)
-                    contact.last_name = contact.last_name or data.get('lastname', None)
-                    contact.email = contact.email or data.get('email', None)
-                    contact.phone1 = contact.phone1 or data.get('phone', None)
-                if not contact.user and User.objects.filter(
-                    Q(username=contact.phone1) | Q(username=contact.email) |
-                        Q(email=contact.email)).exists():
-                    user = User.objects.filter(
-                        Q(username=contact.phone1) | Q(username=contact.email) |
-                        Q(email=contact.email))[0]
-                    user.profile.contact = contact
-                    contact.save()
-                    user.profile.save()
+        # if contacts is not None:
+        #     for contact in contacts.split("|"):
+        #         data = {}
+        #         for item in contact.split(","):
+        #             j = item.split("=")
+        #             k = iter(j)
+        #             d = dict(zip(k, k))
+        #             data.update(d)
+        #         if 'phone' in data and ContactInformation.objects.filter(phone1=data['phone']).exists():
+        #             contact = ContactInformation.objects.filter(phone1=data['phone'])[0]
+        #         elif 'email' in data and ContactInformation.objects.filter(email=data['email']).exists():
+        #             contact = ContactInformation.objects.filter(email=data['email'])[0]
+        #         else:
+        #             form = ContactInformationForm(data)
+        #             if form.is_valid():
+        #                 contact = form.save()
+        #             if not isinstance(contact, ContactInformation):
+        #                 continue
+        #             contact.first_name = contact.first_name or data.get('firstname', None)
+        #             contact.last_name = contact.last_name or data.get('lastname', None)
+        #             contact.email = contact.email or data.get('email', None)
+        #             contact.phone1 = contact.phone1 or data.get('phone', None)
+        #         if not contact.user and User.objects.filter(
+        #             Q(username=contact.phone1) | Q(username=contact.email) |
+        #                 Q(email=contact.email)).exists():
+        #             user = User.objects.filter(
+        #                 Q(username=contact.phone1) | Q(username=contact.email) |
+        #                 Q(email=contact.email))[0]
+        #             user.profile.contact = contact
+        #             contact.save()
+        #             user.profile.save()
 
-                if contact.user:
-                    if self.user != contact.user:
-                        tag = Tag.objects.get_or_create(label='friend', user=self.user)[0]
-                        if tag not in contact.tags.all():
-                            contact.tags.add(tag)
+        #         if contact.user:
+        #             if self.user != contact.user:
+        #                 tag = Tag.objects.get_or_create(label='friend', user=self.user)[0]
+        #                 if tag not in contact.tags.all():
+        #                     contact.tags.add(tag)
 
-                contact.save()
-                if self.user not in contact.imported_users.all():
-                    contact.imported_users.add(self.user)
-                    contact.save()
-                associated.append(contact.first_name)
+        #         contact.save()
+        #         if self.user not in contact.imported_users.all():
+        #             contact.imported_users.add(self.user)
+        #             contact.save()
+        #         associated.append(contact.first_name)
 
-        disassociate = self.data.get('disassociate', None)
+        # disassociate = self.data.get('disassociate', None)
         disassociated = []
-        if disassociate is not None:
-            for items in disassociate.split("|"):
-                data = {}
-                for item in items.split(","):
-                    j = item.split("=")
-                    k = iter(j)
-                    d = dict(zip(k, k))
-                    data.update(d)
-                if 'phone' in data and ContactInformation.objects.filter(phone1=data['phone']).exists():
-                    contact = ContactInformation.objects.filter(phone1=data['phone'])[0]
-                elif 'email' in data and ContactInformation.objects.filter(email=data['email']).exists():
-                    contact = ContactInformation.objects.filter(email=data['email'])[0]
-                else:
-                    contact = None
-                if contact and self.user in contact.imported_users.all():
-                    contact.imported_users.remove(self.user)
-                    for tag in Tag.objects.filter(user=self.user):
-                        if tag in contact.tags.all():
-                            contact.tags.remove(tag)
-                    contact.save()
+        # if disassociate is not None:
+        #     for items in disassociate.split("|"):
+        #         data = {}
+        #         for item in items.split(","):
+        #             j = item.split("=")
+        #             k = iter(j)
+        #             d = dict(zip(k, k))
+        #             data.update(d)
+        #         if 'phone' in data and ContactInformation.objects.filter(phone1=data['phone']).exists():
+        #             contact = ContactInformation.objects.filter(phone1=data['phone'])[0]
+        #         elif 'email' in data and ContactInformation.objects.filter(email=data['email']).exists():
+        #             contact = ContactInformation.objects.filter(email=data['email'])[0]
+        #         else:
+        #             contact = None
+        #         if contact and self.user in contact.imported_users.all():
+        #             contact.imported_users.remove(self.user)
+        #             for tag in Tag.objects.filter(user=self.user):
+        #                 if tag in contact.tags.all():
+        #                     contact.tags.remove(tag)
+        #             contact.save()
 
-                    disassociated.append(contact.first_name)
+        #             disassociated.append(contact.first_name)
         return Response({'associated': len(associated), 'disassociated': len(disassociated)}, status=status.HTTP_200_OK)
 
 

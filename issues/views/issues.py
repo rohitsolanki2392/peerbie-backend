@@ -1,5 +1,5 @@
 import logging
-import ast
+# import ast
 # import operator
 import math
 from datetime import datetime
@@ -182,7 +182,7 @@ class IssueListView(IssueViewBase):
                         form.save_attachment(issue, attachment_type)
 
                 if custom_privacy:
-                    issue.custom_privacy = ast.literal_eval(custom_privacy)
+                    issue.custom_privacy = custom_privacy
 
                 if self.data.get('content_privacy', None):
                     issue.content_privacy = self.data.get('content_privacy')
@@ -299,8 +299,8 @@ class IssueDetailView(IssueViewBase):
         if form.is_valid():
             issue = form.save()
             # tag = data.get('tag', None)
-            issue.content_privacy = ast.literal_eval(content_privacy)
-            issue.custom_privacy = ast.literal_eval(custom_privacy)
+            issue.content_privacy = content_privacy
+            issue.custom_privacy = custom_privacy
             if not channel:
                 issue.channel = None
             issue.save()

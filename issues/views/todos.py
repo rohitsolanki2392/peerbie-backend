@@ -1,5 +1,5 @@
 import logging
-import ast
+# import ast
 # import operator
 # import math
 from datetime import datetime
@@ -195,7 +195,7 @@ class ToDoListView(BaseView):
                         form.save_attachment(todo, attachment_type)
 
                 if custom_privacy:
-                    todo.custom_privacy = ast.literal_eval(custom_privacy)
+                    todo.custom_privacy = custom_privacy
 
                 if self.data.get('content_privacy', None):
                     todo.content_privacy = self.data.get('content_privacy')
@@ -285,8 +285,8 @@ class ToDoDetailView(ToDoListView):
         form = IssueForm(data, instance=todo)
         if form.is_valid():
             todo = form.save()
-            todo.content_privacy = ast.literal_eval(content_privacy)
-            todo.custom_privacy = ast.literal_eval(custom_privacy)
+            todo.content_privacy = content_privacy
+            todo.custom_privacy = custom_privacy
             if not channel:
                 todo.channel = None
             todo.assignee = assigned_user

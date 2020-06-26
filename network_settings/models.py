@@ -22,7 +22,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 # from api.interfaces import ISerializable
 from utils.datastructures import CustomEnum, get_date_in_months
-# from cache.mixins import CacheableMixin
+from utils.cache.mixins import CacheableMixin
 # from contributors.models import Account
 # from cache.utils import cached
 # from notifications.models import InAppNotifications
@@ -2076,7 +2076,7 @@ class LocationQueryset(QuerySet):
 #         )
 
 
-class Location(GeoObject):
+class Location(CacheableMixin, GeoObject):
 
     objects = BaseManager.from_queryset(LocationQueryset)()
 

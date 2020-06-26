@@ -1028,7 +1028,7 @@ class NetworkCreateForm(forms.Form):
 
 
 class LocationForm(forms.Form):
-    venueId = forms.CharField(required=True, max_length=100, label='Venue Id')
+    venue_id = forms.CharField(required=True, max_length=100, label='Venue Id')
     category = forms.CharField(required=True, max_length=50, label='Category')
     name = forms.CharField(required=True, max_length=200, label='Name')
     address = forms.CharField(required=False, max_length=200, label='Address')
@@ -1036,18 +1036,18 @@ class LocationForm(forms.Form):
     state = forms.CharField(required=False, max_length=200, label='State')
     postcode = forms.CharField(required=False, max_length=50, label='PostCode')
     country = forms.CharField(required=False, max_length=200, label='Country')
-    crossStreet = forms.CharField(required=False, max_length=200, label='Cross Street')
+    cross_street = forms.CharField(required=False, max_length=200, label='Cross Street')
     latitude = forms.CharField(required=False, max_length=200, label='latitude')
     longitude = forms.CharField(required=False, max_length=200, label='longitude')
     image = forms.CharField(required=False, max_length=500, label='image')
     rating = forms.FloatField(min_value=0.0, max_value=10.0, required=False, label='Rating')
-    iconUrl = forms.URLField(required=False, label='iconUrl')
+    icon_url = forms.URLField(required=False, label='iconUrl')
     phone = forms.CharField(required=False, max_length=20, label='Phone Number')
     website = forms.URLField(required=False, label='Website')
 
     FIELD_NAME_MAP = {
         'name': 'name',
-        'venue_id': 'venueId',
+        'venue_id': 'venue_id',
         'category': 'category',
         'rating': 'rating',
         'phone': 'phone',
@@ -1131,7 +1131,7 @@ class LocationForm(forms.Form):
         data = self.cleaned_data
         country = state = None
         street_1 = data.get('address', '')
-        street_2 = data.get('crossStreet', '')
+        street_2 = data.get('cross_street', '')
         city = data.get('city', None)
         state_name = data.get('state', None)
         postcode = data.get('postcode', '')
@@ -1172,8 +1172,8 @@ class LocationForm(forms.Form):
             location = self.instance
         else:
             # Set sensible defaults if this is a newly created location
-            if Location.objects.filter(venue_id=self.cleaned_data.get('venueId')).exists():
-                location = Location.objects.filter(venue_id=self.cleaned_data.get('venueId')).first()
+            if Location.objects.filter(venue_id=self.cleaned_data.get('venue_id')).exists():
+                location = Location.objects.filter(venue_id=self.cleaned_data.get('venue_id')).first()
             else:
                 location = Location()
 

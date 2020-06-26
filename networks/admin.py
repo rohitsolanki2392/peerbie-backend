@@ -247,7 +247,7 @@ class NetworkAdmin(admin.ModelAdmin):
                             body=data.get('body'),
                             network=network,
                             category=Category.objects.get(slug='announcements'),
-                            type=Post.Types.POST,
+                            type=Post.Types.POST.value,
                             author=network.admin,
                             commentable=True,
                             shareable=True,

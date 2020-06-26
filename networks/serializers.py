@@ -3,9 +3,10 @@ from rest_framework import serializers
 
 from network_settings.models import Role
 from networks.models import Network, Member, Channel, ChannelMember
-from notifications.models import UserNetworkNotificationSetting
+from notifications.models import UserNetworkNotificationSetting, UserContentNotification
 # from uploads.models import Upload
 # from users.models import Profile
+from django.contrib.contenttypes.models import ContentType
 from users.serializers import UserSerializer, ImageSerializer
 from uploads.serializers import UploadSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
@@ -204,13 +205,14 @@ class ChannelSerializer(serializers.ModelSerializer):
     network = serializers.CharField(source='network.name')
     network_uid = serializers.CharField(source='network.uid')
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+    muted = serializers.SerializerMethodField()
 
     class Meta:
         model = Channel
         fields = ['access', 'network', 'network_uid', 'content_privacy', 'custom_privacy',
                   'description', 'logo', 'member_count', 'moderator', 'name',
                   'post_count', 'request_count', 'share_url', 'uid', 'user_ids',
-                  'membership'
+                  'membership', 'muted'
 
                   ]
 
@@ -219,6 +221,11 @@ class ChannelSerializer(serializers.ModelSerializer):
             membership = obj.get_memberships(self.user)
             return ChannelMemberSerializer(instance=membership).data
         return {}
+
+    def get_muted(self, obj):
+        mute = UserContentNotification.objects.filter(
+            user=self.user, content_uid=obj.uid, content_type=ContentType.objects.get_for_model(obj)).first()
+        return mute.uid if mute else None
 
     def get_moderator(self, obj):
         return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data

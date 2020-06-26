@@ -160,12 +160,12 @@ class StockImageListView(BaseView):
 
     def get(self, request):
         "Return the serialized upload"
-        stocks = StockImage.objects.filter(state=StockImage.States.ACTIVE)
+        stocks = StockImage.objects.filter(state=StockImage.States.ACTIVE.value)
         img_type = request.GET.get('type', None)
         if img_type:
             if img_type == 'event':
-                stocks = stocks.filter(type=StockImage.Types.EVENT)
+                stocks = stocks.filter(type=StockImage.Types.EVENT.value)
             elif img_type == 'group':
-                stocks = stocks.filter(type=StockImage.Types.GROUP)
+                stocks = stocks.filter(type=StockImage.Types.GROUP.value)
 
         return self.paginate(stocks)

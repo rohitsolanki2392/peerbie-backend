@@ -175,8 +175,8 @@ class ChannelDetailView(BaseView):
                 Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
                 Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
 
-        if web_user == self.user:
-            return channel.simplified_for_user(self.user)
+        # if web_user == self.user:
+        #     return channel.simplified_for_user(self.user)
 
         if (channel.access == Channel.AccessTypes.Hidden.value):
             if not member or not ChannelMember.objects.filter(channel=channel, member=member).exists():
@@ -270,11 +270,11 @@ class ChannelMemberListView(BaseView):
 
         username = request.POST.get('user', None)
         action = request.POST.get('action', 'normal')
-        action = ChannelMember.Types.Admin if action == 'admin' else ChannelMember.Types.Normal
+        action = ChannelMember.Types.Admin.value if action == 'admin' else ChannelMember.Types.Normal.value
         channel_member = ChannelMember.objects.filter(channel=channel, member__user=self.user).first()
         delete_users = request.POST.get('delete_users', None)
         if self.user == channel.moderator or\
-                (channel_member and channel_member.type == ChannelMember.Types.Admin):
+                (channel_member and channel_member.type == ChannelMember.Types.Admin.value):
             result = []
             if username:
                 usernames = [i.strip() for i in username.split('|')]
@@ -487,7 +487,7 @@ class ChannelMemberDetailView(BaseView):
         channel = get_object_or_404(Channel, pk=channel_uid)
         channel_member = get_object_or_404(ChannelMember, pk=member_uid)
         admin_member = ChannelMember.objects.filter(
-            member__user=self.user, channel=channel, type=ChannelMember.Types.Admin).exists()
+            member__user=self.user, channel=channel, type=ChannelMember.Types.Admin.value).exists()
         if (channel_member.channel != channel) or (channel.moderator != self.user and not admin_member):
             raise ErrorPermissions()
         if channel.access != Channel.AccessTypes.Open.value and channel.moderator != self.user and not admin_member:
@@ -495,7 +495,7 @@ class ChannelMemberDetailView(BaseView):
 
         state = self.data.get('state', None)
         action = self.data.get('action', None)
-        action = ChannelMember.Types.Admin if action == 'admin' else ChannelMember.Types.Normal
+        action = ChannelMember.Types.Admin.value if action == 'admin' else ChannelMember.Types.Normal.value
         if channel.moderator == self.user or admin_member:
             channel_member.type = action
             channel_member.save()

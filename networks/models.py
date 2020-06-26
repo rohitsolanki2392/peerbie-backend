@@ -259,7 +259,7 @@ class Network(GeoObject, CacheableMixin):
         sub_type = None
         if self.sub_type:
             network_type = settings.CONFIGURATIONS[[i for i in settings.CONFIGURATIONS if
-                                                  settings.CONFIGURATIONS[i]['value'] == self.network_type][0]]
+                                                    settings.CONFIGURATIONS[i]['value'] == self.network_type][0]]
             sub_type = [i for i in network_type['sub_type'] if
                         network_type['sub_type'][i]['value'] == str(self.sub_type)][0]
         return sub_type
@@ -834,7 +834,7 @@ post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_
 #     system = User.objects.filter(username='system').get()
 
 #     other_admin = Member.objects.filter(network=member.network,
-#                                         type=Member.Types.Admin).exclude(uid=member.uid).first() or system
+#                                         type=Member.Types.Admin.value).exclude(uid=member.uid).first() or system
 
 #     if member.network.admin == member.user and other_admin == system:
 #         member.network.admin = other_admin

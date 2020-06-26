@@ -36,7 +36,7 @@ class IssueForm(forms.Form):
 
     type = forms.ChoiceField(
         choices=Issue.Types.as_user_friendly_slugs(),
-        initial=Issue.Types.ISSUE,
+        initial=Issue.Types.ISSUE.value,
         required=False
     )
 

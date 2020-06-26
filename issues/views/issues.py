@@ -395,7 +395,7 @@ class IssueDetailView(IssueViewBase):
             member = Member.objects.filter(user=self.user, network=issue.network).first()
 
         if self.user == issue.user or (issue.network and self.user == issue.network.admin) or\
-                (member and member.type == Member.Types.Admin):
+                (member and member.type == Member.Types.Admin.value):
             return
         raise ErrorPermissions()
 

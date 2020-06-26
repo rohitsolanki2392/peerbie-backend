@@ -160,7 +160,7 @@ class ToDoListView(BaseView):
                 todo = form.save()
                 todo.user = self.user
                 todo.open_date = datetime.now()
-                todo.type = ToDo.Types.TODO
+                todo.type = ToDo.Types.TODO.value
 
                 if data.get('network'):
                     network = Network.objects.filter(uid=data.get('network')).first()
@@ -356,7 +356,7 @@ class ToDoDetailView(ToDoListView):
             member = Member.objects.filter(user=self.user, network=todo.network).first()
 
         if self.user == todo.user or (todo.network and self.user == todo.network.admin) or\
-                (member and member.type == Member.Types.Admin):
+                (member and member.type == Member.Types.Admin.value):
             return
         raise ErrorPermissions()
 

@@ -2004,9 +2004,9 @@ def get_network_report(request):
                 member_qs = Member.objects.filter(network=network)
                 new_member_qs = Member.objects.filter(network=network)
                 sign_in_qs = Member.objects.filter(network=network)
-                post_qs = Post.objects.filter(network=network, type=Post.Types.POST)
-                buy_sell_qs = Post.objects.filter(network=network, type=Post.Types.OFFER)
-                event_qs = Post.objects.filter(network=network, type=Post.Types.EVENT)
+                post_qs = Post.objects.filter(network=network, type=Post.Types.POST.value)
+                buy_sell_qs = Post.objects.filter(network=network, type=Post.Types.OFFER.value)
+                event_qs = Post.objects.filter(network=network, type=Post.Types.EVENT.value)
                 comment_qs = Comment.objects.filter(content_uid__in=post_qs.values_list('pk'))
                 likes_qs = Like.objects.filter(
                     Q(content_uid__in=post_qs.values_list('pk')) | Q(content_uid__in=comment_qs.values_list('pk')))

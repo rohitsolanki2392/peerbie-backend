@@ -6,7 +6,7 @@ from datetime import datetime
 from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
-from django.db.models import Q, Prefetch
+from django.db.models import Q
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
 from django.contrib.gis.db.models.functions import Distance
@@ -339,7 +339,7 @@ class PostListView(PostViewBase):
                     inappnotification_type = InAppNotificationType.objects.get(slug='classified-added')
                 elif post.type == Post.Types.QUESTION.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-question')
-                # elif post.type == Post.Types.MEETING:
+                # elif post.type == Post.Types.MEETING.value:
                 #     inappnotification_type = InAppNotificationType.objects.get(slug='new-meeting')
                 else:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-post')
@@ -587,7 +587,7 @@ class PostDetailView(PostViewBase):
             member = Member.objects.filter(user=self.user, network=post.network).first()
 
         if self.user == post.author or (post.network and self.user == post.network.admin) or\
-                (member and member.type == Member.Types.Admin):
+                (member and member.type == Member.Types.Admin.value):
             return
         raise ErrorPermissions()
 

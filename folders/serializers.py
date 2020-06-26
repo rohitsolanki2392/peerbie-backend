@@ -7,6 +7,9 @@ from utils.datastructures import formatted_privacy_settings
 from users.serializers import UserSerializer
 from networks.serializers import ChannelSerializer
 
+from notifications.models import UserContentNotification
+from django.contrib.contenttypes.models import ContentType
+
 
 class FolderSerializer(serializers.ModelSerializer):
 
@@ -23,6 +26,7 @@ class FolderSerializer(serializers.ModelSerializer):
     channel = ChannelSerializer()
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     repeat_cycle = serializers.SerializerMethodField()
+    muted = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -36,7 +40,8 @@ class FolderSerializer(serializers.ModelSerializer):
         fields = ('last_image', 'uid', 'visible', 'post_count', 'one_off',
                   'open_todos', 'closed_todos', 'total_count', 'content_privacy',
                   'post_uid', 'privacy', 'custom_privacy', 'description', 'collaboration',
-                  'user', 'channel', 'name', 'share_url', 'repeat_cycle', 'issue_status')
+                  'user', 'channel', 'name', 'share_url', 'repeat_cycle', 'issue_status',
+                  'muted')
 
     def get_post_count(self, obj):
         return obj.attachments.count()
@@ -64,3 +69,8 @@ class FolderSerializer(serializers.ModelSerializer):
 
     def get_repeat_cycle(self, obj):
         return Folder.RepeatCycles.to_slug(obj.repeat_cycle) if obj.repeat_cycle else None
+
+    def get_muted(self, obj):
+        mute = UserContentNotification.objects.filter(
+            user=self.user, content_uid=obj.uid, content_type=ContentType.objects.get_for_model(obj)).first()
+        return mute.uid if mute else None

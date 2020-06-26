@@ -68,7 +68,7 @@ class CommentForUserListView(GenericForUserListView):
             soup.find('meta', attrs={'property': 'description'}) or \
             soup.find('meta', attrs={'name': 'description'})
         if description is not None:
-            description = description.attrs.get('content').encode('utf-8')
+            description = description.attrs.get('content')#.encode('utf-8')
         else:
             description = ''
             for line in soup.body.findAll('p'):

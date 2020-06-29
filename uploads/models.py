@@ -22,7 +22,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from utils.datastructures.hashpath import HashPathStorage
 
 from easy_thumbnails.files import get_thumbnailer
-
+from  easy_thumbnails.exceptions import InvalidImageFormatError
 # from api.interfaces import ISerializable
 from geo.models import GeoDataSource
 from utils.datastructures import CustomEnum
@@ -119,7 +119,8 @@ class Upload(models.Model):
         for size in THUMBNAIL_SIZES:
             thumbnail_options.update({'size': (size, size)})
             try:
-                thumbnails[size] = thumbnailer.get_thumbnail(thumbnail_options).url
+                rel_name = thumbnailer.get_thumbnail(thumbnail_options).url.split(MEDIA_ROOT)[1]
+                thumbnails[size] = UPLOADS_URL + rel_name.lstrip('/')
             except:
                 thumbnails[size] = None
         # manager = ThumbnailManager(self.full_path, THUMBNAIL_SIZES, MEDIA_ROOT, edge_color)

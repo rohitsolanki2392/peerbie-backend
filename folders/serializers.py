@@ -13,7 +13,7 @@ from django.contrib.contenttypes.models import ContentType
 
 class FolderSerializer(serializers.ModelSerializer):
 
-    last_image = serializers.CharField(source='last_content_image')
+    last_image = serializers.JSONField(source='last_content_image')
     post_count = serializers.SerializerMethodField()
     one_off = serializers.SerializerMethodField()
     open_todos = serializers.SerializerMethodField()

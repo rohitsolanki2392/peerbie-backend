@@ -36,9 +36,17 @@ class VoteSerializer(serializers.ModelSerializer):
 
 class ChoiceSerializer(serializers.ModelSerializer):
 
+    percentage = serializers.SerializerMethodField()
+
     class Meta:
         model = Choice
-        exclude = ('post', )
+        fields = ['uid', 'choice', 'votes', 'order', 'percentage']
+
+    def get_percentage(self, obj):
+        if obj.votes:
+            sum_of_votes = obj.post.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
+            return (float(obj.votes) / float(sum_of_votes)) * 100
+        return 0
 
 
 class PostSerializer(serializers.ModelSerializer):

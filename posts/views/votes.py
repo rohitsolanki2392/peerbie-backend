@@ -35,7 +35,7 @@ class VoteForPostListView(BaseView):
                 choice = Choice.objects.get(uid=self.data['choice'])
                 if self.user.votes.filter(choice=choice).exists():
                     raise ErrorBadRequest(_('User already voted for this question'))
-                if post.state != Post.States.ACTIVE:
+                if post.state != Post.States.ACTIVE.value:
                     raise ErrorBadRequest(_('Trying to vote for an inactive question'))
                 vote = form.save()
                 vote.choice = choice
@@ -46,7 +46,7 @@ class VoteForPostListView(BaseView):
                 post.create_inappnotifications(self.user, inappnotification_type)
 
                 reward_trigger = RewardTrigger.objects.filter(
-                    trigger='vote', context=RewardTrigger.Contexts.SYSTEM).first()
+                    trigger='vote', context=RewardTrigger.Contexts.SYSTEM.value).first()
                 member = None
                 if post.network:
                     reward_trigger = RewardTrigger.objects.filter(context_uid=str(post.network.uid), trigger='vote',

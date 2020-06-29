@@ -125,11 +125,11 @@ class CustomPasswordResetForm(PasswordResetForm):
 
 class ProfileForm(forms.Form):
     email = forms.EmailField(required=False)
-    firstName = forms.CharField(max_length=30, required=False)
-    lastName = forms.CharField(max_length=30, required=False)
+    first_name = forms.CharField(max_length=30, required=False)
+    last_name = forms.CharField(max_length=30, required=False)
     gender = forms.ChoiceField(choices=get_genders(), required=False)
     dob = forms.DateField(label=_('Date of birth'), widget=DateOfBirthWidget(), required=False)
-    phoneNumber = forms.CharField(max_length=15, required=False)
+    phone_number = forms.CharField(max_length=15, required=False)
 
     def __init__(self, *args, **kwargs):
         # get values from user parameter
@@ -140,12 +140,12 @@ class ProfileForm(forms.Form):
         profile = Profile.objects.get(user=self.user)
 
         kwargs['initial'] = {
-            'firstName': self.user.first_name,
-            'lastName': self.user.last_name,
+            'first_name': self.user.first_name,
+            'last_name': self.user.last_name,
             'email': self.user.email,
             'gender': profile.gender,
             'dob': profile.dob,
-            'phoneNumber': profile.phone_number,
+            'phone_number': profile.phone_number,
         }
 
         super(ProfileForm, self).__init__(*args, **kwargs)

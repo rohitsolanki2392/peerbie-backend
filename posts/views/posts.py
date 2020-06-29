@@ -329,7 +329,7 @@ class PostListView(PostViewBase):
                                 choice_dict['choice'] = choice.split(':')[1].strip()
                             if choice.split(':')[0].strip().startswith('order'):
                                 choice_dict['order'] = int(choice.split(':')[1].strip())
-                            if choice_dict.keys() == ['order', 'choice']:
+                            if 'order' in choice_dict.keys() and 'choice' in choice_dict.keys():
                                 ch = Choice(**choice_dict)
                                 ch.post = post
                                 ch.save()
@@ -927,7 +927,7 @@ class PostForNetworkView(PostListView):
                                 choice_dict['choice'] = choice.split(':')[1].strip()
                             if choice.split(':')[0].strip().startswith('order'):
                                 choice_dict['order'] = int(choice.split(':')[1].strip())
-                            if choice_dict.keys() == ['order', 'choice']:
+                            if 'order' in choice_dict.keys() and 'choice' in choice_dict.keys():
                                 ch = Choice(**choice_dict)
                                 ch.post = post
                                 ch.save()

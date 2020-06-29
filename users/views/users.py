@@ -1,5 +1,4 @@
 from datetime import datetime
-from django.db.models import Q
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
 from django.utils.translation import ugettext as _
@@ -18,9 +17,9 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest
 from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer
 from notifications.serializers import UserNotificationSerializer, UserContentNotificationSerializer
 from notifications.models import UserNotification, UserContentNotification
-from users.models import Profile, ContactInformation, Tag
+from users.models import Profile, ContactInformation
 from networks.models import Member, Network
-from users.forms import ContactInformationForm
+from users.forms import ProfileForm, ContactInformationForm
 
 
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
@@ -57,6 +56,145 @@ class UserDetailView(BaseView):
         serializer = ProfileSerializer(instance=profile)
         return Response(serializer.data)
 
+    def put(self, request, username, format=None):
+        """Allows updates on the user profile"""
+        # Load user and make sure the current user can modify it
+        user = get_object_or_404(User, username=username)
+        if not self.user == user:
+            raise ErrorPermissions()
+
+        email = self.data.get('email', None)
+        phone1 = self.data.get('phone1', None)
+        phone2 = self.data.get('phone2', None)
+        mobile = self.data.get('mobile', None)
+        work_email = self.data.get('work_email', None)
+        work_phone = self.data.get('work_phone', None)
+
+        last_name = self.data.get('last_name', None)
+        first_name = self.data.get('first_name', None)
+
+        profile = user.profile
+        contact = profile.contact
+
+        zoom_token = self.data.get('zoomToken', None)
+
+        if zoom_token:
+            profile.zoom_token = zoom_token
+
+        # Update contact information
+        contact.email = email or contact.email
+        contact.phone1 = phone1 or contact.phone1
+        contact.phone2 = phone2 or contact.phone2
+        contact.mobile = mobile or contact.mobile
+        contact.work_phone = work_phone or contact.work_phone
+        contact.work_email = work_email or contact.work_email
+        contact.first_name = first_name or contact.first_name
+        contact.last_name = last_name or contact.last_name
+        contact.save()
+
+        if self.data.get('availability_status'):
+            profile.availability_status = self.data.get('availability_status')
+
+        # Create the form
+        form = ProfileForm(self.data, instance=user)
+
+        # Check form and return the right status
+        if not form.is_valid():
+            raise ErrorBadRequest(form.errors)
+
+        # Save and invalidate cached copy
+        form.save()
+        if self.data.get('phone_number'):
+            profile.phone_number = self.data.get('phone_number')
+        if self.data.get('gender'):
+            profile.gender = self.data.get('gender')
+        profile.save()
+
+        # Change user network mute settings
+        mute = self.data.get('mute', None)
+        daily_digest = self.data.get('daily_digest', None)
+        contacts_mute = self.data.get('contacts_mute', None)
+        # mute a specific content or user
+        # mute_content_uid = self.data.get('mutecontentUid', None)
+        # mute_content_type = self.data.get('mutecontentType', None)
+        # muted_user_uid = self.data.get('muteUserUid', None)
+
+        if mute is not None:
+            if mute == 'none':
+                # unmute all networks.
+                UserNotification.objects.filter(user=self.user, network__isnull=False, mute=True).filter(
+                    network_id__in=Member.objects.filter(user=user).values_list(
+                        'network_id', flat=True)).update(mute=False)
+            else:
+                if mute == 'all':
+                    network_ids = Member.objects.filter(user=user).values_list('network_id', flat=True)
+                else:
+                    network_ids = [uid.strip() for uid in mute.split("|")]
+                for network in Network.objects.filter(uid__in=network_ids):
+                    if Member.objects.filter(user=user, network=network).exists():
+                        if UserNotification.objects.filter(user=user, network=network).exists():
+                            user_notification = UserNotification.objects.filter(user=user, network=network).first()
+                        else:
+                            user_notification = UserNotification.objects.get_or_create(
+                                user=user, network=network)[0]
+                        user_notification.mute = True
+
+                        user_notification.save()
+                UserNotification.objects.filter(user=self.user, network__isnull=False, mute=True).exclude(
+                    network_id__in=network_ids).update(mute=False)
+
+        if daily_digest is not None:
+            if daily_digest == 'none':
+                # unmute all networks.
+                UserNotification.objects.filter(user=self.user, network__isnull=False, daily_digest=True).filter(
+                    network_id__in=Member.objects.filter(user=user).values_list(
+                        'network_id', flat=True)).update(daily_digest=False)
+            else:
+                if daily_digest == 'all':
+                    network_ids = Member.objects.filter(user=user).values_list('network_id', flat=True)
+                else:
+                    network_ids = [uid.strip() for uid in daily_digest.split("|")]
+                for network in Network.objects.filter(uid__in=network_ids):
+                    if Member.objects.filter(user=user, network=network).exists():
+                        if UserNotification.objects.filter(user=user, network=network).exists():
+                            user_notification = UserNotification.objects.filter(user=user, network=network).first()
+                        else:
+                            user_notification = UserNotification.objects.get_or_create(
+                                user=user, network=network)[0]
+                        user_notification.daily_digest = True
+                        user_notification.save()
+                UserNotification.objects.filter(user=self.user, network__isnull=False, daily_digest=True).exclude(
+                    network_id__in=network_ids).update(daily_digest=False)
+
+        if contacts_mute is not None:
+            if contacts_mute in [False, 'false', 0, 'False', '0']:
+                UserNotification.objects.filter(
+                    user=self.user, contact__isnull=False, mute=True).update(mute=False)
+            else:
+                if contacts_mute in ['all', 'true', 1, True, 'True', '1']:
+                    contact_ids = ContactInformation.objects.filter(imported_users=user).values_list('uid', flat=True)
+                else:
+                    contact_ids = [uid.strip() for uid in contacts_mute.split("|")]
+                existing_contact_ids = UserNotification.objects.filter(
+                    user=user, contact_id__isnull=False).values_list('contact_id', flat=True)
+                if len(existing_contact_ids) > len(contact_ids):
+                    non_existing_ids = set(existing_contact_ids) - set(contact_ids)
+                else:
+                    non_existing_ids = set(contact_ids) - set(existing_contact_ids)
+                for contact in ContactInformation.objects.filter(uid__in=non_existing_ids):
+                    user_notification = UserNotification.objects.get_or_create(user=user, contact=contact)[0]
+                    user_notification.mute = True
+                    user_notification.save()
+                UserNotification.objects.filter(user=self.user, contact_id__in=contact_ids).update(mute=True)
+                UserNotification.objects.filter(user=self.user, contact__isnull=False, mute=True).exclude(
+                    contact_id__in=contact_ids).update(mute=False)
+
+        # update_layer_identity_for_user.delay(self.user)
+        # create_user_identity_in_mongo.delay(self.user, insert=False)
+        profile.delete_from_cache()
+
+        return Response(ProfileSerializer(instance=profile).data, status=status.HTTP_200_OK)
+
 
 class UserMuteView(BaseView):
     """docstring for UserMuteView"""
@@ -76,8 +214,8 @@ class UserMuteView(BaseView):
         user = get_object_or_404(User, username=username)
         if not self.user == user:
             raise ErrorPermissions()
-        # Change user circle mute settings
-        # circle_uid = data.get('circleUid', None)
+        # Change user network mute settings
+        # network_uid = data.get('networkUid', None)
         # mute a specific content or user
         # content_uid = data.get('contentUid', None)
         # content_type = data.get('contentType', None)
@@ -94,17 +232,17 @@ class UserMuteView(BaseView):
         # muted_user = User.objects.filter(username=user_id).first() or User.objects.filter(pk=user_id).first()
         # if user_id and not muted_user:
         #     ErrorBadRequest(_("UserId is not valid"))
-        # if circle_uid is not None:
-        #     circle_ids = [uid.strip() for uid in circle_uid.split("|")]
-        #     for circle in Circle.objects.filter(uid__in=circle_ids):
-        #         if Member.objects.filter(user=user, circle=circle).exists():
+        # if network_uid is not None:
+        #     network_ids = [uid.strip() for uid in network_uid.split("|")]
+        #     for network in Network.objects.filter(uid__in=network_ids):
+        #         if Member.objects.filter(user=user, network=network).exists():
         #             if content_type and content_uid:
         #                 user_notification = UserNotification.objects.get_or_create(
         #                     user=user, content_type=ContentType.objects.get(model=content_type),
-        #                     content_uid=content_uid, circle=circle)[0]
+        #                     content_uid=content_uid, network=network)[0]
         #             elif user_id:
         #                 user_notification = UserNotification.objects.get_or_create(
-        #                     user=user, muted_user=muted_user, circle=circle)[0]
+        #                     user=user, muted_user=muted_user, network=network)[0]
         #             else:
         #                 raise ErrorBadRequest(_("Invalid Request"))
 
@@ -355,8 +493,8 @@ class ContactsListView(BaseView):
     def post(self, request, username):
         if self.user.username != username:
             raise ErrorPermissions()
-        contacts = self.data.get('contacts', None)
-        result = []
+        # contacts = self.data.get('contacts', None)
+        # result = []
         # for contact in contacts.split("|"):
         #     data = {}
         #     for item in contact.split(","):

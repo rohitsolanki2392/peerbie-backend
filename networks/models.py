@@ -245,6 +245,11 @@ class Network(GeoObject, CacheableMixin):
     #     return ('networks-detail', (), {'network_uid': self.uid})
 
     @property
+    def serialized_data(self):
+        from networks.serializers import NetworkSerializer
+        return NetworkSerializer(instance=self).data
+
+    @property
     def formatted_name(self):
         if self.network_type == 3 and self.city:
             return '%s (%s)' % (self.city.name, self.name)
@@ -437,6 +442,11 @@ class Member(models.Model, CacheableMixin):
     @property
     def my_relations(self):
         return {'flagged': getattr(self, 'rel_flagged', None)}
+
+    @property
+    def serialized_data(self):
+        from networks.serializers import MemberBaseSerializer
+        return MemberBaseSerializer(instance=self).data
 
     @property
     def current_city(self):
@@ -694,6 +704,11 @@ class Channel(models.Model, CacheableMixin):
         return self.name
 
     @property
+    def serialized_data(self):
+        from networks.serializers import ChannelSerializer
+        return ChannelSerializer(instance=self).data
+
+    @property
     def member_count(self):
         return ChannelMember.objects.filter(
             channel=self, state=ChannelMember.States.Active.value).count()
@@ -784,6 +799,11 @@ class ChannelMember(models.Model, CacheableMixin):
         if self.channel.moderator == self.member.user:
             mtype = 'admin'
         return mtype
+
+    @property
+    def serialized_data(self):
+        from networks.serializers import ChannelMemberSerializer
+        return ChannelMemberSerializer(instance=self).data
 
 
 class UUIDEncoder(json.JSONEncoder):

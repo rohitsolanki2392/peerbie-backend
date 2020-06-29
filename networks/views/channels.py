@@ -311,7 +311,7 @@ class ChannelMemberListView(BaseView):
                                     context=Invite.ContextTypes.CHANNEL.value,
                                     state=Invite.States.ACTIVE.value).update(state=Invite.States.ARCHIVED.value)
 
-                            result.append(channel_member.summarized)
+                            result.append(ChannelMemberSerializer(instance=channel_member).data)
 
                             inappnotification_type = InAppNotificationType.objects.get(
                                 slug='new-channel-member-by-admin')
@@ -320,7 +320,7 @@ class ChannelMemberListView(BaseView):
                 delete_users = [i.strip() for i in delete_users.split('|')]
                 user_ids = User.objects.filter(username__in=delete_users).values_list('id', flat=True)
                 ChannelMember.objects.filter(channel=channel, member__user__id__in=user_ids).delete()
-            return result
+            return Response(result, status=status.HTTP_200_OK)
 
         else:
             user = User.objects.get(username=username)

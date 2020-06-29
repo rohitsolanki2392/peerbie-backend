@@ -129,7 +129,7 @@ class PostForm(forms.Form):
         description = soup.find('meta', attrs={'name': 'og:description'}) or soup.find(
             'meta', attrs={'property': 'description'}) or soup.find('meta', attrs={'name': 'description'})
         if description is not None and description.attrs.get('content'):
-            description = description.attrs.get('content').encode('utf-8')
+            description = description.attrs.get('content')
         else:
             description = ''
             for line in soup.body.findAll('p'):

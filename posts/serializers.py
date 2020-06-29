@@ -27,18 +27,28 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = ('serviceCategory', 'name', 'slug')
 
 
+class ChoiceSerializer(serializers.ModelSerializer):
+
+    percentage = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Choice
+        fields = ['uid', 'choice', 'votes', 'order', 'percentage']
+
+    def get_percentage(self, obj):
+        if obj.votes:
+            sum_of_votes = obj.post.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
+            return (float(obj.votes) / float(sum_of_votes)) * 100
+        return 0
+
+
 class VoteSerializer(serializers.ModelSerializer):
+
+    choice = ChoiceSerializer()
 
     class Meta:
         model = Vote
         fields = "__all__"
-
-
-class ChoiceSerializer(serializers.ModelSerializer):
-
-    class Meta:
-        model = Choice
-        exclude = ('post', )
 
 
 class PostSerializer(serializers.ModelSerializer):

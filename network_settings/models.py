@@ -2101,6 +2101,11 @@ class Location(CacheableMixin, GeoObject):
     def __unicode__(self):
         return self.name
 
+    @property
+    def serialized_data(self):
+        from network_settings.serializers import LocationSerializer
+        return LocationSerializer(instance=self).data
+
     # @models.permalink
     # def get_api_uri(self):
     #     return ('location-detail', (), {'location_uid': self.uid})

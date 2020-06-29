@@ -188,7 +188,7 @@ class Upload(models.Model):
                 #     manager.create_thumbnail(upload.full_path, width)
                 # else:
                 #     manager.create_thumbnail(upload.full_path, height)
-            upload.straighten()
+            # upload.straighten()
         upload.name = name
         upload.content_type = content_type
         upload.file_size = file_size

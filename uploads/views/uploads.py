@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 
-from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorNotFound
+from api.exceptions import ErrorBadRequest, ErrorNotFound
 from api.views import BaseView
 
 from ..models import Upload, Gallery, GalleryItem, StockImage
@@ -24,8 +24,8 @@ class UploadListView(BaseView):
 
     def post(self, request):
         # make sure the user has permissions to do this
-        if not self.user.has_perm('uploads.add_upload'):
-            raise ErrorPermissions()
+        # if not self.user.has_perm('uploads.add_upload'):
+        #     raise ErrorPermissions()
 
         # process form
         form = UploadForm(request.POST, request.FILES)

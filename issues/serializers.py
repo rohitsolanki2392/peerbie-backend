@@ -113,4 +113,6 @@ class IssueSerializer(BaseIssueSerializer):
 
 class ToDoSerializer(BaseIssueSerializer):
 
-    pass
+    class Meta:
+        model = Issue
+        fields = ('priority',  'repeat_cycle', 'assigned_user') + BaseIssueSerializer.Meta.fields

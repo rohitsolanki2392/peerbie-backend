@@ -844,7 +844,7 @@ def notify_verification(sender, instance, created, raw, **kwargs):
         connection.close()
 
 
-post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+# post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
 
 
 # @receiver(pre_delete, sender=Member)

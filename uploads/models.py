@@ -111,6 +111,11 @@ class Upload(models.Model):
             # If we can't load the image, just assume it's not an image and go on
             return
 
+    @property
+    def get_sizes(self):
+
+        return self.sizes
+
     def _gen_thumbnails(self, edge_color=None):
         """Returns a dictionary of thumbnails"""
         thumbnails = {}

@@ -31,11 +31,12 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     assigned_user = serializers.SerializerMethodField()
     author = serializers.SerializerMethodField()
     channel = serializers.SerializerMethodField()
-    likes_count = serializers.SerializerMethodField()
+    # likes_count = serializers.SerializerMethodField()
     last_comments = serializers.SerializerMethodField()
     last_likes = serializers.SerializerMethodField()
     product = serializers.SerializerMethodField()
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+    type = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
@@ -43,7 +44,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
                   'comment_count', 'content_privacy', 'custom_privacy',
                   'mentioned_users', 'hashtags', 'type', 'attachment_details',
                   'status', 'closed_date', 'share_url', 'assigned_user',
-                  'author', 'channel', 'priority', 'likes_count', 'my_relations',
+                  'author', 'channel', 'priority', 'my_relations',
                   'last_comments', 'last_likes', 'product')
 
     def __init__(self, *args, **kwargs):
@@ -59,6 +60,9 @@ class BaseIssueSerializer(serializers.ModelSerializer):
 
     def get_comment_count(self, obj):
         return obj.comments.count()
+
+    def get_type(self, obj):
+        return obj.Types.to_slug(obj.type)
 
     def get_mentioned_users(self, obj):
         if obj.network and obj.mentioned_users.all():
@@ -82,8 +86,8 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_channel(self, obj):
         return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel else None
 
-    def get_likes_count(self, obj):
-        return Like.summary_count_for_user(obj, self.user)
+    # def get_likes_count(self, obj):
+    #     return Like.summary_count_for_user(obj, self.user)
 
     def get_last_comments(self, obj):
         if obj.comments.first():
@@ -112,13 +116,13 @@ class IssueSerializer(BaseIssueSerializer):
 
 
 class ToDoSerializer(BaseIssueSerializer):
-    
+
     priority = serializers.SerializerMethodField()
     repeat_cycle = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
-        fields = ('priority',  'repeat_cycle', 'assigned_user') + BaseIssueSerializer.Meta.fields
+        fields = ('priority', 'repeat_cycle', 'assigned_user') + BaseIssueSerializer.Meta.fields
 
     def get_priority(self, obj):
         return Issue.PriorityType.to_slug(obj.priority)

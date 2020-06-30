@@ -1203,7 +1203,7 @@ class MembershipDetailView(BaseView):
             raise ErrorPermissions()
         network = get_object_or_404(Network, pk=network_uid)
         if not self.user == member.user and self.user != member.network.admin \
-                and not Member.objects.filter(network=member.network, user=self.user, type=Member.Types.Admin):
+                and not Member.objects.filter(network=member.network, user=self.user, type=Member.Types.Admin.value):
             raise ErrorPermissions()
         return (network, member)
 

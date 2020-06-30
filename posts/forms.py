@@ -39,7 +39,7 @@ class PostForm(forms.Form):
     category = forms.CharField(required=True)
     location = forms.CharField(required=False)
     member = forms.CharField(required=False)
-    attachmentType = forms.ChoiceField(
+    attachment_type = forms.ChoiceField(
         choices=PostAttachment.AttachmentTypes.as_user_friendly_slugs(),
         initial=PostAttachment.AttachmentTypes.PHOTO.value,
         required=False
@@ -51,7 +51,7 @@ class PostForm(forms.Form):
 
     type = forms.ChoiceField(
         choices=Post.Types.as_user_friendly_slugs(),
-        initial=Post.Types.POST,
+        initial=Post.Types.POST.value,
         required=True
     )
     # For events
@@ -61,7 +61,7 @@ class PostForm(forms.Form):
     ends = forms.DateTimeField(required=False)
     phone = forms.CharField(required=False)
     email = forms.CharField(required=False)
-    venueName = forms.CharField(required=False)
+    venue_name = forms.CharField(required=False)
 
     public = forms.BooleanField(initial=True, required=False)
     condition = forms.ChoiceField(
@@ -72,10 +72,10 @@ class PostForm(forms.Form):
         initial=Post.ConditionType.NONE.value,
         required=False
     )
-    fixedPrice = forms.BooleanField(initial=True, required=False)
-    showResults = forms.BooleanField(initial=True, required=False)
+    fixed_price = forms.BooleanField(initial=True, required=False)
+    show_results = forms.BooleanField(initial=True, required=False)
     city = forms.CharField(required=False)
-    sellPrice = forms.FloatField(required=False)
+    sell_price = forms.FloatField(required=False)
     collection_post = forms.BooleanField(initial=False, required=False)
     duration = forms.CharField(required=False)
     meeting_password = forms.CharField(required=False)
@@ -86,8 +86,8 @@ class PostForm(forms.Form):
         'state': 'state',
         'category': 'category',
         'state': 'state',
-        'content_type': 'contentType',
-        'content_uid': 'contentUid',
+        'content_type': 'content_type',
+        'content_uid': 'content_uid',
         'rating': 'rating',
         # 'pinned': 'pinned',
         'channel': 'channel',
@@ -99,14 +99,14 @@ class PostForm(forms.Form):
         'starts': 'starts',
         'ends': 'ends',
         'phone': 'phone',
-        'venue_name': 'venueName',
+        'venue_name': 'venue_name',
         'public': 'public',
         'condition': 'condition',
-        'fixed_price': 'fixedPrice',
-        'show_results': 'showResults',
+        'fixed_price': 'fixed_price',
+        'show_results': 'show_results',
         'network': 'network',
         'city': 'city',
-        'price_high': 'sellPrice',
+        'price_high': 'sell_price',
         'collection_post': 'collection_post',
         'duration': 'duration',
         'meeting_password': 'meeting_password'
@@ -346,10 +346,10 @@ class PostForm(forms.Form):
                 self.cleaned_data['condition'])
 
         # set the price
-        sell = self.cleaned_data.get('sellPrice')
+        sell = self.cleaned_data.get('sell_price')
         if sell:
             post.price_high = Decimal(sell)
-        post.fixed_price = self.cleaned_data.get('fixedPrice', True)
+        post.fixed_price = self.cleaned_data.get('fixed_price', True)
         # if not post.body and post.title:
         #     post.body = post.title
 
@@ -508,8 +508,8 @@ class PostChangeForm(PostForm):
         'state': 'state',
         'type': 'category',
         'state': 'state',
-        'content_type': 'contentType',
-        'content_uid': 'contentUid',
+        'content_type': 'content_type',
+        'content_uid': 'content_uid',
         'rating': 'rating',
         'channel': 'channel',
         'shareable': 'shareable',

@@ -250,7 +250,7 @@ class FCM(NotificationServiceBase):
                 report = InAppNotificationReport(notification=content, device=self.device)
                 report.multicast_id = ','.join([str(c) for c in response['multicast_ids']])
                 message_id = response['results'][0].get('message_id', None)
-                report.message_id = message_id[:49] if message_id and isinstance(message_id, basestring) else None
+                report.message_id = message_id[:49] if message_id and isinstance(message_id, str) else None
                 report.status_message = response['results'][0].get('error', None)
                 report.save()
         except Exception as e:

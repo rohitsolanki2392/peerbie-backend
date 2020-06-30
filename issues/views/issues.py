@@ -121,7 +121,7 @@ class IssueListView(IssueViewBase):
                 products = self.data.getlist('products')
             except:
                 products = self.data['products']
-            if isinstance(products, basestring):
+            if isinstance(products, str):
                 products = products.split(',')
             if len(products) == 1:
                 products = products[0].split(',')

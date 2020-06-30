@@ -10,11 +10,9 @@ from networks.serializers import ChannelSerializer
 class UserNotificationSerializer(serializers.ModelSerializer):
 
     user = serializers.CharField(source='user.profile.get_full_name')
-    mutePeriod = serializers.CharField(source='mute_period')
-    notificationMethod = serializers.CharField(source='notification_method')
-    notificationType = serializers.CharField(source='get_notification_type')
-    mutedUser = serializers.SerializerMethodField(method_name='get_muted_user')
-    mutedContent = serializers.CharField(source='get_content_serializer')
+    notification_type = serializers.CharField(source='get_notification_type')
+    muted_user = serializers.SerializerMethodField(method_name='get_muted_user')
+    muted_content = serializers.CharField(source='get_content_serializer')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -25,8 +23,8 @@ class UserNotificationSerializer(serializers.ModelSerializer):
         """Defining serializer meta data."""
 
         model = UserNotification
-        fields = ('uid', 'user', 'mutePeriod', 'notificationMethod',
-                  'notificationType', 'mutedUser', 'mutedContent')
+        fields = ('uid', 'user', 'mute_period', 'notification_method',
+                  'notification_type', 'muted_user', 'muted_content')
 
     def get_muted_user(self, obj):
         return obj.muted_user.profile.get_full_name if obj.muted_user else None

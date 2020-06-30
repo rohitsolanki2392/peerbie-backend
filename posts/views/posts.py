@@ -793,7 +793,7 @@ class PostForNetworkView(PostListView):
 
         queryset = queryset | author_posts
 
-        queryset = queryset.select_related('author', 'last_comment', 'network')
+        queryset = queryset.select_related('author', 'last_comment')
         # queryset = queryset.prefetch_related(Prefetch('postattachment_set', to_attr='attachments'))
         if owner:
             if owner == 'me':
@@ -836,13 +836,13 @@ class PostForNetworkView(PostListView):
             queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
         else:
             queryset = queryset.order_by('-modified')
-        if not any(name in params for name in filter_keys) and network.pinned_post:
-            if network.pinned_post in queryset:
-                queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
-                    uid=network.pinned_post_id)))
-        # update_user_details = params.get('update_user_details', False)
-        # if not update_user_details:
-        #     update_last_seen.delay(str(member.uid), content_type='member')
+        # if not any(name in params for name in filter_keys) and network.pinned_post:
+        #     if network.pinned_post in queryset:
+        #         queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
+        #             uid=network.pinned_post_id)))
+        update_user_details = params.get('update_user_details', False)
+        if not update_user_details:
+            update_last_seen.delay(str(member.uid), content_type='member')
         return self.paginate(queryset)
 
     def post(self, request, network_uid):

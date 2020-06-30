@@ -342,4 +342,7 @@ class PostSerializer(serializers.ModelSerializer):
     @cached
     def get_author(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(instance=obj.author, network=obj.network, user=obj.author).data
+        network = self.network
+        if not self.network:
+            network = obj.network
+        return UserSerializer(instance=obj.author, network=, user=obj.author).data

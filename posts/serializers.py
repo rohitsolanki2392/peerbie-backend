@@ -344,5 +344,4 @@ class PostSerializer(serializers.ModelSerializer):
         from users.serializers import UserSerializer
         from networks.models import Network
         network = Network.objects.filter(uid=obj.network_id).only('uid', 'name').first()
-            
         return UserSerializer(instance=obj.author, network=network, user=obj.author).data

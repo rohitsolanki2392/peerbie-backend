@@ -345,4 +345,5 @@ class PostSerializer(serializers.ModelSerializer):
         network = self.network
         if not self.network:
             network = obj.network
-        return UserSerializer(instance=obj.author, network=, user=obj.author).data
+            
+        return UserSerializer(instance=obj.author, network=network, user=obj.author).data

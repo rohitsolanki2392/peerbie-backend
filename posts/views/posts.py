@@ -35,6 +35,10 @@ from generic.models import RSVP
 from ..models import Post, PostAttachment, Choice
 from ..forms import PostForm
 from ..serializers import PostSerializer
+
+from django.db.models import Prefetch
+
+
 loger = logging.getLogger('commands')
 
 
@@ -757,7 +761,7 @@ class PostForNetworkView(PostListView):
         role = params.get('role', None)
         near = params.get('near')
         channel_uid = params.get("channel", None)
-        network = get_object_or_404(Network, uid=network_uid)
+        network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
         queryset = Post.current_posts.filter(network=network, collection_post=False)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
@@ -793,13 +797,13 @@ class PostForNetworkView(PostListView):
 
         queryset = queryset | author_posts
 
-        queryset = queryset.select_related('author', 'last_comment')
-        # queryset = queryset.prefetch_related(Prefetch('postattachment_set', to_attr='attachments'))
+        queryset = queryset.select_related('author', 'author__profile', 'last_comment')
+        queryset = queryset.prefetch_related('author__profile__images')
         if owner:
             if owner == 'me':
                 queryset = queryset.filter(author=self.user)
             elif owner == 'admin':
-                queryset = queryset.filter(author=network.admin)
+                queryset = queryset.filter(author__pk=network.admin_id)
             elif owner == 'member':
                 queryset = queryset.filter(author__id__in=network.member_networks.values_list("user", flat=True))
             elif owner == 'merchant':

@@ -113,7 +113,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         return obj.user.user_notification.filter(mute=True, contact__isnull=False).exists()
 
     def get_tags(self, obj):
-        return [tag.label for tag in Tag.objects.filter(user=obj.user)]
+        return [tag['label'] for tag in Tag.objects.filter(user=obj.user).values('label')]
 
     def get_zoom_linked(self, obj):
         if obj.zoom_token:
@@ -186,6 +186,7 @@ class UserSerializer(serializers.ModelSerializer):
     images = ImageSerializer(source='profile.images', many=True, read_only=True)
     userId = serializers.CharField(source='id', read_only=True)
     name = serializers.CharField(source='profile.get_full_name', read_only=True)
+    # name = serializers.SerializerMethodField()
 
     formatted_role = serializers.SerializerMethodField()
     member_id = serializers.SerializerMethodField()
@@ -201,20 +202,27 @@ class UserSerializer(serializers.ModelSerializer):
         fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name',
                   'formatted_role', 'member_id', 'primary_role']
 
+    # def get_name(self, obj):
+    #     full_name = obj.get_full_name() or obj.username
+    #     if full_name == obj.username:
+    #         full_name = full_name.replace(full_name[:8], '*' * 8)
+    #     return full_name
+
+
     def get_formatted_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).first()
-            return member.formatted_role
+            member = Member.objects.filter(user=obj, network=self.network).values('formatted_role').first()
+            return member['formatted_role']
         return None
 
     def get_member_id(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).first()
-            return member.uid
+            member = Member.objects.filter(user=obj, network=self.network).values('uid').first()
+            return member['uid']
         return None
 
     def get_primary_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).first()
-            return member.primary_role
+            member = Member.objects.filter(user=obj, network=self.network).values('primary_role').first()
+            return member['primary_role']
         return None

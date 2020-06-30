@@ -342,8 +342,7 @@ class PostSerializer(serializers.ModelSerializer):
     @cached
     def get_author(self, obj):
         from users.serializers import UserSerializer
-        network = self.network
-        if not self.network:
-            network = obj.network
+        from networks.models import Network
+        network = Network.objects.filter(uid=obj.network_id).only('uid', 'name').first()
             
         return UserSerializer(instance=obj.author, network=network, user=obj.author).data

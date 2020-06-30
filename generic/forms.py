@@ -50,7 +50,7 @@ class RSVPForm(GenericForm):
         attending = cleaned_data.get('attending', None)
         if not bool(attending):
             attending = 1
-        if isinstance(attending, basestring):
+        if isinstance(attending, str):
             attending = attending.lower()
             if attending.isdigit():
                 attending = int(attending)

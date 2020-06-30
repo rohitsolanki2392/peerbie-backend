@@ -59,7 +59,7 @@ class IssueForm(forms.Form):
     # fixDate = TZAwareDateTimeField(required=False)
     # closedDate = TZAwareDateTimeField(required=False)
     version_number = forms.FloatField(required=False, initial=0)
-    assignedUser = forms.CharField(required=False)
+    assigned_user = forms.CharField(required=False)
     repeat_cycle = forms.ChoiceField(
         choices=Issue.RepeatCycles.as_user_friendly_slugs(),
         initial=Issue.RepeatCycles.NONE.value,
@@ -82,7 +82,7 @@ class IssueForm(forms.Form):
         'repeat_cycle': 'repeat_cycle',
         'version_number': 'version_number',
         'network': 'network',
-        'assignee': 'assignedUser',
+        'assignee': 'assigned_user',
         'one_off': 'one_off'
     }
 
@@ -249,7 +249,7 @@ class IssueForm(forms.Form):
                 raise forms.ValidationError(_("Invalid Assigned User"))
             else:
                 assignee = User.objects.filter(username=assignee).first()
-                self.cleaned_data['assignedUser'] = assignee
+                self.cleaned_data['assigned_user'] = assignee
                 return assignee
         return None
 
@@ -312,7 +312,7 @@ class IssueForm(forms.Form):
     def save_url(self, instance):
         # Attachment.objects.filter(issue=instance).delete()
         Attachment.objects.filter(issue=instance, type=Attachment.AttachmentTypes.URL.value).delete()
-        # if not instance.type == Issue.Types.EVENT:
+        # if not instance.type == Issue.Types.EVENT.value:
         url = self.cleaned_data.get('url')
         attachment = Attachment(issue=instance)
         attachment.url = url

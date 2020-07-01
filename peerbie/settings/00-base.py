@@ -124,7 +124,9 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(hours=12),
+    'ACCESS_TOKEN_LIFETIME': timedelta(hours=24),
+    'REFRESH_TOKEN_LIFETIME': timedelta(hours=720),
+    'ROTATE_REFRESH_TOKENS': True,
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
@@ -192,7 +194,7 @@ LOGGING = {
             'handlers': ['logfile', 'console'],
             'level': 'DEBUG',
         },
-        'fileio': {
+        'fileio': { django.core.cache.backends.memcached.MemcachedCach
             'handlers': ['logfile', 'console'],
             'level': 'DEBUG',
         },

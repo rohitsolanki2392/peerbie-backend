@@ -8,6 +8,7 @@ from network_settings.models import Role, Department, SubscriptionTemplate, Loca
 from networks.models import Member
 from uploads.serializers import UploadSerializer
 from geo.serializers import AddressSerializer
+from users.serializers import UserSerializer
 
 
 class RoleSerializer(serializers.ModelSerializer):
@@ -52,6 +53,7 @@ class SubscriptionTemplateSerializer(serializers.ModelSerializer):
 
 
 class CheckinSerializer(serializers.ModelSerializer):
+    user = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -62,13 +64,16 @@ class CheckinSerializer(serializers.ModelSerializer):
         model = Checkin
         fields = "__all__"
 
+    def get_user(self, obj):
+        return UserSerializer(instance=obj.user, network=self.network).data
+
 
 class LocationSerializer(serializers.ModelSerializer):
 
     point = serializers.SerializerMethodField()
     reviews = serializers.SerializerMethodField()
     distance = serializers.SerializerMethodField()
-    category = serializers.CharField(source='category.name')
+    category = serializers.SerializerMethodField()
     image = UploadSerializer()
     address = AddressSerializer()
 
@@ -87,13 +92,16 @@ class LocationSerializer(serializers.ModelSerializer):
         return {'latitude': obj.point.y if obj.point else None,
                 'longitude': obj.point.x if obj.point else None}
 
+    def get_category(self, obj):
+        return obj.category.name if obj.category else None
+
     def get_reviews(self, obj):
         if self.user:
             network_uids = Member.objects.filter(user=self.user).values_list('network_id', flat=True)
             return CheckinSerializer(
                 Checkin.objects.filter(
                     location=obj,
-                    network_id__in=network_uids).order_by('-created'), many=True)
+                    network_id__in=network_uids).order_by('-created'), many=True).data
         return []
 
     def get_distance(self, obj):

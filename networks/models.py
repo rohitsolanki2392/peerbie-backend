@@ -498,7 +498,7 @@ class Member(models.Model, CacheableMixin):
         if Post.objects.filter(
                 postattachment__member=self, welcome_post=True).exists():
             return Post.objects.filter(
-                postattachment__member=self, welcome_post=True).first().uid
+                postattachment__member=self, welcome_post=True).values('uid').first()['uid']
 
         return None
 
@@ -620,7 +620,7 @@ class Member(models.Model, CacheableMixin):
     @property
     def member_type(self):
         mtype = self.Types.to_slug(self.type)
-        if self.network.admin == self.user:
+        if self.network.admin_id == self.user.id:
             mtype = 'admin'
         return mtype
 
@@ -649,10 +649,10 @@ class Member(models.Model, CacheableMixin):
             values.append({"renewalStatus": "%s"}
                           % str(self.membership_level.RenewalFreequencies.to_slug(
                                 self.membership_level.renewal_freequency)))
-        if self.member_transaction.first():
-            transaction = self.member_transaction.first()
-            values.append({"status": "%s"} % str(transaction.MembershipStatus.to_slug(transaction.status)))
-            values.append({"trialPeriod": "%s"} % str(transaction.TrialChoices.to_slug(transaction.on_trial)))
+        if self.member_transaction.exists():
+            transaction = self.member_transaction.values('status', 'on_trial').first()
+            values.append({"status": "%s"} % str(transaction.MembershipStatus.to_slug(transaction['status'])))
+            values.append({"trialPeriod": "%s"} % str(transaction.TrialChoices.to_slug(transaction['on_trial'])))
         if values:
             query = reduce(lambda q, value: q | Q(content_privacy=value), values, Q())
             return query
@@ -730,13 +730,13 @@ class Channel(models.Model, CacheableMixin):
     @property
     def user_ids(self):
         return self.channel_member.filter(
-            state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True),
+            state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True)
 
     @property
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
             return [{'id': user.id, 'name': user.profile.get_full_name} for user in
-                    User.objects.filter(id__in=self.custom_privacy)]
+                    User.objects.filter(id__in=self.custom_privacy).only('id', 'username')]
         return None
 
     # def save(self, *args, **kwargs):
@@ -796,7 +796,7 @@ class ChannelMember(models.Model, CacheableMixin):
     # @cached
     def member_type(self):
         mtype = self.Types.to_slug(self.type)
-        if self.channel.moderator == self.member.user:
+        if self.channel.moderator_id == self.member.user_id:
             mtype = 'admin'
         return mtype
 

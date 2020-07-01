@@ -43,7 +43,7 @@ class NetworkSerializer(serializers.ModelSerializer):
 
     def get_muted(self, obj):
         return UserNetworkNotificationSetting.objects.filter(
-            user=self.user, network=obj)[0].values('uid')['uid'] \
+            user=self.user, network=obj).values('uid').first()['uid'] \
             if UserNetworkNotificationSetting.objects.filter(
             user=self.user, network=obj).exists() else None
 

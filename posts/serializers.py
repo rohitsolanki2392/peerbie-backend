@@ -14,6 +14,7 @@ from utils.cache.utils import cached
 from utils.datastructures import formatted_privacy_settings
 from network_settings.models import Role, Department
 from geo.models import City
+from users.models import get_user_full_name
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -197,29 +198,29 @@ class PostSerializer(serializers.ModelSerializer):
                 if content_privacy.get('role'):
                     role = content_privacy.get('role')
                     if Role.objects.filter(slug=role).exists():
-                        role = Role.objects.filter(slug=role).first().name
+                        role = Role.objects.filter(slug=role).values('name').first()['name']
                     else:
                         role = role.title()
                     formatted_value += _(' - Open to %s') % role
                 elif content_privacy.get('department'):
                     department = Department.objects.filter(
-                        uid=content_privacy.get('department')).first().name if Department.objects.filter(
+                        uid=content_privacy.get('department')).values('name').first()['name'] if Department.objects.filter(
                         uid=content_privacy.get('department')).exists() else None
                     formatted_value += _(' - Open to %s') % department
                 elif content_privacy.get('classmates'):
                     year, department = content_privacy.get('classmates').split('-')
                     department = Department.objects.filter(
-                        uid=department).first().name if Department.objects.filter(
+                        uid=department).values('name').first()['name'] if Department.objects.filter(
                         uid=department).exists() else None
                     year_department = '%s-%s' % (year, department)
                     formatted_value += _(' - Open to %s') % year_department
                 elif content_privacy.get('location'):
                     location_uid = content_privacy.get('location')
                     location = City.objects.filter(
-                        uid=location_uid).first().name if City.objects.filter(
+                        uid=location_uid).values('name').first()['name'] if City.objects.filter(
                         uid=location_uid).exists() else None
                     formatted_value += _(' - Open to %s') % location
-            elif obj.channel:
+            elif obj.channel_id:
                 formatted_value = _('%(vote)s Votes - Open to %(channel)s') % {
                     'vote': votes, 'channel': obj.channel.name}
             else:
@@ -232,13 +233,13 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_location_name(self, obj):
-        if obj.city:
+        if obj.city_id:
             return obj.city.name
         if obj.venue_name:
             return obj.venue_name
         if obj.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
             return obj.attachments.filter(
-                type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).first().location.name
+                type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).values('location__name').first()['location__name']
         return None
 
     @cached
@@ -293,7 +294,7 @@ class PostSerializer(serializers.ModelSerializer):
     def get_likes_count(self, obj):
         like = obj.likes.exclude(user=self.user).first()
         if like:
-            return {'user': like.user.profile.get_full_name, 'count': obj.likes.count()}
+            return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
         return {'count': obj.likes.count()}
 
     def get_welcome_count(self, obj):
@@ -302,7 +303,7 @@ class PostSerializer(serializers.ModelSerializer):
                 content = obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first().member
                 welcome = Welcome.for_content(content).exclude(user=self.user).first()
                 if welcome:
-                    return {'user': welcome.user.profile.get_full_name, 'count': Welcome.for_content(content).count()}
+                    return {'user': get_user_full_name(welcome.user), 'count': Welcome.for_content(content).count()}
                 return {'count': Welcome.for_content(content).count()}
         return None
 

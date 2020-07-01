@@ -38,7 +38,7 @@ from django.views.generic import View as GenericView
 from rest_framework.response import Response
 from rest_framework import status
 
-from users.models import Work, Education
+from users.models import Work, Education, get_user_full_name
 from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting
 
 # from users.forms import ExternalUserSignupForm
@@ -217,7 +217,7 @@ class NetworkDetailView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
 
         # First check the user owns the account
-        if not self.user == network.admin:
+        if not self.user.id == network.admin_id:
             raise ErrorPermissions()
         return network
 
@@ -253,13 +253,14 @@ class NetworkDetailView(BaseView):
 
                 result['membership'] = {'uid': str(member.uid), 'state': member.state,
                                         'memberType': member.member_type}
-                if member.member_role:
+                if member.member_role_id:
                     # result['membership']['memberRole'] = member.member_role.summarized
                     result['membership']['memberRole'] = member.member_role.role.summarized_for_user(self.user, member)
-                    if NetworkRole.objects.filter(network=network, role=member.member_role.role).exists():
-                        cr = NetworkRole.objects.filter(network=network, role=member.member_role.role)[0]
-                        services = [{'name': i.name, 'slug': i.slug}
-                                    for i in cr.service.all() if i in network.service.all()]
+                    if NetworkRole.objects.filter(network=network, role_id=member.member_role.role_id).exists():
+                        cr = NetworkRole.objects.filter(network=network, role_id=member.member_role.role_id)[0]
+                        service_list = network.service.all().values('slug', 'name')
+                        services = [{'name': i['name'], 'slug': i['slug']}
+                                    for i in cr.service.all().values('slug', 'name') if i in service_list]
                         result['services'] = services
 
             return Response(result, status=status.HTTP_200_OK)
@@ -314,12 +315,12 @@ class UserMembershipListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        user = get_object_or_404(User, username=username)
+        user = get_object_or_404(User.objects.only('id','username'), username=username)
         # print (user, self.user)
         # if not self.user == user:
         #     raise ErrorPermissions()
 
-        queryset = Member.objects.filter(user=user, network__state=Network.States.Active.value, visibility=True)
+        queryset = Member.objects.filter(user_id=user.id, network__state=Network.States.Active.value, visibility=True)
         # queryset = queryset.filter(Q(network__expires__gte=datetime.utcnow()) | Q(network__expires__isnull=True))
         queryset = self.filter_results(queryset)
         queryset = queryset.weighted_by_state().order_by('weight_state')
@@ -1029,12 +1030,12 @@ class MembershipListView(BaseView):
     def filter_results(self, queryset):
         params = self.request.GET
         similar_to_member_filters = []
-        member = Member.objects.filter(user=self.user, network=self._network).first()
-        if member and member.role_details:
+        member = Member.objects.filter(user=self.user, network=self._network).values('role_details').first()
+        if member and member['role_details']:
             if isinstance(member.role_details, dict):
-                similar_to_member_filters = member.role_details.keys()
+                similar_to_member_filters = member['role_details'].keys()
             else:
-                similar_to_member_filters = json.loads(member.role_details).keys()
+                similar_to_member_filters = json.loads(member['role_details']).keys()
         filter_name = params.get('filter', '')
         last_login = params['lastLogin'] if params.get('lastLogin', False) else params.get('lastlogin', None)
         if filter_name == 'active':
@@ -1117,8 +1118,8 @@ class MembershipListView(BaseView):
         Loads database objects and checks ownership.
         """
         network = get_object_or_404(Network, pk=network_uid)
-        member = Member.objects.filter(user=self.user, network=network).first()
-        if (not self.user == network.admin) and not (member and member.type == Member.Types.Admin.value):
+        member = Member.objects.filter(user=self.user, network=network).values('type').first()
+        if (not self.user.id == network.admin_id) and not (member and member['type'] == Member.Types.Admin.value):
             raise ErrorPermissions()
         return network
 
@@ -1156,7 +1157,7 @@ class MembershipListView(BaseView):
     def get(self, request, network_uid):
         """Returns a list of Members associated with a Network"""
 
-        network = get_object_or_404(Network, uid=network_uid)
+        network = get_object_or_404(Network.objects.only('uid', 'admin'), uid=network_uid)
         self._network = network
         if not self.check_credentials(network):
             raise ErrorPermissions()
@@ -1166,7 +1167,7 @@ class MembershipListView(BaseView):
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        if (self.user == network.admin) or (member.type == Member.Types.Admin.value):
+        if (self.user.id == network.admin_id) or (member.type == Member.Types.Admin.value):
             queryset = queryset.filter(state__in=[Member.States.Active.value, Member.States.Pending.value])
         else:
             queryset = queryset.filter(state=Member.States.Active.value)
@@ -2450,7 +2451,7 @@ def get_user_membership_engagement_details(request):
     user_data = {}
     memberships = Member.objects.filter(user__id=user_id)
 
-    for member in memberships:
+    for member in memberships.select_related('network'):
         network = member.network
         network_posts = network.posts_network.filter(
             created__gte=date_filter, created__lte=end_time_filter, author=member.user)
@@ -2464,7 +2465,7 @@ def get_user_membership_engagement_details(request):
                 user_data[member]['count'] += posts_count
             else:
                 user_data[member] = {post_type: posts_count,
-                                     'user': member.user.profile.get_full_name, 'count': posts_count}
+                                     'user': get_user_full_name(member.user), 'count': posts_count}
 
         folder_count = network.folders.filter(
             created__gte=date_filter, created__lte=end_time_filter, user=member.user).count()
@@ -2488,7 +2489,7 @@ def get_user_membership_engagement_details(request):
 
         else:
             user_data[member] = {'channel': moderated_channel_count,
-                                 'user': member.user.profile.get_full_name, 'count': moderated_channel_count}
+                                 'user': get_user_full_name(member.user), 'count': moderated_channel_count}
         joined_channel_count = ChannelMember.objects.filter(
             member=member,
             created__gte=date_filter, created__lte=end_time_filter).count()
@@ -2500,7 +2501,7 @@ def get_user_membership_engagement_details(request):
 
         else:
             user_data[member] = {'member_channel': moderated_channel_count,
-                                 'user': member.user.profile.get_full_name, 'count': moderated_channel_count}
+                                 'user': get_user_full_name(member.user), 'count': moderated_channel_count}
         posts_uid = network.posts_network.filter(
             created__gte=date_filter, created__lte=end_time_filter).values_list('uid', flat=True)
         comments_uid = Comment.objects.filter(
@@ -2515,7 +2516,7 @@ def get_user_membership_engagement_details(request):
             user_data[member]['count'] += like_count
 
         else:
-            user_data[member] = {'like': like_count, 'user': member.user.profile.get_full_name, 'count': like_count}
+            user_data[member] = {'like': like_count, 'user': get_user_full_name(member.user), 'count': like_count}
 
         comment_count = Comment.objects.filter(
             user=member.user,
@@ -2528,7 +2529,7 @@ def get_user_membership_engagement_details(request):
 
         else:
             user_data[member] = {'comment': comment_count,
-                                 'user': member.user.profile.get_full_name, 'count': comment_count}
+                                 'user': get_user_full_name(member.user), 'count': comment_count}
         network_role_data = {
             'network': member.network.name,
             'role': member.member_role.role.name if member.member_role else ''

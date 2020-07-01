@@ -34,6 +34,13 @@ from geo.models import City, Address, Locale
 USERS_GROUP_NAME = 'Users'
 
 
+def get_user_full_name(user):
+    full_name = user.get_full_name() or user.username
+    if full_name == user.username:
+        full_name = full_name.replace(full_name[:8], '*' * 8)
+    return full_name
+
+
 class BaseManager(models.Manager):
     def manager_only_method(self):
         return

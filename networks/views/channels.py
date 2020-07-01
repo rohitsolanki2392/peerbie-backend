@@ -315,7 +315,7 @@ class ChannelMemberListView(BaseView):
 
                             inappnotification_type = InAppNotificationType.objects.get(
                                 slug='new-channel-member-by-admin')
-                            channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+                            channel_member.member.create_inappnotifications(inappnotification_type, user=self.user)
             if delete_users:
                 delete_users = [i.strip() for i in delete_users.split('|')]
                 user_ids = User.objects.filter(username__in=delete_users).values_list('id', flat=True)

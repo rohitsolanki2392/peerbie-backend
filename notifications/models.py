@@ -427,7 +427,7 @@ class InAppNotifications(gismodels.Model):
                 if role_details.get('role'):
                     title = role_details.get('role')
                     if Role.objects.filter(slug=title).exists():
-                        title = Role.objects.filter(slug=title).first().name
+                        title = Role.objects.filter(slug=title).values('name').first().name
                     else:
                         title = title.title()
                 elif role_details.get('department'):

@@ -5,6 +5,7 @@ from notifications.models import UserNotification, InAppNotifications, UserNetwo
     UserContentNotification, InAppNotificationType
 from users.serializers import UserSerializer
 from networks.serializers import ChannelSerializer
+from users.models import get_user_full_name
 
 
 class UserNotificationSerializer(serializers.ModelSerializer):
@@ -27,7 +28,7 @@ class UserNotificationSerializer(serializers.ModelSerializer):
                   'notification_type', 'muted_user', 'muted_content')
 
     def get_muted_user(self, obj):
-        return obj.muted_user.profile.get_full_name if obj.muted_user else None
+        return get_user_full_name(obj.muted_user) if obj.muted_user else None
 
 
 class InAppNotificationSerializer(serializers.ModelSerializer):

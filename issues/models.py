@@ -214,14 +214,14 @@ class Issue(models.Model):
 
     @property
     def attachment_type(self):
-        if self.attachments.all().first():
-            return Attachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
+        if self.attachments.exists():
+            return Attachment.AttachmentTypes.to_camel_case(self.attachments.values('type').first()['type'])
         return None
 
     @property
     def member_id(self):
         return self.attachments.filter(
-            type=Attachment.AttachmentTypes.MEMBER.value).first().member.uid if self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).values('member__uid')['member__uid'] if self.attachments.filter(
             type=Attachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property

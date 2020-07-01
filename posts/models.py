@@ -26,6 +26,7 @@ from utils.datastructures import CustomEnum
 from utils.cache.mixins import CacheableMixin
 from utils.cache.utils import cached
 from geo.models import Timezone
+from users.models import get_user_full_name
 
 
 # from users.models import ContactInformation
@@ -302,7 +303,7 @@ class Post(CacheableMixin, GeoObject):
                        state=cls.States.ACTIVE,
                        welcome_post=True,
                        title=_('%(fullname)s  just joined! Welcome him.') % {
-                           'fullname': member.user.profile.get_full_name},
+                           'fullname': get_user_full_name(member.user)},
                        category=Category.objects.get(slug='recommendations'))
             try:
                 if member.member_role.role.default_content_privacy:
@@ -480,7 +481,7 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def member_id(self):
         return self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.MEMBER.value).first().member.uid if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.MEMBER.value).values('member_id').first()['member_id'] if self.attachments.filter(
             type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
@@ -513,7 +514,7 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def photo_attachments(self):
         return [{'image': photo.upload.serialized_data} for photo in self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False)] \
+            type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).only('uid', 'upload')] \
             if self.attachments.filter(type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists() \
             else None
 
@@ -529,8 +530,8 @@ class Post(CacheableMixin, GeoObject):
     @property
     @cached
     def url_attachments(self):
-        return [{'url': i.url, 'preview': i.preview} for i in self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.URL.value, url__isnull=False)]
+        return [{'url': i['url'], 'preview': i['preview']} for i in self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.URL.value, url__isnull=False).values('url', 'preview')]
 
     @property
     def member_attachments(self):

@@ -107,15 +107,15 @@ class CommentSerializer(serializers.ModelSerializer):
 
     def get_mentioned_users(self, obj):
         from users.serializers import UserSerializer
-        if obj.network and obj.mentioned_users.all():
+        if obj.network_id and obj.mentioned_users.exists():
             return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        elif not self.network and obj.mentioned_users.all():
+        elif not self.network_id and obj.mentioned_users.exists():
             return UserSerializer(obj.mentioned_users.all(), many=True).data
         else:
             return None
 
     def get_tags(self, obj):
-        return [{'uid': str(tag.uid), 'name': tag.name} for tag in obj.tags.all()]
+        return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid', 'name')]
 
     def get_like_count(self, obj):
         return obj.likes.count()
@@ -126,7 +126,7 @@ class CommentSerializer(serializers.ModelSerializer):
     def get_children(self, obj):
         from users.serializers import UserSerializer
         return [{'uid': child.uid, 'text': child.text,
-                 'user': UserSerializer(child.user).data} for child in obj.children]
+                 'user': UserSerializer(child.user).data} for child in obj.children.only('uid', 'text', 'user')]
 
     def get_user(self, obj):
         from users.serializers import UserSerializer

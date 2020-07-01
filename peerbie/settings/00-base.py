@@ -194,7 +194,7 @@ LOGGING = {
             'handlers': ['logfile', 'console'],
             'level': 'DEBUG',
         },
-        'fileio': { django.core.cache.backends.memcached.MemcachedCach
+        'fileio': { 
             'handlers': ['logfile', 'console'],
             'level': 'DEBUG',
         },

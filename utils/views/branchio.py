@@ -35,7 +35,10 @@ def generate_branch_io_share_url(content):
         canonical_identifier = "collections/%s" % content_uid
         name = content.name
         description = content.description
-        content_type = 'Collections'
+        if content.collection_type == Folder.CollectionTypes.TODOLIST.value:
+            content_type = 'ToDoList'
+        else:
+            content_type = 'Collections'
         image_url = None
         desktop_url = "https://my.peerbie.com/network/collection?id=%s" % content_uid
     if isinstance(content, Channel):
@@ -48,6 +51,10 @@ def generate_branch_io_share_url(content):
     if isinstance(content, Issue):
         canonical_identifier = "issues/%s" % content_uid
         name = content.title
+        if content.type == Issue.Types.TODO.value:
+            content_type = 'ToDo'
+        else:
+            content_type = 'Issue'
         description = content.description
         upload = Attachment.objects.filter(issue=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None

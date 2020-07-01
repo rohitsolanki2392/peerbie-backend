@@ -78,16 +78,25 @@ class BaseView(generics.GenericAPIView):
     user = None
     serializer_class = BaseSerializer
     data = {}
+    point = None
 
     def paginate(self, queryset):
         """Paginator for all views."""
 
         page = self.paginate_queryset(queryset)
         if page is not None:
-            serializer = self.serializer_class(page, many=True, network=self.network, user=self.user)
+            serializer = self.serializer_class(
+                page, many=True, network=self.network, user=self.user)
+            if self.point:
+                serializer = self.serializer_class(
+                    page, many=True, network=self.network, user=self.user, point=self.point)
             return self.get_paginated_response(serializer.data)
         else:
-            serializer = self.serializer_class(queryset, many=True, network=self.network, user=self.user)
+            serializer = self.serializer_class(
+                queryset, many=True, network=self.network, user=self.user)
+            if self.point:
+                serializer = self.serializer_class(
+                    queryset, many=True, network=self.network, user=self.user, point=self.point)
         return Response(serializer.data)
 
     def initial(self, request, *args, **kwargs):

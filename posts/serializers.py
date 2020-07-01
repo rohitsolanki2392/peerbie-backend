@@ -319,25 +319,25 @@ class PostSerializer(serializers.ModelSerializer):
                 folder=obj.folder,
                 content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
             todos = ToDo.objects.filter(uid__in=todo_uids)
-            summarized['todolist'] = {
+            summarized = {
                 'uid': obj.folder_id,
                 'openTodos': todos.filter(status=Issue.Status.OPEN.value).count(),
                 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
             }
             if obj.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
                 end = obj.created
-                summarized['todolist']['closedTodos'] = todos.filter(
+                summarized['closedTodos'] = todos.filter(
                     status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
             elif obj.folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
                 end = obj.created + timedelta(days=5)
-                summarized['todolist']['closedTodos'] = todos.filter(
+                summarized['closedTodos'] = todos.filter(
                     status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
             elif obj.folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
                 end = obj.created + timedelta(days=30)
-                summarized['todolist']['closedTodos'] = todos.filter(
+                summarized['closedTodos'] = todos.filter(
                     status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
-            summarized['todolist']['totalCount'] = summarized['todolist']['closedTodos'] + \
-                summarized['todolist']['openTodos']
+            summarized['totalCount'] = summarized['closedTodos'] + \
+                summarized['openTodos']
         return summarized
 
     @cached

@@ -37,6 +37,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     product = serializers.SerializerMethodField()
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     type = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
@@ -57,6 +58,9 @@ class BaseIssueSerializer(serializers.ModelSerializer):
 
     def get_privacy(self, obj):
         return formatted_privacy_settings(obj)
+
+    def get_status(self, obj):
+        return obj.Status.to_slug(obj.status)
 
     def get_comment_count(self, obj):
         return obj.comments.count()

@@ -9,6 +9,8 @@ class UploadSerializer(serializers.ModelSerializer):
     # buildingNumber = serializers.CharField(source='building_number')
     # cityUid = serializers.CharField(source='city.uid')
     url = serializers.CharField()
+    owner = serializers.CharField(source='owner.username')
+    type = serializers.CharField(source='content_type')
     thumbnails = serializers.DictField(source='_gen_thumbnails')
     sizes = serializers.JSONField(source='get_sizes')
 
@@ -21,7 +23,9 @@ class UploadSerializer(serializers.ModelSerializer):
         """Defining serializer meta data."""
 
         model = Upload
-        fields = ('uid', 'url', 'thumbnails', 'sizes')
+        fields = ('uid', 'url', 'thumbnails', 'sizes',
+                  'name', 'owner', 'created', 'type'
+                  )
 
 
 class GalleryItemSerializer(serializers.ModelSerializer):

@@ -1,8 +1,13 @@
 
 from rest_framework import serializers
+from geo.geo_utils import find_distance_between_points
 
 from network_settings.models import Role, Department, SubscriptionTemplate, Location, \
     Checkin, SavedLocation, LocationCategory
+
+from networks.models import Member
+from uploads.serializers import UploadSerializer
+from geo.serializers import AddressSerializer
 
 
 class RoleSerializer(serializers.ModelSerializer):
@@ -46,24 +51,6 @@ class SubscriptionTemplateSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class LocationSerializer(serializers.ModelSerializer):
-
-    point = serializers.SerializerMethodField()
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(LocationSerializer, self).__init__(*args, **kwargs)
-
-    class Meta:
-        model = Location
-        fields = "__all__"
-
-    def get_point(self, obj):
-        return {'latitude': obj.point.y if obj.point else None,
-                'longitude': obj.point.x if obj.point else None}
-
-
 class CheckinSerializer(serializers.ModelSerializer):
 
     def __init__(self, *args, **kwargs):
@@ -74,6 +61,47 @@ class CheckinSerializer(serializers.ModelSerializer):
     class Meta:
         model = Checkin
         fields = "__all__"
+
+
+class LocationSerializer(serializers.ModelSerializer):
+
+    point = serializers.SerializerMethodField()
+    reviews = serializers.SerializerMethodField()
+    distance = serializers.SerializerMethodField()
+    category = serializers.CharField(source='category.name')
+    image = UploadSerializer()
+    address = AddressSerializer()
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.point = kwargs.pop('point', None)
+        self.user = kwargs.pop('user', None)
+        super(LocationSerializer, self).__init__(*args, **kwargs)
+
+    class Meta:
+        model = Location
+        fields = ['uid', 'created', 'venue_id', 'source', 'category', 'name', 'address',
+                  'image', 'rating', 'website', 'phone', 'point', 'reviews', 'distance']
+
+    def get_point(self, obj):
+        return {'latitude': obj.point.y if obj.point else None,
+                'longitude': obj.point.x if obj.point else None}
+
+    def get_reviews(self, obj):
+        if self.user:
+            network_uids = Member.objects.filter(user=self.user).values_list('network_id', flat=True)
+            return CheckinSerializer(
+                Checkin.objects.filter(
+                    location=obj,
+                    network_id__in=network_uids).order_by('-created'), many=True)
+        return []
+
+    def get_distance(self, obj):
+        if self.point and obj.point:
+            return find_distance_between_points(obj.point.y, obj.point.x, self.point.y, self.point.x)
+        elif self.network:
+            return self.network.get_distance_of_network(obj.point)
+        return None
 
 
 class SavedLocationSerializer(serializers.ModelSerializer):

@@ -10,7 +10,7 @@ class UploadSerializer(serializers.ModelSerializer):
     # cityUid = serializers.CharField(source='city.uid')
     url = serializers.CharField()
     thumbnails = serializers.DictField(source='_gen_thumbnails')
-    sizes = serializers.DictField(source='get_sizes')
+    sizes = serializers.JSONField(source='get_sizes')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

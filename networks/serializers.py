@@ -43,7 +43,7 @@ class NetworkSerializer(serializers.ModelSerializer):
 
     def get_muted(self, obj):
         return UserNetworkNotificationSetting.objects.filter(
-            user=self.user, network=obj)[0].uid \
+            user=self.user, network=obj).values('uid').first()['uid'] \
             if UserNetworkNotificationSetting.objects.filter(
             user=self.user, network=obj).exists() else None
 
@@ -56,11 +56,12 @@ class NetworkSerializer(serializers.ModelSerializer):
 
     def get_roles(self, obj):
         roles = []
-        for role in obj.role.filter(type=Role.RoleTypes.MEMBER.value):
+        role_list = obj.role.filter(type=Role.RoleTypes.MEMBER.value).values('slug', 'name', 'validation_method')
+        for role in role_list:
             roles.append({
-                'slug': role.slug,
-                'name': role.name,
-                'validationMethod': role.validation_method,
+                'slug': role['slug'],
+                'name': role['name'],
+                'validationMethod': role['validation_method']
             })
         return roles
 
@@ -224,8 +225,8 @@ class ChannelSerializer(serializers.ModelSerializer):
 
     def get_muted(self, obj):
         mute = UserContentNotification.objects.filter(
-            user=self.user, content_uid=obj.uid, content_type=ContentType.objects.get_for_model(obj)).first()
-        return mute.uid if mute else None
+            user=self.user, content_uid=obj.uid, content_type=ContentType.objects.get_for_model(obj)).values('uid').first()
+        return mute['uid'] if mute else None
 
     def get_moderator(self, obj):
         return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data

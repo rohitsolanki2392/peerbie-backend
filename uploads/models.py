@@ -113,7 +113,6 @@ class Upload(models.Model):
 
     @property
     def get_sizes(self):
-
         return self.sizes
 
     def _gen_thumbnails(self, edge_color=None):

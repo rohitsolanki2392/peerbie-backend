@@ -278,7 +278,7 @@ class ToDoDetailView(ToDoListView):
             data.pop("images")
             data.setlist('images', images)
 
-        if 'assignedUser' in data:
+        if 'assigned_user' in data:
             if not User.objects.filter(username=data.get('assigned_user')).exists():
                 raise ErrorBadRequest('Invalid assignedUser')
             else:

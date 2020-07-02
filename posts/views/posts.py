@@ -763,7 +763,7 @@ class PostForNetworkView(PostListView):
         channel_uid = params.get("channel", None)
         network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
         queryset = Post.current_posts.filter(network=network, collection_post=False)
-        member = Member.objects.filter(user=self.user, network=network).first()
+        member = Member.objects.filter(user=self.user, network=network).only('role_details','membership_level').first()  
         if not member:
             raise ErrorPermissions()
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))

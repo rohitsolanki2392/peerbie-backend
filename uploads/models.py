@@ -172,7 +172,7 @@ class Upload(models.Model):
                 upload.thumbnail_with_edge_color(edge_color)
                 image = Image.open(upload.full_path)
                 (width, height) = image.size
-                upload.sizes = '{"width": %d, "height": %d}' % (image.size[0], image.size[1])
+                upload.sizes = {"width": image.size[0], "height": image.size[1]}
                 upload.save()
                 # Update the event image into square(1*1) format
                 thumbnailer = get_thumbnailer(upload.full_path)
@@ -241,7 +241,7 @@ class Upload(models.Model):
         if not self.sizes and self.full_path:
             try:
                 image = Image.open(self.full_path)
-                self.sizes = '{"width": %d, "height": %d}' % (image.size[0], image.size[1])
+                self.sizes = {"width": image.size[0], "height": image.size[1]}
             except:
                 pass
         super(Upload, self).save(*args, **kwargs)

@@ -71,13 +71,13 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_mentioned_users(self, obj):
         if obj.network_id and obj.mentioned_users.exists():
             return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        elif not self.network_id and obj.mentioned_users.exists():
+        elif obj.mentioned_users.exists():
             return UserSerializer(obj.mentioned_users.all(), many=True).data
         else:
             return None
 
     def get_hashtags(self, obj):
-        return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid','name')]
+        return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid', 'name')]
 
     def get_assigned_user(self, obj):
         if obj.assignee:

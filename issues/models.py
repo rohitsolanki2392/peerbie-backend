@@ -14,6 +14,7 @@ from django.contrib.postgres.fields import ArrayField, JSONField
 # from cache.utils import cached
 
 # from utils.models import ListField
+from utils.cache.mixins import CacheableMixin
 from utils.datastructures import CustomEnum, SortedDict
 # from search.utils.postgresql import generate_tsquery
 
@@ -129,7 +130,7 @@ class ToDoQueryset(IssueQuerySet):
     pass
 
 
-class Issue(models.Model):
+class Issue(models.Model, CacheableMixin):
 
     class Types(CustomEnum):
         ISSUE = 0

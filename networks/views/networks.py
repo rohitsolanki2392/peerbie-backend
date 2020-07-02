@@ -1032,7 +1032,7 @@ class MembershipListView(BaseView):
         similar_to_member_filters = []
         member = Member.objects.filter(user=self.user, network=self._network).values('role_details').first()
         if member and member['role_details']:
-            if isinstance(member.role_details, dict):
+            if isinstance(member['role_details'], dict):
                 similar_to_member_filters = member['role_details'].keys()
             else:
                 similar_to_member_filters = json.loads(member['role_details']).keys()

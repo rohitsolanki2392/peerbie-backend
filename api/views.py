@@ -118,7 +118,7 @@ class BaseView(generics.GenericAPIView):
             self.data['content_privacy'] = ast.literal_eval(self.data['content_privacy'])
 
         if 'custom_privacy' in self.data:
-            self.data['custom_privacy'] = ast.literal_eval(self.data['custom_privacy'])
+            self.data['custom_privacy'] = ast.literal_eval(self.data['custom_privacy'].strip())
 
         if network_uid and not self.network:
             raise ErrorPermissions

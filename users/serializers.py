@@ -211,8 +211,9 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_formatted_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).values('formatted_role').first()
-            return member['formatted_role']
+            member = Member.objects.filter(user=obj, network=self.network).first()
+            if member:
+                return member.get_formatted_role
         return None
 
     def get_member_id(self, obj):
@@ -223,6 +224,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_primary_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).values('primary_role').first()
-            return member['primary_role']
+            member = Member.objects.filter(user=obj, network=self.network).first()
+            if member:
+                return member.get_primary_role
         return None

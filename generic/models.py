@@ -245,11 +245,11 @@ class GenericBase(models.Model):
 
         if type(self) not in [Voucher, Purchase, RSVP]:
             user = Profile.objects.get(user=self.user).simplified_basic   # simplified_account_override
-            member = Member.objects.filter(user=self.user, network=self.network).first()
+            member = Member.objects.filter(user=self.user, network=self.network).values('formatted_role', 'uid', 'primary_role').first()
             if member:
-                user['formattedRole'] = member.formatted_role
-                user['memberId'] = member.uid
-                user['primaryRole'] = member.primary_role
+                user['formattedRole'] = member['formatted_role']
+                user['memberId'] = member['uid']
+                user['primaryRole'] = member['primary_role']
             summary['user'] = user
         if getattr(self, 'attachment_details', None):
             summary['attachmentDetails'] = self.attachment_details
@@ -263,9 +263,9 @@ class GenericBase(models.Model):
         return summary
 
     def my_relations(self, user):
-        return {"like": self.likes.filter(user=user)[0].uid
+        return {"like": self.likes.filter(user=user).values('uid').first()['uid']
                 if self.likes.filter(user=user).exists() else None,
-                "flag": self.flags.filter(user=user)[0].uid
+                "flag": self.flags.filter(user=user).values('uid').first()['uid']
                 if self.flags.filter(user=user).exists() else None,
                 }
 
@@ -445,7 +445,7 @@ class Comment(GenericBase):
 
     @property
     def attachment_type(self):
-        if self.attachments.all().first():
+        if self.attachments.exists():
             return CommentAttachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
         return None
 
@@ -468,8 +468,8 @@ class Comment(GenericBase):
 
     @property
     def url_attachments(self):
-        return [{'url': i.url, 'preview': i.preview} for i in self.attachments.filter(
-            type=CommentAttachment.AttachmentTypes.URL.value, url__isnull=False)]
+        return [{'url': i.url, 'preview': i['preview']} for i in self.attachments.filter(
+            type=CommentAttachment.AttachmentTypes.URL.value, url__isnull=False).values('url', 'preview')]
 
     @property
     def member_attachments(self):

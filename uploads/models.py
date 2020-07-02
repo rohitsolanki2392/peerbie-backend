@@ -269,7 +269,7 @@ class GalleryQuerySet(QuerySet):
 
         qs = self.filter(content_type=content_type,
                          content_uid=parent.pk)
-        if qs.count():
+        if qs.exists():
             # There shouldn't be multiple galleries, but whatever
             gallery = qs[0]
             created = False

@@ -41,7 +41,7 @@ from notifications.models import InAppNotifications, InAppNotificationType
 # from geo.models import Postcode
 from network_settings.models import GROUP_ROLES
 from django.contrib.postgres.search import SearchVector, SearchQuery
-
+from users.models import get_user_full_name
 
 # SERVICES_ORDER = list(Service.objects.all().values_list('slug', flat=True))
 
@@ -540,7 +540,7 @@ class Member(models.Model, CacheableMixin):
     def name(self):
         user_name = self.user.first_name if self.user.first_name else self.user.last_name
         if not user_name:
-            user_name = self.user.profile.get_full_name
+            user_name = get_user_full_name(self.user)
         return user_name
 
     @property
@@ -735,8 +735,8 @@ class Channel(models.Model, CacheableMixin):
     @property
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
-            return [{'id': user.id, 'name': user.profile.get_full_name} for user in
-                    User.objects.filter(id__in=self.custom_privacy).only('id', 'username')]
+            return [{'id': user.id, 'name': get_user_full_name(user)} for user in
+                    User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
 
     # def save(self, *args, **kwargs):

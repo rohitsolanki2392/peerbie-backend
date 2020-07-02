@@ -1,5 +1,6 @@
 from django.urls import path
 
+from users.views.images import ProfileImagesListView, ProfileImagesDetailView
 from users.views.users import UserListView, UserDetailView, UserMuteView, UserVisibilityView,\
     ChangePasswordView, UserContentMuteView, UserContentMuteDetailView, UserMuteDetailView
 from generic.views.shares import ShareForUserListView, ShareDetailView
@@ -44,8 +45,8 @@ urlpatterns = [
     path('<str:username>/flags/<uuid:pk>/', FlagDetailView.as_view(), name='user-flags-detail'),
     path('<str:username>/likes/', LikeForUserListView.as_view(), name='user-likes-root'),
     path('<str:username>/likes/<uuid:pk>/', LikeDetailView.as_view(), name='user-likes-detail'),
-    # path('<str:content_key>/images/', ProfileImagesListView.as_view(), name='user-images-root'),
-    # path('<str:content_key>/images/<int:pk>/', ProfileImagesDetailView.as_view(), name='user-images-detail'),
+    path('<str:content_key>/images/', ProfileImagesListView.as_view(), name='user-images-root'),
+    path('<str:content_key>/images/<int:pk>/', ProfileImagesDetailView.as_view(), name='user-images-detail'),
     path('<str:username>/rsvps/', RSVPForUserListView.as_view(), name='user-rsvps-root'),
     path('<str:username>/rsvps/<uuid:pk>/', RSVPDetailView.as_view(), name='user-rsvps-detail'),
     # path('<str:username>/gallery/', UserUploadsListView.as_view(), name='user-uploads'),

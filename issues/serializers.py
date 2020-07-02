@@ -69,15 +69,15 @@ class BaseIssueSerializer(serializers.ModelSerializer):
         return obj.Types.to_slug(obj.type)
 
     def get_mentioned_users(self, obj):
-        if obj.network and obj.mentioned_users.all():
+        if obj.network_id and obj.mentioned_users.exists():
             return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        elif not self.network and obj.mentioned_users.all():
+        elif not self.network_id and obj.mentioned_users.exists():
             return UserSerializer(obj.mentioned_users.all(), many=True).data
         else:
             return None
 
     def get_hashtags(self, obj):
-        return [{'uid': str(tag.uid), 'name': tag.name} for tag in obj.tags.all()]
+        return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid','name')]
 
     def get_assigned_user(self, obj):
         if obj.assignee:
@@ -88,7 +88,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
         return UserSerializer(instance=obj.user, network=obj.network).data
 
     def get_channel(self, obj):
-        return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel else None
+        return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel_id else None
 
     # def get_likes_count(self, obj):
     #     return Like.summary_count_for_user(obj, self.user)

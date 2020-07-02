@@ -184,13 +184,13 @@ class PostListView(PostViewBase):
                 data.pop("images")
                 data.setlist('images', images)
             custom_privacy = data.get('custom_privacy', None)
-            if custom_privacy:
-                if not custom_privacy.startswith('['):
-                    tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
-                    if tag:
-                        user_ids = ContactInformation.objects.filter(
-                            tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
-                        custom_privacy = str([id for id in user_ids if id])
+            # if custom_privacy:
+            #     if not custom_privacy.startswith('['):
+            #         tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
+            #         if tag:
+            #             user_ids = ContactInformation.objects.filter(
+            #                 tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
+            #             custom_privacy = str([id for id in user_ids if id])
             if data.get('tag') and Tag.objects.filter(user=self.user, label=data.get('tag')).first():
                 tag = Tag.objects.filter(user=self.user, label=data.get('tag')).first()
                 user_ids = ContactInformation.objects.filter(

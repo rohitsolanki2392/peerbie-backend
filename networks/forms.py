@@ -1217,7 +1217,7 @@ class LocationForm(forms.Form):
 
 
 class CheckinForm(forms.Form):
-    location = forms.CharField(required=True, max_length=32)
+    location = forms.CharField(required=True, max_length=36)
     rating = forms.IntegerField(required=False, initial=0)
     body = forms.CharField(required=True, max_length=250)
     checkInDate = forms.DateTimeField(required=False)

@@ -8,6 +8,8 @@ from django.contrib.auth.models import User
 # from django.template.defaultfilters import slugify
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
+from django.template.defaultfilters import slugify
+
 from utils.cache.mixins import CacheableMixin
 # from utils.models import ListField
 # from users.models import Profile
@@ -116,6 +118,32 @@ class Folder(CacheableMixin, models.Model):
     #         except:
     #             return None
     #     return None
+    @classmethod
+    def fetch_and_assign_issue(cls, issue, assign_folder=False):
+        product = issue.product
+        name = '%s %s issues' % (product.slug,
+                                 Issue.Status.to_slug(issue.status))
+        name = name.capitalize()
+        slug = slugify(name)
+        if cls.objects.filter(slug=slug, network=issue.network, issue_collection=True).exists():
+            folder = cls.objects.filter(slug=slug, network=issue.network, issue_collection=True).first()
+        else:
+            folder = cls(slug=slug, user=issue.network.admin,
+                         name=name, issue_collection=True, collaboration=False, network=issue.network)
+            folder.save()
+        if assign_folder:
+            issue.channel = folder.channel
+            issue.save()
+
+        FolderContents.objects.filter(
+            folder__issue_collection=True,
+            content_type=ContentType.objects.get_for_model(Issue),
+            content_uid=issue.pk).delete()
+        attachment = FolderContents(folder=folder, content=issue, user=issue.user)
+        attachment.content_privacy = issue.content_privacy
+        attachment.custom_privacy = issue.custom_privacy
+        attachment.channel = issue.channel
+        attachment.save()
 
     @property
     def last_content_image(self):

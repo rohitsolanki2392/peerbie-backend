@@ -496,8 +496,8 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
-            return [{'id': user.id, 'name': user.profile.get_full_name} for user in
-                    User.objects.filter(id__in=self.custom_privacy)]
+            return [{'id': user.id, 'name': get_user_full_name(user)} for user in
+                    User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
 
     @property
@@ -536,14 +536,14 @@ class Post(CacheableMixin, GeoObject):
     @property
     def member_attachments(self):
         return self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.MEMBER.value).first().member.serialized_data if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.MEMBER.value).select_related('member').only('member').first().member.serialized_data if self.attachments.filter(
             type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
     @cached
     def location_attachments(self):
         return [self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] \
+            type=PostAttachment.AttachmentTypes.LOCATION.value).select_related('location').first().location.serialized_data] \
             if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value).exists() \
             else None
 
@@ -551,7 +551,7 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def doc_attachments(self):
         return [self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.DOC.value).first().upload.serialized_data] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.DOC.value).select_related('upload').first().upload.serialized_data] if self.attachments.filter(
             type=PostAttachment.AttachmentTypes.DOC.value).exists() \
             else None
 
@@ -559,7 +559,7 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def audio_attachments(self):
         return [self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.AUDIO.value).first().upload.serialized_data] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.AUDIO.value).select_related('upload').first().upload.serialized_data] if self.attachments.filter(
             type=PostAttachment.AttachmentTypes.AUDIO.value).exists() \
             else None
 
@@ -567,7 +567,7 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def video_attachments(self):
         return [self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.VIDEO.value).first().upload.serialized_data] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.VIDEO.value).select_related('upload').first().upload.serialized_data] if self.attachments.filter(
             type=PostAttachment.AttachmentTypes.VIDEO.value).exists() \
             else None
 

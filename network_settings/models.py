@@ -25,7 +25,7 @@ from utils.datastructures import CustomEnum, get_date_in_months
 from utils.cache.mixins import CacheableMixin
 # from contributors.models import Account
 # from cache.utils import cached
-# from notifications.models import InAppNotifications
+from notifications.models import InAppNotifications
 # from utils.models import ListField
 # from utils.datastructures import get_date_in_months
 # from search.utils.postgresql import generate_tsquery
@@ -2259,10 +2259,10 @@ class Checkin(models.Model):
     #         Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
     #                               context=reward_trigger.context, condition_table=self)
 
-    # def create_inappnotifications(self, inappnotification_type, user=None, send_notification_flag=False):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-    #                              user=user, network=self.network)
-    #     msg.save()
+    def create_inappnotifications(self, inappnotification_type, user=None, send_notification_flag=False):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
+                                 user=user, network=self.network)
+        msg.save()
 
     # def save(self, *args, **kwargs):
     #     self.create_rewards

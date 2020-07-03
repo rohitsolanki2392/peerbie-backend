@@ -98,7 +98,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         return obj.get_full_name
 
     def get_userid(self, obj):
-        return obj.user.id
+        return obj.user_id
 
     def get_mutesettings(self, obj):
         return obj.user.user_notification.filter(
@@ -113,7 +113,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         return obj.user.user_notification.filter(mute=True, contact__isnull=False).exists()
 
     def get_tags(self, obj):
-        return [tag['label'] for tag in Tag.objects.filter(user=obj.user).values('label')]
+        return [tag['label'] for tag in Tag.objects.filter(user_id=obj.user_id).values('label')]
 
     def get_zoom_linked(self, obj):
         if obj.zoom_token:
@@ -211,8 +211,9 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_formatted_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).values('formatted_role').first()
-            return member['formatted_role']
+            member = Member.objects.filter(user=obj, network=self.network).select_related('member_role', 'member_role__role').only('member_role', 'member_role__role').first()
+            if member:
+                return member.get_formatted_role
         return None
 
     def get_member_id(self, obj):
@@ -223,6 +224,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_primary_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).values('primary_role').first()
-            return member['primary_role']
+            member = Member.objects.filter(user=obj, network=self.network).select_related('member_role', 'member_role__role').only('member_role', 'member_role__role').first()
+            if member:
+                return member.get_primary_role
         return None

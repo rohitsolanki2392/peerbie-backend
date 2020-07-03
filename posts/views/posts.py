@@ -184,13 +184,13 @@ class PostListView(PostViewBase):
                 data.pop("images")
                 data.setlist('images', images)
             custom_privacy = data.get('custom_privacy', None)
-            if custom_privacy:
-                if not custom_privacy.startswith('['):
-                    tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
-                    if tag:
-                        user_ids = ContactInformation.objects.filter(
-                            tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
-                        custom_privacy = str([id for id in user_ids if id])
+            # if custom_privacy:
+            #     if not custom_privacy.startswith('['):
+            #         tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
+            #         if tag:
+            #             user_ids = ContactInformation.objects.filter(
+            #                 tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
+            #             custom_privacy = str([id for id in user_ids if id])
             if data.get('tag') and Tag.objects.filter(user=self.user, label=data.get('tag')).first():
                 tag = Tag.objects.filter(user=self.user, label=data.get('tag')).first()
                 user_ids = ContactInformation.objects.filter(
@@ -763,7 +763,7 @@ class PostForNetworkView(PostListView):
         channel_uid = params.get("channel", None)
         network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
         queryset = Post.current_posts.filter(network=network, collection_post=False)
-        member = Member.objects.filter(user=self.user, network=network).first()
+        member = Member.objects.filter(user=self.user, network=network).only('role_details','membership_level').first()  
         if not member:
             raise ErrorPermissions()
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))

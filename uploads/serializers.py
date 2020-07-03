@@ -30,6 +30,11 @@ class UploadSerializer(serializers.ModelSerializer):
 
 class GalleryItemSerializer(serializers.ModelSerializer):
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
+
     class Meta:
         model = GalleryItem
         fields = "__all__"
@@ -37,6 +42,11 @@ class GalleryItemSerializer(serializers.ModelSerializer):
 
 class StockImageSerializer(serializers.ModelSerializer):
     upload = UploadSerializer()
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super().__init__(*args, **kwargs)
 
     class Meta:
         model = StockImage

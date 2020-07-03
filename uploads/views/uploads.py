@@ -159,7 +159,7 @@ class StockImageListView(BaseView):
     serializer_class = StockImageSerializer
 
     def get(self, request):
-        "Return the serialized upload"
+        """Return the serialized upload"""
         stocks = StockImage.objects.filter(state=StockImage.States.ACTIVE.value)
         img_type = request.GET.get('type', None)
         if img_type:

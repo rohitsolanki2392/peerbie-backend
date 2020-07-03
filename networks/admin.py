@@ -50,7 +50,7 @@ class LocationForm(forms.ModelForm):
         model = Network
 
     def clean_sub_type(self):
-        slug = self.cleaned_data.get('subType', None)
+        slug = self.cleaned_data.get('sub_type', None)
         if slug:
             return float(slug)
 
@@ -166,7 +166,7 @@ class NetworkAdmin(admin.ModelAdmin):
         for i in settings.CONFIGURATIONS:
             sub_types[str(i.title())] = [(settings.CONFIGURATIONS[i]['sub_type'][k]['value'], k)
                                          for k in settings.CONFIGURATIONS[i]['sub_type']]
-        context['subTypeChoices'] = json.dumps(sub_types)
+        context['sub_typeChoices'] = json.dumps(sub_types)
 
         if request.method == 'POST':
             form = NetworkCreateForm(request.POST)

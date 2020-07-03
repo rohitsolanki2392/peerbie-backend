@@ -550,7 +550,7 @@ class Member(models.Model, CacheableMixin):
             'name': self.network.formatted_name,
             'logo': self.network.safe_logo,
             'networkType': self.network.network_type,
-            'subType': str(self.network.sub_type) if self.network.sub_type else None,
+            'sub_type': str(self.network.sub_type) if self.network.sub_type else None,
             'and_app_url': self.network.and_app_url,
             'ios_app_url': self.network.ios_app_url,
             'inviteOnly': self.network.api_request_state == Network.ApiRequestStates.Invite_Only.value,

@@ -843,7 +843,7 @@ class NetworkCreateForm(forms.Form):
         'network_type': 'networkType',
         'admin_id': 'admin',
         'verified': 'verify',
-        'sub_type': 'subType'
+        'sub_type': 'sub_type'
     }
 
     def _load_initial(self):
@@ -867,7 +867,7 @@ class NetworkCreateForm(forms.Form):
             d.extend(
                 [(settings.CONFIGURATIONS[i]['sub_type'][k]['value'], k)
                     for k in settings.CONFIGURATIONS[i]['sub_type']])
-        self.fields['subType'].choices = d
+        self.fields['sub_type'].choices = d
 
     def remove_empty_fields(self, cleaned_data):
         """
@@ -917,7 +917,7 @@ class NetworkCreateForm(forms.Form):
                 setattr(member, field_name, value)
 
     def clean_sub_type(self):
-        slug = self.cleaned_data.get('subType', None)
+        slug = self.cleaned_data.get('sub_type', None)
         if slug:
             return float(slug)
 

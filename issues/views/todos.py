@@ -309,7 +309,7 @@ class ToDoDetailView(ToDoListView):
                     folder__issue_collection=True,
                     content_type=ContentType.objects.get_for_model(Issue),
                     content_uid=todo.pk).delete()
-                foldercontent = FolderContents(folder=todolist, content=todo)
+                foldercontent = FolderContents(folder=todolist, content=todo, user=self.user)
                 foldercontent.save()
 
             todo.tags.remove()

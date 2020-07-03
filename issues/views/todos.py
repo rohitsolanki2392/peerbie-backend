@@ -3,6 +3,7 @@ import logging
 # import operator
 # import math
 from datetime import datetime
+import dateutil.parser as dparser
 # from decimal import Decimal
 # from dateutil.relativedelta import relativedelta
 # from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
@@ -109,7 +110,7 @@ class ToDoListView(BaseView):
         # Fulltext filter
         query = params.get('query', '')
         if query:
-            queryset = queryset.fulltext(query)
+            queryset = queryset.filter(title__icontains=query)
 
         sort_order.append('-created')
         queryset = queryset.order_by(*sort_order)
@@ -118,20 +119,28 @@ class ToDoListView(BaseView):
         if channel:
             queryset = queryset.filter(channel_id=channel)
         if 'today' in params:
-            queryset = queryset.filter(fix_date__date=datetime.now().date())
+            queryset = queryset.filter(closed_date__date=datetime.now().date(), status=ToDo.Status.CLOSED.value)
         if 'past' in params:
-            queryset = queryset.filter(fix_date__date__lt=datetime.now().date(),
+            queryset = queryset.filter(closed_date__date__lt=datetime.now().date(),
                                        status=ToDo.Status.OPEN.value)
+        if 'open' in params:
+            queryset = queryset.filter(status=ToDo.Status.OPEN.value)
         if 'priority' in params:
             priority = params.get('priority')
             queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))
         if 'reminder' in params:
             uids = Reminder.objects.filter(
                 user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
-                content_type=ContentType.objects.get_for_model(Issue))
-            queryset = ToDo.objects.filter(uid__in=uids)
-
-        queryset = queryset.distinct()
+                content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+            queryset = ToDo.objects.filter(uid__in=uids).annotate_for_user(self.user)
+        if 'assigned' in params:
+            queryset = queryset.filter(assignee=self.user)
+        if 'closed_date' in params:
+            closed_date = dparser.parse(params.get('closed_date'), fuzzy=True)
+            queryset = queryset.filter(closed_date__date=closed_date.date())
+        if 'completed' in params:
+            queryset = queryset.filter(closed_date__isnull=False)
+        queryset = queryset.distinct().order_by('-closed_date')
         return queryset
 
     def post(self, request, todolist_uid):
@@ -454,27 +463,36 @@ class ToDoForUserListView(BaseView):
         filter_name = params.get('type', None)
         if filter_name:
             queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
+        queryset = queryset.filter(assignee=self.user)
 
         # Fulltext filter
         query = params.get('query', '')
         if query:
-            queryset = queryset.fulltext(query)
+            queryset = queryset.filter(title__icontains=query)
 
         if 'today' in params:
-            queryset = queryset.filter(fix_date__date=datetime.now().date())
+            queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
         if 'past' in params:
-            queryset = queryset.filter(fix_date__date__lt=datetime.now().date(),
+            queryset = queryset.filter(closed_date__date__lt=datetime.now().date(),
                                        status=ToDo.Status.OPEN.value)
+        if 'open' in params:
+            queryset = queryset.filter(status=ToDo.Status.OPEN.value)
+
         if 'priority' in params:
             priority = params.get('priority')
             queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))
         if 'reminder' in params:
             uids = Reminder.objects.filter(
                 user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
-                content_type=ContentType.objects.get_for_model(Issue))
-            queryset = ToDo.objects.filter(uid__in=uids)
+                content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+            queryset = ToDo.objects.filter(uid__in=uids).annotate_for_user(self.user)
+        if 'closed_date' in params:
+            closed_date = dparser.parse(params.get('closed_date'), fuzzy=True)
+            queryset = queryset.filter(closed_date__date=closed_date.date())
+        if 'completed' in params:
+            queryset = queryset.filter(closed_date__isnull=False)
 
-        queryset = queryset.distinct()
+        queryset = queryset.distinct().order_by('-closed_date')
         if not queryset:
             return
 

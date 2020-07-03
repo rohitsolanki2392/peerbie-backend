@@ -179,7 +179,7 @@ class NetworkListView(BaseView):
             network.network_type = int(network.network_type)
             network.state = Network.States.Active.value
             if state and state == 'invite_only':
-                network.api_request_state = Network.ApiRequestStates.Invite_Only
+                network.api_request_state = Network.ApiRequestStates.Invite_Only.value
             network.save()
             form.save_m2m_relations(network)
             network.delete_from_cache()
@@ -315,7 +315,7 @@ class UserMembershipListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        user = get_object_or_404(User.objects.only('id','username'), username=username)
+        user = get_object_or_404(User.objects.only('id', 'username'), username=username)
         # print (user, self.user)
         # if not self.user == user:
         #     raise ErrorPermissions()
@@ -738,7 +738,7 @@ class UserMembershipDetailView(BaseView):
             member.state = Member.States.Active.value
         elif state is not None and state in ['pending', '0', 0]:
             member.state = Member.States.Pending.value
-        if member.network.api_request_state == Network.ApiRequestStates.Invite_Only:
+        if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
             member.state = Member.States.Active.value
         member.save()
 

@@ -1002,9 +1002,9 @@ class NetworkCreateForm(forms.Form):
             network.save()
             for department in Department.objects.filter(network_type__icontains='MUNCIPALITY'):
                 network.department.add(department)
-        network.availability_choices = AvailabilityChoice.objects.filter(name__in=[
+        network.availability_choices.set(AvailabilityChoice.objects.filter(name__in=[
             u'Available', u'Not Available', u'Do not contact me', u'Urgent matters only',
-            u'Custom'])
+            u'Custom']))
         network.save()
 
     def save(self):

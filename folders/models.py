@@ -14,7 +14,7 @@ from utils.cache.mixins import CacheableMixin
 # from utils.models import ListField
 # from users.models import Profile
 from posts.models import Post
-from issues.models import Issue
+from issues.models import Issue, ToDo
 # from issues.models import Issue
 from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum
@@ -83,19 +83,26 @@ class Folder(CacheableMixin, models.Model):
 
     @property
     def issues(self):
+        issue_uids = self.attachments.filter(
+            content_type=ContentType.objects.get_for_model(Issue),
+            content_uid=self.uid).values_list('content_uid', flat=True)
+        return Issue.objects.filter(uid__in=issue_uids)
+
+    @property
+    def todos(self):
         todo_uids = self.attachments.filter(
             content_type=ContentType.objects.get_for_model(Issue),
             content_uid=self.uid).values_list('content_uid', flat=True)
-        return Issue.objects.filter(uid__in=todo_uids)
+        return ToDo.objects.filter(uid__in=todo_uids)
 
     def get_issue_with_status(self, status_type=None):
 
         if status_type:
             if status_type == Issue.Status.OPEN.value:
-                return self.issues.filter(status=Issue.Status.OPEN.value)
+                return self.todos.filter(status=Issue.Status.OPEN.value)
             if status_type == Issue.Status.CLOSED.value:
-                return self.issues.filter(status=Issue.Status.CLOSED.value)
-        return self.issues
+                return self.todos.filter(status=Issue.Status.CLOSED.value)
+        return self.todos
 
     @property
     def post_uid(self):

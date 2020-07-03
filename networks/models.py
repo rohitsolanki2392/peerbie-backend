@@ -229,12 +229,13 @@ class Network(GeoObject, CacheableMixin):
     @property
     def default_reminder_settings(self):
         return {
-            "week_start": "Monday",
             "month_start": "1",
             "this_week": "Till Next Monday",
             "work_week": "Monday-Friday",
-            "work_day_starts": "7 AM",
-            "work_day_ends": "6 PM"
+            "time_zone": "Asia/Aden",
+            "week_start": "Monday",
+            "work_day_ends": "18",
+            "work_day_starts": "7"
         }
 
     # class Meta:
@@ -321,6 +322,11 @@ class Network(GeoObject, CacheableMixin):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
                                  user=user, network=self)
         msg.save()
+
+    def save(self, *args, **kwargs):
+        if not self.reminder_settings:
+            self.reminder_settings = self.default_reminder_settings
+        super(Network, self).save(*args, **kwargs)
 
 
 class MemberQueryset(gismodels.QuerySet):

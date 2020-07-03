@@ -183,7 +183,7 @@ class NetworkListView(BaseView):
             network.save()
             form.save_m2m_relations(network)
             network.delete_from_cache()
-            serializer = NetworkSerializer(instance=network, network=self.network, user=self.user)
+            serializer = NetworkSerializer(instance=network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -282,7 +282,7 @@ class NetworkDetailView(BaseView):
             network_instance.save()
             form.save_m2m(network_instance)
             network_instance.delete_from_cache()
-            serializer = NetworkSerializer(instance=network, network=self.network, user=self.user)
+            serializer = NetworkSerializer(instance=network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         raise ErrorBadRequest(form.errors)

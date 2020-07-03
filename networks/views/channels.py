@@ -356,7 +356,7 @@ class ChannelMemberListView(BaseView):
             elif channel.access == Channel.AccessTypes.Closed.value:
                 if not ChannelMember.objects.filter(channel=channel, member=member).exists():
                     channel_member = ChannelMember(channel=channel, member=member,
-                                                   state=ChannelMember.States.Requested)
+                                                   state=ChannelMember.States.Requested.value)
                     channel_member.save()
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member-request')
                     channel_member.create_inappnotifications(inappnotification_type, user=self.user)

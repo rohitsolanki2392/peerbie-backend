@@ -1,4 +1,4 @@
-import pytz
+# import pytz
 import uuid
 # from uuidfield.fields import UUIDField
 from django.db import models
@@ -36,11 +36,20 @@ class RelationshipStatusManager(models.Manager):
 class RelationshipStatus(models.Model):
     name = models.CharField('name', max_length=100)
     verb = models.CharField('verb', max_length=100)
-    from_slug = models.CharField('from slug', max_length=100, help_text="Denote the relationship from the user, i.e. 'following'")
-    to_slug = models.CharField('to slug', max_length=100, help_text="Denote the relationship to the user, i.e. 'followers'")
-    symmetrical_slug = models.CharField('symmetrical slug', max_length=100, help_text="When a mutual relationship exists, i.e. 'friends'")
-    login_required = models.BooleanField('login required', default=False, help_text="Users must be logged in to see these relationships")
-    private = models.BooleanField('private', default=False, help_text="Only the user who owns these relationships can see them")
+    from_slug = models.CharField(
+        'from slug',
+        max_length=100, help_text="Denote the relationship from the user, i.e. 'following'")
+    to_slug = models.CharField(
+        'to slug',
+        max_length=100, help_text="Denote the relationship to the user, i.e. 'followers'")
+    symmetrical_slug = models.CharField(
+        'symmetrical slug', max_length=100,
+        help_text="When a mutual relationship exists, i.e. 'friends'")
+    login_required = models.BooleanField(
+        'login required', default=False,
+        help_text="Users must be logged in to see these relationships")
+    private = models.BooleanField(
+        'private', default=False, help_text="Only the user who owns these relationships can see them")
 
     objects = RelationshipStatusManager()
 
@@ -64,11 +73,15 @@ class Relationship(models.Model):
                            editable=False)
     from_user = models.ForeignKey(User, related_name='from_users', verbose_name='from user', on_delete=models.CASCADE)
     to_user = models.ForeignKey(User, related_name='to_users', verbose_name='to user', on_delete=models.CASCADE)
-    status = models.ForeignKey(RelationshipStatus, verbose_name='status', null=True, blank=True, on_delete=models.CASCADE)
+    status = models.ForeignKey(
+        RelationshipStatus, verbose_name='status', null=True,
+        blank=True, on_delete=models.CASCADE)
     created = models.DateTimeField('created', auto_now_add=True)
     follow = models.BooleanField(default=False)
     label = models.CharField('label', max_length=100, null=True, blank=True)
-    network = models.ForeignKey('networks.Network', verbose_name='network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        'networks.Network', verbose_name='network', null=True,
+        blank=True, on_delete=models.CASCADE)
     state = models.IntegerField(default=0, choices=States.as_user_friendly())
 
     class Meta:
@@ -82,15 +95,6 @@ class Relationship(models.Model):
                 % {'from_user': self.from_user.username,
                    'to_user': self.to_user.username})
 
-    def save(self, *args, **kwargs):
-        for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
-            try:
-                value = getattr(self, field).astimezone(pytz.utc)
-            except:
-                value = getattr(self, field)
-            setattr(self, field, value)
-        super(Relationship, self).save(*args, **kwargs)
-
     @property
     def simplified(self):
         return {
@@ -101,13 +105,16 @@ class Relationship(models.Model):
         }
 
     def create_inappnotifications(self, inappnotification_type, user=None):
-        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user, network=self.network)
+        msg = InAppNotifications(
+            inappnotification_type=inappnotification_type,
+            content=self, user=user, network=self.network)
         msg.save()
 
         return msg
 
     def delete(self, *args, **kwargs):
-        InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self), content_uid=self.pk).delete()
+        InAppNotifications.objects.filter(
+            content_type=ContentType.objects.get_for_model(self), content_uid=self.pk).delete()
         super(Relationship, self).delete(*args, **kwargs)
 
     @property
@@ -156,11 +163,15 @@ class Relationship(models.Model):
     def create_relations(cls, status, from_user, to_user, symmetrical):
         for user in to_user:
             if not cls.objects.filter(from_user=from_user, to_user=user, status=status).exists():
-                relationship = cls(from_user=from_user, to_user=user, status=status, follow=True, state=cls.States.Accepted)
+                relationship = cls(
+                    from_user=from_user, to_user=user, status=status,
+                    follow=True, state=cls.States.Accepted.value)
                 relationship.save()
             if symmetrical:
                 if not cls.objects.filter(from_user=user, to_user=from_user, status=status).exists():
-                    reverse_relationship = cls(from_user=user, to_user=from_user, status=status, follow=True, state=cls.States.Accepted)
+                    reverse_relationship = cls(
+                        from_user=user, to_user=from_user,
+                        status=status, follow=True, state=cls.States.Accepted.value)
                     reverse_relationship.save()
         return
 

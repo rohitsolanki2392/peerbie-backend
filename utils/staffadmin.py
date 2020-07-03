@@ -7,7 +7,7 @@ from django.conf import settings
 from generic.models import Flag
 from uploads.models import GalleryItem
 # from events.models import Event
-from users.models import Profile
+# from users.models import Profile
 
 from users.filters import JoinedDateFilter, SignUpFilter
 from django.contrib.admin import helpers
@@ -20,11 +20,10 @@ from posts.models import Post
 from networks.models import Network
 from django.utils.translation import ugettext_lazy
 from networks.views.networks import staff_group_check, NetworkReferalReports, \
-                NetworkEngagementsReports, UserReports
-from django.urls import include, path
+    NetworkEngagementsReports, UserReports
+from django.urls import path
 
 from django.utils.html import mark_safe
-
 
 
 THUMBNAIL_SIZES = getattr(settings, 'THUMBNAIL_SIZES', [112])
@@ -68,13 +67,15 @@ class StaffAdminAuthenticationForm(AuthenticationForm):
                         pass
                     else:
                         if user.check_password(password):
-                            message = ugettext_lazy("Your e-mail address is not your  username. Try '%s' instead.") % user.username
+                            message = ugettext_lazy(
+                                "Your e-mail address is not your  username. Try '%s' instead.") % user.username
                 raise forms.ValidationError(message)
             # Removed check for is_staff here!
             elif not self.user_cache.is_active:
                 raise forms.ValidationError(message)
         # self.check_for_test_cookie()
         return self.cleaned_data
+
 
 class StaffAdmin(admin.AdminSite):
 
@@ -92,13 +93,13 @@ class StaffAdmin(admin.AdminSite):
     #     return urls
 
 
-
 staff_admin = StaffAdmin('Staff Administration Panel')
+
 
 class FlaggedContentManager(models.Manager):
     def get_query_set(self):
         return super(FlaggedContentManager, self).get_query_set()
-        #.\filter(~models.Q(user=get_system_user()))
+        # .\filter(~models.Q(user=get_system_user()))
 
 
 class FlaggedContent(Flag):
@@ -217,7 +218,6 @@ class FlaggedContentAdmin(admin.ModelAdmin):
 
         return type_map[type] if type in type_map else type
 
-
     def has_module_permission(self, request, obj=None):
         """Docstring for has_edit_permission."""
         from networks.views.networks import staff_group_check
@@ -244,7 +244,7 @@ class FlaggedContentAdmin(admin.ModelAdmin):
             for flag in queryset:
                 if flag.content:
                     if isinstance(flag.content, Post):
-                        flag.content.state = Post.States.ARCHIVED
+                        flag.content.state = Post.States.ARCHIVED.Value
                         flag.content.save()
                     else:
                         flag.content.delete()
@@ -277,7 +277,6 @@ class StaffAdminViewOnly(admin.ModelAdmin):
 
     list_display = ('name',)
 
-
     def has_module_permission(self, request, obj=None):
         """Docstring for has_edit_permission."""
         return staff_group_check(request.user)
@@ -306,8 +305,9 @@ class NetworkReportAdmin(StaffAdminViewOnly):
         from networks.views.networks import NetworksReportView
 
         urls = [path('', NetworksReportView.as_view(),
-                    name="networks-report")]
+                name="networks-report")]
         return urls + super(NetworkReportAdmin, self).get_urls()
+
 
 class Report(Network):
     """This is a proxy model.
@@ -328,11 +328,11 @@ class UserStatusAdmin(StaffAdminViewOnly):
 
     def get_urls(self):
         """Override to include custom views."""
-        from django.conf.urls import url
+        # from django.conf.urls import url
         from networks.views.networks import UniversityInvitesReport
 
         urls = [path('', UniversityInvitesReport.as_view(),
-                    name="networks-report")]
+                name="networks-report")]
         return urls + super(UserStatusAdmin, self).get_urls()
 
 
@@ -357,7 +357,7 @@ class NetworkReferalReportsAdmin(StaffAdminViewOnly):
         """Override to include custom views."""
 
         urls = [path('', NetworkReferalReports.as_view(),
-                    name="networks-referal")]
+                name="networks-referal")]
         return urls + super(NetworkReferalReportsAdmin, self).get_urls()
 
 
@@ -382,7 +382,7 @@ class NetworkEngagementsReportsAdmin(StaffAdminViewOnly):
         """Override to include custom views."""
 
         urls = [path('', NetworkEngagementsReports.as_view(),
-                    name="networks-engagement")]
+                name="networks-engagement")]
         return urls + super(NetworkEngagementsReportsAdmin, self).get_urls()
 
 
@@ -407,7 +407,7 @@ class UserReportsAdmin(StaffAdminViewOnly):
         """Override to include custom views."""
 
         urls = [path('', UserReports.as_view(),
-                    name="user-report")]
+                name="user-report")]
         return urls + super(UserReportsAdmin, self).get_urls()
 
 

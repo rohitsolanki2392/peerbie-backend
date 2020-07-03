@@ -300,7 +300,7 @@ class Post(CacheableMixin, GeoObject):
                        network=member.network,
                        commentable=True,
                        shareable=True,
-                       state=cls.States.ACTIVE,
+                       state=cls.States.ACTIVE.value,
                        welcome_post=True,
                        title=_('%(fullname)s  just joined! Welcome him.') % {
                            'fullname': get_user_full_name(member.user)},
@@ -481,7 +481,8 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def member_id(self):
         return self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.MEMBER.value).values('member_id').first()['member_id'] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.MEMBER.value).values('member_id').first()['member_id'] \
+            if self.attachments.filter(
             type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
@@ -536,14 +537,16 @@ class Post(CacheableMixin, GeoObject):
     @property
     def member_attachments(self):
         return self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.MEMBER.value).select_related('member').only('member').first().member.serialized_data if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.MEMBER.value).select_related(
+                'member').only('member').first().member.serialized_data if self.attachments.filter(
             type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
     @cached
     def location_attachments(self):
         return [self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.LOCATION.value).select_related('location').first().location.serialized_data] \
+            type=PostAttachment.AttachmentTypes.LOCATION.value).select_related(
+            'location').first().location.serialized_data] \
             if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value).exists() \
             else None
 
@@ -551,7 +554,8 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def doc_attachments(self):
         return [self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.DOC.value).select_related('upload').first().upload.serialized_data] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.DOC.value).select_related(
+            'upload').first().upload.serialized_data] if self.attachments.filter(
             type=PostAttachment.AttachmentTypes.DOC.value).exists() \
             else None
 
@@ -559,7 +563,8 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def audio_attachments(self):
         return [self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.AUDIO.value).select_related('upload').first().upload.serialized_data] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.AUDIO.value).select_related(
+            'upload').first().upload.serialized_data] if self.attachments.filter(
             type=PostAttachment.AttachmentTypes.AUDIO.value).exists() \
             else None
 
@@ -567,7 +572,8 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def video_attachments(self):
         return [self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.VIDEO.value).select_related('upload').first().upload.serialized_data] if self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.VIDEO.value).select_related(
+            'upload').first().upload.serialized_data] if self.attachments.filter(
             type=PostAttachment.AttachmentTypes.VIDEO.value).exists() \
             else None
 

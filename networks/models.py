@@ -593,10 +593,10 @@ class Member(models.Model, CacheableMixin):
     # def get_api_uri(self):
     #     return ('members-detail', (), {'member_uid': self.uid})
 
-    # def activate(self):
-    #     self.state = self.States.Active
-    #     self.joined = datetime.utcnow()
-    #     self.save()
+    def activate(self):
+        self.state = self.States.Active.value
+        self.joined = datetime.utcnow()
+        self.save()
 
     def deactivate(self):
         from users.models import NetworkLeave

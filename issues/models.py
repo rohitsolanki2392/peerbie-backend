@@ -47,15 +47,19 @@ class IssueQuerySet(QuerySet):
                             generic_flag.content_uid=issues_issue.uid \
                             and generic_flag.content_type_id=%s \
                             and generic_flag.user_id=%s limit 1'),
-                         ('rel_muted', 'select uid from users_usernetworknotification where \
-                            users_usernetworknotification.content_uid=issues_issue.uid \
-                            and users_usernetworknotification.content_type_id=%s \
-                            and users_usernetworknotification.user_id=%s and \
-                            users_usernetworknotification.network_id=issues_issue.network_id limit 1'),
+                         ('rel_muted', 'select uid from users_usercirclenotification where \
+                            users_usercirclenotification.content_uid=issues_issue.uid \
+                            and users_usercirclenotification.content_type_id=%s \
+                            and users_usercirclenotification.user_id=%s and \
+                            users_usercirclenotification.circle_id=issues_issue.circle_id limit 1'),
+                         ('rel_reminder', 'select uid from generic_reminder where \
+                            generic_reminder.content_uid=issues_issue.uid \
+                            and generic_reminder.content_type_id=%s \
+                            and generic_reminder.user_id=%s limit 1'),
 
         ]),
             select_params=(issue_ct.pk, user.pk, issue_ct.pk, user.pk,
-                           issue_ct.pk, user.pk))
+                           issue_ct.pk, user.pk, issue_ct.pk, user.pk))
 
     def for_custom_users(self, user_ids):
         """
@@ -206,7 +210,8 @@ class Issue(models.Model, CacheableMixin):
             'rsvp': getattr(self, 'rel_rsvp', None),
             'like': getattr(self, 'rel_like', None),
             'flagged': getattr(self, 'rel_flagged', None),
-            'muted': getattr(self, 'rel_muted', None)
+            'muted': getattr(self, 'rel_muted', None),
+            'reminder': getattr(self, 'rel_reminder', None)
         }
 
     # @models.permalink
@@ -222,7 +227,8 @@ class Issue(models.Model, CacheableMixin):
     @property
     def member_id(self):
         return self.attachments.filter(
-            type=Attachment.AttachmentTypes.MEMBER.value).values('member__uid')['member__uid'] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).values('member__uid')['member__uid'] \
+            if self.attachments.filter(
             type=Attachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property

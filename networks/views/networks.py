@@ -228,7 +228,7 @@ class NetworkDetailView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         if not (self.user.is_authenticated and Member.objects.filter(user=self.user, network=network).exists()):
             return network.summarized_details_for_user(user=None, add_membership=False, member_role=False, point=None)
-        if (network.state not in [Network.States.Draft, Network.States.Inactive]) and network.verified:
+        if (network.state not in [Network.States.Draft.value, Network.States.Inactive.value]) and network.verified:
             # if network.expires and (network.expires < datetime.utcnow()):
             #     return None
 
@@ -1713,7 +1713,7 @@ class NetworksSearchListView(BaseView):
                         else:
                             content_request = Request.objects.filter(
                                 content_type=ContentType.objects.get_for_model(network),
-                                content_uid=network.pk, state=Request.States.ACTIVE).first()
+                                content_uid=network.pk, state=Request.States.ACTIVE.value).first()
                             if not content_request:
                                 content_request = Request.create(network, request_type)
                                 inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
@@ -1797,7 +1797,7 @@ class NetworksSearchListView(BaseView):
                     else:
                         content_request = Request.objects.filter(
                             content_type=ContentType.objects.get_for_model(network),
-                            content_uid=network.pk, state=Request.States.ACTIVE).first()
+                            content_uid=network.pk, state=Request.States.ACTIVE.value).first()
                         if not content_request:
                             content_request = Request.create(network, request_type)
                             inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
@@ -1854,7 +1854,7 @@ class NetworksSearchListView(BaseView):
                                 Country.NetworkPermissions.Restricted, Country.NetworkPermissions.Enabled]:
                             content_request = Request.objects.filter(
                                 content_type=ContentType.objects.get_for_model(content),
-                                content_uid=content.pk, state=Request.States.ACTIVE).first()
+                                content_uid=content.pk, state=Request.States.ACTIVE.value).first()
                             if not content_request:
                                 content_request = Request.create(content, request_type)
                                 if isinstance(content, Network):
@@ -1874,7 +1874,7 @@ class NetworksSearchListView(BaseView):
                         if country.get_network_permission(network_type) == Country.NetworkPermissions.Restricted:
                             content_request = Request.objects.filter(
                                 content_type=ContentType.objects.get_for_model(content),
-                                content_uid=content.pk, state=Request.States.ACTIVE).first()
+                                content_uid=content.pk, state=Request.States.ACTIVE.value).first()
                             if not content_request:
                                 content_request = Request.create(content, request_type)
                                 if isinstance(content, Network):

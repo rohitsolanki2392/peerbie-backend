@@ -104,7 +104,7 @@ class GenericBase(models.Model):
                         created__gt=time_frame).count() >= POST_SORTING_COMMENT_COUNT):
                     self.content.save()
             if hasattr(self.content, 'content') and isinstance(self.content.content, Post):
-                self.post = self.content
+                self.post = self.content.content
                 if (Like.objects.filter(
                     content_uid=self.content.content.uid, content_type=ctype,
                     created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (

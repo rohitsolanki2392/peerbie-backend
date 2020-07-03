@@ -543,7 +543,7 @@ class PaymentMethodManager(models.Manager):
 
     def active(self):
         "Only show active payment methods"
-        return self.filter(state=PaymentMethod.States.ACTIVE)
+        return self.filter(state=PaymentMethod.States.ACTIVE.value)
 
 
 class ActivePaymentMethodManager(PaymentMethodManager):
@@ -552,7 +552,7 @@ class ActivePaymentMethodManager(PaymentMethodManager):
     def get_query_set(self):
         "Remove inactive PaymentMethods from the base queryset"
         qs = super(ActivePaymentMethodManager, self).get_query_set()
-        return qs.filter(state=PaymentMethod.States.ACTIVE)
+        return qs.filter(state=PaymentMethod.States.ACTIVE.value)
 
 
 class PaymentMethod(models.Model):
@@ -750,7 +750,7 @@ class ActiveCreditCardManager(models.Manager):
     def get_query_set(self):
         "Remove inactive PaymentMethods from the base queryset"
         qs = super(ActiveCreditCardManager, self).get_query_set()
-        return qs.filter(state=PaymentMethod.States.ACTIVE)
+        return qs.filter(state=PaymentMethod.States.ACTIVE.value)
 
 
 class CreditCard(PaymentMethod):

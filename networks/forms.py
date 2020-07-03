@@ -55,13 +55,13 @@ class NetworkForm(forms.Form):
     )
     state = forms.ChoiceField(
         choices=Network.States.as_user_friendly(),
-        initial=Network.States.Draft,
+        initial=Network.States.Draft.value,
         required=False
     )
 
     apiRequestState = forms.ChoiceField(
         choices=Network.ApiRequestStates.as_user_friendly(),
-        initial=Network.ApiRequestStates.Open,
+        initial=Network.ApiRequestStates.Open.value,
         required=False
     )
 
@@ -823,13 +823,13 @@ class NetworkCreateForm(forms.Form):
         initial=0,
         required=False
     )
-    subType = forms.ChoiceField(label="Sub Type", required=False)
+    sub_type = forms.ChoiceField(label="Sub Type", required=False)
     name = forms.CharField(label="Name", max_length=120, required=True, initial='')
     admin = forms.IntegerField(label="Admin", required=False)
     state = forms.ChoiceField(
         label="State",
         choices=Network.States.as_user_friendly(),
-        initial=Network.States.Draft,
+        initial=Network.States.Draft.value,
         required=False
     )
     verify = forms.BooleanField(initial=True, label='Verify')

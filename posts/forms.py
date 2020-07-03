@@ -23,7 +23,7 @@ class PostForm(forms.Form):
     upload = MultipleUploadField(max_uids=1, required=False)
     state = forms.ChoiceField(
         choices=Post.States.as_user_friendly_slugs(),
-        initial=Post.States.DRAFT,
+        initial=Post.States.DRAFT.value,
         required=False
     )
     latitude = forms.FloatField(
@@ -484,7 +484,7 @@ class PostChangeForm(PostForm):
     body = forms.CharField(widget=forms.Textarea, required=False)
     state = forms.ChoiceField(
         choices=Post.States.as_user_friendly_slugs(),
-        initial=Post.States.DRAFT,
+        initial=Post.States.DRAFT.value,
         required=False
     )
 

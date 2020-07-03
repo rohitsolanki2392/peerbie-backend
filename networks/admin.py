@@ -193,7 +193,7 @@ class NetworkAdmin(admin.ModelAdmin):
             if not network.verified:
                 network.verified = True
                 network.network_type = int(network.network_type)
-                network.state = network.States.Active
+                network.state = network.States.Active.value
                 network.save()
                 form = NetworkCreateForm({'admin': network.admin,
                                           'networkType': network.network_type,
@@ -251,7 +251,7 @@ class NetworkAdmin(admin.ModelAdmin):
                             author=network.admin,
                             commentable=True,
                             shareable=True,
-                            state=Post.States.ACTIVE)
+                            state=Post.States.ACTIVE.value)
                 post.save()
                 if url:
                     attachment = PostAttachment(post=post)

@@ -426,11 +426,11 @@ class ToDoForUserListView(BaseView):
                     queryset = queryset.filter(channel__isnull=True)
 
             if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                                            member.content_privacy_conditions |
                                            Q(custom_privacy__icontains=self.user.id))
             else:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                                            Q(custom_privacy__icontains=self.user.id))
 
         if 'role' in params:

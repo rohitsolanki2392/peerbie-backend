@@ -36,6 +36,7 @@ class GalleryItemSerializer(serializers.ModelSerializer):
 
 
 class StockImageSerializer(serializers.ModelSerializer):
+    upload = UploadSerializer()
 
     class Meta:
         model = StockImage

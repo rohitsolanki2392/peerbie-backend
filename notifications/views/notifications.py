@@ -153,7 +153,7 @@ class InAppNotificationsListView(BaseView):
                 member_qs = InAppNotifications.objects.filter(network=member.network, channel__isnull=True)
                 if member and member.content_privacy_conditions:
                     member_qs = member_qs.filter(Q(
-                        content_privacy__isnull=True, custom_privacy=[]) |
+                        content_privacy__key__isnull=True, custom_privacy=[]) |
                         member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
                 queryset = queryset | member_qs
             channel_uids = ChannelMember.objects.filter(member__user=self.user).values_list(
@@ -224,7 +224,7 @@ class InAppNotificationsForNetworkListView(BaseView):
 
         if member and member.content_privacy_conditions:
             queryset = queryset.filter(Q(
-                content_privacy__isnull=True, custom_privacy=[]) |
+                content_privacy__key__isnull=True, custom_privacy=[]) |
                 member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
         params = self.request.GET
         if 'role' in params:

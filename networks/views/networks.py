@@ -239,7 +239,7 @@ class NetworkDetailView(BaseView):
             #         raise ErrorBadRequest(_('Invalid near parameter'))
 
             # result = network.summarized_details_for_user(self.user, True, point=point)
-            result = NetworkSerializer(instance=network).data
+            result = NetworkSerializer(instance=network, user=self.user).data
             result['channels'] = []
             for item in ChannelMember.objects.filter(channel__network=network,
                                                      member__user=self.user,

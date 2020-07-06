@@ -47,11 +47,11 @@ class IssueQuerySet(QuerySet):
                             generic_flag.content_uid=issues_issue.uid \
                             and generic_flag.content_type_id=%s \
                             and generic_flag.user_id=%s limit 1'),
-                         ('rel_muted', 'select uid from users_usercirclenotification where \
-                            users_usercirclenotification.content_uid=issues_issue.uid \
-                            and users_usercirclenotification.content_type_id=%s \
-                            and users_usercirclenotification.user_id=%s and \
-                            users_usercirclenotification.circle_id=issues_issue.circle_id limit 1'),
+                         ('rel_muted', 'select uid from users_usernetworknotification where \
+                            users_usernetworknotification.content_uid=issues_issue.uid \
+                            and users_usernetworknotification.content_type_id=%s \
+                            and users_usernetworknotification.user_id=%s and \
+                            users_usernetworknotification.network_id=issues_issue.network_id limit 1'),
                          ('rel_reminder', 'select uid from generic_reminder where \
                             generic_reminder.content_uid=issues_issue.uid \
                             and generic_reminder.content_type_id=%s \

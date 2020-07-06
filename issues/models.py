@@ -26,6 +26,8 @@ from hashtags.models import HashTag
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.db.models import Q
 
+from users.models import get_user_full_name
+
 
 class ConfigurationError(Exception):
     pass
@@ -234,8 +236,8 @@ class Issue(models.Model, CacheableMixin):
     @property
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
-            return [{'id': user.id, 'name': user.profile.get_full_name} for user in
-                    User.objects.filter(id__in=self.custom_privacy)]
+            return [{'id': user.id, 'name': get_user_full_name(user)} for user in
+                    User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
 
     # @property
@@ -273,7 +275,7 @@ class Issue(models.Model, CacheableMixin):
     @property
     def photo_attachments(self):
         return [{'image': photo.upload.serialized_data} for photo in self.attachments.filter(
-            type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False)] \
+            type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).select_related('upload')] \
             if self.attachments.filter(type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).exists() \
             else None
 
@@ -287,40 +289,40 @@ class Issue(models.Model, CacheableMixin):
 
     @property
     def url_attachments(self):
-        return [{'url': i.url, 'preview': i.preview} for i in self.attachments.filter(
-            type=Attachment.AttachmentTypes.URL.value, url__isnull=False)]
+        return [{'url': i['url'], 'preview': i['preview']} for i in self.attachments.filter(
+            type=Attachment.AttachmentTypes.URL.value, url__isnull=False).values('url', 'preview')]
 
     @property
     def member_attachments(self):
         return self.attachments.filter(
-            type=Attachment.AttachmentTypes.MEMBER.value).first().member.serialized_data if self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).select_related('member').first().member.serialized_data if self.attachments.filter(
             type=Attachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
     def location_attachments(self):
         return [self.attachments.filter(
-            type=Attachment.AttachmentTypes.LOCATION.value).first().location.serialized_data] \
+            type=Attachment.AttachmentTypes.LOCATION.value).select_related('location').first().location.serialized_data] \
             if self.attachments.filter(type=Attachment.AttachmentTypes.LOCATION.value).exists() \
             else None
 
     @property
     def doc_attachments(self):
         return [self.attachments.filter(
-            type=Attachment.AttachmentTypes.DOC.value).first().upload.serialized_data] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.DOC.value).select_related('upload').first().upload.serialized_data] if self.attachments.filter(
             type=Attachment.AttachmentTypes.DOC.value).exists() \
             else None
 
     @property
     def audio_attachments(self):
         return [self.attachments.filter(
-            type=Attachment.AttachmentTypes.AUDIO.value).first().upload.serialized_data] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.AUDIO.value).select_related('upload').first().upload.serialized_data] if self.attachments.filter(
             type=Attachment.AttachmentTypes.AUDIO.value).exists() \
             else None
 
     @property
     def video_attachments(self):
         return [self.attachments.filter(
-            type=Attachment.AttachmentTypes.VIDEO.value).first().upload.serialized_data] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.VIDEO.value).first().select_related('upload').upload.serialized_data] if self.attachments.filter(
             type=Attachment.AttachmentTypes.VIDEO.value).exists() \
             else None
 

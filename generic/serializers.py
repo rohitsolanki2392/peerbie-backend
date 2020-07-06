@@ -108,7 +108,7 @@ class CommentSerializer(serializers.ModelSerializer):
 
     def get_mentioned_users(self, obj):
         from users.serializers import UserSerializer
-        if self.network and obj.mentioned_users.all():
+        if self.network and obj.mentioned_users.exists():
             return UserSerializer(obj.mentioned_users.all(), network=self.network, many=True).data
         elif obj.mentioned_users.exists():
             return UserSerializer(obj.mentioned_users.all(), many=True).data

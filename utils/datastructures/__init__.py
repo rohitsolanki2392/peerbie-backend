@@ -151,7 +151,7 @@ def formatted_privacy_settings(content):
                     if not role:
                         return "".join(privacy.values())
                     else:
-                        return "%s %s" % (privacy.values()[0], role.capitalize())
+                        return "%s %s" % (list(privacy.values())[0], role.capitalize())
                 if len(privacy.keys()) == 1:
                     return list(privacy.keys())[0].capitalize()
 

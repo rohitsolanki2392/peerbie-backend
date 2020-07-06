@@ -208,7 +208,6 @@ class UserSerializer(serializers.ModelSerializer):
     #         full_name = full_name.replace(full_name[:8], '*' * 8)
     #     return full_name
 
-
     def get_formatted_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
             member = Member.objects.filter(user=obj, network=self.network).select_related('member_role', 'member_role__role').only('member_role', 'member_role__role').first()

@@ -59,7 +59,8 @@ class CommentParentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Comment
-        fields = ('parent_username', 'content_type', 'content_uid', 'uid', 'text', 'user', 'created')
+        fields = ('parent_username', 'content_type', 'content_uid',
+                  'uid', 'text', 'user', 'created', 'attachment_details')
 
     def get_content_type(self, obj):
         return obj.content_type.model if obj.content_type else None

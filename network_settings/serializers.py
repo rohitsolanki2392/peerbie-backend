@@ -21,6 +21,7 @@ class RoleSerializer(serializers.ModelSerializer):
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
+        self.member = kwargs.pop('member', None)
         super(RoleSerializer, self).__init__(*args, **kwargs)
 
     class Meta:

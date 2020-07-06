@@ -207,6 +207,7 @@ class ChannelSerializer(serializers.ModelSerializer):
     network_uid = serializers.CharField(source='network.uid')
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     muted = serializers.SerializerMethodField()
+    logo = UploadSerializer()
 
     class Meta:
         model = Channel

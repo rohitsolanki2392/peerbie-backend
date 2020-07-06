@@ -41,6 +41,7 @@ class GalleryItemSerializer(serializers.ModelSerializer):
 
 
 class StockImageSerializer(serializers.ModelSerializer):
+    upload = UploadSerializer()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

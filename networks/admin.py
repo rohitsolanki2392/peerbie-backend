@@ -50,7 +50,7 @@ class LocationForm(forms.ModelForm):
         model = Network
 
     def clean_sub_type(self):
-        slug = self.cleaned_data.get('subType', None)
+        slug = self.cleaned_data.get('sub_type', None)
         if slug:
             return float(slug)
 
@@ -166,7 +166,7 @@ class NetworkAdmin(admin.ModelAdmin):
         for i in settings.CONFIGURATIONS:
             sub_types[str(i.title())] = [(settings.CONFIGURATIONS[i]['sub_type'][k]['value'], k)
                                          for k in settings.CONFIGURATIONS[i]['sub_type']]
-        context['subTypeChoices'] = json.dumps(sub_types)
+        context['sub_typeChoices'] = json.dumps(sub_types)
 
         if request.method == 'POST':
             form = NetworkCreateForm(request.POST)
@@ -193,7 +193,7 @@ class NetworkAdmin(admin.ModelAdmin):
             if not network.verified:
                 network.verified = True
                 network.network_type = int(network.network_type)
-                network.state = network.States.Active
+                network.state = network.States.Active.value
                 network.save()
                 form = NetworkCreateForm({'admin': network.admin,
                                           'networkType': network.network_type,
@@ -251,7 +251,7 @@ class NetworkAdmin(admin.ModelAdmin):
                             author=network.admin,
                             commentable=True,
                             shareable=True,
-                            state=Post.States.ACTIVE)
+                            state=Post.States.ACTIVE.value)
                 post.save()
                 if url:
                     attachment = PostAttachment(post=post)

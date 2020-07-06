@@ -1903,7 +1903,7 @@ class MemberRole(models.Model):
                            editable=False)
     role = models.ForeignKey(Role, related_name='member_role', on_delete=models.CASCADE)
     content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
-    content_uid = models.CharField(db_index=True, editable=False, null=True, blank=True, max_length=32)
+    content_uid = models.CharField(db_index=True, editable=False, null=True, blank=True, max_length=40)
     content = GenericForeignKey('content_type', 'content_uid')
 
     def __unicode__(self):

@@ -179,11 +179,11 @@ class NetworkListView(BaseView):
             network.network_type = int(network.network_type)
             network.state = Network.States.Active.value
             if state and state == 'invite_only':
-                network.api_request_state = Network.ApiRequestStates.Invite_Only
+                network.api_request_state = Network.ApiRequestStates.Invite_Only.value
             network.save()
             form.save_m2m_relations(network)
             network.delete_from_cache()
-            serializer = NetworkSerializer(instance=network, network=self.network, user=self.user)
+            serializer = NetworkSerializer(instance=network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -228,7 +228,7 @@ class NetworkDetailView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         if not (self.user.is_authenticated and Member.objects.filter(user=self.user, network=network).exists()):
             return network.summarized_details_for_user(user=None, add_membership=False, member_role=False, point=None)
-        if (network.state not in [Network.States.Draft, Network.States.Inactive]) and network.verified:
+        if (network.state not in [Network.States.Draft.value, Network.States.Inactive.value]) and network.verified:
             # if network.expires and (network.expires < datetime.utcnow()):
             #     return None
 
@@ -239,7 +239,7 @@ class NetworkDetailView(BaseView):
             #         raise ErrorBadRequest(_('Invalid near parameter'))
 
             # result = network.summarized_details_for_user(self.user, True, point=point)
-            result = NetworkSerializer(instance=network).data
+            result = NetworkSerializer(instance=network, user=self.user).data
             result['channels'] = []
             for item in ChannelMember.objects.filter(channel__network=network,
                                                      member__user=self.user,
@@ -282,7 +282,7 @@ class NetworkDetailView(BaseView):
             network_instance.save()
             form.save_m2m(network_instance)
             network_instance.delete_from_cache()
-            serializer = NetworkSerializer(instance=network, network=self.network, user=self.user)
+            serializer = NetworkSerializer(instance=network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         raise ErrorBadRequest(form.errors)
@@ -315,7 +315,7 @@ class UserMembershipListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        user = get_object_or_404(User.objects.only('id','username'), username=username)
+        user = get_object_or_404(User.objects.only('id', 'username'), username=username)
         # print (user, self.user)
         # if not self.user == user:
         #     raise ErrorPermissions()
@@ -738,7 +738,7 @@ class UserMembershipDetailView(BaseView):
             member.state = Member.States.Active.value
         elif state is not None and state in ['pending', '0', 0]:
             member.state = Member.States.Pending.value
-        if member.network.api_request_state == Network.ApiRequestStates.Invite_Only:
+        if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
             member.state = Member.States.Active.value
         member.save()
 
@@ -1713,7 +1713,7 @@ class NetworksSearchListView(BaseView):
                         else:
                             content_request = Request.objects.filter(
                                 content_type=ContentType.objects.get_for_model(network),
-                                content_uid=network.pk, state=Request.States.ACTIVE).first()
+                                content_uid=network.pk, state=Request.States.ACTIVE.value).first()
                             if not content_request:
                                 content_request = Request.create(network, request_type)
                                 inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
@@ -1797,7 +1797,7 @@ class NetworksSearchListView(BaseView):
                     else:
                         content_request = Request.objects.filter(
                             content_type=ContentType.objects.get_for_model(network),
-                            content_uid=network.pk, state=Request.States.ACTIVE).first()
+                            content_uid=network.pk, state=Request.States.ACTIVE.value).first()
                         if not content_request:
                             content_request = Request.create(network, request_type)
                             inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
@@ -1854,7 +1854,7 @@ class NetworksSearchListView(BaseView):
                                 Country.NetworkPermissions.Restricted, Country.NetworkPermissions.Enabled]:
                             content_request = Request.objects.filter(
                                 content_type=ContentType.objects.get_for_model(content),
-                                content_uid=content.pk, state=Request.States.ACTIVE).first()
+                                content_uid=content.pk, state=Request.States.ACTIVE.value).first()
                             if not content_request:
                                 content_request = Request.create(content, request_type)
                                 if isinstance(content, Network):
@@ -1874,7 +1874,7 @@ class NetworksSearchListView(BaseView):
                         if country.get_network_permission(network_type) == Country.NetworkPermissions.Restricted:
                             content_request = Request.objects.filter(
                                 content_type=ContentType.objects.get_for_model(content),
-                                content_uid=content.pk, state=Request.States.ACTIVE).first()
+                                content_uid=content.pk, state=Request.States.ACTIVE.value).first()
                             if not content_request:
                                 content_request = Request.create(content, request_type)
                                 if isinstance(content, Network):

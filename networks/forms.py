@@ -55,13 +55,13 @@ class NetworkForm(forms.Form):
     )
     state = forms.ChoiceField(
         choices=Network.States.as_user_friendly(),
-        initial=Network.States.Draft,
+        initial=Network.States.Draft.value,
         required=False
     )
 
     apiRequestState = forms.ChoiceField(
         choices=Network.ApiRequestStates.as_user_friendly(),
-        initial=Network.ApiRequestStates.Open,
+        initial=Network.ApiRequestStates.Open.value,
         required=False
     )
 
@@ -823,13 +823,13 @@ class NetworkCreateForm(forms.Form):
         initial=0,
         required=False
     )
-    subType = forms.ChoiceField(label="Sub Type", required=False)
+    sub_type = forms.ChoiceField(label="Sub Type", required=False)
     name = forms.CharField(label="Name", max_length=120, required=True, initial='')
     admin = forms.IntegerField(label="Admin", required=False)
     state = forms.ChoiceField(
         label="State",
         choices=Network.States.as_user_friendly(),
-        initial=Network.States.Draft,
+        initial=Network.States.Draft.value,
         required=False
     )
     verify = forms.BooleanField(initial=True, label='Verify')
@@ -843,7 +843,7 @@ class NetworkCreateForm(forms.Form):
         'network_type': 'networkType',
         'admin_id': 'admin',
         'verified': 'verify',
-        'sub_type': 'subType'
+        'sub_type': 'sub_type'
     }
 
     def _load_initial(self):
@@ -867,7 +867,7 @@ class NetworkCreateForm(forms.Form):
             d.extend(
                 [(settings.CONFIGURATIONS[i]['sub_type'][k]['value'], k)
                     for k in settings.CONFIGURATIONS[i]['sub_type']])
-        self.fields['subType'].choices = d
+        self.fields['sub_type'].choices = d
 
     def remove_empty_fields(self, cleaned_data):
         """
@@ -917,7 +917,7 @@ class NetworkCreateForm(forms.Form):
                 setattr(member, field_name, value)
 
     def clean_sub_type(self):
-        slug = self.cleaned_data.get('subType', None)
+        slug = self.cleaned_data.get('sub_type', None)
         if slug:
             return float(slug)
 
@@ -1002,9 +1002,9 @@ class NetworkCreateForm(forms.Form):
             network.save()
             for department in Department.objects.filter(network_type__icontains='MUNCIPALITY'):
                 network.department.add(department)
-        network.availability_choices = AvailabilityChoice.objects.filter(name__in=[
+        network.availability_choices.set(AvailabilityChoice.objects.filter(name__in=[
             u'Available', u'Not Available', u'Do not contact me', u'Urgent matters only',
-            u'Custom'])
+            u'Custom']))
         network.save()
 
     def save(self):

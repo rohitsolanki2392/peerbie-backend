@@ -58,7 +58,7 @@ class RSVPForUserListView(GenericForUserListView):
             ],
             params=[
                 ContentType.objects.get_for_model(Post).pk,
-                Post.States.ACTIVE,
+                Post.States.ACTIVE.value,
                 True,
                 now + one_year,
                 now

@@ -55,11 +55,11 @@ class ChannelListView(BaseView):
                 member = Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
                 if member and member.content_privacy_conditions:
-                    queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                    queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                                                member.content_privacy_conditions |
                                                Q(custom_privacy__icontains=self.user.id) | Q(moderator=self.user))
                 else:
-                    queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+                    queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                                                Q(custom_privacy__icontains=self.user.id) |
                                                Q(moderator=self.user))
 
@@ -356,7 +356,7 @@ class ChannelMemberListView(BaseView):
             elif channel.access == Channel.AccessTypes.Closed.value:
                 if not ChannelMember.objects.filter(channel=channel, member=member).exists():
                     channel_member = ChannelMember(channel=channel, member=member,
-                                                   state=ChannelMember.States.Requested)
+                                                   state=ChannelMember.States.Requested.value)
                     channel_member.save()
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member-request')
                     channel_member.create_inappnotifications(inappnotification_type, user=self.user)
@@ -411,11 +411,11 @@ class ChannelMemberUserListView(BaseView):
         member = get_object_or_404(Member, pk=member_uid)
         queryset = Channel.objects.filter(network=member.network)
         if member and member.content_privacy_conditions:
-            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                                        member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id) |
                                        Q(moderator=self.user))
         else:
-            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy=[]) |
+            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                                        Q(custom_privacy__icontains=self.user.id) |
                                        Q(moderator=self.user))
         queryset = queryset.exclude(access=Channel.AccessTypes.External.value)

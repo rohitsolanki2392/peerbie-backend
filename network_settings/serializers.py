@@ -21,6 +21,7 @@ class RoleSerializer(serializers.ModelSerializer):
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
+        self.member = kwargs.pop('member', None)
         super(RoleSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
@@ -54,6 +55,7 @@ class SubscriptionTemplateSerializer(serializers.ModelSerializer):
 
 class CheckinSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField()
+    location = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -66,6 +68,9 @@ class CheckinSerializer(serializers.ModelSerializer):
 
     def get_user(self, obj):
         return UserSerializer(instance=obj.user, network=self.network).data
+
+    def get_location(self, obj):
+        return obj.location.serialized_data if obj.location else None
 
 
 class LocationSerializer(serializers.ModelSerializer):

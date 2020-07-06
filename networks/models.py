@@ -229,12 +229,13 @@ class Network(GeoObject, CacheableMixin):
     @property
     def default_reminder_settings(self):
         return {
-            "week_start": "Monday",
             "month_start": "1",
             "this_week": "Till Next Monday",
             "work_week": "Monday-Friday",
-            "work_day_starts": "7 AM",
-            "work_day_ends": "6 PM"
+            "time_zone": "Asia/Aden",
+            "week_start": "Monday",
+            "work_day_ends": "18",
+            "work_day_starts": "7"
         }
 
     # class Meta:
@@ -321,6 +322,11 @@ class Network(GeoObject, CacheableMixin):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
                                  user=user, network=self)
         msg.save()
+
+    def save(self, *args, **kwargs):
+        if not self.reminder_settings:
+            self.reminder_settings = self.default_reminder_settings
+        super(Network, self).save(*args, **kwargs)
 
 
 class MemberQueryset(gismodels.QuerySet):
@@ -550,7 +556,7 @@ class Member(models.Model, CacheableMixin):
             'name': self.network.formatted_name,
             'logo': self.network.safe_logo,
             'networkType': self.network.network_type,
-            'subType': str(self.network.sub_type) if self.network.sub_type else None,
+            'sub_type': str(self.network.sub_type) if self.network.sub_type else None,
             'and_app_url': self.network.and_app_url,
             'ios_app_url': self.network.ios_app_url,
             'inviteOnly': self.network.api_request_state == Network.ApiRequestStates.Invite_Only.value,
@@ -593,10 +599,10 @@ class Member(models.Model, CacheableMixin):
     # def get_api_uri(self):
     #     return ('members-detail', (), {'member_uid': self.uid})
 
-    # def activate(self):
-    #     self.state = self.States.Active
-    #     self.joined = datetime.utcnow()
-    #     self.save()
+    def activate(self):
+        self.state = self.States.Active.value
+        self.joined = datetime.utcnow()
+        self.save()
 
     def deactivate(self):
         from users.models import NetworkLeave

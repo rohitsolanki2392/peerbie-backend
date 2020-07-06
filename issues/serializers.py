@@ -38,6 +38,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     type = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
+    priority = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
@@ -61,6 +62,9 @@ class BaseIssueSerializer(serializers.ModelSerializer):
 
     def get_status(self, obj):
         return obj.Status.to_slug(obj.status)
+
+    def get_priority(self, obj):
+        return Issue.PriorityType.to_slug(obj.priority)
 
     def get_comment_count(self, obj):
         return obj.comments.count()
@@ -121,15 +125,11 @@ class IssueSerializer(BaseIssueSerializer):
 
 class ToDoSerializer(BaseIssueSerializer):
 
-    priority = serializers.SerializerMethodField()
     repeat_cycle = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
-        fields = ('priority', 'repeat_cycle', 'assigned_user') + BaseIssueSerializer.Meta.fields
-
-    def get_priority(self, obj):
-        return Issue.PriorityType.to_slug(obj.priority)
+        fields = ('repeat_cycle', 'assigned_user') + BaseIssueSerializer.Meta.fields
 
     def get_repeat_cycle(self, obj):
         return Issue.RepeatCycles.to_slug(obj.repeat_cycle)

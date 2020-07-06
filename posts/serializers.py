@@ -292,16 +292,17 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_likes_count(self, obj):
-        like = obj.likes.exclude(user=self.user).first()
+        like = obj.likes.exclude(user=self.user).select_related('user').only('user__username','user__first_name', 'user__last_name').first()
         if like:
             return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
         return {'count': obj.likes.count()}
 
     def get_welcome_count(self, obj):
         if obj.welcome_post:
-            if obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first():
-                content = obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).first().member
-                welcome = Welcome.for_content(content).exclude(user=self.user).first()
+            if obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).exists():
+                content = obj.attachments.filter(
+                    type=PostAttachment.AttachmentTypes.MEMBER.value).select_related('member').only('member__uid').first()
+                welcome = Welcome.for_content(content).exclude(user=self.user).select_related('user').only('user__username','user__first_name', 'user__last_name').first()
                 if welcome:
                     return {'user': get_user_full_name(welcome.user), 'count': Welcome.for_content(content).count()}
                 return {'count': Welcome.for_content(content).count()}
@@ -316,10 +317,11 @@ class PostSerializer(serializers.ModelSerializer):
         summarized = {}
         if obj.folder:
             todo_uids = FolderContents.objects.filter(
-                folder=obj.folder,
+                folder_id=obj.folder,
                 content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
             todos = ToDo.objects.filter(uid__in=todo_uids)
             summarized = {
+                'name': obj.folder.name,
                 'uid': obj.folder_id,
                 'openTodos': todos.filter(status=Issue.Status.OPEN.value).count(),
                 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),

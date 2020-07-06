@@ -654,11 +654,11 @@ class PostForUserListView(PostListView):
                     if user != self.user:
                         if member and member.content_privacy_conditions:
                             queryset = queryset.filter(
-                                Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                                 member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
                         else:
                             queryset = queryset.filter(
-                                Q(content_privacy__isnull=True, custom_privacy=[]) |
+                                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                                 Q(custom_privacy__icontains=self.user.id))
                         if ChannelMember.objects.filter(
                             channel__network=content, member__user=self.user,
@@ -763,7 +763,7 @@ class PostForNetworkView(PostListView):
         channel_uid = params.get("channel", None)
         network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
         queryset = Post.current_posts.filter(network=network, collection_post=False)
-        member = Member.objects.filter(user=self.user, network=network).first()
+        member = Member.objects.filter(user=self.user, network=network).only('role_details','membership_level').first()  
         if not member:
             raise ErrorPermissions()
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
@@ -789,11 +789,11 @@ class PostForNetworkView(PostListView):
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
-                Q(content_privacy__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
+                Q(content_privacy__key__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__isnull=True, custom_privacy=[]) | Q(custom_privacy__icontains=self.user.id))
+                Q(content_privacy__key__isnull=True, custom_privacy=[]) | Q(custom_privacy__icontains=self.user.id))
 
         queryset = queryset | author_posts
 

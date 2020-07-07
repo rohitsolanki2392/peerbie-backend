@@ -18,7 +18,7 @@ from issues.models import Issue, ToDo
 # from issues.models import Issue
 from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum
-
+from users.models import get_user_full_name
 
 class BaseManager(models.Manager):
     def manager_only_method(self):
@@ -106,7 +106,7 @@ class Folder(CacheableMixin, models.Model):
 
     @property
     def post_uid(self):
-        return Post.objects.filter(folder=self).first().uid \
+        return Post.objects.filter(folder=self).values('uid').first()['uid'] \
             if Post.objects.filter(folder=self).exists() else None
 
     @property
@@ -167,8 +167,8 @@ class Folder(CacheableMixin, models.Model):
     @property
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
-            return [{'id': user.id, 'username': user.profile.get_full_name} for user in User.objects.filter(
-                id__in=self.custom_privacy)]
+            return [{'id': user.id, 'username': get_user_full_name(user)} for user in User.objects.filter(
+                id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):

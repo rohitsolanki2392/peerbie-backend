@@ -44,7 +44,7 @@ def update_membership(member_uid):
     for i in settings.LANGUAGES:
         translation.activate(i[0])
         if Member.objects.filter(uid=member_uid).exists():
-            member = Member.objects.get(uid=member_uid)
+            member = Member.objects.get(uid=member_uid).select_related('user', 'member_role', 'member_role__role')
             if hasattr(member.user, 'profile') and member.member_role and member.member_role.role:
                 formatted_role = 'formatted_role_' + i[0]
                 resp = member.member_role.role.summarized_for_user(member.user, member)
@@ -52,7 +52,7 @@ def update_membership(member_uid):
                 primary_role = 'primary_role_' + i[0]
                 setattr(member, primary_role, resp['primaryRole'])
                 member.save()
-                print ("Saving %s : %s" % (member.user, member.network))
+                print ("Saving %s : %s" % (member.user, member.network_id))
             else:
                 print ('Member has no profile and role.. skipping save.. ')
         else:

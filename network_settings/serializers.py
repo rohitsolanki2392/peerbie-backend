@@ -106,7 +106,8 @@ class LocationSerializer(serializers.ModelSerializer):
             return CheckinSerializer(
                 Checkin.objects.filter(
                     location=obj,
-                    network_id__in=network_uids).order_by('-created'), many=True).data
+                    network_id__in=network_uids).order_by('-created'),
+                many=True, user=self.user, network=self.network).data
         return []
 
     def get_distance(self, obj):

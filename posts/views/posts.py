@@ -1,6 +1,6 @@
 import logging
 # import operator
-from itertools import chain
+# from itertools import chain
 from datetime import datetime
 from django.utils.translation import ugettext as _
 
@@ -699,8 +699,7 @@ class PostForUserListView(PostListView):
 
         queryset = queryset.distinct()
         queryset = self.filter_results(queryset)
-        if self.user.is_authenticated:
-            queryset = queryset.annotate_for_user(self.user)
+        queryset = queryset.annotate_for_user(self.user)
         if params.get('near'):
             near = params.get('near')
             try:
@@ -827,7 +826,6 @@ class PostForNetworkView(PostListView):
                 search_pattern = '"%s": "%s"' % (key, params[key])
                 queryset = queryset.filter(content_privacy__icontains=search_pattern)
         queryset = self.filter_results(queryset)
-        queryset = queryset.annotate_for_user(self.user)
 
         if near:
             try:
@@ -847,6 +845,7 @@ class PostForNetworkView(PostListView):
         # update_user_details = params.get('update_user_details', False)
         # if not update_user_details:
         #     update_last_seen.delay(str(member.uid), content_type='member')
+        queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
 
     def post(self, request, network_uid):

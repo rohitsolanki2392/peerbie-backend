@@ -88,8 +88,7 @@ class PostQuerySet(QuerySet):
                          ('rel_muted', 'select uid from notifications_usercontentnotification where \
                             notifications_usercontentnotification.content_uid=posts_post.uid \
                             and notifications_usercontentnotification.content_type_id=%s \
-                            and notifications_usercontentnotification.user_id=%s and \
-                            notifications_usercontentnotification.network_id=posts_post.network_id limit 1'),
+                            and notifications_usercontentnotification.user_id=%s limit 1'),
                          ('rel_welcome', 'select generic_welcome.uid from generic_welcome inner join \
                             posts_postattachment ON generic_welcome.content_uid = posts_postattachment.member_id \
                             and posts_postattachment.post_id=posts_post.uid\

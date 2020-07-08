@@ -188,9 +188,9 @@ class UserSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source='profile.get_full_name', read_only=True)
     # name = serializers.SerializerMethodField()
 
-    formatted_role = serializers.SerializerMethodField(method_name='get_member_formatted_role')
+    formatted_role = serializers.SerializerMethodField()
     member_id = serializers.SerializerMethodField()
-    primary_role = serializers.SerializerMethodField(method_name='get_member_primary_role')
+    primary_role = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -208,7 +208,7 @@ class UserSerializer(serializers.ModelSerializer):
     #         full_name = full_name.replace(full_name[:8], '*' * 8)
     #     return full_name
 
-    def get_member_formatted_role(self, obj):
+    def get_formatted_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
             member = Member.objects.filter(user=obj, network=self.network).first()
             if member:
@@ -221,7 +221,7 @@ class UserSerializer(serializers.ModelSerializer):
             return member['uid']
         return None
 
-    def get_member_primary_role(self, obj):
+    def get_primary_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
             member = Member.objects.filter(user=obj, network=self.network).first()
             if member:

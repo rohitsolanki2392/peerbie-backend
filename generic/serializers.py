@@ -205,7 +205,8 @@ class LikeSerializer(serializers.ModelSerializer):
 
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(instance=obj.user).data
+        network = self.network or obj.post.network
+        return UserSerializer(network=network, user=self.user, instance=obj.user).data
 
 
 class ShareSerializer(serializers.ModelSerializer):

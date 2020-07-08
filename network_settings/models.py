@@ -2115,15 +2115,15 @@ class Location(CacheableMixin, GeoObject):
         avg_rating = list(Checkin.objects.filter(location=self).aggregate(Avg('rating')).values())[0]
         return round(avg_rating, 2) if avg_rating else 0
 
-    def last_review(self, user=None):
-        from network_settings.serializers import CheckinSerializer
-        if user:
-            network_uids = user.network_member.all().values_list('network_id', flat=True)
-            last_checkin = Checkin.objects.filter(
-                location=self, network_id__in=network_uids).order_by('-created').first()
-        else:
-            last_checkin = Checkin.objects.filter(location=self).order_by('-created').first()
-        return CheckinSerializer(instance=last_checkin).data if last_checkin else None
+    # def last_review(self, user=None):
+    #     from network_settings.serializers import CheckinSerializer
+    #     if user:
+    #         network_uids = user.network_member.all().values_list('network_id', flat=True)
+    #         last_checkin = Checkin.objects.filter(
+    #             location=self, network_id__in=network_uids).order_by('-created').first()
+    #     else:
+    #         last_checkin = Checkin.objects.filter(location=self).order_by('-created').first()
+    #     return CheckinSerializer(instance=last_checkin).data if last_checkin else None
 
     @property
     def user_ratings_count(self):

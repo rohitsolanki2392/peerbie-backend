@@ -554,7 +554,7 @@ class CommentAttachment(models.Model):
 
 
 class Flag(GenericBase):
-    __supported_types__ = (Location, GalleryItem, Post, Network, Member, Comment)
+    __supported_types__ = (Location, GalleryItem, Post, Network, Member, Comment, Issue)
     __detail_view_name__ = 'user-flags-detail'
     __form_for_fields__ = FlagForm
 

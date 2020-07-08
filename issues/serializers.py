@@ -129,7 +129,7 @@ class ToDoSerializer(BaseIssueSerializer):
 
     class Meta:
         model = Issue
-        fields = ('repeat_cycle', 'assigned_user') + BaseIssueSerializer.Meta.fields
+        fields = ('repeat_cycle', 'assigned_user', 'one_off') + BaseIssueSerializer.Meta.fields
 
     def get_repeat_cycle(self, obj):
         return Issue.RepeatCycles.to_slug(obj.repeat_cycle)

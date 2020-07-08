@@ -2112,7 +2112,7 @@ class Location(CacheableMixin, GeoObject):
 
     @property
     def average_rating(self):
-        avg_rating = Checkin.objects.filter(location=self).aggregate(Avg('rating')).values()[0]
+        avg_rating = list(Checkin.objects.filter(location=self).aggregate(Avg('rating')).values())[0]
         return round(avg_rating, 2) if avg_rating else 0
 
     def last_review(self, user=None):

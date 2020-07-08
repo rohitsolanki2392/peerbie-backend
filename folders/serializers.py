@@ -72,5 +72,5 @@ class FolderSerializer(serializers.ModelSerializer):
 
     def get_muted(self, obj):
         mute = UserContentNotification.objects.filter(
-            user=self.user, content_uid=obj.uid, content_type=ContentType.objects.get_for_model(Folder)).values('uid').first()
+            user=self.user, content_uid=obj.uid).values('uid').first()
         return mute['uid'] if mute else None

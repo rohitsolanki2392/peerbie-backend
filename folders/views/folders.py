@@ -339,7 +339,7 @@ class FolderDetailView(FolderListView):
         folder = get_object_or_404(Folder, pk=folder_uid)
         if not self.check_folder_credentials(folder):
             raise ErrorCredentials()
-        serializer = FolderSerializer(instance=folder)
+        serializer = FolderSerializer(instance=folder, user=self.user, network=self.network)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, folder_uid):

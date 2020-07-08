@@ -697,6 +697,7 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                                            Q(custom_privacy__icontains=self.user.id) |
                                            Q(user=self.user))
             queryset = queryset.order_by('priority', '-modified')
+            queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)
         else:
             raise ErrorPermissions()

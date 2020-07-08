@@ -81,8 +81,7 @@ class ToDoListView(BaseView):
         todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         queryset = ToDo.objects.filter(uid__in=todo_uids)
         queryset = self.filter_results(queryset)
-        # if self.user.is_authenticated:
-        #     queryset = queryset.annotate_for_user(self.user)
+        queryset = queryset.annotate_for_user(self.user)
         post = Post.objects.filter(
             author=todolist.user,
             collection_post=True, category=Category.objects.get(slug='status'),

@@ -94,7 +94,7 @@ class LocationSerializer(serializers.ModelSerializer):
         model = Location
         fields = ['uid', 'created', 'venue_id', 'source', 'category', 'name', 'address',
                   'image', 'rating', 'website', 'phone', 'point', 'reviews', 'distance',
-                  'average_rating', 'user_ratings_count', 'last_review']
+                  'average_rating', 'user_ratings_count', 'last_review', 'checkin_count']
 
     def get_point(self, obj):
         return {'latitude': obj.point.y if obj.point else None,

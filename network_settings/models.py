@@ -13,7 +13,7 @@ from datetime import datetime
 from django.utils import translation
 from django.utils.translation import ugettext as _
 from django.db import models
-# from django.db.models import Avg
+from django.db.models import Avg
 from django.contrib.gis.db import models as gismodels
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -2110,26 +2110,27 @@ class Location(CacheableMixin, GeoObject):
     # def get_api_uri(self):
     #     return ('location-detail', (), {'location_uid': self.uid})
 
-    # @property
-    # def average_rating(self):
-    #     avg_rating = Checkin.objects.filter(location=self).aggregate(Avg('rating')).values()[0]
-    #     return round(avg_rating, 2) if avg_rating else 0
+    @property
+    def average_rating(self):
+        avg_rating = list(Checkin.objects.filter(location=self).aggregate(Avg('rating')).values())[0]
+        return round(avg_rating, 2) if avg_rating else 0
 
     # def last_review(self, user=None):
+    #     from network_settings.serializers import CheckinSerializer
     #     if user:
     #         network_uids = user.network_member.all().values_list('network_id', flat=True)
     #         last_checkin = Checkin.objects.filter(
-    #        location=self, network_id__in=network_uids).order_by('-created').first()
+    #             location=self, network_id__in=network_uids).order_by('-created').first()
     #     else:
     #         last_checkin = Checkin.objects.filter(location=self).order_by('-created').first()
-    #     return last_checkin.summarized if last_checkin else None
+    #     return CheckinSerializer(instance=last_checkin).data if last_checkin else None
 
-    # @property
-    # def user_ratings_count(self):
-    #     from posts.models import PostAttachment
-    #     count = PostAttachment.objects.filter(type=PostAttachment.AttachmentTypes.LOCATION, location=self).count()
-    #     count += Checkin.objects.filter(location=self).count()
-    #     return count
+    @property
+    def user_ratings_count(self):
+        from posts.models import PostAttachment
+        count = PostAttachment.objects.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location=self).count()
+        count += Checkin.objects.filter(location=self).count()
+        return count
 
     # @property
     # def summarized(self):
@@ -2273,48 +2274,48 @@ class Checkin(models.Model):
     #                                       content_uid=self.pk).delete()
     #     super(Checkin, self).delete(*args, **kwargs)
 
-    # @classmethod
-    # def summary_count_for_user(cls, location, user=None, network=None):
-    #     checkins = cls.objects.filter(location=location).order_by('-created')
-    #     if network:
-    #         if isinstance(network, QuerySet) or isinstance(network, list):
-    #             checkins = checkins.filter(network_id__in=network)
-    #         else:
-    #             checkins = checkins.filter(network=network)
-    #     resp = checkins.count()
+    @classmethod
+    def summary_count_for_user(cls, location, user=None, network=None):
+        checkins = cls.objects.filter(location=location).order_by('-created')
+        if network:
+            if isinstance(network, QuerySet) or isinstance(network, list):
+                checkins = checkins.filter(network_id__in=network)
+            else:
+                checkins = checkins.filter(network=network)
+        resp = checkins.count()
 
-    #     if not checkins.count():
-    #         return resp
+        if not checkins.count():
+            return resp
 
-    #     if user:
-    #         if checkins.filter(user=user).exists():
-    #             if checkins.count() == 1:
-    #                 return _("You have checked in here")
-    #             elif checkins.count() == 2:
-    #                 if checkins.exclude(user=user):
-    #                     return _("You and %(user)s checked in here") %\
-    #                         {'user': checkins.exclude(user=user).first().user.profile.get_full_name}
-    #                 else:
-    #                     return _("You have checked in here")
-    #             elif checkins.count() > 2:
-    #                 if checkins.exclude(user=user):
-    #                     return _("You, %(user)s and %(count)s others checked in here") %\
-    #                         {'user': checkins.first().user.profile.get_full_name, 'count': checkins.count() - 2}
-    #                 else:
-    #                     return _("You have checked in here")
-    #         else:
-    #             if checkins.count() == 1:
-    #                 return _("%(user)s checked in here") % {'user': checkins.first().user.profile.get_full_name}
-    #             else:
-    #                 return _("%(user)s and %(count)s others checked in here") %\
-    #                     {'user': checkins.first().user.profile.get_full_name, 'count': checkins.count() - 1}
-    #     else:
-    #         if checkins.count() == 1:
-    #             return _("%(user)s checked in here") % {'user': checkins.first().user.profile.get_full_name}
-    #         else:
-    #             return _("%(user)s and %(count)s others checked in here") %\
-    #                 {'user': checkins.first().user.profile.get_full_name, 'count': checkins.count() - 1}
-    #     return resp
+        if user:
+            if checkins.filter(user=user).exists():
+                if checkins.count() == 1:
+                    return _("You have checked in here")
+                elif checkins.count() == 2:
+                    if checkins.exclude(user=user):
+                        return _("You and %(user)s checked in here") %\
+                            {'user': checkins.exclude(user=user).first().user.profile.get_full_name}
+                    else:
+                        return _("You have checked in here")
+                elif checkins.count() > 2:
+                    if checkins.exclude(user=user):
+                        return _("You, %(user)s and %(count)s others checked in here") %\
+                            {'user': checkins.first().user.profile.get_full_name, 'count': checkins.count() - 2}
+                    else:
+                        return _("You have checked in here")
+            else:
+                if checkins.count() == 1:
+                    return _("%(user)s checked in here") % {'user': checkins.first().user.profile.get_full_name}
+                else:
+                    return _("%(user)s and %(count)s others checked in here") %\
+                        {'user': checkins.first().user.profile.get_full_name, 'count': checkins.count() - 1}
+        else:
+            if checkins.count() == 1:
+                return _("%(user)s checked in here") % {'user': checkins.first().user.profile.get_full_name}
+            else:
+                return _("%(user)s and %(count)s others checked in here") %\
+                    {'user': checkins.first().user.profile.get_full_name, 'count': checkins.count() - 1}
+        return resp
 
 
 class SavedLocation(models.Model):

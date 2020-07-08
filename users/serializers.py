@@ -188,9 +188,9 @@ class UserSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source='profile.get_full_name', read_only=True)
     # name = serializers.SerializerMethodField()
 
-    formatted_role = serializers.SerializerMethodField()
+    formatted_role = serializers.SerializerMethodField(method_name='get_formatted_role')
     member_id = serializers.SerializerMethodField()
-    primary_role = serializers.SerializerMethodField()
+    primary_role = serializers.SerializerMethodField(method_name='get_primary_role')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

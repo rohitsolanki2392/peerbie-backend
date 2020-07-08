@@ -601,7 +601,7 @@ class UserMembershipListView(BaseView):
                                 except:
                                     pass
                                 role_details[item['key']] = value
-                            member.role_details = json.dumps(role_details)
+                            member.role_details = role_details
                             network_availability_statuses = member.network.availability_choices.all().first()
                             default_availability = _(getattr(network_availability_statuses, 'name', ''))
                             member.availability_status = self.data.get('availabilityStatus', default_availability)
@@ -963,7 +963,7 @@ class UserMembershipDetailView(BaseView):
                         except:
                             pass
                         role_details[item['key']] = value
-                    member.role_details = json.dumps(role_details)
+                    member.role_details = role_details
             member.formatted_role = role.summarized_for_user(member.user, member)['formattedRole']
 
         if self.data.get('availability_status'):
@@ -1238,13 +1238,13 @@ class MembershipDetailView(BaseView):
                 welcome_post.post.delete_from_cache()
                 welcome_post.post.delete()
             member.deactivate()
-            member.delete_from_cache()
+            # member.delete_from_cache()
             if member.user.profile.startup_uid and str(member.network.uid) == str(member.user.profile.startup_uid):
                 member.user.profile.startup_type = None
                 member.user.profile.startup_uid = None
                 member.user.profile.save()
-            network.delete_from_cache()
-            serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
+            # network.delete_from_cache()
+            # serializer = MemberSerializer(instance=member, network=self.network, user=self.user).data
             return Response({'status': 'Member deactivated'}, status=status.HTTP_200_OK)
 
         else:
@@ -1263,8 +1263,8 @@ class MembershipDetailView(BaseView):
                         inappnotification_type,
                         user=member.user, send_notification_flag=True, post=post)
 
-            member.delete_from_cache()
-            member.user.profile.delete_from_cache()
+            # member.delete_from_cache()
+            # member.user.profile.delete_from_cache()
             serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 

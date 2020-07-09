@@ -56,7 +56,7 @@ from ..decorators import network_edit_required
 
 from geo.models import City, Country, Address, GeoDataSource
 from payments.models import Reward, RewardTrigger, Transaction
-from generic.models import Request, Invite, RequestType, Like, Comment
+from generic.models import Request, Invite, RequestType, Like, Comment, Flag
 # from events.models import Event
 # from offers.models import Offer
 from relationships.models import RelationshipStatus, Relationship
@@ -708,7 +708,7 @@ class UserMembershipDetailView(BaseView):
             to_user=member.user, follow=True).count()
         if not self.user == member.user and member.member_role:
             data['fields'] = member.member_role.role.summarized_for_user(member.user, member)['fields']
-            if 'my_relations' not in data:
+            if 'my_relations' not in data['user']:
                 data['user']['my_relations'] = {}
 
             data['user']['my_relations']['following'] = True if Relationship.objects.filter(
@@ -2004,7 +2004,6 @@ def staff_group_check(user):
 
 def get_network_report(request):
     """Filter Networks based on given params and return report."""
-    from generic.models import Comment, Like
     success = False
     if not staff_group_check(request.user):
         return JsonResponse({'success': success})

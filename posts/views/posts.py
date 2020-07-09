@@ -654,11 +654,11 @@ class PostForUserListView(PostListView):
                     if user != self.user:
                         if member and member.content_privacy_conditions:
                             queryset = queryset.filter(
-                                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                 member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
                         else:
                             queryset = queryset.filter(
-                                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                 Q(custom_privacy__icontains=self.user.id))
                         if ChannelMember.objects.filter(
                             channel__network=content, member__user=self.user,
@@ -788,11 +788,11 @@ class PostForNetworkView(PostListView):
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy=[]) | Q(custom_privacy__icontains=self.user.id))
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | Q(custom_privacy__icontains=self.user.id))
 
         queryset = queryset | author_posts
 

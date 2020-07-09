@@ -108,10 +108,9 @@ class CommentSerializer(serializers.ModelSerializer):
 
     def get_mentioned_users(self, obj):
         from users.serializers import UserSerializer
-        if self.network and obj.mentioned_users.exists():
-            return UserSerializer(obj.mentioned_users.all(), network=self.network, many=True).data
-        elif obj.mentioned_users.exists():
-            return UserSerializer(obj.mentioned_users.all(), many=True).data
+        network = self.network or obj.network
+        if obj.mentioned_users.exists():
+            return UserSerializer(obj.mentioned_users.all(), network=network, many=True).data
         else:
             return None
 
@@ -205,7 +204,8 @@ class LikeSerializer(serializers.ModelSerializer):
 
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(instance=obj.user).data
+        network = self.network or obj.post.network
+        return UserSerializer(network=network, user=self.user, instance=obj.user).data
 
 
 class ShareSerializer(serializers.ModelSerializer):

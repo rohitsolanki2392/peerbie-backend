@@ -55,7 +55,7 @@ class VoteSerializer(serializers.ModelSerializer):
 class PostSerializer(serializers.ModelSerializer):
     author = serializers.SerializerMethodField()
     comment_count = serializers.SerializerMethodField()
-    # # hashtags = HashTagSerializer(many=True, source='tags')
+    hashtags = serializers.SerializerMethodField()
     new_post = serializers.SerializerMethodField(method_name='check_new_post', read_only=True)
     price = serializers.SerializerMethodField()
     post_type = serializers.SerializerMethodField()
@@ -80,6 +80,7 @@ class PostSerializer(serializers.ModelSerializer):
     # welcome_post = serializers.SerializerMethodField()
     channel = serializers.SerializerMethodField()
     choices = ChoiceSerializer(many=True)
+    mentioned_users = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -113,7 +114,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'starts',
                   'state',
                   'title',
-                  # # 'hashtags',
+                  'hashtags',
                   'new_post',
                   'price',
                   'channel',
@@ -204,7 +205,8 @@ class PostSerializer(serializers.ModelSerializer):
                     formatted_value += _(' - Open to %s') % role
                 elif content_privacy.get('department'):
                     department = Department.objects.filter(
-                        uid=content_privacy.get('department')).values('name').first()['name'] if Department.objects.filter(
+                        uid=content_privacy.get('department')).values('name').first()['name'] \
+                        if Department.objects.filter(
                         uid=content_privacy.get('department')).exists() else None
                     formatted_value += _(' - Open to %s') % department
                 elif content_privacy.get('classmates'):
@@ -239,7 +241,8 @@ class PostSerializer(serializers.ModelSerializer):
             return obj.venue_name
         if obj.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
             return obj.attachments.filter(
-                type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).values('location__name').first()['location__name']
+                type=PostAttachment.AttachmentTypes.LOCATION.value,
+                location__isnull=False).values('location__name').first()['location__name']
         return None
 
     @cached
@@ -292,7 +295,8 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_likes_count(self, obj):
-        like = obj.likes.exclude(user=self.user).select_related('user').only('user__username','user__first_name', 'user__last_name').first()
+        like = obj.likes.exclude(user=self.user).select_related('user').only(
+            'user__username', 'user__first_name', 'user__last_name').first()
         if like:
             return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
         return {'count': obj.likes.count()}
@@ -301,8 +305,10 @@ class PostSerializer(serializers.ModelSerializer):
         if obj.welcome_post:
             if obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).exists():
                 content = obj.attachments.filter(
-                    type=PostAttachment.AttachmentTypes.MEMBER.value).select_related('member').only('member__uid').first()
-                welcome = Welcome.for_content(content).exclude(user=self.user).select_related('user').only('user__username','user__first_name', 'user__last_name').first()
+                    type=PostAttachment.AttachmentTypes.MEMBER.value).select_related('member').only(
+                    'member__uid').first()
+                welcome = Welcome.for_content(content).exclude(user=self.user).select_related('user').only(
+                    'user__username', 'user__first_name', 'user__last_name').first()
                 if welcome:
                     return {'user': get_user_full_name(welcome.user), 'count': Welcome.for_content(content).count()}
                 return {'count': Welcome.for_content(content).count()}
@@ -348,3 +354,13 @@ class PostSerializer(serializers.ModelSerializer):
         from networks.models import Network
         network = Network.objects.filter(uid=obj.network_id).only('uid', 'name').first()
         return UserSerializer(instance=obj.author, network=network, user=obj.author).data
+
+    @cached
+    def get_mentioned_users(self, obj):
+        from users.serializers import UserSerializer
+        return UserSerializer(obj.mentioned_users.all(), many=True, network=self.network).data
+
+    @cached
+    def get_hashtags(self, obj):
+        from hashtags.serializers import HashTagSerializer
+        return HashTagSerializer(obj.tags.all(), many=True).data

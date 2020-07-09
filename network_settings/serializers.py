@@ -67,7 +67,7 @@ class CheckinSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
     def get_user(self, obj):
-        return UserSerializer(instance=obj.user, network=self.network).data
+        return UserSerializer(instance=obj.user, network=self.network or obj.network).data
 
     def get_location(self, obj):
         return obj.location.serialized_data if obj.location else None
@@ -81,6 +81,8 @@ class LocationSerializer(serializers.ModelSerializer):
     category = serializers.SerializerMethodField()
     image = UploadSerializer()
     address = AddressSerializer()
+    checkin_count = serializers.SerializerMethodField()
+    # last_review = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -91,14 +93,22 @@ class LocationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Location
         fields = ['uid', 'created', 'venue_id', 'source', 'category', 'name', 'address',
-                  'image', 'rating', 'website', 'phone', 'point', 'reviews', 'distance']
+                  'image', 'rating', 'website', 'phone', 'point', 'reviews', 'distance',
+                  'average_rating', 'user_ratings_count', 'checkin_count']
 
     def get_point(self, obj):
         return {'latitude': obj.point.y if obj.point else None,
                 'longitude': obj.point.x if obj.point else None}
 
+    # def get_last_review(self, obj):
+    #     return obj.last_review(self.user)
+
     def get_category(self, obj):
         return obj.category.name if obj.category else None
+
+    def get_checkin_count(self, obj):
+        network_id = self.network.uid if self.network else None
+        return Checkin.summary_count_for_user(location=obj, network=network_id, user=self.user)
 
     def get_reviews(self, obj):
         if self.user:
@@ -106,7 +116,8 @@ class LocationSerializer(serializers.ModelSerializer):
             return CheckinSerializer(
                 Checkin.objects.filter(
                     location=obj,
-                    network_id__in=network_uids).order_by('-created'), many=True).data
+                    network_id__in=network_uids).order_by('-created'),
+                many=True, user=self.user, network=self.network).data
         return []
 
     def get_distance(self, obj):

@@ -1,6 +1,6 @@
 import logging
 # import operator
-from itertools import chain
+# from itertools import chain
 from datetime import datetime
 from django.utils.translation import ugettext as _
 
@@ -655,11 +655,11 @@ class PostForUserListView(PostListView):
                     if user != self.user:
                         if member and member.content_privacy_conditions:
                             queryset = queryset.filter(
-                                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                 member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
                         else:
                             queryset = queryset.filter(
-                                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                 Q(custom_privacy__icontains=self.user.id))
                         if ChannelMember.objects.filter(
                             channel__network=content, member__user=self.user,
@@ -700,8 +700,7 @@ class PostForUserListView(PostListView):
 
         queryset = queryset.distinct()
         queryset = self.filter_results(queryset)
-        if self.user.is_authenticated:
-            queryset = queryset.annotate_for_user(self.user)
+        queryset = queryset.annotate_for_user(self.user)
         if params.get('near'):
             near = params.get('near')
             try:
@@ -790,11 +789,11 @@ class PostForNetworkView(PostListView):
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy=[]) | Q(custom_privacy__icontains=self.user.id))
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | Q(custom_privacy__icontains=self.user.id))
 
         queryset = queryset | author_posts
 
@@ -828,7 +827,6 @@ class PostForNetworkView(PostListView):
                 search_pattern = '"%s": "%s"' % (key, params[key])
                 queryset = queryset.filter(content_privacy__icontains=search_pattern)
         queryset = self.filter_results(queryset)
-        queryset = queryset.annotate_for_user(self.user)
 
         if near:
             try:
@@ -848,6 +846,7 @@ class PostForNetworkView(PostListView):
         # update_user_details = params.get('update_user_details', False)
         # if not update_user_details:
         #     update_last_seen.delay(str(member.uid), content_type='member')
+        queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
 
     def post(self, request, network_uid):

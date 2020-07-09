@@ -6,6 +6,7 @@ from api.exceptions import ErrorPermissions
 from api.views import BaseView
 
 from ..models import HashTag
+from posts.serializers import PostSerializer
 from ..serializers import HashTagSerializer
 from networks.models import Network
 
@@ -43,7 +44,7 @@ class HashTagDetailView(HashTagListView):
 
     """
 
-    serializer_class = HashTagSerializer
+    serializer_class = PostSerializer
 
     def get(self, request, hashtag_id):
         hashtag = get_object_or_404(HashTag, pk=hashtag_id)

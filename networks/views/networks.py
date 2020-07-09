@@ -56,7 +56,7 @@ from ..decorators import network_edit_required
 
 from geo.models import City, Country, Address, GeoDataSource
 from payments.models import Reward, RewardTrigger, Transaction
-from generic.models import Request, Invite, RequestType, Like, Comment
+from generic.models import Request, Invite, RequestType, Like, Comment, Flag
 # from events.models import Event
 # from offers.models import Offer
 from relationships.models import RelationshipStatus, Relationship
@@ -601,7 +601,7 @@ class UserMembershipListView(BaseView):
                                 except:
                                     pass
                                 role_details[item['key']] = value
-                            member.role_details = json.dumps(role_details)
+                            member.role_details = role_details
                             network_availability_statuses = member.network.availability_choices.all().first()
                             default_availability = _(getattr(network_availability_statuses, 'name', ''))
                             member.availability_status = self.data.get('availabilityStatus', default_availability)
@@ -706,6 +706,24 @@ class UserMembershipDetailView(BaseView):
             network=member.network,
             status=RelationshipStatus.objects.following(),
             to_user=member.user, follow=True).count()
+        if not self.user == member.user and member.member_role:
+            data['fields'] = member.member_role.role.summarized_for_user(member.user, member)['fields']
+            if 'my_relations' not in data['user']:
+                data['user']['my_relations'] = {}
+
+            data['user']['my_relations']['following'] = True if Relationship.objects.filter(
+                network=member.network,
+                status=RelationshipStatus.objects.following(),
+                from_user=self.user, to_user=member.user,
+                follow=True).exists() else False
+            data['user']['my_relations']['followed'] = True if Relationship.objects.filter(
+                network=member.network,
+                status=RelationshipStatus.objects.following(),
+                from_user=member.user, to_user=self.user,
+                follow=True).exists() else False
+            data['user']['my_relations']['flagged'] = Flag.objects.filter(
+                user=self.user, content_uid=member.uid).first().uid \
+                if Flag.objects.filter(user=self.user, content_uid=member.uid).exists() else None
         return Response(data, status=status.HTTP_200_OK)
 
     def put(self, request, username, member_uid):
@@ -963,7 +981,7 @@ class UserMembershipDetailView(BaseView):
                         except:
                             pass
                         role_details[item['key']] = value
-                    member.role_details = json.dumps(role_details)
+                    member.role_details = role_details
             member.formatted_role = role.summarized_for_user(member.user, member)['formattedRole']
 
         if self.data.get('availability_status'):
@@ -1238,13 +1256,13 @@ class MembershipDetailView(BaseView):
                 welcome_post.post.delete_from_cache()
                 welcome_post.post.delete()
             member.deactivate()
-            member.delete_from_cache()
+            # member.delete_from_cache()
             if member.user.profile.startup_uid and str(member.network.uid) == str(member.user.profile.startup_uid):
                 member.user.profile.startup_type = None
                 member.user.profile.startup_uid = None
                 member.user.profile.save()
-            network.delete_from_cache()
-            serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
+            # network.delete_from_cache()
+            # serializer = MemberSerializer(instance=member, network=self.network, user=self.user).data
             return Response({'status': 'Member deactivated'}, status=status.HTTP_200_OK)
 
         else:
@@ -1263,8 +1281,8 @@ class MembershipDetailView(BaseView):
                         inappnotification_type,
                         user=member.user, send_notification_flag=True, post=post)
 
-            member.delete_from_cache()
-            member.user.profile.delete_from_cache()
+            # member.delete_from_cache()
+            # member.user.profile.delete_from_cache()
             serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -1986,7 +2004,6 @@ def staff_group_check(user):
 
 def get_network_report(request):
     """Filter Networks based on given params and return report."""
-    from generic.models import Comment, Like
     success = False
     if not staff_group_check(request.user):
         return JsonResponse({'success': success})

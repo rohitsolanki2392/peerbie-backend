@@ -6,7 +6,7 @@ import logging
 # import pattern.en
 import uuid
 import cgi
-# import HTMLParser
+from html.parser import HTMLParser
 from datetime import datetime, timedelta
 
 # from cache.utils import cached
@@ -43,9 +43,9 @@ def encode_html(content):
         return content
 
 
-# def decode_html(content):
-#     h = HTMLParser.HTMLParser()
-#     return h.unescape(content)
+def decode_html(content):
+    h = HTMLParser.HTMLParser()
+    return h.unescape(content)
 
 
 class InAppNotificationType(models.Model):
@@ -720,21 +720,21 @@ class InAppNotifications(gismodels.Model):
             body = _('Reminder about %(title)s') % {'title': title}
         return body
 
-    # @property
-    # def safe_body(self):
-    #     body = self.generate_body()
-    #     body = body.replace('<b>', '').replace('</b>', '')
-    #     return decode_html(body)
+    @property
+    def safe_body(self):
+        body = self.generate_body()
+        body = body.replace('<b>', '').replace('</b>', '')
+        return decode_html(body)
 
-    # @property
-    # def safe_title(self):
-    #     title = self.title
-    #     title = title.replace('<b>', '').replace('</b>', '')
-    #     return decode_html(title)
+    @property
+    def safe_title(self):
+        title = self.title
+        title = title.replace('<b>', '').replace('</b>', '')
+        return decode_html(title)
 
-    # @property
-    # def safe_user_name(self):
-    #     return self.user.profile.get_full_name
+    @property
+    def safe_user_name(self):
+        return self.user.profile.get_full_name
 
     # def get_safe_user_name(self, user):
     #     return user.profile.get_full_name

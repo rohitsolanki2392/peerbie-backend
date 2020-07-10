@@ -1327,7 +1327,7 @@ class DepartmentListViewBase(BaseView):
                     return cache.get('department_qs')
                 else:
                     resp = {'meta': {'total_count': queryset.count()},
-                            'objects': [obj.summarized for obj in queryset]}
+                            'objects': [obj.serialized_data for obj in queryset]}
                     cache.set('department_qs', resp)
                 return resp
             else:

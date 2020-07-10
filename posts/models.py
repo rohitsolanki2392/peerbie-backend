@@ -1,6 +1,6 @@
 import pytz
 import calendar
-import json
+# import json
 import uuid
 from django.db import models
 from datetime import datetime, timedelta
@@ -306,10 +306,9 @@ class Post(CacheableMixin, GeoObject):
                        category=Category.objects.get(slug='recommendations'))
             try:
                 if member.member_role.role.default_content_privacy:
-                    resp = json.loads(member.role_details)
-                    post.content_privacy = json.dumps(
-                        {member.member_role.role.default_content_privacy: resp[
-                            member.member_role.role.default_content_privacy]})
+                    resp = member.role_details
+                    post.content_privacy = {member.member_role.role.default_content_privacy: resp[
+                        member.member_role.role.default_content_privacy]}
             except:
                 pass
             post.save()
@@ -442,7 +441,7 @@ class Post(CacheableMixin, GeoObject):
         attachment.save()
 
         if folder.network and folder.network.reminder_settings:
-            settings = json.loads(folder.network.reminder_settings)
+            settings = folder.network.reminder_settings
             if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
                 tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)

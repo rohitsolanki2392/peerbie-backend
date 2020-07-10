@@ -635,7 +635,7 @@ class PostForUserListView(PostListView):
         user_ids = user.contactinformation_set.filter(user_contact__isnull=False).values_list(
             'user_contact__user_id', flat=True)
         queryset = posts.filter(Q(author=user) | Q(author__id__in=user_ids)).filter(
-            Q(custom_privacy__icontains=user.id) | Q(custom_privacy=[]))
+            Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True))
 
         # Fulltext filter
         params = self.request.GET

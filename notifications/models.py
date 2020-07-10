@@ -5,7 +5,7 @@ from django.utils.translation import ugettext as _
 import logging
 # import pattern.en
 import uuid
-import cgi
+import html
 from html.parser import HTMLParser
 from datetime import datetime, timedelta
 
@@ -38,7 +38,7 @@ FOLLOW_URL = "%(intent)s/%(data)s"
 
 def encode_html(content):
     if content:
-        return cgi.escape(content)
+        return html.escape(content)
     else:
         return content
 

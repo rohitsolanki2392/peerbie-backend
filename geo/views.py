@@ -92,7 +92,8 @@ class CityListView(BaseView):
     def get(self, request):
         try:
             result = self.search()
-            return self.paginate(result)
+            serializer = CitySerializer(result, many=True)
+            return Response(serializer.data)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 

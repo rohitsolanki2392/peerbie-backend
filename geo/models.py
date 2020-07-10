@@ -7,7 +7,7 @@ from django.contrib.gis.db import models
 from django.contrib.auth.models import User
 from django.contrib.postgres.fields import JSONField
 # from uuidfield.fields import UUIDField
-# import pytz
+import pytz
 
 # from api.interfaces import ISerializable
 from utils.datastructures import CustomEnum
@@ -18,6 +18,7 @@ from django.db.models.query import QuerySet
 
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.db.models import Q
+
 
 def gen_uid():
     return uuid.uuid1().hex
@@ -92,15 +93,6 @@ class Locale(models.Model):
     def __unicode__(self):
         return "%s (%s)" % (self.name, self.lcid)
 
-    # @property
-    # def summarized(self):
-    #     return {
-    #         'name': self.name,
-    #         'code': self.code,
-    #         'lcid': self.lcid,
-    #         'support': self.support
-    #     }
-
 
 class Timezone(models.Model):
     name = models.CharField(max_length=50)
@@ -109,20 +101,20 @@ class Timezone(models.Model):
     class Meta:
         ordering = ('name',)
 
-    # @property
-    # def as_pytz_timezone(self):
-    #     """
-    #     Converts to the corresponding PyTZ timezone for this timezone
+    @property
+    def as_pytz_timezone(self):
+        """
+        Converts to the corresponding PyTZ timezone for this timezone
 
-    #     Returns: a pytz.timezone object if the timezone was found, or pytz.utc
-    #     if the lookup fails
-    #     """
+        Returns: a pytz.timezone object if the timezone was found, or pytz.utc
+        if the lookup fails
+        """
 
-    #     try:
-    #         tz = pytz.timezone(self.name)
-    #     except pytz.UnknownTimeZoneError:
-    #         return pytz.utc
-    #     return tz
+        try:
+            tz = pytz.timezone(self.name)
+        except pytz.UnknownTimeZoneError:
+            return pytz.utc
+        return tz
 
     def __unicode__(self):
         return "%s (GMT %d)" % (self.name, int(self.offset))
@@ -194,44 +186,6 @@ class Country(GeoArea):
             return json.loads(self.network_service)
         return {}
 
-    # @property
-    # def summarized(self):
-    #     annotated = {
-    #         'uid': self.uid,
-    #         'name': self.name,
-    #         'locality': [obj.summarized for obj in self.locales.all()],
-    #         'code': self.code,
-    #         'publicEnabled': self.public,
-    #         'contactsEnabled': self.contacts,
-    #         'countryCode': self.country_code,
-    #         'networks': self.networks,
-    #         'contactsServices': [{"name": item.name, "slug": item.slug} for item in self.contacts_service.all()],
-    #         'publicServices': [{"name": item.name, "slug": item.slug} for item in self.public_service.all()],
-    #         'contactsCategories': [item.summarized for item in self.posts_category.all()],
-    #         'publicCategories': [{"name": item.name, "slug": item.slug} for item in self.public_category.all()],
-    #     }
-    #     # annotated['networkService'] = {}
-    #     if self.network_service:
-    #         annotated['networkService'] = {k.lower(): v for k, v in json.loads(self.network_service).items()}
-    #     annotated['contactFilters'] = [item.summarized for item in self.posts_category.all()]
-    #     return annotated
-
-    # @property
-    # @cached
-    # def summarized_for_user(self):
-    #     annotated = {
-    #         'uid': self.uid,
-    #         'name': self.name,
-    #         'code': self.code,
-    #         'countryCode': self.country_code,
-    #         'contactsServices': [{"name": item.name, "slug": item.slug} for item in self.contacts_service.all()],
-    #         'contactsCategories': [item.summarized for item in self.posts_category.all()],
-    #     }
-    #     if self.network_service:
-    #         annotated['networkService'] = {k.lower(): v for k, v in json.loads(self.network_service).items()}
-    #     annotated['contactFilters'] = [item.summarized for item in self.posts_category.all()]
-    #     return annotated
-
     def get_network_permission(self, network_type):
         if self.network_service:
             perm = json.loads(self.network_service).get(network_type.title())
@@ -267,16 +221,8 @@ class CityQuerySet(QuerySet):
         if not string:
             return self
 
-        return self.annotate(search=SearchVector('name')).filter(Q(search=SearchQuery(string)) | 
-            Q(name__icontains=string))
-    
-    #     bits = generate_tsquery(string)
-    #     return self.extra(
-    #         where=[
-    #             "(geo_city.name_tsv @@ to_tsquery('simple', %s))"
-    #         ],
-    #         params=[bits]
-    #     )
+        return self.annotate(search=SearchVector('name')).filter(
+            Q(search=SearchQuery(string)) | Q(name__icontains=string))
 
 
 class CityManagerQuerySet(CityQuerySet):
@@ -316,12 +262,12 @@ class City(GeoArea):
         """Meant to find the number of neighbourhoods for a parent city."""
         return City.objects.filter(parent_city=self).count()
 
-    # @property
-    # def formatted_name(self):
-    #     bits = [self.name]
-    #     if self.state:
-    #         bits.append(self.state.code.split('.')[1] if self.state.code else "")
-    #     return ", ".join(bits)
+    @property
+    def formatted_name(self):
+        bits = [self.name]
+        if self.state:
+            bits.append(self.state.code.split('.')[1] if self.state.code else "")
+        return ", ".join(bits)
 
     # def summarized(self):
     #     return {
@@ -417,23 +363,6 @@ class Address(SourcedGeoObject):
     def __unicode__(self):
         return "'%s'in %s (%s)" % (self.street1, self.city, self.postcode)
 
-    # @property
-    # def summarized(self):
-    #     return {
-    #         'street1': self.street1,
-    #         'street2': self.street2,
-    #         'unit': self.unit,
-    #         'buildingNumber': self.building_number,
-    #         'postcode': self.postcode,
-    #         'city': self.city.name if self.city else '',
-    #         'cityUid': self.city.uid if self.city else None,
-    #         'state': self.city.state.name if self.city else ''
-    #     }
-
-    # @property
-    # def simplified(self):
-    #     return self.summarized
-
 
 class PublicCategory(models.Model):
     """
@@ -448,10 +377,3 @@ class PublicCategory(models.Model):
     class Meta:
         verbose_name_plural = 'Public Categories'
         ordering = ('name',)
-
-    # @property
-    # def simplified(self):
-    #     return {
-    #         'name': self.name,
-    #         'slug': self.slug,
-    #     }

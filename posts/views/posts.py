@@ -386,7 +386,8 @@ class PostListView(PostViewBase):
                     if data:
                         post.join_url = data['join_url']
                         post.start_url = data['start_url']
-                        post.meeting_password = data['password']
+                        if 'password' in data:
+                            post.meeting_password = data['password']
                         post.meeting_id = data['id']
                         if data.get('reccurence', None):
                             post.reccurence = data['reccurence']

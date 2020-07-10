@@ -89,12 +89,13 @@ class ZoomEventView(BaseView):
             raise ErrorBadRequest("Access denied")
 
         if data.get('event') == 'app_deauthorized':
-            profile = Profile.objects.get(
+            profiles = Profile.objects.filter(
                 zoom_user_id=data['payload']['user_id'])
-            profile.zoom_token = None
-            profile.zoom_acc_id = None
-            profile.zoom_user_id = None
-            profile.save()
+            for profile in profiles:
+                profile.zoom_token = None
+                profile.zoom_acc_id = None
+                profile.zoom_user_id = None
+                profile.save()
             zoom_url = "https://api.zoom.us/oauth/datetimeta/compliance"
             code = base64.b64encode(
                 settings.ZOOM_CLIENT_ID + ':' + settings.ZOOM_CLIENT_SECRET_KEY)

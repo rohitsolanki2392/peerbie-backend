@@ -1,4 +1,4 @@
-
+from django.core.mail import EmailMultiAlternatives
 from django.template import loader
 
 from django.utils.translation import ugettext as _
@@ -21,6 +21,7 @@ from geo.models import GeoDataSource
 DATA_SOURCE = GeoDataSource.from_code('system')
 MULTIPLE_ACCOUNT_ENABLED_EMAILS = getattr(settings, 'MULTIPLE_ACCOUNT_ENABLED_EMAILS', [])
 
+UserModel = get_user_model()
 
 def get_genders():
     """
@@ -31,16 +32,36 @@ def get_genders():
 
 
 class CustomPasswordResetForm(PasswordResetForm):
+
     phone = forms.CharField(required=False, max_length=20,
                             label="Mobile Number",
                             widget=forms.TextInput(
                                 attrs={'placeholder': "Eg 905361234599 (with country code)"}))
 
-    def __init__(self, *args, **kwargs):
-        super(CustomPasswordResetForm, self).__init__(*args, **kwargs)
+    def get_users(self, email):
+        """Given an email, return matching user(s) who should receive a reset.
+
+        This allows subclasses to more easily customize the default policies
+        that prevent inactive users and users with unusable passwords from
+        resetting their password.
+        """
+
+        active_users = []
+
+        if 'email' in self.cleaned_data:
+            email = self.cleaned_data["email"]
+            active_users = UserModel._default_manager.filter(
+                email__iexact=email, is_active=True)
+        elif 'phone' in self.cleaned_data:
+
+            phone = self.cleaned_data["phone"]
+            phone = phone.replace('+', '')
+            active_users = UserModel._default_manager.filter(
+                username__iexact=phone, is_active=True)
+        return (u for u in active_users if u.has_usable_password())
 
     def clean(self):
-        cleaned_data = super(CustomPasswordResetForm, self).clean()
+        cleaned_data = super().clean()
         if cleaned_data.get('phone'):
             self.errors.pop('email')
             phone = self.cleaned_data.get('phone')
@@ -66,29 +87,21 @@ class CustomPasswordResetForm(PasswordResetForm):
              subject_template_name='registration/password_reset_subject.txt',
              email_template_name='registration/password_reset_email.html',
              use_https=False, token_generator=default_token_generator,
-             from_email=None, request=None, is_merchant=True):
+             from_email=None, request=None, html_email_template_name=None,
+             extra_email_context=None):
         """
-        Generates a one-use only link for resetting password and sends to the
+        Generate a one-use only link for resetting password and send it to the
         user.
         """
-        from django.core.mail import send_mail
-        usermodel = get_user_model()
-        phone = None
-        if 'email' in self.cleaned_data:
-            email = self.cleaned_data["email"]
-            active_users = usermodel._default_manager.filter(
-                email__iexact=email, is_active=True)
-        elif 'phone' in self.cleaned_data:
-
-            phone = self.cleaned_data["phone"]
-            phone = phone.replace('+', '')
-            active_users = usermodel._default_manager.filter(
-                username__iexact=phone, is_active=True)
-
-        if not active_users:
-            raise forms.ValidationError(_("The specified e-mail wasn't found"))
-
-        for user in active_users:
+        email = self.cleaned_data.get("email")
+        phone = self.cleaned_data.get("phone")
+        for user in self.get_users(email):
+            # self.send_mail(
+            #     subject_template_name, email_template_name, context, from_email,
+            #     email, html_email_template_name=html_email_template_name,
+            # )
+            if 'phone' in self.cleaned_data:
+                phone = phone.replace('+', '')
             if not user.has_usable_password():
                 continue
             if not domain_override:
@@ -120,7 +133,7 @@ class CustomPasswordResetForm(PasswordResetForm):
                 password_reset_sms.delay(message, phone_number)
             else:
                 email = loader.render_to_string(email_template_name, c)
-                send_mail(subject, email, from_email, [user.email])
+                self.send_mail(subject, email, from_email, [user.email])
 
 
 class ProfileForm(forms.Form):

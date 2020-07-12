@@ -145,10 +145,10 @@ class PostListView(PostViewBase):
             queryset = queryset.filter(channel_id=channel)
         tag = params.get('tag', None)
         if tag:
-            if not Tag.objects.filter(user=self.user, label=tag):
+            if not Tag.objects.filter(user=self.user, label=tag).exists():
                 return queryset.filter(uid__in=[])
             else:
-                tag = Tag.objects.filter(user=self.user, label=tag).first()
+                tag = Tag.objects.filter(user=self.user, label=tag).only('uid').first()
                 queryset = queryset.filter(contact_tags=tag)
 
         if params.get('saved'):
@@ -159,7 +159,6 @@ class PostListView(PostViewBase):
 
         if params.get('condition'):
             condition = Post.ConditionType.from_slug(params.get('condition'))
-            print(condition)
             queryset = queryset.filter(condition=condition)
         if params.get('near'):
             near = params.get('near')
@@ -192,7 +191,7 @@ class PostListView(PostViewBase):
             #                 tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
             #             custom_privacy = str([id for id in user_ids if id])
             if data.get('tag') and Tag.objects.filter(user=self.user, label=data.get('tag')).exists():
-                tag = Tag.objects.filter(user=self.user, label=data.get('tag')).first()
+                tag = Tag.objects.filter(user=self.user, label=data.get('tag')).only('uid').first()
                 user_ids = ContactInformation.objects.filter(
                     tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
                 custom_privacy = str([id for id in user_ids if id])

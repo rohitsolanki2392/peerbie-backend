@@ -191,7 +191,7 @@ class PostListView(PostViewBase):
             #             user_ids = ContactInformation.objects.filter(
             #                 tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
             #             custom_privacy = str([id for id in user_ids if id])
-            if data.get('tag') and Tag.objects.filter(user=self.user, label=data.get('tag')).first():
+            if data.get('tag') and Tag.objects.filter(user=self.user, label=data.get('tag')).exists():
                 tag = Tag.objects.filter(user=self.user, label=data.get('tag')).first()
                 user_ids = ContactInformation.objects.filter(
                     tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
@@ -297,7 +297,7 @@ class PostListView(PostViewBase):
                         post.content_type = ContentType.objects.get_for_model(ContactInformation)
 
                         tag = self.data.get('tag', None)
-                        if tag and Tag.objects.filter(user=self.user, label=tag):
+                        if tag and Tag.objects.filter(user=self.user, label=tag).exists():
                             tag = Tag.objects.filter(user=self.user, label=tag).first()
                             user_ids = ContactInformation.objects.filter(
                                 tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)

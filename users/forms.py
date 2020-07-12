@@ -132,10 +132,10 @@ class CustomPasswordResetForm(PasswordResetForm):
                 message = subject + ' \n ' + reset_url
                 password_reset_sms.delay(message, phone_number)
             else:
-                email = loader.render_to_string(email_template_name, c)
+                # email = loader.render_to_string(email_template_name, c)
                 # self.send_mail(subject, email, from_email, [user.email])
                 self.send_mail(subject_template_name, email_template_name, c, from_email,
-                               email, html_email_template_name=html_email_template_name,)
+                               to_email=email, html_email_template_name=html_email_template_name,)
 
 
 class ProfileForm(forms.Form):

@@ -79,6 +79,6 @@ urlpatterns = [
     path('accounts/password/reset/complete/', auth_views.PasswordResetCompleteView.as_view(),
          name='password_reset_complete'),
     path('accounts/password/reset/done/', auth_views.PasswordResetDoneView.as_view(),
-         name='auth_password_reset_done'),
+         name='password_reset_done'),
 
 ]

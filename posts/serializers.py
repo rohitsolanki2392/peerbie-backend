@@ -358,7 +358,7 @@ class PostSerializer(serializers.ModelSerializer):
     @cached
     def get_mentioned_users(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(obj.mentioned_users.all(), many=True, network=self.network).data
+        return UserSerializer(obj.mentioned_users.all(), many=True, network=self.network or obj.network).data
 
     @cached
     def get_hashtags(self, obj):

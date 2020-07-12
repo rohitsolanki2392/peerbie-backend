@@ -1635,6 +1635,11 @@ class Department(models.Model):
     def __unicode__(self):
         return self.name
 
+    @property
+    def serialized_data(self):
+        from network_settings.serializers import DepartmentSerializer
+        return DepartmentSerializer(instance=self).data
+
     # @property
     # # @cached
     # def simplified(self):

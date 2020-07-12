@@ -90,7 +90,7 @@ class FolderListView(BaseView):
 
         folders = Folder.objects.filter(issue_collection=False)
         author_folders = Folder.objects.filter(user=self.user, issue_collection=False)
-        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
         params = self.request.GET
@@ -233,7 +233,7 @@ class FolderForUserListView(FolderListView):
         user = get_object_or_404(User, username=username)
         folders = Folder.objects.filter(issue_collection=False)
         author_folders = Folder.objects.filter(user=user, issue_collection=False)
-        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
         queryset = author_folders | queryset
@@ -571,7 +571,7 @@ class IssueCollectionsListView(BaseView):
         network = get_object_or_404(Network, uid=network_uid)
         folders = Folder.objects.filter(network=network, issue_collection=True)
         author_folders = folders.filter(user=self.user)
-        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
 
         # Fulltext filter

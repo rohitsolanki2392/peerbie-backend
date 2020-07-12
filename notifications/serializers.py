@@ -41,6 +41,8 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
     user = UserSerializer()
     channel = ChannelSerializer()
     type = serializers.SerializerMethodField()
+    title = serializers.SerializerMethodField()
+    body = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -64,6 +66,12 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
 
     def get_state(self, obj):
         return InAppNotifications.States.to_slug(obj.state)
+
+    def get_body(self, obj):
+        return obj.generate_body()
+
+    def get_title(self, obj):
+        return obj.generate_title
 
 
 class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer):

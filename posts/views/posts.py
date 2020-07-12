@@ -145,10 +145,10 @@ class PostListView(PostViewBase):
             queryset = queryset.filter(channel_id=channel)
         tag = params.get('tag', None)
         if tag:
-            if not Tag.objects.filter(user=self.user, label=tag):
+            if not Tag.objects.filter(user=self.user, label=tag).exists():
                 return queryset.filter(uid__in=[])
             else:
-                tag = Tag.objects.filter(user=self.user, label=tag).first()
+                tag = Tag.objects.filter(user=self.user, label=tag).only('uid').first()
                 queryset = queryset.filter(contact_tags=tag)
 
         if params.get('saved'):
@@ -159,7 +159,6 @@ class PostListView(PostViewBase):
 
         if params.get('condition'):
             condition = Post.ConditionType.from_slug(params.get('condition'))
-            print(condition)
             queryset = queryset.filter(condition=condition)
         if params.get('near'):
             near = params.get('near')
@@ -191,8 +190,8 @@ class PostListView(PostViewBase):
             #             user_ids = ContactInformation.objects.filter(
             #                 tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
             #             custom_privacy = str([id for id in user_ids if id])
-            if data.get('tag') and Tag.objects.filter(user=self.user, label=data.get('tag')).first():
-                tag = Tag.objects.filter(user=self.user, label=data.get('tag')).first()
+            if data.get('tag') and Tag.objects.filter(user=self.user, label=data.get('tag')).exists():
+                tag = Tag.objects.filter(user=self.user, label=data.get('tag')).only('uid').first()
                 user_ids = ContactInformation.objects.filter(
                     tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
                 custom_privacy = str([id for id in user_ids if id])
@@ -297,7 +296,7 @@ class PostListView(PostViewBase):
                         post.content_type = ContentType.objects.get_for_model(ContactInformation)
 
                         tag = self.data.get('tag', None)
-                        if tag and Tag.objects.filter(user=self.user, label=tag):
+                        if tag and Tag.objects.filter(user=self.user, label=tag).exists():
                             tag = Tag.objects.filter(user=self.user, label=tag).first()
                             user_ids = ContactInformation.objects.filter(
                                 tags=tag, imported_users=self.user).values_list('user_contact__user_id', flat=True)
@@ -386,7 +385,8 @@ class PostListView(PostViewBase):
                     if data:
                         post.join_url = data['join_url']
                         post.start_url = data['start_url']
-                        post.meeting_password = data['password']
+                        if 'password' in data:
+                            post.meeting_password = data['password']
                         post.meeting_id = data['id']
                         if data.get('reccurence', None):
                             post.reccurence = data['reccurence']
@@ -634,7 +634,7 @@ class PostForUserListView(PostListView):
         user_ids = user.contactinformation_set.filter(user_contact__isnull=False).values_list(
             'user_contact__user_id', flat=True)
         queryset = posts.filter(Q(author=user) | Q(author__id__in=user_ids)).filter(
-            Q(custom_privacy__icontains=user.id) | Q(custom_privacy=[]))
+            Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True))
 
         # Fulltext filter
         params = self.request.GET
@@ -654,11 +654,11 @@ class PostForUserListView(PostListView):
                     if user != self.user:
                         if member and member.content_privacy_conditions:
                             queryset = queryset.filter(
-                                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                 member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
                         else:
                             queryset = queryset.filter(
-                                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                 Q(custom_privacy__icontains=self.user.id))
                         if ChannelMember.objects.filter(
                             channel__network=content, member__user=self.user,
@@ -788,11 +788,11 @@ class PostForNetworkView(PostListView):
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy=[]) | Q(custom_privacy__icontains=self.user.id))
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | Q(custom_privacy__icontains=self.user.id))
 
         queryset = queryset | author_posts
 
@@ -842,9 +842,9 @@ class PostForNetworkView(PostListView):
         #     if network.pinned_post in queryset:
         #         queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
         #             uid=network.pinned_post_id)))
-        # update_user_details = params.get('update_user_details', False)
-        # if not update_user_details:
-        #     update_last_seen.delay(str(member.uid), content_type='member')
+        update_user_details = params.get('update_user_details', False)
+        if not update_user_details:
+            update_last_seen.delay(str(member.uid), content_type='member')
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
 

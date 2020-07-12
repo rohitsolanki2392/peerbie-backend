@@ -27,24 +27,24 @@ class HashTag(models.Model):
     #             'posts': self.tags_posts.all().count(),
     #             'questions': self.tags_questions.all().count()}
 
-    # @property
-    # def get_posts(self):
-    #     from posts.models import Post
-    #     from django.contrib.contenttypes.models import ContentType
-    #     uids = list(self.tags_posts.all().values_list('uid', flat=True))
-    #     uids.extend(list(self.tags_comments.filter(
-    #         content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)))
-    #     return Post.objects.filter(uid__in=uids).distinct().order_by('-created')
+    @property
+    def get_posts(self):
+        from posts.models import Post
+        from django.contrib.contenttypes.models import ContentType
+        uids = list(self.tags_posts.all().values_list('uid', flat=True))
+        uids.extend(list(self.tags_comments.filter(
+            content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)))
+        return Post.objects.filter(uid__in=uids).distinct().order_by('-created')
 
-    # def get_contents(self, content):
-    #     if content == 'offers':
-    #         return self.tags_offers.all().order_by('-created')
-    #     elif content == 'events':
-    #         return self.tags_events.all().order_by('-created')
-    #     elif content == 'posts':
-    #         return self.tags_posts.all().order_by('-created')
-    #     elif content == 'questions':
-    #         return self.tags_questions.all().order_by('-created')
-    #     elif content == 'comments':
-    #         return self.tags_comments.all().order_by('-created')
-    #     return []
+    def get_contents(self, content):
+        if content == 'offers':
+            return self.tags_offers.all().order_by('-created')
+        elif content == 'events':
+            return self.tags_events.all().order_by('-created')
+        elif content == 'posts':
+            return self.tags_posts.all().order_by('-created')
+        elif content == 'questions':
+            return self.tags_questions.all().order_by('-created')
+        elif content == 'comments':
+            return self.tags_comments.all().order_by('-created')
+        return []

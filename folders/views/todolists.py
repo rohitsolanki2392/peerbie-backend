@@ -69,7 +69,7 @@ class ToDoListListView(BaseView):
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
                     todolists = todolists.filter(
-                        Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                        Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=member.user_id))
 
@@ -90,7 +90,7 @@ class ToDoListListView(BaseView):
 
         todolists = ToDoList.objects.filter(issue_collection=False, network=network)
         author_todolists = ToDoList.objects.filter(user=self.user, network=network)
-        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
         params = self.request.GET
@@ -118,11 +118,11 @@ class ToDoListListView(BaseView):
                 queryset = queryset.filter(channel__isnull=True)
 
         if member and member.content_privacy_conditions:
-            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                        member.content_privacy_conditions |
                                        Q(custom_privacy__icontains=self.user.id))
         else:
-            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                        Q(custom_privacy__icontains=self.user.id))
 
         queryset = author_todolists | queryset
@@ -259,7 +259,7 @@ class ToDoListDetailView(BaseView):
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
                     todolists = todolists.filter(
-                        Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                        Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=member.user_id))
 
@@ -355,7 +355,7 @@ class ToDoListForUserListView(BaseView):
         user = get_object_or_404(User, username=username)
         todolists = ToDoList.objects.filter(issue_collection=True)
         author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
-        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
         queryset = author_todolists | queryset
@@ -395,11 +395,11 @@ class ToDoListForUserListView(BaseView):
                     queryset = queryset.filter(channel__isnull=True)
 
             if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                            member.content_privacy_conditions |
                                            Q(custom_privacy__icontains=self.user.id))
             else:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id))
 
         if 'role' in params:

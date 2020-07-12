@@ -68,14 +68,35 @@ class LocationDetailView(BaseView):
 
     serializer_class = LocationSerializer
 
+    def parse_point(self, string):
+        """Parse a latitude,longitude pair"""
+        try:
+            latitude, longitude = string.split(',')
+            latitude, longitude = (float(latitude), float(longitude))
+            return Point(longitude, latitude, srid=4326)
+        except:
+            raise ErrorBadRequest('Invalid near parameter')
+
     def get(self, request, location_uid):
 
+        self.point = None
+        near = self.request.GET.get('near', None)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        location = get_object_or_404(Location, pk=location_uid)
+        # location = get_object_or_404(Location, pk=location_uid)
+        queryset = Location.objects.filter(pk=location_uid)
 
-        serializer = LocationSerializer(instance=location, network=self.network, user=self.user)
+        if near:
+            try:
+                self.point = self.parse_point(near)
+            except:
+                raise ErrorBadRequest(_('Invalid near parameter'))
+        if self.point:
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
+        location = queryset.first()
+
+        serializer = LocationSerializer(instance=location, network=self.network, user=self.user, point=self.point)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 

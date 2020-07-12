@@ -193,7 +193,7 @@ LOGGING = {
             'handlers': ['logfile', 'console'],
             'level': 'DEBUG',
         },
-        'fileio': { 
+        'fileio': {
             'handlers': ['logfile', 'console'],
             'level': 'DEBUG',
         },
@@ -274,8 +274,14 @@ GEONAMES_USERNAME = 'peerbie'
 LOGIN_ALERT_ENABLED = False
 
 
-JWT_REFRESH_EXPIRATION_DELTA = 86400
-JWT_EXPIRATION_DELTA = timedelta(seconds=86400)
+# JWT_REFRESH_EXPIRATION_DELTA = 86400
+# JWT_EXPIRATION_DELTA = timedelta(seconds=86400)
+
+TOKEN_EXPIRED_AFTER_SECONDS = 86400
+JWT_AUTH = {
+    'JWT_REFRESH_EXPIRATION_DELTA': timedelta(days=7),
+    'JWT_EXPIRATION_DELTA': timedelta(days=30)
+}
 
 
 # Account checks

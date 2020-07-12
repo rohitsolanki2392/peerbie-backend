@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.translation import ugettext as _
 from django.views.generic import ListView, TemplateView
 from django.views.generic.edit import CreateView
+from django.contrib.gis.db.models.functions import Distance
 
 
 from rest_framework.response import Response
@@ -80,7 +81,7 @@ class CityListView(BaseView):
 
         # Filter by distance
         if use_distance:
-            queryset = queryset.distance(point).order_by('distance')
+            queryset = queryset.annotate(distance=Distance("point", point)).order_by("distance")
             queryset.values_list('name', 'distance')
         else:
             queryset.values_list('name')
@@ -91,7 +92,8 @@ class CityListView(BaseView):
     def get(self, request):
         try:
             result = self.search()
-            return self.paginate(result)
+            serializer = CitySerializer(result, many=True)
+            return Response(serializer.data)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 

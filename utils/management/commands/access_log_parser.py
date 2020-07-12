@@ -41,6 +41,7 @@ class Command(BaseCommand):
         log_file = open(ACCESS_LOG_FILE, 'r')
         total_requests = 0
         timed_out_count = 0
+        error_count = 0
         date_string = time.strftime("%Y-%m-%d")
             
         csvfile=StringIO()
@@ -49,15 +50,17 @@ class Command(BaseCommand):
             match= format_pat.match(line)
             total_requests+=1
             if match:
+                if int(match.groupdict()['status']) == 504:
+                    error_count += 1
                 if float(match.groupdict()['total_request_time']) > DEFAULT_REQUEST_TIME:
                     result_dict = match.groupdict()
                     csvwriter.writerow([result_dict['host'],result_dict['time'],result_dict['request'],result_dict['total_request_time']])
                     timed_out_count+=1
 
         if Site.objects.filter(domain__icontains='staging').exists():
-            subject = 'Staging: Total Requests: %d,  Timeouts: %d' % (total_requests,timed_out_count)
+            subject = 'Staging: Total Requests: %d,  Timeouts: %d, Errors: %d' % (total_requests,timed_out_count, error_count)
         else:
-            subject = 'Production: Total Requests: %d,  Timeouts: %d' % (total_requests,timed_out_count)
+            subject = 'Production: Total Requests: %d,  Timeouts: %d, Errors: %d' % (total_requests,timed_out_count, error_count)
         body = subject + '  Threshold: %s sec' % DEFAULT_REQUEST_TIME
         email = EmailMessage(subject,body,DEFAULT_FROM_EMAIL,ACCESS_LOG_EMAIL_RECIPIENTS)
         if timed_out_count > 0:

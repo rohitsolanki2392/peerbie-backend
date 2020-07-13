@@ -736,8 +736,8 @@ class InAppNotifications(gismodels.Model):
     def safe_user_name(self):
         return self.user.profile.get_full_name
 
-    # def get_safe_user_name(self, user):
-    #     return user.profile.get_full_name
+    def get_safe_user_name(self, user):
+        return user.profile.get_full_name
 
     # def clean(self):
     #     if not self.content_type.model_class().objects.filter(uid=self.content_uid).exists():

@@ -103,9 +103,8 @@ class BaseIssueSerializer(serializers.ModelSerializer):
         return {'count': obj.likes.count()}
 
     def get_last_comments(self, obj):
-        if obj.comments.first():
-            comment = obj.comments.first()  # Comment.summary_for_user(self, user)
-            return [CommentSerializer(instance=comment, network=obj.network).data]
+        if obj.last_comment_id:
+            return CommentSerializer(instance=obj.last_comment).data
         return None
 
     def get_last_likes(self, obj):

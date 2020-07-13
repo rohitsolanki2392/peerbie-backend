@@ -1,5 +1,5 @@
 import uuid
-import json
+# import json
 
 # import pattern.en
 from django.contrib.gis.db import models
@@ -183,12 +183,12 @@ class Country(GeoArea):
     @property
     def get_network_service(self):
         if self.network_service:
-            return json.loads(self.network_service)
+            return self.network_service
         return {}
 
     def get_network_permission(self, network_type):
         if self.network_service:
-            perm = json.loads(self.network_service).get(network_type.title())
+            perm = self.network_service.get(network_type.title())
             return int(perm) if perm else 0
         return 0
 

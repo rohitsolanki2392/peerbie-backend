@@ -106,7 +106,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_last_likes(self, obj):
         like = obj.likes.first()
         if like:
-            return [LikeSerializer(instance=like, network=obj.network)]
+            return [LikeSerializer(instance=like, network=obj.network).data]
         return None
 
     def get_product(self, obj):

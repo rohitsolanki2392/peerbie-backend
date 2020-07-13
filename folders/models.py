@@ -20,6 +20,7 @@ from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum
 from users.models import get_user_full_name
 
+
 class BaseManager(models.Manager):
     def manager_only_method(self):
         return
@@ -111,7 +112,7 @@ class Folder(CacheableMixin, models.Model):
 
     @property
     def issue_status(self):
-        return self.slug.split('-')[1] if self.slug and len(self.slug.split('-')) > 1 else None
+        return self.slug.split('-')[-2] if self.slug and len(self.slug.split('-')) > 2 else None
 
     # @property
     # def safe_content_privacy(self):

@@ -81,7 +81,7 @@ class CityListView(BaseView):
 
         # Filter by distance
         if use_distance:
-            queryset = queryset.annotate(distance=Distance("point", point)).order_by("distance")
+            queryset = queryset.annotate(distance=Distance("point", point)).order_by("-distance")
             queryset.values_list('name', 'distance')
         else:
             queryset.values_list('name')

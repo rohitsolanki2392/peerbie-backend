@@ -169,7 +169,7 @@ class PostListView(PostViewBase):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("-distance")
         queryset = queryset.distinct()
         return queryset
 
@@ -709,7 +709,7 @@ class PostForUserListView(PostListView):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("-distance")
         else:
             queryset = queryset.order_by('-modified')
         if user != self.user:
@@ -835,7 +835,7 @@ class PostForNetworkView(PostListView):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("-distance")
         else:
             queryset = queryset.order_by('-modified')
         # if not any(name in params for name in filter_keys) and network.pinned_post:

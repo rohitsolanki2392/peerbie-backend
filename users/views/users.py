@@ -1,10 +1,16 @@
 from datetime import datetime
 from django.contrib.auth.models import User
-from django.shortcuts import get_object_or_404
+from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.views import PasswordContextMixin
+from django.shortcuts import get_object_or_404, render
+from django.urls import reverse, reverse_lazy
+from django.utils.decorators import method_decorator
 from django.utils.translation import ugettext as _
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.contenttypes.models import ContentType
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseRedirect
+from django.views.decorators.csrf import csrf_exempt, csrf_protect
+from django.views.generic import FormView
 from djangorestframework_camel_case.parser import CamelCaseJSONParser
 
 from rest_framework.response import Response
@@ -17,9 +23,9 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest
 from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer
 from notifications.serializers import UserNotificationSerializer, UserContentNotificationSerializer
 from notifications.models import UserNotification, UserContentNotification
-from users.models import Profile, ContactInformation
+from users.models import Profile, ContactInformation, PasswordResetToken
 from networks.models import Member, Network
-from users.forms import ProfileForm, ContactInformationForm
+from users.forms import ProfileForm, ContactInformationForm, CustomPasswordResetForm
 
 
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
@@ -617,3 +623,42 @@ class ContactsListView(BaseView):
 
 class AuthTokenObtainPairView(TokenObtainPairView):
     serializer_class = AuthTokenObtainPairSerializer
+
+
+class PeerPasswordResetView(PasswordContextMixin, FormView):
+    template_name = 'registration/password_reset_form.html'
+    email_template_name = 'registration/password_reset_email.html'
+    extra_email_context = None
+    form_class = CustomPasswordResetForm
+    from_email = None
+    html_email_template_name = None
+    subject_template_name = 'registration/password_reset_subject.txt'
+    success_url = reverse_lazy('password_reset_done')
+    title = _('Password reset')
+    token_generator = default_token_generator
+
+    @method_decorator(csrf_protect)
+    def dispatch(self, *args, **kwargs):
+        return super().dispatch(*args, **kwargs)
+
+    def form_valid(self, form):
+        opts = {
+            'use_https': self.request.is_secure(),
+            'token_generator': self.token_generator,
+            'from_email': self.from_email,
+            'email_template_name': self.email_template_name,
+            'subject_template_name': self.subject_template_name,
+            'request': self.request,
+            'html_email_template_name': self.html_email_template_name,
+            'extra_email_context': self.extra_email_context,
+        }
+        form.save(**opts)
+        return super().form_valid(form)
+
+
+# INTERNAL_RESET_SESSION_TOKEN = '_password_reset_token'
+
+@csrf_exempt
+def set_password_custom(request, **kwargs):
+    password_reset_url = get_object_or_404(PasswordResetToken, uid=kwargs.get('token'))
+    return HttpResponseRedirect(password_reset_url.token)

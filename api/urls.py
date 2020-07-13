@@ -1,5 +1,6 @@
 """Defines all the api urls."""
 
+from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from rest_framework_simplejwt.views import TokenRefreshView
@@ -18,8 +19,7 @@ from utils.views.docs import TermsConditionView, PrivacyPolicyView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView
 from issues.views.todos import ToDoListView, ToDoDetailView
-from users.views.users import AuthTokenObtainPairView
-
+from users.views.users import AuthTokenObtainPairView, PeerPasswordResetView, set_password_custom
 
 urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
@@ -64,5 +64,21 @@ urlpatterns = [
     path('zoom-refresh/', ZoomTokenRefreshView.as_view(), name='zoom_refresh'),
     path('zoom-event/', ZoomEventView.as_view(), name='zoom_event'),
     path('zoom-event', ZoomEventView.as_view(), name='zoom_event'),
+
+    # Registration
+    path('accounts/password/reset/', PeerPasswordResetView.as_view(),
+         name='auth_password_reset'),
+    path('accounts/password_reset/<uuid:token>/', set_password_custom,
+         name='custom_password_reset'),
+    path('accounts/password/change/', auth_views.PasswordChangeView.as_view(),
+         name='auth_password_change'),
+    path('accounts/password/change/done/', auth_views.PasswordChangeDoneView.as_view(),
+         name='auth_password_change_done'),
+    path('accounts/password/reset/confirm/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(),
+         name='password_reset_confirm'),
+    path('accounts/password/reset/complete/', auth_views.PasswordResetCompleteView.as_view(),
+         name='password_reset_complete'),
+    path('accounts/password/reset/done/', auth_views.PasswordResetDoneView.as_view(),
+         name='password_reset_done'),
 
 ]

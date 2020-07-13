@@ -1,0 +1,64 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN"
+"http://www.w3.org/TR/html4/strict.dtd">
+
+{% load static %}
+{% get_static_prefix as STATIC_URL %}
+
+<html>
+	<head>
+		<meta http-equiv="content-type" content="text/html; charset=utf-8">
+		{% block pre_js %}
+		{% endblock %}
+		<link rel="stylesheet" href="{{ STATIC_URL }}css/jquery.mobile-1.0.min.css" />
+		<script src="{{ STATIC_URL }}js/jquery-1.7.1.min.js"></script>
+		<script type="text/javascript" charset="utf-8">
+			$(document).bind("mobileinit", function(){
+				$.mobile.ajaxEnabled = false;
+			});
+		</script>
+		<script src="{{ STATIC_URL }}js/jquery.mobile-1.0.min.js"></script>
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<meta name="viewport" content="width=device-width, minimum-scale=1.0, maximum-scale=1.0">
+		<title>Peerbie</title>
+		{% block extra_css %}
+		<style type="text/css" media="screen">
+			#content {
+				width: 92%;
+				margin: auto;
+			}
+			.errorlist {
+				padding-top: 1em;
+				color: red;
+				margin-left: 0;
+			}
+			.errorlist li {
+				list-style: none;
+				margin-left: 0;
+			}
+			label span {
+				font-size: small;
+				margin-left: .5em;
+			}
+			label span.required {
+				color: #c0c0c0;
+			}
+			label span.error {
+				color: red;
+				font-weight: bold;
+			}
+		</style>
+
+		{% endblock %}
+		{% block extra_js %}
+		{% endblock %}
+	</head>
+<div data-role="header">
+	<h1>{% block title %}{% endblock %}</h1>
+</div>
+<div data-role="page" data-theme="d">
+	<div id="content">
+	{% block content %}
+	{% endblock %}
+	</div>
+</div>
+</html>

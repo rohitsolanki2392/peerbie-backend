@@ -423,7 +423,7 @@ class InAppNotifications(gismodels.Model):
             title = "<b>Unrecognised login from a new device</b>"
         elif self.network:
             if self.role_details:
-                role_details = json.loads(self.role_details)
+                role_details = self.role_details
                 if role_details.get('role'):
                     title = role_details.get('role')
                     if Role.objects.filter(slug=title).exists():

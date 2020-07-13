@@ -5,6 +5,7 @@ from users.serializers import UserSerializer
 from utils.datastructures import formatted_privacy_settings
 from generic.models import Like
 from generic.serializers import CommentSerializer, LikeSerializer
+from users.models import get_user_full_name
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -31,7 +32,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     assigned_user = serializers.SerializerMethodField()
     author = serializers.SerializerMethodField()
     channel = serializers.SerializerMethodField()
-    # likes_count = serializers.SerializerMethodField()
+    likes_count = serializers.SerializerMethodField()
     last_comments = serializers.SerializerMethodField()
     last_likes = serializers.SerializerMethodField()
     product = serializers.SerializerMethodField()
@@ -47,7 +48,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
                   'mentioned_users', 'hashtags', 'type', 'attachment_details',
                   'status', 'closed_date', 'share_url', 'assigned_user',
                   'author', 'channel', 'priority', 'my_relations',
-                  'last_comments', 'last_likes', 'product')
+                  'last_comments', 'last_likes', 'product', 'likes_count')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -94,19 +95,23 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_channel(self, obj):
         return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel_id else None
 
-    # def get_likes_count(self, obj):
-    #     return Like.summary_count_for_user(obj, self.user)
+    def get_likes_count(self, obj):
+        like = obj.likes.exclude(user=self.user).select_related('user').only(
+            'user__username', 'user__first_name', 'user__last_name').first()
+        if like:
+            return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
+        return {'count': obj.likes.count()}
 
     def get_last_comments(self, obj):
         if obj.comments.first():
             comment = obj.comments.first()  # Comment.summary_for_user(self, user)
-            return [CommentSerializer(instance=comment, network=obj.network).data]
+            return CommentSerializer(instance=comment, network=obj.network).data
         return None
 
     def get_last_likes(self, obj):
         like = obj.likes.first()
         if like:
-            return [LikeSerializer(instance=like, network=obj.network)]
+            return [LikeSerializer(instance=like, network=obj.network).data]
         return None
 
     def get_product(self, obj):

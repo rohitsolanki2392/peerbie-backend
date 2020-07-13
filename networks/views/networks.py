@@ -1053,7 +1053,7 @@ class MembershipListView(BaseView):
             if isinstance(member['role_details'], dict):
                 similar_to_member_filters = member['role_details'].keys()
             else:
-                similar_to_member_filters = json.loads(member['role_details']).keys()
+                similar_to_member_filters = member['role_details'].keys()
         filter_name = params.get('filter', '')
         last_login = params['lastLogin'] if params.get('lastLogin', False) else params.get('lastlogin', None)
         if filter_name == 'active':

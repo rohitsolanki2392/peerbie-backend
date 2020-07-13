@@ -93,7 +93,7 @@ class LocationDetailView(BaseView):
             except:
                 raise ErrorBadRequest(_('Invalid near parameter'))
         if self.point:
-            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("-distance")
         location = queryset.first()
 
         serializer = LocationSerializer(instance=location, network=self.network, user=self.user, point=self.point)
@@ -239,7 +239,7 @@ class LocationForNetworkView(BaseView):
         if category_slug:
             queryset = queryset.filter(category__name__icontains=category_slug)
         if self.point:
-            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("distance")
+            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("-distance")
         else:
             queryset = queryset
         return self.paginate(queryset)

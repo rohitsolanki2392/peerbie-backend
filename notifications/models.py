@@ -418,16 +418,15 @@ class InAppNotifications(gismodels.Model):
     @property
     def generate_title(self):
         from network_settings.models import Role
-        import json
         if self.inappnotification_type.slug == 'new-device-login':
             title = "<b>Unrecognised login from a new device</b>"
         elif self.network:
             if self.role_details:
-                role_details = json.loads(self.role_details)
+                role_details = self.role_details
                 if role_details.get('role'):
                     title = role_details.get('role')
                     if Role.objects.filter(slug=title).exists():
-                        title = Role.objects.filter(slug=title).values('name').first().name
+                        title = Role.objects.filter(slug=title).first().name
                     else:
                         title = title.title()
                 elif role_details.get('department'):
@@ -736,8 +735,8 @@ class InAppNotifications(gismodels.Model):
     def safe_user_name(self):
         return self.user.profile.get_full_name
 
-    # def get_safe_user_name(self, user):
-    #     return user.profile.get_full_name
+    def get_safe_user_name(self, user):
+        return user.profile.get_full_name
 
     # def clean(self):
     #     if not self.content_type.model_class().objects.filter(uid=self.content_uid).exists():

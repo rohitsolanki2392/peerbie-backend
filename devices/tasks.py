@@ -1,5 +1,5 @@
 
-import json
+# import json
 import logging
 # import time
 import pymongo
@@ -162,8 +162,8 @@ def send_notifications(content):
                     continue
 
                 if content.content_privacy:
-                    content_privacy = json.loads(content.content_privacy)
-                    role_details = json.loads(member.role_details)
+                    content_privacy = content.content_privacy
+                    role_details = member.role_details
                     for i in content_privacy:
                         if i in role_details and content_privacy[i] != role_details[i]:
                             send_notification = False

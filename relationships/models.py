@@ -127,12 +127,13 @@ class Relationship(models.Model):
 
     def simplified_user_details(self, contact=False, reverse_user=False, network=None):
         from networks.models import Member
-        from users.serializers import ProfileSerializer
+        from users.serializers import UserSerializer
+        from networks.serializers import MemberListSerializer
         if reverse_user:
             user = self.from_user
         else:
             user = self.to_user
-        annotated = ProfileSerializer(instance=user.profile).data
+        annotated = UserSerializer(network=network, user=user, instance=user).data
 
         if 'myRelations' not in annotated:
             annotated['myRelations'] = {}
@@ -149,15 +150,10 @@ class Relationship(models.Model):
                 'state': self.state
             }
         summarized = annotated
-        # summarized['user'] = annotated
         if network:
             if Member.objects.filter(network_id=network, user=user).exists():
                 member = Member.objects.filter(network_id=network, user=user)[0]
-                summarized = member.summarized_for_list_view(user)
-                # if member.member_role:
-                #     summarized['memberRole'] = member.member_role.summarized
-                #     summarized['memberRole']['fields'] = member.member_role.role.summarized_for_user(user)
-
+                summarized = MemberListSerializer(instance=member).data
         return summarized
 
     @classmethod

@@ -19,6 +19,8 @@ class RelationshipSerializer(serializers.ModelSerializer):
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
+        self.request = kwargs.pop('request', None)
+        self.reverse_user = True if "/relationships/followers/" in self.request.get_full_path() else False
         super(RelationshipSerializer, self).__init__(*args, **kwargs)
 
     # def get_from_user(self, obj):
@@ -28,4 +30,7 @@ class RelationshipSerializer(serializers.ModelSerializer):
     #     return UserSerializer(obj.to_user, network=self.network).data
 
     def get_user(self, obj):
-        return obj.simplified_user_details()
+        network = self.network
+        contact = True if network and network == 'contact' else False
+        reverse_user = self.reverse_user
+        return obj.simplified_user_details(contact=contact, reverse_user=reverse_user, network=network)

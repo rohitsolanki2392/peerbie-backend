@@ -89,3 +89,4 @@ wcwidth==0.1.9
 whois==0.9.7
 zc.lockfile==2.0
 zipp==3.1.0
+inflect-4.1.0

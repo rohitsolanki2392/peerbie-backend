@@ -3,7 +3,7 @@ from django.utils.translation import ugettext as _
 # import pytz
 # import json
 import logging
-# import pattern.en
+import inflect
 import uuid
 import html
 from html.parser import HTMLParser
@@ -23,7 +23,7 @@ from django.contrib.gis.db import models as gismodels
 from utils.datastructures import CustomEnum
 # from uuidfield.fields import UUIDField
 from django.contrib.contenttypes.fields import GenericForeignKey
-# from users.models import Profile
+from users.models import Profile
 from uploads.models import Upload
 
 from django.contrib.postgres.search import SearchVector, SearchQuery
@@ -90,18 +90,6 @@ class InAppNotificationsQuerySet(QuerySet):
 
         return self.annotate(search=SearchVector('title', 'body')).filter(Q(search=SearchQuery(string)))
 
-    #     bits = generate_tsquery(string)
-    #     queryset = self.extra(
-    #         where=[
-    #             '''((users_inappnotifications.title_tsv @@ to_tsquery('simple', %s))\
-    #                 OR \
-    #                 (users_inappnotifications.body_tsv @@ to_tsquery('simple', %s)) \
-    #             )'''
-    #         ],
-    #         params=[bits, bits]
-    #     )
-    #     return queryset
-
 
 class InAppNotifications(gismodels.Model):
     class States(CustomEnum):
@@ -161,34 +149,6 @@ class InAppNotifications(gismodels.Model):
     def __unicode__(self):
         return self.title
 
-    # @property
-    # def summarized(self):
-    #     from networks.models import Member
-    #     summary = {
-    #         'uid': self.uid,
-    #         # ~ 'resourceUri': self.get_api_uri(),
-    #         'created': self.created,
-    #         'title': self.generate_title,
-    #         'body': self.generate_body(),
-    #         'state': self.get_state_display(),
-    #         'image': self.safe_image,
-    #         'messagesType': self.inappnotification_type.slug,
-    #         # 'category': self.get_category(),
-    #         'contentType': self.content_type.model if self.content_type_id else None,
-    #         'contentUid': self.content_uid,
-    #         'public': self.public,
-    #         'user': self.user.profile.summarized_with_image,
-    #         'type': InAppNotificationType.Types.to_slug(self.inappnotification_type.type),
-    #         'Channel': self.channel.summarized if self.channel else None,
-    #         'commonTitle': self.get_common_title,
-    #         'networkId': str(self.network.uid) if self.network else None,
-    #         'postUid': getattr(self.content, 'post_uid', None),
-    #         'member': self.content.summarized if isinstance(self.content, Member) else None,
-    #         'collectionId': self.collection_id,
-    #     }
-
-    #     return summary
-
     @property
     def collection_id(self):
         from folders.models import Folder, FolderContents
@@ -198,14 +158,14 @@ class InAppNotifications(gismodels.Model):
             return str(self.content.folder_id)
         return None
 
-    # @property
-    # def post(self):
-    #     from posts.models import Post
-    #     if isinstance(self.content, Post):
-    #         return self.content
-    #     elif getattr(self.content, "content", None) and isinstance(self.content.content, Post):
-    #         return self.content.content
-    #     return None
+    @property
+    def post(self):
+        from posts.models import Post
+        if isinstance(self.content, Post):
+            return self.content
+        elif getattr(self.content, "content", None) and isinstance(self.content.content, Post):
+            return self.content.content
+        return None
 
     @property
     def get_common_title(self):
@@ -216,204 +176,143 @@ class InAppNotifications(gismodels.Model):
         else:
             return 'Contacts'
 
-    # def get_content_property(self, property_name):
-    #     try:
-    #         if self.content:
-    #             if hasattr(self.content, property_name):
-    #                 return str(getattr(self.content, property_name))
-    #         return None
-    #     except:
-    #         return None
+    def get_content_property(self, property_name):
+        try:
+            if self.content:
+                if hasattr(self.content, property_name):
+                    return str(getattr(self.content, property_name))
+            return None
+        except:
+            return None
 
-    # @property
-    # def safe_image(self):
-    #     try:
-    #         return self.image.simplified if self.image else None
-    #     except:
-    #         return None
+    @property
+    def safe_image(self):
+        try:
+            return self.image.serialized_data if self.image else None
+        except:
+            return None
 
-    # @property
-    # def simplified_for_user(self):
-    #     parent_type = parent_uid = None
-    #     if getattr(self.content, 'content', None) and self.content.content_type.model == 'issue':
-    #         parent_type = 'Issue'
-    #         parent_uid = str(self.content.content_uid)
-    #     elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
-    #         parent_type = 'Post'
-    #         parent_uid = str(self.content.content_uid)
+    def safe_get_user(self):
+        "return smplified user object"
+        if self.user:
+            try:
+                profile = Profile.objects.get(user=self.user)
+                author_info = profile.simplified_for_message
+            except:
+                author_info = self.serialize_user(self.user)
+            return author_info
+        return None
 
-    #     simple = {
-    #         'uid': self.uid,
-    #         # ~ 'resourceUri': self.get_api_uri(),
-    #         'created': self.created,
-    #         'title': self.generate_title,
-    #         'body': self.generate_body(),
-    #         'state': self.get_state_display(),
-    #         'image': self.safe_image,
-    #         'messagesType': self.inappnotification_type.slug,
-    #         # 'category': self.get_category(),
-    #         'contentType': self.content_type.model if self.content_type_id else None,
-    #         'contentUid': self.content_uid,
-    #         'public': self.public,
-    #         'user': self.user.profile.summarized_with_image,
-    #         'type': InAppNotificationType.Types.to_slug(self.inappnotification_type.type),
-    #         'commonTitle': self.get_common_title,
-    #         'networkId': str(self.network_id) if self.network else None,
-    #         'postUid': getattr(self.content, 'post_uid', None),
-    #         # 'member': self.content.summarized if isinstance(self.content, Member) else None,
-    #         'collectionId': self.collection_id,
-    #         'parentUid': parent_uid,
-    #         'parentType': parent_type
-    #     }
-    #     if self.follow_url:
-    #         simple['url'] = UA_URL_SCHEMA + self.follow_url
-    #     else:
-    #         simple['url'] = self.follow_url
-    #     return simple
+    @property
+    def get_image(self):
+        if self.content_type.name == 'location':
+            return self.content.image
 
-    # @property
-    # def simplified_for_merchant(self):
-    #     simple = self.summarized
-    #     if self.follow_url:
-    #         simple['url'] = UA_URL_SCHEMA + self.follow_url
-    #     else:
-    #         simple['url'] = self.follow_url
-    #     return simple
+        if self.content_type.name == 'post':
+            if self.content.upload:
+                return self.content.upload
+            else:
+                return None
+        if self.inappnotification_type.slug in ['new-member-request', 'new-network-member', 'member-termination']:
+            try:
+                return self.content.user.profile.images.filter()[0]
+            except:
+                return None
 
-    # @property
-    # # @cached
-    # def simplified_for_summary(self):
-    #     simple = self.simplified_for_user
-    #     return simple
+        if self.inappnotification_type.slug in ['new-channel-member-request', 'new-channel-member',
+                                                'new-channel-member-by-admin']:
+            try:
+                return self.content.member.user.profile.images.filter()[0]
+            except:
+                return None
 
-    # def serialize_user(self, user):
-    #     """Utility method to serialized broken users"""
-    #     # from django.core.urlresolvers import reverse
-    #     return {
-    #         'name': user.profile.get_full_name,
-    #         'images': None
-    #     }
+    def get_follow_url(self, gen_obj=None):
+        engine = inflect.engine()
+        from networks.models import Member
+        if self.content_type.name == 'offer':
+            follow_url = FOLLOW_URL % {'intent': 'offers', 'data': str(self.content_uid)}
+        elif self.content_type.name == 'event':
+            follow_url = FOLLOW_URL % {'intent': 'events', 'data': str(self.content_uid)}
+        elif self.content_type.name == 'gallery item':
+            follow_url = None
+        elif self.inappnotification_type.slug == 'new-member-request':
+            follow_url = FOLLOW_URL % {'intent': 'networks', 'data': str(self.network_id)}
+        elif self.inappnotification_type.slug in ['new-network-member', 'network-request', 'network-activated']:
+            follow_url = FOLLOW_URL % {'intent': 'networks', 'data': str(self.network_id)}
+        elif self.inappnotification_type.slug in ['new-channel-member-request', 'new-channel-member',
+                                                  'new-channel-member-by-admin']:
+            follow_url = FOLLOW_URL % {'intent': 'channels', 'data': str(self.channel_id)}
+        elif self.inappnotification_type.slug == 'new-points':
+            follow_url = FOLLOW_URL % {'intent': 'credits', 'data': str(self.content_uid)}
+        elif self.inappnotification_type.slug in ['post-like', 'new-post', 'post-bookmark', 'post-flag',
+                                                  'post-attachment']:
+            follow_url = FOLLOW_URL % {'intent': 'posts', 'data': str(self.content_uid)}
+        elif self.inappnotification_type.slug in ['post-comment-like']:
+            follow_url = FOLLOW_URL % {'intent': 'posts', 'data': str(self.content.content_uid)}
+        elif self.inappnotification_type.slug in ['new-question', 'question-vote']:
+            follow_url = FOLLOW_URL % {'intent': 'questions', 'data': str(self.content_uid)}
+        elif self.inappnotification_type.slug == 'post-saved':
+            follow_url = FOLLOW_URL % {'intent': 'savedposts', 'data': str(self.content_uid)}
+        elif self.inappnotification_type.slug in ['post-comment', 'comment-mention', 'comment-reply']:
+            follow_url = FOLLOW_URL % {'intent': 'posts', 'data': str(self.content.content_uid)}
+        elif self.inappnotification_type.slug == 'new-follower':
+            if self.network and Member.objects.filter(network=self.network, user=self.user).exists():
+                membership = Member.objects.filter(network=self.network, user=self.user).first()
+                follow_url = FOLLOW_URL % {'intent': 'memberships', 'data': str(membership.uid)}
+            else:
+                follow_url = FOLLOW_URL % {'intent': engine.plural(str(self.content_type)),
+                                           'data': str(self.content_uid)}
+        elif self.inappnotification_type.slug == 'check-in':
+            follow_url = FOLLOW_URL % {'intent': 'locations', 'data': str(self.content.location.uid)}
+        elif 'folder' in self.inappnotification_type.slug:
+            follow_url = FOLLOW_URL % {'intent': 'folders', 'data': str(self.content_uid)}
+        else:
+            try:
+                follow_url = FOLLOW_URL % {'intent': engine.plural(str(self.content_type)),
+                                           'data': str(self.content_uid)}
+            except:
+                follow_url = None
+        return follow_url
 
-    # def safe_get_user(self):
-    #     "return smplified user object"
-    #     if self.user:
-    #         try:
-    #             profile = Profile.objects.get(user=self.user)
-    #             author_info = profile.simplified_for_message
-    #         except:
-    #             author_info = self.serialize_user(self.user)
-    #         return author_info
-    #     return None
+    def get_point_from_user(self, user):
+        from devices.models import Record
+        point = None
+        if user.profile.point:
+            return user.profile.point
+        if user.profile.city:
+            point = user.profile.city.point
+        elif user.devices.all().exists():
+            if user.devices.filter(city__isnull=False).exists():
+                point = user.devices.filter(city__isnull=False)[0].city.point
+            else:
+                if Record.objects.filter(device=user.devices.all()[0]).exists():
+                    last_record = Record.objects.filter(device__in=user.devices.all()).order_by('-created')[0]
+                    point = last_record.point
+        return point
 
-    # @property
-    # def get_image(self):
-    #     if self.content_type.name == 'location':
-    #         return self.content.image
+    @property
+    def get_point(self):
+        # from offers.models import Offer
+        # from events.models import Event
+        from networks.models import Member, ChannelMember
+        from network_settings.models import Contributor, Checkin
+        from posts.models import Post
+        point = None
 
-    #     if self.content_type.name == 'post':
-    #         if self.content.upload:
-    #             return self.content.upload
-    #         else:
-    #             return None
-    #     if self.inappnotification_type.slug in ['new-member-request', 'new-network-member', 'member-termination']:
-    #         try:
-    #             return self.content.user.profile.images.filter()[0]
-    #         except:
-    #             return None
-
-    #     if self.inappnotification_type.slug in ['new-channel-member-request', 'new-channel-member',
-    #                                             'new-channel-member-by-admin']:
-    #         try:
-    #             return self.content.member.user.profile.images.filter()[0]
-    #         except:
-    #            return None
-
-    # def get_follow_url(self, gen_obj=None):
-    #     from networks.models import Member
-    #     if self.content_type.name == 'offer':
-    #         follow_url = FOLLOW_URL % {'intent': 'offers', 'data': str(self.content_uid)}
-    #     elif self.content_type.name == 'event':
-    #         follow_url = FOLLOW_URL % {'intent': 'events', 'data': str(self.content_uid)}
-    #     elif self.content_type.name == 'gallery item':
-    #         follow_url = None
-    #     elif self.inappnotification_type.slug == 'new-member-request':
-    #         follow_url = FOLLOW_URL % {'intent': 'networks', 'data': str(self.network_id)}
-    #     elif self.inappnotification_type.slug in ['new-network-member', 'network-request', 'network-activated']:
-    #         follow_url = FOLLOW_URL % {'intent': 'networks', 'data': str(self.network_id)}
-    #     elif self.inappnotification_type.slug in ['new-channel-member-request', 'new-channel-member',
-    #                                               'new-channel-member-by-admin']:
-    #         follow_url = FOLLOW_URL % {'intent': 'channels', 'data': str(self.channel_id)}
-    #     elif self.inappnotification_type.slug == 'new-points':
-    #         follow_url = FOLLOW_URL % {'intent': 'credits', 'data': str(self.content_uid)}
-    #     elif self.inappnotification_type.slug in ['post-like', 'new-post', 'post-bookmark', 'post-flag',
-    #                                               'post-attachment']:
-    #         follow_url = FOLLOW_URL % {'intent': 'posts', 'data': str(self.content_uid)}
-    #     elif self.inappnotification_type.slug in ['post-comment-like']:
-    #         follow_url = FOLLOW_URL % {'intent': 'posts', 'data': str(self.content.content_uid)}
-    #     elif self.inappnotification_type.slug in ['new-question', 'question-vote']:
-    #         follow_url = FOLLOW_URL % {'intent': 'questions', 'data': str(self.content_uid)}
-    #     elif self.inappnotification_type.slug == 'post-saved':
-    #         follow_url = FOLLOW_URL % {'intent': 'savedposts', 'data': str(self.content_uid)}
-    #     elif self.inappnotification_type.slug in ['post-comment', 'comment-mention', 'comment-reply']:
-    #         follow_url = FOLLOW_URL % {'intent': 'posts', 'data': str(self.content.content_uid)}
-    #     elif self.inappnotification_type.slug == 'new-follower':
-    #         if self.network and Member.objects.filter(network=self.network, user=self.user).exists():
-    #             membership = Member.objects.filter(network=self.network, user=self.user).first()
-    #             follow_url = FOLLOW_URL % {'intent': 'memberships', 'data': str(membership.uid)}
-    #         else:
-    #             follow_url = FOLLOW_URL % {'intent': pattern.en.pluralize(str(self.content_type)),
-    #                                        'data': str(self.content_uid)}
-    #     elif self.inappnotification_type.slug == 'check-in':
-    #         follow_url = FOLLOW_URL % {'intent': 'locations', 'data': str(self.content.location.uid)}
-    #     elif 'folder' in self.inappnotification_type.slug:
-    #         follow_url = FOLLOW_URL % {'intent': 'folders', 'data': str(self.content_uid)}
-    #     else:
-    #         try:
-    #             follow_url = FOLLOW_URL % {'intent': pattern.en.pluralize(str(self.content_type)),
-    #                                        'data': str(self.content_uid)}
-    #         except:
-    #             follow_url = None
-    #     return follow_url
-
-    # def get_point_from_user(self, user):
-    #     from devices.models import Record
-    #     point = None
-    #     if user.profile.point:
-    #         return user.profile.point
-    #     if user.profile.city:
-    #         point = user.profile.city.point
-    #     elif user.devices.all().exists():
-    #         if user.devices.filter(city__isnull=False).exists():
-    #             point = user.devices.filter(city__isnull=False)[0].city.point
-    #         else:
-    #             if Record.objects.filter(device=user.devices.all()[0]).exists():
-    #                 last_record = Record.objects.filter(device__in=user.devices.all()).order_by('-created')[0]
-    #                 point = last_record.point
-    #     return point
-
-    # @property
-    # def get_point(self):
-    #     # from offers.models import Offer
-    #     # from events.models import Event
-    #     from networks.models import Member, ChannelMember
-    #     from network_settings.models import Contributor, Checkin
-    #     from posts.models import Post
-    #     point = None
-
-    #     if isinstance(self.content, Post):
-    #         point = self.content.point
-    #     elif isinstance(self.content, Checkin):
-    #         point = self.content.location.point
-    #     elif isinstance(self.content, Contributor):
-    #         point = self.get_point_from_user(self.content.merchant.admin)
-    #     elif isinstance(self.content, Member):
-    #         point = self.get_point_from_user(self.content.user)
-    #     elif isinstance(self.content, ChannelMember):
-    #         point = self.get_point_from_user(self.content.member.user)
-    #     else:
-    #         if self.user and Profile.objects.filter(user=self.user).exists():
-    #             point = self.get_point_from_user(self.user)
-    #     return point
+        if isinstance(self.content, Post):
+            point = self.content.point
+        elif isinstance(self.content, Checkin):
+            point = self.content.location.point
+        elif isinstance(self.content, Contributor):
+            point = self.get_point_from_user(self.content.merchant.admin)
+        elif isinstance(self.content, Member):
+            point = self.get_point_from_user(self.content.user)
+        elif isinstance(self.content, ChannelMember):
+            point = self.get_point_from_user(self.content.member.user)
+        else:
+            if self.user and Profile.objects.filter(user=self.user).exists():
+                point = self.get_point_from_user(self.user)
+        return point
 
     @property
     def generate_title(self):
@@ -738,90 +637,90 @@ class InAppNotifications(gismodels.Model):
     def get_safe_user_name(self, user):
         return user.profile.get_full_name
 
-    # def clean(self):
-    #     if not self.content_type.model_class().objects.filter(uid=self.content_uid).exists():
-    #         from django.core.exceptions import ValidationError
-    #         raise ValidationError(_('ContentUid does not exist for the given content type.'))
+    def clean(self):
+        if not self.content_type.model_class().objects.filter(uid=self.content_uid).exists():
+            from django.core.exceptions import ValidationError
+            raise ValidationError(_('ContentUid does not exist for the given content type.'))
 
-    # @property
-    # def get_network(self):
-    #     from networks.models import Network
-    #     network = getattr(self.content, 'network', None)
-    #     if not network:
-    #         if getattr(self.content, 'content', None):
-    #             network = getattr(self.content.content, 'network', None)
+    @property
+    def get_network(self):
+        from networks.models import Network
+        network = getattr(self.content, 'network', None)
+        if not network:
+            if getattr(self.content, 'content', None):
+                network = getattr(self.content.content, 'network', None)
 
-    #     if network and isinstance(network, Network):
-    #         return network
-    #     return None
+        if network and isinstance(network, Network):
+            return network
+        return None
 
-    # @property
-    # def get_channel(self):
-    #     from networks.models import Channel
-    #     channel = getattr(self.content, 'channel', None)
-    #     if not channel:
-    #         if getattr(self.content, 'content', None):
-    #             channel = getattr(self.content.content, 'channel', None)
+    @property
+    def get_channel(self):
+        from networks.models import Channel
+        channel = getattr(self.content, 'channel', None)
+        if not channel:
+            if getattr(self.content, 'content', None):
+                channel = getattr(self.content.content, 'channel', None)
 
-    #     if channel and isinstance(channel, Channel):
-    #         return channel
-    #     return None
+        if channel and isinstance(channel, Channel):
+            return channel
+        return None
 
-    # def save(self, *args, **kwargs):
-    #     import uuid
-    #     from networks.models import Member
+    def save(self, *args, **kwargs):
+        import uuid
+        from networks.models import Member
 
-    #     # set image
-    #     if self.content and not self.image:
-    #         upload = self.get_image
-    #         if upload:
-    #             self.image = upload
-    #     if self.content:
-    #         if not self.content_privacy:
-    #             self.content_privacy = getattr(self.content, 'content_privacy', None)
-    #         if not self.custom_privacy:
-    #             self.custom_privacy = getattr(self.content, 'custom_privacy', None)
-    #         self.role_details = getattr(self.content, 'role_details', None)
+        # set image
+        if self.content and not self.image:
+            upload = self.get_image
+            if upload:
+                self.image = upload
+        if self.content:
+            if not self.content_privacy:
+                self.content_privacy = getattr(self.content, 'content_privacy', None)
+            if not self.custom_privacy:
+                self.custom_privacy = getattr(self.content, 'custom_privacy', None)
+            self.role_details = getattr(self.content, 'role_details', None)
 
-    #         if getattr(self.content, 'content', None):
-    #             if not self.content_privacy:
-    #                 self.content_privacy = getattr(self.content.content, 'content_privacy', None)
-    #             if not self.role_details:
-    #                 self.role_details = getattr(self.content.content, 'role_details', None)
-    #             if not self.custom_privacy:
-    #                 self.custom_privacy = getattr(self.content.content, 'custom_privacy', None)
-    #         if getattr(self.content, 'post', None):
-    #             if not self.content_privacy:
-    #                 self.content_privacy = getattr(self.content.post, 'content_privacy', None)
-    #             if not self.role_details:
-    #                 self.role_details = getattr(self.content.post, 'role_details', None)
-    #             if not self.custom_privacy:
-    #                 self.custom_privacy = getattr(self.content.post, 'custom_privacy', None)
-    #         if Member.objects.filter(network=self.network, user=self.user).exists():
-    #             member = Member.objects.filter(network=self.network, user=self.user).first()
-    #             if not self.role_details:
-    #                 self.role_details = member.role_details
+            if getattr(self.content, 'content', None):
+                if not self.content_privacy:
+                    self.content_privacy = getattr(self.content.content, 'content_privacy', None)
+                if not self.role_details:
+                    self.role_details = getattr(self.content.content, 'role_details', None)
+                if not self.custom_privacy:
+                    self.custom_privacy = getattr(self.content.content, 'custom_privacy', None)
+            if getattr(self.content, 'post', None):
+                if not self.content_privacy:
+                    self.content_privacy = getattr(self.content.post, 'content_privacy', None)
+                if not self.role_details:
+                    self.role_details = getattr(self.content.post, 'role_details', None)
+                if not self.custom_privacy:
+                    self.custom_privacy = getattr(self.content.post, 'custom_privacy', None)
+            if Member.objects.filter(network=self.network, user=self.user).exists():
+                member = Member.objects.filter(network=self.network, user=self.user).first()
+                if not self.role_details:
+                    self.role_details = member.role_details
 
-    #     # set point
-    #     if not self.point:
-    #         self.point = self.get_point
+        # set point
+        if not self.point:
+            self.point = self.get_point
 
-    #     if not self.network:
-    #         self.network = self.get_network
+        if not self.network:
+            self.network = self.get_network
 
-    #     if not self.channel:
-    #         self.channel = self.get_channel
-    #     # set action url
-    #     if self.content and not self.follow_url:
-    #         self.follow_url = self.get_follow_url()
+        if not self.channel:
+            self.channel = self.get_channel
+        # set action url
+        if self.content and not self.follow_url:
+            self.follow_url = self.get_follow_url()
 
-    #     # set title and body
-    #     if self.inappnotification_type:
-    #         self.title = self.generate_title
-    #         self.body = self.generate_body()
+        # set title and body
+        if self.inappnotification_type:
+            self.title = self.generate_title
+            self.body = self.generate_body()
 
-    #     self.uid = uuid.uuid4() if not self.uid else self.uid
-    #     super(InAppNotifications, self).save(*args, **kwargs)
+        self.uid = uuid.uuid4() if not self.uid else self.uid
+        super(InAppNotifications, self).save(*args, **kwargs)
 
 
 class UserNotification(models.Model):
@@ -897,22 +796,6 @@ class UserNotification(models.Model):
     def get_content_serializer(self):
         return self.content.serialized_data if self.content else None
 
-    # @property
-    # def summarized(self):
-    #     summary = {
-    #         'uid': self.uid,
-    #         'user': self.user.profile.get_full_name,
-    #         'network': self.network.summarized if self.network else None,
-    #         # 'contact': self.contact.summarized if self.contact else None,
-    #         'mutePeriod': self.mute_period,
-    #         'notificationMethod': self.notification_method,
-    #         'notificationType': self.NotificationType.to_slug(self.notification_type)\
-    #         if self.notification_type else None,
-    #         'mutedUser': self.muted_user.profile.get_full_name if self.muted_user else None,
-    #         'mutedContent': self.content.summarized if self.content else None
-    #     }
-    #     return summary
-
 
 class UserNetworkNotificationSetting(models.Model):
 
@@ -959,16 +842,6 @@ class UserNetworkNotificationSetting(models.Model):
         elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
             today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
-    # @property
-    # def summarized(self):
-    #     summary = {
-    #         'uid': self.uid,
-    #         'user': self.user.profile.get_full_name,
-    #         'network': self.network.summarized if self.network else None,
-    #         'mutePeriod': self.mute_period,
-    #     }
-    #     return summary
-
 
 class UserContentNotification(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
@@ -979,16 +852,6 @@ class UserContentNotification(models.Model):
     content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
-
-    # @property
-    # def summarized(self):
-    #     summary = {
-    #         'uid': self.uid,
-    #         'user': self.user.profile.get_full_name,
-    #         'network': self.network.summarized if self.network else None,
-    #         'mutedContent': self.content.summarized if self.content else None
-    #     }
-    #     return summary
 
     @property
     def is_muted(self):

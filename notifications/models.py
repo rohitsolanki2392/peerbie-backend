@@ -374,27 +374,14 @@ class InAppNotifications(gismodels.Model):
                 'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
 
         elif self.inappnotification_type.slug in ['post-comment', 'issue-comment']:
-            from generic.models import Comment
-            comment = ''
-            if isinstance(self.content, Comment):
-                comment = self.content.text
-            if isinstance(self.content, Issue):
-                post_body = self.content.description
-                post_title = self.content.title
+            if isinstance(self.content.content, Issue):
+                post_body = self.content.content.description
             else:
-                post_body = self.content.body
-                post_title = self.content.title
-            if getattr(self.content, 'content', None):
-                if isinstance(self.content.content, Issue):
-                    post_body = self.content.content.description
-                    post_title = self.content.content.title
-                else:
-                    post_body = self.content.content.body
-                    post_title = self.content.content.title
+                post_body = self.content.content.body
             body = _('<b>%(user)s</b> made a comment: (%(post)s) <b>%(comment)s</b>') % {
                 'user': self.safe_user_name,
-                'post': encode_html(post_title or post_body),
-                'comment': encode_html(comment),
+                'post': encode_html(self.content.content.title or post_body),
+                'comment': encode_html(self.content.text),
             }
 
         elif self.inappnotification_type.slug == 'post-comment-like':

@@ -49,11 +49,10 @@ class IssueQuerySet(QuerySet):
                             generic_flag.content_uid=issues_issue.uid \
                             and generic_flag.content_type_id=%s \
                             and generic_flag.user_id=%s limit 1'),
-                         ('rel_muted', 'select uid from notifications_usernotification where \
-                            notifications_usernotification.content_uid=issues_issue.uid \
-                            and notifications_usernotification.content_type_id=%s \
-                            and notifications_usernotification.user_id=%s and \
-                            notifications_usernotification.network_id=issues_issue.network_id limit 1'),
+                         ('rel_muted', 'select uid from notifications_usercontentnotification where \
+                            notifications_usercontentnotification.content_uid=issues_issue.uid \
+                            and notifications_usercontentnotification.content_type_id=%s \
+                            and notifications_usercontentnotification.user_id=%s limit 1'),
                          ('rel_reminder', 'select uid from generic_reminder where \
                             generic_reminder.content_uid=issues_issue.uid \
                             and generic_reminder.content_type_id=%s \
@@ -295,34 +294,39 @@ class Issue(models.Model, CacheableMixin):
     @property
     def member_attachments(self):
         return self.attachments.filter(
-            type=Attachment.AttachmentTypes.MEMBER.value).select_related('member').first().member.serialized_data if self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).select_related('member').first().member.serialized_data \
+            if self.attachments.filter(
             type=Attachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
     def location_attachments(self):
         return [self.attachments.filter(
-            type=Attachment.AttachmentTypes.LOCATION.value).select_related('location').first().location.serialized_data] \
+            type=Attachment.AttachmentTypes.LOCATION.value).select_related(
+            'location').first().location.serialized_data] \
             if self.attachments.filter(type=Attachment.AttachmentTypes.LOCATION.value).exists() \
             else None
 
     @property
     def doc_attachments(self):
         return [self.attachments.filter(
-            type=Attachment.AttachmentTypes.DOC.value).select_related('upload').first().upload.serialized_data] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.DOC.value).select_related('upload').first().upload.serialized_data] \
+            if self.attachments.filter(
             type=Attachment.AttachmentTypes.DOC.value).exists() \
             else None
 
     @property
     def audio_attachments(self):
         return [self.attachments.filter(
-            type=Attachment.AttachmentTypes.AUDIO.value).select_related('upload').first().upload.serialized_data] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.AUDIO.value).select_related('upload').first().upload.serialized_data] \
+            if self.attachments.filter(
             type=Attachment.AttachmentTypes.AUDIO.value).exists() \
             else None
 
     @property
     def video_attachments(self):
         return [self.attachments.filter(
-            type=Attachment.AttachmentTypes.VIDEO.value).first().select_related('upload').upload.serialized_data] if self.attachments.filter(
+            type=Attachment.AttachmentTypes.VIDEO.value).first().select_related('upload').upload.serialized_data] \
+            if self.attachments.filter(
             type=Attachment.AttachmentTypes.VIDEO.value).exists() \
             else None
 

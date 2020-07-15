@@ -458,7 +458,7 @@ class InAppNotifications(gismodels.Model):
 
         elif self.inappnotification_type.slug == 'new-channel-member-by-admin':
             body = _('You are added to %(channel)s channel by <b>%(admin)s</b>') % {
-                'admin': self.get_safe_user_name(self.channel.moderator),
+                'admin': self.get_safe_user_name(self.content.user),
                 'channel': encode_html(self.channel.name)}
         elif self.inappnotification_type.slug == 'member-termination':
             if self.channel:

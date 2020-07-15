@@ -176,8 +176,9 @@ class ToDoListView(BaseView):
                 if not data.get('status', None):
                     todo.status = ToDo.Status.OPEN.value
                 todo.network = todolist.network
-                if data.get('fix_date'):
-                    todo.fix_date = data.get('fix_date')
+                if data.get('closed_date'):
+                    closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
+                    todo.closed_date = closed_date
                 if 'priority' not in data:
                     todo.priority = Issue.PriorityType.NONE.value
                 todo.save()
@@ -300,8 +301,9 @@ class ToDoDetailView(ToDoListView):
             if not channel:
                 todo.channel = None
             todo.assignee = assigned_user
-            if data.get('fix_date'):
-                todo.fix_date = data.get('fix_date')
+            if data.get('closed_date'):
+                closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
+                todo.closed_date = closed_date
             todo.save()
             if todolist:
                 FolderContents.objects.filter(

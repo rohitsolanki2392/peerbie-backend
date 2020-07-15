@@ -82,7 +82,7 @@ class CityListView(BaseView):
         # Filter by distance
         if use_distance:
             queryset = queryset.order_by(-GeometryDistance("point", point))
-            queryset.values_list('name', 'distance')
+            # queryset.values_list('name', 'distance')
         else:
             queryset.values_list('name')
         queryset = queryset.only('name')[0:20]  # Only show the closest 10
@@ -471,8 +471,8 @@ class NeighbourhoodListView(BaseView):
 
         # Filter by distance
         if use_distance:
-            queryset = queryset.distance(point).order_by('distance')
-            queryset.values_list('name', 'distance')
+            queryset = queryset.order_by(-GeometryDistance("point", point))
+            # queryset.values_list('name', 'distance')
         else:
             queryset.values_list('name')
         queryset = queryset.only('name')[0:20]  # Only show the closest 10

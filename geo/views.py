@@ -186,7 +186,7 @@ class CountryListView(generics.GenericAPIView):
             raise ErrorBadRequest(e.message)
 
 
-class CountryDetailView(BaseView):
+class CountryDetailView(generics.GenericAPIView):
     """
     Get the details of country with the given country code.
 

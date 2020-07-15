@@ -1602,10 +1602,10 @@ class Contributor(models.Model):
     # def get_cache_associated_values(self):
     #     return [self.state, self.joined]
 
-    # def create_inappnotifications(self, inappnotification_type, account=None, send_notification_flag=False):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
-    #                              account=account, network=self.network)
-    #     msg.save()
+    def create_inappnotifications(self, inappnotification_type, account=None, send_notification_flag=False):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
+                                 account=account, network=self.network)
+        msg.save()
 
     # def save(self, *args, **kwargs):
     #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and
@@ -2195,11 +2195,11 @@ class Location(CacheableMixin, GeoObject):
     #     annotated['checkinCount'] = Checkin.summary_count_for_user(location=self, network=network, user=user)
     #     return annotated
 
-    # def create_inappnotifications(self, inappnotification_type, user=None):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
-    #     msg.save()
+    def create_inappnotifications(self, inappnotification_type, user=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+        msg.save()
 
-    #     return msg
+        return msg
 
     # def delete(self, *args, **kwargs):
     #     InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
@@ -2373,10 +2373,10 @@ class SavedLocation(models.Model):
     #     annotated['location'] = self.location.summarized_for_user(user)
     #     return annotated
 
-    # def create_inappnotifications(self, user=None, inappnotification_type=None):
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user,
-    #                              network=self.network)
-    #     msg.save()
+    def create_inappnotifications(self, user=None, inappnotification_type=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user,
+                                 network=self.network)
+        msg.save()
 
     # def delete(self, *args, **kwargs):
     #     InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),

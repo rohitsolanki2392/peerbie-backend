@@ -245,7 +245,8 @@ class GenericBase(models.Model):
 
         if type(self) not in [Voucher, Purchase, RSVP]:
             user = Profile.objects.get(user=self.user).simplified_basic   # simplified_account_override
-            member = Member.objects.filter(user=self.user, network=self.network).values('formatted_role', 'uid', 'primary_role').first()
+            member = Member.objects.filter(user=self.user, network=self.network).values(
+                'formatted_role', 'uid', 'primary_role').first()
             if member:
                 user['formattedRole'] = member['formatted_role']
                 user['memberId'] = member['uid']
@@ -509,13 +510,13 @@ class Comment(GenericBase):
     def children(self):
         return Comment.objects.filter(parent=self)
 
-    # def create_inappnotifications(self, inappnotification_type, user=None):
-    #     """Creates the message for the given messagestype.
-    #     """
-    #     msg = InAppNotifications(inappnotification_type=inappnotification_type,
-    #                              content=self, user=user, network=self.network)
-    #     msg.save()
-    #     return msg
+    def create_inappnotifications(self, inappnotification_type, user=None):
+        """Creates the message for the given messagestype.
+        """
+        msg = InAppNotifications(inappnotification_type=inappnotification_type,
+                                 content=self, user=user, network=self.network)
+        msg.save()
+        return msg
 
 
 class CommentAttachment(models.Model):

@@ -434,16 +434,16 @@ class Reward(models.Model):
                 return reward
         return None
 
-    # def create_inappnotifications(self):
-    #     from notifications.models import InAppNotifications, InAppNotificationType
-    #     # create new-points message
-    #     inappnotification_type = InAppNotificationType.objects.get(slug='new-points')
-    #     msg = InAppNotifications(content=self)
-    #     msg.user = self.user
-    #     msg.inappnotification_type = inappnotification_type
-    #     # msg.body = self.message_body()
-    #     msg.save()
-    #     return msg
+    def create_inappnotifications(self):
+        from notifications.models import InAppNotifications, InAppNotificationType
+        # create new-points message
+        inappnotification_type = InAppNotificationType.objects.get(slug='new-points')
+        msg = InAppNotifications(content=self)
+        msg.user = self.user
+        msg.inappnotification_type = inappnotification_type
+        # msg.body = self.message_body()
+        msg.save()
+        return msg
 
 
 class Transaction(models.Model):

@@ -12,7 +12,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.translation import ugettext as _
 from django.views.generic import ListView, TemplateView
 from django.views.generic.edit import CreateView
-from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.db.models.functions import GeometryDistance
 
 
 from rest_framework.response import Response
@@ -81,7 +81,7 @@ class CityListView(BaseView):
 
         # Filter by distance
         if use_distance:
-            queryset = queryset.annotate(distance=Distance("point", point)).order_by("-distance")
+            queryset = queryset.order_by(-GeometryDistance("point", point))
             queryset.values_list('name', 'distance')
         else:
             queryset.values_list('name')

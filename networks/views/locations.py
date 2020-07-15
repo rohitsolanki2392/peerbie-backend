@@ -3,7 +3,7 @@ from django.utils.translation import ugettext as _
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib.gis.geos import Point
-from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.db.models.functions import GeometryDistance
 
 from rest_framework.response import Response
 from rest_framework import status
@@ -93,7 +93,7 @@ class LocationDetailView(BaseView):
             except:
                 raise ErrorBadRequest(_('Invalid near parameter'))
         if self.point:
-            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("-distance")
+            queryset = queryset.order_by(-GeometryDistance("point", self.point))
         location = queryset.first()
 
         serializer = LocationSerializer(instance=location, network=self.network, user=self.user, point=self.point)
@@ -239,7 +239,7 @@ class LocationForNetworkView(BaseView):
         if category_slug:
             queryset = queryset.filter(category__name__icontains=category_slug)
         if self.point:
-            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("-distance")
+            queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
             queryset = queryset
         return self.paginate(queryset)

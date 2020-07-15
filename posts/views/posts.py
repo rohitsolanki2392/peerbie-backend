@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404
 from django.db.models import Q
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
-from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.db.models.functions import GeometryDistance
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.gis.geos import Point
 
@@ -169,7 +169,7 @@ class PostListView(PostViewBase):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("-distance")
+            queryset = queryset.order_by(-GeometryDistance("point", self.point))
         queryset = queryset.distinct()
         return queryset
 
@@ -709,7 +709,7 @@ class PostForUserListView(PostListView):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("-distance")
+            queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
             queryset = queryset.order_by('-modified')
         if user != self.user:
@@ -754,7 +754,7 @@ class PostForNetworkView(PostListView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        filter_keys = ['type', 'category', 'query', 'channel', 'condition', 'near', 'owner']
+        # filter_keys = ['type', 'category', 'query', 'channel', 'condition', 'near', 'owner']
         params = self.request.GET
         owner = params.get("owner", None)
         role = params.get('role', None)
@@ -762,7 +762,8 @@ class PostForNetworkView(PostListView):
         channel_uid = params.get("channel", None)
         network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
         queryset = Post.current_posts.filter(network=network, collection_post=False)
-        member = Member.objects.filter(user=self.user, network=network).only('role_details','membership_level').first()  
+        member = Member.objects.filter(
+            user=self.user, network=network).only('role_details', 'membership_level').first()
         if not member:
             raise ErrorPermissions()
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
@@ -792,7 +793,8 @@ class PostForNetworkView(PostListView):
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | Q(custom_privacy__icontains=self.user.id))
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                Q(custom_privacy__icontains=self.user.id))
 
         queryset = queryset | author_posts
 
@@ -835,7 +837,7 @@ class PostForNetworkView(PostListView):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
-            queryset = queryset.annotate(distance=Distance("point", self.point)).order_by("-distance")
+            queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
             queryset = queryset.order_by('-modified')
         # if not any(name in params for name in filter_keys) and network.pinned_post:

@@ -6,6 +6,8 @@ from notifications.models import UserNotification, InAppNotifications, UserNetwo
 from users.serializers import UserSerializer
 from networks.serializers import ChannelSerializer
 from users.models import get_user_full_name
+from folders.models import ToDoList
+from issues.models import ToDo
 
 
 class UserNotificationSerializer(serializers.ModelSerializer):
@@ -56,7 +58,13 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
                   'state', 'user', 'channel', 'network_id', 'type', 'public', 'content_uid')
 
     def get_content_type(self, obj):
-        return obj.content_type.model if obj.content_type_id else None
+        content_type = obj.content_type.model if obj.content_type_id else None
+        if content_type:
+            if content_type == 'folder' and ToDoList.objects.filter(uid=obj.content_uid).exists():
+                content_type == 'todolist'
+            if content_type == 'issue' and ToDo.objects.filter(uid=obj.content_uid).exists():
+                content_type == 'todo'
+        return content_type
 
     def get_post_uid(self, obj):
         return getattr(obj.content, 'post_uid', None)

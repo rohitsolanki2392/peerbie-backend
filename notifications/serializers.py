@@ -61,9 +61,9 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
         content_type = obj.content_type.model if obj.content_type_id else None
         if content_type:
             if content_type == 'folder' and ToDoList.objects.filter(uid=obj.content_uid).exists():
-                content_type == 'todolist'
+                return 'todolist'
             if content_type == 'issue' and ToDo.objects.filter(uid=obj.content_uid).exists():
-                content_type == 'todo'
+                return 'todo'
         return content_type
 
     def get_post_uid(self, obj):

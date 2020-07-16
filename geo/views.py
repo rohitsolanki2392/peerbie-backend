@@ -39,7 +39,7 @@ class CityListView(BaseView):
         try:
             latitude, longitude = string.split(',')
             latitude, longitude = (float(latitude), float(longitude))
-            return Point(longitude, latitude, srid=4326)
+            return Point(latitude, longitude, srid=4326)
         except:
             raise ErrorBadRequest('Invalid near parameter')
 
@@ -81,11 +81,14 @@ class CityListView(BaseView):
 
         # Filter by distance
         if use_distance:
-            queryset = queryset.order_by(-GeometryDistance("point", point))
+            queryset = queryset.annotate(
+                distance=GeometryDistance("point", point)).order_by("-distance")[0:20]
+            for i in queryset:
+                print (i.name, i.distance)
             # queryset.values_list('name', 'distance')
         else:
             queryset.values_list('name')
-        queryset = queryset.only('name')[0:20]  # Only show the closest 10
+            queryset = queryset.only('name')[0:20]  # Only show the closest 10
 
         return queryset
 

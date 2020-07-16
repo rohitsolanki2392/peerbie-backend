@@ -185,6 +185,18 @@ class InAppNotifications(gismodels.Model):
         except:
             return None
 
+    def get_parent_type_uid(self, get_type='parent_uid'):
+        parent_type = parent_uid = None
+        if getattr(self.content, 'content', None) and self.content.content_type.model == 'issue':
+            parent_type = 'Issue'
+            parent_uid = str(self.content.content_uid)
+        elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
+            parent_type = 'Post'
+            parent_uid = str(self.content.content_uid)
+        if get_type == 'parent_uid':
+            return parent_uid
+        return parent_type
+
     @property
     def safe_image(self):
         try:

@@ -812,6 +812,12 @@ class ChannelMember(models.Model, CacheableMixin):
         return ChannelMemberSerializer(instance=self).data
 
 
+    def create_inappnotifications(self, inappnotification_type, user=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
+                                 user=user, network=self.member.network)
+        msg.save()
+
+
 class UUIDEncoder(json.JSONEncoder):
     def default(self, obj):
         if isinstance(obj, UUID):

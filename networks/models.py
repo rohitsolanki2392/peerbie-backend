@@ -811,7 +811,6 @@ class ChannelMember(models.Model, CacheableMixin):
         from networks.serializers import ChannelMemberSerializer
         return ChannelMemberSerializer(instance=self).data
 
-
     def create_inappnotifications(self, inappnotification_type, user=None):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
                                  user=user, network=self.member.network)

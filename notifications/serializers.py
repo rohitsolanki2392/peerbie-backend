@@ -45,6 +45,8 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
     type = serializers.SerializerMethodField()
     title = serializers.SerializerMethodField()
     body = serializers.SerializerMethodField()
+    parent_type = serializers.SerializerMethodField()
+    parent_uid = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -55,7 +57,8 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
         model = InAppNotifications
         fields = ('uid', 'body', 'title', 'content_type', 'collection_id',
                   'url', 'created', 'common_title', 'post_uid',
-                  'state', 'user', 'channel', 'network_id', 'type', 'public', 'content_uid')
+                  'state', 'user', 'channel', 'network_id', 'type', 'public', 'content_uid',
+                  'parent_type', 'parent_uid')
 
     def get_content_type(self, obj):
         content_type = obj.content_type.model if obj.content_type_id else None
@@ -80,6 +83,12 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
 
     def get_title(self, obj):
         return obj.generate_title
+
+    def get_parent_type(self, obj):
+        return obj.get_parent_type_uid(get_type='parent_type')
+
+    def get_parent_uid(self, obj):
+        return obj.get_parent_type_uid(get_type='parent_uid')
 
 
 class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer):

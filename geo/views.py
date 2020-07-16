@@ -12,7 +12,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.translation import ugettext as _
 from django.views.generic import ListView, TemplateView
 from django.views.generic.edit import CreateView
-from django.contrib.gis.db.models.functions import Distance
+from django.contrib.gis.db.models.functions import GeometryDistance
 
 
 from rest_framework.response import Response
@@ -39,7 +39,7 @@ class CityListView(BaseView):
         try:
             latitude, longitude = string.split(',')
             latitude, longitude = (float(latitude), float(longitude))
-            return Point(longitude, latitude, srid=4326)
+            return Point(latitude, longitude, srid=4326)
         except:
             raise ErrorBadRequest('Invalid near parameter')
 
@@ -81,11 +81,14 @@ class CityListView(BaseView):
 
         # Filter by distance
         if use_distance:
-            queryset = queryset.annotate(distance=Distance("point", point)).order_by("-distance")
-            queryset.values_list('name', 'distance')
+            queryset = queryset.annotate(
+                distance=GeometryDistance("point", point)).order_by("-distance")[0:20]
+            for i in queryset:
+                print (i.name, i.distance)
+            # queryset.values_list('name', 'distance')
         else:
             queryset.values_list('name')
-        queryset = queryset.only('name')[0:20]  # Only show the closest 10
+            queryset = queryset.only('name')[0:20]  # Only show the closest 10
 
         return queryset
 
@@ -471,8 +474,8 @@ class NeighbourhoodListView(BaseView):
 
         # Filter by distance
         if use_distance:
-            queryset = queryset.distance(point).order_by('distance')
-            queryset.values_list('name', 'distance')
+            queryset = queryset.order_by(-GeometryDistance("point", point))
+            # queryset.values_list('name', 'distance')
         else:
             queryset.values_list('name')
         queryset = queryset.only('name')[0:20]  # Only show the closest 10

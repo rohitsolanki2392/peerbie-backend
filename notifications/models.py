@@ -185,6 +185,18 @@ class InAppNotifications(gismodels.Model):
         except:
             return None
 
+    def get_parent_type_uid(self, get_type='parent_uid'):
+        parent_type = parent_uid = None
+        if getattr(self.content, 'content', None) and self.content.content_type.model == 'issue':
+            parent_type = 'Issue'
+            parent_uid = str(self.content.content_uid)
+        elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
+            parent_type = 'Post'
+            parent_uid = str(self.content.content_uid)
+        if get_type == 'parent_uid':
+            return parent_uid
+        return parent_type
+
     @property
     def safe_image(self):
         try:
@@ -460,7 +472,7 @@ class InAppNotifications(gismodels.Model):
 
         elif self.inappnotification_type.slug == 'new-channel-member-by-admin':
             body = _('You are added to %(channel)s channel by <b>%(admin)s</b>') % {
-                'admin': self.get_safe_user_name(self.content.user),
+                'admin': self.get_safe_user_name(self.content.member.user),
                 'channel': encode_html(self.channel.name)}
         elif self.inappnotification_type.slug == 'member-termination':
             if self.channel:
@@ -618,6 +630,10 @@ class InAppNotifications(gismodels.Model):
             title = encode_html(
                 self.content.title or (self.content.description or self.content.body))
             body = _('Reminder about %(title)s') % {'title': title}
+        elif self.inappnotification_type.slug == 'new-todolist':
+            body = _('<b>%(user)s</b> wants to share todo list %(folder)s') % {
+                'user': self.safe_user_name, 'folder': encode_html(self.content.name)}
+
         return body
 
     @property

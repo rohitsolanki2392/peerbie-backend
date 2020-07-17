@@ -119,6 +119,7 @@ class CountryListView(generics.GenericAPIView):
     """
 
     serializer_class = CountrySerializer
+    queryset = Country.objects.all()
 
     def paginate(self, queryset):
         """Paginator for all views."""
@@ -179,12 +180,11 @@ class CountryListView(generics.GenericAPIView):
                 if 'country_qs' in cache:
                     return Response(cache.get('country_qs'))
                 else:
-                    resp = {'meta': {'total_count': result.count()},
-                            'objects': CountrySerializer(result, many=True).data}
+                    resp = CountrySerializer(result, many=True).data
                     cache.set('country_qs', resp)
                 return Response(resp)
             else:
-                return self.paginate(result)
+                return Response(CountrySerializer(result, many=True).data)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 

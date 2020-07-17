@@ -227,3 +227,15 @@ class UserSerializer(serializers.ModelSerializer):
             if member:
                 return member.get_primary_role
         return None
+
+
+class SimplifiedUserSerializer(serializers.ModelSerializer):
+    images = ImageSerializer(source='profile.images', many=True, read_only=True)
+    userId = serializers.CharField(source='id', read_only=True)
+    name = serializers.CharField(source='profile.get_full_name', read_only=True)
+    resource_uri = serializers.CharField(source='profile.get_api_uri', read_only=True)
+    # name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name', 'resource_uri']

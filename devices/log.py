@@ -46,7 +46,7 @@ class Logger(object):
             sensor = view.request.GET.get('sensor', '0')
             if sensor.upper() in ['0', 'FALSE']:
                 create_record = False
-        log_device.delay(create_record, os, udid, token, user, email, city, network, location)
+        log_device.delay(create_record, os, udid, token, str(user.id), email, city, network, location)
 
         # if udid and (os is not None):
         #         try:
@@ -126,7 +126,7 @@ class Logger(object):
             from user_agents import parse
             agent = parse(agent)
             if agent.is_pc:
-                os = Device.OperatingSystems.DESKTOP
+                os = Device.OperatingSystems.DESKTOP.value
 
         # Email if present
         email = data.get('email', '')
@@ -157,7 +157,7 @@ class Logger(object):
         try:
             lst = string.strip().split(',')
             lat, lon = (float(lst[0]), float(lst[1]))
-            return Point(lon, lat)
+            return (lon, lat)
         except:
             pass
         return None
@@ -173,7 +173,7 @@ class Logger(object):
         # Only bother if the data is valid
         if (lat is not None) and (lon is not None) and (sensor is not None):
             lat, lon = (float(lat), float(lon))
-            return Point(lon, lat)
+            return (lon, lat)
 
         return None
 

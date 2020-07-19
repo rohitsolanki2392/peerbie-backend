@@ -15,6 +15,8 @@ from users.models import DailyLog, Profile
 from twilio.rest import Client, TwilioException
 from email.mime.image import MIMEImage
 
+
+
 from django.contrib.staticfiles import finders
 PAYMENTS_SECRET = getattr(settings, 'PAYMENTS_SCRIPTS_SECRET')
 DEFAULT_RADIUS = D(mi=settings.DEFAULT_MAX_RADIUS_MI).m
@@ -217,10 +219,16 @@ def password_reset_sms(message, phone_number):
 
 @task()
 def send_welcome_email(user, network, password, country):
+    from networks.models import Network
+    from geo.models import Country
+    from django.contrib.auth.models import User
     if country:
+        country = Country.objects.filter(uid=country).only('default_locale').first()
         language = country.default_locale
         if language:
             translation.activate(language.code)
+    user = User.objects.get(id=user)
+    network = Network.objects.get(uid=network)
     from_email = settings.DEFAULT_FROM_EMAIL
     log = DailyLog(user=user, date=datetime.now().date())
     log.network = network
@@ -257,8 +265,10 @@ def send_welcome_email(user, network, password, country):
 
 @task
 def create_user_identity_in_mongo(user, insert=True):
+    from django.contrib.auth.models import User
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
     db = client.ChatAppDB
+    user = User.objects.get(id=user)
     profile_pic = user.profile.image.simplified['thumbnails']['120'] if user.profile.image else ''
     networks = [str(uid) for uid in user.network_member.all().values_list('network_id', flat=True)]
     user_data = {

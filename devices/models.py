@@ -79,7 +79,7 @@ class Device(models.Model):
         device = None
 
         if network:
-            network = Network.objects.filter(uid=network).first()
+            network = Network.objects.filter(uid=network).only('uid').first()
             if cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network=network).exists():
                 device = cls.objects.get_queryset(fetch_all=True).filter(
                     os=os, udid=udid, network=network).first()

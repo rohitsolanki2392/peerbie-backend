@@ -836,7 +836,7 @@ def notify_verification(sender, instance, created, raw, **kwargs):
         import pika
         from django.conf import settings
         # Start the connection
-        parameters = pika.URLParameters(settings.BROKER_URL)
+        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
         connection = pika.BlockingConnection(parameters)
 
         channel = connection.channel()

@@ -753,7 +753,7 @@ def update_socket(sender, instance, created, raw, **kwargs):
         from django.conf import settings
 
         # Start the connection
-        parameters = pika.URLParameters(settings.BROKER_URL)
+        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
         connection = pika.BlockingConnection(parameters)
 
         channel = connection.channel()
@@ -782,7 +782,7 @@ def update_socket_post_delete(sender, instance, **kwargs):
         FolderContents.objects.filter(content_uid=instance.uid).delete()
 
         # Start the connection
-        parameters = pika.URLParameters(settings.BROKER_URL)
+        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
         connection = pika.BlockingConnection(parameters)
 
         channel = connection.channel()

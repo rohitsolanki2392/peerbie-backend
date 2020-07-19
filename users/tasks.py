@@ -15,9 +15,6 @@ from users.models import DailyLog, Profile
 from twilio.rest import Client, TwilioException
 from email.mime.image import MIMEImage
 
-from networks.models import Network
-from geo.models import Country
-from django.contrib.auth.models import User
 
 
 from django.contrib.staticfiles import finders
@@ -222,6 +219,9 @@ def password_reset_sms(message, phone_number):
 
 @task()
 def send_welcome_email(user, network, password, country):
+    from networks.models import Network
+    from geo.models import Country
+    from django.contrib.auth.models import User
     if country:
         country = Country.objects.filter(uid=country).only('default_locale').first()
         language = country.default_locale
@@ -265,6 +265,7 @@ def send_welcome_email(user, network, password, country):
 
 @task
 def create_user_identity_in_mongo(user, insert=True):
+    from django.contrib.auth.models import User
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
     db = client.ChatAppDB
     user = User.objects.get(id=user)

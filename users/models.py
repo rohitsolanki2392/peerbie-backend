@@ -1023,7 +1023,7 @@ def create_profile(sender, instance, created, raw, **kwargs):
         profile = Profile(user=instance, contact=contact)
         profile.save()
 
-        create_user_identity_in_mongo.delay(instance)
+        create_user_identity_in_mongo.delay(str(instance.id))
 
 
 def assign_to_group(sender, instance, created, raw, **kwargs):

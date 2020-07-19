@@ -839,11 +839,11 @@ class PostForNetworkView(PostListView):
             # point = self.user.profile.point
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
-            queryset = queryset.order_by('-modified')
+            queryset = queryset.order_by('-created')
         # if not any(name in params for name in filter_keys) and network.pinned_post:
-        # if network.pinned_post in queryset:
-        #     queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
-        #         uid=network.pinned_post_id)))
+            if network.pinned_post in queryset:
+                queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
+                    uid=network.pinned_post_id)))
         update_user_details = params.get('update_user_details', False)
         if not update_user_details:
             update_last_seen.delay(str(member.uid), content_type='member')

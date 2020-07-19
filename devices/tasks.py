@@ -327,9 +327,12 @@ def update_device_badge_count(**kwargs):
 @task
 def log_device(create_record, os, udid, token, user, email, city, network, location):
     if udid and (os is not None):
+        if location:
+            location = Point(location[0], location[1])
         try:
             # Once the device_log is modified to remove os/app version, stop sending os_version, app_version and
             # make needed changes
+            user = User.objects.get(id=user)
             device = Device.retrieve(os, udid, token, user, email, city, network)
             if create_record and location:
                 records = Record.objects.filter(

@@ -17,7 +17,7 @@ from posts.models import Post
 # from offers.models import Offer
 from generic.models import Welcome
 from users.models import ContactInformation, Profile
-from circles.models import Circle, Member
+from networks.models import Network, Member
 from users.models import DailyLog
 from users.tasks import send_daily_digest_email
 
@@ -35,7 +35,7 @@ DD_CONTENT_LIMIT = getattr(settings, 'DAILY_DIAGET_EMAIL_CONTENT_LIMIT', 5)
 
 date = datetime.utcnow() + timedelta(hours=-DATA_SELECTION_PERIOD)
 
-CIRCLE_TYPES = {0: "School", 1: "University", 2: "Community",
+NETWORK_TYPES = {0: "School", 1: "University", 2: "Community",
                 3: "Neighborhood", 4: "Clubs", 5: "Enterprise", 6: "Public"}
 
 logger = logging.getLogger('commands.daily_digest')
@@ -90,24 +90,24 @@ class Command(BaseCommand):
                 users = users.filter(email__in=self.options['user'].split(','))
 
             # Restricted to Peerbie now. Remove this line
-            users = User.objects.filter(circle_member__circle_id='f1f72d6033d7448db3a08df514895727',
+            users = User.objects.filter(network_member__network_id='f1f72d60-33d7-448d-b3a0-8df514895727',
                                         id__in=[643, 249, 254, 234, 642, 1051, 394, 3455])
             self.send_email(users)
-            self.send_circle_dd_email(tz, timezone)
+            self.send_network_dd_email(tz, timezone)
 
             # Removing old logsdaily_digest
             DailyLog.objects.filter(date__lt=datetime.now().date()).delete()
 
-    def send_circle_dd_email(self, tz, timezone):
-        logger.info("Sending managed circle emails")
-        # for circle in Circle.objects.filter((Q(ios_app_url__isnull=False) & ~Q(ios_app_url='')) |
+    def send_network_dd_email(self, tz, timezone):
+        logger.info("Sending managed network emails")
+        # for network in Network.objects.filter((Q(ios_app_url__isnull=False) & ~Q(ios_app_url='')) |
         #                                     (Q(and_app_url__isnull=False) & ~Q(and_app_url='')) |
         #                                     (Q(contributor__isnull=False) & ~Q(contributor=''))).\
-        #    order_by('circle_type'):
+        #    order_by('network_type'):
 
         # Restricted to Peerbie now. Remove this line and uncomment above.
-        for circle in Circle.objects.filter(uid='f1f72d6033d7448db3a08df514895727'):
-            members = Member.objects.filter(circle=circle, state=Member.States.Active).filter(
+        for network in Network.objects.filter(uid='f1f72d60-33d7-448d-b3a0-8df514895727'):
+            members = Member.objects.filter(network=network, state=Member.States.Activevere ).filter(
                 user__email__isnull=False, user__profile__isnull=False).exclude(user__email='')
 
             # Uncomment this
@@ -130,58 +130,58 @@ class Command(BaseCommand):
 
             for member in members:
                 if not DailyLog.objects.filter(
-                        user=member.user, circle=member.circle, date=datetime.now().date()).exists():
+                        user=member.user, network=member.network, date=datetime.now().date()).exists():
                     user = member.user
                     d = collections.OrderedDict()
                     profile = Profile.objects.get(user=member.user)
-                    circle = member.circle
-                    if not profile.has_enabled_dd(circle):
+                    network = member.network
+                    if not profile.has_enabled_dd(network):
                         continue
-                    circle_name = CIRCLE_TYPES[circle.circle_type]
-                    email_data = {'circle': circle, 'type': circle_name}
+                    network_name = NETWORK_TYPES[network.network_type]
+                    email_data = {'network': network, 'type': network_name}
                     d = {}
-                    members_count = circle.member_circles.filter(state=Member.States.Active, joined__gte=date).count()
+                    members_count = network.member_networks.filter(state=Member.States.Active.value, joined__gte=date).count()
                     if members_count:
                         d.update({'members': (members_count, None)})
 
-                    welcome_count = Welcome.objects.filter(content_type=ContentType.objects.get_for_model(Circle),
-                                                           content_uid=circle.uid, created__gte=date).count()
+                    welcome_count = Welcome.objects.filter(content_type=ContentType.objects.get_for_model(Network),
+                                                           content_uid=network.uid, created__gte=date).count()
                     if welcome_count:
                         d.update({'welcomes': (welcome_count, None)})
 
-                    post_count = Post.objects.filter(state=Post.States.ACTIVE, circle=circle, created__gte=date).filter(
+                    post_count = Post.objects.filter(state=Post.States.ACTIVE, network=network, created__gte=date).filter(
                         Q(related_id__isnull=True) | Q(related_id='')).filter(
                         Q(content_privacy={}, custom_privacy=[]) | Q(content_privacy__isnull=True, custom_privacy=[]) |
                         member.content_privacy_conditions |
-                        Q(custom_privacy__icontains=user.id)).exclude(type=Post.Types.RECOMMENDATION).annotate(
+                        Q(custom_privacy__icontains=user.id)).exclude(type=Post.Types.RECOMMENDATION.value).annotate(
                         title_len=Length('title'), body_len=Length('body')).filter(
                         title_len__gte=2, body_len__gt=8).count()
                     if post_count:
-                        posts = Post.objects.filter(state=Post.States.ACTIVE, circle=circle, created__gte=date).filter(
+                        posts = Post.objects.filter(state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                             Q(related_id__isnull=True) | Q(related_id='')).filter(
                             Q(content_privacy={}, custom_privacy=[]) |
                             Q(content_privacy__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
                             Q(custom_privacy__icontains=user.id)).exclude(
-                            type=Post.Types.RECOMMENDATION).annotate(
+                            type=Post.Types.RECOMMENDATION.value).annotate(
                             title_len=Length('title'), body_len=Length('body')).filter(
                             title_len__gte=2, body_len__gt=8)[:DD_CONTENT_LIMIT]
                         d.update({'posts': (post_count, posts)})
 
                     recommentation_count = Post.objects.filter(
-                        state=Post.States.ACTIVE, circle=circle, created__gte=date).filter(
+                        state=Post.States.ACTIVE, network=network, created__gte=date).filter(
                         Q(related_id__isnull=True) | Q(related_id='')).filter(
                         Q(content_privacy={}, custom_privacy=[]) | Q(content_privacy__isnull=True, custom_privacy=[]) |
                         member.content_privacy_conditions |
-                        Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION).annotate(
+                        Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION.value).annotate(
                         title_len=Length('title'), body_len=Length('body')).filter(
                         title_len__gte=2, body_len__gt=8).count()
                     if recommentation_count:
                         recommentations = Post.objects.filter(
-                            state=Post.States.ACTIVE, circle=circle, created__gte=date).filter(
+                            state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                             Q(related_id__isnull=True) | Q(related_id='')).filter(
                             Q(content_privacy={}, custom_privacy=[]) |
                             Q(content_privacy__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
-                            Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION).annotate(
+                            Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION.value).annotate(
                             title_len=Length('title'), body_len=Length('body')).filter(
                             title_len__gte=2, body_len__gt=8)[:DD_CONTENT_LIMIT]
                         d.update({'recommentations': (recommentation_count, recommentations)})
@@ -193,83 +193,83 @@ class Command(BaseCommand):
                         }
 
                         logger.info("Sending %s emails for [%s]",
-                                    circle.name, unicode(user.username),)
+                                    network.name, unicode(user.username),)
                         send_daily_digest_email.delay(context, user, True)
 
     def send_email(self, users):
         for user in users:
-            if not DailyLog.objects.filter(user=user, circle__isnull=True,
+            if not DailyLog.objects.filter(user=user, network__isnull=True,
                                            date=datetime.now().date()).exists():
                 profile = Profile.objects.get(user=user)
                 user_data = collections.OrderedDict()
                 user_data = self.get_basic_data(profile, user_data)
-                for m in user.circle_member.filter(
-                    state=Member.States.Active).exclude(
-                    (Q(circle__ios_app_url__isnull=False) & ~Q(circle__ios_app_url='')) | ~
-                        Q(circle__contributor='')).order_by('circle__circle_type'):
+                for m in user.network_member.filter(
+                    state=Member.States.Active.value).exclude(
+                    (Q(network__ios_app_url__isnull=False) & ~Q(network__ios_app_url='')) | ~
+                        Q(network__contributor='')).order_by('network__network_type'):
                     has_content = True
-                    circle = m.circle
-                    if not profile.has_enabled_dd(circle):
+                    network = m.network
+                    if not profile.has_enabled_dd(network):
                         continue
-                    circle_name = CIRCLE_TYPES[circle.circle_type]
-                    if circle_name not in user_data:
-                        user_data[circle_name] = []
+                    network_name = NETWORK_TYPES[network.network_type]
+                    if network_name not in user_data:
+                        user_data[network_name] = []
 
-                    d = {circle: {}}
+                    d = {network: {}}
 
-                    members_count = circle.member_circles.filter(joined__gte=date).count()
+                    members_count = network.member_networks.filter(joined__gte=date).count()
                     if members_count:
-                        d[circle].update({'members': (members_count, None)})
+                        d[network].update({'members': (members_count, None)})
 
-                    welcome_count = Welcome.objects.filter(content_type=ContentType.objects.get_for_model(Circle),
-                                                           content_uid=circle.uid, created__gte=date).count()
+                    welcome_count = Welcome.objects.filter(content_type=ContentType.objects.get_for_model(Network),
+                                                           content_uid=network.uid, created__gte=date).count()
                     if welcome_count:
-                        d[circle].update({'welcomes': (welcome_count, None)})
+                        d[network].update({'welcomes': (welcome_count, None)})
 
-                    post_count = Post.objects.filter(state=Post.States.ACTIVE, circle=circle, created__gte=date).filter(
+                    post_count = Post.objects.filter(state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                         Q(related_id__isnull=True) | Q(related_id='')).filter(
                         Q(content_privacy={}, custom_privacy=[]) |
                         Q(content_privacy__isnull=True, custom_privacy=[]) |
                         m.content_privacy_conditions | Q(custom_privacy__icontains=user.id)).annotate(
                         title_len=Length('title'), body_len=Length('body')).filter(
-                        title_len__gte=2, body_len__gt=8).exclude(type=Post.Types.RECOMMENDATION).count()
+                        title_len__gte=2, body_len__gt=8).exclude(type=Post.Types.RECOMMENDATION.value).count()
                     if post_count:
-                        posts = Post.objects.filter(state=Post.States.ACTIVE, circle=circle, created__gte=date).filter(
+                        posts = Post.objects.filter(state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                             Q(related_id__isnull=True) | Q(related_id='')).filter(
                             Q(content_privacy={}, custom_privacy=[]) |
                             Q(content_privacy__isnull=True, custom_privacy=[]) | m.content_privacy_conditions |
                             Q(custom_privacy__icontains=user.id)).annotate(
                             title_len=Length('title'), body_len=Length('body')).filter(
                             title_len__gte=2, body_len__gt=8).exclude(
-                            type=Post.Types.RECOMMENDATION)[:DD_CONTENT_LIMIT]
-                        d[circle].update({'posts': (post_count, posts)})
+                            type=Post.Types.RECOMMENDATION.value)[:DD_CONTENT_LIMIT]
+                        d[network].update({'posts': (post_count, posts)})
 
                     recommentation_count = Post.objects.filter(
-                        state=Post.States.ACTIVE, circle=circle, created__gte=date).filter(
+                        state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                         Q(related_id__isnull=True) | Q(related_id='')).filter(
                         Q(content_privacy={}, custom_privacy=[]) |
                         Q(content_privacy__isnull=True, custom_privacy=[]) | m.content_privacy_conditions |
-                        Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION).annotate(
+                        Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION.value).annotate(
                         title_len=Length('title'), body_len=Length('body')).filter(
                         title_len__gte=2, body_len__gt=8).count()
                     if recommentation_count:
                         recommentations = Post.objects.filter(
-                            state=Post.States.ACTIVE, circle=circle, created__gte=date).filter(
+                            state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                             Q(related_id__isnull=True) | Q(related_id='')).filter(
                             Q(content_privacy={}, custom_privacy=[]) |
                             Q(content_privacy__isnull=True, custom_privacy=[]) | m.content_privacy_conditions |
-                            Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION).annotate(
+                            Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION.value).annotate(
                             title_len=Length('title'), body_len=Length('body')).filter(
                             title_len__gte=2, body_len__gt=8)[:DD_CONTENT_LIMIT]
-                        d[circle].update({'recommentations': (recommentation_count, recommentations)})
+                        d[network].update({'recommentations': (recommentation_count, recommentations)})
 
                     if any(d.values()):
-                        user_data[circle_name].append(d)
+                        user_data[network_name].append(d)
                     else:
                         has_content = False
 
-                    if (not user_data[circle_name]) or not has_content:
-                        del user_data[circle_name]
+                    if (not user_data[network_name]) or not has_content:
+                        del user_data[network_name]
 
                 if user_data:
                     context = {
@@ -301,33 +301,33 @@ class Command(BaseCommand):
             user_data['Friends & Family'][0]['contactinfo']['welcomes'] = welcome_count, welcomes
 
         post_count = Post.objects.filter(
-            state=Post.States.ACTIVE, custom_privacy__contains=user.id, created__gte=date).filter(
+            state=Post.States.ACTIVE.value, custom_privacy__contains=user.id, created__gte=date).filter(
             Q(related_id__isnull=True) | Q(related_id='')).filter(
             content_type=ContentType.objects.get_for_model(ContactInformation)).annotate(
             title_len=Length('title'), body_len=Length('body')).filter(
-            title_len__gte=2, body_len__gt=5).exclude(type=Post.Types.RECOMMENDATION).count()
+            title_len__gte=2, body_len__gt=5).exclude(type=Post.Types.RECOMMENDATION.value).count()
 
         if post_count:
             posts = Post.objects.filter(
-                state=Post.States.ACTIVE, custom_privacy__contains=user.id, created__gte=date).filter(
+                state=Post.States.ACTIVE.value, custom_privacy__contains=user.id, created__gte=date).filter(
                 Q(related_id__isnull=True) | Q(related_id='')).filter(
                 content_type=ContentType.objects.get_for_model(ContactInformation)).annotate(
                 title_len=Length('title'), body_len=Length('body')).filter(
-                title_len__gte=2, body_len__gt=5).exclude(type=Post.Types.RECOMMENDATION)[:DD_CONTENT_LIMIT]
+                title_len__gte=2, body_len__gt=5).exclude(type=Post.Types.RECOMMENDATION.value)[:DD_CONTENT_LIMIT]
             user_data['Friends & Family'][0]['contactinfo']['posts'] = post_count, posts
 
         recommentation_count = Post.objects.filter(
-            state=Post.States.ACTIVE, custom_privacy__contains=user.id, created__gte=date).filter(
+            state=Post.States.ACTIVE.value, custom_privacy__contains=user.id, created__gte=date).filter(
             Q(related_id__isnull=True) | Q(related_id='')).filter(
             content_type=ContentType.objects.get_for_model(ContactInformation)).annotate(
-            title_len=Length('title'), body_len=Length('body')).filter(type=Post.Types.RECOMMENDATION).filter(
+            title_len=Length('title'), body_len=Length('body')).filter(type=Post.Types.RECOMMENDATION.value).filter(
             title_len__gte=2, body_len__gt=5).count()
         if recommentation_count:
             recommentations = Post.objects.filter(
-                state=Post.States.ACTIVE, custom_privacy__contains=user.id, created__gte=date).filter(
+                state=Post.States.ACTIVE.value, custom_privacy__contains=user.id, created__gte=date).filter(
                 Q(related_id__isnull=True) | Q(related_id='')).filter(
                 content_type=ContentType.objects.get_for_model(ContactInformation)).annotate(
-                title_len=Length('title'), body_len=Length('body')).filter(type=Post.Types.RECOMMENDATION).filter(
+                title_len=Length('title'), body_len=Length('body')).filter(type=Post.Types.RECOMMENDATION.value).filter(
                 title_len__gte=2, body_len__gt=5)[:DD_CONTENT_LIMIT]
             user_data['Friends & Family'][0]['contactinfo']['recommentations'] = recommentation_count, recommentations
 

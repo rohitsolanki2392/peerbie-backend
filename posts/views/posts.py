@@ -843,10 +843,10 @@ class PostForNetworkView(PostListView):
             print ('modified sorting >>>>>>>>>>>>>>>>.+++++++++++++++++++++++++++++', )
             queryset = queryset.annotate_for_user(self.user)
             queryset = queryset.order_by('-modified')
-        # if not any(name in params for name in filter_keys) and network.pinned_post:
-            if network.pinned_post in queryset:
-                queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
-                    uid=network.pinned_post_id)))
+            # if not any(name in params for name in filter_keys) and network.pinned_post:
+            # if network.pinned_post in queryset:
+            #     queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id), queryset.exclude(
+            #         uid=network.pinned_post_id)))
         update_user_details = params.get('update_user_details', False)
         if not update_user_details:
             update_last_seen.delay(str(member.uid), content_type='member')

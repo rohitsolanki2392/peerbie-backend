@@ -79,7 +79,6 @@ class ReplicationRouter(object):
 
     def db_for_write(self, *args, **kwargs):
         model = args[0]
-        print (args,"========================>>>>>>>>")
         if self.CHECK_STATE_ON_WRITE and self.state() != 'master' and not model.__name__.lower() in self.LOG_TABLES:
             raise RuntimeError('Trying to access master database in slave state')
 

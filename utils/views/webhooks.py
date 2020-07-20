@@ -10,6 +10,7 @@ from networks.models import Network, Member, ChannelMember, Channel
 from folders.models import Folder
 from posts.models import Post
 from notifications.models import InAppNotifications, InAppNotificationType
+from rest_framework.permissions import AllowAny
 
 
 class AppRedirectView(GenericView):
@@ -64,6 +65,7 @@ class GetPostView(BaseView):
     url: get_posts/<post_uid>/<member_uid>/
 
     """
+    permission_classes = (AllowAny,)
 
     allowed_methods = ['get']
 
@@ -97,6 +99,7 @@ class GetNotificationView(BaseView):
     url: get_posts/
 
     """
+    permission_classes = (AllowAny,)
 
     allowed_methods = ['get']
 
@@ -146,7 +149,7 @@ class GetChannelView(BaseView):
     url: get_channels/<channel_uid>/<member_uid>/
 
     """
-
+    permission_classes = (AllowAny,)
     allowed_methods = ['get']
 
     def get(self, request, channel_uid, membership_uid):
@@ -170,6 +173,7 @@ class GetFolderView(BaseView):
     """
 
     allowed_methods = ['get']
+    permission_classes = (AllowAny,)
 
     def get(self, request, folder_uid, membership_uid):
         folder = get_object_or_404(Folder, pk=folder_uid)

@@ -13,7 +13,7 @@ from notifications.models import InAppNotifications, InAppNotificationType
 from rest_framework.permissions import AllowAny
 from posts.serializers import PostSerializer
 from notifications.serializers import UserNotificationSerializer, InAppNotificationSerializer
-from channels.serializers import ChannelSerializer
+from networks.serializers import ChannelSerializer
 from folders.serializers import FolderSerializer
 
 

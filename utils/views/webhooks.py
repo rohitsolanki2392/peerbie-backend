@@ -12,7 +12,7 @@ from posts.models import Post
 from notifications.models import InAppNotifications, InAppNotificationType
 from rest_framework.permissions import AllowAny
 from posts.serializers import PostSerializer
-from notifications.serializers import NotificationSerializer
+from notifications.serializers import UserNotificationSerializer, InAppNotificationSerializer
 from channels.serializers import ChannelSerializer
 from folders.serializers import FolderSerializer
 
@@ -143,7 +143,7 @@ class GetNotificationView(BaseView):
             queryset = queryset.exclude(user=user)
 
             if queryset.exists():
-                serializer = FolderSerializer(instance=queryset[0], network=network, user=user)
+                serializer = InAppNotificationSerializer(instance=queryset[0], network=network, user=user)
                 return Response(serializer.data, status=status.HTTP_200_OK)
         except Member.DoesNotExist:
             pass

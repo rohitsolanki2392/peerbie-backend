@@ -1143,23 +1143,23 @@ def dd_email_preview(request):
             d[network].update({'welcomes': (welcome_count, None)})
 
         post_count = Post.objects.filter(network=network, created__gte=date).filter(
-            Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | m.content_privacy_conditions |
+            Q(content_privacy__key__isnull=True, custom_privacy=[]) | m.content_privacy_conditions |
             Q(custom_privacy__icontains=user.id)).exclude(type__slug='recommendations').count()
         if post_count:
             posts = Post.objects.filter(
                 network=network, created__gte=date).filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                 m.content_privacy_conditions |
                 Q(custom_privacy__icontains=user.id)).exclude(type__slug='recommendations')
             d[network].update({'posts': (post_count, posts)})
 
         recommentation_count = Post.objects.filter(
             network=network, created__gte=date).filter(
-            Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | m.content_privacy_conditions |
+            Q(content_privacy__key__isnull=True, custom_privacy=[]) | m.content_privacy_conditions |
             Q(custom_privacy__icontains=user.id)).filter(type__slug='recommendations').count()
         if recommentation_count:
             recommentations = Post.objects.filter(network=network, created__gte=date).filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | m.content_privacy_conditions |
+                Q(content_privacy__key__isnull=True, custom_privacy=[]) | m.content_privacy_conditions |
                 Q(custom_privacy__icontains=user.id)).filter(type__slug='recommendations')
             d[network].update({'recommentations': (recommentation_count, recommentations)})
 

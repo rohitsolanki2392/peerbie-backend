@@ -70,6 +70,7 @@ from network_settings.serializers import RoleSerializer, DepartmentSerializer, S
 from posts.serializers import CategorySerializer
 from issues.serializers import ProductSerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
+from generic.serializers import RequestSerializer
 
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, 'GOOGLE_API_KEY')
@@ -1648,7 +1649,8 @@ class NetworksSearchListView(BaseView):
                 filter_conditions.append(Q(volunteer_network=True))
         qs = qs.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else qs
         qs = qs.fulltext(search_query)
-        result['objects'] = [obj.summarized_for_user(self.user) for obj in qs]
+        # serializer = NetworkSerializer(qs, network=self.network, user=self.user, many=True)
+        result['objects'] = NetworkSerializer(qs, user=self.user, many=True).data
         if not qs.exists():
             if country.get_network_permission(network_type) == Country.NetworkPermissions.Disabled:
                 return result
@@ -1724,9 +1726,8 @@ class NetworksSearchListView(BaseView):
                         form.save_m2m_relations(network)
                         if verified:
                             if self.user.is_authenticated:
-                                result = network.summarized_for_user(self.user)
-                            else:
-                                result = network.summarized_for_user(None, False)
+                                result = NetworkSerializer(
+                                    instance=network, network=self.network, user=self.user, many=True).data
                             result['objects'] = [result]
                         else:
                             content_request = Request.objects.filter(
@@ -1736,8 +1737,9 @@ class NetworksSearchListView(BaseView):
                                 content_request = Request.create(network, request_type)
                                 inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
                                 network.create_inappnotifications(inappnotification_type, user=self.user)
-                            result['requests'] = content_request.summarized_for_user(self.user)\
-                                if content_request else {}
+                                result['requests'] = RequestSerializer(
+                                    instance=content_request, network=self.network,
+                                    user=self.user, many=True).data if content_request else {}
 
             elif not search_sub_type and type_resp['target'] == 'GoogleSearch':
                 url = "https://maps.googleapis.com/maps/api/place/textsearch/json?query=%s&key=%s&types=school" %\
@@ -1808,9 +1810,7 @@ class NetworksSearchListView(BaseView):
                             form.save_m2m_relations(network)
                     if verified:
                         if self.user.is_authenticated:
-                            result = network.summarized_for_user(self.user)
-                        else:
-                            result = network.summarized_for_user(None, False)
+                            result = NetworkSerializer(instance=network).data
                         result['objects'] = [result]
                     else:
                         content_request = Request.objects.filter(
@@ -1820,8 +1820,9 @@ class NetworksSearchListView(BaseView):
                             content_request = Request.create(network, request_type)
                             inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
                             network.create_inappnotifications(inappnotification_type, user=self.user)
-                        result['requests'] = content_request.summarized_for_user(self.user) if content_request else {}
-
+                        result['requests'] = RequestSerializer(
+                            instance=content_request, network=self.network,
+                            user=self.user, many=True).data if content_request else {}
             else:
                 if sub_type_resp.get('target'):
                     content_type = ContentType.objects.get(model=sub_type_resp.get('target').lower())
@@ -1837,7 +1838,7 @@ class NetworksSearchListView(BaseView):
                 if content_types.exists():
                     content = content_types[0]
                     if isinstance(content, Network) and content.verified:
-                        result = content.summarized_for_user(self.user)
+                        result = NetworkSerializer(instance=network).data
                     elif content.verified and\
                             country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled:
                         if getattr(content, 'name', None):
@@ -1863,9 +1864,7 @@ class NetworksSearchListView(BaseView):
                             network.save()
                             form.save_m2m_relations(network)
                             if self.user.is_authenticated:
-                                result = network.summarized_for_user(self.user)
-                            else:
-                                result = network.summarized_for_user(None, False)
+                                result = NetworkSerializer(instance=network).data
                             result['objects'] = [result]
                     else:
                         if country.get_network_permission(network_type) in [
@@ -1898,7 +1897,9 @@ class NetworksSearchListView(BaseView):
                                 if isinstance(content, Network):
                                     inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
                                     content.create_inappnotifications(inappnotification_type, user=self.user)
-                result['requests'] = content_request.summarized_for_user(self.user) if content_request else {}
+                result['requests'] = RequestSerializer(
+                    instance=content_request, network=self.network,
+                    user=self.user, many=True).data if content_request else {}
         return Response(result)
 
 

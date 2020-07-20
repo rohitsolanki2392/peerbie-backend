@@ -36,14 +36,14 @@ DD_CONTENT_LIMIT = getattr(settings, 'DAILY_DIAGET_EMAIL_CONTENT_LIMIT', 5)
 date = datetime.utcnow() + timedelta(hours=-DATA_SELECTION_PERIOD)
 
 NETWORK_TYPES = {0: "School", 1: "University", 2: "Community",
-                3: "Neighborhood", 4: "Clubs", 5: "Enterprise", 6: "Public"}
+                 3: "Neighborhood", 4: "Clubs", 5: "Enterprise", 6: "Public"}
 
 logger = logging.getLogger('commands.daily_digest')
 
 
 class Command(BaseCommand):
     help = "Sending daily digest email to users"
-    option_list = BaseCommand.option_list + (
+    option_list = (
         make_option('--timezone',
                     action='store',
                     dest='timezone',
@@ -77,7 +77,7 @@ class Command(BaseCommand):
             if not (cur_time >= EMAIL_TIME and cur_time < EMAIL_TIME + timedelta(hours=1)):
                 continue
 
-            logger.info("Sending emails for [%s]", unicode(tz),)
+            logger.info("Sending emails for [%s]", str(tz),)
 
             if not tz == 'GMT':
                 users = User.objects.filter(profile__city__timezone=timezone).filter(
@@ -86,7 +86,7 @@ class Command(BaseCommand):
                 users = User.objects.filter(profile__city__timezone__isnull=True).filter(
                     email__isnull=False, profile__isnull=False).exclude(email='')
 
-            if self.options['user']:
+            if self.options.get('user'):
                 users = users.filter(email__in=self.options['user'].split(','))
 
             # Restricted to Peerbie now. Remove this line
@@ -107,11 +107,11 @@ class Command(BaseCommand):
 
         # Restricted to Peerbie now. Remove this line and uncomment above.
         for network in Network.objects.filter(uid='f1f72d60-33d7-448d-b3a0-8df514895727'):
-            members = Member.objects.filter(network=network, state=Member.States.Activevere ).filter(
+            members = Member.objects.filter(network=network, state=Member.States.Active.value).filter(
                 user__email__isnull=False, user__profile__isnull=False).exclude(user__email='')
 
             # Uncomment this
-            members = members.filter(uid__in=[
+            members = members.filter(pk__in=[
                 u'4a31bcc506e142fd89e01ed8bad83aa2',
                 u'0d7d7fe5ef7b4fb9842f79cd90c2b002',
                 u'ea694de99f714b878f5f5393d00aa988',
@@ -125,7 +125,7 @@ class Command(BaseCommand):
             # else:
             #     members = members.filter(user__profile__city__timezone__isnull=True)
 
-            if self.options['user']:
+            if self.options.get('user'):
                 members = members.filter(user__email__in=self.options['user'].split(','))
 
             for member in members:
@@ -193,11 +193,11 @@ class Command(BaseCommand):
                         }
 
                         logger.info("Sending %s emails for [%s]",
-                                    network.name, unicode(user.username),)
-                        send_daily_digest_email.delay(context, user, True)
+                                    network.name, str(user.username),)
+                        send_daily_digest_email.delay(context, user.email, True)
 
     def send_email(self, users):
-        for user in users:
+        for user in User.objects.filter(id__in=users):
             if not DailyLog.objects.filter(user=user, network__isnull=True,
                                            date=datetime.now().date()).exists():
                 profile = Profile.objects.get(user=user)
@@ -206,7 +206,7 @@ class Command(BaseCommand):
                 for m in user.network_member.filter(
                     state=Member.States.Active.value).exclude(
                     (Q(network__ios_app_url__isnull=False) & ~Q(network__ios_app_url='')) | ~
-                        Q(network__contributor='')).order_by('network__network_type'):
+                        Q(network__contributor=None)).order_by('network__network_type'):
                     has_content = True
                     network = m.network
                     if not profile.has_enabled_dd(network):
@@ -277,8 +277,8 @@ class Command(BaseCommand):
                     }
 
                     logger.info("Sending emails for [%s]",
-                                unicode(user.username))
-                    send_daily_digest_email.delay(context, user)
+                                str(user.username))
+                    send_daily_digest_email.delay(context, user.email)
 
     def get_basic_data(self, profile, user_data):
         has_content = True
@@ -301,7 +301,7 @@ class Command(BaseCommand):
             user_data['Friends & Family'][0]['contactinfo']['welcomes'] = welcome_count, welcomes
 
         post_count = Post.objects.filter(
-            state=Post.States.ACTIVE.value, custom_privacy__contains=user.id, created__gte=date).filter(
+            state=Post.States.ACTIVE.value, custom_privacy__icontains=user.id, created__gte=date).filter(
             Q(related_id__isnull=True) | Q(related_id='')).filter(
             content_type=ContentType.objects.get_for_model(ContactInformation)).annotate(
             title_len=Length('title'), body_len=Length('body')).filter(
@@ -309,7 +309,7 @@ class Command(BaseCommand):
 
         if post_count:
             posts = Post.objects.filter(
-                state=Post.States.ACTIVE.value, custom_privacy__contains=user.id, created__gte=date).filter(
+                state=Post.States.ACTIVE.value, custom_privacy__icontains=user.id, created__gte=date).filter(
                 Q(related_id__isnull=True) | Q(related_id='')).filter(
                 content_type=ContentType.objects.get_for_model(ContactInformation)).annotate(
                 title_len=Length('title'), body_len=Length('body')).filter(
@@ -317,14 +317,14 @@ class Command(BaseCommand):
             user_data['Friends & Family'][0]['contactinfo']['posts'] = post_count, posts
 
         recommentation_count = Post.objects.filter(
-            state=Post.States.ACTIVE.value, custom_privacy__contains=user.id, created__gte=date).filter(
+            state=Post.States.ACTIVE.value, custom_privacy__icontains=user.id, created__gte=date).filter(
             Q(related_id__isnull=True) | Q(related_id='')).filter(
             content_type=ContentType.objects.get_for_model(ContactInformation)).annotate(
             title_len=Length('title'), body_len=Length('body')).filter(type=Post.Types.RECOMMENDATION.value).filter(
             title_len__gte=2, body_len__gt=5).count()
         if recommentation_count:
             recommentations = Post.objects.filter(
-                state=Post.States.ACTIVE.value, custom_privacy__contains=user.id, created__gte=date).filter(
+                state=Post.States.ACTIVE.value, custom_privacy__icontains=user.id, created__gte=date).filter(
                 Q(related_id__isnull=True) | Q(related_id='')).filter(
                 content_type=ContentType.objects.get_for_model(ContactInformation)).annotate(
                 title_len=Length('title'), body_len=Length('body')).filter(type=Post.Types.RECOMMENDATION.value).filter(

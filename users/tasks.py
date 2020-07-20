@@ -1,7 +1,8 @@
 
 import pymongo
 from datetime import datetime
-from celery.decorators import task
+
+from celery.task import task
 from django.conf import settings
 import requests
 import logging
@@ -52,8 +53,7 @@ def remove_duplicate_messages(messages):
     "Remove duplicates based on same content and action"
     # from offers.models import Offer
     # from events.models import Event
-    from events.models import Location
-    # contents = []
+    from network_settings.models import Location    # contents = []
     message_list = []
     users_list = []
     message_slugs = {}
@@ -84,27 +84,27 @@ def remove_duplicate_messages(messages):
 
 
 @task()
-def send_daily_digest_email(context, user, network=False):
+def send_daily_digest_email(context, user_email, network=False):
     try:
         subject = "PeerBie Daily Digest"
         from_email = settings.DEFAULT_FROM_EMAIL
-        log = DailyLog(user=user, date=datetime.now().date())
+        log = DailyLog(user=user_email, date=datetime.now().date())
         if network:
             log.network = context['user_data']['network']
             subject = "%s Daily Digest" % context['user_data']['network'].name
             message = get_template('email/daily_digest_network.html').render(context)
         else:
             message = get_template('email/daily_digest.html').render(context)
-        msg = EmailMessage(subject, message, to=[user.email], from_email=from_email)
+        msg = EmailMessage(subject, message, to=['sudheerkdty@gmail.com'], from_email=from_email)
         msg.content_subtype = 'html'
         msg.send()
         log.save()
-        print ("DD email succefully sent for %s" % user.email)
+        print ("DD email succefully sent for %s" % user_email)
     except Exception as e:
         if network:
-            print ("%s, %s - Error while sending email for email %s" % (context['user_data']['network'], e, user.email))
+            print ("%s, %s - Error while sending email for email %s" % (context['user_data']['network'], e, user_email))
         else:
-            print ("%s, Error while sending email for email %s" % (e, user.email))
+            print ("%s, Error while sending email for email %s" % (e, user_email))
 
 
 # @task()

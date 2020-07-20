@@ -100,7 +100,7 @@ class GetPostView(BaseView):
             serializer = PostSerializer(instance=post, network=network, user=member.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
-        return Response({}, status=status.HTTP_200_CREATED)
+        return Response({}, status=status.HTTP_200_OK)
 
 
 class GetNotificationView(BaseView):
@@ -151,7 +151,7 @@ class GetNotificationView(BaseView):
                 return Response(serializer.data, status=status.HTTP_200_OK)
         except Member.DoesNotExist:
             pass
-        return Response({}, status=status.HTTP_200_CREATED)
+        return Response({}, status=status.HTTP_200_OK)
 
 
 class GetChannelView(BaseView):
@@ -171,12 +171,12 @@ class GetChannelView(BaseView):
             channel=channel, member=member).first()
         if channel_member and channel_member.state == ChannelMember.States.Active.value:
             serializer = ChannelSerializer(instance=channel, network=member.network, user=member.user)
-            return Response(serializer.data, status=status.HTTP_200_CREATED)
+            return Response(serializer.data, status=status.HTTP_200_OK)
             return channel_member.summarized_for_list_view
         elif channel.access == Channel.AccessTypes.Open:
             serializer = ChannelSerializer(instance=channel, network=member.network, user=member.user)
-            return Response(serializer.data, status=status.HTTP_200_CREATED)
-        return Response({}, status=status.HTTP_200_CREATED)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+        return Response({}, status=status.HTTP_200_OK)
 
 
 class GetFolderView(BaseView):

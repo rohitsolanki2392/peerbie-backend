@@ -278,7 +278,7 @@ class Command(BaseCommand):
 
                     logger.info("Sending emails for [%s]",
                                 str(user.username))
-                    send_daily_digest_email.delay(context, user)
+                    send_daily_digest_email.delay(context, user.email)
 
     def get_basic_data(self, profile, user_data):
         has_content = True

@@ -1,7 +1,8 @@
 
 import pymongo
 from datetime import datetime
-from celery.decorators import task
+
+from celery.task import task
 from django.conf import settings
 import requests
 import logging

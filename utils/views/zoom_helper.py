@@ -28,8 +28,8 @@ class ZoomOauthView(BaseView):
             return Response({'message': "Success"}, status=status.HTTP_200_OK)
         else:
             auth_code = data['code']
-            cred = settings.ZOOM_CLIENT_ID + ':' + settings.ZOOM_CLIENT_SECRET_KEY.encode("utf-8")
-            code = base64.b64encode(cred)
+            cred = '{}:{}'.format(settings.ZOOM_CLIENT_ID, settings.ZOOM_CLIENT_SECRET_KEY).encode("utf-8")
+            code = base64.b64encode(cred).decode()
             zoom_url = 'https://zoom.us/oauth/token?grant_type=authorization_code&code=' + \
                 auth_code + '&redirect_uri=' + settings.ZOOM_CALLBACK_URL
 
@@ -96,8 +96,8 @@ class ZoomEventView(BaseView):
                 profile.zoom_user_id = None
                 profile.save()
             zoom_url = "https://api.zoom.us/oauth/datetimeta/compliance"
-            cred = settings.ZOOM_CLIENT_ID + ':' + settings.ZOOM_CLIENT_SECRET_KEY.encode("utf-8")
-            code = base64.b64encode(cred)
+            cred = '{}:{}'.format(settings.ZOOM_CLIENT_ID, settings.ZOOM_CLIENT_SECRET_KEY).encode("utf-8")
+            code = base64.b64encode(cred).decode()
 
             d = {
                 "client_id": data['payload']['client_id'],
@@ -257,9 +257,8 @@ def refresh_token(user):
     zoom_url = 'https://zoom.us/oauth/token?grant_type=refresh_token&refresh_token={}'.format(
         token['refresh_token'])
 
-    cred = settings.ZOOM_CLIENT_ID + ':' + settings.ZOOM_CLIENT_SECRET_KEY.encode("utf-8")
-
-    code = base64.b64encode(cred)
+    cred = '{}:{}'.format(settings.ZOOM_CLIENT_ID, settings.ZOOM_CLIENT_SECRET_KEY).encode("utf-8")
+    code = base64.b64encode(cred).decode()
 
     headers = {'Authorization': 'Basic {}'.format(code)}
     res = requests.post(zoom_url, {}, headers=headers)

@@ -11,6 +11,11 @@ from folders.models import Folder
 from posts.models import Post
 from notifications.models import InAppNotifications, InAppNotificationType
 from rest_framework.permissions import AllowAny
+from posts.serializers import PostSerializer
+from notifications.serializers import NotificationSerializer
+from channels.serializers import ChannelSerializer
+from folders.serializers import FolderSerializer
+
 
 
 class AppRedirectView(GenericView):
@@ -88,8 +93,10 @@ class GetPostView(BaseView):
         posts = posts.annotate_for_user(member.user)
         if post in posts:
             post = posts[0]
-            return post.summarized_for_user_list_view(member.user)
-        return {}
+            serializer = PostSerializer(instance=post, network=network, user=member.user)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+        return Response({}, status=status.HTTP_200_CREATED)
 
 
 class GetNotificationView(BaseView):
@@ -136,10 +143,11 @@ class GetNotificationView(BaseView):
             queryset = queryset.exclude(user=user)
 
             if queryset.exists():
-                return queryset[0].simplified_for_merchant
+                serializer = FolderSerializer(instance=queryset[0], network=network, user=user)
+                return Response(serializer.data, status=status.HTTP_200_OK)
         except Member.DoesNotExist:
             pass
-        return {}
+        return Response({}, status=status.HTTP_200_CREATED)
 
 
 class GetChannelView(BaseView):
@@ -158,10 +166,13 @@ class GetChannelView(BaseView):
         channel_member = ChannelMember.objects.filter(
             channel=channel, member=member).first()
         if channel_member and channel_member.state == ChannelMember.States.Active.value:
+            serializer = ChannelSerializer(instance=channel, network=member.network, user=member.user)
+            return Response(serializer.data, status=status.HTTP_200_CREATED)
             return channel_member.summarized_for_list_view
         elif channel.access == Channel.AccessTypes.Open:
-            return channel_member.summarized_for_list_view
-        return {}
+            serializer = ChannelSerializer(instance=channel, network=member.network, user=member.user)
+            return Response(serializer.data, status=status.HTTP_200_CREATED)
+        return Response({}, status=status.HTTP_200_CREATED)
 
 
 class GetFolderView(BaseView):
@@ -180,11 +191,12 @@ class GetFolderView(BaseView):
         member = get_object_or_404(Member, pk=membership_uid)
         network = member.network
         if folder.user == member.user:
-            return folder.summarized_for_user(member.user)
+            serializer = FolderSerializer(instance=folder, network=network, user=member.user)
+            return Response(serializer.data, status=status.HTTP_200_OK)
 
         if folder.collaboration:
             if folder.custom_privacy and member.user.id not in folder.custom_privacy:
-                return {}
+                return Response({}, status=status.HTTP_200_OK)
             if folder.network:
                 if folder.content_privacy:
                     folders = Folder.objects.filter(uid=folder.uid)
@@ -194,9 +206,10 @@ class GetFolderView(BaseView):
                                                  Q(custom_privacy__icontains=member.user_id))
 
                         if folder not in folders:
-                            return {}
+                            return Response({}, status=status.HTTP_200_OK)
                         else:
-                            return folder.summarized_for_user(member.user)
+                            serializer = FolderSerializer(instance=folder, network=network, user=member.user)
+                            return Response(serializer.data, status=status.HTTP_200_OK)
                 elif folder.channel:
                     if ChannelMember.objects.filter(channel__network=network, member=member,
                                                     state=ChannelMember.States.Active.value).exists():
@@ -208,10 +221,12 @@ class GetFolderView(BaseView):
                         queryset = Folder.objects.filter(uid=folder.uid)
                         queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
                         if folder not in queryset:
-                            return {}
+                            return Response({}, status=status.HTTP_200_OK)
                         else:
-                            return folder.summarized_for_user(member.user)
+                            serializer = FolderSerializer(instance=folder, network=network, user=member.user)
+                            return Response(serializer.data, status=status.HTTP_200_OK)
                 else:
-                    return folder.summarized_for_user(member.user)
+                    serializer = FolderSerializer(instance=folder, network=network, user=member.user)
+                    return Response(serializer.data, status=status.HTTP_200_OK)
 
-        return {}
+        return Response({}, status=status.HTTP_200_OK)

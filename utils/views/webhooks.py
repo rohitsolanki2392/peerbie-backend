@@ -85,7 +85,7 @@ class GetPostView(BaseView):
         network = member.network
         if member.content_privacy_conditions:
             posts = posts.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                 member.content_privacy_conditions |
                 Q(custom_privacy__icontains=member.user_id))
 
@@ -129,7 +129,7 @@ class GetNotificationView(BaseView):
                     network=member.network, channel__isnull=True, uid=notification_uid)
                 if member and member.content_privacy_conditions:
                     member_qs = member_qs.filter(
-                        Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                        Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=user.id))
                 queryset = queryset | member_qs
@@ -205,7 +205,7 @@ class GetFolderView(BaseView):
                 if folder.content_privacy:
                     folders = Folder.objects.filter(uid=folder.uid)
                     if member.content_privacy_conditions:
-                        folders = folders.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                        folders = folders.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                                  member.content_privacy_conditions |
                                                  Q(custom_privacy__icontains=member.user_id))
 

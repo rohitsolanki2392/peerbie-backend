@@ -397,7 +397,7 @@ class ToDoForUserListView(BaseView):
         user = get_object_or_404(User, username=username)
         todolists = ToDoList.objects.filter(issue_collection=True)
         author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
-        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
         queryset = author_todolists | queryset
@@ -436,11 +436,11 @@ class ToDoForUserListView(BaseView):
                     queryset = queryset.filter(channel__isnull=True)
 
             if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                            member.content_privacy_conditions |
                                            Q(custom_privacy__icontains=self.user.id))
             else:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id))
 
         if 'role' in params:

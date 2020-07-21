@@ -634,7 +634,7 @@ class PostForUserListView(PostListView):
         user_ids = user.contactinformation_set.filter(user_contact__isnull=False).values_list(
             'user_contact__user_id', flat=True)
         queryset = posts.filter(Q(author=user) | Q(author__id__in=user_ids)).filter(
-            Q(custom_privacy__icontains=user.id) | Q(custom_privacy=[]))
+            Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True))
 
         # Fulltext filter
         params = self.request.GET
@@ -654,11 +654,11 @@ class PostForUserListView(PostListView):
                     if user != self.user:
                         if member and member.content_privacy_conditions:
                             queryset = queryset.filter(
-                                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                 member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
                         else:
                             queryset = queryset.filter(
-                                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                 Q(custom_privacy__icontains=self.user.id))
                         if ChannelMember.objects.filter(
                             channel__network=content, member__user=self.user,
@@ -672,7 +672,7 @@ class PostForUserListView(PostListView):
                         else:
                             queryset = queryset.filter(channel__isnull=True)
 
-                    # queryset = queryset.filter(Q(custom_privacy__icontains=user.id) | Q(custom_privacy=[]))
+                    # queryset = queryset.filter(Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True))
             elif content_type == 'contacts':
                 user_ids = ContactInformation.objects.filter(
                     imported_users=user, user_contact__isnull=False).values_list('user_contact__user_id', flat=True)
@@ -681,7 +681,7 @@ class PostForUserListView(PostListView):
                 queryset = queryset.filter(
                     content_type=ContentType.objects.get_for_model(ContactInformation)) | posts.filter(
                     content_type=ContentType.objects.get_for_model(ContactInformation),
-                    author__id__in=user_ids).filter(Q(custom_privacy=[]) | Q(custom_privacy__icontains=user.id))
+                    author__id__in=user_ids).filter(Q(custom_privacy__isnull=True) | Q(custom_privacy__icontains=user.id))
                 if content_uid == 'self':
                     queryset = queryset.for_custom_users(user_ids)
 
@@ -789,11 +789,11 @@ class PostForNetworkView(PostListView):
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy=[]) |
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                 Q(custom_privacy__icontains=self.user.id))
 
         queryset = queryset | author_posts

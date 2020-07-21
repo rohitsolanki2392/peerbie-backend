@@ -151,7 +151,7 @@ class Command(BaseCommand):
 
                     post_count = Post.objects.filter(state=Post.States.ACTIVE, network=network, created__gte=date).filter(
                         Q(related_id__isnull=True) | Q(related_id='')).filter(
-                        Q(content_privacy={}, custom_privacy=[]) | Q(content_privacy__isnull=True, custom_privacy=[]) |
+                        Q(content_privacy={}, custom_privacy__isnull=True) | Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=user.id)).exclude(type=Post.Types.RECOMMENDATION.value).annotate(
                         title_len=Length('title'), body_len=Length('body')).filter(
@@ -159,8 +159,8 @@ class Command(BaseCommand):
                     if post_count:
                         posts = Post.objects.filter(state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                             Q(related_id__isnull=True) | Q(related_id='')).filter(
-                            Q(content_privacy={}, custom_privacy=[]) |
-                            Q(content_privacy__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
+                            Q(content_privacy={}, custom_privacy__isnull=True) |
+                            Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                             Q(custom_privacy__icontains=user.id)).exclude(
                             type=Post.Types.RECOMMENDATION.value).annotate(
                             title_len=Length('title'), body_len=Length('body')).filter(
@@ -170,7 +170,7 @@ class Command(BaseCommand):
                     recommentation_count = Post.objects.filter(
                         state=Post.States.ACTIVE, network=network, created__gte=date).filter(
                         Q(related_id__isnull=True) | Q(related_id='')).filter(
-                        Q(content_privacy={}, custom_privacy=[]) | Q(content_privacy__isnull=True, custom_privacy=[]) |
+                        Q(content_privacy={}, custom_privacy__isnull=True) | Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION.value).annotate(
                         title_len=Length('title'), body_len=Length('body')).filter(
@@ -179,8 +179,8 @@ class Command(BaseCommand):
                         recommentations = Post.objects.filter(
                             state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                             Q(related_id__isnull=True) | Q(related_id='')).filter(
-                            Q(content_privacy={}, custom_privacy=[]) |
-                            Q(content_privacy__isnull=True, custom_privacy=[]) | member.content_privacy_conditions |
+                            Q(content_privacy={}, custom_privacy__isnull=True) |
+                            Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                             Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION.value).annotate(
                             title_len=Length('title'), body_len=Length('body')).filter(
                             title_len__gte=2, body_len__gt=8)[:DD_CONTENT_LIMIT]
@@ -228,16 +228,16 @@ class Command(BaseCommand):
 
                     post_count = Post.objects.filter(state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                         Q(related_id__isnull=True) | Q(related_id='')).filter(
-                        Q(content_privacy={}, custom_privacy=[]) |
-                        Q(content_privacy__isnull=True, custom_privacy=[]) |
+                        Q(content_privacy={}, custom_privacy__isnull=True) |
+                        Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                         m.content_privacy_conditions | Q(custom_privacy__icontains=user.id)).annotate(
                         title_len=Length('title'), body_len=Length('body')).filter(
                         title_len__gte=2, body_len__gt=8).exclude(type=Post.Types.RECOMMENDATION.value).count()
                     if post_count:
                         posts = Post.objects.filter(state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                             Q(related_id__isnull=True) | Q(related_id='')).filter(
-                            Q(content_privacy={}, custom_privacy=[]) |
-                            Q(content_privacy__isnull=True, custom_privacy=[]) | m.content_privacy_conditions |
+                            Q(content_privacy={}, custom_privacy__isnull=True) |
+                            Q(content_privacy__isnull=True, custom_privacy__isnull=True) | m.content_privacy_conditions |
                             Q(custom_privacy__icontains=user.id)).annotate(
                             title_len=Length('title'), body_len=Length('body')).filter(
                             title_len__gte=2, body_len__gt=8).exclude(
@@ -247,8 +247,8 @@ class Command(BaseCommand):
                     recommentation_count = Post.objects.filter(
                         state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                         Q(related_id__isnull=True) | Q(related_id='')).filter(
-                        Q(content_privacy={}, custom_privacy=[]) |
-                        Q(content_privacy__isnull=True, custom_privacy=[]) | m.content_privacy_conditions |
+                        Q(content_privacy={}, custom_privacy__isnull=True) |
+                        Q(content_privacy__isnull=True, custom_privacy__isnull=True) | m.content_privacy_conditions |
                         Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION.value).annotate(
                         title_len=Length('title'), body_len=Length('body')).filter(
                         title_len__gte=2, body_len__gt=8).count()
@@ -256,8 +256,8 @@ class Command(BaseCommand):
                         recommentations = Post.objects.filter(
                             state=Post.States.ACTIVE.value, network=network, created__gte=date).filter(
                             Q(related_id__isnull=True) | Q(related_id='')).filter(
-                            Q(content_privacy={}, custom_privacy=[]) |
-                            Q(content_privacy__isnull=True, custom_privacy=[]) | m.content_privacy_conditions |
+                            Q(content_privacy={}, custom_privacy__isnull=True) |
+                            Q(content_privacy__isnull=True, custom_privacy__isnull=True) | m.content_privacy_conditions |
                             Q(custom_privacy__icontains=user.id)).filter(type=Post.Types.RECOMMENDATION.value).annotate(
                             title_len=Length('title'), body_len=Length('body')).filter(
                             title_len__gte=2, body_len__gt=8)[:DD_CONTENT_LIMIT]

@@ -69,7 +69,7 @@ class ToDoListListView(BaseView):
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
                     todolists = todolists.filter(
-                        Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                        Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=member.user_id))
 
@@ -90,7 +90,7 @@ class ToDoListListView(BaseView):
 
         todolists = ToDoList.objects.filter(issue_collection=False, network=network)
         author_todolists = ToDoList.objects.filter(user=self.user, network=network)
-        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy=[]))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
         params = self.request.GET
@@ -118,11 +118,11 @@ class ToDoListListView(BaseView):
                 queryset = queryset.filter(channel__isnull=True)
 
         if member and member.content_privacy_conditions:
-            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                                        member.content_privacy_conditions |
                                        Q(custom_privacy__icontains=self.user.id))
         else:
-            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                                        Q(custom_privacy__icontains=self.user.id))
 
         queryset = author_todolists | queryset
@@ -187,10 +187,8 @@ class ToDoListListView(BaseView):
                 if channel:
                     todolist.channel = channel
 
-                if todolist.custom_privacy:
-                    todolist.custom_privacy = custom_privacy
-                if content_privacy:
-                    todolist.content_privacy = content_privacy
+                todolist.custom_privacy = custom_privacy
+                todolist.content_privacy = content_privacy
                 todolist.save()
                 if todolist.visible:
                     if todolist.collaboration:
@@ -259,7 +257,7 @@ class ToDoListDetailView(BaseView):
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
                     todolists = todolists.filter(
-                        Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                        Q(content_privacy__key__isnull=True, custom_privacy=[]) |
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=member.user_id))
 

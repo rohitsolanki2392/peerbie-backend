@@ -1,6 +1,6 @@
 import logging
 # import operator
-# from itertools import chain
+from itertools import chain
 from datetime import datetime
 from django.utils.translation import ugettext as _
 

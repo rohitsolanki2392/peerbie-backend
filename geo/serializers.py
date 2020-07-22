@@ -48,6 +48,8 @@ class CountrySerializer(serializers.ModelSerializer):
 
 class CitySerializer(serializers.ModelSerializer):
 
+    formatted_name = serializers.CharField()
+
     class Meta:
         """Defining serializer meta data."""
 

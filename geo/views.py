@@ -95,8 +95,9 @@ class CityListView(BaseView):
     def get(self, request):
         try:
             result = self.search()
-            serializer = CitySerializer(result, many=True)
-            return Response(serializer.data)
+            return self.paginate(result)
+            # serializer = CitySerializer(result, many=True)
+            # return Response(serializer.data)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 
@@ -178,13 +179,14 @@ class CountryListView(generics.GenericAPIView):
             query = self.request.GET.get('query', None)
             if query is None:
                 if 'country_qs' in cache:
-                    return Response(cache.get('country_qs'))
+                    return self.paginate(cache.get('country_qs'))
+                    # return Response()
                 else:
-                    resp = CountrySerializer(result, many=True).data
-                    cache.set('country_qs', resp)
-                return Response(resp)
+                    # resp = CountrySerializer(result, many=True).data
+                    cache.set('country_qs', result)
+                return self.paginate(result)
             else:
-                return Response(CountrySerializer(result, many=True).data)
+                return self.paginate(result)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 

@@ -94,17 +94,16 @@ class Folder(CacheableMixin, models.Model):
             content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
         return ToDo.objects.filter(uid__in=todo_uids)
 
-    def get_issue_with_status(self, status_type=None, obj_type='folder'):
+    def get_issue_with_status(self, status_type=Issue.Status.OPEN.value, obj_type='folder'):
 
         if obj_type == 'folder':
             items = self.issues
         else:
             items = self.todos
-        if status_type:
-            if status_type == Issue.Status.OPEN.value:
-                return items.filter(status=Issue.Status.OPEN.value).count()
-            if status_type == Issue.Status.CLOSED.value:
-                return items.filter(status=Issue.Status.CLOSED.value)
+        if status_type == Issue.Status.OPEN.value:
+            return items.filter(status=Issue.Status.OPEN.value).count()
+        if status_type == Issue.Status.CLOSED.value:
+            return items.filter(status=Issue.Status.CLOSED.value)
         return items
 
     @property

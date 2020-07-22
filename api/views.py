@@ -72,7 +72,7 @@ class BaseView(generics.GenericAPIView):
 
     permission_classes = (IsAuthenticated,)
     queryset = ''
-    pagination_class = LimitOffsetPagination
+    pagination_class = Pagination
     network = None
     member = None
     user = None

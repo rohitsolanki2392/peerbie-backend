@@ -101,7 +101,7 @@ class Folder(CacheableMixin, models.Model):
         else:
             items = self.todos
         if status_type == Issue.Status.OPEN.value:
-            return items.filter(status=Issue.Status.OPEN.value).count()
+            return items.filter(status=Issue.Status.OPEN.value)
         if status_type == Issue.Status.CLOSED.value:
             return items.filter(status=Issue.Status.CLOSED.value)
         return items

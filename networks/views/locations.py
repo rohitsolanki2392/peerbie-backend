@@ -239,9 +239,8 @@ class LocationForNetworkView(BaseView):
         if category_slug:
             queryset = queryset.filter(category__name__icontains=category_slug)
         if self.point:
-            queryset = queryset.order_by(-GeometryDistance("point", self.point))
-        else:
-            queryset = queryset
+            queryset = queryset.annotate(
+                distance=GeometryDistance("point", self.point)).order_by("distance")
         return self.paginate(queryset)
 
 

@@ -82,10 +82,7 @@ class CityListView(BaseView):
         # Filter by distance
         if use_distance:
             queryset = queryset.annotate(
-                distance=GeometryDistance("point", point)).order_by("-distance")[0:20]
-            for i in queryset:
-                print (i.name, i.distance)
-            # queryset.values_list('name', 'distance')
+                distance=GeometryDistance("point", point)).order_by("distance")[0:20]
         else:
             queryset.values_list('name')
             queryset = queryset.only('name')[0:20]  # Only show the closest 10
@@ -95,9 +92,13 @@ class CityListView(BaseView):
     def get(self, request):
         try:
             result = self.search()
-            return self.paginate(result)
-            # serializer = CitySerializer(result, many=True)
-            # return Response(serializer.data)
+            resp = {
+                "count": 20,
+                "next": None,
+                "previous": None,
+                "results": CitySerializer(result, many=True).data
+            }
+            return Response(resp)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 

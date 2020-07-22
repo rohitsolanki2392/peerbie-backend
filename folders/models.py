@@ -92,8 +92,7 @@ class Folder(CacheableMixin, models.Model):
     @property
     def todos(self):
         todo_uids = self.attachments.filter(
-            content_type=ContentType.objects.get_for_model(Issue),
-            content_uid=self.uid).values_list('content_uid', flat=True)
+            content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
         return ToDo.objects.filter(uid__in=todo_uids)
 
     def get_issue_with_status(self, status_type=None):

@@ -266,7 +266,7 @@ class City(GeoArea):
     def formatted_name(self):
         bits = [self.name]
         if self.state:
-            bits.append(self.state.code.split('.')[1] if self.state.code else "")
+            bits.append(self.state.name if self.state.name else "")
         return ", ".join(bits)
 
     # def summarized(self):

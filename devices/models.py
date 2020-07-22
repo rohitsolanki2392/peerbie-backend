@@ -25,7 +25,7 @@ class DeviceManager(models.Manager):
     "Extra filters for devices"
     def from_token(self, token):
         "Filters devices with the defined token"
-        token_hash = sha1(token).hexdigest()
+        token_hash = sha1(token.encode('utf-8')).hexdigest()
         return self.filter(token_hash=token_hash)
 
     def get_queryset(self, fetch_all=True):
@@ -111,7 +111,7 @@ class Device(models.Model):
     def save(self, *args, **kwargs):
         "Override to save the sha1 of the token"
         if self.token:
-            hash = sha1(self.token)
+            hash = sha1(self.token.encode('utf-8'))
             self.token_hash = hash.hexdigest()
 
         return super(Device, self).save(*args, **kwargs)

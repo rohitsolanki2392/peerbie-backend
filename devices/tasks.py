@@ -120,18 +120,18 @@ def send_notifications(content):
                 return False
         if send_notification and phone_notifications:
             for device in user.devices.filter(
-                Q(os=Device.OperatingSystems.ANDROID) |
-                Q(os=Device.OperatingSystems.DESKTOP) |
-                    Q(os=Device.OperatingSystems.IOS, network=network)):
+                Q(os=Device.OperatingSystems.ANDROID.value) |
+                Q(os=Device.OperatingSystems.DESKTOP.value) |
+                    Q(os=Device.OperatingSystems.IOS.value, network=network)):
                 device.send_notification(content)
 
         if content.inappnotification_type.slug == 'comment-mention':
             for user in content.content.mentioned_users.all():
                 if send_notification and phone_notifications:
                     for device in user.devices.filter(
-                            Q(os=Device.OperatingSystems.ANDROID) |
-                            Q(os=Device.OperatingSystems.DESKTOP) |
-                            Q(os=Device.OperatingSystems.IOS, network=network)):
+                            Q(os=Device.OperatingSystems.ANDROID.value) |
+                            Q(os=Device.OperatingSystems.DESKTOP.value) |
+                            Q(os=Device.OperatingSystems.IOS.value, network=network)):
                         device.send_notification(content)
         if content.inappnotification_type.slug == 'classified-sold'\
                 or content.inappnotification_type.slug == 'classfied-removed':
@@ -140,9 +140,9 @@ def send_notifications(content):
                 user = f.user
                 if send_notification and phone_notifications:
                     for device in user.devices.filter(
-                            Q(os=Device.OperatingSystems.ANDROID) |
-                            Q(os=Device.OperatingSystems.DESKTOP) |
-                            Q(os=Device.OperatingSystems.IOS, network=network)):
+                            Q(os=Device.OperatingSystems.ANDROID.value) |
+                            Q(os=Device.OperatingSystems.DESKTOP.value) |
+                            Q(os=Device.OperatingSystems.IOS.value, network=network)):
                         device.send_notification(content)
     else:
         if network:
@@ -217,9 +217,9 @@ def send_notifications(content):
 
                 if send_notification:
                     for device in member.user.devices.filter(
-                            Q(os=Device.OperatingSystems.ANDROID) |
-                            Q(os=Device.OperatingSystems.DESKTOP) |
-                            Q(os=Device.OperatingSystems.IOS, network=network)):
+                            Q(os=Device.OperatingSystems.ANDROID.value) |
+                            Q(os=Device.OperatingSystems.DESKTOP.value) |
+                            Q(os=Device.OperatingSystems.IOS.value, network=network)):
                         device.send_notification(content)
         else:
             for contact in content.user.contactinformation_set.all():
@@ -237,9 +237,9 @@ def send_notifications(content):
                 #     continue
                 if contact.user:
                     for device in contact.user.devices.filter(
-                            Q(os=Device.OperatingSystems.ANDROID) |
-                            Q(os=Device.OperatingSystems.DESKTOP) |
-                            Q(os=Device.OperatingSystems.IOS, network=network)):
+                            Q(os=Device.OperatingSystems.ANDROID.value) |
+                            Q(os=Device.OperatingSystems.DESKTOP.value) |
+                            Q(os=Device.OperatingSystems.IOS.value, network=network)):
                         device.send_notification(content)
     return
 
@@ -287,9 +287,9 @@ def send_layer_notification(username, conversation_id, message_type, message):
         # if network and UserNetworkNotificationSetting(user=user, network=network).exists():
         #     continue
         for device in user.devices.filter(
-                Q(os=Device.OperatingSystems.ANDROID) |
-                Q(os=Device.OperatingSystems.DESKTOP) |
-                Q(os=Device.OperatingSystems.IOS, network=network)):
+                Q(os=Device.OperatingSystems.ANDROID.value) |
+                Q(os=Device.OperatingSystems.DESKTOP.value) |
+                Q(os=Device.OperatingSystems.IOS.value, network=network)):
             device.send_layer_notification(data)
 
 

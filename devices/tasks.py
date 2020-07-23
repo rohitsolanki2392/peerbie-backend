@@ -83,6 +83,7 @@ def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
 
 @task
 def send_notifications(content):
+    content = InAppNotificationType.objects.get(uid=content)
     network = content.network
     if content.inappnotification_type.type == InAppNotificationType.Types.ACCOUNT.value:
         send_notification = True

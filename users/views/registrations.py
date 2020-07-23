@@ -18,6 +18,8 @@ from notifications.models import InAppNotificationType
 
 from users.serializers import ProfileSerializer
 from networks.tasks import membership_verification_sms
+from rest_framework_simplejwt.tokens import RefreshToken
+
 
 logger = logging.getLogger('user registration')
 
@@ -161,7 +163,12 @@ class RegistrationView(BaseView):
             if invite.context == Invite.ContextTypes.NETWORK.value and invite.network:
                 invite.create_inappnotifications(inappnotification_type, new_user)
 
-        return Response(ProfileSerializer(instance=profile).data)
+        refresh = RefreshToken.for_user(new_user)
+        data = ProfileSerializer(instance=profile).data
+        data['refresh'] = str(refresh)
+        data['access'] = str(refresh.access_token)
+
+        return Response(data)
 
 
 class PreSignUpView(BaseView):

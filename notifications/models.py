@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 # from cache.utils import cached
 # from django.db.models import Q
 from django.db import models
-# from django.db.models.signals import post_save
+from django.db.models.signals import post_save
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.db.models import QuerySet
 from django.contrib.contenttypes.models import ContentType
@@ -905,30 +905,30 @@ class InAppNotificationReport(models.Model):
             'user': self.device.user.get_full_name() if self.device and self.device.user else None}
 
 
-# def create_notifications(sender, instance, created, raw, **kwargs):
-#     from devices.tasks import send_notifications, send_reminders
-#     import pika
-#     from django.conf import settings
+def create_notifications(sender, instance, created, raw, **kwargs):
+    from devices.tasks import send_notifications, send_reminders
+    import pika
+    from django.conf import settings
 
-#     if created:
-#         if instance.inappnotification_type.phone_notifications:
-#             if instance.inappnotification_type.slug == 'new-reminder':
-#                 send_reminders.delay(instance)
-#             else:
-#                 send_notifications.delay(instance)
+    if created:
+        if instance.inappnotification_type.phone_notifications:
+            if instance.inappnotification_type.slug == 'new-reminder':
+                send_reminders.delay(str(instance.uid))
+            else:
+                send_notifications.delay(str(instance.uid))
 
-#         # Pushing notification to clients for updating the list
-#         parameters = pika.URLParameters(settings.BROKER_URL)
-#         connection = pika.BlockingConnection(parameters)
+        # Pushing notification to clients for updating the list
+        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+        connection = pika.BlockingConnection(parameters)
 
-#         channel = connection.channel()
+        channel = connection.channel()
 
-#         body = json.dumps({"type": "noti-create", "notificationType": instance.inappnotification_type.type,
-#                            "notificationId": str(instance.uid), "networkId": str(instance.network_id)})
-#         channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
-#         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+        body = json.dumps({"type": "noti-create", "notificationType": instance.inappnotification_type.type,
+                           "notificationId": str(instance.uid), "networkId": str(instance.network_id)})
+        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+        channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
 
-#         connection.close()
+        connection.close()
 
-# post_save.connect(create_notifications, sender=InAppNotifications,
-#                   dispatch_uid='notifications.models.create_notifications')
+post_save.connect(create_notifications, sender=InAppNotifications,
+                  dispatch_uid='notifications.models.create_notifications')

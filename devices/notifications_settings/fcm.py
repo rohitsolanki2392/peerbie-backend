@@ -265,7 +265,7 @@ class FCM(NotificationServiceBase):
                     # Remove token from database
                     for token in tokens:
                         devices = Device.objects.from_token(token).\
-                            filter(os=Device.OperatingSystems.ANDROID)
+                            filter(os=Device.OperatingSystems.ANDROID.value)
 
                         # Output the devices before removing
                         for dev in devices:
@@ -278,11 +278,11 @@ class FCM(NotificationServiceBase):
 
         # If there are GCID updates, process them
         for old_token, new_token in response['canonical'].items():
-            if Device.objects.filter(token=new_token, os=Device.OperatingSystems.ANDROID).exists():
-                existing_device = Device.objects.filter(token=new_token, os=Device.OperatingSystems.ANDROID)[0]
+            if Device.objects.filter(token=new_token, os=Device.OperatingSystems.ANDROID.value).exists():
+                existing_device = Device.objects.filter(token=new_token, os=Device.OperatingSystems.ANDROID.value)[0]
                 existing_device.merge(self.device)
 
-            devices = Device.objects.filter(token=old_token, os=Device.OperatingSystems.ANDROID)
+            devices = Device.objects.filter(token=old_token, os=Device.OperatingSystems.ANDROID.value)
             for device in devices:
                 device.token = new_token
                 device.save()

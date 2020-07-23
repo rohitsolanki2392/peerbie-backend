@@ -15,8 +15,8 @@ RECORD_LOCATION_DISTANCE = getattr(
     settings, 'DEVICE_RECORD_LOCATION_DISTANCE_M', 100)
 
 OS_REGEXES = (
-    (Device.OperatingSystems.ANDROID, re.compile(r'Android')),
-    (Device.OperatingSystems.IOS, re.compile(r'iOS|iPhone|iPad|iPhone'))
+    (Device.OperatingSystems.ANDROID.value, re.compile(r'Android')),
+    (Device.OperatingSystems.IOS.value, re.compile(r'iOS|iPhone|iPad|iPhone'))
 )
 
 
@@ -46,7 +46,8 @@ class Logger(object):
             sensor = view.request.GET.get('sensor', '0')
             if sensor.upper() in ['0', 'FALSE']:
                 create_record = False
-        log_device.delay(create_record, os, udid, token, str(user.id), email, city, network, location)
+        print ("++++++++++++++++++++",create_record, os, udid, token, str(user.id), email, city, network, location)
+        log_device(create_record, os, udid, token, str(user.id), email, city, network, location)
 
         # if udid and (os is not None):
         #         try:
@@ -115,6 +116,7 @@ class Logger(object):
             data = request.GET
         else:
             data = cls._decode_data(request)
+
 
         # Detect operating system
         os = None

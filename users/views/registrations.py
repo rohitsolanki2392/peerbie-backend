@@ -7,6 +7,7 @@ from django.contrib.auth.models import User
 from django.db.models import Q
 
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
 
 from api.views import BaseView
 from api.exceptions import ErrorBadRequest
@@ -17,6 +18,7 @@ from notifications.models import InAppNotificationType
 
 from users.serializers import ProfileSerializer
 from networks.tasks import membership_verification_sms
+
 logger = logging.getLogger('user registration')
 
 platform_list = ['WEB', 'IPHONE', 'ANDROID', 'EXTERNAL', 'WEB-AND', 'WEB-IPHONE', 'BULK', 'MOBILE-WEB']
@@ -35,6 +37,9 @@ class RegistrationView(BaseView):
     #
     # Utility methods
     #
+    permission_classes = (AllowAny,)
+
+
     @property
     def mapped_post_data(self):
         """
@@ -160,7 +165,7 @@ class RegistrationView(BaseView):
 
 
 class PreSignUpView(BaseView):
-    permission_classes = []
+    permission_classes = (AllowAny,)
 
     def post(self, request):
         platform = self.data.get('platform', None)

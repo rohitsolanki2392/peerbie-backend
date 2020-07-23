@@ -410,7 +410,7 @@ class Member(models.Model, CacheableMixin):
     referred_object = GenericForeignKey('referred_by_content_type', 'referred_by_id')
     referred_by_member = models.CharField(max_length=32, null=True, blank=True)
     primary_role = models.CharField(max_length=250, null=True, blank=True)
-    role_details = JSONField()
+    role_details = JSONField( null=True, blank=True)
     joined = models.DateTimeField(default=datetime.utcnow)
     # member_info = models.TextField(null=True, blank=True)
     # primary_role = models.TextField(null=True, blank=True)

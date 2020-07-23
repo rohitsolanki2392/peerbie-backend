@@ -81,10 +81,12 @@ class RelationshipSerializer(serializers.ModelSerializer):
             return self.member.formatted_role
 
     def get_member_role(self, obj):
+        data  = {}
         if self.member:
-            data = self.member.member_role.role.summarized_for_user(self.member.user, self.member)
+            if self.member.member_role:
+                data = self.member.member_role.role.summarized_for_user(self.member.user, self.member)
             data['info'] = self.member.role_details
-            return data
+        return data
 
     def get_member_type(self, obj):
         if self.member:

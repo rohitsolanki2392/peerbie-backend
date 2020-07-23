@@ -127,7 +127,9 @@ class MemberSerializer(serializers.ModelSerializer):
                   ]
 
     def get_member_role(self, obj):
-        data = obj.member_role.role.summarized_for_user(obj.user, obj)
+        data = {}
+        if obj.member_role:
+            data = obj.member_role.role.summarized_for_user(obj.user, obj)
         data['info'] = obj.role_details
         return data
 
@@ -188,7 +190,9 @@ class ChannelMemberSerializer(serializers.ModelSerializer):
                   ]
 
     def get_member_role(self, obj):
-        data = obj.member.member_role.role.summarized_for_user(obj.member.user, obj.member)
+        data = {}
+        if obj.member.member_role:
+            data = obj.member.member_role.role.summarized_for_user(obj.member.user, obj.member)
         data['info'] = obj.member.role_details
         return data
 

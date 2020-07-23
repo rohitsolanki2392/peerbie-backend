@@ -139,11 +139,13 @@ class MemberBaseSerializer(serializers.ModelSerializer):
     last_name = serializers.CharField(source='user.last_name')
     user_id = serializers.CharField(source='user.id')
     name = serializers.CharField(source='user.profile.get_full_name', read_only=True)
+    primary_role = serializers.ChannelSerializer(source='get_primary_role')
+    formatted_role = serializers.ChannelSerializer(source='get_formatted_role')
 
     class Meta:
         model = Member
         fields = ('username', 'uid', 'first_name', 'last_name', 'user_id', 'formatted_role',
-                  'images', 'name')
+                  'images', 'name', 'primary_role', 'formatted_role')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

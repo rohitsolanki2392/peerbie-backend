@@ -12,7 +12,7 @@ from generic.views.invites import InviteDetailView
 from utils.views.webhooks import AppRedirectView
 from networks.views.roles import RoleDetailView
 from networks.views.networks import MembershipVerification, MembershipReVerification,\
-    MembershipDetailView, NetworkLocations
+    MembershipDetailView
 from generic.views.welcomes import WelcomeForMemberListView
 # from users.views.contacts import ContactsDetailView
 from utils.views.docs import TermsConditionView, PrivacyPolicyView
@@ -20,6 +20,7 @@ from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEve
 from folders.views.todolists import ToDoListDetailView
 from issues.views.todos import ToDoListView, ToDoDetailView
 from users.views.users import AuthTokenObtainPairView, PeerPasswordResetView, set_password_custom
+from users.views.registrations import PreSignUpView
 
 urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
@@ -80,5 +81,7 @@ urlpatterns = [
          name='password_reset_complete'),
     path('accounts/password/reset/done/', auth_views.PasswordResetDoneView.as_view(),
          name='password_reset_done'),
+
+    path('accounts/presignup/', PreSignUpView.as_view(), name='pre-sign-up'),
 
 ]

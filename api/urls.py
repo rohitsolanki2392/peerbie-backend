@@ -20,7 +20,7 @@ from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEve
 from folders.views.todolists import ToDoListDetailView
 from issues.views.todos import ToDoListView, ToDoDetailView
 from users.views.users import AuthTokenObtainPairView, PeerPasswordResetView, set_password_custom
-from users.views.registrations import PreSignUpView
+from users.views.registrations import PreSignUpView, RegistrationView
 
 urlpatterns = [
     path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
@@ -84,4 +84,7 @@ urlpatterns = [
 
     path('accounts/presignup/', PreSignUpView.as_view(), name='pre-sign-up'),
 
+
+    path('accounts/signup/', RegistrationView.as_view(),
+         name='registration-signup')
 ]

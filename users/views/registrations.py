@@ -1,16 +1,162 @@
+import re
+import logging
 from random import randint
 
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
+from django.db.models import Q
+
 from rest_framework.response import Response
 
 from api.views import BaseView
 from api.exceptions import ErrorBadRequest
+from geo.models import Locale, City, Country
+from users.models import Profile, ContactInformation
+from generic.models import Invite
+from notifications.models import InAppNotificationType
 
+from users.serializers import ProfileSerializer
 from networks.tasks import membership_verification_sms
-
+logger = logging.getLogger('user registration')
 
 platform_list = ['WEB', 'IPHONE', 'ANDROID', 'EXTERNAL', 'WEB-AND', 'WEB-IPHONE', 'BULK', 'MOBILE-WEB']
+ANDROID_PATTERN = re.compile(r'Android')
+IPHONE_PATTERN = re.compile(r'iPhone|iPad')
+
+
+class RegistrationView(BaseView):
+    """
+    Endpoint for new users to sign up to system.
+
+    url: alpha/accounts/signup/
+
+    form: users.forms.SimpleRegistrationForm
+    """
+    #
+    # Utility methods
+    #
+    @property
+    def mapped_post_data(self):
+        """
+        Maps app-friendly keys to form-friendly ones.
+        """
+        data = self.data
+        captcha_id = data.get('captcha_id', None)
+        captcha_value = data.get('captcha_value', None)
+
+        data['captcha_0'] = captcha_id
+        data['captcha_1'] = captcha_value
+
+        if 'username' not in data:
+            if "phone_number" not in data and "email" not in data:
+                raise ErrorBadRequest(_("Invalid request"))
+            if 'phone_number' in data:
+                if User.objects.filter(username=data['phone_number']).exists():
+                    raise ErrorBadRequest(_("A user with that phone number already exists."))
+                data['username'] = data['phone_number']
+            else:
+                if User.objects.filter(username=data['email']).exists():
+                    raise ErrorBadRequest(_("A user with that email already exists."))
+                data['username'] = data['email']
+
+        return data
+
+    def post(self, request):
+        """
+        Process the form sent by the app.
+
+        """
+        user_agent = request.META.get('HTTP_USER_AGENT', '')
+        city_uid = self.mapped_post_data.get('city', None)
+        platform = self.mapped_post_data.get('platform', None)
+
+        country = self.mapped_post_data.get('country', None)
+        language = self.mapped_post_data.get('language', None)
+        phone_number = self.mapped_post_data.get('phone_number', None)
+        city = None
+
+        if platform and platform not in platform_list:
+            raise ErrorBadRequest(_("Specified platform is not found"))
+
+        if city_uid:
+            if not City.objects.filter(uid=city_uid).exists():
+                raise ErrorBadRequest(_("Specified location not found"))
+            else:
+                city = City.objects.get(uid=city_uid)
+        if country:
+            if not Country.objects.filter(uid=country).exists():
+                raise ErrorBadRequest(_("Specified country not found"))
+            else:
+                country = Country.objects.get(uid=country)
+        if language:
+            if not Locale.objects.filter(id=language).exists():
+                raise ErrorBadRequest(_("Specified language not found"))
+            else:
+                language = Locale.objects.get(id=language)
+
+        new_user = User.objects.create(
+            username=self.data['username'], password=self.data['password'])
+        profile = Profile.objects.get(user=new_user)
+        logger.info("profile: %s", str(profile))
+        # logger.info('user_agent :%s', user_agent)
+
+        if ContactInformation.objects.filter(Q(user_contact__user__isnull=True),
+                                             Q(email=new_user.username) |
+                                             Q(phone1=new_user.username) |
+                                             Q(email=new_user.email)).exists():
+            contact = ContactInformation.objects.filter(
+                Q(user_contact__user__isnull=True), Q(email=new_user.username) |
+                Q(phone1=new_user.username) | Q(email=new_user.email))[0]
+            profile.contact = contact
+            contact.user = new_user
+            contact.save()
+
+        if platform:
+            profile.user_platform = platform
+        else:
+            if ANDROID_PATTERN.search(user_agent):
+                profile.user_platform = 'ANDROID'
+            elif IPHONE_PATTERN.search(user_agent):
+                profile.user_platform = 'IPHONE'
+            else:
+                profile.user_platform = 'WEB'
+        if city:
+            profile.city = city
+
+        if country:
+            profile.country = country
+        if language:
+            profile.language = language
+        else:
+            languages = Locale.objects.filter(
+                id__in=country.locales.filter(closest__isnull=False).values_list('closest', flat=True))
+            if languages and Locale.objects.get(lcid='en-us') in languages:
+                profile.language = Locale.objects.get(lcid='en-us')
+            elif languages:
+                profile.language = languages[0]
+        if phone_number:
+            profile.phone_number = phone_number
+        profile.save()
+
+        # Do some work on inviation
+        if Invite.objects.filter(method_value=new_user.username, state=Invite.States.ACTIVE.value).exists():
+            invite = Invite.objects.filter(
+                method_value=new_user.username, state=Invite.States.ACTIVE.value).order_by('created').first()
+            # if invite:
+            #     reward_trigger = RewardTrigger.objects.get(slug='signup-invite')
+            #     Reward.assign_to_user(user=invite.invited_user, credit_value=reward_trigger.amount,
+            #                           reward_trigger=reward_trigger)
+
+            Invite.objects.filter(
+                method_value=new_user.username,
+                state=Invite.States.ACTIVE).update(**{'state': Invite.States.ARCHIVED.value, 'user': new_user})
+            Invite.objects.filter(
+                method_value=new_user.username, state=Invite.States.ACTIVE.value).update(user=new_user)
+            inappnotification_type = InAppNotificationType.objects.get(slug='invitee-joins')
+            if invite.context == Invite.ContextTypes.NETWORK.value and invite.network:
+                invite.create_inappnotifications(inappnotification_type, new_user)
+
+        return Response(ProfileSerializer(instance=profile).data)
 
 
 class PreSignUpView(BaseView):

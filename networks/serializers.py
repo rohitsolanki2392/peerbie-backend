@@ -139,8 +139,8 @@ class MemberBaseSerializer(serializers.ModelSerializer):
     last_name = serializers.CharField(source='user.last_name')
     user_id = serializers.CharField(source='user.id')
     name = serializers.CharField(source='user.profile.get_full_name', read_only=True)
-    primary_role = serializers.ChannelSerializer(source='get_primary_role')
-    formatted_role = serializers.ChannelSerializer(source='get_formatted_role')
+    primary_role = serializers.CharField(source='get_primary_role')
+    formatted_role = serializers.CharField(source='get_formatted_role')
 
     class Meta:
         model = Member

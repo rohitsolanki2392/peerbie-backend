@@ -82,10 +82,7 @@ class CityListView(BaseView):
         # Filter by distance
         if use_distance:
             queryset = queryset.annotate(
-                distance=GeometryDistance("point", point)).order_by("-distance")[0:20]
-            for i in queryset:
-                print (i.name, i.distance)
-            # queryset.values_list('name', 'distance')
+                distance=GeometryDistance("point", point)).order_by("distance")[0:20]
         else:
             queryset.values_list('name')
             queryset = queryset.only('name')[0:20]  # Only show the closest 10
@@ -95,8 +92,13 @@ class CityListView(BaseView):
     def get(self, request):
         try:
             result = self.search()
-            serializer = CitySerializer(result, many=True)
-            return Response(serializer.data)
+            resp = {
+                "count": 20,
+                "next": None,
+                "previous": None,
+                "results": CitySerializer(result, many=True).data
+            }
+            return Response(resp)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 
@@ -178,13 +180,14 @@ class CountryListView(generics.GenericAPIView):
             query = self.request.GET.get('query', None)
             if query is None:
                 if 'country_qs' in cache:
-                    return Response(cache.get('country_qs'))
+                    return self.paginate(cache.get('country_qs'))
+                    # return Response()
                 else:
-                    resp = CountrySerializer(result, many=True).data
-                    cache.set('country_qs', resp)
-                return Response(resp)
+                    # resp = CountrySerializer(result, many=True).data
+                    cache.set('country_qs', result)
+                return self.paginate(result)
             else:
-                return Response(CountrySerializer(result, many=True).data)
+                return self.paginate(result)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 

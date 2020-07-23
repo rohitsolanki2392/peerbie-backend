@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from folders.models import Folder
+from folders.models import Folder, ToDoList
 from issues.models import Issue
 
 from utils.datastructures import formatted_privacy_settings
@@ -8,7 +8,7 @@ from users.serializers import UserSerializer
 from networks.serializers import ChannelSerializer
 
 from notifications.models import UserContentNotification
-from django.contrib.contenttypes.models import ContentType
+# from django.contrib.contenttypes.models import ContentType
 
 
 class FolderSerializer(serializers.ModelSerializer):
@@ -53,13 +53,24 @@ class FolderSerializer(serializers.ModelSerializer):
         return True if self.user and self.user in obj.following_users.all() else False
 
     def get_open_todos(self, obj):
-        return obj.get_issue_with_status(Issue.Status.OPEN.value).count()
+        if isinstance(obj, ToDoList):
+            obj_type = "todolist"
+        else:
+            obj_type = "folder"
+        return obj.get_issue_with_status(Issue.Status.OPEN.value, obj_type).count()
 
     def get_closed_todos(self, obj):
-        return obj.get_issue_with_status(Issue.Status.CLOSED.value).count()
+        if isinstance(obj, ToDoList):
+            obj_type = "todolist"
+        else:
+            obj_type = "folder"
+        return obj.get_issue_with_status(Issue.Status.CLOSED.value, obj_type).count()
 
     def get_total_count(self, obj):
-        return obj.issues.count()
+        if isinstance(obj, ToDoList):
+            return obj.todos.count()
+        else:
+            return obj.issues.count()
 
     def get_privacy(self, obj):
         return formatted_privacy_settings(obj)

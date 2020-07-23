@@ -85,8 +85,7 @@ class Folder(CacheableMixin, models.Model):
     @property
     def issues(self):
         issue_uids = self.attachments.filter(
-            content_type=ContentType.objects.get_for_model(Issue),
-            content_uid=self.uid).values_list('content_uid', flat=True)
+            content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
         return Issue.objects.filter(uid__in=issue_uids)
 
     @property
@@ -95,14 +94,17 @@ class Folder(CacheableMixin, models.Model):
             content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
         return ToDo.objects.filter(uid__in=todo_uids)
 
-    def get_issue_with_status(self, status_type=None):
+    def get_issue_with_status(self, status_type=Issue.Status.OPEN.value, obj_type='folder'):
 
-        if status_type:
-            if status_type == Issue.Status.OPEN.value:
-                return self.todos.filter(status=Issue.Status.OPEN.value)
-            if status_type == Issue.Status.CLOSED.value:
-                return self.todos.filter(status=Issue.Status.CLOSED.value)
-        return self.todos
+        if obj_type == 'folder':
+            items = self.issues
+        else:
+            items = self.todos
+        if status_type == Issue.Status.OPEN.value:
+            return items.filter(status=Issue.Status.OPEN.value)
+        if status_type == Issue.Status.CLOSED.value:
+            return items.filter(status=Issue.Status.CLOSED.value)
+        return items
 
     @property
     def post_uid(self):

@@ -333,7 +333,8 @@ def log_device(create_record, os, udid, token, user, email, city, network, locat
         try:
             # Once the device_log is modified to remove os/app version, stop sending os_version, app_version and
             # make needed changes
-            user = User.objects.get(id=user)
+            if user:
+                user = User.objects.get(id=user)
             device = Device.retrieve(os, udid, token, user, email, city, network)
             if create_record and location:
                 records = Record.objects.filter(

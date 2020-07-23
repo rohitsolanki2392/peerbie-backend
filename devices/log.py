@@ -46,8 +46,9 @@ class Logger(object):
             sensor = view.request.GET.get('sensor', '0')
             if sensor.upper() in ['0', 'FALSE']:
                 create_record = False
-        print ("++++++++++++++++++++",create_record, os, udid, token, str(user.id), email, city, network, location)
-        log_device(create_record, os, udid, token, str(user.id), email, city, network, location)
+        if user:
+            user = str(user.id)
+        log_device.delay(create_record, os, udid, token, user, email, city, network, location)
 
         # if udid and (os is not None):
         #         try:

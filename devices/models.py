@@ -12,7 +12,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 
 # from notifications_settings import FCM
 from geo.models import City
-# from networks.models import Network
+from networks.models import Network
 
 from utils.datastructures import CustomEnum
 

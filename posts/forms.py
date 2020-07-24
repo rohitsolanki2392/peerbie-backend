@@ -396,8 +396,7 @@ class PostForm(forms.Form):
 
     def save_url(self, instance):
         # PostAttachment.objects.filter(post=instance).delete()
-        PostAttachment.objects.filter(
-            post=instance, type=PostAttachment.AttachmentTypes.URL.value).delete()
+        PostAttachment.objects.filter(post=instance).delete()
         if not instance.type == Post.Types.EVENT.value:
             url = self.cleaned_data.get('url')
             attachment = PostAttachment(post=instance)
@@ -409,8 +408,7 @@ class PostForm(forms.Form):
     def save_location(self, instance):
         location = self.cleaned_data.get('location')
         location = Location.objects.get(uid=location)
-        PostAttachment.objects.filter(
-            post=instance, type=PostAttachment.AttachmentTypes.LOCATION.value).exclude(location=location).delete()
+        PostAttachment.objects.filter(post=instance).delete()
         if not PostAttachment.objects.filter(post=instance, location=location).exists():
             attachment = PostAttachment(post=instance)
             attachment.location = location
@@ -438,8 +436,7 @@ class PostForm(forms.Form):
     def save_member(self, instance):
         member = self.cleaned_data.get('member')
         member = Member.objects.get(uid=member)
-        PostAttachment.objects.filter(
-            post=instance, type=PostAttachment.AttachmentTypes.MEMBER.value).exclude(member=member).delete()
+        PostAttachment.objects.filter(post=instance).delete()
         if not instance.type == Post.Types.EVENT.value and not \
                 PostAttachment.objects.filter(post=instance, member=member).exists():
             attachment = PostAttachment(post=instance)

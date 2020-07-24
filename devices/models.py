@@ -11,7 +11,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 # from django.db.models import Manager
 from django.db.utils import IntegrityError
 
-from notifications_settings import FCM
+from devices.notifications_settings import FCM
 from geo.models import City
 from networks.models import Network
 

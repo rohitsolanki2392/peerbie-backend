@@ -37,7 +37,10 @@ class RelationshipSerializer(serializers.ModelSerializer):
         self.user = kwargs.pop('user', None)
         self.request = kwargs.pop('request', None)
         self.member = None
-        self.reverse_user = True if "/relationships/followers/" in self.request.get_full_path() else False
+        self.reverse_user = True if self.request and "/relationships/followers/" in \
+            self.request.get_full_path() else False
+        self.reverse_user = kwargs.pop('reverse_user', False)
+
         super(RelationshipSerializer, self).__init__(*args, **kwargs)
 
     def to_representation(self, instance):

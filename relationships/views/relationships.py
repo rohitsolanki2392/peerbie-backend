@@ -95,7 +95,9 @@ class RelationShipListView(BaseView):
         else:
             raise ErrorBadRequest(_("User is required"))
 
-        serializer = RelationshipSerializer(instance=relationship)
+        serializer = RelationshipSerializer(
+            instance=relationship, network=self.network, user=self.user,
+            point=self.point, request=self.request)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, username, status_slug):
@@ -152,7 +154,6 @@ class RelationShipListView(BaseView):
         return Response(serializer.data)
 
 
-
 class RelationshipUpdateView(BaseView):
     """
     Allows the user to change the state of relationship, i.e., to accept or reject a requesting relationship
@@ -176,5 +177,7 @@ class RelationshipUpdateView(BaseView):
         state = self.data.get('state', 0)
         relationship.state = state
         relationship.save()
-        serializer = RelationshipSerializer(instance=relationship)
+        serializer = RelationshipSerializer(
+            instance=relationship, network=self.network, user=self.user,
+            point=self.point, request=self.request)
         return Response(serializer.data, status=status.HTTP_201_CREATED)

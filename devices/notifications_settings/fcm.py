@@ -261,7 +261,7 @@ class FCM(NotificationServiceBase):
         if 'errors' in response:
             for error, tokens in response['errors'].items():
                 # Check for errors and act accordingly
-                if error is 'NotRegistered':
+                if error == 'NotRegistered':
                     # Remove token from database
                     for token in tokens:
                         devices = Device.objects.from_token(token).\

@@ -97,7 +97,7 @@ class RelationShipListView(BaseView):
 
         serializer = RelationshipSerializer(
             instance=relationship, network=self.network, user=self.user,
-            point=self.point, request=self.request)
+            request=self.request)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, username, status_slug):
@@ -141,16 +141,10 @@ class RelationShipListView(BaseView):
         if page is not None:
             serializer = self.serializer_class(
                 page, many=True, network=self.network, user=self.user, request=self.request)
-            if self.point:
-                serializer = self.serializer_class(
-                    page, many=True, network=self.network, user=self.user, point=self.point, request=self.request)
             return self.get_paginated_response(serializer.data)
         else:
             serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user)
-            if self.point:
-                serializer = self.serializer_class(
-                    queryset, many=True, network=self.network, user=self.user, point=self.point, request=self.request)
+                queryset, many=True, network=self.network, user=self.user, request=self.request)
         return Response(serializer.data)
 
 
@@ -179,5 +173,5 @@ class RelationshipUpdateView(BaseView):
         relationship.save()
         serializer = RelationshipSerializer(
             instance=relationship, network=self.network, user=self.user,
-            point=self.point, request=self.request)
+            request=self.request)
         return Response(serializer.data, status=status.HTTP_201_CREATED)

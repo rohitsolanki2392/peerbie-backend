@@ -272,7 +272,7 @@ class InAppNotifications(gismodels.Model):
                 membership = Member.objects.filter(network=self.network, user=self.user).first()
                 follow_url = FOLLOW_URL % {'intent': 'memberships', 'data': str(membership.uid)}
             else:
-                follow_url = FOLLOW_URL % {'intent': engine.plural(str(self.content_type)),
+                follow_url = FOLLOW_URL % {'intent': engine.plural(str(self.content_type.model)),
                                            'data': str(self.content_uid)}
         elif self.inappnotification_type.slug == 'check-in':
             follow_url = FOLLOW_URL % {'intent': 'locations', 'data': str(self.content.location.uid)}
@@ -280,7 +280,7 @@ class InAppNotifications(gismodels.Model):
             follow_url = FOLLOW_URL % {'intent': 'folders', 'data': str(self.content_uid)}
         else:
             try:
-                follow_url = FOLLOW_URL % {'intent': engine.plural(str(self.content_type)),
+                follow_url = FOLLOW_URL % {'intent': engine.plural(str(self.content_type.model)),
                                            'data': str(self.content_uid)}
             except:
                 follow_url = None

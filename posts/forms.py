@@ -369,7 +369,7 @@ class PostForm(forms.Form):
 
         if len(images) == 1 and ',' in images[0]:
             images = images[0].split(',')
-        # PostAttachment.objects.filter(post=instance).delete()
+        PostAttachment.objects.filter(post=instance).delete()
         instance.attachments.filter(
             type=PostAttachment.AttachmentTypes.PHOTO.value).delete()
         content_type = ContentType.objects.get_for_model(instance)

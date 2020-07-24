@@ -23,7 +23,9 @@ from posts.models import Post
 from relationships.models import Relationship
 from networks.models import Network, Member, ChannelMember
 from notifications.models import InAppNotificationType, UserNotification,\
-    UserContentNotification, UserNetworkNotificationSetting
+    UserContentNotification, UserNetworkNotificationSetting, InAppNotifications
+
+from geo.geo_utils import find_distance_between_points
 
 from django.contrib.staticfiles import finders
 from email.mime.image import MIMEImage
@@ -31,6 +33,7 @@ from generic.models import Comment
 
 
 logger = logging.getLogger('celery.tasks.device_tasks')
+RECORD_LOCATION_DISTANCE = getattr(settings, 'DEVICE_RECORD_LOCATION_DISTANCE_M', 100)
 
 
 @task
@@ -83,7 +86,7 @@ def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
 
 @task
 def send_notifications(content):
-    content = InAppNotificationType.objects.get(uid=content)
+    content = InAppNotifications.objects.get(uid=content)
     network = content.network
     if content.inappnotification_type.type == InAppNotificationType.Types.ACCOUNT.value:
         send_notification = True

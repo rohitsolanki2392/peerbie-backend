@@ -59,7 +59,7 @@ class NotificationServiceBase(object):
         from devices.models import NotificationReceipt, Device
 
         if not Device.objects.filter(udid=self.device.udid).exists():
-            debug.debug('Device with udid %s no longer exists', unicode(self.device))
+            debug.debug('Device with udid %s no longer exists', str(self.device))
             return False
 
         # If there's a defined content, check there's not a receipt
@@ -68,22 +68,22 @@ class NotificationServiceBase(object):
             if NotificationReceipt.exists(self.device, content):
                 result = True
                 debug.debug('Notification for [%s] was already sent to device [%s] of user [%s]',
-                            unicode(content),
-                            unicode(self.device),
+                            str(content),
+                            str(self.device),
                             self.device.user.profile.get_full_name if self.device.user else None)
             else:
                 receipt = NotificationReceipt.create(self.device, content)
                 payload = self.update_payload(payload, content, receipt)
                 result = self.do_send_notification(payload, receipt)
                 debug.debug('Notification for [%s] sent to device [%s] of user [%s]',
-                            unicode(content),
-                            unicode(self.device),
+                            str(content),
+                            str(self.device),
                             self.device.user.profile.get_full_name if self.device.user else None)
 
         # Else just send the message
         else:
             debug.debug('Non-content notification sent to device %s of user [%s]',
-                        unicode(self.device), self.device.user.profile.get_full_name if self.device.user else None)
+                        str(self.device), self.device.user.profile.get_full_name if self.device.user else None)
             result = self.do_send_notification(payload)
 
         return result

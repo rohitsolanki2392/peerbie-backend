@@ -1,8 +1,7 @@
 import uuid
 import pytz
-import time
 import logging
-from datetime import datetime
+from datetime import datetime, time
 from django.db.models import Q
 from django.contrib.gis.db import models
 from django.contrib.auth.models import User
@@ -209,7 +208,7 @@ class Record(models.Model):
 
     def __str__(self):
         return "[%s] %s" % (self.created.strftime("%Y-%m-%d %H:%M:%S"),
-                            unicode(self.device))
+                            str(self.device))
 
     @classmethod
     def create(cls, device, location=None):

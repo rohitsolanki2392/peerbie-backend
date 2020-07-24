@@ -305,5 +305,5 @@ class FCM(NotificationServiceBase):
 
     def update_payload(self, payload, content, receipt):
         "updating payload"
-        payload[1]['receipt'] = receipt.id
+        payload[1]['receipt'] = receipt.pk
         return payload

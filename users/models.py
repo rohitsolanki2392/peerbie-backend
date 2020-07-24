@@ -498,14 +498,14 @@ class Profile(models.Model, CacheableMixin):
             full_name = full_name.replace(full_name[:8], '*' * 8)
         return full_name
 
-    # @property
-    # def get_default_locale(self):
-    #     locale = 'en'
-    #     try:
-    #         locale = self.country.default_locale.code
-    #     except:
-    #         pass
-    #     return locale
+    @property
+    def get_default_locale(self):
+        locale = 'en'
+        try:
+            locale = self.country.default_locale.code
+        except:
+            pass
+        return locale
 
     # @property
     # def bookmarks(self):

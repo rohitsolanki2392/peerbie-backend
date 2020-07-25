@@ -1,6 +1,7 @@
 import re
 import logging
 from random import randint
+from datetime import datetime
 
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
@@ -167,6 +168,7 @@ class RegistrationView(BaseView):
         data = ProfileSerializer(instance=profile).data
         data['refresh'] = str(refresh)
         data['access'] = str(refresh.access_token)
+        data['expires'] = (datetime.now()+refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
 
         return Response(data)
 

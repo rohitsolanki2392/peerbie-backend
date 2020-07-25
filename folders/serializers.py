@@ -41,7 +41,7 @@ class FolderSerializer(serializers.ModelSerializer):
                   'open_todos', 'closed_todos', 'total_count', 'content_privacy',
                   'post_uid', 'privacy', 'custom_privacy', 'description', 'collaboration',
                   'user', 'channel', 'name', 'share_url', 'repeat_cycle', 'issue_status',
-                  'muted')
+                  'muted', 'network')
 
     def get_post_count(self, obj):
         return obj.attachments.count()

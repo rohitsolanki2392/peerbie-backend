@@ -1,3 +1,4 @@
+from datetime import datetime
 from django.contrib.auth.models import User
 
 from uploads.models import Upload
@@ -23,6 +24,7 @@ class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
         refresh = self.get_token(self.user)
         data['refresh'] = str(refresh)
         data['access'] = str(refresh.access_token)
+        data['expires'] =  (datetime.now()+refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
         serializer = ProfileSerializer(instance=self.user.profile)
         data.update(serializer.data)
         # Add extra responses here

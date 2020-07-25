@@ -404,6 +404,7 @@ class Post(CacheableMixin, GeoObject):
             title += 'Tasks for this month %s' % calendar.month_name[d.month]
         elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value:
             title += 'Tasks for %s' % folder.one_off.strftime("%A %d. %B %Y")
+            post.created = post.modified = folder.one_off
         if not title:
             title = folder.name
         post.title = title

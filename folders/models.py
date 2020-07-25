@@ -1,6 +1,6 @@
 import uuid
 # import ast
-from datetime import datetime
+from datetime import timedelta
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.db import models
 from django.db.models import QuerySet
@@ -98,8 +98,8 @@ class Folder(CacheableMixin, models.Model):
     def get_issue_with_status(self, status_type=Issue.Status.OPEN.value, obj_type='folder'):
 
         post = Post.objects.filter(folder=self).order_by('-created').first()
-        if self.repeat_cycle == self.RepeatCycles.ONE_OFF.value:
-            post = Post.objects.filter(folder=self, created__date=self.created.date()).first()
+        # if self.repeat_cycle == self.RepeatCycles.ONE_OFF.value:
+        #     post = Post.objects.filter(folder=self, created__date=self.one_off.date()).first()
 
         if obj_type == 'folder':
             items = self.issues
@@ -108,16 +108,18 @@ class Folder(CacheableMixin, models.Model):
         if status_type == Issue.Status.OPEN.value:
             return items.filter(status=Issue.Status.OPEN.value)
         if status_type == Issue.Status.CLOSED.value:
-            if post:
-                if self.repeat_cycle in [Folder.RepeatCycles.DAILY.value, Folder.RepeatCycles.ONE_OFF.value]:
-                    end = post.created
-                    return items.filter(
-                        status=Issue.Status.CLOSED.value, closed_date__date=end.date())
-
-                elif self.repeat_cycle in [Folder.RepeatCycles.WEEKLY.value, Folder.RepeatCycles.MONTHLY.value]:
-                    return items.filter(
-                        status=Issue.Status.CLOSED.value,
-                        closed_date__date__range=[post.created.date(), datetime.now().date()])
+            end = post.created if post else self.created
+            if self.repeat_cycle == Folder.RepeatCycles.DAILY.value:
+                return items.filter(
+                    status=Issue.Status.CLOSED.value, closed_date__date=end.date())
+            elif self.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
+                end = end + timedelta(days=5)
+                return items.filter(
+                    status=Issue.Status.CLOSED.value, closed_date__date=end.date())
+            elif self.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
+                end = end + timedelta(days=30)
+                return items.filter(
+                    status=Issue.Status.CLOSED.value, closed_date__date=end.date())
             return items.filter(status=Issue.Status.CLOSED.value)
         return items
 

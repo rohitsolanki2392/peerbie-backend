@@ -68,9 +68,11 @@ class FolderSerializer(serializers.ModelSerializer):
 
     def get_total_count(self, obj):
         if isinstance(obj, ToDoList):
-            return obj.todos.count()
+            obj_type = "todolist"
         else:
-            return obj.issues.count()
+            obj_type = "folder"
+        return obj.get_issue_with_status(Issue.Status.CLOSED.value, obj_type).count() + \
+            obj.get_issue_with_status(Issue.Status.OPEN.value, obj_type).count()
 
     def get_privacy(self, obj):
         return formatted_privacy_settings(obj)

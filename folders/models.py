@@ -1,5 +1,6 @@
 import uuid
 # import ast
+from datetime import datetime
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.db import models
 from django.db.models import QuerySet
@@ -96,6 +97,8 @@ class Folder(CacheableMixin, models.Model):
 
     def get_issue_with_status(self, status_type=Issue.Status.OPEN.value, obj_type='folder'):
 
+        post = Post.objects.filter(folder=self).order_by('-created').first()
+
         if obj_type == 'folder':
             items = self.issues
         else:
@@ -103,6 +106,16 @@ class Folder(CacheableMixin, models.Model):
         if status_type == Issue.Status.OPEN.value:
             return items.filter(status=Issue.Status.OPEN.value)
         if status_type == Issue.Status.CLOSED.value:
+            if post:
+                if self.repeat_cycle in [Folder.RepeatCycles.DAILY, Folder.RepeatCycles.ONE_OFF]:
+                    end = post.created
+                    return items.filter(
+                        status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
+
+                elif self.repeat_cycle in [Folder.RepeatCycles.WEEKLY, Folder.RepeatCycles.MONTHLY]:
+                    return items.filter(
+                        status=Issue.Status.CLOSED.value,
+                        closed_date__date__range=[post.created.date(), datetime.now().date()]).count()
             return items.filter(status=Issue.Status.CLOSED.value)
         return items
 

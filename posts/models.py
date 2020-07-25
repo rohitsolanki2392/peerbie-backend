@@ -413,12 +413,11 @@ class Post(CacheableMixin, GeoObject):
                 content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
             todos = ToDo.objects.filter(uid__in=todo_uids)
             today_item_count = todos.filter(
-                status=Issue.Status.OPEN.value, closed_date__date=datetime.now().date()).count()
+                status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.DAILY.value).count()
             this_week_item_count = todos.filter(
-                status=Issue.Status.OPEN.value, closed_date__date=end.date()).count()
-            month_end_date = datetime(d.year, d.month, calendar.monthrange(d.year, d.month)[-1]).date()
+                status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.WEEKLY.value).count()
             this_month_item_count = todos.filter(
-                status=Issue.Status.OPEN.value, closed_date__date=month_end_date).count()
+                status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.MONTHLY.value).count()
             if folder.channel:
                 body = folder.channel.name + ' has'
             else:

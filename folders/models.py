@@ -98,6 +98,8 @@ class Folder(CacheableMixin, models.Model):
     def get_issue_with_status(self, status_type=Issue.Status.OPEN.value, obj_type='folder'):
 
         post = Post.objects.filter(folder=self).order_by('-created').first()
+        if self.repeat_cycle == self.RepeatCycles.ONE_OFF.value:
+            post = Post.objects.filter(folder=self, created__date=self.created.date()).first()
 
         if obj_type == 'folder':
             items = self.issues

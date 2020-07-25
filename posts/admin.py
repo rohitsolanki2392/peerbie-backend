@@ -17,7 +17,7 @@ class PostForm(forms.ModelForm):
 class PostAdmin(admin.ModelAdmin):
     search_fields = ('title', 'body', 'author__username', 'network__name')
     list_display = ('body', 'title', 'state', 'type', 'content', 'rating', 'created', 'modified')
-    raw_id_fields = ['author', 'content_type', 'channel', 'network']
+    raw_id_fields = ['author', 'content_type', 'channel', 'network', 'city', 'upload', 'folder', 'last_comment']
     list_filter = ('type', 'network__network_type', 'state', Modified, Created, 'rating', 'welcome_post')
     form = PostForm
 

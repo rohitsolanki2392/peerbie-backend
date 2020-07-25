@@ -228,7 +228,11 @@ class NetworkDetailView(BaseView):
         result = {}
         network = get_object_or_404(Network, pk=network_uid)
         if not (self.user.is_authenticated and Member.objects.filter(user=self.user, network=network).exists()):
-            return network.summarized_details_for_user(user=None, add_membership=False, member_role=False, point=None)
+            result = NetworkSerializer(instance=network, user=self.user).data
+            result['channels'] = []
+            result['membership'] = None
+            return Response(result, status=status.HTTP_200_OK)
+            
         if (network.state not in [Network.States.Draft.value, Network.States.Inactive.value]) and network.verified:
             # if network.expires and (network.expires < datetime.utcnow()):
             #     return None

@@ -7,7 +7,7 @@ class HardcoreDebugger(object):
     """Prints out every single piece of data sent in a request"""
 
     def process_request(self, request):
-        print 'HDEBUG:%s: ' % request.method, request.POST if request.method == 'POST' else request.GET
+        print ('HDEBUG:%s: ' % request.method, request.POST if request.method == 'POST' else request.GET)
         return None
 
 

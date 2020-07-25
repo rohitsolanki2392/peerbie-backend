@@ -99,7 +99,7 @@ class Folder(CacheableMixin, models.Model):
 
         post = Post.objects.filter(folder=self).order_by('-created').first()
         if self.repeat_cycle == self.RepeatCycles.ONE_OFF.value:
-            post = Post.objects.filter(folder=self, created__date=self.created.date()).first()
+            post = Post.objects.filter(folder=self, created__date=self.one_off.date()).first()
 
         if obj_type == 'folder':
             items = self.issues

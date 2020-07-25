@@ -110,12 +110,12 @@ class Folder(CacheableMixin, models.Model):
                 if self.repeat_cycle in [Folder.RepeatCycles.DAILY.value, Folder.RepeatCycles.ONE_OFF.value]:
                     end = post.created
                     return items.filter(
-                        status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
+                        status=Issue.Status.CLOSED.value, closed_date__date=end.date())
 
                 elif self.repeat_cycle in [Folder.RepeatCycles.WEEKLY.value, Folder.RepeatCycles.MONTHLY.value]:
                     return items.filter(
                         status=Issue.Status.CLOSED.value,
-                        closed_date__date__range=[post.created.date(), datetime.now().date()]).count()
+                        closed_date__date__range=[post.created.date(), datetime.now().date()])
             return items.filter(status=Issue.Status.CLOSED.value)
         return items
 

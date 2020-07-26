@@ -113,13 +113,13 @@ class Folder(CacheableMixin, models.Model):
                 return items.filter(
                     status=Issue.Status.CLOSED.value, closed_date__date=end.date())
             elif self.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
-                end = end + timedelta(days=5)
                 return items.filter(
-                    status=Issue.Status.CLOSED.value, closed_date__date=end.date())
+                    status=Issue.Status.CLOSED.value,
+                    closed_date__date__range=[end.date(), (end + timedelta(days=5)).date()])
             elif self.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
-                end = end + timedelta(days=30)
                 return items.filter(
-                    status=Issue.Status.CLOSED.value, closed_date__date=end.date())
+                    status=Issue.Status.CLOSED.value,
+                    closed_date__date__range=[end.date(), (end + timedelta(days=30)).date()])
             return items.filter(status=Issue.Status.CLOSED.value)
         return items
 

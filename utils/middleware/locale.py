@@ -4,13 +4,15 @@ from django.utils.cache import patch_vary_headers
 from django.utils import translation
 import json
 
-class RequestBasedLocaleMiddleware(object):
+from django.utils.deprecation import MiddlewareMixin
+
+
+class RequestBasedLocaleMiddleware(MiddlewareMixin):
     """
     This Middleware set the language specified in the request.
     """
 
-    def process_request(self, request):
-        
+    def get_translation(self, request):
         if request.path not in ['/alpha/zoom-event', '/alpha/zoom-event/']:
             if request.method == 'GET' and 'l' in request.GET:
                 language = request.GET['l']
@@ -20,3 +22,8 @@ class RequestBasedLocaleMiddleware(object):
                 translation.activate(language)
         else:
             json_data = json.loads(request.body.decode('utf-8'))
+
+    def __call__(self, request):
+        self.get_translation(request)
+        response = self.get_response(request)
+        return response

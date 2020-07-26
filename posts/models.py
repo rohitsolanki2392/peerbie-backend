@@ -372,6 +372,12 @@ class Post(CacheableMixin, GeoObject):
         attachment.save()
         return post
 
+    def next_weekday(self, d, weekday):
+        days_ahead = weekday - d.weekday()
+        if days_ahead <= 0:
+            days_ahead += 7
+        return d + timedelta(days_ahead)
+
     @classmethod
     def create_todolist_post(cls, folder):
         from folders.models import FolderContents, Folder

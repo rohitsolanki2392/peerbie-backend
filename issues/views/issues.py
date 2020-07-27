@@ -348,7 +348,7 @@ class IssueDetailView(IssueViewBase):
                     else:
                         total_hours += hours
                     minutes = "0%s" % minutes if minutes <= 9 else minutes
-                    development_time = issue.development_time + Decimal("%s.%s" % (total_hours, minutes))
+                    development_time = Decimal(issue.development_time) + Decimal("%s.%s" % (total_hours, minutes))
                     frac, whole = math.modf(development_time)
                     if frac > 0.60:
                         issue.development_time = round(whole + 1 + frac - 0.60, 2)

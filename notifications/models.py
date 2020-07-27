@@ -630,8 +630,14 @@ class InAppNotifications(gismodels.Model):
             title = encode_html(
                 self.content.title or (self.content.description or self.content.body))
             body = _('Reminder about %(title)s') % {'title': title}
+        elif self.inappnotification_type.slug == 'new-todo':
+            body = _('<b>%(user)s</b> added a new todo %(todo)s') % {
+                'user': self.safe_user_name, 'todo': encode_html(self.content.title)}
+        elif self.inappnotification_type.slug == 'todo':
+            body = _('<b>%(todo)s</b> updated') % {
+                'todo': encode_html(self.content.title)}
         elif self.inappnotification_type.slug == 'new-todolist':
-            body = _('<b>%(user)s</b> wants to share todo list %(folder)s') % {
+            body = _('<b>%(user)s</b> wants to collaborate with you for %(folder)s') % {
                 'user': self.safe_user_name, 'folder': encode_html(self.content.name)}
 
         return body

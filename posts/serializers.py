@@ -210,7 +210,8 @@ class PostSerializer(serializers.ModelSerializer):
                         uid=content_privacy.get('department')).exists() else None
                     formatted_value += _(' - Open to %s') % department
                 elif content_privacy.get('classmates'):
-                    year, department = content_privacy.get('classmates').split('-')
+                    year, *department = content_privacy.get('classmates').split('-')
+                    department = '-'.join(department)
                     department = Department.objects.filter(
                         uid=department).values('name').first()['name'] if Department.objects.filter(
                         uid=department).exists() else None

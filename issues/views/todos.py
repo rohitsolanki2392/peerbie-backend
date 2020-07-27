@@ -134,8 +134,8 @@ class ToDoListView(BaseView):
             queryset = ToDo.objects.filter(uid__in=uids).annotate_for_user(self.user)
         if 'assigned' in params:
             queryset = queryset.filter(assignee=self.user)
-        if 'closed_date' in params:
-            closed_date = dparser.parse(params.get('closed_date'), fuzzy=True)
+        if 'closedDate' in params:
+            closed_date = dparser.parse(params.get('closedDate'), fuzzy=True)
             queryset = queryset.filter(closed_date__date=closed_date.date())
         if 'completed' in params:
             queryset = queryset.filter(closed_date__isnull=False)
@@ -487,8 +487,8 @@ class ToDoForUserListView(BaseView):
                 user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
                 content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
             queryset = ToDo.objects.filter(uid__in=uids).annotate_for_user(self.user)
-        if 'closed_date' in params:
-            closed_date = dparser.parse(params.get('closed_date'), fuzzy=True)
+        if 'closedDate' in params:
+            closed_date = dparser.parse(params.get('closedDate'), fuzzy=True)
             queryset = queryset.filter(closed_date__date=closed_date.date())
         if 'completed' in params:
             queryset = queryset.filter(closed_date__isnull=False)

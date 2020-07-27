@@ -9,12 +9,12 @@ from uuid import UUID
 import datetime as dt
 from datetime import datetime
 
-# from django.dispatch import receiver
+from django.dispatch import receiver
 # from uuidfield import UUIDField
 from django.utils.translation import ugettext as _
 
 from django.db import models
-from django.db.models.signals import post_save      # , pre_delete
+from django.db.models.signals import post_save, pre_delete
 from django.conf import settings
 from django.db.models import Q, QuerySet    # , Sum
 # from django.db.models import QuerySet
@@ -35,7 +35,7 @@ from uploads.models import Upload
 # from utils.cache import cached
 # from users.models import Profile
 from users.tasks import create_user_identity_in_mongo
-from notifications.models import InAppNotifications, InAppNotificationType
+from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
 # from geo.models import Postcode
@@ -410,7 +410,7 @@ class Member(models.Model, CacheableMixin):
     referred_object = GenericForeignKey('referred_by_content_type', 'referred_by_id')
     referred_by_member = models.CharField(max_length=32, null=True, blank=True)
     primary_role = models.CharField(max_length=250, null=True, blank=True)
-    role_details = JSONField( null=True, blank=True)
+    role_details = JSONField(null=True, blank=True)
     joined = models.DateTimeField(default=datetime.utcnow)
     # member_info = models.TextField(null=True, blank=True)
     # primary_role = models.TextField(null=True, blank=True)
@@ -515,6 +515,24 @@ class Member(models.Model, CacheableMixin):
         except:
             start = None
         return start
+
+    @property
+    def set_notification_controls(self):
+        if self.role.slug in ['employee', 'high_school_student', 'candidate',
+                              'volunteer']:
+            setting = UserNetworkNotificationSetting(
+                network=self.network, user=self.user,
+                notification_type=UserNetworkNotificationSetting.NotificationType.ALL.value,
+                mute_period=UserNetworkNotificationSetting.MutePeriod.ALL_THE_TIME.value)
+            setting.save()
+        elif self.role.slug in ['student', 'high_school_alumni', 'alumni',
+                                'school_faculty', 'faculty', 'graduate',
+                                'immigrant', 'parent', 'resident']:
+            setting = UserNetworkNotificationSetting(
+                network=self.network, user=self.user,
+                notification_type=UserNetworkNotificationSetting.NotificationType.ONLY_ME.value,
+                mute_period=UserNetworkNotificationSetting.MutePeriod.ALL_THE_TIME.value)
+            setting.save()
 
     @property
     def city_name(self):
@@ -640,7 +658,7 @@ class Member(models.Model, CacheableMixin):
 
     def save(self, *args, **kwargs):
         super(Member, self).save(*args, **kwargs)
-        # create_user_identity_in_mongo.delay(self.user, insert=False)
+        create_user_identity_in_mongo.delay(self.user_id, insert=False)
 
     @property
     def content_privacy_conditions(self):
@@ -855,26 +873,25 @@ def notify_verification(sender, instance, created, raw, **kwargs):
         connection.close()
 
 
-# post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
 
 
-# @receiver(pre_delete, sender=Member)
-# def membership_removal_cleanup(sender, instance, using, **kwargs):
-#     member = instance
-#     print "member delete"
-#     system = User.objects.filter(username='system').get()
+@receiver(pre_delete, sender=Member)
+def membership_removal_cleanup(sender, instance, using, **kwargs):
+    member = instance
+    system = User.objects.filter(username='system').get()
 
-#     other_admin = Member.objects.filter(network=member.network,
-#                                         type=Member.Types.Admin.value).exclude(uid=member.uid).first() or system
+    other_admin = Member.objects.filter(network=member.network,
+                                        type=Member.Types.Admin.value).exclude(uid=member.uid).first() or system
 
-#     if member.network.admin == member.user and other_admin == system:
-#         member.network.admin = other_admin
-#     from folders.models import Folder
-#     Folder.objects.filter(network=member.network, user=member.user).update(user=system)
-#     member_owned_channels = Channel.objects.filter(moderator=member.user, network=member.network)
-#     if not member.network.admin == member.user:
-#         member_owned_channels.update(moderator=member.network.admin)
-#     else:
-#         member_owned_channels.update(moderator=system)
+    if member.network.admin == member.user and other_admin == system:
+        member.network.admin = other_admin
+    from folders.models import Folder
+    Folder.objects.filter(network=member.network, user=member.user).update(user=system)
+    member_owned_channels = Channel.objects.filter(moderator=member.user, network=member.network)
+    if not member.network.admin == member.user:
+        member_owned_channels.update(moderator=member.network.admin)
+    else:
+        member_owned_channels.update(moderator=system)
 
-#     ChannelMember.objects.filter(member=member).delete()
+    ChannelMember.objects.filter(member=member).delete()

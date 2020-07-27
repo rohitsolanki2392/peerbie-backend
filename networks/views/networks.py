@@ -232,7 +232,7 @@ class NetworkDetailView(BaseView):
             result['channels'] = []
             result['membership'] = None
             return Response(result, status=status.HTTP_200_OK)
-            
+
         if (network.state not in [Network.States.Draft.value, Network.States.Inactive.value]) and network.verified:
             # if network.expires and (network.expires < datetime.utcnow()):
             #     return None
@@ -377,8 +377,8 @@ class UserMembershipListView(BaseView):
             raise ErrorBadRequest(_("Network is required"))
         try:
             network = get_object_or_404(Network, uid=network_uid)
-        except Exception as e:
-            raise ErrorBadRequest(e.message)
+        except:
+            return Response("Network not found", status=status.HTTP_404_NOT_FOUND)
 
         if not Member.objects.filter(user=self.user, network=network).exists():
             form = NetworkMemberForm(self.data)
@@ -431,7 +431,7 @@ class UserMembershipListView(BaseView):
                             from dateutil import parser
                             try:
                                 converted_val = parser.parse(self.data.get(result[item]['key'])).date()
-                            except Exception as e:
+                            except:
                                 converted_val = self.data.get(result[item]['key'])
                             if result[item]['model'] == 'Member':
                                 contents = [member]

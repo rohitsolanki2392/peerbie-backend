@@ -105,7 +105,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         exclude = ('posts_last_seen', 'user_platform', 'modified',
                    'startup_uid', 'phone_number', 'availability_status', 'last_seen', 'point',
                    'zoom_token', 'zoom_user_id', 'zoom_acc_id', 'user', 'contact', 'image',
-                   'city', 'startup_type', 'language', 'email',
+                   'city', 'startup_type', 'language',
                    'current_location', 'hometown_location')
 
     def get_name(self, obj):

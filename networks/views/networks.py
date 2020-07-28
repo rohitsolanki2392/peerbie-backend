@@ -1329,12 +1329,10 @@ class DepartmentListViewBase(BaseView):
             query = self.request.GET.get('query', None)
             if query is None:
                 if 'department_qs' in cache:
-                    return cache.get('department_qs')
+                    queryset = cache.get('department_qs')
                 else:
-                    resp = {'meta': {'total_count': queryset.count()},
-                            'objects': [obj.serialized_data for obj in queryset]}
-                    cache.set('department_qs', resp)
-                return Response(resp, status=status.HTTP_200_OK)
+                    cache.set('department_qs', queryset)
+                return self.paginate(queryset)
             else:
                 queryset = queryset.filter(name__icontains=query)
                 return self.paginate(queryset)

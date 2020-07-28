@@ -135,7 +135,7 @@ class DSTTimezone(models.Model):
 
 class Country(GeoArea):
 
-    class CirclePermissions(CustomEnum):
+    class NetworkPermissions(CustomEnum):
         Disabled = 0
         Enabled = 1
         Restricted = 2

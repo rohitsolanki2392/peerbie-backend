@@ -24,7 +24,7 @@ class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
         refresh = self.get_token(self.user)
         data['refresh'] = str(refresh)
         data['access'] = str(refresh.access_token)
-        data['expires'] =  (datetime.now()+refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
+        data['expires'] = (datetime.now() + refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
         serializer = ProfileSerializer(instance=self.user.profile)
         data.update(serializer.data)
         # Add extra responses here
@@ -35,9 +35,9 @@ class AuthTokenRefreshSerializer(TokenRefreshSerializer):
 
     def validate(self, attrs):
         access_token_lifetime = settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME']
-        expires = (datetime.now()+access_token_lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
+        expires = (datetime.now() + access_token_lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
         data = super().validate(attrs)
-        data['expires'] =  expires
+        data['expires'] = expires
         return data
 
 
@@ -90,6 +90,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     unreadInAppNotificationsCount = serializers.SerializerMethodField(method_name='get_unreadinappnotificationscount')
     firstName = serializers.CharField(source='user.first_name')
     lastName = serializers.CharField(source='user.last_name')
+    email = serializers.CharField(source='user.email')
 
     @property
     def get_recent_author_image(self):
@@ -103,7 +104,8 @@ class ProfileSerializer(serializers.ModelSerializer):
         model = Profile
         exclude = ('posts_last_seen', 'user_platform', 'modified',
                    'startup_uid', 'phone_number', 'availability_status', 'last_seen', 'point',
-                   'zoom_token', 'zoom_user_id', 'zoom_acc_id', 'user', 'contact', 'image', 'city', 'startup_type', 'language',
+                   'zoom_token', 'zoom_user_id', 'zoom_acc_id', 'user', 'contact', 'image',
+                   'city', 'startup_type', 'language', 'email',
                    'current_location', 'hometown_location')
 
     def get_name(self, obj):
@@ -222,7 +224,8 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_formatted_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).select_related('member_role', 'member_role__role').only('member_role', 'member_role__role').first()
+            member = Member.objects.filter(user=obj, network=self.network).select_related(
+                'member_role', 'member_role__role').only('member_role', 'member_role__role').first()
             if member:
                 return member.get_formatted_role
         return None
@@ -235,7 +238,8 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_primary_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).select_related('member_role', 'member_role__role').only('member_role', 'member_role__role').first()
+            member = Member.objects.filter(user=obj, network=self.network).select_related(
+                'member_role', 'member_role__role').only('member_role', 'member_role__role').first()
             if member:
                 return member.get_primary_role
         return None

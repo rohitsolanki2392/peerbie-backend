@@ -1332,10 +1332,9 @@ class DepartmentListViewBase(BaseView):
                     queryset = cache.get('department_qs')
                 else:
                     cache.set('department_qs', queryset)
-                return self.paginate(queryset)
             else:
                 queryset = queryset.filter(name__icontains=query)
-                return self.paginate(queryset)
+            return self.paginate(queryset)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 

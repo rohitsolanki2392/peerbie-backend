@@ -1,11 +1,11 @@
 from datetime import datetime
 from django.contrib.auth.models import User
-
+from django.conf import settings
 from uploads.models import Upload
 from users.models import Profile, UserAddress, ContactInformation, Tag
 
 from rest_framework import serializers
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
 # from rest_framework.exceptions import PermissionDenied
 from networks.models import Member
 
@@ -28,6 +28,16 @@ class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
         serializer = ProfileSerializer(instance=self.user.profile)
         data.update(serializer.data)
         # Add extra responses here
+        return data
+
+
+class AuthTokenRefreshSerializer(TokenRefreshSerializer):
+
+    def validate(self, attrs):
+        access_token_lifetime = settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME']
+        expires = (datetime.now()+access_token_lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
+        data = super().validate(attrs)
+        data['expires'] =  expires
         return data
 
 

@@ -15,12 +15,12 @@ from djangorestframework_camel_case.parser import CamelCaseJSONParser
 
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
-from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer
+from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer, AuthTokenRefreshSerializer
 from notifications.serializers import UserNotificationSerializer, UserContentNotificationSerializer
 from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, PasswordResetToken
@@ -623,6 +623,10 @@ class ContactsListView(BaseView):
 
 class AuthTokenObtainPairView(TokenObtainPairView):
     serializer_class = AuthTokenObtainPairSerializer
+
+
+class AuthTokenRefreshView(TokenRefreshView):
+    serializer_class = AuthTokenRefreshSerializer
 
 
 class PeerPasswordResetView(PasswordContextMixin, FormView):

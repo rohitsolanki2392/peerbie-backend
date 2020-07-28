@@ -3,7 +3,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
-from rest_framework_simplejwt.views import TokenRefreshView
+# from rest_framework_simplejwt.views import TokenRefreshView,
 
 # from notifications.views.notifications import InAppNotificationsAllUsersListView
 
@@ -19,11 +19,11 @@ from utils.views.docs import TermsConditionView, PrivacyPolicyView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView
 from issues.views.todos import ToDoListView, ToDoDetailView
-from users.views.users import AuthTokenObtainPairView, PeerPasswordResetView, set_password_custom
+from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, set_password_custom
 from users.views.registrations import PreSignUpView, RegistrationView
 
 urlpatterns = [
-    path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('token/refresh/', AuthTokenRefreshView.as_view(), name='token_refresh'),
     path('token/', AuthTokenObtainPairView.as_view(), name='token_obtain_pair'),
 
     path('users/', include('users.urls')),

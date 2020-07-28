@@ -447,9 +447,9 @@ class ToDoForUserListView(BaseView):
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
 
-        query = params.get('query', '')
-        if query:
-            queryset = queryset.filter(name__icontains=query)
+        # query = params.get('query', '')
+        # if query:
+        #     queryset = queryset.filter(name__icontains=query)
         queryset = queryset.distinct()
         result = list(filter(None, map(self.filter_results, queryset)))
 

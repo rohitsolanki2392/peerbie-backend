@@ -151,8 +151,10 @@ class InAppNotifications(gismodels.Model):
 
     @property
     def collection_id(self):
-        from folders.models import Folder, FolderContents
+        from folders.models import Folder, FolderContents, ToDoList
         if isinstance(self.content, Folder):
+            return str(self.content_uid)
+        elif isinstance(self.content, ToDoList):
             return str(self.content_uid)
         elif isinstance(self.content, FolderContents):
             return str(self.content.folder_id)

@@ -125,12 +125,14 @@ class CommentSerializer(serializers.ModelSerializer):
 
     def get_children(self, obj):
         from users.serializers import UserSerializer
+        network = self.network or obj.network
         return [{'uid': child.uid, 'text': child.text,
-                 'user': UserSerializer(child.user).data} for child in obj.children.only('uid', 'text', 'user')]
+                 'user': UserSerializer(child.user, network=network).data} for child in obj.children.only('uid', 'text', 'user')]
 
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(instance=obj.user).data
+        network = self.network or obj.network
+        return UserSerializer(instance=obj.user, network=network).data
 
 
 class FlagSerializer(serializers.ModelSerializer):

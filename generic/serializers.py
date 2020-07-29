@@ -179,6 +179,7 @@ class VoucherSerializer(serializers.ModelSerializer):
 class RSVPSerializer(serializers.ModelSerializer):
 
     attending = serializers.IntegerField()
+    user = serializers.SerializerMethodField()
     # network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
 
     def __init__(self, *args, **kwargs):
@@ -189,6 +190,11 @@ class RSVPSerializer(serializers.ModelSerializer):
     class Meta:
         model = RSVP
         fields = "__all__"
+
+    def get_user(self, obj):
+        from users.serializers import UserSerializer
+        network = self.network or obj.post.network if getattr(obj, 'post', None) else None
+        return UserSerializer(network=network, user=self.user, instance=obj.user).data
 
 
 class LikeSerializer(serializers.ModelSerializer):

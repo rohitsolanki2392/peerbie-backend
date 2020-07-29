@@ -193,7 +193,8 @@ class RSVPSerializer(serializers.ModelSerializer):
 
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        network = self.network or obj.post.network if getattr(obj, 'post', None) else None
+        network = self.network or obj.post.network \
+            if getattr(obj, 'post', None) else getattr(obj.content, 'network', None)
         return UserSerializer(network=network, user=self.user, instance=obj.user).data
 
 

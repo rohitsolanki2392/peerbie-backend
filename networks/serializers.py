@@ -72,6 +72,26 @@ class NetworkSerializer(serializers.ModelSerializer):
         return obj.city.name if obj.city else None
 
 
+class NetworkBaseSerializer(serializers.ModelSerializer):
+
+    android_app_url = serializers.CharField(source='and_app_url')
+    logo = UploadSerializer()
+    name = serializers.CharField(source='formatted_name')
+    invite_only = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Network
+        fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
+                  'invite_only', 'validation_value')
+
+    def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user', None)
+        super(NetworkBaseSerializer, self).__init__(*args, **kwargs)
+
+    def get_invite_only(self, obj):
+        return obj.api_request_state == obj.ApiRequestStates.Invite_Only.value
+
+
 class MemberListSerializer(serializers.ModelSerializer):
 
     favorite_id = serializers.CharField(source='folder_id')
@@ -80,7 +100,7 @@ class MemberListSerializer(serializers.ModelSerializer):
     role = serializers.SerializerMethodField()
     my_todo_list_id = serializers.CharField(source='todolist_id')
     validation_method = serializers.SerializerMethodField()
-    network = serializers.JSONField(source='get_network_details')
+    network = NetworkBaseSerializer()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

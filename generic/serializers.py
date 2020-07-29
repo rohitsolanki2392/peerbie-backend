@@ -127,7 +127,8 @@ class CommentSerializer(serializers.ModelSerializer):
         from users.serializers import UserSerializer
         network = self.network or obj.network
         return [{'uid': child.uid, 'text': child.text,
-                 'user': UserSerializer(child.user, network=network).data} for child in obj.children.only('uid', 'text', 'user')]
+                 'user': UserSerializer(child.user,
+                                        network=network).data} for child in obj.children.only('uid', 'text', 'user')]
 
     def get_user(self, obj):
         from users.serializers import UserSerializer
@@ -224,6 +225,8 @@ class ShareSerializer(serializers.ModelSerializer):
 
 class ReminderSerializer(serializers.ModelSerializer):
 
+    event_reminder_option = serializers.SerializerMethodField()
+
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
@@ -232,6 +235,11 @@ class ReminderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Reminder
         fields = "__all__"
+
+    def get_event_reminder_option(self, obj):
+        if obj.event_reminder_option:
+            return obj.EventReminderOptions.to_slug(obj.event_reminder_option)
+        return None
 
 
 class RequestSerializer(serializers.ModelSerializer):

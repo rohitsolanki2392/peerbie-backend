@@ -81,6 +81,7 @@ class PostSerializer(serializers.ModelSerializer):
     channel = serializers.SerializerMethodField()
     choices = ChoiceSerializer(many=True)
     mentioned_users = serializers.SerializerMethodField()
+    image = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -139,7 +140,8 @@ class PostSerializer(serializers.ModelSerializer):
                   # # # needs optimisation
                   'welcome_count',
                   'location_name',
-                  'votes_formatted'
+                  'votes_formatted',
+                  'image'
                   )
 
     def check_new_post(self, obj):
@@ -185,6 +187,12 @@ class PostSerializer(serializers.ModelSerializer):
         if obj.type == Post.Types.EVENT.value:
             return obj.rsvps.filter(attending=2).count()
         return 0
+
+    @cached
+    def get_image(self, obj):
+        if obj.upload:
+            return obj.upload.serialized_data
+        return None
 
     @cached
     def get_votes_formatted(self, obj):
@@ -347,7 +355,8 @@ class PostSerializer(serializers.ModelSerializer):
                     status=Issue.Status.CLOSED.value, closed_date__date__range=[obj.created.date(), end.date()]).count()
             summarized['totalCount'] = summarized['closedTodos'] + \
                 summarized['openTodos']
-        return summarized
+            return summarized
+        return None
 
     @cached
     def get_author(self, obj):

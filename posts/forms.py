@@ -384,6 +384,7 @@ class PostForm(forms.Form):
                 if upload.filter(owner=instance.author).exists():
                     upload = upload.filter(owner=instance.author)
                 upload = upload[0]
+            instance.upload = upload
             if not PostAttachment.objects.filter(post=instance, upload=upload).exists():
                 photo = PostAttachment(post=instance, upload=upload)
                 photo.type = PostAttachment.AttachmentTypes.PHOTO.value

@@ -1329,15 +1329,12 @@ class DepartmentListViewBase(BaseView):
             query = self.request.GET.get('query', None)
             if query is None:
                 if 'department_qs' in cache:
-                    return cache.get('department_qs')
+                    queryset = cache.get('department_qs')
                 else:
-                    resp = {'meta': {'total_count': queryset.count()},
-                            'objects': [obj.serialized_data for obj in queryset]}
-                    cache.set('department_qs', resp)
-                return Response(resp, status=status.HTTP_200_OK)
+                    cache.set('department_qs', queryset)
             else:
                 queryset = queryset.filter(name__icontains=query)
-                return self.paginate(queryset)
+            return self.paginate(queryset)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 
@@ -1656,11 +1653,11 @@ class NetworksSearchListView(BaseView):
         # serializer = NetworkSerializer(qs, network=self.network, user=self.user, many=True)
         result['objects'] = NetworkSerializer(qs, user=self.user, many=True).data
         if not qs.exists():
-            if country.get_network_permission(network_type) == Country.NetworkPermissions.Disabled:
+            if country.get_network_permission(network_type) == Country.NetworkPermissions.Disabled.value:
                 return result
-            if country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled:
+            if country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled.value:
                 verified = True
-            elif country.get_network_permission(network_type) == Country.NetworkPermissions.Restricted:
+            elif country.get_network_permission(network_type) == Country.NetworkPermissions.Restricted.value:
                 verified = False
             if not search_sub_type and type_resp['target'] == 'CompanySearch':
                 # address = city = state = None
@@ -1844,7 +1841,7 @@ class NetworksSearchListView(BaseView):
                     if isinstance(content, Network) and content.verified:
                         result = NetworkSerializer(instance=network).data
                     elif content.verified and\
-                            country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled:
+                            country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled.value:
                         if getattr(content, 'name', None):
                             name = content.name
                         elif getattr(content, 'website', None):
@@ -1872,7 +1869,7 @@ class NetworksSearchListView(BaseView):
                             result['objects'] = [result]
                     else:
                         if country.get_network_permission(network_type) in [
-                                Country.NetworkPermissions.Restricted, Country.NetworkPermissions.Enabled]:
+                                Country.NetworkPermissions.Restricted.value, Country.NetworkPermissions.Enabled.value]:
                             content_request = Request.objects.filter(
                                 content_type=ContentType.objects.get_for_model(content),
                                 content_uid=content.pk, state=Request.States.ACTIVE.value).first()
@@ -1883,7 +1880,7 @@ class NetworksSearchListView(BaseView):
                                     content.create_inappnotifications(inappnotification_type, user=self.user)
                 else:
                     if target != 'City' and country.get_network_permission(network_type) in [
-                            Country.NetworkPermissions.Restricted, Country.NetworkPermissions.Enabled]:
+                            Country.NetworkPermissions.Restricted.value, Country.NetworkPermissions.Enabled.value]:
                         content = content_type.model_class()()
                         content.name = query
                         if target == 'Network':
@@ -1892,7 +1889,7 @@ class NetworksSearchListView(BaseView):
                         content.country = country
                         content.verified = False
                         content.save()
-                        if country.get_network_permission(network_type) == Country.NetworkPermissions.Restricted:
+                        if country.get_network_permission(network_type) == Country.NetworkPermissions.Restricted.value:
                             content_request = Request.objects.filter(
                                 content_type=ContentType.objects.get_for_model(content),
                                 content_uid=content.pk, state=Request.States.ACTIVE.value).first()

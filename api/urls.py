@@ -15,7 +15,6 @@ from networks.views.networks import MembershipVerification, MembershipReVerifica
     MembershipDetailView
 from generic.views.welcomes import WelcomeForMemberListView
 # from users.views.contacts import ContactsDetailView
-from utils.views.docs import TermsConditionView, PrivacyPolicyView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView
 from issues.views.todos import ToDoListView, ToDoDetailView
@@ -45,8 +44,7 @@ urlpatterns = [
     path('comments/<uuid:content_pk>/likes/', LikeForCommentListView.as_view(), name='comment-like-root'),
     # path('messages/', InAppNotificationsAllUsersListView.as_view(), name='all-users-messages'),
     path('redirect/', AppRedirectView.as_view(), name='redirect-to-app'),
-    path('terms_conditions/', TermsConditionView.as_view(), name='terms-condition'),
-    path('privacy_policy/', PrivacyPolicyView.as_view(), name='privacy-policy'),
+
     path('roles/<str:slug>/', RoleDetailView.as_view(), name='role-details'),
     path('membership_verification/', MembershipVerification.as_view(), name='membership-verification'),
     path('memberships/<uuid:membership_uid>/', MembershipReVerification.as_view(), name='membership-re-verification'),

@@ -227,6 +227,14 @@ class GenericBase(models.Model):
         return Member.objects.filter(user=self.user, network=self.network).first()
 
     @property
+    def post(self):
+        if hasattr(self, 'post'):
+            return self.post
+        elif isinstance(self.content, Post):
+            return self.content
+        return None
+
+    @property
     # @cached
     def summarized(self):
         # No need of 'user' if the it is voucher since it will be

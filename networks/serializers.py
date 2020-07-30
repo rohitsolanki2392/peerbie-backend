@@ -132,6 +132,8 @@ class MemberSerializer(serializers.ModelSerializer):
     member_role = serializers.SerializerMethodField(method_name='get_member_role')
     favorite_id = serializers.CharField(source='folder_id')
     member_type = serializers.CharField(source='get_type_display')
+    validation_method = serializers.SerializerMethodField()
+    network = NetworkBaseSerializer()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -143,7 +145,8 @@ class MemberSerializer(serializers.ModelSerializer):
         fields = ['uid', 'bio_line', 'formatted_role', 'member_role', 'my_relations',
                   'todolist_id', 'state', 'user', 'my_todo_list_id',
                   'favorite_id', 'member_type', 'availability_status', 'verification_email',
-                  'validated', 'visibility', 'joined', 'posts_last_seen'
+                  'validated', 'visibility', 'joined', 'posts_last_seen',
+                  'validation_method', 'network'
                   ]
 
     def get_member_role(self, obj):
@@ -153,6 +156,9 @@ class MemberSerializer(serializers.ModelSerializer):
         data['info'] = obj.role_details
         return data
 
+    def get_validation_method(self, obj):
+        return obj.role.validation_method if obj.role else None
+    
 
 class MemberBaseSerializer(serializers.ModelSerializer):
     images = ImageSerializer(source='user.profile.images', many=True, read_only=True)

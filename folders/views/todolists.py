@@ -61,10 +61,10 @@ class ToDoListListView(BaseView):
         if todolist.collaboration:
             if todolist.custom_privacy and self.user.id not in todolist.custom_privacy:
                 raise ErrorCredentials()
-            if todolist.network and todolist.content_privacy:
+            if todolist.network_id and todolist.content_privacy:
                 todolists = ToDoList.objects.filter(uid=todolist.uid)
-                network = todolist.network
-                member = Member.objects.filter(user=self.user, network=network).first()
+                network = todolist.network_id
+                member = Member.objects.filter(user=self.user, network__uid=network).first()
                 if not member:
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
@@ -82,7 +82,7 @@ class ToDoListListView(BaseView):
         collaboration = self.request.GET.get('collaboration', None)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = get_object_or_404(Network, pk=network_uid)
+        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
 
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
@@ -249,10 +249,10 @@ class ToDoListDetailView(BaseView):
         if todolist.collaboration:
             if todolist.custom_privacy and self.user.id not in todolist.custom_privacy:
                 raise ErrorCredentials()
-            if todolist.network and todolist.content_privacy:
+            if todolist.network_id and todolist.content_privacy:
                 todolists = ToDoList.objects.filter(uid=todolist.uid)
-                network = todolist.network
-                member = Member.objects.filter(user=self.user, network=network).first()
+                network = todolist.network_id
+                member = Member.objects.filter(user=self.user, network__uid=network).first()
                 if not member:
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
@@ -350,7 +350,7 @@ class ToDoListForUserListView(BaseView):
     serializer_class = FolderSerializer
 
     def get(self, request, username):
-        user = get_object_or_404(User, username=username)
+        user = get_object_or_404(User.objects.only('id','username'), username=username)
         todolists = ToDoList.objects.filter(issue_collection=True)
         author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
         queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))

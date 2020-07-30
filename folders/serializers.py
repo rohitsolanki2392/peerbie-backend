@@ -9,6 +9,7 @@ from networks.serializers import ChannelSerializer
 
 from notifications.models import UserContentNotification
 # from django.contrib.contenttypes.models import ContentType
+from utils.cache.utils import cached
 
 
 class FolderSerializer(serializers.ModelSerializer):
@@ -77,6 +78,7 @@ class FolderSerializer(serializers.ModelSerializer):
     def get_privacy(self, obj):
         return formatted_privacy_settings(obj)
 
+    @cached
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network).data
 

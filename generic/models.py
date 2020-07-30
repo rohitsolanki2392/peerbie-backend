@@ -96,6 +96,7 @@ class GenericBase(models.Model):
             time_frame = datetime.now() - timedelta(hours=POST_SORTING_TIMEFRAME_REF)
             if isinstance(self.content, Post):
                 self.post = self.content
+                self.post.delete_from_cache()
                 if (Like.objects.filter(
                     content_uid=self.content.uid, content_type=ctype,
                     created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (
@@ -105,6 +106,7 @@ class GenericBase(models.Model):
                     self.content.save()
             if hasattr(self.content, 'content') and isinstance(self.content.content, Post):
                 self.post = self.content.content
+                self.post.delete_from_cache()
                 if (Like.objects.filter(
                     content_uid=self.content.content.uid, content_type=ctype,
                     created__gt=time_frame).count() >= POST_SORTING_LIKE_COUNT) or (

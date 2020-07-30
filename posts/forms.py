@@ -18,8 +18,8 @@ class PostForm(forms.Form):
 
     title = forms.CharField(widget=forms.Textarea, required=False)
     body = forms.CharField(widget=forms.Textarea, required=False)
-    content_type = forms.CharField(widget=forms.Textarea, required=False)
-    content_uid = forms.CharField(widget=forms.Textarea, required=False)
+    # content_type = forms.CharField(widget=forms.Textarea, required=False)
+    # content_uid = forms.CharField(widget=forms.Textarea, required=False)
     upload = MultipleUploadField(max_uids=1, required=False)
     state = forms.ChoiceField(
         choices=Post.States.as_user_friendly_slugs(),
@@ -86,8 +86,8 @@ class PostForm(forms.Form):
         'state': 'state',
         'category': 'category',
         'state': 'state',
-        'content_type': 'content_type',
-        'content_uid': 'content_uid',
+        # 'content_type': 'content_type',
+        # 'content_uid': 'content_uid',
         'rating': 'rating',
         # 'pinned': 'pinned',
         'channel': 'channel',
@@ -476,8 +476,8 @@ class PostForm(forms.Form):
 class PostChangeForm(PostForm):
     title = forms.CharField(widget=forms.Textarea, required=False)
     body = forms.CharField(widget=forms.Textarea, required=False)
-    content_type = forms.CharField(widget=forms.Textarea, required=False)
-    content_uid = forms.CharField(widget=forms.Textarea, required=False)
+    # content_type = forms.CharField(widget=forms.Textarea, required=False)
+    # content_uid = forms.CharField(widget=forms.Textarea, required=False)
     upload = MultipleUploadField(max_uids=1, required=False)
     body = forms.CharField(widget=forms.Textarea, required=False)
     state = forms.ChoiceField(
@@ -506,8 +506,8 @@ class PostChangeForm(PostForm):
         'state': 'state',
         'type': 'category',
         'state': 'state',
-        'content_type': 'content_type',
-        'content_uid': 'content_uid',
+        # 'content_type': 'content_type',
+        # 'content_uid': 'content_uid',
         'rating': 'rating',
         'channel': 'channel',
         'shareable': 'shareable',

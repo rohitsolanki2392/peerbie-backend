@@ -71,6 +71,10 @@ class GenericListViewBase(BaseView):
         return queryset
 
     def process_queryset(self, request, queryset):
+        queryset = self.apply_sort_order(queryset)
+
+        queryset = self.filter_hook(queryset)
+
         return self.paginate(queryset)
 
 

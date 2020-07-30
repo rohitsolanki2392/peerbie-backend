@@ -15,6 +15,7 @@ from devices.views import ExternalOnDemandNotification
 from notifications.views.notifications import NotificationReports
 from utils.staffadmin import staff_admin
 from networks.views.networks import NetworkLocations
+from utils.views.docs import TermsConditionView, PrivacyPolicyView
 
 
 urlpatterns = [
@@ -33,7 +34,8 @@ urlpatterns = [
      # move to networks
     path('networks/edit/<uuid:network_uid>/', NetworkLocations.as_view(), name='network-edit'),
     path('url_preview/', TemplateView.as_view(template_name="url_preview.html"), name='contact-detail'),
-
+    path('terms_conditions/', TermsConditionView.as_view(), name='terms-condition'),
+    path('privacy_policy/', PrivacyPolicyView.as_view(), name='privacy-policy'),
 ]
 
 if settings.DEBUG:

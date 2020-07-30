@@ -103,7 +103,8 @@ class BaseView(generics.GenericAPIView):
         """Check if the requesting user has authorization to view contents."""
 
         network_uid = request.GET.get('app_id', None)
-        self.network = Network.objects.filter(uid=network_uid).only('uid', 'name', 'country', 'pinned_post', 'network_type',
+        self.network = Network.objects.filter(uid=network_uid).only(
+            'uid', 'name', 'country', 'pinned_post', 'network_type',
             'state', 'verified', 'admin').first()
         self.user = request.user
         self.data = request.GET.copy()
@@ -122,7 +123,7 @@ class BaseView(generics.GenericAPIView):
 
         if network_uid and not self.network:
             raise ErrorPermissions
-        if request.user and self.network:
+        if request.user.is_authenticated and self.network:
             if not Member.objects.filter(user=request.user, network=self.network).exists():
                 raise ErrorPermissions
             else:

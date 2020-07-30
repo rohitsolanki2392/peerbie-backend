@@ -330,8 +330,10 @@ class CommentForPostListView(GenericForContentListView):
     def get(self, request, content_pk):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(Post)
-        post = get_object_or_404(Post, pk=content_pk)
-        queryset = Comment.objects.filter(content_type=content_type, content_uid=post.uid)
+        post = get_object_or_404(Post.objects.only('uid'), pk=content_pk)
+        queryset = Comment.objects.filter(content_type=content_type, content_uid=post.uid
+            ).select_related('user', 'user__profile', 'parent', 'parent__user', 'parent__user__profile').prefetch_related(
+            'comment_set', 'tags', 'mentioned_users', 'commentattachment_set')
         return self.process_queryset(request, queryset)
 
 

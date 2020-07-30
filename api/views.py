@@ -122,7 +122,7 @@ class BaseView(generics.GenericAPIView):
 
         if network_uid and not self.network:
             raise ErrorPermissions
-        if request.user and self.network:
+        if request.user and request.user.is_authenticated and self.network:
             if not Member.objects.filter(user=request.user, network=self.network).exists():
                 raise ErrorPermissions
             else:

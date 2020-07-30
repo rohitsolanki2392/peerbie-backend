@@ -10,6 +10,7 @@ from generic.models import (Rating, Comment, CommentAttachment, Flag, RSVP,
 from network_settings.models import Location
 from networks.models import Member, Network
 from uploads.models import Upload
+from utils.cache.utils import cached
 
 
 class GenericBaseSerializer(serializers.ModelSerializer):
@@ -27,9 +28,9 @@ class GenericBaseSerializer(serializers.ModelSerializer):
     uid = serializers.UUIDField()
     created = serializers.DateTimeField()
     # content relationship
-    content_type = serializers.PrimaryKeyRelatedField(queryset=ContentType.objects.all(), required=False)
+    content_type = serializers.PrimaryKeyRelatedField(queryset=ContentType.objects.only('uid').all(), required=False)
     content_uid = serializers.UUIDField()
-    content = serializers.PrimaryKeyRelatedField(queryset=ContentType.objects.all(), required=False)
+    content = serializers.PrimaryKeyRelatedField(queryset=ContentType.objects.only('uid').all(), required=False)
 
 
 class RatingSerializer(serializers.ModelSerializer):
@@ -43,7 +44,7 @@ class RatingSerializer(serializers.ModelSerializer):
         self.user = kwargs.pop('user', None)
         super(RatingSerializer, self).__init__(*args, **kwargs)
 
-    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
+    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.only('uid').all(), required=False)
 
 
 class CommentParentSerializer(serializers.ModelSerializer):
@@ -65,6 +66,7 @@ class CommentParentSerializer(serializers.ModelSerializer):
     def get_content_type(self, obj):
         return obj.content_type.model if obj.content_type else None
 
+    @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
         return UserSerializer(instance=obj.user).data
@@ -96,24 +98,27 @@ class CommentSerializer(serializers.ModelSerializer):
     def get_my_relations(self, obj):
         return obj.my_relations(self.user) if self.user else None
 
+    @cached
     def get_parent(self, obj):
-        if obj.parent:
+        if obj.parent_id:
             data = CommentParentSerializer(instance=obj.parent).data
             # data['parent'] = True
             return data
         return None
 
     def get_content_type(self, obj):
-        return obj.content_type.model if obj.content_type else None
+        return obj.content_type.model if obj.content_type_id else None
 
+    @cached
     def get_mentioned_users(self, obj):
         from users.serializers import UserSerializer
         network = self.network or obj.network
         if obj.mentioned_users.exists():
-            return UserSerializer(obj.mentioned_users.all(), network=network, many=True).data
+            return UserSerializer(obj.mentioned_users.select_related('profile').prefetch_related('profile__images').all(), network=network, many=True).data
         else:
             return None
 
+    @cached
     def get_tags(self, obj):
         return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid', 'name')]
 
@@ -123,13 +128,14 @@ class CommentSerializer(serializers.ModelSerializer):
     def get_children_count(self, obj):
         return obj.children.count()
 
+    @cached
     def get_children(self, obj):
         from users.serializers import UserSerializer
         network = self.network or obj.network
         return [{'uid': child.uid, 'text': child.text,
                  'user': UserSerializer(child.user,
-                                        network=network).data} for child in obj.children.only('uid', 'text', 'user')]
-
+                                        network=network).data} for child in obj.comment_set.select_related('user', 'user__profile').only('uid', 'text', 'user')]
+    @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = self.network or obj.network
@@ -140,7 +146,7 @@ class FlagSerializer(serializers.ModelSerializer):
 
     reason = serializers.CharField()
     text = serializers.CharField()
-    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
+    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.only('uid').all(), required=False)
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -191,6 +197,7 @@ class RSVPSerializer(serializers.ModelSerializer):
         model = RSVP
         fields = "__all__"
 
+    @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = self.network or obj.post.network \
@@ -212,6 +219,7 @@ class LikeSerializer(serializers.ModelSerializer):
         model = Like
         fields = ('username', 'created', 'uid', 'user')
 
+    @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = self.network or obj.post.network if getattr(obj, 'post', None) else None
@@ -306,14 +314,14 @@ class FollowSerializer(serializers.ModelSerializer):
 class CommentAttachmentSerializer(GenericBaseSerializer):
 
     uid = serializers.UUIDField()
-    comment = serializers.PrimaryKeyRelatedField(queryset=Comment.objects.all(), required=False)
+    comment = serializers.PrimaryKeyRelatedField(queryset=Comment.objects.only('uid').all(), required=False)
     type = serializers.IntegerField()
-    upload = serializers.PrimaryKeyRelatedField(queryset=Upload.objects.all(), required=False)
+    upload = serializers.PrimaryKeyRelatedField(queryset=Upload.objects.only('uid').all(), required=False)
     url = serializers.URLField()
     pdf = serializers.FileField()
     preview = serializers.CharField()
-    location = serializers.PrimaryKeyRelatedField(queryset=Location.objects.all(), required=False)
-    member = serializers.PrimaryKeyRelatedField(queryset=Member.objects.all(), required=False)
+    location = serializers.PrimaryKeyRelatedField(queryset=Location.objects.only('uid').all(), required=False)
+    member = serializers.PrimaryKeyRelatedField(queryset=Member.objects.only('uid').all(), required=False)
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

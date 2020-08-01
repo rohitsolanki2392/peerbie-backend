@@ -34,7 +34,7 @@ class RelationShipListView(BaseView):
 
     def get(self, request, username, status_slug):
         """Get the user's details"""
-        user = get_object_or_404(User, username=username)
+        user = get_object_or_404(User.objects.only('id'), username=username)
         network = self.request.GET.get('network', None)
 
         relationship_status = self.get_relationship_status_or_404(status_slug)
@@ -48,7 +48,7 @@ class RelationShipListView(BaseView):
         else:
             queryset = Relationship.objects.filter(from_user=user, status=relationship_status)
         if network and network != 'contact':
-            network = get_object_or_404(Network, pk=network)
+            network = get_object_or_404(Network.objects.only('uid'), pk=network)
             queryset = queryset.filter(network=network)
 
         return self.paginate(queryset)

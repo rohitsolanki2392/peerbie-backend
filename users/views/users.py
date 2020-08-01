@@ -56,8 +56,8 @@ class UserDetailView(BaseView):
     serializer_class = ProfileSerializer
 
     def get(self, request, username, format=None):
-        user = get_object_or_404(User, username=username)
-        profile = Profile.objects.get(user=user)
+        user = get_object_or_404(User.objects.only('id'), username=username)
+        profile = Profile.objects.select_related('user').prefetch_related('images').get(user=user)
 
         serializer = ProfileSerializer(instance=profile)
         return Response(serializer.data)
@@ -209,7 +209,7 @@ class UserMuteView(BaseView):
 
     def get(self, request, username, format=None):
         """Get the user's details"""
-        user = get_object_or_404(User, username=username)
+        user = get_object_or_404(User.objects.only('id'), username=username)
         queryset = UserNotification.objects.filter(user=user)
 
         return self.paginate(queryset)
@@ -280,13 +280,13 @@ class UserVisibilityView(BaseView):
 
     def get(self, request, username, format=None):
         """Get the user's details"""
-        user = get_object_or_404(User, username=username)
-        members = Member.objects.filter(user=user)
+        user = get_object_or_404(User.objects.only('id'), username=username)
+        members = Member.objects.filter(user=user).values('uid', 'visibility')
         visibility_list = []
         for member in members:
             visibility_list.append({
-                "uid": member.uid,
-                "visibility": member.visibility
+                "uid": member['uid'],
+                "visibility": member['visibility']
 
             })
         return JsonResponse({"success": True, "data": visibility_list}, status=200)
@@ -364,11 +364,11 @@ class UserContentMuteView(BaseView):
 
         params = request.GET
 
-        user = get_object_or_404(User, username=username)
+        user = get_object_or_404(User.objects.only('id'), username=username)
         queryset = UserContentNotification.objects.filter(user=user)
         network = params.get('network', None)
         if network and Network.objects.filter(uid=network).exists():
-            network = Network.objects.get(uid=network)
+            network = Network.objects.only('uid').get(uid=network)
             queryset = queryset.filter(network=network)
 
         query = params.get('query', '')
@@ -435,7 +435,7 @@ class UserMuteDetailView(BaseView):
     serializer_class = UserNotificationSerializer
 
     def get(self, request, username, mute_uid):
-        mute = get_object_or_404(UserNotification, pk=mute_uid)
+        mute = get_object_or_404(UserNotification.objects.select_related('user').only('user__username'), pk=mute_uid)
         if mute.user.username != username:
             raise ErrorPermissions()
 
@@ -488,7 +488,7 @@ class ContactsListView(BaseView):
 
     def get(self, request, username):
 
-        user = get_object_or_404(User, username=username)
+        user = get_object_or_404(User.objects.only('id'), username=username)
         if not self.user.username == username:
             raise ErrorPermissions()
 

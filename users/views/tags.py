@@ -27,7 +27,7 @@ class TagsListView(BaseView):
 
     def get(self, request, username):
 
-        user = get_object_or_404(User, username=username)
+        user = get_object_or_404(User.objects.only('id'), username=username)
         if not self.user.username == username:
             raise ErrorPermissions()
 

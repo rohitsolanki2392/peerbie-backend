@@ -28,7 +28,7 @@ class ChoiceForPostListView(BaseView):
 
     def get(self, request, post_uid):
 
-        post = get_object_or_404(Post, pk=post_uid)
+        post = get_object_or_404(Post.objects.only('uid'), pk=post_uid)
         choices = []
 
         choices = Choice.objects.filter(post=post)
@@ -84,9 +84,9 @@ class ChoiceForPostDetailView(BaseView):
         return
 
     def get(self, request, post_uid, choice_uid):
-        post = get_object_or_404(Post, pk=post_uid)
-        choice = get_object_or_404(Choice, pk=choice_uid)
-        if choice.post != post:
+        post = get_object_or_404(Post.objects.only('uid'), pk=post_uid)
+        choice = get_object_or_404(Choice.objects.select_related('post'), pk=choice_uid)
+        if choice.post.uid != post.uid:
             raise ErrorPermissions()
         serializer = ChoiceSerializer(instance=choice)
         return Response(serializer.data, status=status.HTTP_200_OK)

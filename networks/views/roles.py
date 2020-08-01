@@ -44,6 +44,6 @@ class RoleDetailView(BaseView):
                          'roleRestriction': role.role_restriction,
                          'networkId': role.network_type})
         if network:
-            network = get_object_or_404(Network, uid=network)
+            network = get_object_or_404(Network.objects.only('uid', 'validation_value'), uid=network)
             response['validationValue'] = network.validation_value
         return Response(response, status=status.HTTP_200_OK)

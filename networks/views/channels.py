@@ -40,7 +40,7 @@ class ChannelListView(BaseView):
     serializer_class = ChannelSerializer
 
     def get(self, request, network_uid):
-        network = get_object_or_404(Network, pk=network_uid)
+        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
         queryset = Channel.objects.filter(network=network)
         hidden_channels = queryset.filter(access=Channel.AccessTypes.Hidden.value).values_list('uid', flat=True)
         queryset = queryset.exclude(access=Channel.AccessTypes.Hidden.value)
@@ -53,7 +53,7 @@ class ChannelListView(BaseView):
             if Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                      Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
                 member = Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
-                                               Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
+                                               Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).first()
                 if member and member.content_privacy_conditions:
                     queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                                member.content_privacy_conditions |

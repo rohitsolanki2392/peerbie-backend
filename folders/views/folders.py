@@ -544,10 +544,10 @@ class IssueCollectionsListView(BaseView):
         if folder.collaboration:
             if folder.custom_privacy and self.user.id not in folder.custom_privacy:
                 raise ErrorCredentials()
-            if folder.network and folder.content_privacy:
+            if folder.network_id and folder.content_privacy:
                 folders = Folder.objects.filter(uid=folder.uid)
-                network = folder.network
-                member = Member.objects.filter(user=self.user, network=network).first()
+                network = folder.network_id
+                member = Member.objects.filter(user=self.user, network__uid=network).first()
                 if not member:
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
@@ -568,7 +568,7 @@ class IssueCollectionsListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        network = get_object_or_404(Network, uid=network_uid)
+        network = get_object_or_404(Network.objects.only('uid'), uid=network_uid)
         folders = Folder.objects.filter(network=network, issue_collection=True)
         author_folders = folders.filter(user=self.user)
         queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
@@ -587,7 +587,7 @@ class IssueCollectionsListView(BaseView):
         if not member:
             raise ErrorPermissions()
         if channel_uid:
-            channel = get_object_or_404(Channel, uid=channel_uid)
+            channel = get_object_or_404(Channel.objects.only('uid'), uid=channel_uid)
             if not channel.access == Channel.AccessTypes.Open.value:
                 if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
                                                     state=ChannelMember.States.Active.value).exists():
@@ -666,12 +666,12 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
             if query:
                 queryset = queryset.fulltext(query)
             member = None
-            if folder.network:
-                network = folder.network
-                member = Member.objects.filter(network=network, user=self.user).first()
+            if folder.network_id:
+                network = folder.network_id
+                member = Member.objects.filter(network__uid=network, user=self.user).first()
 
                 if channel_uid:
-                    channel = get_object_or_404(Channel, uid=channel_uid)
+                    channel = get_object_or_404(Channel.objects.only('uid'), uid=channel_uid)
                     if not channel.access == Channel.AccessTypes.Open.value:
                         if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
                                                             state=ChannelMember.States.Active.value).exists():

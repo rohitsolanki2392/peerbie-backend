@@ -11,7 +11,7 @@ from .base import NotificationServiceBase
 from networks.models import Network, Member
 from posts.models import Post
 from django.contrib.contenttypes.models import ContentType
-from issues.models import Issue
+from issues.models import Issue, ToDo
 from notifications.models import InAppNotificationReport, InAppNotificationType,\
     InAppNotifications
 
@@ -115,7 +115,8 @@ class FCM(NotificationServiceBase):
                     payload['contentUid'] = str(content.content.content_uid)
                     payload['comment_id'] = str(content.content_uid)
                 elif getattr(content.content, 'content', None) and isinstance(content.content.content, Issue):
-                    payload['contentType'] = 'Issue'
+
+                    payload['contentType'] = 'ToDo 'if ToDo.objects.filter(uid=content.content.content_uid).exists() else 'Issue'
                     payload['contentUid'] = str(content.content.content_uid)
                     payload['comment_id'] = str(content.content_uid)
 

@@ -27,7 +27,7 @@ from ..serializers import IssueSerializer, ProductSerializer
 from notifications.models import InAppNotificationType
 from networks.models import Network, Member
 from network_settings.models import Location as NetworkLocation
-from folders.models import Folder
+from folders.models import Folder, FolderContents
 # from users.models import Profile
 # from users.tasks import update_last_seen
 from hashtags.models import HashTag
@@ -468,5 +468,10 @@ class ProductDetailView(BaseView):
         product = get_object_or_404(Product, pk=product_uid)
         if product not in network.issue_products.all():
             raise ErrorBadRequest()
+        folders = Folder.objects.filter(slug__startswith=product.slug, network=network)
+        FolderContents.objects.filter(folder_id__in=folders.values_list('uid', flat=True)).delete()
+        Issue.objects.filter(product=product, network=network).delete()
+        folders.delete()
+
         product.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

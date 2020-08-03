@@ -8,6 +8,7 @@ from networks.serializers import ChannelSerializer
 from users.models import get_user_full_name
 from folders.models import ToDoList
 from issues.models import ToDo
+from utils.cache.utils import cached
 
 
 class UserNotificationSerializer(serializers.ModelSerializer):
@@ -69,6 +70,7 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
                 return 'todo'
         return content_type
 
+    @cached
     def get_post_uid(self, obj):
         return getattr(obj.content, 'post_uid', None)
 
@@ -78,15 +80,19 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
     def get_state(self, obj):
         return InAppNotifications.States.to_slug(obj.state)
 
+    @cached
     def get_body(self, obj):
         return obj.generate_body()
 
+    @cached
     def get_title(self, obj):
         return obj.generate_title
 
+    @cached
     def get_parent_type(self, obj):
         return obj.get_parent_type_uid(get_type='parent_type')
 
+    @cached
     def get_parent_uid(self, obj):
         return obj.get_parent_type_uid(get_type='parent_uid')
 

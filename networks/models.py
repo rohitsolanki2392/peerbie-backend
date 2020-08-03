@@ -668,7 +668,7 @@ class Member(models.Model, CacheableMixin):
                 for j in map(dict, itertools.combinations(self.role_details.items(), i + 1)):
                     values.append(j)
 
-        if self.membership_level:
+        if self.membership_level_id:
             values.append({"membership_level": "%s"} % str(self.membership_level.uid))
             values.append({"renewalStatus": "%s"}
                           % str(self.membership_level.RenewalFreequencies.to_slug(

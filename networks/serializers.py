@@ -10,6 +10,7 @@ from django.contrib.contenttypes.models import ContentType
 from users.serializers import UserSerializer, ImageSerializer
 from uploads.serializers import UploadSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
+from utils.cache.utils import cached
 
 
 class NetworkSerializer(serializers.ModelSerializer):
@@ -69,7 +70,7 @@ class NetworkSerializer(serializers.ModelSerializer):
         return obj.api_request_state == obj.ApiRequestStates.Invite_Only.value
 
     def get_city_name(self, obj):
-        return obj.city.name if obj.city else None
+        return obj.city.name if obj.city_id else None
 
 
 class NetworkBaseSerializer(serializers.ModelSerializer):
@@ -149,6 +150,7 @@ class MemberSerializer(serializers.ModelSerializer):
                   'validation_method', 'network'
                   ]
 
+    @cached
     def get_member_role(self, obj):
         data = {}
         if obj.member_role:
@@ -156,6 +158,7 @@ class MemberSerializer(serializers.ModelSerializer):
         data['info'] = obj.role_details
         return data
 
+    @cached
     def get_validation_method(self, obj):
         return obj.role.validation_method if obj.role else None
     
@@ -215,6 +218,7 @@ class ChannelMemberSerializer(serializers.ModelSerializer):
                   # 'month_reward', 'total_reward'
                   ]
 
+    @cached
     def get_member_role(self, obj):
         data = {}
         if obj.member.member_role:
@@ -222,6 +226,7 @@ class ChannelMemberSerializer(serializers.ModelSerializer):
         data['info'] = obj.member.role_details
         return data
 
+    @cached
     def get_user(self, obj):
         return UserSerializer(instance=obj.member.user, context={'network': obj.member.network, 'user': self.user}).data
 
@@ -250,6 +255,7 @@ class ChannelSerializer(serializers.ModelSerializer):
 
                   ]
 
+    @cached
     def get_memberships(self, obj):
         if self.user:
             membership = obj.get_memberships(self.user)
@@ -261,5 +267,6 @@ class ChannelSerializer(serializers.ModelSerializer):
             user=self.user, content_uid=obj.uid, content_type=ContentType.objects.get_for_model(obj)).values('uid').first()
         return mute['uid'] if mute else None
 
+    @cached
     def get_moderator(self, obj):
         return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data

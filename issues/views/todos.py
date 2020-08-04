@@ -169,7 +169,7 @@ class ToDoListView(BaseView):
                 if not User.objects.filter(username=username).exists():
                     raise ErrorBadRequest('Invalid username %s in assigned_user' % username)
                 else:
-                    valid_assigned_users.append(User.objects.filter(username=username).exists())
+                    valid_assigned_users.append(User.objects.filter(username=username).first())
 
             if not valid_assigned_users:
                 raise ErrorBadRequest('Invalid assigned_users')

@@ -250,7 +250,8 @@ class ToDoListView(BaseView):
                 multiple_todos = [todo]
 
                 assigned_user = valid_assigned_users.pop()
-                todo.assigned_user = assigned_user
+                todo.assignee = assigned_user
+
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.todolist = todolist
                 todo.save()
@@ -260,7 +261,7 @@ class ToDoListView(BaseView):
                 for assigned_user in valid_assigned_users:
                     new_todo = todo
                     new_todo.pk = None
-                    new_todo.assigned_user = assigned_user
+                    new_todo.assignee = assigned_user
                     new_todo.save()
                     new_todo.share_url = generate_branch_io_share_url(new_todo)
                     new_todo.save()
@@ -292,7 +293,7 @@ class ToDoListView(BaseView):
 
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
                 for p in multiple_todos:
-                        p.create_inappnotifications(self.user, inappnotification_type)
+                    p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:

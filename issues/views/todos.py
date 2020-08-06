@@ -155,9 +155,11 @@ class ToDoListView(BaseView):
                 data.setlist('images', images)
 
             try:
-                assigned_users = self.data.getlist('assigned_user')
+                assigned_users = data.getlist('assigned_user')
             except:
-                assigned_users = self.data['assigned_user']
+                assigned_users = data.get('assigned_user', None)
+            if not assigned_users:
+                assigned_users = [self.user.username]
             if isinstance(assigned_users, str):
                 assigned_users = assigned_users.split(',')
             if len(assigned_users) == 1:

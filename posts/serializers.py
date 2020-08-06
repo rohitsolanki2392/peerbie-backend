@@ -336,6 +336,7 @@ class PostSerializer(serializers.ModelSerializer):
                 content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
             todos = ToDo.objects.filter(uid__in=todo_uids)
             summarized = {
+                'repeat_cycle': Folder.RepeatCycles.to_slug(obj.folder),
                 'name': obj.folder.name,
                 'uid': obj.folder_id,
                 'openTodos': todos.filter(status=Issue.Status.OPEN.value).count(),

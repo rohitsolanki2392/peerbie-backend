@@ -149,14 +149,14 @@ class InAppNotificationsListView(BaseView):
         else:
             # Get the messages associated with the user
             queryset = self.user.messages.all()
-            for member in Member.objects.filter(state=Member.States.Active.value, user=self.user):
-                member_qs = InAppNotifications.objects.filter(network=member.network, channel__isnull=True)
+            for member in Member.objects.filter(state=Member.States.Active.value, user=self.user).select_related('membership_level'):
+                member_qs = InAppNotifications.objects.filter(network__uid=member.network_id, channel__isnull=True)
                 if member and member.content_privacy_conditions:
                     member_qs = member_qs.filter(Q(
                         content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
                 queryset = queryset | member_qs
-            channel_uids = ChannelMember.objects.filter(member__user=self.user).values_list(
+            channel_uids = ChannelMember.objects.filter(member__user_id=self.user.id).values_list(
                 'channel_id', flat=True)
             queryset = queryset | InAppNotifications.objects.filter(channel__isnull=False,
                                                                     channel_id__in=channel_uids)
@@ -171,10 +171,11 @@ class InAppNotificationsListView(BaseView):
             content_uid__in=comment_uids, inappnotification_type__slug='post-comment',
             inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         queryset = queryset | account_notifications
-        queryset = queryset.distinct()
         queryset = self.filter_results(queryset)
+        queryset = queryset.distinct()
         queryset = queryset.exclude(user=self.user)
         queryset = queryset.exclude(user__isnull=True)
+
 
         return self.paginate(queryset)
 

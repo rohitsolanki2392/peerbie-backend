@@ -32,7 +32,6 @@ from utils.datastructures import CustomEnum
 # from api.interfaces import ISerializable
 # from cache.mixins import CacheableMixin
 from uploads.models import Upload
-# from utils.cache import cached
 # from users.models import Profile
 from users.tasks import create_user_identity_in_mongo
 from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting
@@ -42,6 +41,7 @@ from notifications.models import InAppNotifications, InAppNotificationType, User
 from network_settings.models import GROUP_ROLES
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from users.models import get_user_full_name
+from utils.cache.utils import cached
 
 # SERVICES_ORDER = list(Service.objects.all().values_list('slug', flat=True))
 
@@ -535,10 +535,12 @@ class Member(models.Model, CacheableMixin):
             setting.save()
 
     @property
+    @cached
     def city_name(self):
-        return self.city.name if self.city else None
+        return self.city.name if self.city_id else None
 
     @property
+    @cached
     def contact_work_email(self):
         return self.user.profile.contact.work_email
 
@@ -668,7 +670,7 @@ class Member(models.Model, CacheableMixin):
                 for j in map(dict, itertools.combinations(self.role_details.items(), i + 1)):
                     values.append(j)
 
-        if self.membership_level:
+        if self.membership_level_id:
             values.append({"membership_level": "%s"} % str(self.membership_level.uid))
             values.append({"renewalStatus": "%s"}
                           % str(self.membership_level.RenewalFreequencies.to_slug(

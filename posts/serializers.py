@@ -155,7 +155,7 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_channel(self, obj):
-        if obj.channel:
+        if obj.channel_id:
             from networks.serializers import ChannelSerializer
             return ChannelSerializer(instance=obj.channel).data
         return None
@@ -190,7 +190,7 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_image(self, obj):
-        if obj.upload:
+        if obj.upload_id:
             return obj.upload.serialized_data
         return None
 
@@ -310,6 +310,7 @@ class PostSerializer(serializers.ModelSerializer):
             return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
         return {'count': obj.likes.count()}
 
+    @cached
     def get_welcome_count(self, obj):
         if obj.welcome_post:
             if obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).exists():
@@ -330,16 +331,19 @@ class PostSerializer(serializers.ModelSerializer):
     @cached
     def get_todolist(self, obj):
         summarized = {}
-        if obj.folder:
+        if obj.folder_id:
             todo_uids = FolderContents.objects.filter(
                 folder_id=obj.folder,
                 content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
             todos = ToDo.objects.filter(uid__in=todo_uids)
             summarized = {
+                'repeat_cycle': Folder.RepeatCycles.to_slug(obj.folder.repeat_cycle)
+                if obj.folder.repeat_cycle else None,
                 'name': obj.folder.name,
                 'uid': obj.folder_id,
                 'openTodos': todos.filter(status=Issue.Status.OPEN.value).count(),
                 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
+                'one_off': obj.folder.one_off if obj.folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value else None
             }
             if obj.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
                 end = obj.created
@@ -361,9 +365,9 @@ class PostSerializer(serializers.ModelSerializer):
     @cached
     def get_author(self, obj):
         from users.serializers import UserSerializer
-        from networks.models import Network
-        network = Network.objects.filter(uid=obj.network_id).only('uid', 'name').first()
-        return UserSerializer(instance=obj.author, network=network, user=obj.author).data
+        # from networks.models import Network
+        # network = Network.objects.filter(uid=obj.network_id).only('uid', 'name').first()
+        return UserSerializer(instance=obj.author, network=self.network, user=obj.author).data
 
     @cached
     def get_mentioned_users(self, obj):

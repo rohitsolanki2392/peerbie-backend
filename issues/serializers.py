@@ -3,9 +3,11 @@ from rest_framework import serializers
 from issues.models import Issue, Product
 from users.serializers import UserSerializer
 from utils.datastructures import formatted_privacy_settings
-from generic.models import Like
+# from generic.models import Like
 from generic.serializers import CommentSerializer, LikeSerializer
 from users.models import get_user_full_name
+from posts.models import Post
+from posts.serializers import ChoiceSerializer
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -131,10 +133,29 @@ class IssueSerializer(BaseIssueSerializer):
 class ToDoSerializer(BaseIssueSerializer):
 
     repeat_cycle = serializers.SerializerMethodField()
+    related_content = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
-        fields = ('repeat_cycle', 'assigned_user', 'one_off') + BaseIssueSerializer.Meta.fields
+        fields = ('repeat_cycle', 'assigned_user', 'one_off', 'related_content') + BaseIssueSerializer.Meta.fields
 
     def get_repeat_cycle(self, obj):
         return Issue.RepeatCycles.to_slug(obj.repeat_cycle)
+
+    def get_related_content(self, obj):
+        result = {}
+        if obj.linked_issue:
+            result['attachment_details'] = obj.linked_issue.attachment_details
+            result['title'] = obj.linked_issue.title
+            result['type'] = Issue.Types.to_slug(obj.linked_issue.type)
+            result['content_uid'] = obj.linked_issue.uid
+            result['content_type'] = 'issue'
+        elif obj.linked_post:
+            result['attachment_details'] = obj.linked_post.attachment_details
+            result['title'] = obj.linked_post.title
+            result['type'] = Post.Types.to_slug(obj.linked_post.type)
+            result['content_uid'] = obj.linked_post.uid
+            result['content_type'] = 'post'
+            if obj.linked_post.type == Post.Types.QUESTION.value:
+                result['choices'] = ChoiceSerializer(obj.linked_post.choices.all(), many=True).data
+        return result

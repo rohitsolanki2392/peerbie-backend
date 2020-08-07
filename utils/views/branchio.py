@@ -94,6 +94,5 @@ def generate_branch_io_share_url(content):
         response = requests.post(url, json=body).json()
         branch_url = response.get('url', None)
     except:
-        raise
         branch_url = None
     return branch_url

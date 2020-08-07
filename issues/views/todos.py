@@ -144,7 +144,10 @@ class ToDoListView(BaseView):
 
     def post(self, request, todolist_uid):
 
+        valid_content_types = ['post', 'issue']
+
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        linked_issue = linked_post = None
 
         if self.user.is_authenticated:
             data = self.data.copy()
@@ -153,7 +156,44 @@ class ToDoListView(BaseView):
                 images = images[0].split('|')
                 data.pop("images")
                 data.setlist('images', images)
-            # title = data.get('title')
+
+            try:
+                assigned_users = data.getlist('assigned_user')
+            except:
+                assigned_users = data.get('assigned_user', None)
+            if not assigned_users:
+                assigned_users = [self.user.username]
+            if isinstance(assigned_users, str):
+                assigned_users = assigned_users.split(',')
+            if len(assigned_users) == 1:
+                assigned_users = assigned_users[0].split(',')
+            if 'contentType' in data and data.get('contentType') not in valid_content_types:
+                raise ErrorBadRequest('Invalid contentType, only post and issue allowed now.')
+            if data.get('contentType') and not data.get('contentUid'):
+                raise ErrorBadRequest('contentUid should be sent')
+            if data.get('contentType') == 'post':
+                if not Post.objects.filter(uid=data.get('contentUid')).exists():
+                    raise ErrorBadRequest('Invalid contentType, contentUid pairs')
+                else:
+                    linked_post = Post.objects.filter(uid=data.get('contentUid')).first()
+            if data.get('contentType') == 'issue':
+                if not Issue.objects.filter(uid=data.get('contentUid')).exists():
+                    raise ErrorBadRequest('Invalid contentType, contentUid pairs')
+                else:
+                    linked_issue = Issue.objects.filter(uid=data.get('contentUid')).first()
+
+            valid_assigned_users = []
+            for username in assigned_users:
+                username = username.strip()
+                if not User.objects.filter(username=username).exists():
+                    raise ErrorBadRequest('Invalid username %s in assigned_user' % username)
+                else:
+                    valid_assigned_users.append(User.objects.filter(username=username).first())
+
+            if not valid_assigned_users:
+                raise ErrorBadRequest('Invalid assigned_users')
+
+            data['assigned_user'] = None
             custom_privacy = data.get('custom_privacy', None)
             if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
                 raise ErrorBadRequest('Invalid Network')
@@ -169,6 +209,8 @@ class ToDoListView(BaseView):
                 todo.user = self.user
                 todo.open_date = datetime.now()
                 todo.type = ToDo.Types.TODO.value
+                todo.linked_issue = linked_issue
+                todo.linked_post = linked_post
 
                 if data.get('network'):
                     network = Network.objects.filter(uid=data.get('network')).first()
@@ -224,15 +266,53 @@ class ToDoListView(BaseView):
                             if user not in todo.mentioned_users.all():
                                 todo.mentioned_users.add(user)
 
+                multiple_todos = [todo]
+
+                assigned_user = valid_assigned_users.pop()
+                todo.assignee = assigned_user
+
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.todolist = todolist
                 todo.save()
-                foldercontent = FolderContents(folder=todolist, content=todo, user=self.user)
+                foldercontent = FolderContents(folder=todolist, content=todo, user=assigned_user)
                 foldercontent.save()
 
-                inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
+                for assigned_user in valid_assigned_users:
+                    new_todo = todo
+                    new_todo.pk = None
+                    new_todo.assignee = assigned_user
+                    new_todo.save()
+                    new_todo.share_url = generate_branch_io_share_url(new_todo)
+                    new_todo.save()
+                    image_saved = False
+                    attachment_type = data.get('attachment_type', None)
+                    if data.get('images', None):
+                        image_saved = True
+                        form.save_m2m(new_todo)
 
-                todo.create_inappnotifications(self.user, inappnotification_type)
+                    if attachment_type:
+                        if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.PHOTO.value:
+                            if not image_saved:
+                                form.save_m2m(new_todo)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.URL.value:
+                            form.save_url(new_todo)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.LOCATION.value:
+                            form.save_location(new_todo)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.MEMBER.value:
+                            form.save_member(new_todo)
+                        else:
+                            form.save_attachment(new_todo, attachment_type)
+                    foldercontent = FolderContents(folder=todolist, content=new_todo, user=assigned_user)
+                    foldercontent.save()
+                    multiple_todos.append(new_todo)
+
+                inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
+                for p in multiple_todos:
+                    p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:

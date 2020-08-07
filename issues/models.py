@@ -202,6 +202,9 @@ class Issue(models.Model, CacheableMixin):
     repeat_cycle = models.IntegerField(
         choices=RepeatCycles.as_user_friendly(), blank=True, null=True)
 
+    linked_issue = models.ForeignKey('Issue', null=True, blank=True, on_delete=models.CASCADE)
+    linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+
     def __unicode__(self):
         return self.title if self.title else self.description
 

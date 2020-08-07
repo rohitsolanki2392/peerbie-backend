@@ -342,6 +342,7 @@ class PostSerializer(serializers.ModelSerializer):
                 'uid': obj.folder_id,
                 'openTodos': todos.filter(status=Issue.Status.OPEN.value).count(),
                 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
+                'one_off': obj.folder.one_off if obj.folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value else None
             }
             if obj.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
                 end = obj.created

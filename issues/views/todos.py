@@ -144,7 +144,10 @@ class ToDoListView(BaseView):
 
     def post(self, request, todolist_uid):
 
+        valid_content_types = ['post', 'issue']
+
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        linked_issue = linked_post = None
 
         if self.user.is_authenticated:
             data = self.data.copy()
@@ -164,6 +167,20 @@ class ToDoListView(BaseView):
                 assigned_users = assigned_users.split(',')
             if len(assigned_users) == 1:
                 assigned_users = assigned_users[0].split(',')
+            if 'contentType' in data and data.get('contentType') not in valid_content_types:
+                raise ErrorBadRequest('Invalid contentType, only post and issue allowed now.')
+            if data.get('contentType') and not data.get('contentUid'):
+                raise ErrorBadRequest('contentUid should be sent')
+            if data.get('contentType') == 'post':
+                if not Post.objects.filter(uid=data.get('contentUid')).exists():
+                    raise ErrorBadRequest('Invalid contentType, contentUid pairs')
+                else:
+                    linked_post = Post.objects.filter(uid=data.get('contentUid')).first()
+            if data.get('contentType') == 'issue':
+                if not Issue.objects.filter(uid=data.get('contentUid')).exists():
+                    raise ErrorBadRequest('Invalid contentType, contentUid pairs')
+                else:
+                    linked_issue = Issue.objects.filter(uid=data.get('contentUid')).first()
 
             valid_assigned_users = []
             for username in assigned_users:
@@ -192,6 +209,8 @@ class ToDoListView(BaseView):
                 todo.user = self.user
                 todo.open_date = datetime.now()
                 todo.type = ToDo.Types.TODO.value
+                todo.linked_issue = linked_issue
+                todo.linked_post = linked_post
 
                 if data.get('network'):
                     network = Network.objects.filter(uid=data.get('network')).first()

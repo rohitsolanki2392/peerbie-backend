@@ -155,7 +155,7 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_channel(self, obj):
-        if obj.channel:
+        if obj.channel_id:
             from networks.serializers import ChannelSerializer
             return ChannelSerializer(instance=obj.channel).data
         return None
@@ -190,7 +190,7 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_image(self, obj):
-        if obj.upload:
+        if obj.upload_id:
             return obj.upload.serialized_data
         return None
 
@@ -310,6 +310,7 @@ class PostSerializer(serializers.ModelSerializer):
             return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
         return {'count': obj.likes.count()}
 
+    @cached
     def get_welcome_count(self, obj):
         if obj.welcome_post:
             if obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).exists():
@@ -330,7 +331,7 @@ class PostSerializer(serializers.ModelSerializer):
     @cached
     def get_todolist(self, obj):
         summarized = {}
-        if obj.folder:
+        if obj.folder_id:
             todo_uids = FolderContents.objects.filter(
                 folder_id=obj.folder,
                 content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)

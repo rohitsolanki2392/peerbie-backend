@@ -798,8 +798,9 @@ class PostForNetworkView(PostListView):
 
         queryset = queryset | author_posts
 
-        # queryset = queryset.select_related('author', 'author__profile')
-        # queryset = queryset.prefetch_related('author__profile__images')
+        queryset = queryset.select_related('author', 'author__profile', 'network', 
+            'last_comment', 'last_comment__user', 'last_comment__user__profile', 'channel', 'channel__network')
+        # queryset = queryset.prefetch_related('tags')
         if owner:
             if owner == 'me':
                 queryset = queryset.filter(author=self.user)

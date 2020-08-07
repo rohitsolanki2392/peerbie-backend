@@ -1,6 +1,7 @@
-{% extends "admin/base_site.html" %}
+{% extends "admin/change_form.html" %}
 {% load i18n %}
-{% load i18n admin_urls admin_static admin_modify %}
+{% load static %}
+{% load i18n admin_urls  admin_modify %}
 
 
 {% block breadcrumbs %}
@@ -17,9 +18,9 @@
 {{ form.media }}
 <form action="" method="post" enctype="multipart/form-data">{% csrf_token %}
     {% for field in  form.visible_fields %}
-       {% if field.field.label = 'Network' %}
+       {% if field.field.label == 'Network' %}
        <p><label>{{field.field.label}}:</label> {{field}}
-       <a href="/admin/circles/circle/?_to_field=uid" class="related-lookup" id="lookup_id_network" onclick="return showRelatedObjectLookupPopup(this);"> <img src='{% static "admin/img/search.svg"%}' width="16" height="16" alt="Lookup"></a>&nbsp;<strong></strong>
+           <a href="/admin/networks/network/?_to_field=uid&_popup=1" class="related-lookup" id="lookup_id_network" onclick="return showRelatedObjectLookupPopup(this);"> </a>&nbsp;<strong></strong>
         {{field.errors}}</p>
        {% else %}
             <p><label>{{field.field.label}}:</label> {{field}} {{field.errors}}</p>

@@ -49,33 +49,31 @@
                       },
                       dataType: 'json',
                       success: function (data) {
-                              r = '<option value="0">Select a Role</option>'
+                              r = '<option value="">Select a Role</option>'
                               $.each(data.roles, function (key, val) {
                                   r+='<option  value="'+val.id+'">'+val.name+'</option>'
                               });
-
-                              l = '<option value="0">Select a Member Level</option>'
+                              l = '<option value="">Select a Member Level</option>'
                               $.each(data.levels, function (key, val) {
                                   l+='<option value="'+val.id+'">'+val.name+'</option>'
                               });
-                              console.log(data);
                               $('#id_role').html(r)
                               $('#id_level').html(l)
 
                         }
                     });
               $.ajax({
-                      url: '/admin/auth/user/get-subcircles/',
+                      url: '/admin/auth/user/get-channels/',
                       data: {
                         'network': val
                       },
                       dataType: 'json',
                       success: function (data) {
-                              sub_circle = ''
-                              $.each(data.sub_circles, function (key, val) {
-                                  sub_circle+='<option  value="'+val.uid+'">'+val.name+'</option>'
+                              channel = ''
+                              $.each(data.sub_networks, function (key, val) {
+                                  channel+='<option  value="'+val.uid+'">'+val.name+'</option>'
                               });
-                              $('#id_sub_circle').html(sub_circle);
+                              $('#id_channel').html(channel);
 
                         }
                     });
@@ -83,9 +81,9 @@
       }, 100);
       $("#select_all_channel_checkbox").change(function() {
           if(this.checked) {
-            $("#id_sub_circle option").prop('selected', true);
+            $("#id_channel option").prop('selected', true);
           }else{
-            $("#id_sub_circle option").prop('selected', false);
+            $("#id_channel option").prop('selected', false);
           }
       });
     </script>

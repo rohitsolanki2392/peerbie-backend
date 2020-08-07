@@ -1,6 +1,7 @@
 # coding: utf-8
 import copy
 import json
+import uuid
 from datetime import datetime, timedelta
 import dateutil.parser as dparser
 
@@ -20,6 +21,8 @@ from django.utils.html import mark_safe
 # from django import forms
 from django.contrib.auth.forms import UserChangeForm
 from django.http import HttpResponse
+
+from generic.models import ValidationError
 from geo.models import City, Country, Address, GeoDataSource
 from payments.models import Transaction
 
@@ -250,6 +253,7 @@ class PeerbieUserAdmin(UserAdmin):
     account_link.allow_tags = True
 
     def create_membership(self, network, user, role, row, level=None):
+        row = dict(row)
         from network_settings.models import MemberRole, GROUP_ROLES, FIELD_NAME_MAP
 
         if 'sex' in row:
@@ -257,9 +261,8 @@ class PeerbieUserAdmin(UserAdmin):
 
         if 'DOB' in row:
             del row['DOB']
-
         row = {k.strip().split('_')[0] + k.strip().split('_')[1].capitalize()
-               if k in ['kid_sex', 'kid_age'] else k: v for k, v in row.iteritems()}
+               if k in ['kid_sex', 'kid_age'] else k: v for k, v in row.items()}
 
         if all(row.get(i) for i in ('location', 'location_state')):
             location = City.objects.filter(
@@ -315,7 +318,7 @@ class PeerbieUserAdmin(UserAdmin):
         membership, created = Member.objects.get_or_create(network=network, user=user)
         if created:
             membership.joined = datetime.now()
-            membership.state = Member.States.Active.value
+            membership.state = Member.States.Active
             membership.validated = True
             member_role = MemberRole(role=role, content=membership)
             member_role.save()
@@ -558,11 +561,10 @@ class PeerbieUserAdmin(UserAdmin):
                 response['Content-Disposition'] = 'attachment; filename="' + filename + '"'
 
                 writer = csv.writer(response, dialect='excel')
-                filenames = ['phone_number', 'email_address', 'first_name', 'last_name',
-                             'sex', 'DOB', 'country', 'role_name']
+                filenames = ['phone_number', 'email_address', 'first_name', 'last_name', 'sex', 'DOB', 'country',
+                             'role_name', 'state']
                 # Membership values
                 # State: (most important)
-                filenames.append('state')
                 # Subscription template and transaction related values
                 # Membership level -subscription templates
                 # Start date - transaction model
@@ -638,17 +640,23 @@ class PeerbieUserAdmin(UserAdmin):
             context = {'form': form}
             if form.is_valid():
                 import csv
-                from codecs import EncodedFile
+                from codecs import EncodedFile, iterdecode
                 # records = csv.reader(request.FILES['csv_file'])
                 csv_file = form.cleaned_data['csv_file']
                 csv_file.open()
-                records = csv.DictReader(EncodedFile(csv_file, 'utf-8'))
+                # records = csv.DictReader(EncodedFile(csv_file, 'utf-8'))
+                records = csv.DictReader(iterdecode(csv_file, 'utf-8'))
                 file_name = csv_file.name
                 file_name = file_name.split('__')[-1]
                 membership_level_id = file_name.split('.')[0]
                 membership_level = None
-                if membership_level_id and SubscriptionTemplate.objects.filter(uid=membership_level_id).first():
-                    membership_level = SubscriptionTemplate.objects.filter(uid=membership_level_id).first()
+
+                if membership_level_id:
+                    try:
+                        membership_level_uuid = uuid.UUID(str(membership_level_id))
+                        membership_level = SubscriptionTemplate.objects.filter(uid=membership_level_uuid).first()
+                    except ValueError:
+                        membership_level = None
 
                 existing_user_count = 0
                 invalid_email_count = 0
@@ -728,8 +736,8 @@ class PeerbieUserAdmin(UserAdmin):
                         invalid_country.append({'line_no': records.line_num - 1,
                                                 'name': first_name + ' ' + last_name,
                                                 'country': country or 'No country supplied'})
-                    elif User.objects.filter(username=phoneno, groups__name="Users").exists():
-                        user = User.objects.filter(username=phoneno, groups__name="Users")[0]
+                    elif User.objects.filter(username=phoneno).exists():
+                        user = User.objects.filter(username=phoneno)[0]
                         if not Member.objects.filter(user=user, network=network).exists():
                             if network and role:
                                 membership = self.create_membership(network, user, role, line, membership_level)

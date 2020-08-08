@@ -1,3 +1,5 @@
+import codecs
+
 from django.core.mail import EmailMultiAlternatives
 from django.template import loader
 
@@ -308,25 +310,22 @@ class BulkUploadForm(forms.Form):
 
     def clean_csv_file(self):
         import csv
-        from codecs import EncodedFile
-
         csv_file = self.cleaned_data['csv_file']
 
         try:
-            csv.Sniffer().sniff(csv_file.read(1024))
+            csv.Sniffer().sniff(csv_file.read(1024).decode('UTF-8'))
             csv_file.seek(0)
         except:
             raise forms.ValidationError("Upload a valid CSV file!")
         try:
-            records = csv.DictReader(EncodedFile(self.cleaned_data['csv_file'], 'utf-8'))
+            records = csv.DictReader(codecs.iterdecode(self.cleaned_data['csv_file'], 'utf-8'))
         except Exception as e:
             raise forms.ValidationError(e.message)
         try:
             no_of_fields = len(records.fieldnames)
         except Exception as e:
             raise forms.ValidationError(e.message)
-        if not all(i in records.fieldnames for i in [
-                'email_address', 'first_name', 'last_name', 'country', 'DOB', 'sex', 'phone_number']):
+        if not all(i in records.fieldnames for i in ['email_address', 'first_name', 'last_name', 'country', 'DOB', 'sex', 'phone_number']):
             raise forms.ValidationError(_("Please use the default CSV template!"))
         for row in records:
             if "".join(row.values()):
@@ -363,9 +362,9 @@ class LevelChoiceField(forms.ChoiceField):
 class ChannelChoiceField(forms.MultipleChoiceField):
 
     def validate(self, values):
-        from networks.models import SubNetwork
+        from networks.models import Channel
         for value in values:
-            value = SubNetwork.objects.filter(uid=value)
+            value = Channel.objects.filter(uid=value)
             if not value.exists():
                 raise forms.ValidationError(_("Invalid choice"))
 

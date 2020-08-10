@@ -663,6 +663,7 @@ class Member(models.Model, CacheableMixin):
         create_user_identity_in_mongo.delay(self.user_id, insert=False)
 
     @property
+    @cached
     def content_privacy_conditions(self):
         values = []
         if self.role_details:
@@ -730,15 +731,18 @@ class Channel(models.Model, CacheableMixin):
         return self.name
 
     @property
+    @cached
     def serialized_data(self):
         from networks.serializers import ChannelSerializer
         return ChannelSerializer(instance=self).data
 
     @property
+    @cached
     def member_count(self):
         return ChannelMember.objects.filter(
             channel=self, state=ChannelMember.States.Active.value).count()
 
+    @cached
     def get_memberships(self, user):
         return ChannelMember.objects.filter(member__user=user, channel=self).first()
 
@@ -748,17 +752,20 @@ class Channel(models.Model, CacheableMixin):
         return Post.objects.filter(channel=self).count()
 
     @property
+    @cached
     def request_count(self):
         return ChannelMember.objects.filter(
             channel=self,
             state=ChannelMember.States.Requested.value).count()
 
     @property
+    @cached
     def user_ids(self):
         return self.channel_member.filter(
             state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True)
 
     @property
+    @cached
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
             return [{'id': user.id, 'name': get_user_full_name(user)} for user in

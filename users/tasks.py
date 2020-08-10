@@ -268,12 +268,12 @@ def create_user_identity_in_mongo(user, insert=True):
     from django.contrib.auth.models import User
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
     db = client.ChatAppDB
-    user = User.objects.get(id=user)
-    profile_pic = user.profile.image.simplified['thumbnails']['120'] if user.profile.image else ''
-    networks = [str(uid) for uid in user.network_member.all().values_list('network_id', flat=True)]
+    profile = Profile.objects.select_related('user', 'image').get(user_id=user)
+    profile_pic = profile.image.simplified['thumbnails']['120'] if profile.image_id else ''
+    networks = [str(uid) for uid in profile.user.network_member.all().values_list('network_id', flat=True)]
     user_data = {
-        'username': user.username,
-        'name': user.profile.get_full_name,
+        'username': profile.user.username,
+        'name': profile.get_full_name,
         'pic': profile_pic,
         'groups': [],
         'networks': networks,
@@ -283,6 +283,6 @@ def create_user_identity_in_mongo(user, insert=True):
         resp = db.users.insert(user_data)
     else:
         resp = db.users.find_one_and_update({
-            "username": user.username},
+            "username": profile.user.username},
             {"$set": user_data}, upsert=True)
     return resp

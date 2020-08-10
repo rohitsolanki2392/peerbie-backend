@@ -1536,8 +1536,8 @@ class MembershipReVerification(BaseView):
                     member.delete_from_cache()
                     member.user.profile.delete_from_cache()
                     print (verify_link)
-                    return {'status': 'success', 'verificationCode': '%s' % str(member.verification_code),
-                            'validatePeriod': 15}
+                    return Response({'status': 'success', 'verificationCode': '%s' % str(member.verification_code),
+                                     'validatePeriod': 15}, status=status.HTTP_200_OK)
             elif role.validation_method == Role.ValidationMethods.PHONE.value:
                 if phone is not None:
                     verification_code = str(randint(100000, 999999))
@@ -1548,8 +1548,8 @@ class MembershipReVerification(BaseView):
                     member.save()
                     member.delete_from_cache()
                     member.user.profile.delete_from_cache()
-                    return {'status': result['status'], 'verificationCode': '%s' % str(member.verification_code),
-                            'validatePeriod': 15, 'message': result['message']}
+                    return Response({'status': result['status'], 'verificationCode': '%s' % str(member.verification_code),
+                                     'validatePeriod': 15, 'message': result['message']}, status=status.HTTP_200_OK)
                 else:
                     raise ErrorBadRequest(_("You need to provide a valid phone number."))
         return Response({'status': 'success', 'message': 'validation method not applicable'},

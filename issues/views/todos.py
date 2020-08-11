@@ -143,26 +143,34 @@ class ToDoListView(BaseView):
         due_date = params.get('due_date', None)
         sort_priority = params.get('sort_priority', None)
         sort_name = params.get('sort_title', None)
+        sorting = False
 
         if due_date and due_date == 'asc':
+            sorting = True
             queryset = queryset.order_by('repeat_cycle')
         elif due_date and due_date == 'desc':
+            sorting = True
             queryset = queryset.order_by('-repeat_cycle')
 
         if sort_priority and sort_priority == 'asc':
+            sorting = True
             queryset = queryset.order_by('priority')
         elif sort_priority and sort_priority == 'desc':
+            sorting = True
             queryset = queryset.order_by('-priority')
 
         if 'assignee' in params:
+            sorting = True
             queryset = queryset.order_by('assignee__first_name', '-priority')
 
         if sort_name and sort_name == 'asc':
+            sorting = True
             queryset = queryset.order_by('title')
         elif sort_name and sort_name == 'desc':
+            sorting = True
             queryset = queryset.order_by('-title')
-
-        queryset = queryset.distinct().order_by('-closed_date')
+        if not sorting:
+            queryset = queryset.distinct().order_by('-closed_date')
         return queryset
 
     def post(self, request, todolist_uid):

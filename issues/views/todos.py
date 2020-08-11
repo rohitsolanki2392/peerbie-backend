@@ -141,15 +141,15 @@ class ToDoListView(BaseView):
             queryset = queryset.filter(closed_date__isnull=False)
 
         due_date = params.get('due_date', None)
-        priority = params.get('priority', None)
-        sort_name = params.get('title', None)
+        sort_priority = params.get('sort_priority', None)
+        sort_name = params.get('sort_title', None)
 
         if due_date and due_date == 'asc':
             queryset = queryset.order_by('repeat_cycle')
         elif due_date and due_date == 'desc':
             queryset = queryset.order_by('-repeat_cycle')
 
-        if priority and priority == 'asc':
+        if sort_priority and sort_priority == 'asc':
             queryset = queryset.order_by('priority')
         elif priority and priority == 'desc':
             queryset = queryset.order_by('-priority')

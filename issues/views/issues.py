@@ -8,6 +8,7 @@ from dateutil.relativedelta import relativedelta
 from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
 from django.utils.translation import ugettext as _
 from django.template.defaultfilters import slugify
+from django.db.models import Q
 
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
@@ -422,6 +423,18 @@ class ProductsListView(IssueViewBase):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = network.issue_products.all()
+        if Member.objects.first(network=network, user=self.user).exists():
+            member = Member.objects.first(network=network, user=request.user).first()
+            if member and member.content_privacy_conditions:
+                queryset = queryset.filter(
+                    Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                    member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
+                return self.paginate(queryset)
+
+        queryset = queryset.filter(
+            Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            Q(custom_privacy__icontains=self.user.id))
+
         return self.paginate(queryset)
 
     def post(self, request, network_uid):
@@ -436,6 +449,13 @@ class ProductsListView(IssueViewBase):
                 product.save()
             else:
                 product = Product.objects.filter(slug=slug).first()
+
+            if data.get('custom_privacy'):
+                product.custom_privacy = data.get('custom_privacy')
+
+            if data.get('content_privacy', None):
+                product.content_privacy = data.get('content_privacy')
+            product.save()
             if product not in network.issue_products.all():
                 network.issue_products.add(product)
             serializer = ProductSerializer(instance=product, network=self.network, user=self.user)

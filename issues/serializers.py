@@ -13,6 +13,8 @@ from utils.cache.utils import cached
 
 class ProductSerializer(serializers.ModelSerializer):
 
+    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)

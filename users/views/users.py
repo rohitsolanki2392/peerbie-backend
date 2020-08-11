@@ -196,7 +196,7 @@ class UserDetailView(BaseView):
                     contact_id__in=contact_ids).update(mute=False)
 
         # update_layer_identity_for_user.delay(self.user)
-        # create_user_identity_in_mongo.delay(self.user, insert=False)
+        create_user_identity_in_mongo.delay(str(self.user.id), insert=False)
         profile.delete_from_cache()
 
         return Response(ProfileSerializer(instance=profile).data, status=status.HTTP_200_OK)

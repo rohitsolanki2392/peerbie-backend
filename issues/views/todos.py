@@ -139,6 +139,29 @@ class ToDoListView(BaseView):
             queryset = queryset.filter(closed_date__date=closed_date.date())
         if 'completed' in params:
             queryset = queryset.filter(closed_date__isnull=False)
+
+        due_date = params.get('due_date', None)
+        priority = params.get('priority', None)
+        sort_name = params.get('title', None)
+
+        if due_date and due_date == 'asc':
+            queryset = queryset.order_by('repeat_cycle')
+        elif due_date and due_date == 'desc':
+            queryset = queryset.order_by('-repeat_cycle')
+
+        if priority and priority == 'asc':
+            queryset = queryset.order_by('priority')
+        elif priority and priority == 'desc':
+            queryset = queryset.order_by('-priority')
+
+        if 'assignee' in params:
+            queryset = queryset.order_by('assignee__first_name', '-priority')
+
+        if sort_name and sort_name == 'asc':
+            queryset = queryset.order_by('title')
+        elif sort_name and sort_name == 'desc':
+            queryset = queryset.order_by('-title')
+
         queryset = queryset.distinct().order_by('-closed_date')
         return queryset
 

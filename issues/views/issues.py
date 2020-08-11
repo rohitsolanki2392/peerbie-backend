@@ -423,8 +423,8 @@ class ProductsListView(IssueViewBase):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = network.issue_products.all()
-        if Member.objects.first(network=network, user=self.user).exists():
-            member = Member.objects.first(network=network, user=request.user).first()
+        if Member.objects.filter(network=network, user=self.user).exists():
+            member = Member.objects.filter(network=network, user=request.user).first()
             if member and member.content_privacy_conditions:
                 queryset = queryset.filter(
                     Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |

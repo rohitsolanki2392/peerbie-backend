@@ -151,7 +151,7 @@ class ToDoListView(BaseView):
 
         if sort_priority and sort_priority == 'asc':
             queryset = queryset.order_by('priority')
-        elif priority and priority == 'desc':
+        elif sort_priority and sort_priority == 'desc':
             queryset = queryset.order_by('-priority')
 
         if 'assignee' in params:

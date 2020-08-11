@@ -167,20 +167,20 @@ class ToDoListView(BaseView):
                 assigned_users = assigned_users.split(',')
             if len(assigned_users) == 1:
                 assigned_users = assigned_users[0].split(',')
-            if 'contentType' in data and data.get('contentType') not in valid_content_types:
-                raise ErrorBadRequest('Invalid contentType, only post and issue allowed now.')
-            if data.get('contentType') and not data.get('contentUid'):
-                raise ErrorBadRequest('contentUid should be sent')
-            if data.get('contentType') == 'post':
-                if not Post.objects.filter(uid=data.get('contentUid')).exists():
-                    raise ErrorBadRequest('Invalid contentType, contentUid pairs')
+            if 'content_type' in data and data.get('content_type') not in valid_content_types:
+                raise ErrorBadRequest('Invalid content_type, only post and issue allowed now.')
+            if data.get('content_type') and not data.get('content_uid'):
+                raise ErrorBadRequest('content_uid should be sent')
+            if data.get('content_type') == 'post':
+                if not Post.objects.filter(uid=data.get('content_uid')).exists():
+                    raise ErrorBadRequest('Invalid content_type, content_uid pairs')
                 else:
-                    linked_post = Post.objects.filter(uid=data.get('contentUid')).first()
-            if data.get('contentType') == 'issue':
-                if not Issue.objects.filter(uid=data.get('contentUid')).exists():
-                    raise ErrorBadRequest('Invalid contentType, contentUid pairs')
+                    linked_post = Post.objects.filter(uid=data.get('content_uid')).first()
+            if data.get('content_type') == 'issue':
+                if not Issue.objects.filter(uid=data.get('content_uid')).exists():
+                    raise ErrorBadRequest('Invalid content_type, content_uid pairs')
                 else:
-                    linked_issue = Issue.objects.filter(uid=data.get('contentUid')).first()
+                    linked_issue = Issue.objects.filter(uid=data.get('content_uid')).first()
 
             valid_assigned_users = []
             for username in assigned_users:

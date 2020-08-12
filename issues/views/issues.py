@@ -20,9 +20,9 @@ from rest_framework import status
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
 
-from ..models import Issue, Attachment, Product
+from ..models import Issue, Attachment, Product, Project
 from ..forms import IssueForm
-from ..serializers import IssueSerializer, ProductSerializer
+from ..serializers import IssueSerializer, ProductSerializer, ProjectSerializer
 
 # from users.models import ContactInformation, Tag
 from notifications.models import InAppNotificationType
@@ -494,4 +494,87 @@ class ProductDetailView(BaseView):
         folders.delete()
 
         product.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProjectsListView(IssueViewBase):
+    """
+    Lists all the projects of a network.
+
+    url: alpha/network/<network_uid>/projects/
+
+    """
+
+    serializer_class = ProjectSerializer
+
+    def get(self, request, network_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        queryset = Project.objects.filter(network=network)
+        if Member.objects.filter(network=network, user=self.user).exists():
+            member = Member.objects.filter(network=network, user=request.user).first()
+            if member and member.content_privacy_conditions:
+                queryset = queryset.filter(
+                    Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                    member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
+                return self.paginate(queryset)
+
+        queryset = queryset.filter(
+            Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            Q(custom_privacy__icontains=self.user.id))
+
+        return self.paginate(queryset)
+
+    def post(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+
+        if self.user.is_authenticated:
+            data = self.data.copy()
+            name = data.get('name')
+            slug = slugify(name)
+            if not Project.objects.filter(slug=slug).exists():
+                project = Project(name=name, slug=slug)
+                project.save()
+            else:
+                project = Project.objects.filter(slug=slug).first()
+            project.network = network
+
+            if data.get('custom_privacy'):
+                project.custom_privacy = data.get('custom_privacy')
+
+            if data.get('content_privacy', None):
+                project.content_privacy = data.get('content_privacy')
+            project.save()
+            serializer = ProjectSerializer(instance=project, network=self.network, user=self.user)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ProjectDetailView(BaseView):
+    """
+    Provides the detail of project.
+
+    url: alpha/network/<network_uid>/projects/<project_uid>/
+
+    """
+
+    serializer_class = ProjectSerializer
+
+    def get(self, request, network_uid, project_uid):
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+        else:
+            network = get_object_or_404(Network, pk=network_uid)
+            project = get_object_or_404(Project, pk=project_uid)
+            if network != project.network:
+                raise ErrorBadRequest()
+            serializer = ProjectSerializer(instance=project, network=self.network, user=self.user)
+            return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, network_uid, project_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        project = get_object_or_404(Project, pk=project_uid)
+        if network != project.network:
+            raise ErrorBadRequest()
+        Issue.objects.filter(project=project, network=network).delete()
+        project.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

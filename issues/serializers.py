@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from issues.models import Issue, Product
+from issues.models import Issue, Product, Project
 from users.serializers import UserSerializer
 from utils.datastructures import formatted_privacy_settings
 # from generic.models import Like
@@ -27,6 +27,22 @@ class ProductSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
+class ProjectSerializer(serializers.ModelSerializer):
+
+    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(ProjectSerializer, self).__init__(*args, **kwargs)
+
+    class Meta:
+        """Defining serializer meta data."""
+
+        model = Project
+        fields = "__all__"
+
+
 class BaseIssueSerializer(serializers.ModelSerializer):
 
     description = serializers.SerializerMethodField()
@@ -41,6 +57,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     last_comments = serializers.SerializerMethodField()
     last_likes = serializers.SerializerMethodField()
     product = serializers.SerializerMethodField()
+    project = serializers.SerializerMethodField()
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     type = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
@@ -53,7 +70,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
                   'mentioned_users', 'hashtags', 'type', 'attachment_details',
                   'status', 'closed_date', 'share_url', 'assigned_user',
                   'author', 'channel', 'priority', 'my_relations',
-                  'last_comments', 'last_likes', 'product', 'likes_count')
+                  'last_comments', 'last_likes', 'product', 'likes_count', 'project')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -128,6 +145,12 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_product(self, obj):
         if obj.product:
             return ProductSerializer(instance=obj.product).data
+        return None
+
+    @cached
+    def get_project(self, obj):
+        if obj.project:
+            return ProjectSerializer(instance=obj.project).data
         return None
 
 

@@ -21,7 +21,7 @@ from ..views.channels import ChannelListView
 from ..views.locations import LocationForNetworkView, LocationCategoryForNetworkView
 
 from folders.views.folders import IssueCollectionsListView, IssueCollectionsContentsView
-from issues.views.issues import ProductsListView, ProductDetailView
+from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView
 from folders.views.todolists import ToDoListListView
 
 app_name = 'networks'
@@ -100,5 +100,10 @@ urlpatterns = [
          name='network-products-details'),
     path('<uuid:network_uid>/todolists/', ToDoListListView.as_view(),
          name='network-todolists'),
+
+    path('<uuid:network_uid>/projects/', ProjectsListView.as_view(),
+         name='network-projects'),
+    path('<uuid:network_uid>/projects/<uuid:project_uid>/', ProjectDetailView.as_view(),
+         name='network-projects-details'),
 
 ]

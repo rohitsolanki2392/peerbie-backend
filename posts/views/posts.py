@@ -801,7 +801,7 @@ class PostForNetworkView(PostListView):
         queryset = queryset.select_related('author', 'author__profile', 'network',
             'last_comment', 'last_comment__user', 'last_comment__user__profile', 'channel',  'channel__moderator',
             'channel__moderator__profile',  'channel__network', 'folder')
-        queryset = queryset.prefetch_related('author__profile__images', 'last_comment__user__profile__images')
+        # queryset = queryset.prefetch_related('author__profile__images', 'last_comment__user__profile__images')
         if owner:
             if owner == 'me':
                 queryset = queryset.filter(author=self.user)
@@ -847,9 +847,9 @@ class PostForNetworkView(PostListView):
             if network.pinned_post_id and queryset.filter(uid=network.pinned_post_id).exists():
                 queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id).select_related('author', 'author__profile', 'network',
                 'last_comment', 'last_comment__user', 'last_comment__user__profile', 'channel', 'channel__moderator', 
-                'channel__moderator__profile', 'channel__network', 'folder').prefetch_related('author__profile__images', 'last_comment__user__profile__images'
-                ).annotate_for_user(self.user), queryset.exclude(
+                'channel__moderator__profile', 'channel__network', 'folder').annotate_for_user(self.user), queryset.exclude(
                     uid=network.pinned_post_id)))
+                #.prefetch_related('author__profile__images', 'last_comment__user__profile__images')
         update_user_details = params.get('update_user_details', False)
         if not update_user_details:
             update_last_seen.delay(str(member.uid), content_type='member')

@@ -455,6 +455,7 @@ class Member(models.Model, CacheableMixin):
         return MemberBaseSerializer(instance=self).data
 
     @property
+    @cached
     def current_city(self):
         try:
             city = self.current_location.address.city.name
@@ -483,6 +484,7 @@ class Member(models.Model, CacheableMixin):
         return building_number
 
     @property
+    @cached
     def address_unit(self):
         try:
             unit = self.current_location.address.unit
@@ -491,6 +493,7 @@ class Member(models.Model, CacheableMixin):
         return unit
 
     @property
+    @cached
     def home_city(self):
         try:
             city = self.hometown_location.address.city.name
@@ -563,6 +566,7 @@ class Member(models.Model, CacheableMixin):
             state=InAppNotifications.States.UNREAD.value).count(),
 
     @property
+    @cached
     def name(self):
         user_name = self.user.first_name if self.user.first_name else self.user.last_name
         if not user_name:
@@ -632,14 +636,17 @@ class Member(models.Model, CacheableMixin):
         self.delete()
 
     @property
+    @cached
     def role(self):
         return self.member_role.role if (self.member_role and self.member_role.role) else None
 
     @property
+    @cached
     def get_formatted_role(self):
         return self.role.summarized_for_user(self.user, self)['formattedRole'] if self.role else None
 
     @property
+    @cached
     def get_primary_role(self):
         return self.role.summarized_for_user(self.user, self)['primaryRole'] if self.role else None
 
@@ -834,6 +841,7 @@ class ChannelMember(models.Model, CacheableMixin):
         return mtype
 
     @property
+    @cached
     def serialized_data(self):
         from networks.serializers import ChannelMemberSerializer
         return ChannelMemberSerializer(instance=self).data

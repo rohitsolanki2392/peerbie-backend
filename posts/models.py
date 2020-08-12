@@ -277,6 +277,7 @@ class Post(CacheableMixin, GeoObject):
         related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
 
     @property
+    @cached
     def url(self):
         return "bulaapp://%ss/%s" % (self.content_type.model, self.content_uid)
 
@@ -511,6 +512,7 @@ class Post(CacheableMixin, GeoObject):
         return PostAttachment.objects.filter(post=self)
 
     @property
+    @cached
     def photos(self):
         return Upload.objects.filter(id__in=self.attachments.filter(
             type=PostAttachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
@@ -539,6 +541,7 @@ class Post(CacheableMixin, GeoObject):
             type=PostAttachment.AttachmentTypes.URL.value, url__isnull=False).values('url', 'preview')]
 
     @property
+    @cached
     def member_attachments(self):
         return self.attachments.filter(
             type=PostAttachment.AttachmentTypes.MEMBER.value).select_related(

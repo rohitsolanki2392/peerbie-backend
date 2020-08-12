@@ -10,8 +10,7 @@ from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField, JSONField
-
-# from cache.utils import cached
+from utils.cache.utils import cached
 
 # from utils.models import ListField
 from utils.cache.mixins import CacheableMixin
@@ -268,15 +267,18 @@ class Issue(models.Model, CacheableMixin):
     #     return None
 
     @property
+    @cached
     def attachments(self):
         return Attachment.objects.filter(issue=self)
 
     @property
+    @cached
     def photos(self):
         return Upload.objects.filter(id__in=self.attachments.filter(
             type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).values_list('upload', flat=True))
 
     @property
+    @cached
     def photo_attachments(self):
         return [{'image': photo.upload.serialized_data} for photo in self.attachments.filter(
             type=Attachment.AttachmentTypes.PHOTO.value, upload__isnull=False).select_related('upload')] \
@@ -284,19 +286,22 @@ class Issue(models.Model, CacheableMixin):
             else None
 
     @property
+    @cached
     def get_image(self):
         if self.photos.exists():
             return self.photos[0].serialized_data['thumbnails']['112']
-        elif self.upload:
+        elif self.upload_id:
             return self.upload.serialized_data['thumbnails']['112']
         return None
 
     @property
+    @cached
     def url_attachments(self):
         return [{'url': i['url'], 'preview': i['preview']} for i in self.attachments.filter(
             type=Attachment.AttachmentTypes.URL.value, url__isnull=False).values('url', 'preview')]
 
     @property
+    @cached
     def member_attachments(self):
         return self.attachments.filter(
             type=Attachment.AttachmentTypes.MEMBER.value).select_related('member').first().member.serialized_data \
@@ -304,6 +309,7 @@ class Issue(models.Model, CacheableMixin):
             type=Attachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
+    @cached
     def location_attachments(self):
         return [self.attachments.filter(
             type=Attachment.AttachmentTypes.LOCATION.value).select_related(
@@ -312,6 +318,7 @@ class Issue(models.Model, CacheableMixin):
             else None
 
     @property
+    @cached
     def doc_attachments(self):
         return [self.attachments.filter(
             type=Attachment.AttachmentTypes.DOC.value).select_related('upload').first().upload.serialized_data] \
@@ -320,6 +327,7 @@ class Issue(models.Model, CacheableMixin):
             else None
 
     @property
+    @cached
     def audio_attachments(self):
         return [self.attachments.filter(
             type=Attachment.AttachmentTypes.AUDIO.value).select_related('upload').first().upload.serialized_data] \
@@ -328,6 +336,7 @@ class Issue(models.Model, CacheableMixin):
             else None
 
     @property
+    @cached
     def video_attachments(self):
         return [self.attachments.filter(
             type=Attachment.AttachmentTypes.VIDEO.value).first().select_related('upload').upload.serialized_data] \

@@ -3,7 +3,7 @@ from issues.models import Issue, Product
 
 
 class IssueAdmin(admin.ModelAdmin):
-    list_display = ('title', 'product', 'get_user', 'created')
+    list_display = ('title', 'product', 'project', 'get_user', 'created')
     search_fields = ('title', 'description', 'user__username', 'circle__name')
     raw_id_fields = ('network',)
 

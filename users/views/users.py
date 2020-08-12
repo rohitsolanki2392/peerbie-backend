@@ -2,8 +2,8 @@ from datetime import datetime
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.views import PasswordContextMixin
-from django.shortcuts import get_object_or_404, render
-from django.urls import reverse, reverse_lazy
+from django.shortcuts import get_object_or_404
+from django.urls import reverse_lazy
 from django.utils.decorators import method_decorator
 from django.utils.translation import ugettext as _
 from django.contrib.auth.forms import PasswordChangeForm
@@ -20,12 +20,14 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
-from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer, AuthTokenRefreshSerializer
+from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer,\
+    AuthTokenRefreshSerializer
 from notifications.serializers import UserNotificationSerializer, UserContentNotificationSerializer
 from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, PasswordResetToken
 from networks.models import Member, Network
-from users.forms import ProfileForm, ContactInformationForm, CustomPasswordResetForm
+from users.forms import ProfileForm, CustomPasswordResetForm
+from users.tasks import create_user_identity_in_mongo
 
 
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
@@ -196,7 +198,7 @@ class UserDetailView(BaseView):
                     contact_id__in=contact_ids).update(mute=False)
 
         # update_layer_identity_for_user.delay(self.user)
-        # create_user_identity_in_mongo.delay(self.user, insert=False)
+        create_user_identity_in_mongo.delay(str(self.user.id), insert=False)
         profile.delete_from_cache()
 
         return Response(ProfileSerializer(instance=profile).data, status=status.HTTP_200_OK)

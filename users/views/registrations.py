@@ -42,7 +42,6 @@ class RegistrationView(BaseView):
     #
     permission_classes = (AllowAny,)
 
-
     @property
     def mapped_post_data(self):
         """
@@ -102,8 +101,9 @@ class RegistrationView(BaseView):
             else:
                 language = Locale.objects.get(id=language)
 
+        password = self.data.get('password') or self.data.get('password1')
         new_user = User.objects.create(
-            username=self.data['username'], password=self.data['password'])
+            username=self.data['username'], password=password)
         profile = Profile.objects.get(user=new_user)
         logger.info("profile: %s", str(profile))
         # logger.info('user_agent :%s', user_agent)
@@ -168,7 +168,7 @@ class RegistrationView(BaseView):
         data = ProfileSerializer(instance=profile).data
         data['refresh'] = str(refresh)
         data['access'] = str(refresh.access_token)
-        data['expires'] = (datetime.now()+refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
+        data['expires'] = (datetime.now() + refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
 
         return Response(data)
 

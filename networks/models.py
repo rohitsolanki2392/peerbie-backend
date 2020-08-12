@@ -218,7 +218,7 @@ class Network(GeoObject, CacheableMixin):
     subscriptions = models.ManyToManyField('network_settings.SubscriptionTemplate', blank=True,
                                            related_name="networks_membership_levels")
     post_category_title = models.BooleanField(default=False)
-    issue_products = models.ManyToManyField('issues.Product', blank=True)
+    issue_products = models.ManyToManyField('issues.Product', blank=True, related_name='products')
 
     timezone = models.CharField(max_length=20, null=True, blank=True)
     reminder_settings = JSONField()
@@ -663,6 +663,7 @@ class Member(models.Model, CacheableMixin):
         create_user_identity_in_mongo.delay(self.user_id, insert=False)
 
     @property
+    @cached
     def content_privacy_conditions(self):
         values = []
         if self.role_details:
@@ -730,15 +731,18 @@ class Channel(models.Model, CacheableMixin):
         return self.name
 
     @property
+    @cached
     def serialized_data(self):
         from networks.serializers import ChannelSerializer
         return ChannelSerializer(instance=self).data
 
     @property
+    @cached
     def member_count(self):
         return ChannelMember.objects.filter(
             channel=self, state=ChannelMember.States.Active.value).count()
 
+    @cached
     def get_memberships(self, user):
         return ChannelMember.objects.filter(member__user=user, channel=self).first()
 
@@ -748,17 +752,20 @@ class Channel(models.Model, CacheableMixin):
         return Post.objects.filter(channel=self).count()
 
     @property
+    @cached
     def request_count(self):
         return ChannelMember.objects.filter(
             channel=self,
             state=ChannelMember.States.Requested.value).count()
 
     @property
+    @cached
     def user_ids(self):
         return self.channel_member.filter(
             state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True)
 
     @property
+    @cached
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
             return [{'id': user.id, 'name': get_user_full_name(user)} for user in
@@ -855,6 +862,7 @@ def notify_verification(sender, instance, created, raw, **kwargs):
     if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active.value):
         import pika
         from django.conf import settings
+        from users.serializers import UserSerializer
         # Start the connection
         parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
         connection = pika.BlockingConnection(parameters)
@@ -863,11 +871,10 @@ def notify_verification(sender, instance, created, raw, **kwargs):
         profile = instance.user.profile
         profile.delete_from_cache()
         instance.delete_from_cache()
+
         body = json.dumps({
             'type': 'verification',
-            'user': instance.user.profile.simplified_full(**{
-                'network': instance.network,
-                'network_type': instance.network.network_type})}, cls=UUIDEncoder)
+            'user': UserSerializer(instance=instance.user, network=instance.network).data}, cls=UUIDEncoder)
         # channel.exchange_declare(exchange=uri, exchange_type='direct')
         channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)

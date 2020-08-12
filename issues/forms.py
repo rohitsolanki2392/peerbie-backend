@@ -5,7 +5,7 @@ from bs4 import BeautifulSoup
 from django import forms
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
-from issues.models import Issue, Attachment
+from issues.models import Issue, Attachment, Project
 # from utils.forms.fields.datetime import TZAwareDateTimeField
 from uploads.fields import MultipleUploadField
 from uploads.models import Upload, Gallery
@@ -41,6 +41,7 @@ class IssueForm(forms.Form):
     )
 
     products = forms.CharField(required=False)
+    project = forms.CharField(required=False)
     status = forms.ChoiceField(
         choices=Issue.Status.as_user_friendly_slugs(),
         required=False
@@ -195,6 +196,13 @@ class IssueForm(forms.Form):
         if priority:
             self.cleaned_data['priority'] = Issue.PriorityType.from_slug(priority)
         return priority
+
+    def clean_project(self):
+        """Clean project."""
+        project = self.cleaned_data.get('project', None)
+        if project:
+            self.cleaned_data['project'] = Project.objects.get(uid=project)
+        return project
 
     def clean_status(self):
         """Clean product."""

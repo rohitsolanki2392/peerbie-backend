@@ -186,6 +186,8 @@ class Issue(models.Model, CacheableMixin):
 
     # For issue
     product = models.ForeignKey('Product', on_delete=models.CASCADE, null=True, blank=True)
+    project = models.ForeignKey('Project', on_delete=models.CASCADE, null=True, blank=True)
+
     status = models.IntegerField(choices=Status.as_user_friendly())
     priority = models.IntegerField(choices=PriorityType.as_user_friendly())
     estimate = models.IntegerField(default=0, blank=True, null=True)
@@ -519,6 +521,9 @@ class Product(models.Model):
                            editable=False)
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=50)
+    network = models.ForeignKey(
+        Network, related_name='network_products', null=True, blank=True,
+        on_delete=models.CASCADE)
 
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
@@ -533,17 +538,30 @@ class Product(models.Model):
                     User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
 
-    # @property
-    # def simplified(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'name': self.name,
-    #         'slug': self.slug,
-    #     }
 
-    # @property
-    # def summarized(self):
-    #     return self.simplified
+class Project(models.Model):
+    """
+    Projects to sort the issues.
+    """
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    name = models.CharField(max_length=100)
+    slug = models.SlugField(max_length=50)
+    network = models.ForeignKey(
+        Network, related_name='network_project', null=True, blank=True, on_delete=models.CASCADE)
+
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
+
+    def __unicode__(self):
+        return self.name
+
+    @property
+    def formatted_custom_privacy(self):
+        if self.custom_privacy and self.custom_privacy != []:
+            return [{'id': user.id, 'name': get_user_full_name(user)} for user in
+                    User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
+        return None
 
 
 class Attachment(models.Model):

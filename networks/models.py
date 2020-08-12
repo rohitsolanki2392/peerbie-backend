@@ -218,7 +218,7 @@ class Network(GeoObject, CacheableMixin):
     subscriptions = models.ManyToManyField('network_settings.SubscriptionTemplate', blank=True,
                                            related_name="networks_membership_levels")
     post_category_title = models.BooleanField(default=False)
-    issue_products = models.ManyToManyField('issues.Product', blank=True)
+    issue_products = models.ManyToManyField('issues.Product', blank=True, related_name='products')
 
     timezone = models.CharField(max_length=20, null=True, blank=True)
     reminder_settings = JSONField()

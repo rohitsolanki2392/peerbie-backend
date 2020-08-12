@@ -203,7 +203,6 @@ class SelectPlanView(LoginRequiredMixin, TemplateView):
         context = super(SelectPlanView, self).get_context_data(**kwargs)
         network = get_object_or_404(Network, uid=kwargs.get('network_uid'))
         subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
-        # import ipdb;ipdb.set_trace()
         context.update({
             'network_name': network.name,
             'subscription': subscription_template
@@ -215,7 +214,6 @@ class SelectPlanView(LoginRequiredMixin, TemplateView):
 
         subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
         seats_count = self.request.POST.get('seats', 0)
-        import ipdb;ipdb.set_trace()
         subscription_period = self.request.POST.get('subscription_period')
         subscription_msg = ''
         if int(subscription_period) == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
@@ -254,7 +252,6 @@ class SelectPlanView(LoginRequiredMixin, TemplateView):
             member = Member.objects.filter(user=self.request.user, network=network).first()
             currency = Currency.objects.filter(symbol__iexact=currency_code).first()
             print (session_id)
-            import ipdb;ipdb.set_trace()
             Transaction.objects.create(stripe_charge_id=session_id,
                                        member=member, status=Transaction.MembershipStatus.Pending.value,
                                        amount=total_fees, currency=currency,
@@ -282,13 +279,13 @@ def payment_success(request):
     transaction.save()
     if payment_intent.get('status') == 'succeeded':
         if transaction.amount == amount and transaction.currency_id.lower() == payment_intent.get('currency'):
-            transaction.state = Transaction.States.OK
+            transaction.state = Transaction.States.OK.value
             transaction.start_date = datetime.today()
             if transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
                 transaction.renewable_date = datetime.today() + timedelta(days=365)
             elif transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
                 transaction.renewable_date = datetime.today() + timedelta(days=30)
-            transaction.status = Transaction.MembershipStatus.Active
+            transaction.status = Transaction.MembershipStatus.Active.value
             transaction.save()
             return TemplateResponse(request, 'payment_success.html', {
                 'currency': transaction.currency_id,
@@ -311,8 +308,8 @@ def payment_cancel(request):
     payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
     transaction = Transaction.objects.get(stripe_charge_id=session_id)
     transaction.stripe_response_details = json.dumps(payment_intent.to_dict_recursive())
-    transaction.state = Transaction.States.CANCELLED
-    transaction.status = Transaction.MembershipStatus.Pending
+    transaction.state = Transaction.States.CANCELLED.value
+    transaction.status = Transaction.MembershipStatus.Pending.value
     transaction.save()
     return TemplateResponse(request, 'payment_cancel.html', {
         'msg': 'You have cancelled the last transaction.',

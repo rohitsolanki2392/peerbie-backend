@@ -61,6 +61,7 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
                   'state', 'user', 'channel', 'network_id', 'type', 'public', 'content_uid',
                   'parent_type', 'parent_uid')
 
+    @cached
     def get_content_type(self, obj):
         content_type = obj.content_type.model if obj.content_type_id else None
         if content_type:

@@ -4,7 +4,7 @@ from datetime import timedelta
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.db import models
 from django.db.models import QuerySet
-# from cache.utils import cached
+from utils.cache.utils import cached
 from django.contrib.auth.models import User
 # from django.template.defaultfilters import slugify
 from django.contrib.contenttypes.models import ContentType
@@ -178,7 +178,7 @@ class Folder(CacheableMixin, models.Model):
         post_uids = self.attachments.filter(
             content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)
         last_post_attachment = PostAttachment.objects.filter(
-            type=PostAttachment.AttachmentTypes.PHOTO.value, post_id__in=post_uids).first()
+            type=PostAttachment.AttachmentTypes.PHOTO.value, post_id__in=post_uids).select_related('post').first()
         if last_post_attachment:
             return last_post_attachment.post.attachment_details
         return None
@@ -254,6 +254,7 @@ class FolderContents(models.Model):
         return self.content.uid if self.content and isinstance(self.content, Post) else None
 
     @property
+    @cached
     def title(self):
         return self.content.title or self.content.body
 

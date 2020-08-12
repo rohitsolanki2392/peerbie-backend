@@ -1,0 +1,17 @@
+{% extends 'payment_base.html' %}
+{% block content %}
+
+    <div class="container">
+    <div class="row text-center">
+        <div class="col-sm-12 col-sm-offset-3">
+        <br><br> <h2 class="alert alert-danger" >Failed</h2>
+        <h3>Dear, {{request.user.profile.get_full_name}}</h3>
+        <p style="font-size:20px;color:#5C5C5C;">{{msg}}.</p>
+        <p style="font-size:20px;color:#5C5C5C;">Please try again.</p>
+        <a href="{% url 'payments:payment_home' %}" class="btn btn-success">     Go Home      </a>
+    <br><br>
+        </div>
+
+	</div>
+    </div>
+{% endblock content %}

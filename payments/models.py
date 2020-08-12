@@ -458,6 +458,8 @@ class Transaction(models.Model):
         OK = 0
         FAILED = 1
         REFUNDED = 2
+        PROCESSING = 3
+        CANCELLED = 3
 
     PaymentTypes = (
         (None, None),
@@ -471,6 +473,7 @@ class Transaction(models.Model):
         Expired = 3
         Terminated = 4
         Suspended = 5
+        Pending = 6
 
     class TrialChoices(CustomEnum):
         ON = 0
@@ -493,7 +496,7 @@ class Transaction(models.Model):
     apply_credit = models.ForeignKey(Reward, related_name='used_in', null=True, blank=True, on_delete=models.SET_NULL)
 
     # Transactional information
-    stripe_charge_id = models.CharField(max_length=40, null=True, blank=True)
+    stripe_charge_id = models.CharField(max_length=120, null=True, blank=True)
     stripe_response_details = models.TextField(null=True, blank=True)
     payment_type = models.IntegerField(choices=PaymentTypes, null=True, blank=True)
 

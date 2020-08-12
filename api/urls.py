@@ -65,6 +65,10 @@ urlpatterns = [
     path('zoom-event', ZoomEventView.as_view(), name='zoom_event'),
 
     # Registration
+    path('accounts/logout/', auth_views.LogoutView.as_view(),
+         name='auth_logout'),
+    path('accounts/login/', auth_views.LoginView.as_view(),
+         name='auth_login'),
     path('accounts/password/reset/', PeerPasswordResetView.as_view(),
          name='auth_password_reset'),
     path('accounts/password_reset/<uuid:token>/', set_password_custom,
@@ -84,5 +88,7 @@ urlpatterns = [
 
 
     path('accounts/signup/', RegistrationView.as_view(),
-         name='registration-signup')
+         name='registration-signup'),
+
+    path('payments/', include('payments.urls', namespace='payments')),  # payments url
 ]

@@ -1,0 +1,20 @@
+{% extends 'payment_base.html' %}
+{% block content %}
+
+
+    <div class="container">
+    <div class="row">
+        {% for network in networks %}
+          <div class="col-sm-6">
+            <div class="card">
+              <div class="card-body">
+                <h5 class="card-title">{{network.network__name}}</h5>
+                <p class="card-text">&nbsp;</p>
+                <a href="{% url 'payments:select_plan' network_uid=network.network__uid %}" class="btn btn-primary">Purchase membership</a>
+              </div>
+            </div>
+          </div>
+  {% endfor %}
+</div>
+      </div>
+{% endblock content %}

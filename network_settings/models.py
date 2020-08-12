@@ -1,6 +1,7 @@
 from __future__ import unicode_literals
 
 import copy
+import math
 import uuid
 # import pytz
 # # from uuid import UUID
@@ -2468,6 +2469,42 @@ class SubscriptionTemplate(models.Model):
 
     class Meta:
         ordering = ('name',)
+
+
+    @property
+    def annual_fee(self):
+        if self.renewal_freequency == self.RenewalFreequencies.MONTHLY.value:
+            try:
+                fees = int(self.fee)
+            except ValueError:
+                fees = 0
+            discounted_fee = int(math.ceil(fees * 0.8))
+            return discounted_fee * 12
+        return self.fee
+
+    @property
+    def monthly_fee(self):
+        if self.renewal_freequency == self.RenewalFreequencies.MONTHLY.value:
+            return self.fee
+        return 'NA'
+
+    @property
+    def is_monthly(self):
+        """Check if subscription template is monthly """
+        return self.renewal_freequency == self.RenewalFreequencies.MONTHLY.value
+
+    @property
+    def per_seat(self):
+        """Check if subscription template is charged per seat."""
+        return self.fee_type == self.FeeTypes.PER_SEAT.value
+
+    @property
+    def yearly_renewal(self):
+        return self.RenewalFreequencies.YEARLY.value
+
+    @property
+    def monthly_renewal(self):
+        return self.RenewalFreequencies.MONTHLY.value
 
 
 class AvailabilityChoice(models.Model):

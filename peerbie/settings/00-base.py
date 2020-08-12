@@ -70,6 +70,7 @@ TEMPLATE_PATHS = [
     'templates/base',
     'templates/overrides',
     'templates/users',
+    'templates/payments',
 ]
 
 TEMPLATES = [

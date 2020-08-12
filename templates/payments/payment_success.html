@@ -1,0 +1,18 @@
+{% extends 'payment_base.html' %}
+{% block content %}
+
+
+    <div class="container">
+    <div class="row text-center">
+        <div class="col-sm-12 col-sm-offset-3">
+        <br><br> <h2 class="alert alert-success">Success</h2>
+        <h3>Dear, {{request.user.profile.get_full_name}}</h3>
+        <p style="font-size:20px;color:#5C5C5C;">You have Successfully Paid {{currency}}&nbsp;{{amount}}.</p>
+        <p style="font-size:20px;color:#5C5C5C;">Your Subscription {{subscription}} for {{network}} is valid till {{expires}}.</p>
+        <a href="{% url 'payments:payment_home' %}" class="btn btn-success">     Go Home      </a>
+        <br><br>
+        </div>
+
+	</div>
+      </div>
+{% endblock content %}

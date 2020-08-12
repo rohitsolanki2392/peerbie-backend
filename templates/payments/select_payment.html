@@ -1,0 +1,133 @@
+{% extends 'payment_base.html' %}
+
+{% block content %}
+
+<div class="container">
+    <div class="py-5 text-center">
+    <img class="d-block mx-auto mb-4" src="https://media.peerbie.com/media/peerbie_header.png" alt="" width="128" height="64">
+    <h2>Checkout form</h2>
+
+  </div>
+
+  <div class="row">
+
+    <div class="col-md-8 order-md-1">
+        <form action="" method="post">
+            {% csrf_token %}
+            <h2>Select Subscription</h2>
+            <div class="form-group">
+
+                <label for="network">Select Network</label>
+                <select class="form-control" name="network" id="network" required>
+                    <option value="">Select a Network</option>
+                    {% for network in networks %}
+                        <option value="{{network.uid}}">{{network.name}}</option>
+                    {% endfor %}
+
+                </select>
+            </div>
+            <div class="form-group">
+
+                <label for="subscription">Select Subscription</label>
+                <select class="form-control" name="subscription" id="subscription" required>
+                    <option value="">Select a Subscription</option>
+                    {% for subs in subscription_templates %}
+                        <option value="{{subs.uid}}" data-amount="{{subs.fee}}"
+                                data-renewal="{{subs.get_renewal_freequency_display}}"
+                                data-type="{{subs.get_subscription_type_display}}"
+                        >{{subs}}</option>
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="seats">Number of Seats</label>
+                <input type="number" class="form-control" id="seats" name="seats_count" placeholder="1"
+                       value="1"
+                       required>
+            </div>
+
+        <hr class="mb-4">
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Continue to checkout</button>
+      </form>
+    </div>
+      <div class="col-md-4 order-md-2 mb-4">
+          <h4 class="d-flex justify-content-between align-items-center mb-3">
+            <span class="text-muted">Your Subscription Details</span>
+            <span class="badge badge-secondary badge-pill"></span>
+          </h4>
+          <ul class="list-group mb-3">
+            <li class="list-group-item d-flex justify-content-between lh-condensed">
+              <div>
+                <h6 class="my-0">Network name</h6>
+                <small class="text-muted" id="network_name_preview"></small>
+              </div>
+
+            </li>
+
+            <li class="list-group-item d-flex justify-content-between lh-condensed">
+
+              <div>
+                <h6 class="my-0">Subscription </h6>
+                <small class="text-muted" id="subscription_name_preview"></small>
+              </div>
+            </li>
+
+            <li class="list-group-item d-flex justify-content-between lh-condensed">
+
+              <div>
+                <h6 class="my-0">Subscription Type </h6>
+                <small class="text-muted" id="subscription_type_preview"></small>
+              </div>
+            </li>
+
+            <li class="list-group-item d-flex justify-content-between lh-condensed">
+
+                <h6 class="my-0">Fees </h6>
+                <span class="text-muted"  id="subscription_fees_preview">$0</span>
+            </li>
+
+            <li class="list-group-item d-flex justify-content-between">
+              <span>Total (USD)</span>
+              <strong id="total_fees_preview">$0</strong>
+            </li>
+          </ul>
+
+
+    </div>
+  </div>
+
+</div>
+{% endblock content %}
+{% block extra_js %}
+    <script>
+        $(document).ready(function(){
+            $("#subscription").on('change',function(){
+                var selectedSubs = $(this).children("option:selected");
+                $("#subscription_type_preview").text(selectedSubs.attr('data-type'))
+                $("#subscription_name_preview").text(selectedSubs.text())
+                $("#subscription_fees_preview").text('$' + selectedSubs.attr('data-amount'))
+                var number_of_seats = $("#seats").val()
+                var total = number_of_seats * selectedSubs.attr('data-amount')
+
+                $("#total_fees_preview").text('$' + total)
+            });
+            $("#network").on('change',function(){
+                var selectedNetwork = $(this).children("option:selected");
+                $("#network_name_preview").text(selectedNetwork.text())
+            });
+            $("#seats").on('keyup',function(){
+                var number_of_seats = $(this).val();
+                if(isNaN(parseInt(number_of_seats))){
+                    $("#total_fees_preview").text('$0');
+                }else{
+                    var selectedSubs = $('#subscription').children("option:selected");
+                    var total = number_of_seats *  selectedSubs.attr('data-amount');
+                    $("#total_fees_preview").text('$' + total);
+                }
+
+            });
+        });
+    </script>
+{% endblock extra_js %}

@@ -1,0 +1,328 @@
+{% extends 'payment_base.html' %}
+{% block css %}
+<style>
+    html {
+  font-size: 14px;
+}
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.container {
+  max-width: 960px;
+}
+
+.pricing-header {
+  max-width: 700px;
+}
+
+.card-deck .card {
+  min-width: 220px;
+}
+
+.border-top { border-top: 1px solid #e5e5e5; }
+.border-bottom { border-bottom: 1px solid #e5e5e5; }
+
+.box-shadow { box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .05); }
+</style>
+<style>
+.shape {
+    border-style: solid;
+    border-width: 0 70px 40px 0;
+    float: right;
+    height: 0px;
+    width: 0px;
+    -ms-transform: rotate(360deg); /* IE 9 */
+    -o-transform: rotate(360deg); /* Opera 10.5 */
+    -webkit-transform: rotate(360deg); /* Safari and Chrome */
+    transform: rotate(360deg);
+}
+.listing {
+    background: #fff;
+    border: 1px solid #ddd;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    margin: 15px 0;
+    overflow: hidden;
+}
+.listing:hover {
+    -webkit-transform: scale(1.1);
+    -moz-transform: scale(1.1);
+    -ms-transform: scale(1.1);
+    -o-transform: scale(1.1);
+    transform: rotate scale(1.1);
+    -webkit-transition: all 0.4s ease-in-out;
+    -moz-transition: all 0.4s ease-in-out;
+    -o-transition: all 0.4s ease-in-out;
+    transition: all 0.4s ease-in-out;
+}
+.shape {
+    border-color: rgba(255,255,255,0) #d9534f rgba(255,255,255,0) rgba(255,255,255,0);
+}
+.listing-radius {
+    border-radius: 7px;
+}
+.listing-danger {
+    border-color: #d9534f;
+}
+.listing-danger .shape {
+    border-color: transparent #d9533f transparent transparent;
+}
+.listing-success {
+    border-color: #5cb85c;
+}
+.listing-success .shape {
+    border-color: transparent #5cb75c transparent transparent;
+}
+.listing-default {
+    border-color: #999999;
+}
+.listing-default .shape {
+    border-color: transparent #999999 transparent transparent;
+}
+.listing-primary {
+    border-color: #428bca;
+}
+.listing-primary .shape {
+    border-color: transparent #318bca transparent transparent;
+}
+.listing-info {
+    border-color: #5bc0de;
+}
+.listing-info .shape {
+    border-color: transparent #5bc0de transparent transparent;
+}
+.listing-warning {
+    border-color: #f0ad4e;
+}
+.listing-warning .shape {
+    border-color: transparent #f0ad4e transparent transparent;
+}
+.shape-text {
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    position: relative;
+    right: -40px;
+    top: 2px;
+    white-space: nowrap;
+    -ms-transform: rotate(30deg); /* IE 9 */
+    -o-transform: rotate(360deg); /* Opera 10.5 */
+    -webkit-transform: rotate(30deg); /* Safari and Chrome */
+    transform: rotate(30deg);
+}
+.listing-content {
+    padding: 0 20px 10px;
+}
+</style>
+{% endblock %}
+{% block content %}
+
+
+    <div class="pricing-header px-3 py-3 pt-md-5 pb-md-4 mx-auto text-center">
+      <h1 class="display-4">Purchase Membership</h1>
+      <p class="lead">Purchase premium membership to access all premium features for {{network_name}}</p>
+    </div>
+
+    <div class="container">
+      <div class="card-deck mb-3 text-center">
+        <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4">
+
+            <div class="listing listing-default">
+<!--                <div class="shape"></div>-->
+          <div class="card-header">
+            <h4 class="my-0 font-weight-normal">Free</h4>
+          </div>
+          <div class="card-body">
+            <h1 class="card-title pricing-card-title">$0 <small class="text-muted">/ mo</small></h1>
+            <ul class="list-unstyled mt-3 mb-4">
+              <li>Basic Plan</li>
+                <li>&nbsp;</li>
+                <li>&nbsp;</li>
+                <li>&nbsp;</li>
+            </ul>
+            <button type="button" class="btn btn-lg btn-block btn-outline-default">Your Current Plan</button>
+          </div>
+            </div>
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4">
+
+            <div class="listing listing-default">
+<!--                <div class="shape"></div>-->
+            <form action="" method="post">
+                {{subscription.RenewalFreequencies}}
+              <input type="hidden" name="subscription_period" value="{{subscription.monthly_renewal}}">
+            {% csrf_token %}
+          <div class="card-header">
+            <h4 class="my-0 font-weight-normal">Monthly</h4>
+          </div>
+          <div class="card-body">
+            <h1 class="card-title pricing-card-title">
+                {% if subscription.is_monthly %}
+                    ${{subscription.monthly_fee}} <small class="text-muted">/ mo</small>
+                {% else %}
+                    {{subscription.monthly_fee}}
+                {% endif%}
+            </h1>
+            <ul class="list-unstyled mt-3 mb-4">
+
+                {% if subscription.is_monthly %}
+                    <li>Purchase Monthly Plan</li>
+                {% else %}
+                    <li>Monthly Plan is not available</li>
+                {% endif%}
+
+                <li>&nbsp;</li>
+                {% if subscription.per_seat and subscription.is_monthly %}
+                    <li>Number of Seats</li>
+                    <li>
+
+                    <div class="input-group">
+                          <span class="input-group-btn">
+                              <button type="button" class="btn btn-default btn-number" disabled="disabled" data-type="minus" data-field="month_seats">
+                                  <i class="fas fa-minus"></i>
+                              </button>
+                          </span>
+                          <input type="number" name="seats" id="month_seats" class="form-control input-number" value="1" min="1" max="10">
+                          <span class="input-group-btn">
+                              <button type="button" class="btn btn-default btn-number" data-type="plus" data-field="month_seats">
+                                  <i class="fas fa-plus"></i>
+                              </button>
+                          </span>
+                      </div>
+                    </li>
+                {% else %}
+                <li>&nbsp;</li>
+                <li>&nbsp;</li>
+                {% endif%}
+
+
+            </ul>
+            <button type="submit" class="btn btn-lg btn-block btn-primary" {% if subscription.is_monthly %}{% else %}disabled{% endif%}>Purchase</button>
+          </div>
+            </form>
+            </div>
+        </div>
+        <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4">
+
+          <div class="listing listing-radius listing-success">
+                <div class="shape">
+                    <div class="shape-text">20%</div>
+                </div>
+            <form action="" method="post">
+              <input type="hidden" name="subscription_period" value="{{subscription.yearly_renewal}}">
+            {% csrf_token %}
+          <div class="card-header">
+            <h4 class="my-0 font-weight-normal">Yearly</h4>
+          </div>
+          <div class="card-body">
+            <h1 class="card-title pricing-card-title">${{subscription.annual_fee}} <small class="text-muted">/ mo</small></h1>
+            <ul class="list-unstyled mt-3 mb-4">
+                    <li>Purchase Annual Plan</li>
+                <li>&nbsp;</li>
+                {% if subscription.per_seat %}
+                    <li>Number of Seats</li>
+                    <li>
+                        <div class="input-group">
+                              <span class="input-group-btn">
+                                  <button type="button" class="btn btn-default btn-number" disabled="disabled" data-type="minus" data-field="yearly_seats">
+                                      <i class="fas fa-minus"></i>
+                                  </button>
+                              </span>
+                              <input type="number" name="seats" id="yearly_seats" class="form-control input-number" value="1" min="1" max="10">
+                              <span class="input-group-btn">
+                                  <button type="button" class="btn btn-default btn-number" data-type="plus" data-field="yearly_seats">
+                                      <i class="fas fa-plus"></i>
+                                  </button>
+                              </span>
+                          </div>
+                    </li>
+                {% else %}
+                <li>&nbsp;</li>
+                <li>&nbsp;</li>
+                {% endif%}
+            </ul>
+            <button type="submit" class="btn btn-lg btn-block btn-primary">Purchase</button>
+          </div>
+            </form>
+        </div>
+        </div>
+      </div>
+    </div>
+{% endblock content %}
+{% block extra_js %}
+<script>
+    $('.btn-number').click(function(e){
+    e.preventDefault();
+
+    fieldName = $(this).attr('data-field');
+    type      = $(this).attr('data-type');
+    var input = $("#"+fieldName);
+    var currentVal = parseInt(input.val());
+    if (!isNaN(currentVal)) {
+        if(type == 'minus') {
+
+            if(currentVal > input.attr('min')) {
+                input.val(currentVal - 1).change();
+            }
+            if(parseInt(input.val()) == input.attr('min')) {
+                $(this).attr('disabled', true);
+            }
+
+        } else if(type == 'plus') {
+
+            if(currentVal < input.attr('max')) {
+                input.val(currentVal + 1).change();
+            }
+            if(parseInt(input.val()) == input.attr('max')) {
+                $(this).attr('disabled', true);
+            }
+
+        }
+    } else {
+        input.val(0);
+    }
+});
+$('.input-number').focusin(function(){
+   $(this).data('oldValue', $(this).val());
+});
+$('.input-number').change(function() {
+
+    minValue =  parseInt($(this).attr('min'));
+    maxValue =  parseInt($(this).attr('max'));
+    valueCurrent = parseInt($(this).val());
+
+    name = $(this).attr('id');
+    if(valueCurrent >= minValue) {
+        $(".btn-number[data-type='minus'][data-field='"+name+"']").removeAttr('disabled')
+    } else {
+        alert('Sorry, the minimum value was reached');
+        $(this).val($(this).data('oldValue'));
+    }
+    if(valueCurrent <= maxValue) {
+        $(".btn-number[data-type='plus'][data-field='"+name+"']").removeAttr('disabled')
+    } else {
+        alert('Sorry, the maximum value was reached');
+        $(this).val($(this).data('oldValue'));
+    }
+
+
+});
+$(".input-number").keydown(function (e) {
+        // Allow: backspace, delete, tab, escape, enter and .
+        if ($.inArray(e.keyCode, [46, 8, 9, 27, 13, 190]) !== -1 ||
+             // Allow: Ctrl+A
+            (e.keyCode == 65 && e.ctrlKey === true) ||
+             // Allow: home, end, left, right
+            (e.keyCode >= 35 && e.keyCode <= 39)) {
+                 // let it happen, don't do anything
+                 return;
+        }
+        // Ensure that it is a number and stop the keypress
+        if ((e.shiftKey || (e.keyCode < 48 || e.keyCode > 57)) && (e.keyCode < 96 || e.keyCode > 105)) {
+            e.preventDefault();
+        }
+    });
+</script>
+{% endblock extra_js %}

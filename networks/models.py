@@ -684,9 +684,10 @@ class Member(models.Model, CacheableMixin):
                           % str(self.membership_level.RenewalFreequencies.to_slug(
                                 self.membership_level.renewal_freequency)))
         if self.member_transaction.exists():
+            from payments.models import Transaction
             transaction = self.member_transaction.values('status', 'on_trial').first()
-            values.append({"status": "%s"} % str(transaction.MembershipStatus.to_slug(transaction['status'])))
-            values.append({"trialPeriod": "%s"} % str(transaction.TrialChoices.to_slug(transaction['on_trial'])))
+            values.append({"status": "%s"} % str(Transaction.MembershipStatus.to_slug(transaction['status'])))
+            values.append({"trialPeriod": "%s"} % str(Transaction.TrialChoices.to_slug(transaction['on_trial'])))
         if values:
             query = reduce(lambda q, value: q | Q(content_privacy=value), values, Q())
             return query

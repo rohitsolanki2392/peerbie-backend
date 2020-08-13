@@ -32,7 +32,7 @@ class LoginRequiredMixin(object):
     def as_view(cls, **initkwargs):
         """It overrides the as_view set in the class definition."""
         view = super(LoginRequiredMixin, cls).as_view(**initkwargs)
-        return login_required(view, login_url='/accounts/login/')
+        return login_required(view, login_url='/alpha/accounts/login/')
 
 
 class PaymentHome(LoginRequiredMixin, TemplateView):

@@ -205,6 +205,7 @@ class Issue(models.Model, CacheableMixin):
 
     linked_issue = models.ForeignKey('Issue', null=True, blank=True, on_delete=models.CASCADE)
     linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+    due_time = models.CharField(max_length=10, null=True, blank=True)
 
     def __unicode__(self):
         return self.title if self.title else self.description
@@ -537,6 +538,7 @@ class Product(models.Model):
 
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
 
     def __unicode__(self):
         return self.name
@@ -564,6 +566,7 @@ class Project(models.Model):
 
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
 
     def __unicode__(self):
         return self.name

@@ -15,6 +15,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     user = serializers.SerializerMethodField()
+    channel = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -32,11 +33,16 @@ class ProductSerializer(serializers.ModelSerializer):
         from users.serializers import UserSerializer
         return UserSerializer(instance=obj.user, network=self.network, user=obj.user).data
 
+    @cached
+    def get_channel(self, obj):
+        return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel_id else None
+
 
 class ProjectSerializer(serializers.ModelSerializer):
 
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     user = serializers.SerializerMethodField()
+    channel = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -53,6 +59,10 @@ class ProjectSerializer(serializers.ModelSerializer):
     def get_user(self, obj):
         from users.serializers import UserSerializer
         return UserSerializer(instance=obj.user, network=self.network, user=obj.user).data
+
+    @cached
+    def get_channel(self, obj):
+        return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel_id else None
 
 
 class BaseIssueSerializer(serializers.ModelSerializer):
@@ -181,7 +191,8 @@ class ToDoSerializer(BaseIssueSerializer):
 
     class Meta:
         model = Issue
-        fields = ('repeat_cycle', 'assigned_user', 'one_off', 'related_content') + BaseIssueSerializer.Meta.fields
+        fields = ('repeat_cycle', 'assigned_user', 'one_off', 'related_content',
+                  'due_time') + BaseIssueSerializer.Meta.fields
 
     def get_repeat_cycle(self, obj):
         return Issue.RepeatCycles.to_slug(obj.repeat_cycle)

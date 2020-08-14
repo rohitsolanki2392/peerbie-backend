@@ -26,7 +26,7 @@ from ..serializers import IssueSerializer, ProductSerializer, ProjectSerializer
 
 # from users.models import ContactInformation, Tag
 from notifications.models import InAppNotificationType
-from networks.models import Network, Member
+from networks.models import Network, Member, Channel
 from network_settings.models import Location as NetworkLocation
 from folders.models import Folder, FolderContents
 # from users.models import Profile
@@ -442,8 +442,14 @@ class ProductsListView(IssueViewBase):
 
         if self.user.is_authenticated:
             data = self.data.copy()
+            channel = None
             name = data.get('product')
             slug = slugify(name)
+            if data.get('channel'):
+                if not Channel.objects.filter(uid=data.get('channel')).exists():
+                    raise ErrorBadRequest("Invalid Channel")
+                else:
+                    channel = Channel.objects.filter(uid=data.get('channel')).first()
             if not Product.objects.filter(slug=slug).exists():
                 product = Product(name=name, slug=slug)
                 product.save()
@@ -455,6 +461,7 @@ class ProductsListView(IssueViewBase):
 
             if data.get('content_privacy', None):
                 product.content_privacy = data.get('content_privacy')
+            product.channel = channel
             product.user = self.user
             product.network = network
             product.save()
@@ -485,12 +492,18 @@ class ProductDetailView(BaseView):
 
     def put(self, request, network_uid, product_uid):
         name = None
+        channel = None
         network = get_object_or_404(Network, pk=network_uid)
         product = get_object_or_404(Product, pk=product_uid)
         if product.network != network:
             raise ErrorBadRequest()
         data = self.data.copy()
         name = data.get('product')
+        if data.get('channel'):
+            if not Channel.objects.filter(uid=data.get('channel')).exists():
+                raise ErrorBadRequest("Invalid Channel")
+            else:
+                channel = Channel.objects.filter(uid=data.get('channel')).first()
         if name:
             slug = slugify(name)
 
@@ -502,6 +515,7 @@ class ProductDetailView(BaseView):
         if name:
             product.name = name
             product.slug = slug
+        product.channel = channel
         product.user = self.user
         product.network = network
         product.save()
@@ -554,6 +568,7 @@ class ProjectsListView(IssueViewBase):
         network = get_object_or_404(Network, pk=network_uid)
 
         if self.user.is_authenticated:
+            channel = None
             data = self.data.copy()
             name = data.get('name')
             slug = slugify(name)
@@ -562,7 +577,13 @@ class ProjectsListView(IssueViewBase):
                 project.save()
             else:
                 project = Project.objects.filter(slug=slug).first()
+            if data.get('channel'):
+                if not Channel.objects.filter(uid=data.get('channel')).exists():
+                    raise ErrorBadRequest("Invalid Channel")
+                else:
+                    channel = Channel.objects.filter(uid=data.get('channel')).first()
             project.network = network
+            project.channel = channel
             project.user = self.user
 
             if data.get('custom_privacy'):
@@ -600,9 +621,15 @@ class ProjectDetailView(BaseView):
         name = None
         network = get_object_or_404(Network, pk=network_uid)
         project = get_object_or_404(Project, pk=project_uid)
+        data = self.data.copy()
+
+        if data.get('channel'):
+            if not Channel.objects.filter(uid=data.get('channel')).exists():
+                raise ErrorBadRequest("Invalid Channel")
+            else:
+                channel = Channel.objects.filter(uid=data.get('channel')).first()
         if project.network != network:
             raise ErrorBadRequest()
-        data = self.data.copy()
         name = data.get('name')
         if name:
             slug = slugify(name)
@@ -615,6 +642,7 @@ class ProjectDetailView(BaseView):
         if name:
             project.name = name
             project.slug = slug
+        project.channel = channel
         project.user = self.user
         project.network = network
         project.save()

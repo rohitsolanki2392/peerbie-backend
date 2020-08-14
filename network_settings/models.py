@@ -2453,16 +2453,17 @@ class SubscriptionTemplate(models.Model):
     def __unicode__(self):
         return self.name
 
-    # @property
-    # def summarized(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'name': self.name,
-    #         'fee': self.fee,
-    #         'renewal_freequency': self.RenewalFreequencies.to_slug(self.renewal_freequency),
-    #         'cpEnabled': self.cp_enabled,
-    #         'filterEnabled': self.filter_enabled
-    #     }
+    @property
+    def summarized(self):
+        return {
+            'uid': self.uid,
+            'name': self.name,
+            'fee': self.fee,
+            'renewal_frequency': self.RenewalFreequencies.to_slug(self.renewal_freequency),
+            'fee_type': self.FeeTypes.to_slug(self.fee_type),
+            'cpEnabled': self.cp_enabled,
+            'filterEnabled': self.filter_enabled
+        }
 
     # def summarized_for_user(self, user):
     #     return self.summarized

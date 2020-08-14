@@ -455,9 +455,9 @@ class ProductsListView(IssueViewBase):
 
             if data.get('content_privacy', None):
                 product.content_privacy = data.get('content_privacy')
+            product.user = self.user
+            product.network = network
             product.save()
-            if product not in network.issue_products.all():
-                network.issue_products.add(product)
             serializer = ProductSerializer(instance=product, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -482,6 +482,31 @@ class ProductDetailView(BaseView):
                 raise ErrorBadRequest()
             serializer = ProductSerializer(instance=product, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, network_uid, product_uid):
+        name = None
+        network = get_object_or_404(Network, pk=network_uid)
+        product = get_object_or_404(Product, pk=product_uid)
+        if product.network != network:
+            raise ErrorBadRequest()
+        data = self.data.copy()
+        name = data.get('product')
+        if name:
+            slug = slugify(name)
+
+        if data.get('custom_privacy'):
+            product.custom_privacy = data.get('custom_privacy')
+
+        if data.get('content_privacy', None):
+            product.content_privacy = data.get('content_privacy')
+        if name:
+            product.name = name
+            product.slug = slug
+        product.user = self.user
+        product.network = network
+        product.save()
+        serializer = ProductSerializer(instance=product, network=self.network, user=self.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, product_uid):
         network = get_object_or_404(Network, pk=network_uid)
@@ -538,6 +563,7 @@ class ProjectsListView(IssueViewBase):
             else:
                 project = Project.objects.filter(slug=slug).first()
             project.network = network
+            project.user = self.user
 
             if data.get('custom_privacy'):
                 project.custom_privacy = data.get('custom_privacy')
@@ -569,6 +595,31 @@ class ProjectDetailView(BaseView):
                 raise ErrorBadRequest()
             serializer = ProjectSerializer(instance=project, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, network_uid, project_uid):
+        name = None
+        network = get_object_or_404(Network, pk=network_uid)
+        project = get_object_or_404(Project, pk=project_uid)
+        if project.network != network:
+            raise ErrorBadRequest()
+        data = self.data.copy()
+        name = data.get('name')
+        if name:
+            slug = slugify(name)
+
+        if data.get('custom_privacy'):
+            project.custom_privacy = data.get('custom_privacy')
+
+        if data.get('content_privacy', None):
+            project.content_privacy = data.get('content_privacy')
+        if name:
+            project.name = name
+            project.slug = slug
+        project.user = self.user
+        project.network = network
+        project.save()
+        serializer = ProjectSerializer(instance=project, network=self.network, user=self.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, project_uid):
         network = get_object_or_404(Network, pk=network_uid)

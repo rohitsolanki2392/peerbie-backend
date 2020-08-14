@@ -14,6 +14,7 @@ from utils.cache.utils import cached
 class ProductSerializer(serializers.ModelSerializer):
 
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+    user = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -26,10 +27,16 @@ class ProductSerializer(serializers.ModelSerializer):
         model = Product
         fields = "__all__"
 
+    @cached
+    def get_user(self, obj):
+        from users.serializers import UserSerializer
+        return UserSerializer(instance=obj.user, network=self.network, user=obj.user).data
+
 
 class ProjectSerializer(serializers.ModelSerializer):
 
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+    user = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -41,6 +48,11 @@ class ProjectSerializer(serializers.ModelSerializer):
 
         model = Project
         fields = "__all__"
+
+    @cached
+    def get_user(self, obj):
+        from users.serializers import UserSerializer
+        return UserSerializer(instance=obj.user, network=self.network, user=obj.user).data
 
 
 class BaseIssueSerializer(serializers.ModelSerializer):

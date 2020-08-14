@@ -528,6 +528,7 @@ class Product(models.Model):
     """
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
+    user = models.ForeignKey(User, related_name='user_product', on_delete=models.CASCADE, null=True, blank=True)
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=50)
     network = models.ForeignKey(
@@ -554,6 +555,8 @@ class Project(models.Model):
     """
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
+    user = models.ForeignKey(User, related_name='user_project', on_delete=models.CASCADE, null=True, blank=True)
+
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=50)
     network = models.ForeignKey(

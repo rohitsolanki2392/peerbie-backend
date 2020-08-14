@@ -108,9 +108,9 @@ class PointTotal(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
     total = models.IntegerField(default=0, null=True, blank=True)
-    context = models.IntegerField(default=Contexts.SYSTEM, choices=Contexts.as_user_friendly())
+    context = models.IntegerField(default=Contexts.SYSTEM.value, choices=Contexts.as_user_friendly())
     context_uid = models.CharField(max_length=36, null=True, blank=True)
-    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=States.ACTIVE)
+    state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
     expires = models.DateTimeField(null=True, blank=True)
 
     def __unicode__(self):
@@ -152,16 +152,16 @@ class RewardTrigger(models.Model):
     trigger = models.SlugField(max_length=75)
     count = models.IntegerField(default=0, null=True, blank=True)
     period = models.IntegerField(default=0, null=True, blank=True)
-    reward_type = models.IntegerField(default=Types.POINT, choices=Types.as_user_friendly())
+    reward_type = models.IntegerField(default=0, choices=Types.as_user_friendly())
     reward_value = models.CharField(max_length=250, null=True, blank=True, default='0')
-    context = models.IntegerField(default=Contexts.SYSTEM, choices=Contexts.as_user_friendly())
+    context = models.IntegerField(default=Contexts.SYSTEM.value, choices=Contexts.as_user_friendly())
     context_uid = models.CharField(max_length=36, null=True, blank=True)
     fine_print = models.CharField(max_length=250, null=True, blank=True)
     template_master = models.ForeignKey('self', null=True, blank=True, on_delete=models.CASCADE)
     image = models.ForeignKey('uploads.Upload', null=True, blank=True, on_delete=models.SET_NULL)
     instruction = models.TextField(null=True, blank=True)
     role = models.ManyToManyField('network_settings.Role', blank=True)
-    trigger_type = models.IntegerField(default=TriggerTypes.REAL_TIME, choices=TriggerTypes.as_user_friendly())
+    trigger_type = models.IntegerField(default=TriggerTypes.REAL_TIME.value, choices=TriggerTypes.as_user_friendly())
 
     class Meta:
         # db_table = 'payments_reward_trigger'
@@ -238,11 +238,11 @@ class Reward(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     created = models.DateTimeField(default=datetime.utcnow)
-    reward_type = models.IntegerField(default=Types.POINT, choices=Types.as_user_friendly())
+    reward_type = models.IntegerField(default=Types.POINT.value, choices=Types.as_user_friendly())
     reward_value = models.CharField(max_length=250, null=True, blank=True, default='0')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
-    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=States.ACTIVE)
+    state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
     currency = models.ForeignKey(Currency, related_name='rewards', on_delete=models.CASCADE)
     granted_by = models.ForeignKey(User, related_name='rewards_given', on_delete=models.CASCADE)
     description = models.CharField(max_length=40)
@@ -258,7 +258,7 @@ class Reward(models.Model):
     reward_trigger = models.ForeignKey(
         RewardTrigger, related_name='reward_triggers',
         null=True, blank=True, on_delete=models.CASCADE)
-    context = models.IntegerField(default=Contexts.SYSTEM, choices=Contexts.as_user_friendly())
+    context = models.IntegerField(default=Contexts.SYSTEM.value, choices=Contexts.as_user_friendly())
     context_uid = models.CharField(max_length=36, null=True, blank=True)
 
     # def save(self, *args, **kwargs):
@@ -486,7 +486,7 @@ class Transaction(models.Model):
     amount = models.DecimalField(max_digits=10, decimal_places=2)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
 
-    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=States.OK)
+    state = models.IntegerField(choices=States.as_user_friendly(), default=States.OK)
     voucher = models.ForeignKey(Voucher, related_name='payments', null=True, blank=True, on_delete=models.CASCADE)
     processed = models.DateTimeField(blank=True, null=True)
     currency = models.ForeignKey(Currency, related_name='payments', on_delete=models.CASCADE)
@@ -573,7 +573,7 @@ class PaymentMethod(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     default = models.BooleanField(default=False)
     user = models.ForeignKey(User, related_name='payment_methods', db_index=True, on_delete=models.CASCADE)
-    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=0)
+    state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
 
     # @property
     # def associated(self):
@@ -687,7 +687,7 @@ class AccountReceivable(models.Model):
     account = models.ForeignKey(Account, related_name='account_receivable', on_delete=models.CASCADE)
 
     # Metadata
-    state = models.PositiveSmallIntegerField(choices=States.as_user_friendly(), default=0)
+    state = models.IntegerField(choices=States.as_user_friendly(), default=States.UNSENT.value)
     check_number = models.CharField(max_length=100, blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
 

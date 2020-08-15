@@ -619,6 +619,7 @@ class ProjectDetailView(BaseView):
 
     def put(self, request, network_uid, project_uid):
         name = None
+        channel = None
         network = get_object_or_404(Network, pk=network_uid)
         project = get_object_or_404(Project, pk=project_uid)
         data = self.data.copy()

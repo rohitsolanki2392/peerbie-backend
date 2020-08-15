@@ -64,6 +64,7 @@ from relationships.models import RelationshipStatus, Relationship
 from uploads.views.uploads import GalleryListView
 from uploads.models import Upload
 from folders.models import Folder
+from issues.models import Product
 
 from networks.serializers import NetworkSerializer, MemberSerializer, MemberListSerializer, MemberBaseSerializer
 from network_settings.serializers import RoleSerializer, DepartmentSerializer, SubscriptionTemplateSerializer
@@ -1354,7 +1355,7 @@ class PostCategoryListViewBase(BaseView):
                          queryset.filter(type=Post.Types.EVENT.value).order_by('name'), many=True).data,
                          'postCategories': CategorySerializer(
                          queryset.filter(type=Post.Types.POST.value).order_by('name'), many=True).data,
-                         'issueProducts': ProductSerializer(network.issue_products.all(), many=True).data})
+                         'issueProducts': ProductSerializer(Product.objects.filter(network=network), many=True).data})
 
 
 class RoleListViewBase(BaseView):

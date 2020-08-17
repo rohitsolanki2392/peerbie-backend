@@ -11,8 +11,10 @@ class Command(BaseCommand):
         """Handle that runs management command."""
 
         for todo in ToDo.objects.filter(status=Issue.Status.OPEN.value):
-            due_days = datetime.now() - todo.created \
-                if todo.repeat_cycle != Issue.RepeatCycles.ONE_OFF else todo.one_off
+            if todo.repeat_cycle == Issue.RepeatCycles.ONE_OFF:
+                due_days = datetime.now() - todo.one_off
+            else:
+                due_days = datetime.now() - todo.created
             if todo.repeat_cycle == Issue.RepeatCycles.WEEKLY:
                 due = due_days.days // 7
             elif todo.repeat_cycle == Issue.RepeatCycles.MONTHLY:

@@ -84,7 +84,8 @@ class IssueForm(forms.Form):
         'version_number': 'version_number',
         'network': 'network',
         'assignee': 'assigned_user',
-        'one_off': 'one_off'
+        'one_off': 'one_off',
+        'project': 'project'
     }
 
     def get_preview(self, url):

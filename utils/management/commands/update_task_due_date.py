@@ -12,7 +12,7 @@ class Command(BaseCommand):
 
         for todo in ToDo.objects.filter(status=Issue.Status.OPEN.value):
             if todo.repeat_cycle == Issue.RepeatCycles.ONE_OFF.value:
-                due_days = datetime.now() - todo.one_off
+                due_days = datetime.now() - todo.one_off if todo.one_off else todo.created
             else:
                 due_days = datetime.now() - todo.created
             if todo.repeat_cycle == Issue.RepeatCycles.WEEKLY.value:

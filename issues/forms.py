@@ -202,7 +202,8 @@ class IssueForm(forms.Form):
         """Clean project."""
         project = self.cleaned_data.get('project', None)
         if project:
-            self.cleaned_data['project'] = Project.objects.get(uid=project)
+            project = Project.objects.get(uid=project)
+            self.cleaned_data['project'] = project
         return project
 
     def clean_status(self):

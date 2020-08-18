@@ -343,7 +343,8 @@ class ToDoListView(BaseView):
 
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
                 for p in multiple_todos:
-                    p.create_inappnotifications(self.user, inappnotification_type)
+                    if todolist.visible:
+                        p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -423,6 +424,15 @@ class ToDoDetailView(ToDoListView):
                     content_uid=todo.pk).delete()
                 foldercontent = FolderContents(folder=todolist, content=todo, user=self.user)
                 foldercontent.save()
+            else:
+                if FolderContents.objects.filter(
+                        folder__issue_collection=True,
+                        content_type=ContentType.objects.get_for_model(Issue),
+                        content_uid=todo.pk).exists():
+                    todolist = FolderContents.objects.filter(
+                        folder__issue_collection=True,
+                        content_type=ContentType.objects.get_for_model(Issue),
+                        content_uid=todo.pk).first().folder
 
             todo.tags.remove()
             if 'hashtags' in data:
@@ -463,7 +473,8 @@ class ToDoDetailView(ToDoListView):
             # Folder.fetch_and_assign_todo(todo)
             inappnotification_type = InAppNotificationType.objects.get(slug='todo')
 
-            todo.create_inappnotifications(self.user, inappnotification_type)
+            if todolist and todolist.visible:
+                todo.create_inappnotifications(self.user, inappnotification_type)
 
             todo.delete_from_cache()
             serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)

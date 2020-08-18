@@ -209,7 +209,7 @@ class IssueListView(IssueViewBase):
                 issue.share_url = generate_branch_io_share_url(issue)
                 issue.save()
                 assign_folder = True if not data.get('channel', None) or not data.get('channel', None) else False
-                Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
+                folder = Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
                 for product in valid_products:
                     new_issue = issue
                     new_issue.pk = None
@@ -246,6 +246,7 @@ class IssueListView(IssueViewBase):
                 issue.save()
                 inappnotification_type = InAppNotificationType.objects.get(slug='issue')
                 for p in multiple_issues:
+                    if folder.visible:
                         p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = IssueSerializer(instance=issue, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_200_OK)

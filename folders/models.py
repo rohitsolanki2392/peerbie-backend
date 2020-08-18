@@ -171,6 +171,7 @@ class Folder(CacheableMixin, models.Model):
         attachment.custom_privacy = issue.custom_privacy
         attachment.channel = issue.channel
         attachment.save()
+        return folder
 
     @property
     def last_content_image(self):

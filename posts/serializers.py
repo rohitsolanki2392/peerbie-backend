@@ -86,6 +86,7 @@ class PostSerializer(serializers.ModelSerializer):
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
+        self.point = kwargs.pop('point', None)
         super(PostSerializer, self).__init__(*args, **kwargs)
 
     class Meta:

@@ -157,8 +157,10 @@ class PostSerializer(serializers.ModelSerializer):
     @cached
     def get_channel(self, obj):
         if obj.channel_id:
-            from networks.serializers import ChannelSerializer
-            return ChannelSerializer(instance=obj.channel).data
+            return {
+            'uid': obj.channel.uid,
+            'name': obj.channel.name
+            }
         return None
 
     @cached

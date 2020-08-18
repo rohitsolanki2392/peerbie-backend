@@ -63,7 +63,7 @@ class IssueForm(forms.Form):
     assigned_user = forms.CharField(required=False)
     repeat_cycle = forms.ChoiceField(
         choices=Issue.RepeatCycles.as_user_friendly_slugs(),
-        initial=Issue.RepeatCycles.NONE.value,
+        initial=Issue.RepeatCycles.DAILY.value,
         required=False
     )
     one_off = forms.DateTimeField(required=False)
@@ -170,6 +170,8 @@ class IssueForm(forms.Form):
 
         if 'repeat_cycle' in cleaned_data:
             cleaned_data['repeat_cycle'] = Issue.RepeatCycles.from_slug(cleaned_data['repeat_cycle'])
+        else:
+            cleaned_data['repeat_cycle'] = Issue.RepeatCycles.DAILY.value
 
         return cleaned_data
 

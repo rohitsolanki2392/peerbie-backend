@@ -38,7 +38,6 @@ class ToDoListQueryset(models.Manager):
 class Folder(CacheableMixin, models.Model):
 
     class RepeatCycles(CustomEnum):
-        NONE = 0
         DAILY = 1
         WEEKLY = 2
         MONTHLY = 3

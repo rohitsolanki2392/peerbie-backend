@@ -64,12 +64,12 @@ from relationships.models import RelationshipStatus, Relationship
 from uploads.views.uploads import GalleryListView
 from uploads.models import Upload
 from folders.models import Folder
-from issues.models import Product
+from issues.models import Product, Project
 
 from networks.serializers import NetworkSerializer, MemberSerializer, MemberListSerializer, MemberBaseSerializer
 from network_settings.serializers import RoleSerializer, DepartmentSerializer, SubscriptionTemplateSerializer
 from posts.serializers import CategorySerializer
-from issues.serializers import ProductSerializer
+from issues.serializers import ProductSerializer, ProjectSerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
 from generic.serializers import RequestSerializer
 
@@ -1355,7 +1355,9 @@ class PostCategoryListViewBase(BaseView):
                          queryset.filter(type=Post.Types.EVENT.value).order_by('name'), many=True).data,
                          'postCategories': CategorySerializer(
                          queryset.filter(type=Post.Types.POST.value).order_by('name'), many=True).data,
-                         'issueProducts': ProductSerializer(Product.objects.filter(network=network), many=True).data})
+                         'issueProducts': ProductSerializer(Product.objects.filter(network=network), many=True).data,
+                         'issueProjects': ProjectSerializer(Project.objects.filter(network=network), many=True).data,
+                         })
 
 
 class RoleListViewBase(BaseView):
@@ -1549,7 +1551,8 @@ class MembershipReVerification(BaseView):
                     member.save()
                     member.delete_from_cache()
                     member.user.profile.delete_from_cache()
-                    return Response({'status': result['status'], 'verificationCode': '%s' % str(member.verification_code),
+                    return Response({'status': result['status'],
+                                     'verificationCode': '%s' % str(member.verification_code),
                                      'validatePeriod': 15, 'message': result['message']}, status=status.HTTP_200_OK)
                 else:
                     raise ErrorBadRequest(_("You need to provide a valid phone number."))

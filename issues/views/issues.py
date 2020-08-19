@@ -26,7 +26,7 @@ from ..serializers import IssueSerializer, ProductSerializer, ProjectSerializer
 
 # from users.models import ContactInformation, Tag
 from notifications.models import InAppNotificationType
-from networks.models import Network, Member, Channel
+from networks.models import Network, Member, Channel, ChannelMember
 from network_settings.models import Location as NetworkLocation
 from folders.models import Folder, FolderContents
 # from users.models import Profile
@@ -424,17 +424,30 @@ class ProductsListView(IssueViewBase):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Product.objects.filter(network=network)
-        if Member.objects.filter(network=network, user=self.user).exists():
-            member = Member.objects.filter(network=network, user=request.user).first()
-            if member and member.content_privacy_conditions:
-                queryset = queryset.filter(
-                    Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
-                    member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
-                return self.paginate(queryset)
 
-        queryset = queryset.filter(
-            Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
-            Q(custom_privacy__icontains=self.user.id))
+        if Member.objects.filter(network=network, user=self.user).exists():
+            member = Member.objects.filter(network=network, user=self.user).first()
+        else:
+            raise ErrorPermissions()
+
+        if ChannelMember.objects.filter(
+                channel__network=network, member__user=self.user, state=ChannelMember.States.Active.value).exists():
+            channel_uids = ChannelMember.objects.filter(
+                channel__network=network,
+                member__user=self.user,
+                state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
+            queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+        else:
+            queryset = queryset.filter(channel__isnull=True)
+
+        if member.content_privacy_conditions:
+            queryset = queryset.filter(
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
+                Q(custom_privacy__icontains=self.user.id))
+        else:
+            queryset = queryset.filter(
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                Q(custom_privacy__icontains=self.user.id))
 
         return self.paginate(queryset)
 
@@ -552,16 +565,28 @@ class ProjectsListView(IssueViewBase):
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Project.objects.filter(network=network)
         if Member.objects.filter(network=network, user=self.user).exists():
-            member = Member.objects.filter(network=network, user=request.user).first()
-            if member and member.content_privacy_conditions:
-                queryset = queryset.filter(
-                    Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
-                    member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
-                return self.paginate(queryset)
+            member = Member.objects.filter(network=network, user=self.user).first()
+        else:
+            raise ErrorPermissions()
 
-        queryset = queryset.filter(
-            Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
-            Q(custom_privacy__icontains=self.user.id))
+        if ChannelMember.objects.filter(
+                channel__network=network, member__user=self.user, state=ChannelMember.States.Active.value).exists():
+            channel_uids = ChannelMember.objects.filter(
+                channel__network=network,
+                member__user=self.user,
+                state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
+            queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+        else:
+            queryset = queryset.filter(channel__isnull=True)
+
+        if member.content_privacy_conditions:
+            queryset = queryset.filter(
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
+                Q(custom_privacy__icontains=self.user.id))
+        else:
+            queryset = queryset.filter(
+                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                Q(custom_privacy__icontains=self.user.id))
 
         return self.paginate(queryset)
 

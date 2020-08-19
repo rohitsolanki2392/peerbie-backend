@@ -614,6 +614,8 @@ class ToDoForUserListView(BaseView):
             queryset = queryset.filter(closed_date__date=closed_date.date())
         if 'completed' in params:
             queryset = queryset.filter(closed_date__isnull=False)
+        if 'project' in params:
+            queryset = queryset.filter(project__slug=params.get('project'))
 
         queryset = queryset.distinct().order_by('-closed_date')
         if not queryset:

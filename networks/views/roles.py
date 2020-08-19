@@ -5,7 +5,7 @@ from rest_framework import status
 
 from api.views import BaseView
 from ..models import Network, Member
-# from api.shortcuts import ErrorPermissions
+from api.exceptions import ErrorPermissions
 from network_settings.models import Role
 from network_settings.serializers import RoleSerializer
 
@@ -30,13 +30,13 @@ class RoleDetailView(BaseView):
 
     def get(self, request, slug):
 
-        user = self.user if self.user.is_authenticated else None
+        user = self.user
         network = self.request.GET.get('network', None)
         role = get_object_or_404(Role, slug=slug)
         member = Member.objects.filter(network=network, user=user).first()
-        # if not member:
-        #     raise ErrorPermissions()
-        response = RoleSerializer(instance=role, user=user, member=member).data
+        if not member:
+            raise ErrorPermissions()
+        response = RoleSerializer(instance=role, user=user, member=member, network=network).data
         response.update({'name': role.name,
                          'slug': role.slug,
                          'validationMethod': role.validation_method,

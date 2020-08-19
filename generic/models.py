@@ -502,7 +502,7 @@ class Comment(GenericBase):
             response['member'] = self.member_attachments
         if self.location_attachments:
             response['location'] = self.location_attachments
-        return response
+        return response if response else None
 
     @property
     def child(self):

@@ -13,6 +13,7 @@ from django.utils import formats
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import TemplateView
 
+from api.exceptions import ErrorBadRequest, ErrorBadParameters, ErrorPermissions, ErrorNotFound
 from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
@@ -304,25 +305,33 @@ class PaymentValidateView(BaseView):
 
     def get(self, request, *args, **kwargs):
         payment_intent_id = request.GET.get('payment_intent')
-        payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+        try:
+            payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+        except Exception as e:
+            return JsonResponse({'error': 'Couldnt fetch payment intent', 'detail': str(e)}, status=400)
         amount = payment_intent.get('amount')
-        transaction = Transaction.objects.get(stripe_charge_id=payment_intent_id)
+        transaction = get_object_or_404(Transaction, stripe_charge_id=payment_intent_id)
+        if transaction and not transaction.member.user == self.user:
+            return JsonResponse({'error': 'This payment was  performed by a different user'}, status=403)
         transaction.stripe_response_details = json.dumps(payment_intent.to_dict_recursive())
         transaction.save()
         response_data = {}
         if payment_intent.get('status') == 'succeeded':
-            if transaction.amount == amount and transaction.currency_id.lower() == payment_intent.get('currency'):
+
+            charges = payment_intent.get('charges')
+            data = charges.get('data') if charges else []
+            data = data[0]
+            payment_date = data.get('created')
+            if payment_date and transaction.amount == amount and transaction.currency_id.lower() == payment_intent.get('currency'):
                 transaction.state = Transaction.States.OK.value
-                transaction.start_date = datetime.today()
+                payment_date = datetime.fromtimestamp(payment_date)
+                transaction.start_date = payment_date
                 if transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-                    transaction.renewable_date = datetime.today() + timedelta(days=365)
+                    transaction.renewable_date = payment_date + timedelta(days=365)
                 elif transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-                    transaction.renewable_date = datetime.today() + timedelta(days=30)
+                    transaction.renewable_date = payment_date + timedelta(days=30)
                 transaction.status = Transaction.MembershipStatus.Active.value
                 transaction.save()
-                charges = payment_intent.get('charges')
-                data = charges.get('data') if charges else []
-                data = data[0]
                 billing_details = data.get('billing_details')
                 receipt_url = data.get('receipt_url')
                 response_data.update({

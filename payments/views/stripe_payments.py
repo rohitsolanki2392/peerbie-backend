@@ -166,7 +166,7 @@ class PaymentView(BaseView):
             # session = self.get_session(total_fees, network.name, currency_code.lower(),
             #                            subscription_msg, seats_params)
             # session_id = session.get('id')
-            payment_intent = self.get_payment_intent(fees, currency_code.lower())
+            payment_intent = self.get_payment_intent(total_fees, currency_code.lower())
             payment_intent_id = payment_intent.get('id')
             member = Member.objects.filter(user=self.user, network=network).first()
             currency = Currency.objects.filter(symbol__iexact=currency_code).first()
@@ -322,7 +322,7 @@ class PaymentValidateView(BaseView):
             data = charges.get('data') if charges else []
             data = data[0]
             payment_date = data.get('created')
-            if payment_date and transaction.amount == amount * 100 and transaction.currency_id.lower() == payment_intent.get('currency'):
+            if payment_date and transaction.amount == amount and transaction.currency_id.lower() == payment_intent.get('currency'):
                 transaction.state = Transaction.States.OK.value
                 payment_date = datetime.fromtimestamp(payment_date)
                 transaction.start_date = payment_date

@@ -43,7 +43,7 @@ from notifications.models import InAppNotifications, InAppNotificationType, User
 
 # from users.forms import ExternalUserSignupForm
 from posts.models import Post, PostAttachment
-from ..models import Network, Member, ChannelMember, Channel
+from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
 from network_settings.models import Role, MemberRole, GROUP_ROLES, FIELD_NAME_MAP, SubscriptionTemplate, NetworkRole
 from ..forms import NetworkForm, NetworkMemberForm, NetworkCreateForm, LocationForm
 from ..tasks import membership_verification_email, membership_verification_sms, update_membership
@@ -2695,3 +2695,46 @@ class UsersForNetworkView(BaseView):
         else:
             queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
         return self.paginate(queryset)
+
+
+class ActiveMembersListView(BaseView):
+    """docstring for ActiveMembersListView"""
+
+    serializer_class = MemberBaseSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        if not Member.objects.filter(user=self.user, network=network).exists():
+            raise ErrorPermissions()
+        active_users = UserActivityLog.objects.filter(
+            end_time__isnull=True,
+            network=network,
+            start_time__date=datetime.now().date()).values_list('user', flat=True)
+        queryset = Member.objects.filter(network=network, user__in=active_users)
+        return self.paginate(queryset)
+
+    def post(self, request, network_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        if not Member.objects.filter(user=self.user, network=network).exists():
+            raise ErrorPermissions()
+        else:
+            member = Member.objects.filter(user=self.user, network=network).first()
+
+        if UserActivityLog.objects.filter(
+                network=network,
+                end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).exists():
+            user_log = UserActivityLog.objects.filter(
+                network=network,
+                end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).first()
+        else:
+            user_log = UserActivityLog(
+                network=network, user=self.user)
+            user_log.start_time = datetime.now()
+            user_log.save()
+        if self.data.get('end'):
+            user_log.end_time = datetime.now()
+        user_log.save()
+        serializer = MemberBaseSerializer(
+            instance=member, network=network, user=self.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)

@@ -7,7 +7,7 @@ from ..views.networks import (
     NetworkEngagementsReports, UserReports,
     get_networks_for_type, get_network_referrals, get_engagements_for_network,
     get_user_details, get_user_membership_engagement_details, SubscriptionTemplateListViewBase,
-    NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView
+    NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView
 )
 # from offers.views.offers import OfferForNetworkListView
 from notifications.views.notifications import InAppNotificationsForNetworkListView
@@ -104,6 +104,8 @@ urlpatterns = [
     path('<uuid:network_uid>/projects/', ProjectsListView.as_view(),
          name='network-projects'),
     path('<uuid:network_uid>/projects/<uuid:project_uid>/', ProjectDetailView.as_view(),
+         name='network-projects-details'),
+    path('<uuid:network_uid>/active_members/', ActiveMembersListView.as_view(),
          name='network-projects-details'),
 
 ]

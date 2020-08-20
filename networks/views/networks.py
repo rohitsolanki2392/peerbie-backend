@@ -2728,7 +2728,7 @@ class ActiveMembersListView(BaseView):
                 network=network,
                 end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).first()
         else:
-            user_log = UserActivityLog.objects.filter(
+            user_log = UserActivityLog(
                 network=network, user=self.user)
             user_log.start_time = datetime.now()
             user_log.save()

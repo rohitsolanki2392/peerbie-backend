@@ -13,6 +13,7 @@ from django.utils import formats
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import TemplateView
 
+from api.exceptions import ErrorBadRequest, ErrorBadParameters, ErrorPermissions, ErrorNotFound
 from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
@@ -134,8 +135,13 @@ class PaymentView(BaseView):
         if subscription_template.fee_type == SubscriptionTemplate.FeeTypes.PER_SEAT.value:
             try:
                 seats_count = int(seats_count)
-                fees = int(fees) * int(seats_count)
-                seats_params = seats_count
+                if seats_count > 0:
+                    fees = int(fees) * int(seats_count)
+                    seats_params = seats_count
+                else:
+                    fees = 0
+                    error_list.append('Invalid Seat Count')
+
             except TypeError:
                 seats_count = None
                 seats_params = 1
@@ -146,6 +152,8 @@ class PaymentView(BaseView):
             error_list.append('Invalid Subscription template')
         if currency_code and not Currency.objects.filter(symbol__iexact=currency_code).exists():
             error_list.append('Invalid Currency Code')
+        if fees < 0.5:
+            error_list.append('Payment amount is too low')
 
         if not error_list:
             # fees = int(subscription_template.fee) if subscription_template.fee else 0
@@ -191,172 +199,201 @@ class PaymentView(BaseView):
         return JsonResponse({'errors': error_list}, status=403)
 
 
-class SelectPlanView(LoginRequiredMixin, TemplateView):
-    template_name = 'select_plan.html'
-
-    def dispatch(self, request, *args, **kwargs):
-        network = get_object_or_404(Network, uid=kwargs.get('network_uid'))
-        return super(SelectPlanView, self).dispatch(request, *args, **kwargs)
-
-    def get_session(self, amount, network, currency='USD', msg='', seats=1):
-        """Create a stripe session for payment."""
-        site_address = self.request.build_absolute_uri('/').strip("/")
-        success_url = site_address + '/alpha/payments/success/?session_id={CHECKOUT_SESSION_ID}'
-        cancel_url = site_address + '/alpha/payments/cancel/?session_id={CHECKOUT_SESSION_ID}'
-        description = '{0} subscription {1}'.format(msg, network)
-        if seats > 1:
-            description = description + "({0} seats)".format(seats)
-        print(success_url, cancel_url)
-        session = stripe.checkout.Session.create(
-            payment_method_types=['card'],
-            line_items=[{
-                'name': 'Susbcription',
-                'description': description,
-                'images': ['https://media.peerbie.com/media/peerbie_header.png'],
-                'amount': amount,
-                'currency': currency,
-                'quantity': 1,
-            }],
-
-            success_url=success_url,
-            cancel_url=cancel_url,
-        )
-        return session
-
-    def get_context_data(self, **kwargs):  # new
-        context = super(SelectPlanView, self).get_context_data(**kwargs)
-        network = get_object_or_404(Network, uid=kwargs.get('network_uid'))
-        subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
-        context.update({
-            'network_name': network.name,
-            'subscription': subscription_template
-        })
-        return context
-
-    def post(self, *args, **kwargs):
-        network = get_object_or_404(Network, uid=kwargs.get('network_uid'))
-
-        subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
-        seats_count = self.request.POST.get('seats', 0)
-        subscription_period = self.request.POST.get('subscription_period')
-        subscription_msg = ''
-        if int(subscription_period) == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-            fees = subscription_template.annual_fee
-            subscription_msg = "Annual"
-        if int(subscription_period) == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-            fees = subscription_template.monthly_fee
-            subscription_msg = "Monthly"
-        user = self.request.user
-
-        error_list = []
-        seats_params = 1
-        if subscription_template.fee_type == SubscriptionTemplate.FeeTypes.PER_SEAT.value:
-            try:
-                seats_count = int(seats_count)
-                fees = int(fees) * int(seats_count)
-                seats_params = seats_count
-            except TypeError:
-                seats_count = None
-                seats_params = 1
-                error_list.append('Invalid Seat Count')
-        if not network:
-            error_list.append('Invalid Network')
-        if not subscription_template:
-            error_list.append('Invalid Subscription template')
-        if not error_list:
-            # fees = int(subscription_template.fee) if subscription_template.fee else 0
-            total_fees = fees * 100
-            try:
-                currency_code = user.profile.country.currency_code
-            except AttributeError:
-                currency_code = 'USD'
-            session = self.get_session(total_fees, network.name, currency_code.lower(),
-                                       subscription_msg, seats_params)
-            session_id = session.get('id')
-            member = Member.objects.filter(user=self.request.user, network=network).first()
-            currency = Currency.objects.filter(symbol__iexact=currency_code).first()
-            print (session_id)
-            Transaction.objects.create(stripe_charge_id=session_id,
-                                       member=member, status=Transaction.MembershipStatus.Pending.value,
-                                       amount=total_fees, currency=currency,
-                                       processed=datetime.now(), number_of_seats=seats_count,
-                                       user=user,
-                                       state=Transaction.States.PROCESSING.value,
-                                       subscription_template=subscription_template
-                                       )
-            return TemplateResponse(self.request, 'checkout_page.html', {
-                'CHECKOUT_SESSION_ID': session.get('id'),
-                'key': settings.STRIPE_PUBLISHABLE_KEY
-            })
-        print (error_list)
-        return HttpResponseBadRequest(error_list=error_list)
-
-def validate_payment(request):
-    payment_intent_id = request.GET.get('payment_intent')
-    payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
-    amount = payment_intent.get('amount')
-    transaction = Transaction.objects.get(stripe_charge_id=payment_intent_id)
-    transaction.stripe_response_details = json.dumps(payment_intent.to_dict_recursive())
-    transaction.save()
-    if payment_intent.get('status') == 'succeeded':
-        if transaction.amount == amount and transaction.currency_id.lower() == payment_intent.get('currency'):
-            transaction.state = Transaction.States.OK.value
-            transaction.start_date = datetime.today()
-            if transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-                transaction.renewable_date = datetime.today() + timedelta(days=365)
-            elif transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-                transaction.renewable_date = datetime.today() + timedelta(days=30)
-            transaction.status = Transaction.MembershipStatus.Active.value
-            transaction.save()
-    return JsonResponse({'status': payment_intent.get('status')})
-
-def payment_success(request):
-    session_id = request.GET.get('session_id')
-    session = stripe.checkout.Session.retrieve(session_id)
-    payment_intent_id = session.get('payment_intent')
-    payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
-    amount = payment_intent.get('amount')
-    transaction = Transaction.objects.get(stripe_charge_id=session_id)
-    transaction.stripe_response_details = json.dumps(payment_intent.to_dict_recursive())
-    transaction.save()
-    if payment_intent.get('status') == 'succeeded':
-        if transaction.amount == amount and transaction.currency_id.lower() == payment_intent.get('currency'):
-            transaction.state = Transaction.States.OK.value
-            transaction.start_date = datetime.today()
-            if transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-                transaction.renewable_date = datetime.today() + timedelta(days=365)
-            elif transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-                transaction.renewable_date = datetime.today() + timedelta(days=30)
-            transaction.status = Transaction.MembershipStatus.Active.value
-            transaction.save()
-            return TemplateResponse(request, 'payment_success.html', {
-                'currency': transaction.currency_id,
-                'amount': transaction.amount/100,
-                'subscription': transaction.subscription_template.name,
-                'network': getattr(transaction.member, 'network', ''),
-                'expires': formats.date_format(transaction.renewable_date, "SHORT_DATETIME_FORMAT")
-
-            })
-    return TemplateResponse(request, 'payment_cancel.html', {
-        'msg': 'Your last transaction have failed.',
-
-    })
+# class SelectPlanView(LoginRequiredMixin, TemplateView):
+#     template_name = 'select_plan.html'
+#
+#     def dispatch(self, request, *args, **kwargs):
+#         network = get_object_or_404(Network, uid=kwargs.get('network_uid'))
+#         return super(SelectPlanView, self).dispatch(request, *args, **kwargs)
+#
+#     def get_session(self, amount, network, currency='USD', msg='', seats=1):
+#         """Create a stripe session for payment."""
+#         site_address = self.request.build_absolute_uri('/').strip("/")
+#         success_url = site_address + '/alpha/payments/success/?session_id={CHECKOUT_SESSION_ID}'
+#         cancel_url = site_address + '/alpha/payments/cancel/?session_id={CHECKOUT_SESSION_ID}'
+#         description = '{0} subscription {1}'.format(msg, network)
+#         if seats > 1:
+#             description = description + "({0} seats)".format(seats)
+#         print(success_url, cancel_url)
+#         session = stripe.checkout.Session.create(
+#             payment_method_types=['card'],
+#             line_items=[{
+#                 'name': 'Susbcription',
+#                 'description': description,
+#                 'images': ['https://media.peerbie.com/media/peerbie_header.png'],
+#                 'amount': amount,
+#                 'currency': currency,
+#                 'quantity': 1,
+#             }],
+#
+#             success_url=success_url,
+#             cancel_url=cancel_url,
+#         )
+#         return session
+#
+#     def get_context_data(self, **kwargs):  # new
+#         context = super(SelectPlanView, self).get_context_data(**kwargs)
+#         network = get_object_or_404(Network, uid=kwargs.get('network_uid'))
+#         subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
+#         context.update({
+#             'network_name': network.name,
+#             'subscription': subscription_template
+#         })
+#         return context
+#
+#     def post(self, *args, **kwargs):
+#         network = get_object_or_404(Network, uid=kwargs.get('network_uid'))
+#
+#         subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
+#         seats_count = self.request.POST.get('seats', 0)
+#         subscription_period = self.request.POST.get('subscription_period')
+#         subscription_msg = ''
+#         if int(subscription_period) == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+#             fees = subscription_template.annual_fee
+#             subscription_msg = "Annual"
+#         if int(subscription_period) == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+#             fees = subscription_template.monthly_fee
+#             subscription_msg = "Monthly"
+#         user = self.request.user
+#
+#         error_list = []
+#         seats_params = 1
+#         if subscription_template.fee_type == SubscriptionTemplate.FeeTypes.PER_SEAT.value:
+#             try:
+#                 seats_count = int(seats_count)
+#                 fees = int(fees) * int(seats_count)
+#                 seats_params = seats_count
+#             except TypeError:
+#                 seats_count = None
+#                 seats_params = 1
+#                 error_list.append('Invalid Seat Count')
+#         if not network:
+#             error_list.append('Invalid Network')
+#         if not subscription_template:
+#             error_list.append('Invalid Subscription template')
+#         if not error_list:
+#             # fees = int(subscription_template.fee) if subscription_template.fee else 0
+#             total_fees = fees * 100
+#             try:
+#                 currency_code = user.profile.country.currency_code
+#             except AttributeError:
+#                 currency_code = 'USD'
+#             session = self.get_session(total_fees, network.name, currency_code.lower(),
+#                                        subscription_msg, seats_params)
+#             session_id = session.get('id')
+#             member = Member.objects.filter(user=self.request.user, network=network).first()
+#             currency = Currency.objects.filter(symbol__iexact=currency_code).first()
+#             print (session_id)
+#             Transaction.objects.create(stripe_charge_id=session_id,
+#                                        member=member, status=Transaction.MembershipStatus.Pending.value,
+#                                        amount=total_fees, currency=currency,
+#                                        processed=datetime.now(), number_of_seats=seats_count,
+#                                        user=user,
+#                                        state=Transaction.States.PROCESSING.value,
+#                                        subscription_template=subscription_template
+#                                        )
+#             return TemplateResponse(self.request, 'checkout_page.html', {
+#                 'CHECKOUT_SESSION_ID': session.get('id'),
+#                 'key': settings.STRIPE_PUBLISHABLE_KEY
+#             })
+#         print (error_list)
+#         return HttpResponseBadRequest(error_list=error_list)
 
 
-def payment_cancel(request):
-    session_id = request.GET.get('session_id')
-    session = stripe.checkout.Session.retrieve(session_id)
-    payment_intent_id = session.get('payment_intent')
-    payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
-    transaction = Transaction.objects.get(stripe_charge_id=session_id)
-    transaction.stripe_response_details = json.dumps(payment_intent.to_dict_recursive())
-    transaction.state = Transaction.States.CANCELLED.value
-    transaction.status = Transaction.MembershipStatus.Pending.value
-    transaction.save()
-    return TemplateResponse(request, 'payment_cancel.html', {
-        'msg': 'You have cancelled the last transaction.',
+class PaymentValidateView(BaseView):
+    allowed_methods = ['get']
 
-    })
+    def get(self, request, *args, **kwargs):
+        payment_intent_id = request.GET.get('payment_intent')
+        try:
+            payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+        except Exception as e:
+            return JsonResponse({'error': 'Couldnt fetch payment intent', 'detail': str(e)}, status=400)
+        amount = payment_intent.get('amount')
+        transaction = get_object_or_404(Transaction, stripe_charge_id=payment_intent_id)
+        if transaction and not transaction.member.user == self.user:
+            return JsonResponse({'error': 'This payment was  performed by a different user'}, status=403)
+        transaction.stripe_response_details = json.dumps(payment_intent.to_dict_recursive())
+        transaction.save()
+        response_data = {}
+        if payment_intent.get('status') == 'succeeded':
+
+            charges = payment_intent.get('charges')
+            data = charges.get('data') if charges else []
+            data = data[0]
+            payment_date = data.get('created')
+            if payment_date and transaction.amount == amount * 100 and transaction.currency_id.lower() == payment_intent.get('currency'):
+                transaction.state = Transaction.States.OK.value
+                payment_date = datetime.fromtimestamp(payment_date)
+                transaction.start_date = payment_date
+                if transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+                    transaction.renewable_date = payment_date + timedelta(days=365)
+                elif transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+                    transaction.renewable_date = payment_date + timedelta(days=30)
+                transaction.status = Transaction.MembershipStatus.Active.value
+                transaction.save()
+                billing_details = data.get('billing_details')
+                receipt_url = data.get('receipt_url')
+                response_data.update({
+                    'billing_details': billing_details,
+                    'receipt_url': receipt_url,
+                    'amount': amount,
+                    'renewable_date': transaction.renewable_date,
+                })
+            else:
+                response_data.update({
+                    'errors': 'Payment succeeded but transaction amount or currency doesnt match with plan charges'
+                })
+        response_data.update({'status': payment_intent.get('status')})
+        return JsonResponse(response_data)
+
+# def payment_success(request):
+#     session_id = request.GET.get('session_id')
+#     session = stripe.checkout.Session.retrieve(session_id)
+#     payment_intent_id = session.get('payment_intent')
+#     payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+#     amount = payment_intent.get('amount')
+#     transaction = Transaction.objects.get(stripe_charge_id=session_id)
+#     transaction.stripe_response_details = json.dumps(payment_intent.to_dict_recursive())
+#     transaction.save()
+#     if payment_intent.get('status') == 'succeeded':
+#         if transaction.amount == amount and transaction.currency_id.lower() == payment_intent.get('currency'):
+#             transaction.state = Transaction.States.OK.value
+#             transaction.start_date = datetime.today()
+#             if transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+#                 transaction.renewable_date = datetime.today() + timedelta(days=365)
+#             elif transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+#                 transaction.renewable_date = datetime.today() + timedelta(days=30)
+#             transaction.status = Transaction.MembershipStatus.Active.value
+#             transaction.save()
+#             return TemplateResponse(request, 'payment_success.html', {
+#                 'currency': transaction.currency_id,
+#                 'amount': transaction.amount/100,
+#                 'subscription': transaction.subscription_template.name,
+#                 'network': getattr(transaction.member, 'network', ''),
+#                 'expires': formats.date_format(transaction.renewable_date, "SHORT_DATETIME_FORMAT")
+#
+#             })
+#     return TemplateResponse(request, 'payment_cancel.html', {
+#         'msg': 'Your last transaction have failed.',
+#
+#     })
+#
+#
+# def payment_cancel(request):
+#     session_id = request.GET.get('session_id')
+#     session = stripe.checkout.Session.retrieve(session_id)
+#     payment_intent_id = session.get('payment_intent')
+#     payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
+#     transaction = Transaction.objects.get(stripe_charge_id=session_id)
+#     transaction.stripe_response_details = json.dumps(payment_intent.to_dict_recursive())
+#     transaction.state = Transaction.States.CANCELLED.value
+#     transaction.status = Transaction.MembershipStatus.Pending.value
+#     transaction.save()
+#     return TemplateResponse(request, 'payment_cancel.html', {
+#         'msg': 'You have cancelled the last transaction.',
+#
+#     })
 
 
 @csrf_exempt

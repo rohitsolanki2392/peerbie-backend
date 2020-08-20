@@ -533,8 +533,8 @@ class Transaction(models.Model):
     def simplified(self):
         return self.summarized
 
-    def __unicode__(self):
-        return "$%.2f [%s]" % (self.amount, self.get_state_display())
+    def __str__(self):
+        return "$%.2f [%s] - %s" % (self.amount, self.get_state_display(), self.stripe_charge_id)
 
 
 class PaymentMethodManager(models.Manager):

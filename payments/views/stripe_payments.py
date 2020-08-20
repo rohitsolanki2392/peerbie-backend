@@ -339,7 +339,13 @@ class PaymentValidateView(BaseView):
                     'receipt_url': receipt_url,
                     'amount': amount,
                     'renewable_date': transaction.renewable_date,
+                    'receipt_number': data.get('receipt_number'),
+                    'payment_method': data['payment_method_details']['type']
                 })
+                if transaction.subscription_template.fee_type == SubscriptionTemplate.FeeTypes.PER_SEAT.value:
+                    response_data.update({
+                        'seats': transaction.number_of_seats
+                    })
             else:
                 response_data.update({
                     'errors': 'Payment succeeded but transaction amount or currency doesnt match with plan charges'

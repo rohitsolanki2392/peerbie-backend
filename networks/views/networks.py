@@ -2744,5 +2744,6 @@ class ActiveMembersListView(BaseView):
         serializer = MemberBaseSerializer(
             instance=member, network=network, user=self.user)
         response = serializer.data
-        response['total_hours'] = (user_log.end_time - user_log.start_time).total_seconds() // 3600
+        if user_log.end_time:
+            response['total_hours'] = (user_log.end_time - user_log.start_time).total_seconds() // 3600
         return Response(response, status=status.HTTP_200_OK)

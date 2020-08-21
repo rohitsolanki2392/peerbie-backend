@@ -206,6 +206,7 @@ class Issue(models.Model, CacheableMixin):
     linked_issue = models.ForeignKey('Issue', null=True, blank=True, on_delete=models.CASCADE)
     linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
     due_time = models.CharField(max_length=10, null=True, blank=True)
+    folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
 
     def __unicode__(self):
         return self.title if self.title else self.description

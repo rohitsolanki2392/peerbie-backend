@@ -2706,10 +2706,16 @@ class ActiveMembersListView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
-        active_users = UserActivityLog.objects.filter(
-            end_time__isnull=True,
-            network=network,
-            start_time__date=datetime.now().date()).values_list('user', flat=True)
+        all_users = request.GET.get('all', None)
+        if all_users:
+            active_users = UserActivityLog.objects.filter(
+                network=network,
+                start_time__date=datetime.now().date()).values_list('user', flat=True)
+        else:
+            active_users = UserActivityLog.objects.filter(
+                end_time__isnull=True,
+                network=network,
+                start_time__date=datetime.now().date()).values_list('user', flat=True)
         queryset = Member.objects.filter(network=network, user__in=active_users)
         return self.paginate(queryset)
 
@@ -2737,4 +2743,6 @@ class ActiveMembersListView(BaseView):
         user_log.save()
         serializer = MemberBaseSerializer(
             instance=member, network=network, user=self.user)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        response = serializer.data
+        response['total_hours'] = (user_log.end_time - user_log.start_time).total_seconds() // 3600
+        return Response(response, status=status.HTTP_200_OK)

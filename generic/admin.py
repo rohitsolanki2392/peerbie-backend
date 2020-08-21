@@ -422,7 +422,7 @@ class WelcomeAdmin(admin.ModelAdmin):
     list_display = ('content_name', 'user', 'welcomed_user', 'created')
 
     def content_name(self, obj):
-        return obj.content.name
+        return obj.content.__str__()
 
 
 class InviteAdmin(admin.ModelAdmin):

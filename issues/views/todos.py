@@ -303,7 +303,7 @@ class ToDoListView(BaseView):
                 todo.assignee = assigned_user
 
                 todo.share_url = generate_branch_io_share_url(todo)
-                todo.todolist = todolist
+                todo.folder = todolist
                 todo.save()
                 foldercontent = FolderContents(folder=todolist, content=todo, user=assigned_user)
                 foldercontent.save()
@@ -447,6 +447,7 @@ class ToDoDetailView(ToDoListView):
                         user = User.objects.get(username=mentioned_user)
                         if user not in todo.mentioned_users.all():
                             todo.mentioned_users.add(user)
+            todo.folder = todolist
 
             todo.save()
 

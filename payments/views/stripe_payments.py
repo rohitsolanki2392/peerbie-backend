@@ -105,9 +105,12 @@ class PaymentView(BaseView):
         network_uid = request.GET.get('network')
         network = get_object_or_404(Network, uid=network_uid)
         subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
-        return JsonResponse({'subscription_template': subscription_template.summarized,
+        if subscription_template:
+            return JsonResponse({'subscription_template': subscription_template.summarized,
                              }, status=200)
-
+        return JsonResponse({'error': 'No subscription_template found for given details',
+                             }, status=404)
+    
     @csrf_exempt
     def post(self, request, *args, **kwargs):
         # subscription_uid = self.request.POST.get('subscription')
@@ -334,13 +337,15 @@ class PaymentValidateView(BaseView):
                 transaction.save()
                 billing_details = data.get('billing_details')
                 receipt_url = data.get('receipt_url')
+                charge_id = data.get('id')
                 response_data.update({
                     'billing_details': billing_details,
                     'receipt_url': receipt_url,
                     'amount': amount,
                     'renewable_date': transaction.renewable_date,
                     'receipt_number': data.get('receipt_number'),
-                    'payment_method': data['payment_method_details']['type']
+                    'payment_method': data['payment_method_details']['type'],
+                    'transaction_id': charge_id
                 })
                 if transaction.subscription_template.fee_type == SubscriptionTemplate.FeeTypes.PER_SEAT.value:
                     response_data.update({

@@ -45,8 +45,8 @@ class WelcomeContentListView(GenericForContentListView):
         as-is, and data that isn't required by the object at all will be
         ignored.
         """
-        if not self.user.username == self.data.get('username', None):
-            raise ErrorPermissions()
+        # if not self.user.username == self.data.get('username', None):
+        #     raise ErrorPermissions()
 
         # check the content we are attaching this to exists
         content = get_object_or_404(self.content_class, pk=content_pk)

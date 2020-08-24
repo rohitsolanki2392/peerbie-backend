@@ -62,8 +62,8 @@ class Upload(models.Model):
     # sizes = models.CharField(max_length=100, null=True, blank=True)
     sizes = JSONField(null=True, blank=True)
     name = models.CharField(max_length=500, null=True, blank=True)
-    content_type = models.CharField(max_length=50, null=True, blank=True)
-    file_size = models.CharField(max_length=50, null=True, blank=True)
+    content_type = models.CharField(max_length=250, null=True, blank=True)
+    file_size = models.CharField(max_length=250, null=True, blank=True)
 
     class Meta:
         ordering = ('-created',)

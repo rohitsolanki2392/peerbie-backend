@@ -136,9 +136,11 @@ class PostListView(PostViewBase):
         sort_order.append('-created')
         queryset = queryset.order_by(*sort_order)
 
-        # if self.user and self.user.profile.point:
-        #     point = self.user.profile.point
-        #     queryset.distance(point).order_by('distance')
+        if self.user and self.user.profile.point:
+            point = self.user.profile.point
+            # queryset.distance(point).order_by('distance')
+            queryset = queryset.annotate(
+                distance=GeometryDistance("point", point)).order_by("distance")
 
         channel = params.get('channel', None)
         if channel:

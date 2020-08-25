@@ -9,7 +9,8 @@ from notifications.views.notifications import InAppNotificationsListView
 # from views.images import ProfileImagesListView, ProfileImagesDetailView,\
 #     UserUploadsListView
 
-from generic.views.comments import CommentForUserListView, CommentDetailView
+from generic.views.comments import CommentForUserListView, CommentDetailView, \
+    GenericForUserMultipleListView
 from generic.views.flags import FlagForUserListView, FlagDetailView
 from generic.views.likes import LikeForUserListView, LikeDetailView
 from generic.views.rsvps import RSVPForUserListView, RSVPDetailView
@@ -82,5 +83,6 @@ urlpatterns = [
     path('<str:username>/reminders/', ReminderForUserListView.as_view(), name='user-bookmarks-root'),
     path('<str:username>/reminders/<uuid:pk>/', ReminderDetailView.as_view(), name='user-bookmarks-detail'),
     path('<str:username>/todos/', ToDoForUserListView.as_view(), name='user-todos'),
+    path('<str:username>/multiple_comments/', GenericForUserMultipleListView.as_view(), name='user-multiple-comments'),
 
 ]

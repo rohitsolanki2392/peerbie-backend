@@ -16,6 +16,9 @@ from .generic import GenericForUserListView, GenericDetailView,\
 from ..models import Comment, CommentAttachment
 from api.exceptions import ErrorPermissions
 from rest_framework.response import Response
+from rest_framework import status
+
+from api.views import BaseView
 # from offers.models import Offer
 # from events.models import Event
 
@@ -30,6 +33,7 @@ from uploads.models import GalleryItem, Gallery, Upload
 from networks.models import Member
 from network_settings.models import Location
 from generic.serializers import CommentSerializer
+from generic.tasks import create_multiple_comments
 
 from notifications.models import InAppNotificationType
 
@@ -68,7 +72,7 @@ class CommentForUserListView(GenericForUserListView):
             soup.find('meta', attrs={'property': 'description'}) or \
             soup.find('meta', attrs={'name': 'description'})
         if description is not None:
-            description = description.attrs.get('content')#.encode('utf-8')
+            description = description.attrs.get('content')
         else:
             description = ''
             for line in soup.body.findAll('p'):
@@ -331,8 +335,10 @@ class CommentForPostListView(GenericForContentListView):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(Post)
         post = get_object_or_404(Post.objects.only('uid'), pk=content_pk)
-        queryset = Comment.objects.filter(content_type=content_type, content_uid=post.uid
-            ).select_related('user', 'user__profile', 'parent', 'parent__user', 'parent__user__profile').prefetch_related(
+        queryset = Comment.objects.filter(
+            content_type=content_type, content_uid=post.uid).select_related(
+            'user', 'user__profile', 'parent', 'parent__user',
+            'parent__user__profile').prefetch_related(
             'comment_set', 'tags', 'mentioned_users', 'commentattachment_set')
         return self.process_queryset(request, queryset)
 
@@ -361,3 +367,18 @@ class CommentForGalleryItemListView(GenericForContentListView):
         gallery_item = GalleryItem.objects.get(uid=content_pk)
         queryset = Comment.objects.filter(content_type=content_type, content_uid=gallery_item.uid)
         return self.process_queryset(request, queryset)
+
+
+class GenericForUserMultipleListView(BaseView):
+    # Returns all generics of a particular class linked to a user
+
+    allowed_methods = ['post']
+
+    def post(self, request, username):
+        if self.user.username != username:
+            raise ErrorPermissions()
+
+        if 'comments' in self.data:
+            create_multiple_comments.delay(username, self.data['comments'])
+
+        return Response({}, status=status.HTTP_201_CREATED)

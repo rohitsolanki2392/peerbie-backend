@@ -63,12 +63,13 @@ class SupportView(BaseView):
                     type=Post.Types.EVENT.value).order_by('name')],
                 'postCategories': [c.serialized_data for c in Category.objects.filter(
                     type=Post.Types.POST.value).order_by('name')],
-                'conditions': [{"slug": u'none', "name": _('None')},
+                'conditions': [  # {"slug": u'none', "name": _('None')},
                                {"slug": u'new', "name": _('New')},
                                {"slug": u'used', "name": _('Used')},
                                {"slug": u'needs_fixing', "name": _('Needs Fixing')},
                                {"slug": u'open_box', "name": _('Open Box')},
-                               {"slug": u'refurbished', "name": _('Refurbished')}]}
+                               {"slug": u'refurbished', "name": _('Refurbished')}
+                ]}
 
     @section
     def flagReasons(self):

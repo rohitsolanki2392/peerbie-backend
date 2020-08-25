@@ -82,7 +82,7 @@ class IssueListView(IssueViewBase):
         return self.paginate(queryset)
 
     def filter_results(self, queryset):
-        "Apply filter to the queryset"
+        """Apply filter to the queryset"""
 
         sort_order = []
         params = self.request.GET

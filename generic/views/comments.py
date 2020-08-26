@@ -1,5 +1,6 @@
 import requests
 import ast
+import json
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 from django.utils.translation import ugettext as _
@@ -379,19 +380,25 @@ class GenericForUserMultipleListView(BaseView):
             raise ErrorPermissions()
 
         if 'comments' in self.data:
-            data = ast.literal_eval(self.data['comments'])
-            for item in data:
-                uid, text = item.popitem()
-                if Post.objects.filter(uid=uid).exists():
-                    post = Post.objects.filter(uid=uid).first()
-                    comment = Comment(
-                        text=text,
-                        user=self.user,
-                        network=post.network,
-                        content=post,
-                        post=post)
-                    comment.save()
+            # import ipdb; ipdb.set_trace()
+            # comments = str(self.data['comments']).replace('\\', '')
+            # data = ast.literal_eval(comments)
+            try:
+                data = json.loads(self.data.get('comments', '').encode('unicode_escape'))
+                for item in data:
+                    uid, text = item.popitem()
+                    if Post.objects.filter(uid=uid).exists():
+                        post = Post.objects.filter(uid=uid).first()
+                        comment = Comment(
+                            text=text,
+                            user=self.user,
+                            network=post.network,
+                            content=post,
+                            post=post)
+                        comment.save()
+            except Exception:
+                raise ErrorBadRequest('Invalid json format')
         else:
-            raise ErrorBadRequest()
+            raise ErrorBadRequest('Missing comment data')
 
         return Response({}, status=status.HTTP_201_CREATED)

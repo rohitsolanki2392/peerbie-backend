@@ -2,7 +2,7 @@ import logging
 # import ast
 # import operator
 # import math
-from datetime import datetime
+from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 # from decimal import Decimal
 # from dateutil.relativedelta import relativedelta
@@ -533,6 +533,8 @@ class ToDoForUserListView(BaseView):
             network = get_object_or_404(Network, uid=network)
         else:
             network = self.network
+        if not network:
+            raise ErrorBadRequest('network should be included')
         if network:
             queryset = todolists.filter(network=network)
             queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
@@ -580,19 +582,22 @@ class ToDoForUserListView(BaseView):
                          'objects': result})
 
     def filter_results(self, todolist):
-        todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
-        queryset = ToDo.objects.filter(uid__in=todo_uids)
+        # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
+        queryset = ToDo.objects.filter(folder=todolist).filter(Q(user=self.user) | Q(assigned_user=self.user))
 
         params = self.request.GET
         filter_name = params.get('type', None)
         if filter_name:
             queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
-        queryset = queryset.filter(assignee=self.user)
+        # queryset = queryset.filter(assignee=self.user)
 
         # Fulltext filter
         query = params.get('query', '')
         if query:
-            queryset = queryset.filter(title__icontains=query)
+            queryset = queryset.filter(
+                Q(title__icontains=query) |
+                Q(description__icontains=query) |
+                Q(tags__name__icontains=query))
 
         if 'today' in params:
             queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
@@ -601,6 +606,29 @@ class ToDoForUserListView(BaseView):
                                        status=ToDo.Status.OPEN.value)
         if 'open' in params:
             queryset = queryset.filter(status=ToDo.Status.OPEN.value)
+        if 'closed' in params:
+            closed = params.get('closed')
+            if closed == 'Today':
+                queryset = queryset.filter(closed_date__date=datetime.now().date())
+            elif closed == 'Yesterday':
+                filter_date = datetime.now() - timedelta(days=1)
+                queryset = queryset.filter(closed_date__date=filter_date.date())
+            elif closed == 'Last Week':
+                today = date.today()
+                weekday = today.weekday()
+                start_delta = datetime.timedelta(days=weekday, weeks=1)
+                start_of_week = today - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+                queryset = queryset.filter(
+                    closed_date__date__range=[start_of_week.date(), end_of_week.date()])
+            elif closed == 'Last Month':
+                today = date.today()
+                end_of_month = today - timedelta(days=today.day)
+                start_of_month = end_of_month.replace(day=1)
+                queryset = queryset.filter(
+                    closed_date__date__range=[start_of_month, end_of_month])
+            elif closed == 'All Time':
+                queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
 
         if 'priority' in params:
             priority = params.get('priority')

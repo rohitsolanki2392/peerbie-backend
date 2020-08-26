@@ -109,7 +109,10 @@ class ToDoListView(BaseView):
         # Fulltext filter
         query = params.get('query', '')
         if query:
-            queryset = queryset.filter(title__icontains=query)
+            queryset = queryset.filter(
+                Q(title__icontains=query) |
+                Q(description__icontains=query) |
+                Q(tags__name__icontains=query))
 
         sort_order.append('-created')
         queryset = queryset.order_by(*sort_order)
@@ -139,6 +142,34 @@ class ToDoListView(BaseView):
             queryset = queryset.filter(closed_date__date=closed_date.date())
         if 'completed' in params:
             queryset = queryset.filter(closed_date__isnull=False)
+        if 'project' in params:
+            queryset = queryset.filter(project__slug=params.get('project'))
+        if 'product' in params:
+            queryset = queryset.filter(product__slug=params.get('product'))
+
+        if 'closed' in params:
+            closed = params.get('closed')
+            if closed == 'Today':
+                queryset = queryset.filter(closed_date__date=datetime.now().date())
+            elif closed == 'Yesterday':
+                filter_date = datetime.now() - timedelta(days=1)
+                queryset = queryset.filter(closed_date__date=filter_date.date())
+            elif closed == 'Last Week':
+                today = date.today()
+                weekday = today.weekday()
+                start_delta = datetime.timedelta(days=weekday, weeks=1)
+                start_of_week = today - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+                queryset = queryset.filter(
+                    closed_date__date__range=[start_of_week.date(), end_of_week.date()])
+            elif closed == 'Last Month':
+                today = date.today()
+                end_of_month = today - timedelta(days=today.day)
+                start_of_month = end_of_month.replace(day=1)
+                queryset = queryset.filter(
+                    closed_date__date__range=[start_of_month, end_of_month])
+            elif closed == 'All Time':
+                queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
 
         due_date = params.get('due_date', None)
         sort_priority = params.get('sort_priority', None)
@@ -645,6 +676,8 @@ class ToDoForUserListView(BaseView):
             queryset = queryset.filter(closed_date__isnull=False)
         if 'project' in params:
             queryset = queryset.filter(project__slug=params.get('project'))
+        if 'product' in params:
+            queryset = queryset.filter(product__slug=params.get('product'))
 
         queryset = queryset.distinct().order_by('-closed_date')
         if not queryset:

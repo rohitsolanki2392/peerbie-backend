@@ -1,5 +1,5 @@
 import requests
-# import json
+import ast
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 from django.utils.translation import ugettext as _
@@ -14,7 +14,7 @@ from .generic import GenericForUserListView, GenericDetailView,\
     GenericForContentListView
 
 from ..models import Comment, CommentAttachment
-from api.exceptions import ErrorPermissions
+from api.exceptions import ErrorPermissions, ErrorBadRequest
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -33,7 +33,7 @@ from uploads.models import GalleryItem, Gallery, Upload
 from networks.models import Member
 from network_settings.models import Location
 from generic.serializers import CommentSerializer
-from generic.tasks import create_multiple_comments
+# from generic.tasks import create_multiple_comments
 
 from notifications.models import InAppNotificationType
 
@@ -379,6 +379,19 @@ class GenericForUserMultipleListView(BaseView):
             raise ErrorPermissions()
 
         if 'comments' in self.data:
-            create_multiple_comments.delay(username, self.data['comments'])
+            data = ast.literal_eval(self.data['comments'])
+            for item in data:
+                uid, text = item.popitem()
+                if Post.objects.filter(uid=uid).exists():
+                    post = Post.objects.filter(uid=uid).first()
+                    comment = Comment(
+                        text=text,
+                        user=self.user,
+                        network=post.network,
+                        content=post,
+                        post=post)
+                    comment.save()
+        else:
+            raise ErrorBadRequest()
 
         return Response({}, status=status.HTTP_201_CREATED)

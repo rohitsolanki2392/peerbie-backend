@@ -146,6 +146,8 @@ class ToDoListView(BaseView):
             queryset = queryset.filter(project__slug=params.get('project'))
         if 'product' in params:
             queryset = queryset.filter(product__slug=params.get('product'))
+        if 'assigned_user' in params:
+            queryset = queryset.filter(assignee__username=params.get('assigned_user'))
 
         if 'closed' in params:
             closed = params.get('closed')

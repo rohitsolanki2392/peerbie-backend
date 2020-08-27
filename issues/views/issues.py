@@ -731,10 +731,9 @@ class IssueForUserListView(BaseView):
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
 
         queryset = queryset.distinct()
-        result = self.filter_results(queryset)
+        queryset = self.filter_results(queryset)
 
-        return Response({'meta': {'total_count': len(result)},
-                         'objects': IssueSerializer(result, many=True).data})
+        return self.paginate(queryset)
 
     def filter_results(self, queryset):
 

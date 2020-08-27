@@ -616,7 +616,7 @@ class ToDoForUserListView(BaseView):
 
     def filter_results(self, todolist):
         # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
-        queryset = ToDo.objects.filter(folder=todolist).filter(Q(user=self.user) | Q(assigned_user=self.user))
+        queryset = ToDo.objects.filter(folder=todolist).filter(Q(user=self.user) | Q(assignee=self.user))
 
         params = self.request.GET
         filter_name = params.get('type', None)

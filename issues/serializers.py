@@ -102,6 +102,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_description(self, obj):
         return obj.description if obj.description != obj.title else None
 
+    @cached
     def get_privacy(self, obj):
         return formatted_privacy_settings(obj)
 
@@ -111,6 +112,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_priority(self, obj):
         return Issue.PriorityType.to_slug(obj.priority)
 
+    @cached
     def get_comment_count(self, obj):
         return obj.comments.count()
 
@@ -126,6 +128,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
         else:
             return None
 
+    @cached
     def get_hashtags(self, obj):
         return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid', 'name')]
 
@@ -153,19 +156,19 @@ class BaseIssueSerializer(serializers.ModelSerializer):
 
     def get_last_comments(self, obj):
         if obj.comments.exists():
-            comment = obj.comments.first()  # Comment.summary_for_user(self, user)
+            comment = obj.comments.select_related('user').first()  # Comment.summary_for_user(self, user)
             return CommentSerializer(instance=comment, network=obj.network).data
         return None
 
     def get_last_likes(self, obj):
-        like = obj.likes.first()
+        like = obj.likes.select_related('user').first()
         if like:
             return [LikeSerializer(instance=like, network=obj.network).data]
         return None
 
     @cached
     def get_product(self, obj):
-        if obj.product:
+        if obj.product_id:
             return ProductSerializer(instance=obj.product).data
         return None
 
@@ -200,7 +203,7 @@ class ToDoSerializer(BaseIssueSerializer):
 
     @cached
     def get_post_uid(self, obj):
-        return obj.folder.post_uid if obj.folder else None
+        return obj.folder.post_uid if obj.folder_id else None
 
     @cached
     def get_related_content(self, obj):

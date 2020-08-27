@@ -2,10 +2,13 @@ import logging
 # import ast
 # import operator
 import math
-from datetime import datetime
+from datetime import datetime, timedelta, date
 from decimal import Decimal
+
 from dateutil.relativedelta import relativedelta
 from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
+import dateutil.parser as dparser
+
 from django.utils.translation import ugettext as _
 from django.template.defaultfilters import slugify
 from django.db.models import Q
@@ -13,6 +16,8 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib.gis.geos import Point
+
+from django.contrib.contenttypes.models import ContentType
 
 from rest_framework.response import Response
 from rest_framework import status
@@ -29,6 +34,7 @@ from notifications.models import InAppNotificationType
 from networks.models import Network, Member, Channel, ChannelMember
 from network_settings.models import Location as NetworkLocation
 from folders.models import Folder, FolderContents
+from generic.models import Reminder
 # from users.models import Profile
 # from users.tasks import update_last_seen
 from hashtags.models import HashTag
@@ -684,3 +690,114 @@ class ProjectDetailView(BaseView):
         Issue.objects.filter(project=project, network=network).delete()
         project.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class IssueForUserListView(BaseView):
+    """
+    Lists all the todolists associated with the user.
+
+    url: alpha/users/<username>/issues/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = IssueSerializer
+
+    def get(self, request, username):
+        user = get_object_or_404(User, username=username)
+        queryset = Issue.objects.filter(Q(user=user) | Q(assignee=user))
+        params = self.request.GET
+
+        channel_uid = params.get("channel", None)
+        network = params.get('network', None)
+        if network:
+            network = get_object_or_404(Network, uid=network)
+        else:
+            network = self.network
+        if not network:
+            raise ErrorBadRequest('network should be included')
+        if network:
+            queryset = queryset.filter(network=network)
+            if channel_uid:
+                channel = get_object_or_404(Channel, uid=channel_uid)
+                if not channel.access == Channel.AccessTypes.Open.value:
+                    if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
+                                                        state=ChannelMember.States.Active.value).exists():
+                        raise ErrorPermissions()
+                queryset = queryset.filter(channel=channel)
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        queryset = queryset.distinct()
+        result = self.filter_results(queryset)
+
+        return Response({'meta': {'total_count': len(result)},
+                         'objects': IssueSerializer(result, many=True).data})
+
+    def filter_results(self, queryset):
+
+        params = self.request.GET
+        filter_name = params.get('type', None)
+        if filter_name:
+            queryset = queryset.filter(type=Issue.Types.from_slug(filter_name))
+        # Fulltext filter
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(
+                Q(title__icontains=query) |
+                Q(description__icontains=query) |
+                Q(tags__name__icontains=query))
+
+        if 'today' in params:
+            queryset = queryset.filter(status=Issue.Status.CLOSED.value, closed_date__date=datetime.now().date())
+        if 'past' in params:
+            queryset = queryset.filter(closed_date__date__lt=datetime.now().date(),
+                                       status=Issue.Status.OPEN.value)
+        if 'open' in params:
+            queryset = queryset.filter(status=Issue.Status.OPEN.value)
+        if 'closed' in params:
+            closed = params.get('closed')
+            if closed == 'Today':
+                queryset = queryset.filter(closed_date__date=datetime.now().date())
+            elif closed == 'Yesterday':
+                filter_date = datetime.now() - timedelta(days=1)
+                queryset = queryset.filter(closed_date__date=filter_date.date())
+            elif closed == 'Last Week':
+                today = date.today()
+                weekday = today.weekday()
+                start_delta = datetime.timedelta(days=weekday, weeks=1)
+                start_of_week = today - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+                queryset = queryset.filter(
+                    closed_date__date__range=[start_of_week.date(), end_of_week.date()])
+            elif closed == 'Last Month':
+                today = date.today()
+                end_of_month = today - timedelta(days=today.day)
+                start_of_month = end_of_month.replace(day=1)
+                queryset = queryset.filter(
+                    closed_date__date__range=[start_of_month, end_of_month])
+            elif closed == 'All Time':
+                queryset = queryset.filter(status=Issue.Status.CLOSED.value)
+
+        if 'priority' in params:
+            priority = params.get('priority')
+            queryset = queryset.filter(priority=Issue.PriorityType.from_slug(priority))
+        if 'reminder' in params:
+            uids = Reminder.objects.filter(
+                user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
+                content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+            queryset = Issue.objects.filter(uid__in=uids).annotate_for_user(self.user)
+        if 'closedDate' in params:
+            closed_date = dparser.parse(params.get('closedDate'), fuzzy=True)
+            queryset = queryset.filter(closed_date__date=closed_date.date())
+        if 'completed' in params:
+            queryset = queryset.filter(closed_date__isnull=False)
+        if 'project' in params:
+            queryset = queryset.filter(project__slug=params.get('project'))
+        if 'product' in params:
+            queryset = queryset.filter(product__slug=params.get('product'))
+
+        queryset = queryset.distinct().order_by('-closed_date')
+        return queryset

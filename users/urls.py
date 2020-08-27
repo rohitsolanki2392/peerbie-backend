@@ -31,6 +31,7 @@ from networks.views.locations import UserCheckinsView, SavedLocationDetailView, 
 from folders.views.folders import FolderForUserListView
 from folders.views.todolists import ToDoListForUserListView
 from issues.views.todos import ToDoForUserListView
+from issues.views.issues import IssueForUserListView
 
 
 urlpatterns = [
@@ -84,5 +85,6 @@ urlpatterns = [
     path('<str:username>/reminders/<uuid:pk>/', ReminderDetailView.as_view(), name='user-bookmarks-detail'),
     path('<str:username>/todos/', ToDoForUserListView.as_view(), name='user-todos'),
     path('<str:username>/multiple_comments/', GenericForUserMultipleListView.as_view(), name='user-multiple-comments'),
+    path('<str:username>/issues/', IssueForUserListView.as_view(), name='user-issues'),
 
 ]

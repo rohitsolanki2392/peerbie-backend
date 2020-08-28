@@ -519,6 +519,8 @@ class ProductDetailView(BaseView):
             raise ErrorBadRequest()
         data = self.data.copy()
         name = data.get('product')
+        content_privacy = data.get('content_privacy', None)
+        custom_privacy = data.get('custom_privacy', None)
         if data.get('channel'):
             if not Channel.objects.filter(uid=data.get('channel')).exists():
                 raise ErrorBadRequest("Invalid Channel")
@@ -527,11 +529,8 @@ class ProductDetailView(BaseView):
         if name:
             slug = slugify(name)
 
-        if data.get('custom_privacy'):
-            product.custom_privacy = data.get('custom_privacy')
-
-        if data.get('content_privacy', None):
-            product.content_privacy = data.get('content_privacy')
+        product.custom_privacy = custom_privacy
+        product.content_privacy = content_privacy
         if name:
             product.name = name
             product.slug = slug
@@ -664,14 +663,13 @@ class ProjectDetailView(BaseView):
         if project.network != network:
             raise ErrorBadRequest()
         name = data.get('name')
+        content_privacy = data.get('content_privacy', None)
+        custom_privacy = data.get('custom_privacy', None)
         if name:
             slug = slugify(name)
 
-        if data.get('custom_privacy'):
-            project.custom_privacy = data.get('custom_privacy')
-
-        if data.get('content_privacy', None):
-            project.content_privacy = data.get('content_privacy')
+        project.custom_privacy = custom_privacy
+        project.content_privacy = content_privacy
         if name:
             project.name = name
             project.slug = slug

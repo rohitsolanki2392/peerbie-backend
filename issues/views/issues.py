@@ -706,7 +706,7 @@ class IssueForUserListView(BaseView):
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
-        queryset = Issue.objects.filter(Q(user=user) | Q(assignee=user))
+        queryset = Issue.objects.filter(type=Issue.Types.ISSUE).filter(Q(user=user) | Q(assignee=user))
         params = self.request.GET
 
         channel_uid = params.get("channel", None)

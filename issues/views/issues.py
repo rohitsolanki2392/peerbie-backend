@@ -783,6 +783,9 @@ class IssueForUserListView(BaseView):
         if 'priority' in params:
             priority = params.get('priority')
             queryset = queryset.filter(priority=Issue.PriorityType.from_slug(priority))
+        if 'status' in params:
+            status = params.get('status')
+            queryset = queryset.filter(status=Issue.Status.from_slug(status))
         if 'reminder' in params:
             uids = Reminder.objects.filter(
                 user=self.user, content_uid__in=queryset.values_list('uid', flat=True),

@@ -149,6 +149,10 @@ class ToDoListView(BaseView):
         if 'assigned_user' in params:
             queryset = queryset.filter(assignee__username=params.get('assigned_user'))
 
+        if 'status' in params:
+            status = params.get('status')
+            queryset = queryset.filter(status=Issue.Status.from_slug(status))
+
         if 'closed' in params:
             closed = params.get('closed')
             if closed == 'Today':

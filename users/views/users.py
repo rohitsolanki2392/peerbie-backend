@@ -138,18 +138,19 @@ class UserDetailView(BaseView):
                     network_ids = Member.objects.filter(user=user).values_list('network_id', flat=True)
                 else:
                     network_ids = [uid.strip() for uid in mute.split("|")]
-                for network in Network.objects.filter(uid__in=network_ids):
-                    if Member.objects.filter(user=user, network=network).exists():
-                        if UserNotification.objects.filter(user=user, network=network).exists():
-                            user_notification = UserNotification.objects.filter(user=user, network=network).first()
-                        else:
-                            user_notification = UserNotification.objects.get_or_create(
-                                user=user, network=network)[0]
-                        user_notification.mute = True
+                if network_ids:
+                    for network in Network.objects.filter(uid__in=network_ids):
+                        if Member.objects.filter(user=user, network=network).exists():
+                            if UserNotification.objects.filter(user=user, network=network).exists():
+                                user_notification = UserNotification.objects.filter(user=user, network=network).first()
+                            else:
+                                user_notification = UserNotification.objects.get_or_create(
+                                    user=user, network=network)[0]
+                            user_notification.mute = True
 
-                        user_notification.save()
-                UserNotification.objects.filter(user=self.user, network__isnull=False, mute=True).exclude(
-                    network_id__in=network_ids).update(mute=False)
+                            user_notification.save()
+                    UserNotification.objects.filter(user=self.user, network__isnull=False, mute=True).exclude(
+                        network_id__in=network_ids).update(mute=False)
 
         if daily_digest is not None:
             if daily_digest == 'none':
@@ -162,17 +163,18 @@ class UserDetailView(BaseView):
                     network_ids = Member.objects.filter(user=user).values_list('network_id', flat=True)
                 else:
                     network_ids = [uid.strip() for uid in daily_digest.split("|")]
-                for network in Network.objects.filter(uid__in=network_ids):
-                    if Member.objects.filter(user=user, network=network).exists():
-                        if UserNotification.objects.filter(user=user, network=network).exists():
-                            user_notification = UserNotification.objects.filter(user=user, network=network).first()
-                        else:
-                            user_notification = UserNotification.objects.get_or_create(
-                                user=user, network=network)[0]
-                        user_notification.daily_digest = True
-                        user_notification.save()
-                UserNotification.objects.filter(user=self.user, network__isnull=False, daily_digest=True).exclude(
-                    network_id__in=network_ids).update(daily_digest=False)
+                if network_ids:
+                    for network in Network.objects.filter(uid__in=network_ids):
+                        if Member.objects.filter(user=user, network=network).exists():
+                            if UserNotification.objects.filter(user=user, network=network).exists():
+                                user_notification = UserNotification.objects.filter(user=user, network=network).first()
+                            else:
+                                user_notification = UserNotification.objects.get_or_create(
+                                    user=user, network=network)[0]
+                            user_notification.daily_digest = True
+                            user_notification.save()
+                    UserNotification.objects.filter(user=self.user, network__isnull=False, daily_digest=True).exclude(
+                        network_id__in=network_ids).update(daily_digest=False)
 
         if contacts_mute is not None:
             if contacts_mute in [False, 'false', 0, 'False', '0']:

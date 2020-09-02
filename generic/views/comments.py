@@ -379,12 +379,9 @@ class GenericForUserMultipleListView(BaseView):
         if self.user.username != username:
             raise ErrorPermissions()
 
-        if 'comments' in self.data:
-            # import ipdb; ipdb.set_trace()
-            # comments = str(self.data['comments']).replace('\\', '')
-            # data = ast.literal_eval(comments)
+        data = self.request.data.get('comments')
+        if data:
             try:
-                data = json.loads(self.data.get('comments', '').encode('unicode_escape'))
                 for item in data:
                     uid, text = item.popitem()
                     if Post.objects.filter(uid=uid).exists():

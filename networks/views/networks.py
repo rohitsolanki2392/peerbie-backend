@@ -43,7 +43,7 @@ from notifications.models import InAppNotifications, InAppNotificationType, User
 
 # from users.forms import ExternalUserSignupForm
 from posts.models import Post, PostAttachment
-from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
+from ..models import Network, Member, ChannelMember, Channel, UserActivityLog, filterable_roles
 from network_settings.models import Role, MemberRole, GROUP_ROLES, FIELD_NAME_MAP, SubscriptionTemplate, NetworkRole
 from ..forms import NetworkForm, NetworkMemberForm, NetworkCreateForm, LocationForm
 from ..tasks import membership_verification_email, membership_verification_sms, update_membership
@@ -1134,6 +1134,11 @@ class MembershipListView(BaseView):
         if params.get('trial_period'):
             queryset = queryset.filter(
                 member_transaction__on_trial=Transaction.TrialChoices.from_slug(params.get('trial_period')))
+
+        for key in filterable_roles():
+            if key in params:
+                search_pattern = '"%s": "%s"' % (key, params[key])
+                queryset = queryset.filter(role_details__icontains=search_pattern)
 
         return queryset
 

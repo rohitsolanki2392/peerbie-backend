@@ -27,12 +27,16 @@ class Command(BaseCommand):
             one_off__range=(datetime.now(),
                             datetime.now() + timedelta(minutes=5))):
             print ("ToDoList", todolist)
-            post = Post.create_todolist_post(todolist)
-            print ("post created", post)
-            if todolist.visible:
-                if todolist.collaboration:
-                    inappnotification_type = InAppNotificationType.objects.get(
-                        slug='new-todolist')
-                else:
-                    inappnotification_type = InAppNotificationType.objects.get(slug='new-todolist')
-                todolist.create_inappnotifications(todolist.user, inappnotification_type)
+            try:
+                post = Post.create_todolist_post(todolist)
+                print ("post created", post)
+                if todolist.visible:
+                    if todolist.collaboration:
+                        inappnotification_type = InAppNotificationType.objects.get(
+                            slug='new-todolist')
+                    else:
+                        inappnotification_type = InAppNotificationType.objects.get(slug='new-todolist')
+                    todolist.create_inappnotifications(todolist.user, inappnotification_type)
+            except Exception as e:
+                print (e)
+                pass

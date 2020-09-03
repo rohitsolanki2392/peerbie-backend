@@ -858,6 +858,7 @@ class UserActivityLog(models.Model):
     network = models.ForeignKey(Network, on_delete=models.CASCADE)
     start_time = models.DateTimeField()
     end_time = models.DateTimeField(null=True, blank=True)
+    post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
 
 
 class UUIDEncoder(json.JSONEncoder):

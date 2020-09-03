@@ -2711,15 +2711,23 @@ class ActiveMembersListView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
+        post = None
         all_users = request.GET.get('all', None)
+        post_uid = request.GET.get('post', None)
+        if post_uid and not Post.objects.filter(network=network, uid=post_uid).exists():
+            raise ErrorBadRequest('Invalid Post')
+        else:
+            post = Post.objects.filter(uid=post_uid).first()
         if all_users:
             active_users = UserActivityLog.objects.filter(
                 network=network,
+                post=post,
                 start_time__date=datetime.now().date()).values_list('user', flat=True)
         else:
             active_users = UserActivityLog.objects.filter(
                 end_time__isnull=True,
                 network=network,
+                post=post,
                 start_time__date=datetime.now().date()).values_list('user', flat=True)
         queryset = Member.objects.filter(network=network, user__in=active_users)
         return self.paginate(queryset)
@@ -2727,19 +2735,29 @@ class ActiveMembersListView(BaseView):
     def post(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
+        post = None
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
         else:
             member = Member.objects.filter(user=self.user, network=network).first()
 
+        post_uid = self.data.get('post')
+        if post_uid and not Post.objects.filter(network=network, uid=post_uid).exists():
+            raise ErrorBadRequest('Invalid Post')
+        else:
+            post = Post.objects.filter(uid=post_uid).first()
+
         if UserActivityLog.objects.filter(
                 network=network,
+                post=post,
                 end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).exists():
             user_log = UserActivityLog.objects.filter(
                 network=network,
+                post=post,
                 end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).first()
         else:
             user_log = UserActivityLog(
+                post=post,
                 network=network, user=self.user)
             user_log.start_time = datetime.now()
             user_log.save()

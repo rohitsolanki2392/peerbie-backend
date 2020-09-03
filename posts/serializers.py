@@ -83,7 +83,7 @@ class PostSerializer(serializers.ModelSerializer):
     choices = ChoiceSerializer(many=True)
     mentioned_users = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
-    active_users = serializers.SerializerMethodField()
+    active_members = serializers.SerializerMethodField()
     total_members = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
@@ -146,7 +146,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'location_name',
                   'votes_formatted',
                   'image',
-                  'active_users',
+                  'active_members',
                   'total_members'
                   )
 

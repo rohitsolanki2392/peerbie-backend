@@ -15,6 +15,7 @@ from utils.datastructures import formatted_privacy_settings
 from network_settings.models import Role, Department
 from geo.models import City
 from users.models import get_user_full_name
+from networks.models import UserActivityLog
 
 
 class CategorySerializer(serializers.ModelSerializer):
@@ -82,6 +83,8 @@ class PostSerializer(serializers.ModelSerializer):
     choices = ChoiceSerializer(many=True)
     mentioned_users = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
+    active_users = serializers.SerializerMethodField()
+    total_members = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -142,7 +145,9 @@ class PostSerializer(serializers.ModelSerializer):
                   'welcome_count',
                   'location_name',
                   'votes_formatted',
-                  'image'
+                  'image',
+                  'active_users',
+                  'total_members'
                   )
 
     def check_new_post(self, obj):
@@ -158,10 +163,21 @@ class PostSerializer(serializers.ModelSerializer):
     def get_channel(self, obj):
         if obj.channel_id:
             return {
-            'uid': obj.channel.uid,
-            'name': obj.channel.name
+                'uid': obj.channel.uid,
+                'name': obj.channel.name
             }
         return None
+
+    @cached
+    def get_total_members(self, obj):
+        return UserActivityLog.objects.filter(
+            post=obj, start_time__date=obj.created.date(), network=obj.network).count()
+
+    @cached
+    def get_active_members(self, obj):
+        return UserActivityLog.objects.filter(
+            post=obj, start_time__date=obj.created.date(),
+            network=obj.network, end_time__isnull=True).count()
 
     @cached
     def get_privacy(self, obj):

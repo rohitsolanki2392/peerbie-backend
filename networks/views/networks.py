@@ -326,7 +326,7 @@ class UserMembershipListView(BaseView):
         # if not self.user == user:
         #     raise ErrorPermissions()
 
-        queryset = Member.objects.filter(user_id=user.id, network__state=Network.States.Active.value, visibility=True)
+        queryset = Member.objects.filter(user_id=user.id, network__state=Network.States.Active.value)
         # queryset = queryset.filter(Q(network__expires__gte=datetime.utcnow()) | Q(network__expires__isnull=True))
         queryset = self.filter_results(queryset)
         queryset = queryset.weighted_by_state().order_by('weight_state')

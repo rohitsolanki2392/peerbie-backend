@@ -555,14 +555,18 @@ class ToDoForUserListView(BaseView):
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
-        todolists = ToDoList.objects.filter(issue_collection=True)
-        author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
-        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
-        # Fulltext filter
-        queryset = author_todolists | queryset
-        queryset = queryset.filter(visible=True)
         params = self.request.GET
+        todolists = None
+        if 'newFormat' in params:
+            queryset = ToDo.objects.filter(Q(user=self.user) | Q(assignee=self.user))
+        else:
+            todolists = ToDoList.objects.filter(issue_collection=True)
+            author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
+            queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+            queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+            # Fulltext filter
+            queryset = author_todolists | queryset
+            queryset = queryset.filter(visible=True)
 
         channel_uid = params.get("channel", None)
         network = params.get('network', None)
@@ -573,9 +577,12 @@ class ToDoForUserListView(BaseView):
         if not network:
             raise ErrorBadRequest('network should be included')
         if network:
-            queryset = todolists.filter(network=network)
-            queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
-                visible=True, collaboration=True)
+            if todolists:
+                queryset = todolists.filter(network=network)
+                queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
+                    visible=True, collaboration=True)
+            else:
+                queryset = queryset.filter(network=network)
             member = Member.objects.filter(user=self.user, network=network).first()
             if not member:
                 raise ErrorPermissions()
@@ -613,14 +620,18 @@ class ToDoForUserListView(BaseView):
         # if query:
         #     queryset = queryset.filter(name__icontains=query)
         queryset = queryset.distinct()
+        if 'newFormat' in params:
+            queryset = self.filter_results(todolist=None, queryset=queryset)
+            return self.paginate(queryset)
         result = list(filter(None, map(self.filter_results, queryset)))
 
         return Response({'meta': {'total_count': len(result)},
                          'objects': result})
 
-    def filter_results(self, todolist):
+    def filter_results(self, todolist, queryset=None):
         # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
-        queryset = ToDo.objects.filter(folder=todolist).filter(Q(user=self.user) | Q(assignee=self.user))
+        if not queryset:
+            queryset = ToDo.objects.filter(folder=todolist).filter(Q(user=self.user) | Q(assignee=self.user))
 
         params = self.request.GET
         filter_name = params.get('type', None)
@@ -730,6 +741,9 @@ class ToDoForUserListView(BaseView):
             queryset = queryset.order_by('-title')
         if not sorting:
             queryset = queryset.distinct().order_by('-closed_date')
+        if 'newFormat' in params:
+            return queryset
+
         if not queryset:
             return
 

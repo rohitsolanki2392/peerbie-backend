@@ -192,11 +192,12 @@ class ToDoSerializer(BaseIssueSerializer):
     repeat_cycle = serializers.SerializerMethodField()
     related_content = serializers.SerializerMethodField()
     post_uid = serializers.SerializerMethodField()
+    folder_details = serializers.SerializerMethodField()
 
     class Meta:
         model = Issue
         fields = ('repeat_cycle', 'assigned_user', 'one_off', 'related_content',
-                  'due_time', 'post_uid') + BaseIssueSerializer.Meta.fields
+                  'due_time', 'post_uid', 'folder_details') + BaseIssueSerializer.Meta.fields
 
     def get_repeat_cycle(self, obj):
         return Issue.RepeatCycles.to_slug(obj.repeat_cycle)
@@ -204,6 +205,12 @@ class ToDoSerializer(BaseIssueSerializer):
     @cached
     def get_post_uid(self, obj):
         return obj.folder.post_uid if obj.folder_id else None
+
+    @cached
+    def get_folder_details(self, obj):
+        if obj.folder:
+            return {'uid': obj.folder.uid, 'name': obj.folder.name}
+        return None
 
     @cached
     def get_related_content(self, obj):

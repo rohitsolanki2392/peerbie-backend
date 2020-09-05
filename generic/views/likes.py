@@ -108,7 +108,7 @@ class LikeForPostListView(GenericForContentListView):
 
     def get(self, request, content_pk):
         post = Post.objects.get(uid=content_pk)
-        queryset = Like.objects.filter(post=post).order_by('-created')
+        queryset = Like.objects.filter(content_uid=post.uid).order_by('-created')
         return self.process_queryset(request, queryset)
 
 

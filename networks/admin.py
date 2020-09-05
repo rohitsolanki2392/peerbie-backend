@@ -94,7 +94,7 @@ class CreatePostForm(forms.Form):
 class NetworkAdmin(admin.ModelAdmin):
 
     search_fields = ['name', 'mission_statement']
-    list_display = ('name', 'admin', 'state', 'created',
+    list_display = ('name_formatted', 'admin', 'state', 'created',
                     'verified', 'network_type', 'coverage', 'add_locations')
     date_hierarchy = 'created'
     form = LocationForm
@@ -295,6 +295,9 @@ class NetworkAdmin(admin.ModelAdmin):
 
     def add_locations(self, obj):
         return mark_safe("<a href='/networks/edit/%s/'>Add Locations</a>" % obj.uid)
+
+    def name_formatted(self, obj):
+        return obj.name or obj.name_tr
 
     add_locations.short_description = ''
     # add_locations.allow_tags = True

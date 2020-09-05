@@ -750,7 +750,7 @@ class Channel(models.Model, CacheableMixin):
         return ChannelMember.objects.filter(
             channel=self, state=ChannelMember.States.Active.value).count()
 
-    @cached
+    # @cached
     def get_memberships(self, user):
         return ChannelMember.objects.filter(member__user=user, channel=self).first()
 

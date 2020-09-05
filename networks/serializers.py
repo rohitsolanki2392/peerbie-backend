@@ -161,7 +161,7 @@ class MemberSerializer(serializers.ModelSerializer):
     @cached
     def get_validation_method(self, obj):
         return obj.role.validation_method if obj.role else None
-    
+
 
 class MemberBaseSerializer(serializers.ModelSerializer):
     images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
@@ -255,7 +255,7 @@ class ChannelSerializer(serializers.ModelSerializer):
 
                   ]
 
-    @cached
+    # @cached
     def get_memberships(self, obj):
         if self.user:
             membership = obj.get_memberships(self.user)
@@ -264,7 +264,8 @@ class ChannelSerializer(serializers.ModelSerializer):
 
     def get_muted(self, obj):
         mute = UserContentNotification.objects.filter(
-            user=self.user, content_uid=obj.uid, content_type=ContentType.objects.get_for_model(obj)).values('uid').first()
+            user=self.user, content_uid=obj.uid,
+            content_type=ContentType.objects.get_for_model(obj)).values('uid').first()
         return mute['uid'] if mute else None
 
     @cached

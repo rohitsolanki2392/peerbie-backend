@@ -382,9 +382,9 @@ class Post(CacheableMixin, GeoObject):
     @classmethod
     def create_todolist_post(cls, folder):
         from folders.models import FolderContents, Folder
-        from issues.models import Issue, ToDo
-        title = ''
-        body = ''
+        # from issues.models import Issue, ToDo
+        title = '%s ' % folder.name
+        # body = ''
         post = cls(type=cls.Types.POST.value,
                    author=folder.user,
                    network=folder.network,
@@ -392,7 +392,7 @@ class Post(CacheableMixin, GeoObject):
                    shareable=True,
                    state=cls.States.ACTIVE.value,
                    channel=folder.channel,
-                   body=folder.description or '',
+                   body='Click below to see task lists.',
                    content_privacy=folder.content_privacy,
                    custom_privacy=folder.custom_privacy,
                    collection_post=False,
@@ -404,7 +404,7 @@ class Post(CacheableMixin, GeoObject):
         start = d - timedelta(days=d.weekday())
         end = start + timedelta(days=6)
         if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-            title += 'Tasks for %s' % d.strftime("%A %d. %B %Y")
+            title += 'Tasks for %s' % d.strftime("%A %d/%m/%Y")
         elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
             title += 'Tasks for this week ' + '%s %s-%s' % (calendar.month_name[d.month], start.day, end.day)
         elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
@@ -412,33 +412,32 @@ class Post(CacheableMixin, GeoObject):
         elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value:
             title += 'Tasks for %s' % folder.one_off.strftime("%A %d. %B %Y")
             post.created = post.modified = folder.one_off
-        if not title:
-            title = folder.name
         post.title = title
-        if FolderContents.objects.filter(folder=folder, content_type=ContentType.objects.get_for_model(Issue)).exists():
-            todo_uids = FolderContents.objects.filter(
-                folder=folder,
-                content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-            todos = ToDo.objects.filter(uid__in=todo_uids)
-            today_item_count = todos.filter(
-                status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.DAILY.value).count()
-            this_week_item_count = todos.filter(
-                status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.WEEKLY.value).count()
-            this_month_item_count = todos.filter(
-                status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.MONTHLY.value).count()
-            if folder.channel:
-                body = folder.channel.name + ' has'
-            else:
-                body = 'Team has'
+        # if FolderContents.objects.filter(
+        #          folder=folder, content_type=ContentType.objects.get_for_model(Issue)).exists():
+        #     todo_uids = FolderContents.objects.filter(
+        #         folder=folder,
+        #         content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+        #     todos = ToDo.objects.filter(uid__in=todo_uids)
+        #     today_item_count = todos.filter(
+        #         status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.DAILY.value).count()
+        #     this_week_item_count = todos.filter(
+        #         status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.WEEKLY.value).count()
+        #     this_month_item_count = todos.filter(
+        #         status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.MONTHLY.value).count()
+        #     if folder.channel:
+        #         body = folder.channel.name + ' has'
+        #     else:
+        #         body = 'Team has'
 
-            if today_item_count > 0:
-                body += '%s items to complete today,' % today_item_count
-            if this_week_item_count > 0:
-                body += '%s items to complete this week,' % this_week_item_count
-            if this_month_item_count > 0:
-                body += '%s items to complete this month.' % this_month_item_count
-            if body.strip() != 'Team  has':
-                post.body = body
+        #     if today_item_count > 0:
+        #         body += '%s items to complete today,' % today_item_count
+        #     if this_week_item_count > 0:
+        #         body += '%s items to complete this week,' % this_week_item_count
+        #     if this_month_item_count > 0:
+        #         body += '%s items to complete this month.' % this_month_item_count
+        #     if body.strip() != 'Team  has':
+        #         post.body = body
 
         post.save()
         attachment = FolderContents(folder=folder, content=post, user=folder.user)

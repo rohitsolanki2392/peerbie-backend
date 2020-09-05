@@ -2745,7 +2745,7 @@ class ActiveMembersListView(BaseView):
         if not post_uid:
             raise ErrorBadRequest('Invalid Post')
         else:
-            posts = Post.objects.filter(uid__in=post_uid.split(',')).first()
+            posts = Post.objects.filter(uid__in=post_uid.split(','))
 
         for post in posts:
             if UserActivityLog.objects.filter(

@@ -2735,38 +2735,40 @@ class ActiveMembersListView(BaseView):
     def post(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        post = None
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
         else:
             member = Member.objects.filter(user=self.user, network=network).first()
 
         post_uid = self.data.get('post')
-        if post_uid and not Post.objects.filter(network=network, uid=post_uid).exists():
+        end_time = None
+        if not post_uid:
             raise ErrorBadRequest('Invalid Post')
         else:
-            post = Post.objects.filter(uid=post_uid).first()
+            posts = Post.objects.filter(uid__in=post_uid.split(',')).first()
 
-        if UserActivityLog.objects.filter(
-                network=network,
-                post=post,
-                end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).exists():
-            user_log = UserActivityLog.objects.filter(
-                network=network,
-                post=post,
-                end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).first()
-        else:
-            user_log = UserActivityLog(
-                post=post,
-                network=network, user=self.user)
-            user_log.start_time = datetime.now()
+        for post in posts:
+            if UserActivityLog.objects.filter(
+                    network=network,
+                    post=post,
+                    end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).exists():
+                user_log = UserActivityLog.objects.filter(
+                    network=network,
+                    post=post,
+                    end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).first()
+            else:
+                user_log = UserActivityLog(
+                    post=post,
+                    network=network, user=self.user)
+                user_log.start_time = datetime.now()
+                user_log.save()
+            if self.data.get('end'):
+                user_log.end_time = datetime.now()
+                end_time = user_log.end_time
             user_log.save()
-        if self.data.get('end'):
-            user_log.end_time = datetime.now()
-        user_log.save()
         serializer = MemberBaseSerializer(
             instance=member, network=network, user=self.user)
         response = serializer.data
-        if user_log.end_time:
-            response['total_hours'] = (user_log.end_time - user_log.start_time).total_seconds() // 3600
+        if end_time:
+            response['total_hours'] = (end_time - user_log.start_time).total_seconds() // 3600
         return Response(response, status=status.HTTP_200_OK)

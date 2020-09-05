@@ -1502,7 +1502,7 @@ class MembershipReVerification(BaseView):
                         raise ErrorBadRequest(_("Please provide a valid email adddress."))
                     verification_code = str(randint(100000, 999999))
                     current_site = Site.objects.get_current()
-                    verify_link = current_site.domain + "/membership_verification/?code=%s&member_uid=%s&email=%s" %\
+                    verify_link = "http://api.peerbie.com/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" %\
                         (verification_code, str(member.uid), email)
                     language = None
                     email_domain = email.split('@')[1]
@@ -1518,9 +1518,9 @@ class MembershipReVerification(BaseView):
                             language = member.user.profile.language.code
                             translation.activate(language)
                     if language == 'tr':
-                        peerbie_url = '<a href="https://tr.peerbie.com/">peerbie.com</a>'
+                        peerbie_url = 'https://tr.peerbie.com/'
                     else:
-                        peerbie_url = '<a href="https://peerbie.com/">peerbie.com</a>'
+                        peerbie_url = '"https://peerbie.com/'
                     context = {
                         'subject': _('Membership, email verification'),
                         'full_name': _("Hi %(fullname)s ") % {'fullname': member.user.profile.get_full_name},
@@ -1532,7 +1532,8 @@ class MembershipReVerification(BaseView):
                         'confirm': _("Click here to confirm"),
                         'thanks': _("- Thanks"),
                         'find_more': _("By the way if you're wondering where you can find more of this"),
-                        'visit': mark_safe(_("visit %(peerbie_url)s ") % {'peerbie_url': peerbie_url}),
+                        'visit': mark_safe(_("visit %(peerbie_url)s ") % {'peerbie_url': ''}),
+                        'peerbie_url': peerbie_url,
                         'verification_link': verify_link,
                         'footer': _("Sent by Peerbie app %(email)s ") % {'email': 'hello@peerbie.com'},
                     }

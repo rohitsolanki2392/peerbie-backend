@@ -34,8 +34,8 @@ class RoleDetailView(BaseView):
         network = self.request.GET.get('network', None)
         role = get_object_or_404(Role, slug=slug)
         member = Member.objects.filter(network=network, user=user).first()
-        if not member:
-            raise ErrorPermissions()
+        # if not member:
+        #     raise ErrorPermissions()
         response = RoleSerializer(instance=role, user=user, member=member, network=network).data
         response.update({'name': role.name,
                          'slug': role.slug,

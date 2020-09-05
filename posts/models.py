@@ -649,8 +649,8 @@ class Post(CacheableMixin, GeoObject):
     def likes(self):
         from generic.models import Like
         if self.network:
-            return Like.objects.filter(post=self, network=self.network).order_by('-created')
-        return Like.objects.filter(post=self).order_by('-created')
+            return Like.objects.filter(content_uid=self.uid, network=self.network).order_by('-created')
+        return Like.objects.filter(content_uid=self.uid).order_by('-created')
 
     @property
     @cached

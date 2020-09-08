@@ -386,7 +386,7 @@ class PostSerializer(serializers.ModelSerializer):
         from users.serializers import UserSerializer
         # from networks.models import Network
         # network = Network.objects.filter(uid=obj.network_id).only('uid', 'name').first()
-        return UserSerializer(instance=obj.author, network=self.network, user=obj.author).data
+        return UserSerializer(instance=obj.author, network=obj.network, user=obj.author).data
 
     @cached
     def get_mentioned_users(self, obj):

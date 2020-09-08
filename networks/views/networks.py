@@ -1402,11 +1402,12 @@ class MembershipVerification(GenericView):
             code = code[0]
             member_uid = member_uid[0]
 
-        username = self.data.get('username', None)
+        data = request.POST.copy()
+        username = data.get('username', None)
         if username is None:
             success = True
             message = _("Username is required.")
-        password = self.data.get('password', None)
+        password = data.get('password', None)
         if password is None:
             success = True
             message = _("Password is required.")
@@ -1456,7 +1457,7 @@ class MembershipVerification(GenericView):
                                                       context=RewardTrigger.Contexts.NETWORK.value, member=member,
                                                       condition_table=member)
 
-        request_format = self.data.get('format')
+        request_format = data.get('format')
         result = {'success': success, 'message': message}
         if request_format == 'json':
             return HttpResponse(json.dumps(result))

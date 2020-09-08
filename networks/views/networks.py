@@ -7,7 +7,7 @@ from functools import reduce
 import whois
 import requests
 import urllib
-from urllib.parse import urlparse
+from urlparse import urlparse, parse_qs
 import dateutil.parser as dparser
 from random import randint
 from collections import OrderedDict
@@ -1389,9 +1389,9 @@ class MembershipVerification(GenericView):
 
     def post(self, request, *args, **kwargs):
         url = request.META['HTTP_REFERER']
-        code = urlparse.parse_qs(urlparse.urlparse(url).query).get('code')
-        member_uid = urlparse.parse_qs(urlparse.urlparse(url).query).get('member_uid')
-        email = urlparse.parse_qs(urlparse.urlparse(url).query).get('email')
+        code = parse_qs(urlparse(url).query).get('code')
+        member_uid = parse_qs(urlparse(url).query).get('member_uid')
+        email = parse_qs(urlparse(url).query).get('email')
         email = email[0] if email else None
 
         message = None

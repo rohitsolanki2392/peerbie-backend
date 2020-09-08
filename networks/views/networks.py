@@ -2764,7 +2764,7 @@ class ActiveMembersListView(BaseView):
                     end_of_week = start_of_week + timedelta(days=5)
                     if not Post.objects.filter(
                         folder=todolist,
-                            created__date__range=[start_of_week, end_of_week]).exists:
+                            created__date__range=[start_of_week, end_of_week]).exists():
                         post = Post.create_todolist_post(todolist)
                     else:
                         post = Post.objects.filter(

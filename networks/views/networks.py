@@ -7,7 +7,7 @@ from functools import reduce
 import whois
 import requests
 import urllib
-from urlparse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs
 import dateutil.parser as dparser
 from random import randint
 from collections import OrderedDict

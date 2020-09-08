@@ -1,4 +1,4 @@
-import pytz
+# import pytz
 import calendar
 import json
 import uuid
@@ -464,9 +464,9 @@ class Post(CacheableMixin, GeoObject):
                 if settings.get('month_start'):
                     one_off = one_off.replace(
                         day=int(settings['month_start']), hour=hour, minute=0, second=0) + relativedelta(months=1)
-            if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF.value:
-                folder.one_off = one_off.astimezone(pytz.utc)
-                folder.save()
+            # if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF.value:
+            #     folder.one_off = one_off.astimezone(pytz.utc)
+            #     folder.save()
         return post
 
     # @property

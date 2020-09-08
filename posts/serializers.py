@@ -381,7 +381,7 @@ class PostSerializer(serializers.ModelSerializer):
             return summarized
         return None
 
-    @cached
+    # @cached
     def get_author(self, obj):
         from users.serializers import UserSerializer
         # from networks.models import Network

@@ -246,6 +246,8 @@ class FolderForUserListView(FolderListView):
             network = get_object_or_404(Network, uid=network)
         else:
             network = self.network
+        if not network:
+            raise ErrorBadRequest('network should be included')
         if network:
             queryset = folders.filter(network=network)
             queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(

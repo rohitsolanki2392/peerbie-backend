@@ -2764,12 +2764,12 @@ class ActiveMembersListView(BaseView):
                     end_of_week = start_of_week + timedelta(days=5)
                     if not Post.objects.filter(
                         folder=todolist,
-                            created__date__range=[start_of_week.date(), end_of_week.date()]).exists:
+                            created__date__range=[start_of_week, end_of_week]).exists:
                         post = Post.create_todolist_post(todolist)
                     else:
                         post = Post.objects.filter(
                             folder=todolist,
-                            created__date__range=[start_of_week.date(), end_of_week.date()]).first()
+                            created__date__range=[start_of_week, end_of_week]).first()
                 elif todolist.repeat_cycle == ToDoList.RepeatCycles.MONTHLY.value:
                     today = date.today()
                     start_of_month = today - timedelta(days=today.day - 1)

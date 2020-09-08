@@ -76,7 +76,7 @@ class Folder(CacheableMixin, models.Model):
         choices=CollectionTypes.as_user_friendly(), blank=True, null=True)
     one_off = models.DateTimeField(null=True, blank=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s - %s" % (self.user.get_username(), self.name)
 
     @property
@@ -237,7 +237,7 @@ class FolderContents(models.Model):
     channel = models.ForeignKey(
         'networks.Channel', related_name='channel', null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         if getattr(self.content, 'title'):
             return self.content.title or self.content_uid
         return self.content_uid

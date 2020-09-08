@@ -1,6 +1,8 @@
-{% extends "admin/base_site.html" %}
+{% extends "admin/change_form.html" %}
 {% load i18n %}
-{% load i18n admin_urls static admin_modify %}
+{% load static %}
+{% load i18n admin_urls  admin_modify %}
+
 
 {% block breadcrumbs %}
 <div class="breadcrumbs">
@@ -13,12 +15,15 @@
 {% endblock %}
 
 {% block content %}
+
 {{ form.media }}
 <form action="" method="post" enctype="multipart/form-data">{% csrf_token %}
     {% for field in  form.visible_fields %}
-       {% if field.field.label = 'Admin' %}
+       {% if field.field.label == 'Admin' %}
        <p><label>{{field.field.label}}:</label> {{field}}
-       <a href="/admin/auth/user/?_to_field=id" class="related-lookup" id="lookup_id_admin" onclick="return showRelatedObjectLookupPopup(this);"> <img src='{% static "admin/img/search.svg"%}' width="16" height="16" alt="Lookup"></a>&nbsp;<strong></strong>
+      <!--  <a href="/admin/auth/user/?_to_field=id" class="related-lookup" id="lookup_id_admin" onclick="return showRelatedObjectLookupPopup(this);"> <img src='{% static "admin/img/search.svg"%}' width="16" height="16" alt="Lookup"></a>&nbsp;<strong></strong> -->
+
+           <a href="/admin/auth/user/?_to_field=id&_popup=1" class="related-lookup" id="lookup_id_admin" onclick="return showRelatedObjectLookupPopup(this);"> </a>&nbsp;<strong></strong>
         {{field.errors}}</p>
        {% else %}
             <p><label>{{field.field.label}}:</label> {{field}} {{field.errors}}</p>
@@ -26,9 +31,11 @@
     {% endfor %}
     <input type="submit" name="go" value="Go" />
 </form>
-<script >
+<!-- <script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script> -->
 
+<script >
    $(document).ready(function(){
+
         var choices = (("{{subTypeChoices}}").replace(/&(l|g|quo)t;/g, function(a,b){
             return {
                 l   : '<',
@@ -37,18 +44,19 @@
                 }[b];
             }));
         choiceData = JSON.parse(choices);
-        var $subTypeOption = $("select[name='subType']")
-        $subTypeOption.find('option').remove()
+        console.log(choiceData)
+        var subTypeOption = $("select[name='subType']")
+        subTypeOption.find('option').remove()
 
         $(choiceData['School']).each(function(i, v){
-            $subTypeOption.append($("<option>", { value: v[0], html: v[1] }));
+            subTypeOption.append($("<option>", { value: v[0], html: v[1] }));
         });
-        $("#id_circleType").change(function() {
-            var circleType = $('option:selected', this).text();
-            $subTypeOption.find('option').remove()
+        $("#id_networkType").change(function() {
+            var networkType = $('option:selected', this).text();
+            subTypeOption.find('option').remove()
 
-            $(choiceData[circleType]).each(function(i, v){
-                $subTypeOption.append($("<option>", { value: v[0], html: v[1] }));
+            $(choiceData[networkType]).each(function(i, v){
+                subTypeOption.append($("<option>", { value: v[0], html: v[1] }));
             });
 
         /*

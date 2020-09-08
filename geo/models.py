@@ -33,7 +33,7 @@ class GeoDataSource(models.Model):
     # we'll use this as an internal way to identify the source in scripts
     code = models.CharField(max_length=10, unique=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     @classmethod
@@ -90,7 +90,7 @@ class Locale(models.Model):
     class Meta:
         ordering = ('name',)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s (%s)" % (self.name, self.lcid)
 
 
@@ -116,7 +116,7 @@ class Timezone(models.Model):
             return pytz.utc
         return tz
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s (GMT %d)" % (self.name, int(self.offset))
 
 
@@ -129,7 +129,7 @@ class DSTTimezone(models.Model):
         verbose_name = u'DST Timezone'
         verbose_name_plural = u'DST Timezones'
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
 
@@ -163,7 +163,7 @@ class Country(GeoArea):
     posts_category = models.ManyToManyField('posts.Category', blank=True)
     points_enabled = models.BooleanField(default=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     class Meta:
@@ -210,7 +210,7 @@ class State(GeoArea):
         """Meant to find the number of neighbourhoods for a parent city."""
         return City.objects.filter(state=self, is_parent=True).count()
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
 
@@ -250,7 +250,7 @@ class City(GeoArea):
 
     objects = models.Manager.from_queryset(CityManagerQuerySet)()
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     class Meta:
@@ -341,7 +341,7 @@ class Postcode(SourcedGeoObject):
 
     objects = models.Manager()
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s:%s" % (self.country.code, self.code)
 
     class Meta:
@@ -360,7 +360,7 @@ class Address(SourcedGeoObject):
     class Meta:
         verbose_name_plural = 'Addresses'
 
-    def __unicode__(self):
+    def __str__(self):
         return "'%s'in %s (%s)" % (self.street1, self.city, self.postcode)
 
 
@@ -371,7 +371,7 @@ class PublicCategory(models.Model):
     name = models.CharField(max_length=100)
     slug = models.SlugField(max_length=50)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     class Meta:

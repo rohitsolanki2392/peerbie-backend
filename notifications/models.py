@@ -65,7 +65,7 @@ class InAppNotificationType(models.Model):
     public = models.BooleanField(default=False)
     phone_notifications = models.BooleanField(default=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.slug
 
     class Meta:
@@ -146,7 +146,7 @@ class InAppNotifications(gismodels.Model):
         verbose_name_plural = 'InAppNotifications'
         # db_table = 'users_inappnotifications'
 
-    def __unicode__(self):
+    def __str__(self):
         return self.title
 
     @property
@@ -817,7 +817,7 @@ class UserNotification(models.Model):
         elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
             today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return self.user.username
 
     @property
@@ -914,7 +914,7 @@ class InAppNotificationReport(models.Model):
     status_message = models.CharField(null=True, blank=True, max_length=50)
     multicast_id = models.CharField(null=True, blank=True, max_length=500)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%(notification)s - %(user)s" % {
             'notification': self.notification.title,
             'user': self.device.user.get_full_name() if self.device and self.device.user else None}

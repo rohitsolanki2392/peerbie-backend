@@ -430,7 +430,7 @@ class Comment(GenericBase):
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
     post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.text
 
     @property
@@ -544,7 +544,7 @@ class CommentAttachment(models.Model):
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.comment.text
 
     @property
@@ -639,7 +639,7 @@ class Flag(GenericBase):
     #     })
     #     return summarized
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "%s flagged %s" % (self.user.username, unicode(self.content))
 
     class Meta(GenericBase.Meta):
@@ -779,7 +779,7 @@ class Purchase(GenericBase):
 
     #     return purchases.sum_savings()
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "User %s purchased %s" % (self.user.username, unicode(self.content))
 
     # @property
@@ -951,7 +951,7 @@ class Voucher(GenericBase):
 
     #     return vouchers.sum_savings()
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "User %s purchased %s" % (self.user.username, unicode(self.content))
 
     # def get_absolute_url(self):
@@ -1320,7 +1320,7 @@ class RSVP(GenericBase):
     #         return '<b>' + self.get_full_name + '</b> confirmed attendance to <b>' + encode_html(
     #             self.content.body) + '</b>'
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "User %s RSVP'd to %s" % (self.user.username, unicode(self.content))
 
 
@@ -1334,7 +1334,7 @@ class Like(GenericBase):
     class Meta(GenericBase.Meta):
         unique_together = ('user', 'content_type', 'content_uid')
 
-    def __unicode__(self):
+    def __str__(self):
         return "User %s liked %s" % (self.user.username, unicode(self.content))
 
     @property
@@ -1399,7 +1399,7 @@ class Dislike(GenericBase):
     class Meta(GenericBase.Meta):
         unique_together = ('user', 'content_type', 'content_uid')
 
-    def __unicode__(self):
+    def __str__(self):
         return "User %s disliked %s" % (self.user.username, unicode(self.content))
 
     @property
@@ -1439,7 +1439,7 @@ class Share(GenericBase):
         from generic.serializers import ShareSerializer
         return ShareSerializer(instance=self).data
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "User %s shared %s" % (self.user.username, unicode(self.content))
 
     # def get_absolute_url(self):
@@ -1530,7 +1530,7 @@ class Reminder(GenericBase):
     class Meta(GenericBase.Meta):
         unique_together = ('user', 'content_type', 'content_uid')
 
-    def __unicode__(self):
+    def __str__(self):
         return "User %s added a reminder %s" % (self.user.username, unicode(self.content))
 
     @property
@@ -1578,7 +1578,7 @@ class RequestType(models.Model):
     name = models.CharField(max_length=75)
     slug = models.SlugField(max_length=75, unique=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.slug
 
 

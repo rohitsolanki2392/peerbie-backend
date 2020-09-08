@@ -11,7 +11,7 @@ class HashTag(models.Model):
     name = models.CharField(max_length=60)
     network = models.ForeignKey('networks.Network', related_name='hashtags', null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     # @property

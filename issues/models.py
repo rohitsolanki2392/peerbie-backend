@@ -208,7 +208,7 @@ class Issue(models.Model, CacheableMixin):
     due_time = models.CharField(max_length=10, null=True, blank=True)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.title if self.title else self.description
 
     @property
@@ -542,7 +542,7 @@ class Product(models.Model):
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     class Meta:
@@ -574,7 +574,7 @@ class Project(models.Model):
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     class Meta:
@@ -613,7 +613,7 @@ class Attachment(models.Model):
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.issue.title if self.issue.title else self.issue.description
 
     # @property

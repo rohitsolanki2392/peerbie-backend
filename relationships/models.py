@@ -58,7 +58,7 @@ class RelationshipStatus(models.Model):
         verbose_name = 'Relationship status'
         verbose_name_plural = 'Relationship statuses'
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
 
@@ -90,7 +90,7 @@ class Relationship(models.Model):
         verbose_name = 'Relationship'
         verbose_name_plural = 'Relationships'
 
-    def __unicode__(self):
+    def __str__(self):
         return ('Relationship from %(from_user)s to %(to_user)s'
                 % {'from_user': self.from_user.username,
                    'to_user': self.to_user.username})

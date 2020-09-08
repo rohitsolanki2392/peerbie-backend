@@ -1529,7 +1529,7 @@ class Contributor(models.Model):
     weekly_email = models.BooleanField(default=True)
     industry = models.CharField(max_length=250, null=True, blank=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.industry
 
     # def activate(self):
@@ -1633,7 +1633,7 @@ class Department(models.Model):
     abbreviation = models.CharField(max_length=10)
     network_type = ArrayField(models.CharField(max_length=20), null=True, blank=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     @property
@@ -1663,7 +1663,7 @@ class Department(models.Model):
 #     class Meta:
 #         db_table = 'networks_network_department'
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "%s for %s" % (self.department.name, self.network.formatted_name)
 
     # @property
@@ -1688,7 +1688,7 @@ class Department(models.Model):
 #         db_table = 'networks_network_post_category'
 #         verbose_name_plural = 'Post Categories'
 
-#     def __unicode__(self):
+#     def __str__(self):
 #         return "%s for %s" % (self.category.name, self.network.formatted_name)
 
 #     @property
@@ -1734,7 +1734,7 @@ class Role(models.Model):
     primary_role = models.CharField(max_length=100, blank=True, null=True)
     default_content_privacy = models.CharField(max_length=100, blank=True, null=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s - %s" % (self.slug, self.RoleTypes.to_slug(self.type))
 
     class Meta:
@@ -1912,7 +1912,7 @@ class MemberRole(models.Model):
     content_uid = models.CharField(db_index=True, editable=False, null=True, blank=True, max_length=40)
     content = GenericForeignKey('content_type', 'content_uid')
 
-    def __unicode__(self):
+    def __str__(self):
         return self.role.name
 
     # @property
@@ -1968,7 +1968,7 @@ class Service(models.Model):
     paid_commission = models.DecimalField(max_digits=10, decimal_places=2, default=0, null=True, blank=True)
     type = models.IntegerField(default=0, choices=Types.as_user_friendly())
 
-    def __unicode__(self):
+    def __str__(self):
         return self.slug
 
     class Meta:
@@ -2010,7 +2010,7 @@ class TargetModelBase(models.Model):
     country = models.ForeignKey('geo.Country', on_delete=models.CASCADE)
     image = models.ForeignKey('uploads.Upload', null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s - %s" % (self.name, self.website)
 
     class Meta:
@@ -2104,7 +2104,7 @@ class Location(CacheableMixin, GeoObject):
     website = models.URLField(max_length=255, blank=True, null=True)
     phone = models.CharField(max_length=20, blank=True, null=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     @property
@@ -2226,7 +2226,7 @@ class Checkin(models.Model):
     checkout_date = models.DateTimeField(null=True, blank=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s - %s" % (self.location.name, self.checkin_date)
 
     # @property
@@ -2335,7 +2335,7 @@ class SavedLocation(models.Model):
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.location.name
 
     class Meta:
@@ -2393,7 +2393,7 @@ class LocationCategory(models.Model):
     category_id = models.CharField(max_length=32, null=True)
     name = models.CharField(max_length=100)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     # @property
@@ -2450,7 +2450,7 @@ class SubscriptionTemplate(models.Model):
                                 blank=True, verbose_name="Network", on_delete=models.CASCADE)
     external_purchase_link = models.URLField(max_length=255, blank=True, null=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     @property
@@ -2470,7 +2470,6 @@ class SubscriptionTemplate(models.Model):
 
     class Meta:
         ordering = ('name',)
-
 
     @property
     def annual_fee(self):
@@ -2514,7 +2513,7 @@ class AvailabilityChoice(models.Model):
                            editable=False)
     name = models.CharField(max_length=200)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.name
 
     class Meta:
@@ -2796,7 +2795,7 @@ class Account(models.Model):
     #         'account_uid': self.uid,
     #     })
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return self.name
 
     #

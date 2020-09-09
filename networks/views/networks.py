@@ -2777,9 +2777,11 @@ class ActiveMembersListView(BaseView):
                             created__date__range=[start_of_month, today]).exists():
                         post = Post.create_todolist_post(todolist)
                     else:
-                        Post.objects.filter(
+                        post = Post.objects.filter(
                             folder=todolist,
                             created__date__range=[start_of_month, today]).first()
+                else:
+                    post = Post.objects.filter(folder=todolist).first()
                 if post:
                     if UserActivityLog.objects.filter(
                             network=network,

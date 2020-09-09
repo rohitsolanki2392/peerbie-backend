@@ -446,27 +446,27 @@ class Post(CacheableMixin, GeoObject):
         attachment.channel = post.channel
         attachment.save()
 
-        if folder.network and folder.network.reminder_settings:
-            settings = folder.network.reminder_settings
-            if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
-                tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
-                one_off = datetime.now(tz_info.as_pytz_timezone)
-            else:
-                one_off = datetime.now()
-            hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
-            if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-                one_off = one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
-            elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
-                if settings.get('week_start'):
-                    week_day = list(calendar.day_name).index(settings['week_start'].capitalize())
-                    one_off = cls.next_weekday(cls(), one_off, week_day).replace(hour=hour, minute=0, second=0)
-            elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
-                if settings.get('month_start'):
-                    one_off = one_off.replace(
-                        day=int(settings['month_start']), hour=hour, minute=0, second=0) + relativedelta(months=1)
-            # if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF.value:
-            #     folder.one_off = one_off.astimezone(pytz.utc)
-            #     folder.save()
+        # if folder.network and folder.network.reminder_settings:
+        #     settings = folder.network.reminder_settings
+        #     if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
+        #         tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
+        #         one_off = datetime.now(tz_info.as_pytz_timezone)
+        #     else:
+        #         one_off = datetime.now()
+        #     hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
+        #     if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
+        #         one_off = one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
+        #     elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
+        #         if settings.get('week_start'):
+        #             week_day = list(calendar.day_name).index(settings['week_start'].capitalize())
+        #             one_off = cls.next_weekday(cls(), one_off, week_day).replace(hour=hour, minute=0, second=0)
+        #     elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
+        #         if settings.get('month_start'):
+        #             one_off = one_off.replace(
+        #                 day=int(settings['month_start']), hour=hour, minute=0, second=0) + relativedelta(months=1)
+        #     # if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF.value:
+        #     #     folder.one_off = one_off.astimezone(pytz.utc)
+        #     #     folder.save()
         return post
 
     # @property

@@ -2752,73 +2752,67 @@ class ActiveMembersListView(BaseView):
                 post = None
                 todolist = ToDoList.objects.get(uid=item)
                 if todolist.repeat_cycle == ToDoList.RepeatCycles.DAILY.value:
-                    if not Post.objects.filter(folder=todolist, created__date=date.today()).exists():
-                        post = Post.create_todolist_post(todolist)
-                    else:
+                    if Post.objects.filter(folder=todolist, created__date=date.today()).exists():
                         post = Post.objects.filter(folder=todolist, created__date=date.today()).first()
                 elif todolist.repeat_cycle == ToDoList.RepeatCycles.WEEKLY.value:
                     today = date.today()
                     weekday = today.weekday()
                     start_delta = timedelta(days=weekday)
                     start_of_week = today - start_delta
-                    if not Post.objects.filter(
+                    if Post.objects.filter(
                         folder=todolist,
                             created__date__range=[start_of_week, today]).exists():
-                        post = Post.create_todolist_post(todolist)
-                    else:
                         post = Post.objects.filter(
                             folder=todolist,
                             created__date__range=[start_of_week, today]).first()
                 elif todolist.repeat_cycle == ToDoList.RepeatCycles.MONTHLY.value:
                     today = date.today()
                     start_of_month = today - timedelta(days=today.day - 1)
-                    if not Post.objects.filter(
+                    if Post.objects.filter(
                         folder=todolist,
                             created__date__range=[start_of_month, today]).exists():
-                        post = Post.create_todolist_post(todolist)
-                    else:
                         post = Post.objects.filter(
                             folder=todolist,
                             created__date__range=[start_of_month, today]).first()
                 else:
                     post = Post.objects.filter(folder=todolist).first()
-                if post:
-                    if UserActivityLog.objects.filter(
-                            network=network,
-                            post=post,
-                            end_time__isnull=True, start_time__date=datetime.now().date(),
-                            user=self.user).exists():
-                        user_log = UserActivityLog.objects.filter(
-                            network=network,
-                            post=post,
-                            end_time__isnull=True, start_time__date=datetime.now().date(),
-                            user=self.user).first()
-                    else:
-                        user_log = UserActivityLog(
-                            post=post,
-                            network=network, user=self.user)
-                        user_log.start_time = datetime.now()
-                        user_log.save()
-                    if self.data.get('end'):
-                        user_log.end_time = datetime.now()
-                        end_time = user_log.end_time
-                        user_log.save()
-                    todos_uid = [str(uid) for uid in data[item]]
-                    if not self.data.get('end'):
-                        comment_text = "Good Morning! My todays tasks are:"
-                    else:
-                        total_hours = (end_time - user_log.start_time).total_seconds() // 3600
-                        comment_text = \
-                            "Good Bye! I worked for %s hours today and I have completed following tasks:" % total_hours
-                    for todo in ToDo.objects.filter(uid__in=todos_uid):
-                        comment_text += "\n • %s" % todo.title
-                    comment = Comment(
-                        text=comment_text, user=self.user, network=network,
-                        content=post,
-                        post=post)
-                    comment.save()
+                if not post:
+                    post = Post.create_todolist_post(todolist)
+
+                if UserActivityLog.objects.filter(
+                        network=network,
+                        post=post,
+                        end_time__isnull=True, start_time__date=datetime.now().date(),
+                        user=self.user).exists():
+                    user_log = UserActivityLog.objects.filter(
+                        network=network,
+                        post=post,
+                        end_time__isnull=True, start_time__date=datetime.now().date(),
+                        user=self.user).first()
                 else:
-                    raise ErrorBadRequest('Invalid ToDoList')
+                    user_log = UserActivityLog(
+                        post=post,
+                        network=network, user=self.user)
+                    user_log.start_time = datetime.now()
+                    user_log.save()
+                if self.data.get('end'):
+                    user_log.end_time = datetime.now()
+                    end_time = user_log.end_time
+                    user_log.save()
+                todos_uid = [str(uid) for uid in data[item]]
+                if not self.data.get('end'):
+                    comment_text = "Good Morning! My todays tasks are:"
+                else:
+                    total_hours = (end_time - user_log.start_time).total_seconds() // 3600
+                    comment_text = \
+                        "Good Bye! I worked for %s hours today and I have completed following tasks:" % total_hours
+                for todo in ToDo.objects.filter(uid__in=todos_uid):
+                    comment_text += "\n • %s" % todo.title
+                comment = Comment(
+                    text=comment_text, user=self.user, network=network,
+                    content=post,
+                    post=post)
+                comment.save()
 
             else:
                 raise ErrorBadRequest('Invalid todolist uid %s' % item)

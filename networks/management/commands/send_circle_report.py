@@ -86,7 +86,15 @@ class Command(BaseCommand):
         active_users = User.objects.filter(last_login__gte=start_filter).count()
         total_users = User.objects.filter(is_active=True).count()
         users_added_yesterday = User.objects.filter(is_active=True, date_joined__gte=start_filter, date_joined__lte=end_filter).count()
-        circles_added_yesteday = Network.objects.filter(created__gte=start_filter, created__lte=end_filter).count()
+        circles_added_yesteday = Network.objects.filter(created__gte=start_filter, created__lte=end_filter)
+        new_networks = '0'
+        if circles_added_yesteday.exists():
+            new_networks_list = []
+            for new_network in circles_added_yesteday:
+                new_network_member_count = Member.objects.filter(network=new_network).count()
+                new_networks_list.append('{0} ({1})'.format(new_network.name, new_network_member_count))
+            new_networks = ', '.join(new_networks_list)
+
         data.update({
             'subject': subject,
             'new_users': users_added_yesterday,
@@ -95,11 +103,11 @@ class Command(BaseCommand):
             'new_posts': posts_qs.count(),
             'new_memberships': yesterday_joined_membership_qs.count(),
             'total_memberships': Member.objects.filter(state=1).count(),
-            'new_networks': circles_added_yesteday,
+            'new_networks': new_networks,
             'total_newtorks': Network.objects.filter(verified=True).count(),
             'mosts_posts_network': '-',
             'most_membership_yesterday': '-',
-            'most_membership_circle': '-',
+            'most_membership_network': '-',
             'yesterday': start_filter.strftime("%d %B %Y, %H:%M:%S %p"),
             'today': end_filter.strftime("%d %B %Y, %H:%M:%S %p")
             })
@@ -115,7 +123,7 @@ class Command(BaseCommand):
         all_time_membership_counts = Member.objects.all().values('network').annotate(dcount=Count('network')).order_by('-dcount')
         if all_time_membership_counts:
             data.update({
-                'most_membership_circle': Network.objects.get(uid=all_time_membership_counts[0]['network']).name
+                'most_membership_network': Network.objects.get(uid=all_time_membership_counts[0]['network']).name
                 })
 
         print(data)

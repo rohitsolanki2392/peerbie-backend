@@ -350,7 +350,7 @@ class ToDoListForUserListView(BaseView):
     serializer_class = FolderSerializer
 
     def get(self, request, username):
-        user = get_object_or_404(User.objects.only('id','username'), username=username)
+        user = get_object_or_404(User.objects.only('id', 'username'), username=username)
         todolists = ToDoList.objects.filter(issue_collection=True)
         author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
         queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
@@ -367,6 +367,8 @@ class ToDoListForUserListView(BaseView):
             network = get_object_or_404(Network, uid=network)
         else:
             network = self.network
+        if not network:
+            raise ErrorBadRequest('network should be included')
         if network:
             queryset = todolists.filter(network=network)
             queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(

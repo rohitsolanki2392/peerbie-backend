@@ -227,12 +227,13 @@ class UserSerializer(serializers.ModelSerializer):
     def get_formatted_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
             member = Member.objects.filter(user=obj, network=self.network).select_related(
-                'member_role', 'member_role__role', 'user', 'network', 'user__profile').only('member_role', 'member_role__role', 'user', 'network',  'user__profile').first()
+                'member_role', 'member_role__role', 'user', 'network', 'user__profile').only(
+                'member_role', 'member_role__role', 'user', 'network', 'user__profile').first()
             if member:
                 return member.get_formatted_role
         return None
 
-
+    @cached
     def get_member_id(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
             member = Member.objects.filter(user=obj, network=self.network).values('uid').first()
@@ -243,7 +244,8 @@ class UserSerializer(serializers.ModelSerializer):
     def get_primary_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
             member = Member.objects.filter(user=obj, network=self.network).select_related(
-                'member_role', 'member_role__role', 'user', 'network', 'user__profile').only('member_role', 'member_role__role', 'user', 'user__profile', 'network').first()
+                'member_role', 'member_role__role', 'user', 'network', 'user__profile').only(
+                'member_role', 'member_role__role', 'user', 'user__profile', 'network').first()
             if member:
                 return member.get_primary_role
         return None

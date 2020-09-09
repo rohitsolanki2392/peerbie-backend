@@ -1,4 +1,4 @@
-import pytz
+# import pytz
 import calendar
 import json
 import uuid
@@ -464,9 +464,9 @@ class Post(CacheableMixin, GeoObject):
                 if settings.get('month_start'):
                     one_off = one_off.replace(
                         day=int(settings['month_start']), hour=hour, minute=0, second=0) + relativedelta(months=1)
-            if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF.value:
-                folder.one_off = one_off.astimezone(pytz.utc)
-                folder.save()
+            # if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF.value:
+            #     folder.one_off = one_off.astimezone(pytz.utc)
+            #     folder.save()
         return post
 
     # @property
@@ -698,7 +698,7 @@ class PostAttachment(models.Model):
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.post.title if self.post.title else self.post.body
 
     # class Meta:
@@ -728,7 +728,7 @@ class Category(models.Model):
     service_category = models.BooleanField(default=False)
     type = models.IntegerField(default=1, choices=Post.Types.as_user_friendly())
 
-    def __unicode__(self):
+    def __str__(self):
         return '%s - %s' % (self.name, Post.Types.to_slug(self.type))
 
     class Meta:
@@ -820,7 +820,7 @@ class Choice(models.Model):
     class Meta:
         ordering = ('order',)
 
-    def __unicode__(self):
+    def __str__(self):
         return self.choice
 
     # @property
@@ -867,7 +867,7 @@ class Vote(models.Model):
         ordering = ('created',)
         unique_together = ('user', 'choice')
 
-    def __unicode__(self):
+    def __str__(self):
         return self.choice.choice
 
     # @property

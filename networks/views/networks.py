@@ -7,18 +7,18 @@ from functools import reduce
 import whois
 import requests
 import urllib
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 import dateutil.parser as dparser
 from random import randint
 from collections import OrderedDict
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 
 from django.core.cache import cache
 from django.utils.translation import ugettext as _
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth.models import User
-from django.contrib.sites.models import Site
+# from django.contrib.sites.models import Site
 from django.contrib.contenttypes.models import ContentType
 # from django.core.urlresolvers import reverse
 from django.contrib.auth.decorators import user_passes_test
@@ -63,8 +63,8 @@ from relationships.models import RelationshipStatus, Relationship
 
 from uploads.views.uploads import GalleryListView
 from uploads.models import Upload
-from folders.models import Folder
-from issues.models import Product, Project
+from folders.models import Folder, ToDoList
+from issues.models import Product, Project, ToDo
 
 from networks.serializers import NetworkSerializer, MemberSerializer, MemberListSerializer, MemberBaseSerializer
 from network_settings.serializers import RoleSerializer, DepartmentSerializer, SubscriptionTemplateSerializer
@@ -1389,9 +1389,9 @@ class MembershipVerification(GenericView):
 
     def post(self, request, *args, **kwargs):
         url = request.META['HTTP_REFERER']
-        code = urlparse.parse_qs(urlparse.urlparse(url).query).get('code')
-        member_uid = urlparse.parse_qs(urlparse.urlparse(url).query).get('member_uid')
-        email = urlparse.parse_qs(urlparse.urlparse(url).query).get('email')
+        code = parse_qs(urlparse(url).query).get('code')
+        member_uid = parse_qs(urlparse(url).query).get('member_uid')
+        email = parse_qs(urlparse(url).query).get('email')
         email = email[0] if email else None
 
         message = None
@@ -1402,11 +1402,12 @@ class MembershipVerification(GenericView):
             code = code[0]
             member_uid = member_uid[0]
 
-        username = self.data.get('username', None)
+        data = request.POST.copy()
+        username = data.get('username', None)
         if username is None:
             success = True
             message = _("Username is required.")
-        password = self.data.get('password', None)
+        password = data.get('password', None)
         if password is None:
             success = True
             message = _("Password is required.")
@@ -1456,7 +1457,7 @@ class MembershipVerification(GenericView):
                                                       context=RewardTrigger.Contexts.NETWORK.value, member=member,
                                                       condition_table=member)
 
-        request_format = self.data.get('format')
+        request_format = data.get('format')
         result = {'success': success, 'message': message}
         if request_format == 'json':
             return HttpResponse(json.dumps(result))
@@ -1501,8 +1502,9 @@ class MembershipReVerification(BaseView):
                     if not validate_email(email):
                         raise ErrorBadRequest(_("Please provide a valid email adddress."))
                     verification_code = str(randint(100000, 999999))
-                    current_site = Site.objects.get_current()
-                    verify_link = "http://api.peerbie.com/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" %\
+                    # current_site = Site.objects.get_current()
+                    verify_link = \
+                        "http://api.peerbie.com/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" %\
                         (verification_code, str(member.uid), email)
                     language = None
                     email_domain = email.split('@')[1]
@@ -2734,39 +2736,93 @@ class ActiveMembersListView(BaseView):
         return self.paginate(queryset)
 
     def post(self, request, network_uid):
-
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
         else:
             member = Member.objects.filter(user=self.user, network=network).first()
 
-        post_uid = self.data.get('post')
+        data = self.data.get('data')
         end_time = None
-        if not post_uid:
-            raise ErrorBadRequest('Invalid Post')
-        else:
-            posts = Post.objects.filter(uid__in=post_uid.split(','))
+        if not data:
+            raise ErrorBadRequest('Invalid request')
+        data = ast.literal_eval(data)
+        for item in data:
+            if ToDoList.objects.filter(uid=item).exists():
+                post = None
+                todolist = ToDoList.objects.get(uid=item)
+                if todolist.repeat_cycle == ToDoList.RepeatCycles.DAILY.value:
+                    if not Post.objects.filter(folder=todolist, created__date=date.today()).exists():
+                        post = Post.create_todolist_post(todolist)
+                    else:
+                        post = Post.objects.filter(folder=todolist, created__date=date.today()).first()
+                elif todolist.repeat_cycle == ToDoList.RepeatCycles.WEEKLY.value:
+                    today = date.today()
+                    weekday = today.weekday()
+                    start_delta = timedelta(days=weekday)
+                    start_of_week = today - start_delta
+                    if not Post.objects.filter(
+                        folder=todolist,
+                            created__date__range=[start_of_week, today]).exists():
+                        post = Post.create_todolist_post(todolist)
+                    else:
+                        post = Post.objects.filter(
+                            folder=todolist,
+                            created__date__range=[start_of_week, today]).first()
+                elif todolist.repeat_cycle == ToDoList.RepeatCycles.MONTHLY.value:
+                    today = date.today()
+                    start_of_month = today - timedelta(days=today.day - 1)
+                    if not Post.objects.filter(
+                        folder=todolist,
+                            created__date__range=[start_of_month, today]).exists():
+                        post = Post.create_todolist_post(todolist)
+                    else:
+                        post = Post.objects.filter(
+                            folder=todolist,
+                            created__date__range=[start_of_month, today]).first()
+                else:
+                    post = Post.objects.filter(folder=todolist).first()
+                if post:
+                    if UserActivityLog.objects.filter(
+                            network=network,
+                            post=post,
+                            end_time__isnull=True, start_time__date=datetime.now().date(),
+                            user=self.user).exists():
+                        user_log = UserActivityLog.objects.filter(
+                            network=network,
+                            post=post,
+                            end_time__isnull=True, start_time__date=datetime.now().date(),
+                            user=self.user).first()
+                    else:
+                        user_log = UserActivityLog(
+                            post=post,
+                            network=network, user=self.user)
+                        user_log.start_time = datetime.now()
+                        user_log.save()
+                    if self.data.get('end'):
+                        user_log.end_time = datetime.now()
+                        end_time = user_log.end_time
+                        user_log.save()
+                    todos_uid = [str(uid) for uid in data[item]]
+                    if not self.data.get('end'):
+                        comment_text = "Good Morning! My todays tasks are:"
+                    else:
+                        total_hours = (end_time - user_log.start_time).total_seconds() // 3600
+                        comment_text = \
+                            "Good Bye! I worked for %s hours today and I have completed following tasks:" % total_hours
+                    for todo in ToDo.objects.filter(uid__in=todos_uid):
+                        comment_text += "\n • %s" % todo.title
+                    comment = Comment(
+                        text=comment_text, user=self.user, network=network,
+                        content=post,
+                        post=post)
+                    comment.save()
+                else:
+                    raise ErrorBadRequest('Invalid ToDoList')
 
-        for post in posts:
-            if UserActivityLog.objects.filter(
-                    network=network,
-                    post=post,
-                    end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).exists():
-                user_log = UserActivityLog.objects.filter(
-                    network=network,
-                    post=post,
-                    end_time__isnull=True, start_time__date=datetime.now().date(), user=self.user).first()
             else:
-                user_log = UserActivityLog(
-                    post=post,
-                    network=network, user=self.user)
-                user_log.start_time = datetime.now()
-                user_log.save()
-            if self.data.get('end'):
-                user_log.end_time = datetime.now()
-                end_time = user_log.end_time
-            user_log.save()
+                raise ErrorBadRequest('Invalid todolist uid %s' % item)
+
         serializer = MemberBaseSerializer(
             instance=member, network=network, user=self.user)
         response = serializer.data

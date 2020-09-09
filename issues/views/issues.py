@@ -730,6 +730,7 @@ class IssueForUserListView(BaseView):
 
         queryset = queryset.distinct()
         queryset = self.filter_results(queryset)
+        queryset = queryset.order_by('folder__name')
 
         return self.paginate(queryset)
 

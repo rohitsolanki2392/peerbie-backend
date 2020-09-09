@@ -22,7 +22,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from utils.datastructures.hashpath import HashPathStorage
 
 from easy_thumbnails.files import get_thumbnailer
-from  easy_thumbnails.exceptions import InvalidImageFormatError
+# from  easy_thumbnails.exceptions import InvalidImageFormatError
 # from api.interfaces import ISerializable
 from geo.models import GeoDataSource
 from utils.datastructures import CustomEnum
@@ -69,7 +69,7 @@ class Upload(models.Model):
         ordering = ('-created',)
         unique_together = ('owner', 'uid')
 
-    def __unicode__(self):
+    def __str__(self):
         return self.uid
 
     @property
@@ -298,7 +298,7 @@ class Gallery(models.Model):
     class Meta:
         verbose_name_plural = 'Galleries'
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return self.title
 
     # get related content user for sending
@@ -393,7 +393,6 @@ class GalleryItem(models.Model):
     # def flags(self):
     #     from generic.models import Flag
     #     return Flag.for_content(self)
-
 
     # @property
     # def summarized(self):

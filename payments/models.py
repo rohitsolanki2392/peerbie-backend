@@ -49,7 +49,7 @@ class Currency(models.Model):
 
     objects = CurrencyManager()
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s (%s)" % (self.name, self.symbol)
 
     # @property
@@ -113,7 +113,7 @@ class PointTotal(models.Model):
     state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
     expires = models.DateTimeField(null=True, blank=True)
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s %s %d" % (self.user, self.context_uid, self.total)
 
 
@@ -168,7 +168,7 @@ class RewardTrigger(models.Model):
         verbose_name = 'Reward Trigger'
         verbose_name_plural = 'Rewards Triggers'
 
-    def __unicode__(self):
+    def __str__(self):
         return '%s - %s' % (self.title, self.member_message)
 
     # @property
@@ -318,7 +318,7 @@ class Reward(models.Model):
     #         sum([c.point for c in self.user.reward_set.filter(state=0, expires__gt=datetime.utcnow())]))
     #     return summary
 
-    def __unicode__(self):
+    def __str__(self):
         return "%s: %s" % (self.reward_value, self.description)
 
     @classmethod
@@ -652,7 +652,7 @@ class RewardAccount(models.Model):
                                            related_name='account_receivables',
                                            on_delete=models.SET_NULL, null=True, blank=True)
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "$%.2f %s" % (self.amount, self.account)
 
     # def total_no_credit_based_transactions(self):
@@ -733,7 +733,7 @@ class AccountReceivable(models.Model):
     # def create_inappnotifications(self):
     #     pass
 
-    def __unicode__(self):
+    def __str__(self):
         return "$%.2f %s" % (self.amount, self.merchant.name)
 
     # def save(self, *args, **kwargs):
@@ -847,7 +847,7 @@ class CreditCard(PaymentMethod):
     #         'expirationYear': self.expiration_year,
     #     }
 
-    # def __unicode__(self):
+    # def __str__(self):
     #     return "*%s" % self.number
 
 #

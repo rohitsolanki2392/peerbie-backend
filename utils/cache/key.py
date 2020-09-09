@@ -142,7 +142,7 @@ class Key(object):
     #
     # Serialization, needed for compatibility with Django's cache system
     #
-    def __unicode__(self):
+    def __str__(self):
         return self.key
 
     def __str__(self):

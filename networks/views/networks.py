@@ -2747,7 +2747,6 @@ class ActiveMembersListView(BaseView):
         if not data:
             raise ErrorBadRequest('Invalid request')
         data = ast.literal_eval(data)
-
         for item in data:
             if ToDoList.objects.filter(uid=item).exists():
                 post = None
@@ -2762,15 +2761,14 @@ class ActiveMembersListView(BaseView):
                     weekday = today.weekday()
                     start_delta = timedelta(days=weekday)
                     start_of_week = today - start_delta
-                    end_of_week = start_of_week + timedelta(days=5)
                     if not Post.objects.filter(
                         folder=todolist,
-                            created__date__range=[start_of_week, end_of_week]).exists():
+                            created__date__range=[start_of_week, today]).exists():
                         post = Post.create_todolist_post(todolist)
                     else:
                         post = Post.objects.filter(
                             folder=todolist,
-                            created__date__range=[start_of_week, end_of_week]).first()
+                            created__date__range=[start_of_week, today]).first()
                 elif todolist.repeat_cycle == ToDoList.RepeatCycles.MONTHLY.value:
                     today = date.today()
                     start_of_month = today - timedelta(days=today.day - 1)
@@ -2817,6 +2815,8 @@ class ActiveMembersListView(BaseView):
                         content=post,
                         post=post)
                     comment.save()
+                else:
+                    raise ErrorBadRequest('Invalid ToDoList')
 
             else:
                 raise ErrorBadRequest('Invalid todolist uid %s' % item)

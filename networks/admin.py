@@ -14,6 +14,7 @@ from utils.forms.widgets.location import LocationFormField
 from uploads.models import Upload
 from .filters import JoinedDateFilter, LastSignInUserFilter, CountryFilter, Created
 from networks.models import Network, Member, Channel, ChannelMember
+from network_settings.models import NetworkRole
 from networks.forms import NetworkCreateForm
 from notifications.models import InAppNotificationType
 from devices.models import OnDemandNotification
@@ -91,6 +92,10 @@ class CreatePostForm(forms.Form):
         js = ('admin/js/admin/RelatedObjectLookups.js',)
 
 
+class NetworkRoleInline(admin.TabularInline):
+    model = NetworkRole
+
+
 class NetworkAdmin(admin.ModelAdmin):
 
     search_fields = ['name', 'mission_statement']
@@ -103,6 +108,10 @@ class NetworkAdmin(admin.ModelAdmin):
     raw_id_fields = ['admin', 'app_logo', 'splash_page', 'contributor', 'city',
                      'geostate', 'logo', 'address', 'country', 'pinned_post']
 
+    inlines = [
+        NetworkRoleInline,
+    ]
+
     fieldsets = (
         ('Basic', {
             'fields': ['admin', 'name', 'name_en', 'name_tr', 'created', 'state',
@@ -114,7 +123,7 @@ class NetworkAdmin(admin.ModelAdmin):
                        'coverage', 'about', 'validation_value', 'role', 'service', 'subscriptions']}),
         ('Settings', {
             'fields': ['sharability', 'welcome', 'referability', 'add_member', 'points_earning', 'welcome_duration',
-                       'account', 'availability_choices', 'volunteer_network']
+                       'account', 'availability_choices', 'volunteer_network', ]
         }),
         ('Address', {
             'fields': ['point', 'address', 'city', 'geostate', 'country']

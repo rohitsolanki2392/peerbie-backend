@@ -547,9 +547,9 @@ class Member(models.Model, CacheableMixin):
     def contact_work_email(self):
         return self.user.profile.contact.work_email
 
-    # def __init__(self, *args, **kwargs):
-    #     super(Member, self).__init__(*args, **kwargs)
-    #     self.__original_state = self.state
+    def __init__(self, *args, **kwargs):
+        super(Member, self).__init__(*args, **kwargs)
+        self.__original_state = self.state
 
     @property
     def activity_notification_count(self):
@@ -875,7 +875,6 @@ class UUIDEncoder(json.JSONEncoder):
 
 
 def notify_verification(sender, instance, created, raw, **kwargs):
-
     if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active.value):
         import pika
         from django.conf import settings

@@ -950,7 +950,8 @@ class NetworkCreateForm(forms.Form):
                 network.post_category.add(post)
 
             for service in Service.objects.filter(slug__in=[
-                    'add-issue', 'buy-sell', 'post', 'event', 'message', 'question', 'recommend']):
+                    'add-issue', 'buy-sell', 'post', 'event', 'message', 'question', 'recommend',
+                    'video-conference', 'add-issue', 'add-task']):
                 network.service.add(service)
 
         elif network.network_type == 3:

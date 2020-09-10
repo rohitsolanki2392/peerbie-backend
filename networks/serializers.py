@@ -97,7 +97,7 @@ class MemberListSerializer(serializers.ModelSerializer):
 
     favorite_id = serializers.CharField(source='folder_id')
     role_slug = serializers.SerializerMethodField()
-    member_type = serializers.CharField(source='get_type_display')
+    # member_type = serializers.CharField(source='get_type_display')
     role = serializers.SerializerMethodField()
     my_todo_list_id = serializers.CharField(source='todolist_id')
     validation_method = serializers.SerializerMethodField()
@@ -132,7 +132,7 @@ class MemberSerializer(serializers.ModelSerializer):
     my_todo_list_id = serializers.CharField(source='todolist_id')
     member_role = serializers.SerializerMethodField(method_name='get_member_role')
     favorite_id = serializers.CharField(source='folder_id')
-    member_type = serializers.CharField(source='get_type_display')
+    # member_type = serializers.CharField(source='get_type_display')
     validation_method = serializers.SerializerMethodField()
     network = NetworkBaseSerializer()
 
@@ -197,7 +197,7 @@ class ChannelMemberSerializer(serializers.ModelSerializer):
     formatted_role = serializers.JSONField(source='member.formatted_role')
     joined = serializers.CharField(source='member.joined')
     channel_member_type = serializers.CharField(source='member_type')
-    member_type = serializers.CharField(source='member.get_type_display')
+    # member_type = serializers.CharField(source='member.get_type_display')
     my_todo_list_id = serializers.CharField(source='member.todolist_id')
     posts_last_seen = serializers.CharField(source='member.posts_last_seen')
     channel_member_uid = serializers.CharField(source='uid')

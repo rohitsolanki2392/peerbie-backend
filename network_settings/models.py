@@ -1932,10 +1932,10 @@ class MemberRole(models.Model):
     #         annotated['info'] = None
     #     return annotated
 
-    # @property
-    # def member(self):
-    #     from networks.models import Member
-    #     return Member.objects.filter(member_role=self).first()
+    @property
+    def member(self):
+        from networks.models import Member
+        return Member.objects.filter(member_role=self).first()
 
     # @property
     # def summarized(self):

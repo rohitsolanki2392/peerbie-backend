@@ -484,6 +484,8 @@ class ToDoDetailView(ToDoListView):
                         user = User.objects.get(username=mentioned_user)
                         if user not in todo.mentioned_users.all():
                             todo.mentioned_users.add(user)
+            if 'number_of_opens' in data:
+                todo.number_of_opens = data.get('number_of_opens')
             todo.folder = todolist
 
             todo.save()

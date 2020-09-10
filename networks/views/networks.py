@@ -1651,7 +1651,7 @@ class NetworksSearchListView(BaseView):
                 state=Network.States.Active.value)
 
         if '@' in query:
-            search_query = query.split('@')[1]
+            search_query = query.split('@')[1].split('.')[0]
 
         if not search_sub_type and sub_type_resp:
             filter_conditions.append(Q(sub_type=sub_type_resp['value']))

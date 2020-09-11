@@ -612,6 +612,7 @@ class Member(models.Model, CacheableMixin):
     #         return 0
 
     class Meta:
+        ordering = ('-joined',)
         constraints = [
             models.UniqueConstraint(fields=['network', 'user'], name='user_network_pairs')
         ]

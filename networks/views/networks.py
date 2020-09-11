@@ -1652,6 +1652,12 @@ class NetworksSearchListView(BaseView):
 
         if '@' in query:
             search_query = query.split('@')[1].split('.')[0]
+        if urlparse(query).netloc:
+            uris = urlparse(query).netloc.split('.')
+            if len(uris) > 2:
+                search_query = uris[1]
+            else:
+                search_query = uris[0]
         if '.' in query:
             search_query = search_query.split('.')[0]
 

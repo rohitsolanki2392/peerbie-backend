@@ -1652,6 +1652,8 @@ class NetworksSearchListView(BaseView):
 
         if '@' in query:
             search_query = query.split('@')[1].split('.')[0]
+        if '.' in query:
+            search_query = search_query.split('.')[0]
 
         if not search_sub_type and sub_type_resp:
             filter_conditions.append(Q(sub_type=sub_type_resp['value']))
@@ -1680,6 +1682,10 @@ class NetworksSearchListView(BaseView):
                     domain, valid_email = self.check_and_validate_email(query)
                 else:
                     domain = query
+                    if not query.startswith('http'):
+                        domain = 'http://' + query
+                    if not len(query.split('.')) > 1:
+                        domain = domain + '.com'
                 try:
                     domain_details = whois.whois(domain)
                 except:
@@ -1913,6 +1919,7 @@ class NetworksSearchListView(BaseView):
                 result['requests'] = RequestSerializer(
                     instance=content_request, network=self.network,
                     user=self.user, many=True).data if content_request else {}
+                result['searchQuery'] = search_query
         return Response(result)
 
 

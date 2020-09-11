@@ -1688,8 +1688,6 @@ class NetworksSearchListView(BaseView):
                     domain, valid_email = self.check_and_validate_email(query)
                 else:
                     domain = query
-                    if not query.startswith('http'):
-                        domain = 'http://' + query
                     if not len(query.split('.')) > 1:
                         domain = domain + '.com'
                 try:
@@ -1725,46 +1723,45 @@ class NetworksSearchListView(BaseView):
                     if isinstance(name, list):
                         name = name[0]
                     name = name.split('.')[0] if name else None
-                    if not name:
-                        name = query
-                    form = NetworkCreateForm({'admin': User.objects.get(username='system').id,
-                                              'networkType': CONFIGURATIONS[network_type]['value'],
-                                              'name': name,
-                                              'state': 1,
-                                              'verify': 'on' if verified else 'off'})
+                    if name:
+                        form = NetworkCreateForm({'admin': User.objects.get(username='system').id,
+                                                  'networkType': CONFIGURATIONS[network_type]['value'],
+                                                  'name': name,
+                                                  'state': 1,
+                                                  'verify': 'on' if verified else 'off'})
 
-                    if form.is_valid():
-                        network = form.save()
-                        network.network_type = int(network.network_type)
-                        network.validation_value = 'http://' + domain
-                        # network.country = content_country
-                        # network.address = address if address else None
-                        # network.city = city if city else None
-                        network.verified = verified
-                        try:
-                            image_url = 'http://logo.clearbit.com/:%s' % network.validation_value
-                            image = Upload.create_from_url(image_url, User.objects.get(username='admin'))
-                            network.logo = image
-                        except:
-                            pass
-                        network.save()
-                        form.save_m2m_relations(network)
-                        if verified:
-                            if self.user.is_authenticated:
-                                result = NetworkSerializer(
-                                    instance=network, user=self.user, many=True).data
-                            result['objects'] = [result]
-                        else:
-                            content_request = Request.objects.filter(
-                                content_type=ContentType.objects.get_for_model(network),
-                                content_uid=network.pk, state=Request.States.ACTIVE.value).first()
-                            if not content_request:
-                                content_request = Request.create(network, request_type)
-                                inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
-                                network.create_inappnotifications(inappnotification_type, user=self.user)
-                                result['requests'] = RequestSerializer(
-                                    instance=content_request, network=self.network,
-                                    user=self.user, many=True).data if content_request else {}
+                        if form.is_valid():
+                            network = form.save()
+                            network.network_type = int(network.network_type)
+                            network.validation_value = 'http://' + domain
+                            # network.country = content_country
+                            # network.address = address if address else None
+                            # network.city = city if city else None
+                            network.verified = verified
+                            try:
+                                image_url = 'http://logo.clearbit.com/:%s' % network.validation_value
+                                image = Upload.create_from_url(image_url, User.objects.get(username='admin'))
+                                network.logo = image
+                            except:
+                                pass
+                            network.save()
+                            form.save_m2m_relations(network)
+                            if verified:
+                                if self.user.is_authenticated:
+                                    result = NetworkSerializer(
+                                        instance=network, user=self.user, many=True).data
+                                result['objects'] = [result]
+                            else:
+                                content_request = Request.objects.filter(
+                                    content_type=ContentType.objects.get_for_model(network),
+                                    content_uid=network.pk, state=Request.States.ACTIVE.value).first()
+                                if not content_request:
+                                    content_request = Request.create(network, request_type)
+                                    inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
+                                    network.create_inappnotifications(inappnotification_type, user=self.user)
+                                    result['requests'] = RequestSerializer(
+                                        instance=content_request, network=self.network,
+                                        user=self.user, many=True).data if content_request else {}
 
             elif not search_sub_type and type_resp['target'] == 'GoogleSearch':
                 url = "https://maps.googleapis.com/maps/api/place/textsearch/json?query=%s&key=%s&types=school" %\

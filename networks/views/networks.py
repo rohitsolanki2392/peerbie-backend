@@ -1658,7 +1658,7 @@ class NetworksSearchListView(BaseView):
                 search_query = uris[1]
             else:
                 search_query = uris[0]
-        if '.' in query:
+        if '.' in search_query:
             search_query = search_query.split('.')[0]
 
         if not search_sub_type and sub_type_resp:

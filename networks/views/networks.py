@@ -1749,7 +1749,7 @@ class NetworksSearchListView(BaseView):
                             if verified:
                                 if self.user.is_authenticated:
                                     result = NetworkSerializer(
-                                        instance=network, user=self.user, many=True).data
+                                        instance=network, user=self.user).data
                                 result['objects'] = [result]
                             else:
                                 content_request = Request.objects.filter(

@@ -1693,7 +1693,8 @@ class NetworksSearchListView(BaseView):
                 try:
                     domain_details = whois.whois(domain)
                 except:
-                    raise ErrorBadRequest(_('Invalid email domain. %s' % domain))
+                    result['searchQuery'] = search_query
+                    return Response(result)
                 if domain_details:
 
                     # content_country = domain_details.get('country', None)

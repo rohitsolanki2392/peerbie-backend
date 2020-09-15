@@ -57,7 +57,7 @@ class NetworkSerializer(serializers.ModelSerializer):
 
     def get_roles(self, obj):
         roles = []
-        role_list = obj.role.filter(type=Role.RoleTypes.MEMBER.value).values('slug', 'name', 'validation_method')
+        role_list = obj.roles.filter(type=Role.RoleTypes.MEMBER.value).values('slug', 'name', 'validation_method')
         for role in role_list:
             roles.append({
                 'slug': role['slug'],

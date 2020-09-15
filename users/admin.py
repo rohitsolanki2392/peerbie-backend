@@ -22,7 +22,7 @@ from django.utils.html import mark_safe
 from django.contrib.auth.forms import UserChangeForm
 from django.http import HttpResponse
 
-from generic.models import ValidationError
+# from generic.models import ValidationError
 from geo.models import City, Country, Address, GeoDataSource
 from payments.models import Transaction
 
@@ -510,7 +510,7 @@ class PeerbieUserAdmin(UserAdmin):
         if request.is_ajax():
             try:
                 network = Network.objects.get(uid=request.GET['network'])
-                roles = [{'name': str(i.name.encode('utf-8')), 'id': i.id} for i in network.role.all()]
+                roles = [{'name': str(i.name.encode('utf-8')), 'id': i.id} for i in network.roles.all()]
                 levels = [{'name': str(i.name.encode('utf-8')), 'id': i.uid} for i in network.subscriptions.all()]
             except Exception as e:
                 print (e)
@@ -640,7 +640,7 @@ class PeerbieUserAdmin(UserAdmin):
             context = {'form': form}
             if form.is_valid():
                 import csv
-                from codecs import EncodedFile, iterdecode
+                from codecs import iterdecode
                 # records = csv.reader(request.FILES['csv_file'])
                 csv_file = form.cleaned_data['csv_file']
                 csv_file.open()

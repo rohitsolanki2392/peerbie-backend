@@ -291,6 +291,8 @@ class ToDoListView(BaseView):
                     todo.closed_date = closed_date
                 if 'priority' not in data:
                     todo.priority = Issue.PriorityType.NONE.value
+                if 'number_of_opens' in data:
+                    todo.number_of_opens = data.get('number_of_opens')
                 todo.save()
                 image_saved = False
                 attachment_type = data.get('attachment_type', None)

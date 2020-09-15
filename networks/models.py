@@ -177,7 +177,7 @@ class Network(GeoObject, CacheableMixin):
     department = models.ManyToManyField('network_settings.Department', blank=True)
     post_category = models.ManyToManyField('posts.Category', blank=True)
     validation_value = models.CharField(max_length=50, null=True, blank=True)
-    role = models.ManyToManyField('network_settings.Role', blank=True)
+    roles = models.ManyToManyField('network_settings.Role', blank=True, through='network_settings.NetworkRole')
     service = models.ManyToManyField('network_settings.Service', blank=True, related_name="network_service")
     sub_category = models.IntegerField(default=0, db_column="sub_category_id")
     reward_trigger = models.ManyToManyField('payments.RewardTrigger', related_name='networks', blank=True)
@@ -612,6 +612,7 @@ class Member(models.Model, CacheableMixin):
     #         return 0
 
     class Meta:
+        ordering = ('-joined',)
         constraints = [
             models.UniqueConstraint(fields=['network', 'user'], name='user_network_pairs')
         ]

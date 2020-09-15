@@ -16,6 +16,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.gis.db import models as gismodels
 from django.contrib.postgres.fields import JSONField
+from django.conf import settings
 
 
 # from django.db.models.signals import pre_delete
@@ -768,3 +769,14 @@ def create_signup_credit(sender, instance, created, raw, **kwargs):
 post_save.connect(create_profile, sender=User, dispatch_uid='users.models.create_profile')
 post_save.connect(assign_to_group, sender=User, dispatch_uid='users.models.assign_to_group')
 post_save.connect(create_signup_credit, sender=User, dispatch_uid='users.models.create_signup_credit')
+
+
+
+def get_system_user():
+    """Returns a default, system-wide, users that can be used to group/add
+    stuff that is produced by the system.
+    """
+
+    name = getattr(settings, 'SYSTEM_USER', 'system')
+    return User.objects.get(username=name)
+    

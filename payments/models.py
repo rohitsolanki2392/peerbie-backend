@@ -20,7 +20,7 @@ from utils.datastructures import CustomEnum
 from geo.models import Country
 from generic.models import Voucher
 from network_settings.models import Account
-from utils.models import get_system_user
+from users.models import get_system_user
 # from users.models import Profile
 from generic.models import Purchase
 # from uploads.models import Upload

@@ -2814,9 +2814,13 @@ class ActiveMembersListView(BaseView):
                 if not self.data.get('end'):
                     comment_text = "Good Morning! My todays tasks are:"
                 else:
-                    total_hours = (end_time - user_log.start_time).total_seconds() // 3600
+                    time_diff = end_time - user_log.start_time
+
+                    total_hours = time_diff.seconds // 3600
+                    total_minutes = (time_diff.seconds // 60 ) % 60
+                    total_time = "%s.%s" % (total_hours, total_minutes)
                     comment_text = \
-                        "Good Bye! I worked for %s hours today and I have completed following tasks:" % total_hours
+                        "Good Bye! I worked for %s hours today and I have completed following tasks:" % total_time
                 for todo in ToDo.objects.filter(uid__in=todos_uid):
                     comment_text += "\n • %s" % todo.title
                 comment = Comment(

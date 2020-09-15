@@ -1693,7 +1693,7 @@ class NetworksSearchListView(BaseView):
                 try:
                     domain_details = whois.whois(domain)
                 except:
-                    result['searchQuery'] = search_query
+                    result['search_query'] = search_query
                     return Response(result)
                 if domain_details:
 
@@ -1923,7 +1923,7 @@ class NetworksSearchListView(BaseView):
                 result['requests'] = RequestSerializer(
                     instance=content_request, network=self.network,
                     user=self.user, many=True).data if content_request else {}
-                result['searchQuery'] = search_query
+                result['search_query'] = search_query
         return Response(result)
 
 

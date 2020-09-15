@@ -931,7 +931,7 @@ class NetworkCreateForm(forms.Form):
 
         elif network.network_type == 2:
             for role in Role.objects.filter(slug__in=['company', 'non-profit-organization']):
-                network.role.add(role)
+                network.roles.add(role)
 
             for post in PostCategory.objects.filter(slug__in=[
                     'general', 'events', 'roommate', 'recommendations', 'buy-sell', 'questions', 'crime-safety']):
@@ -944,7 +944,7 @@ class NetworkCreateForm(forms.Form):
                 network.department.add(department)
 
             for role in Role.objects.filter(slug__in=['employee']):
-                network.role.add(role)
+                network.roles.add(role)
 
             for post in PostCategory.objects.filter(slug__in=['general', 'events', 'jobs', 'events', 'questions']):
                 network.post_category.add(post)
@@ -956,7 +956,7 @@ class NetworkCreateForm(forms.Form):
 
         elif network.network_type == 3:
             for role in Role.objects.filter(slug__in=['company', 'non-profit-organization', 'resident']):
-                network.role.add(role)
+                network.roles.add(role)
 
             for post in PostCategory.objects.filter(slug__in=[
                     'general', 'recommendations', 'events', 'crime-safety', 'lost-found']):
@@ -966,7 +966,7 @@ class NetworkCreateForm(forms.Form):
                 network.service.add(service)
         elif network.network_type == 0:
             for role in Role.objects.filter(slug__in=['high_school_student', 'high_school_alumni']):
-                network.role.add(role)
+                network.roles.add(role)
 
             for post in PostCategory.objects.filter(slug__in=['questions', 'announcements', 'general', 'events']):
                 network.post_category.add(post)
@@ -979,7 +979,7 @@ class NetworkCreateForm(forms.Form):
                 network.department.add(department)
 
             for role in Role.objects.filter(slug__in=['student', 'alumni', 'faculty']):
-                network.role.add(role)
+                network.roles.add(role)
 
             for post in PostCategory.objects.filter(slug__in=[
                     'general', 'internship', 'jobs', 'roommate', 'recommendations',

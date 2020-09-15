@@ -1372,7 +1372,7 @@ class RoleListViewBase(BaseView):
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = network.role.all()
+        queryset = network.roles.all()
         return self.paginate(queryset)
 
 

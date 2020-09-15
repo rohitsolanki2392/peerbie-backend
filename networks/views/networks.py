@@ -1738,6 +1738,8 @@ class NetworksSearchListView(BaseView):
                             # network.country = content_country
                             # network.address = address if address else None
                             # network.city = city if city else None
+                            if not network.name and network.name_tr:
+                                network.name = network.name_tr
                             network.verified = verified
                             try:
                                 image_url = 'http://logo.clearbit.com/:%s' % network.validation_value
@@ -1829,6 +1831,8 @@ class NetworksSearchListView(BaseView):
                                 network.logo = image
                             except:
                                 pass
+                            if not network.name and network.name_tr:
+                                network.name = network.name_tr
                             network.save()
                             form.save_m2m_relations(network)
                     if verified:
@@ -1885,6 +1889,8 @@ class NetworksSearchListView(BaseView):
                                 network.city = content
                                 network.geostate = content.state
                             network.save()
+                            if not network.name and network.name_tr:
+                                network.name = network.name_tr
                             form.save_m2m_relations(network)
                             if self.user.is_authenticated:
                                 result = NetworkSerializer(instance=network).data
@@ -2817,7 +2823,7 @@ class ActiveMembersListView(BaseView):
                     time_diff = end_time - user_log.start_time
 
                     total_hours = time_diff.seconds // 3600
-                    total_minutes = (time_diff.seconds // 60 ) % 60
+                    total_minutes = (time_diff.seconds // 60) % 60
                     total_time = "%s.%s" % (total_hours, total_minutes)
                     comment_text = \
                         "Good Bye! I worked for %s hours today and I have completed following tasks:" % total_time

@@ -182,6 +182,8 @@ class NetworkListView(BaseView):
             network.state = Network.States.Active.value
             if state and state == 'invite_only':
                 network.api_request_state = Network.ApiRequestStates.Invite_Only.value
+            if not network.name_en and network.name_tr:
+                network.name = network.name_tr
             network.save()
             form.save_m2m_relations(network)
             network.delete_from_cache()
@@ -1738,7 +1740,7 @@ class NetworksSearchListView(BaseView):
                             # network.country = content_country
                             # network.address = address if address else None
                             # network.city = city if city else None
-                            if not network.name and network.name_tr:
+                            if not network.name_en and network.name_tr:
                                 network.name = network.name_tr
                             network.verified = verified
                             try:
@@ -1831,7 +1833,7 @@ class NetworksSearchListView(BaseView):
                                 network.logo = image
                             except:
                                 pass
-                            if not network.name and network.name_tr:
+                            if not network.name_en and network.name_tr:
                                 network.name = network.name_tr
                             network.save()
                             form.save_m2m_relations(network)
@@ -1889,7 +1891,7 @@ class NetworksSearchListView(BaseView):
                                 network.city = content
                                 network.geostate = content.state
                             network.save()
-                            if not network.name and network.name_tr:
+                            if not network.name_en and network.name_tr:
                                 network.name = network.name_tr
                             form.save_m2m_relations(network)
                             if self.user.is_authenticated:

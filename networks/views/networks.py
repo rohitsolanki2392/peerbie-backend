@@ -1495,14 +1495,14 @@ class MembershipReVerification(BaseView):
             if role.validation_method in [Role.ValidationMethods.EMAIL.value,
                                           Role.ValidationMethods.EMAIL_DOMAIN.value]:
                 if email is None:
-                    raise ErrorBadRequest(_("Please provide a valid email adddress."))
+                    raise ErrorBadRequest(_("Please provide a valid email adddress. (email none)"))
                 else:
                     if email and Member.objects.filter(
                             network=member.network, verification_email=email).exclude(uid=member.uid).exists():
                         raise ErrorBadRequest(
                             _("This email is already associated with another user. Please try another email."))
                     if not validate_email(email):
-                        raise ErrorBadRequest(_("Please provide a valid email adddress."))
+                        raise ErrorBadRequest(_("Please provide a valid email adddress. (validation failed)"))
                     verification_code = str(randint(100000, 999999))
                     # current_site = Site.objects.get_current()
                     verify_link = \
@@ -1511,7 +1511,7 @@ class MembershipReVerification(BaseView):
                     language = None
                     email_domain = email.split('@')[1]
                     if member.network.validation_value and email_domain in member.network.validation_value:
-                        raise ErrorBadRequest(_("Please provide a valid email adddress."))
+                        raise ErrorBadRequest(_("Please provide a valid email adddress. (validation_value fails)"))
                     from django.utils import translation
                     from django.utils.safestring import mark_safe
                     if self.user.profile.country:

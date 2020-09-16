@@ -262,9 +262,7 @@ def send_layer_notification(username, conversation_id, message_type, message):
     db = client.PeerbieChatDB
 
     conversation = db.conversations.find_one({"_id": ObjectId(conversation_id)})
-    print ("=======================================")
-    print ("Found conversation in db: ", conversation)
-    print ("=======================================")
+ 
     if not conversation:
         return
     # participants = conversation['participants']
@@ -275,7 +273,6 @@ def send_layer_notification(username, conversation_id, message_type, message):
                 u'conversationName': conversation_name}
 
     if network_id and network_id != 'contacts':
-        print ("network_id -- tasks---", network_id)
         network = Network.objects.get(uid=network_id)
     else:
         network = None
@@ -290,9 +287,10 @@ def send_layer_notification(username, conversation_id, message_type, message):
         usernames.remove(username)
     for user in User.objects.filter(username__in=usernames):
         if network and UserNotification.objects.filter(user=user, network=network).exists():
-            continue
-        # if network and UserNetworkNotificationSetting(user=user, network=network).exists():
-        #     continue
+            user_mute_setting = UserNotification.objects.filter(user=user, network=network).first()
+            if user_mute_setting and user_mute_setting.is_muted:
+                continue
+
         for device in user.devices.filter(
                 Q(os=Device.OperatingSystems.ANDROID.value) |
                 Q(os=Device.OperatingSystems.DESKTOP.value) |

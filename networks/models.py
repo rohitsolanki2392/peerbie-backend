@@ -252,9 +252,10 @@ class Network(GeoObject, CacheableMixin):
 
     @property
     def formatted_name(self):
+        name = self.name or self.name_tr
         if self.network_type == 3 and self.city:
-            return '%s (%s)' % (self.city.name, self.name)
-        return self.name
+            return '%s (%s)' % (self.city.name, name)
+        return name
 
     @property
     def get_network_type(self):

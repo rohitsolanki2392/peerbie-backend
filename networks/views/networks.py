@@ -1676,7 +1676,7 @@ class NetworksSearchListView(BaseView):
         result['objects'] = NetworkSerializer(qs, user=self.user, many=True).data
         if not qs.exists():
             if country.get_network_permission(network_type) == Country.NetworkPermissions.Disabled.value:
-                return result
+                return Response(result)
             if country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled.value:
                 verified = True
             elif country.get_network_permission(network_type) == Country.NetworkPermissions.Restricted.value:
@@ -1753,9 +1753,9 @@ class NetworksSearchListView(BaseView):
                             form.save_m2m_relations(network)
                             if verified:
                                 if self.user.is_authenticated:
-                                    result = NetworkSerializer(
+                                    resp = NetworkSerializer(
                                         instance=network, user=self.user).data
-                                result['objects'] = [result]
+                                    result['objects'] = [resp]
                             else:
                                 content_request = Request.objects.filter(
                                     content_type=ContentType.objects.get_for_model(network),
@@ -1839,8 +1839,7 @@ class NetworksSearchListView(BaseView):
                             form.save_m2m_relations(network)
                     if verified:
                         if self.user.is_authenticated:
-                            result = NetworkSerializer(instance=network).data
-                        result['objects'] = [result]
+                            result['objects'] = [NetworkSerializer(instance=network).data]
                     else:
                         content_request = Request.objects.filter(
                             content_type=ContentType.objects.get_for_model(network),
@@ -1867,7 +1866,7 @@ class NetworksSearchListView(BaseView):
                 if content_types.exists():
                     content = content_types[0]
                     if isinstance(content, Network) and content.verified:
-                        result = NetworkSerializer(instance=network).data
+                        result['objects'] = [NetworkSerializer(instance=network).data]
                     elif content.verified and\
                             country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled.value:
                         if getattr(content, 'name', None):
@@ -1895,8 +1894,7 @@ class NetworksSearchListView(BaseView):
                                 network.name = network.name_tr
                             form.save_m2m_relations(network)
                             if self.user.is_authenticated:
-                                result = NetworkSerializer(instance=network).data
-                            result['objects'] = [result]
+                                result['objects'] = [NetworkSerializer(instance=network).data]
                     else:
                         if country.get_network_permission(network_type) in [
                                 Country.NetworkPermissions.Restricted.value, Country.NetworkPermissions.Enabled.value]:

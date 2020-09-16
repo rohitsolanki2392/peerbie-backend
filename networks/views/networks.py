@@ -579,10 +579,10 @@ class UserMembershipListView(BaseView):
                             else:
                                 if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
                                     date_formated = '01/01/%s' % self.data.get(result[item]['key'])
-                                    value = dparser.parse(date_formated, fuzzy=True)
+                                    value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                                 elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
                                     date_formated = '01/%s' % self.data.get(result[item]['key'])
-                                    value = dparser.parse(date_formated, fuzzy=True)
+                                    value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                                 else:
                                     value = self.data.get(result[item]['key'])
                                     if result[item]['field'] == 'gender':
@@ -961,10 +961,10 @@ class UserMembershipDetailView(BaseView):
                     else:
                         if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
                             date_formated = '01/01/%s' % self.data.get(result[item]['key'])
-                            value = dparser.parse(date_formated, fuzzy=True)
+                            value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                         elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
                             date_formated = '01/%s' % self.data.get(result[item]['key'])
-                            value = dparser.parse(date_formated, fuzzy=True)
+                            value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                         else:
                             value = self.data.get(result[item]['key'])
                             if result[item]['field'] == 'gender':

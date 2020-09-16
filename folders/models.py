@@ -238,9 +238,9 @@ class FolderContents(models.Model):
         'networks.Channel', related_name='channel', null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
-        if getattr(self.content, 'title'):
-            return self.content.title or self.content_uid
-        return self.content_uid
+        if getattr(self.content, 'title', None):
+            return self.content.title or str(self.content_uid)
+        return str(self.content_uid)
 
     # @property
     # def content_privacy(self):

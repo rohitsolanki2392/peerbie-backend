@@ -182,6 +182,8 @@ class NetworkListView(BaseView):
             network.state = Network.States.Active.value
             if state and state == 'invite_only':
                 network.api_request_state = Network.ApiRequestStates.Invite_Only.value
+            if not network.name_en and network.name_tr:
+                network.name = network.name_tr
             network.save()
             form.save_m2m_relations(network)
             network.delete_from_cache()
@@ -576,11 +578,11 @@ class UserMembershipListView(BaseView):
                                         setattr(content, field_dict['related_field'], first_related_obj)
                             else:
                                 if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
-                                    date_formated = '01/01/%s' % self.data.get(result[item]['key'])
-                                    value = dparser.parse(date_formated, fuzzy=True)
+                                    date_formated = str(self.data.get(result[item]['key']))
+                                    value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                                 elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
-                                    date_formated = '01/%s' % self.data.get(result[item]['key'])
-                                    value = dparser.parse(date_formated, fuzzy=True)
+                                    date_formated = str(self.data.get(result[item]['key']))
+                                    value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                                 else:
                                     value = self.data.get(result[item]['key'])
                                     if result[item]['field'] == 'gender':
@@ -958,11 +960,11 @@ class UserMembershipDetailView(BaseView):
                                 setattr(content, field_dict['related_field'], first_related_obj)
                     else:
                         if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
-                            date_formated = '01/01/%s' % self.data.get(result[item]['key'])
-                            value = dparser.parse(date_formated, fuzzy=True)
+                            date_formated = str(self.data.get(result[item]['key']))
+                            value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                         elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
-                            date_formated = '01/%s' % self.data.get(result[item]['key'])
-                            value = dparser.parse(date_formated, fuzzy=True)
+                            date_formated = str(self.data.get(result[item]['key']))
+                            value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                         else:
                             value = self.data.get(result[item]['key'])
                             if result[item]['field'] == 'gender':
@@ -1493,14 +1495,14 @@ class MembershipReVerification(BaseView):
             if role.validation_method in [Role.ValidationMethods.EMAIL.value,
                                           Role.ValidationMethods.EMAIL_DOMAIN.value]:
                 if email is None:
-                    raise ErrorBadRequest(_("Please provide a valid email adddress."))
+                    raise ErrorBadRequest(_("Please email in request"))
                 else:
                     if email and Member.objects.filter(
                             network=member.network, verification_email=email).exclude(uid=member.uid).exists():
                         raise ErrorBadRequest(
                             _("This email is already associated with another user. Please try another email."))
                     if not validate_email(email):
-                        raise ErrorBadRequest(_("Please provide a valid email adddress."))
+                        raise ErrorBadRequest(_("Please provide a valid email adddress. (validation failed)"))
                     verification_code = str(randint(100000, 999999))
                     # current_site = Site.objects.get_current()
                     verify_link = \
@@ -1508,8 +1510,8 @@ class MembershipReVerification(BaseView):
                         (verification_code, str(member.uid), email)
                     language = None
                     email_domain = email.split('@')[1]
-                    if member.network.validation_value and email_domain != member.network.validation_value:
-                        raise ErrorBadRequest(_("Please provide a valid email adddress."))
+                    if member.network.validation_value and email_domain not in member.network.validation_value:
+                        raise ErrorBadRequest(_("Provided email doesn't match with network validation value."))
                     from django.utils import translation
                     from django.utils.safestring import mark_safe
                     if self.user.profile.country:
@@ -1674,7 +1676,7 @@ class NetworksSearchListView(BaseView):
         result['objects'] = NetworkSerializer(qs, user=self.user, many=True).data
         if not qs.exists():
             if country.get_network_permission(network_type) == Country.NetworkPermissions.Disabled.value:
-                return result
+                return Response(result)
             if country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled.value:
                 verified = True
             elif country.get_network_permission(network_type) == Country.NetworkPermissions.Restricted.value:
@@ -1734,10 +1736,12 @@ class NetworksSearchListView(BaseView):
                         if form.is_valid():
                             network = form.save()
                             network.network_type = int(network.network_type)
-                            network.validation_value = 'http://' + domain
+                            network.validation_value = 'http://' + domain.lower()
                             # network.country = content_country
                             # network.address = address if address else None
                             # network.city = city if city else None
+                            if not network.name_en and network.name_tr:
+                                network.name = network.name_tr
                             network.verified = verified
                             try:
                                 image_url = 'http://logo.clearbit.com/:%s' % network.validation_value
@@ -1749,9 +1753,9 @@ class NetworksSearchListView(BaseView):
                             form.save_m2m_relations(network)
                             if verified:
                                 if self.user.is_authenticated:
-                                    result = NetworkSerializer(
+                                    resp = NetworkSerializer(
                                         instance=network, user=self.user).data
-                                result['objects'] = [result]
+                                    result['objects'] = [resp]
                             else:
                                 content_request = Request.objects.filter(
                                     content_type=ContentType.objects.get_for_model(network),
@@ -1806,7 +1810,7 @@ class NetworksSearchListView(BaseView):
                         if form.is_valid():
                             network = form.save()
                             network.network_type = int(network.network_type)
-                            network.validation_value = resp['id']
+                            network.validation_value = str(resp['id']).lower()
                             network.country = content_country
                             network.address = address if address else None
                             network.city = city if city else None
@@ -1829,12 +1833,13 @@ class NetworksSearchListView(BaseView):
                                 network.logo = image
                             except:
                                 pass
+                            if not network.name_en and network.name_tr:
+                                network.name = network.name_tr
                             network.save()
                             form.save_m2m_relations(network)
                     if verified:
                         if self.user.is_authenticated:
-                            result = NetworkSerializer(instance=network).data
-                        result['objects'] = [result]
+                            result['objects'] = [NetworkSerializer(instance=network).data]
                     else:
                         content_request = Request.objects.filter(
                             content_type=ContentType.objects.get_for_model(network),
@@ -1861,7 +1866,7 @@ class NetworksSearchListView(BaseView):
                 if content_types.exists():
                     content = content_types[0]
                     if isinstance(content, Network) and content.verified:
-                        result = NetworkSerializer(instance=network).data
+                        result['objects'] = [NetworkSerializer(instance=network).data]
                     elif content.verified and\
                             country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled.value:
                         if getattr(content, 'name', None):
@@ -1885,10 +1890,11 @@ class NetworksSearchListView(BaseView):
                                 network.city = content
                                 network.geostate = content.state
                             network.save()
+                            if not network.name_en and network.name_tr:
+                                network.name = network.name_tr
                             form.save_m2m_relations(network)
                             if self.user.is_authenticated:
-                                result = NetworkSerializer(instance=network).data
-                            result['objects'] = [result]
+                                result['objects'] = [NetworkSerializer(instance=network).data]
                     else:
                         if country.get_network_permission(network_type) in [
                                 Country.NetworkPermissions.Restricted.value, Country.NetworkPermissions.Enabled.value]:
@@ -2817,7 +2823,7 @@ class ActiveMembersListView(BaseView):
                     time_diff = end_time - user_log.start_time
 
                     total_hours = time_diff.seconds // 3600
-                    total_minutes = (time_diff.seconds // 60 ) % 60
+                    total_minutes = (time_diff.seconds // 60) % 60
                     total_time = "%s.%s" % (total_hours, total_minutes)
                     comment_text = \
                         "Good Bye! I worked for %s hours today and I have completed following tasks:" % total_time

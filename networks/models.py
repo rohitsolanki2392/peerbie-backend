@@ -252,9 +252,10 @@ class Network(GeoObject, CacheableMixin):
 
     @property
     def formatted_name(self):
+        name = self.name or self.name_tr
         if self.network_type == 3 and self.city:
-            return '%s (%s)' % (self.city.name, self.name)
-        return self.name
+            return '%s (%s)' % (self.city.name, name)
+        return name
 
     @property
     def get_network_type(self):
@@ -326,6 +327,8 @@ class Network(GeoObject, CacheableMixin):
     def save(self, *args, **kwargs):
         if not self.reminder_settings:
             self.reminder_settings = self.default_reminder_settings
+        if not self.name_en and self.name_tr:
+            self.name = self.name_tr
         super(Network, self).save(*args, **kwargs)
 
 

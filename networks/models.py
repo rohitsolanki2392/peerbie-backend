@@ -327,6 +327,8 @@ class Network(GeoObject, CacheableMixin):
     def save(self, *args, **kwargs):
         if not self.reminder_settings:
             self.reminder_settings = self.default_reminder_settings
+        if not self.name_en and self.name_tr:
+            self.name = self.name_tr
         super(Network, self).save(*args, **kwargs)
 
 

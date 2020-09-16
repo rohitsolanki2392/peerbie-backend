@@ -1736,7 +1736,7 @@ class NetworksSearchListView(BaseView):
                         if form.is_valid():
                             network = form.save()
                             network.network_type = int(network.network_type)
-                            network.validation_value = 'http://' + domain
+                            network.validation_value = 'http://' + domain.lower()
                             # network.country = content_country
                             # network.address = address if address else None
                             # network.city = city if city else None
@@ -1810,7 +1810,7 @@ class NetworksSearchListView(BaseView):
                         if form.is_valid():
                             network = form.save()
                             network.network_type = int(network.network_type)
-                            network.validation_value = resp['id']
+                            network.validation_value = str(resp['id']).lower()
                             network.country = content_country
                             network.address = address if address else None
                             network.city = city if city else None

@@ -129,9 +129,9 @@ class FCM(NotificationServiceBase):
         collapse_key = None
         title = self.network.formatted_name if self.network else "Contacts"
         if data['message']:
-            body = '%s: %s' % (data['username'], data['message'])
+            body = '%s: %s' % (data['name'], data['message'])
         else:
-            body = '%s sent you a %s' % (data['username'], data['message_type'])
+            body = '%s sent you a %s' % (data['name'], data['message_type'])
         if self.network:
             intent = "networks/%s" % str(self.network.uid)
         else:

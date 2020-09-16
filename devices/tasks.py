@@ -262,6 +262,9 @@ def send_layer_notification(username, conversation_id, message_type, message):
     db = client.ChatAppDB
 
     conversation = db.conversations.find_one({"_id": ObjectId(conversation_id)})
+    print ("=======================================")
+    print ("Found conversation in db: ", conversation)
+    print ("=======================================")
     if not conversation:
         return
     # participants = conversation['participants']

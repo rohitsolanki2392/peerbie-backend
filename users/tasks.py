@@ -16,7 +16,7 @@ from users.models import DailyLog, Profile
 from twilio.rest import Client, TwilioException
 from email.mime.image import MIMEImage
 
-
+from users.serializers import ImageSerializer
 
 from django.contrib.staticfiles import finders
 PAYMENTS_SECRET = getattr(settings, 'PAYMENTS_SCRIPTS_SECRET')
@@ -269,7 +269,7 @@ def create_user_identity_in_mongo(user, insert=True):
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
     db = client.ChatAppDB
     profile = Profile.objects.select_related('user', 'image').get(user_id=user)
-    profile_pic = profile.image.simplified['thumbnails']['120'] if profile.image_id else ''
+    profile_pic = ImageSerializer(instance=profile.image).data['thumbnails'][120] if profile.image_id else ''
     networks = [str(uid) for uid in profile.user.network_member.all().values_list('network_id', flat=True)]
     user_data = {
         'username': profile.user.username,

@@ -149,6 +149,10 @@ class InAppNotifications(gismodels.Model):
     def __str__(self):
         return self.title
 
+    def delete(self, *args, **kwargs):
+        InAppNotificationReport.objects.filter(notification=self).delete()
+        super(InAppNotifications, self).delete(*args, **kwargs)
+
     @property
     def collection_id(self):
         from folders.models import Folder, FolderContents, ToDoList

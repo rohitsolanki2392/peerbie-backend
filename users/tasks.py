@@ -16,7 +16,7 @@ from users.models import DailyLog, Profile
 from twilio.rest import Client, TwilioException
 from email.mime.image import MIMEImage
 
-from users.serializers import ImageSerializer
+
 
 from django.contrib.staticfiles import finders
 PAYMENTS_SECRET = getattr(settings, 'PAYMENTS_SCRIPTS_SECRET')
@@ -266,6 +266,8 @@ def send_welcome_email(user, network, password, country):
 @task
 def create_user_identity_in_mongo(user, insert=True):
     from django.contrib.auth.models import User
+    from users.serializers import ImageSerializer
+    
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
     db = client.PeerbieChatDB
     profile = Profile.objects.select_related('user', 'image').get(user_id=user)

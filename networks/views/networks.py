@@ -1510,7 +1510,7 @@ class MembershipReVerification(BaseView):
                         (verification_code, str(member.uid), email)
                     language = None
                     email_domain = email.split('@')[1]
-                    if member.network.validation_value and email_domain != member.network.validation_value:
+                    if member.network.validation_value and email_domain in member.network.validation_value:
                         raise ErrorBadRequest(_("Please provide a valid email adddress."))
                     from django.utils import translation
                     from django.utils.safestring import mark_safe

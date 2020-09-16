@@ -578,10 +578,10 @@ class UserMembershipListView(BaseView):
                                         setattr(content, field_dict['related_field'], first_related_obj)
                             else:
                                 if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
-                                    date_formated = '01/01/%s' % self.data.get(result[item]['key'])
+                                    date_formated = str(self.data.get(result[item]['key']))
                                     value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                                 elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
-                                    date_formated = '01/%s' % self.data.get(result[item]['key'])
+                                    date_formated = str(self.data.get(result[item]['key']))
                                     value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                                 else:
                                     value = self.data.get(result[item]['key'])
@@ -960,10 +960,10 @@ class UserMembershipDetailView(BaseView):
                                 setattr(content, field_dict['related_field'], first_related_obj)
                     else:
                         if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
-                            date_formated = '01/01/%s' % self.data.get(result[item]['key'])
+                            date_formated = str(self.data.get(result[item]['key']))
                             value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                         elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
-                            date_formated = '01/%s' % self.data.get(result[item]['key'])
+                            date_formated = str(self.data.get(result[item]['key']))
                             value = dparser.parse(date_formated, fuzzy=True, tzinfos=['UTC'])
                         else:
                             value = self.data.get(result[item]['key'])

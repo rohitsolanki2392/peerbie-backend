@@ -266,10 +266,12 @@ def send_welcome_email(user, network, password, country):
 @task
 def create_user_identity_in_mongo(user, insert=True):
     from django.contrib.auth.models import User
+    from users.serializers import ImageSerializer
+    
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
-    db = client.ChatAppDB
+    db = client.PeerbieChatDB
     profile = Profile.objects.select_related('user', 'image').get(user_id=user)
-    profile_pic = profile.image.simplified['thumbnails']['120'] if profile.image_id else ''
+    profile_pic = ImageSerializer(instance=profile.image).data['thumbnails'][120] if profile.image_id else ''
     networks = [str(uid) for uid in profile.user.network_member.all().values_list('network_id', flat=True)]
     user_data = {
         'username': profile.user.username,

@@ -44,7 +44,7 @@ def update_membership(member_uid):
     for i in settings.LANGUAGES:
         translation.activate(i[0])
         if Member.objects.filter(uid=member_uid).exists():
-            member = Member.objects.get(uid=member_uid).select_related('user', 'member_role', 'member_role__role')
+            member = Member.objects.select_related('user', 'member_role', 'member_role__role').get(uid=member_uid)
             if hasattr(member.user, 'profile') and member.member_role and member.member_role.role:
                 formatted_role = 'formatted_role_' + i[0]
                 resp = member.member_role.role.summarized_for_user(member.user, member)

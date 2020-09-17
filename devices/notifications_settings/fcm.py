@@ -129,9 +129,9 @@ class FCM(NotificationServiceBase):
         collapse_key = None
         title = self.network.formatted_name if self.network else "Contacts"
         if data['message']:
-            body = '%s: %s' % (data['username'], data['message'])
+            body = '%s: %s' % (data['name'], data['message'])
         else:
-            body = '%s sent you a %s' % (data['username'], data['message_type'])
+            body = '%s sent you a %s' % (data['name'], data['message_type'])
         if self.network:
             intent = "networks/%s" % str(self.network.uid)
         else:
@@ -212,7 +212,7 @@ class FCM(NotificationServiceBase):
         from devices.models import NotificationReceipt
         collapse_key, data_raw = payload
         data = data_raw['data']
-        if self.content.inappnotification_type.slug != 'new-reminder':
+        if self.content and self.content.inappnotification_type.slug != 'new-reminder':
             if self.user and self.user == self.device.user:
                 return False
 

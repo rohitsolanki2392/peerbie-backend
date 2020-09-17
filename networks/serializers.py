@@ -28,6 +28,7 @@ class NetworkSerializer(serializers.ModelSerializer):
     city_name = serializers.SerializerMethodField()
     email = serializers.CharField(source='admin.email')
     invite_only = serializers.SerializerMethodField()
+    admin_username = serializers.CharField(source='admin.username')
 
     class Meta:
         model = Network
@@ -36,7 +37,8 @@ class NetworkSerializer(serializers.ModelSerializer):
                   'state', 'sharability', 'active_members_count', 'android_app_id', 'email',
                   'validation_value', 'android_package_name', 'static_locations', 'ios_package_name',
                   'ios_app_id', 'ios_package_name', 'pending_membership_count', 'about', 'roles',
-                  'subscription_templates', 'city_name', 'invite_only', 'name')
+                  'subscription_templates', 'city_name', 'invite_only', 'name',
+                  'admin_username')
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)

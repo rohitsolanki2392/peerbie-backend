@@ -187,10 +187,11 @@ class NetworkListView(BaseView):
             network.save()
             form.save_m2m_relations(network)
             network.delete_from_cache()
-            member = Member(user=self.user, network=network, state=Member.States.Active.value)
+            member = Member(user=self.user, network=network, state=Member.States.Pending.value)
             member.save()
-            serializer = NetworkSerializer(instance=network, user=self.user)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            data = NetworkSerializer(instance=network, user=self.user).data
+            data['membership_uid'] = str(member.uid)
+            return Response(data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
 

@@ -187,6 +187,8 @@ class NetworkListView(BaseView):
             network.save()
             form.save_m2m_relations(network)
             network.delete_from_cache()
+            member = Member(user=self.user, network=network, state=Member.States.Active.value)
+            member.save()
             serializer = NetworkSerializer(instance=network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:

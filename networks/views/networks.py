@@ -765,10 +765,11 @@ class UserMembershipDetailView(BaseView):
                 member.member_id = member_id
         if state and state in ['active', '1', 1]:
             member.state = Member.States.Active.value
-        elif state is not None and state in ['pending', '0', 0]:
+        elif state and state in ['pending', '0', 0]:
             member.state = Member.States.Pending.value
-        if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
-            member.state = Member.States.Active.value
+        else:
+            if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
+                member.state = Member.States.Active.value
         member.save()
 
         # Role update view.

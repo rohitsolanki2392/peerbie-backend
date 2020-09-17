@@ -505,7 +505,7 @@ class ProductDetailView(BaseView):
         else:
             network = get_object_or_404(Network, pk=network_uid)
             product = get_object_or_404(Product, pk=product_uid)
-            if product not in network.issue_products.all():
+            if product.network != network:
                 raise ErrorBadRequest()
             serializer = ProductSerializer(instance=product, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -544,7 +544,7 @@ class ProductDetailView(BaseView):
     def delete(self, request, network_uid, product_uid):
         network = get_object_or_404(Network, pk=network_uid)
         product = get_object_or_404(Product, pk=product_uid)
-        if product not in network.issue_products.all():
+        if product.network != network:
             raise ErrorBadRequest()
         folders = Folder.objects.filter(slug__startswith=product.slug, network=network)
         FolderContents.objects.filter(folder_id__in=folders.values_list('uid', flat=True)).delete()

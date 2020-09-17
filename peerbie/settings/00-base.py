@@ -257,6 +257,8 @@ LANGUAGES = (
     ('hi', _('Hindi')),
 )
 
+MODELTRANSLATION_FALLBACK_LANGUAGES = ('en', 'tr',)
+
 LOCALE_PATHS = (
     os.path.join(BASE_DIR, 'locale'),
 )

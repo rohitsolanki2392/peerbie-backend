@@ -120,7 +120,7 @@ class NetworkAdmin(admin.ModelAdmin):
                        'sub_category', 'reward_trigger']}),
         ('Details', {
             'fields': ['website', 'mission_statement',
-                       'coverage', 'about', 'validation_value', 'service', 'subscriptions']}),
+                       'coverage', 'about', 'validation_value', 'service', 'subscriptions', 'api_request_state']}),
         ('Settings', {
             'fields': ['sharability', 'welcome', 'referability', 'add_member', 'points_earning', 'welcome_duration',
                        'account', 'availability_choices', 'volunteer_network', ]

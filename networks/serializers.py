@@ -29,6 +29,7 @@ class NetworkSerializer(serializers.ModelSerializer):
     email = serializers.CharField(source='admin.email')
     invite_only = serializers.SerializerMethodField()
     admin_username = serializers.CharField(source='admin.username')
+    membership_uid = serializers.SerializerMethodField()
 
     class Meta:
         model = Network
@@ -38,7 +39,7 @@ class NetworkSerializer(serializers.ModelSerializer):
                   'validation_value', 'android_package_name', 'static_locations', 'ios_package_name',
                   'ios_app_id', 'ios_package_name', 'pending_membership_count', 'about', 'roles',
                   'subscription_templates', 'city_name', 'invite_only', 'name',
-                  'admin_username')
+                  'admin_username', 'membership_uid')
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
@@ -74,6 +75,9 @@ class NetworkSerializer(serializers.ModelSerializer):
     def get_city_name(self, obj):
         return obj.city.name if obj.city_id else None
 
+    def get_membership_uid(self, obj):
+        return Member.objects.filter(user=self.user, network=obj).values('uid').first()
+
 
 class NetworkBaseSerializer(serializers.ModelSerializer):
 
@@ -81,11 +85,13 @@ class NetworkBaseSerializer(serializers.ModelSerializer):
     logo = UploadSerializer()
     name = serializers.CharField(source='formatted_name')
     invite_only = serializers.SerializerMethodField()
+    admin_username = serializers.CharField(source='admin.username')
+    roles = serializers.SerializerMethodField()
 
     class Meta:
         model = Network
         fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
-                  'invite_only', 'validation_value')
+                  'invite_only', 'validation_value', 'admin_username', 'roles')
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
@@ -93,6 +99,17 @@ class NetworkBaseSerializer(serializers.ModelSerializer):
 
     def get_invite_only(self, obj):
         return obj.api_request_state == obj.ApiRequestStates.Invite_Only.value
+
+    def get_roles(self, obj):
+        roles = []
+        role_list = obj.roles.filter(type=Role.RoleTypes.MEMBER.value).values('slug', 'name', 'validation_method')
+        for role in role_list:
+            roles.append({
+                'slug': role['slug'],
+                'name': role['name'],
+                'validationMethod': role['validation_method']
+            })
+        return roles
 
 
 class MemberListSerializer(serializers.ModelSerializer):

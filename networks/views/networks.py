@@ -190,7 +190,6 @@ class NetworkListView(BaseView):
             member = Member(user=self.user, network=network, state=Member.States.Pending.value)
             member.save()
             data = NetworkSerializer(instance=network, user=self.user).data
-            data['membership_uid'] = str(member.uid)
             return Response(data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)

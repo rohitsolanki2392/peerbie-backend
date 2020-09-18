@@ -9,6 +9,7 @@ from networks.serializers import ChannelSerializer
 
 from notifications.models import UserContentNotification
 # from django.contrib.contenttypes.models import ContentType
+from networks.models import UserActivityLog
 from utils.cache.utils import cached
 
 
@@ -28,6 +29,8 @@ class FolderSerializer(serializers.ModelSerializer):
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     repeat_cycle = serializers.SerializerMethodField()
     muted = serializers.SerializerMethodField()
+    active_members = serializers.SerializerMethodField()
+    total_members = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -42,7 +45,7 @@ class FolderSerializer(serializers.ModelSerializer):
                   'open_todos', 'closed_todos', 'total_count', 'content_privacy',
                   'post_uid', 'privacy', 'custom_privacy', 'description', 'collaboration',
                   'user', 'channel', 'name', 'share_url', 'repeat_cycle', 'issue_status',
-                  'muted', 'network')
+                  'muted', 'network', 'active_members', 'total_members')
 
     def get_post_count(self, obj):
         return obj.attachments.count()
@@ -89,3 +92,21 @@ class FolderSerializer(serializers.ModelSerializer):
         mute = UserContentNotification.objects.filter(
             user=self.user, content_uid=obj.uid).values('uid').first()
         return mute['uid'] if mute else None
+
+    @cached
+    def get_total_members(self, obj):
+        if obj.post:
+            return UserActivityLog.objects.filter(
+                post=obj.post,
+                start_time__date=obj.post.created.date(),
+                network=obj.network).count()
+        return 0
+
+    @cached
+    def get_active_members(self, obj):
+        if obj.post:
+            return UserActivityLog.objects.filter(
+                post=obj.post, start_time__date=obj.post.created.date(),
+                network=obj.network,
+                end_time__isnull=True).count()
+        return 0

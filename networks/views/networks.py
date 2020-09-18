@@ -333,7 +333,7 @@ class UserMembershipListView(BaseView):
         queryset = Member.objects.filter(user_id=user.id, network__state=Network.States.Active.value)
         # queryset = queryset.filter(Q(network__expires__gte=datetime.utcnow()) | Q(network__expires__isnull=True))
         queryset = self.filter_results(queryset)
-        queryset = queryset.weighted_by_state().order_by('weight_state')
+        # queryset = queryset.weighted_by_state().order_by('weight_state')
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
         # queryset = queryset.filter(visibility=True)
@@ -346,6 +346,7 @@ class UserMembershipListView(BaseView):
             queryset = queryset.filter(network=self.network)
         if network_type:
             queryset = queryset.filter(network__network_type=network_type)
+        queryset = queryset.order_by('-joined')
         return self.paginate(queryset)
 
     def post(self, request, username):

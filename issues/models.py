@@ -209,7 +209,7 @@ class Issue(models.Model, CacheableMixin):
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
-        return self.title if self.title else self.description
+        return self.title or self.description or '--'
 
     @property
     def my_relations(self):

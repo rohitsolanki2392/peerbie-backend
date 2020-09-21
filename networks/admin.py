@@ -10,6 +10,7 @@ from django.utils.safestring import mark_safe
 
 from django.core.mail import EmailMessage
 from django.contrib.contenttypes.models import ContentType
+from django.contrib.auth.models import User
 from utils.forms.widgets.location import LocationFormField
 from uploads.models import Upload
 from .filters import JoinedDateFilter, LastSignInUserFilter, CountryFilter, Created
@@ -21,7 +22,7 @@ from devices.models import OnDemandNotification
 from devices.tasks import send_ondemand_notification
 from posts.models import Post, PostAttachment, Category
 from posts.forms import PostForm
-from geo.models import Timezone
+from geo.models import Timezone, Country
 
 DEFAULT_FROM_EMAIL = getattr(settings, 'DEFAULT_FROM_EMAIL')
 logger = logging.getLogger('important')
@@ -181,12 +182,30 @@ class NetworkAdmin(admin.ModelAdmin):
             form = NetworkCreateForm(request.POST)
             context['form'] = form
             if form.is_valid():
-                if not form.cleaned_data.get('admin'):
+                if form.cleaned_data.get('phone_number'):
+                    phone_number = form.cleaned_data.get('phone_number')
+                    if phone_number:
+                        country_code = phone_number.split('-')[0]
+                        country = Country.objects.filter(country_code=country_code).first()
+                        phone_number = phone_number.replace('-', '')
+                        if User.objects.filter(username=phone_number).exists():
+                            form.cleaned_data['admin'] = User.objects.get(username=phone_number).id
+                        else:
+                            user = User.objects.create(username=phone_number)
+                            form.cleaned_data['admin'] = user.id
+                            if country:
+                                profile = user.profile
+                                profile.country = country
+                                profile.save()
+                else:
                     form.cleaned_data['admin'] = request.user.id
+
                 network = form.save()
                 network.network_type = int(network.network_type)
                 network.save()
                 form.save_m2m_relations(network)
+                member = Member(user=network.admin, network=network, state=Member.States.Active.value)
+                member.save()
                 # Success
                 inappnotification_type = InAppNotificationType.objects.get(slug='network-activated')
                 network.create_inappnotifications(inappnotification_type, user=network.admin)

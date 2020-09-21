@@ -826,6 +826,9 @@ class NetworkCreateForm(forms.Form):
     subType = forms.ChoiceField(label="Sub Type", required=False)
     name = forms.CharField(label="Name", max_length=120, required=True, initial='')
     admin = forms.IntegerField(label="Admin", required=False)
+    phone_number = forms.CharField(label='Phone Number', max_length=15,
+                                   required=False,
+                                   widget=forms.TextInput(attrs={'placeholder': "90-1234567890"}))
     state = forms.ChoiceField(
         label="State",
         choices=Network.States.as_user_friendly(),
@@ -833,6 +836,12 @@ class NetworkCreateForm(forms.Form):
         required=False
     )
     verify = forms.BooleanField(initial=True, label='Verify')
+    api_request_state = forms.ChoiceField(
+        choices=Network.ApiRequestStates.as_user_friendly(),
+        initial=Network.ApiRequestStates.Open.value,
+        required=False,
+        label="Api Request State",
+    )
 
     class Media:
         js = ('admin/js/admin/RelatedObjectLookups.js',)
@@ -843,7 +852,8 @@ class NetworkCreateForm(forms.Form):
         'network_type': 'networkType',
         'admin_id': 'admin',
         'verified': 'verify',
-        'sub_type': 'subType'
+        'sub_type': 'subType',
+        'api_request_state': 'api_request_state'
     }
 
     def _load_initial(self):
@@ -950,7 +960,7 @@ class NetworkCreateForm(forms.Form):
                 network.post_category.add(post)
 
             for service in Service.objects.filter(slug__in=[
-                    'add-issue', 'buy-sell', 'post', 'event', 'message', 'question', 'recommend',
+                    'add-issue', 'post', 'event', 'message', 'question', 'recommend',
                     'video-conference', 'add-issue', 'add-task']):
                 network.service.add(service)
 

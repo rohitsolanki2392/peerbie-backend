@@ -109,12 +109,27 @@ class FCM(NotificationServiceBase):
         if getattr(content, 'content', None):
             payload['contentType'] = content.content.__class__.__name__
             payload['contentUid'] = str(content.content.uid)
+
+            if isinstance(content.content, Issue):
+                payload['contentType'] = 'ToDo ' if ToDo.objects.filter(
+                    uid=content.content_uid).exists() else 'Issue'
+                payload['contentUid'] = str(content.content_uid)
+            if isinstance(content.content, ToDo):
+                payload['contentType'] = 'ToDo ' if ToDo.objects.filter(
+                    uid=content.content_uid).exists() else 'Issue'
+                payload['contentUid'] = str(content.content_uid)
+
             if content.content.__class__.__name__ == 'Comment':
                 if getattr(content.content, 'content', None) and isinstance(content.content.content, Post):
                     payload['contentType'] = 'Post'
                     payload['contentUid'] = str(content.content.content_uid)
                     payload['comment_id'] = str(content.content_uid)
                 elif getattr(content.content, 'content', None) and isinstance(content.content.content, Issue):
+
+                    payload['contentType'] = 'ToDo 'if ToDo.objects.filter(uid=content.content.content_uid).exists() else 'Issue'
+                    payload['contentUid'] = str(content.content.content_uid)
+                    payload['comment_id'] = str(content.content_uid)
+                elif getattr(content.content, 'content', None) and isinstance(content.content.content, ToDo):
 
                     payload['contentType'] = 'ToDo 'if ToDo.objects.filter(uid=content.content.content_uid).exists() else 'Issue'
                     payload['contentUid'] = str(content.content.content_uid)

@@ -419,7 +419,9 @@ class ToDoDetailView(ToDoListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            todo = ToDo.objects.get(uid=todo_uid)
+            queryset = ToDo.objects.filter(uid=todo_uid)
+            queryset = queryset.annotate_for_user(self.user)
+            todo = queryset.first()
             serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 

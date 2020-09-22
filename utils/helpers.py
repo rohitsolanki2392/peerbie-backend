@@ -1,4 +1,7 @@
 from django.urls import reverse
+from django.db.models import Q
+from networks.models import ChannelMember
+
 
 def admin_url_for_object(object, wrap_in_tag=False):
     """
@@ -15,3 +18,27 @@ def admin_url_for_object(object, wrap_in_tag=False):
         result = url
 
     return result
+
+
+def get_privacy_filtered_results(member, queryset):
+    network = member.network
+    queryset = queryset.filter(network=network)
+    if ChannelMember.objects.filter(
+            channel__network=network, member__user=member.user, state=ChannelMember.States.Active.value).exists():
+        channel_uids = ChannelMember.objects.filter(
+            channel__network=network,
+            member__user=member.user,
+            state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
+        queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+    else:
+        queryset = queryset.filter(channel__isnull=True)
+
+    if member.content_privacy_conditions:
+        queryset = queryset.filter(
+            Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
+            Q(custom_privacy__icontains=member.user.id))
+    else:
+        queryset = queryset.filter(
+            Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            Q(custom_privacy__icontains=member.user.id))
+    return queryset

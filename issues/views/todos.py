@@ -23,7 +23,7 @@ from api.views import BaseView
 
 from posts.models import Post, Category
 from generic.models import Reminder
-from ..models import ToDo, Attachment, Issue
+from ..models import ToDo, Attachment, Issue, Product, Project
 from ..forms import IssueForm
 from ..serializers import ToDoSerializer
 
@@ -38,6 +38,7 @@ from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
 from posts.serializers import PostSerializer
+from utils.helpers import get_privacy_filtered_results
 
 loger = logging.getLogger('todo')
 
@@ -78,10 +79,20 @@ class ToDoListView(BaseView):
     def get(self, request, todolist_uid):
 
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        network = todolist.network
         todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         queryset = ToDo.objects.filter(uid__in=todo_uids)
         queryset = self.filter_results(queryset)
         queryset = queryset.annotate_for_user(self.user)
+        if network:
+            if not Member.objects.filter(network=network, user=self.user).exists():
+                raise ErrorCredentials()
+            else:
+                member = Member.objects.filter(network=network, user=self.user).first()
+            products = get_privacy_filtered_results(member, Product.objects.all())
+            projects = get_privacy_filtered_results(member, Project.objects.all())
+            queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
+            queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
         post = Post.objects.filter(
             author=todolist.user,
             collection_post=True, category=Category.objects.get(slug='status'),

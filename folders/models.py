@@ -15,7 +15,7 @@ from utils.cache.mixins import CacheableMixin
 # from utils.models import ListField
 # from users.models import Profile
 from posts.models import Post
-from issues.models import Issue, ToDo
+from issues.models import Issue, ToDo, Product
 # from issues.models import Issue
 from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum
@@ -134,6 +134,13 @@ class Folder(CacheableMixin, models.Model):
     @property
     def issue_status(self):
         return self.slug.split('-')[-2] if self.slug and len(self.slug.split('-')) > 2 else None
+
+    @property
+    def product_name(self):
+        product_slug = self.slug.split('-')[0] if self.slug else None
+        return Product.objects.filter(
+            slug=product_slug, network=self.network).first().name if Product.objects.filter(
+            slug=product_slug, network=self.network).exists() else None
 
     # @property
     # def safe_content_privacy(self):

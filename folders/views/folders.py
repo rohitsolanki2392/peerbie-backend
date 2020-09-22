@@ -23,10 +23,11 @@ from ..serializers import FolderSerializer
 
 from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
-from issues.models import Issue
+from issues.models import Issue, Product, Project
 from posts.models import Post
 from posts.serializers import PostSerializer
 from utils.views.branchio import generate_branch_io_share_url
+from utils.helpers import get_privacy_filtered_results
 
 from issues.serializers import IssueSerializer
 
@@ -671,6 +672,8 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
             if folder.network_id:
                 network = folder.network_id
                 member = Member.objects.filter(network__uid=network, user=self.user).first()
+                if not member:
+                    raise ErrorCredentials()
 
                 if channel_uid:
                     channel = get_object_or_404(Channel.objects.only('uid'), uid=channel_uid)
@@ -698,6 +701,11 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                 queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id) |
                                            Q(user=self.user))
+
+            products = get_privacy_filtered_results(member, Product.objects.all())
+            projects = get_privacy_filtered_results(member, Project.objects.all())
+            queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
+            queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
             queryset = queryset.order_by('priority', '-modified')
             queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)

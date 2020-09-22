@@ -138,9 +138,11 @@ class Folder(CacheableMixin, models.Model):
     @property
     def product_name(self):
         product_slug = self.slug.split('-')[0] if self.slug else None
-        return Product.objects.filter(
-            slug=product_slug, network=self.network).first().name if Product.objects.filter(
-            slug=product_slug, network=self.network).exists() else None
+        if product_slug:
+            return Product.objects.filter(
+                slug=product_slug.lower(), network=self.network).first().name if Product.objects.filter(
+                slug=product_slug.lower(), network=self.network).exists() else self.name
+        return self.name
 
     # @property
     # def safe_content_privacy(self):

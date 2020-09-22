@@ -1,0 +1,86 @@
+{% extends 'base_template.html' %}
+{% load i18n %}
+{% load static %}
+{% block title %} Reports {% endblock %}
+{% block breadcrumps %}
+    <div class="breadcrumbs">
+        <a href="/admin/">{% trans "Home" %}</a> &rsaquo;
+        <a href="/admin/notifications/inappnotifications/">InAppNotifications</a> &rsaquo;
+        {% trans 'Reports' %}
+    </div>
+{% endblock %}
+{% block content %}
+
+
+<div id="chartContainer" style="height: 370px; max-width: 920px; margin: 0px auto;"></div>
+
+{% if user_data %}
+<table class="table">
+	<thead>
+		<tr>
+			<th>Name</th>
+			<th>
+				<div class="row">
+					<div class="col-sm-2">OS</div>
+					<div class="col-sm-6">UDID</div>
+					<div class="col-sm-4">Status</div>
+				</div>
+			</th>
+		</tr>
+	</thead>
+	<tbody >
+		{% for user, device in user_data.items %}
+		<tr>
+			<td>
+				{{user.profile.get_full_name}}
+			</td>
+			<td>
+				{% for d in device %}{{d|safe}}{% endfor %}
+			</td>
+		</tr>
+		{% endfor %}
+	</tbody>
+</table>
+{% endif %}
+
+
+
+{% endblock %}
+{% block js %}
+
+<script src="https://canvasjs.com/assets/script/jquery-1.11.1.min.js"></script>
+<script src="https://canvasjs.com/assets/script/jquery.canvasjs.min.js"></script>
+<script>
+$(document).ready(function() {
+	var data = JSON.parse("{{graphical_data|escapejs}}")
+	var dataPoints = []
+	for (var key in data) {
+		dataPoints.push({ y: data[key], label: key })
+	}
+
+	var options = {
+		title: {
+			text: "Notifications sent reports"
+		},
+		subtitles: [{
+			text: "Results from fcm"
+		}],
+		animationEnabled: true,
+		data: [{
+			type: "pie",
+			startAngle: 40,
+			toolTipContent: "<b>{label}</b>: {y}%",
+			showInLegend: "true",
+			legendText: "{label}",
+			indexLabelFontSize: 16,
+			indexLabel: "{label} - {y}%",
+			dataPoints: dataPoints,
+		}]
+	};
+	$("#chartContainer").CanvasJSChart(options);
+
+});
+
+</script>
+
+{% endblock js %}

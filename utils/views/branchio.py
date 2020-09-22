@@ -2,15 +2,19 @@ import requests
 from django.conf import settings
 from folders.models import Folder
 from posts.models import Post, PostAttachment
-from networks.models import Channel
+from networks.models import Channel, Network
 from issues.models import Issue, Attachment
 
 
 def generate_branch_io_share_url(content):
     content_uid = str(content.uid)
     content_type = content.__class__.__name__
-    network = content.network
-    network_id = str(content.network_id)
+    if not isinstance(content, Network):
+        network = content.network
+        network_id = str(content.network_id)
+    else:
+        network = content
+        network_id = str(content.uid)
 
     branch_key = canonical_identifier = name = description = image_url = desktop_url = None
     if network_id in settings.BRANCH_IO:
@@ -76,7 +80,7 @@ def generate_branch_io_share_url(content):
             "$fallback_url": desktop_url,
             "contentType": content_type,
             "contentUid": content_uid,
-            "networkId": str(content.network_id) if content.network else None,
+            "networkId": network_id,
             "$ios_url": canonical_identifier,
             "$android_url": canonical_identifier,
             "$twitter_card": "summary",

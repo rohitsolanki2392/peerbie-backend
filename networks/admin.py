@@ -23,6 +23,7 @@ from devices.tasks import send_ondemand_notification
 from posts.models import Post, PostAttachment, Category
 from posts.forms import PostForm
 from geo.models import Timezone, Country
+from utils.views.branchio import generate_branch_io_share_url
 
 DEFAULT_FROM_EMAIL = getattr(settings, 'DEFAULT_FROM_EMAIL')
 logger = logging.getLogger('important')
@@ -202,6 +203,8 @@ class NetworkAdmin(admin.ModelAdmin):
 
                 network = form.save()
                 network.network_type = int(network.network_type)
+                network.save()
+                network.share_url = generate_branch_io_share_url(network)
                 network.save()
                 form.save_m2m_relations(network)
                 member = Member(user=network.admin, network=network, state=Member.States.Active.value)

@@ -72,6 +72,7 @@ from posts.serializers import CategorySerializer
 from issues.serializers import ProductSerializer, ProjectSerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
 from generic.serializers import RequestSerializer
+from utils.views.branchio import generate_branch_io_share_url
 
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, 'GOOGLE_API_KEY')
@@ -184,6 +185,8 @@ class NetworkListView(BaseView):
                 network.api_request_state = Network.ApiRequestStates.Invite_Only.value
             if not network.name_en and network.name_tr:
                 network.name = network.name_tr
+            network.save()
+            network.share_url = generate_branch_io_share_url(network)
             network.save()
             form.save_m2m_relations(network)
             network.delete_from_cache()
@@ -1747,12 +1750,15 @@ class NetworksSearchListView(BaseView):
                             if not network.name_en and network.name_tr:
                                 network.name = network.name_tr
                             network.verified = verified
+
                             try:
                                 image_url = 'http://logo.clearbit.com/:%s' % network.validation_value
                                 image = Upload.create_from_url(image_url, User.objects.get(username='admin'))
                                 network.logo = image
                             except:
                                 pass
+                            network.save()
+                            network.share_url = generate_branch_io_share_url(network)
                             network.save()
                             form.save_m2m_relations(network)
                             if verified:
@@ -1840,6 +1846,8 @@ class NetworksSearchListView(BaseView):
                             if not network.name_en and network.name_tr:
                                 network.name = network.name_tr
                             network.save()
+                            network.share_url = generate_branch_io_share_url(network)
+                            network.save()
                             form.save_m2m_relations(network)
                     if verified:
                         if self.user.is_authenticated:
@@ -1893,6 +1901,8 @@ class NetworksSearchListView(BaseView):
                             if isinstance(content, City):
                                 network.city = content
                                 network.geostate = content.state
+                            network.save()
+                            network.share_url = generate_branch_io_share_url(network)
                             network.save()
                             if not network.name_en and network.name_tr:
                                 network.name = network.name_tr

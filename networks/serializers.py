@@ -39,7 +39,7 @@ class NetworkSerializer(serializers.ModelSerializer):
                   'validation_value', 'android_package_name', 'static_locations', 'ios_package_name',
                   'ios_app_id', 'ios_package_name', 'pending_membership_count', 'about', 'roles',
                   'subscription_templates', 'city_name', 'invite_only', 'name',
-                  'admin_username', 'membership_uid')
+                  'admin_username', 'membership_uid', 'share_url')
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
@@ -92,7 +92,7 @@ class NetworkBaseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Network
         fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
-                  'invite_only', 'validation_value', 'admin_username', 'roles')
+                  'invite_only', 'validation_value', 'admin_username', 'roles', 'share_url')
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)

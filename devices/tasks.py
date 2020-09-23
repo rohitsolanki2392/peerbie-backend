@@ -317,7 +317,7 @@ def update_device_badge_count(data):
     user = User.objects.get(username=username)
     update_last_login(None, user)
     if not device:
-        device = Device.retrieve(os, udid, token, user, user.email, None, None, None, None, None)
+        device = Device.retrieve(os, udid, token, user, user.email, None, None)
     if device.user == user:
         device.badge_count = 0
         device.save()

@@ -20,8 +20,8 @@ def generate_branch_io_share_url(content):
     if network_id in settings.BRANCH_IO:
         branch_key = settings.BRANCH_IO[network_id]
     else:
-        if network and network.get_sub_type:
-            if network.get_sub_type.lower() in settings.BRANCH_IO:
+        if network:
+            if network.get_sub_type and network.get_sub_type.lower() in settings.BRANCH_IO:
                 branch_key = settings.BRANCH_IO[network.get_sub_type.lower()]
             elif network.get_network_type in settings.BRANCH_IO:
                 branch_key = settings.BRANCH_IO[network.get_network_type]

@@ -15,7 +15,7 @@ from django.db.models import Q
 from django.template.loader import get_template
 # from django.utils.translation import ugettext as _
 # from django.utils import translation
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, update_last_login
 # from utils.layer_client import PlatformClient
 from folders.models import FolderContents
 from devices.models import OnDemandNotification, Device, Record
@@ -315,6 +315,7 @@ def update_device_badge_count(data):
     device = Device.objects.filter(token=token, udid=udid).first()
     username = data.get('username')
     user = User.objects.get(username=username)
+    update_last_login(None, user)
     if not device:
         device = Device.retrieve(os, udid, token, user, user.email, None, None, None, None, None)
     if device.user == user:

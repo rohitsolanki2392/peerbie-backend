@@ -262,7 +262,7 @@ def send_layer_notification(username, conversation_id, message_type, message):
     db = client.PeerbieChatDB
 
     conversation = db.conversations.find_one({"_id": ObjectId(conversation_id)})
- 
+
     if not conversation:
         return
     # participants = conversation['participants']
@@ -299,9 +299,8 @@ def send_layer_notification(username, conversation_id, message_type, message):
 
 
 @task
-def update_device_badge_count(**kwargs):
+def update_device_badge_count(data):
 
-    data = kwargs.get('data')
     string = data.get('near', '')
     try:
         lst = string.strip().split(',')
@@ -310,11 +309,12 @@ def update_device_badge_count(**kwargs):
     except:
         location = None
 
-    token = data.get('token') or data.get('gcmid')
+    token = data.get('token')
     os = 1 if data.get('token') else 0
     udid = data.get('udid')
     device = Device.objects.filter(token=token, udid=udid).first()
-    user = kwargs.get('user')
+    username = data.get('username')
+    user = User.objects.get(username=username)
     if not device:
         device = Device.retrieve(os, udid, token, user, user.email, None, None, None, None, None)
     if device.user == user:

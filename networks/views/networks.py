@@ -425,6 +425,7 @@ class UserMembershipListView(BaseView):
                     member.folder = folder
                     todolist = Folder.objects.get_or_create(
                         name=_('My Todo List'), network=member.network,
+                        repeat_cycle=Folder.RepeatCycles.DAILY,
                         user=member.user, collaboration=False, visible=False,
                         issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
                     todolist.save()

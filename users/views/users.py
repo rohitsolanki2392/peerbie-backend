@@ -1,5 +1,6 @@
 from datetime import datetime
 from django.contrib.auth.models import User
+from django.contrib.auth.models import update_last_login
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.views import PasswordContextMixin
 from django.shortcuts import get_object_or_404
@@ -628,9 +629,25 @@ class ContactsListView(BaseView):
 class AuthTokenObtainPairView(TokenObtainPairView):
     serializer_class = AuthTokenObtainPairSerializer
 
+    def post(self, request, *args, **kwargs):
+        result = super().post(request, *args, **kwargs)
+        username = result.data.get('username')
+        user = User.objects.filter(username=username).first()
+        if user:
+            update_last_login(None, user)
+        return result
+
 
 class AuthTokenRefreshView(TokenRefreshView):
     serializer_class = AuthTokenRefreshSerializer
+
+    def post(self, request, *args, **kwargs):
+        result = super().post(request, *args, **kwargs)
+        username = result.data.get('username')
+        user = User.objects.filter(username=username).first()
+        if user:
+            update_last_login(None, user)
+        return result
 
 
 class PeerPasswordResetView(PasswordContextMixin, FormView):

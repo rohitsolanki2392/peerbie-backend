@@ -29,6 +29,7 @@ from users.models import Profile, ContactInformation, PasswordResetToken
 from networks.models import Member, Network
 from users.forms import ProfileForm, CustomPasswordResetForm
 from users.tasks import create_user_identity_in_mongo
+from devices.tasks import update_device_badge_count
 
 
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
@@ -63,6 +64,11 @@ class UserDetailView(BaseView):
         profile = Profile.objects.select_related('user').prefetch_related('images').get(user=user)
 
         serializer = ProfileSerializer(instance=profile)
+        data = {'near': self.data.get('near', '')}
+        data['username'] = self.user.username
+        data['token'] = self.data.get('token') or self.data.get('gcmid')
+        data['udid'] = self.data.get('udid')
+        update_device_badge_count.delay(data)
         return Response(serializer.data)
 
     def put(self, request, username, format=None):

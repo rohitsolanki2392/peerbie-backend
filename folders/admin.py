@@ -1,5 +1,5 @@
 from django.contrib import admin
-from folders.models import Folder
+from folders.models import Folder, ToDoList
 
 
 class FolderAdmin(admin.ModelAdmin):
@@ -13,3 +13,5 @@ class FolderAdmin(admin.ModelAdmin):
         return obj.user.username if obj.user else '--'
 
 admin.site.register(Folder, FolderAdmin)
+admin.site.register([ToDoList])
+

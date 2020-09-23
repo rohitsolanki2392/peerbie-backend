@@ -1,5 +1,5 @@
 from django.contrib import admin
-from issues.models import Issue, Product
+from issues.models import Issue, Product, ToDo
 
 
 class IssueAdmin(admin.ModelAdmin):
@@ -16,3 +16,4 @@ class ProductAdmin(admin.ModelAdmin):
 
 admin.site.register(Issue, IssueAdmin)
 admin.site.register(Product, ProductAdmin)
+admin.site.register([ToDo])

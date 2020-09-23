@@ -518,6 +518,16 @@ class Issue(models.Model, CacheableMixin):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
 
+    def save(self, *args, **kwargs):
+        if self.folder:
+            if not self.content_privacy:
+                self.content_privacy = self.folder.content_privacy
+            if not self.channel:
+                self.channel = self.folder.channel
+            if not self.custom_privacy:
+                self.custom_privacy = self.folder.custom_privacy
+        super().save(*args, **kwargs)
+
     # def delete(self, *args, **kwargs):
     #     InAppNotifications.objects.filter(
     #         content_type=ContentType.objects.get_for_model(self), content_uid=self.pk).delete()

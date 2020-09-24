@@ -2237,8 +2237,8 @@ def get_user_network_engagement_report(request):
                 user_data[author] = {post_type: comment['dcount'],
                                      'user': author.profile.get_full_name, 'count': comment['dcount']}
         context.update({
-            'invites': invites,
-            'stats': user_data.values()
+            'invites': list(invites),
+            'stats': list(user_data.values())
         })
 
         success = True
@@ -2335,7 +2335,7 @@ def get_network_referrals(request):
                 'network': network_name
             }
     invites = data.values()
-    return JsonResponse({'invites': invites})
+    return JsonResponse({'invites': list(invites)})
 
 
 class NetworkEngagementsReports(TemplateView):
@@ -2445,8 +2445,8 @@ def get_engagements_for_network(request):
                 user_data[author] = {post_type: comment['dcount'],
                                      'user': author.profile.get_full_name, 'count': comment['dcount']}
         context.update({
-            'invites': invites,
-            'stats': user_data.values()
+            'invites': list(invites),
+            'stats': list(user_data.values())
         })
 
         success = True
@@ -2602,7 +2602,7 @@ def get_user_membership_engagement_details(request):
         else:
             user_data[member] = network_role_data
 
-    return JsonResponse({'stats': user_data.values()})
+    return JsonResponse({'stats': list(user_data.values())})
 
 
 class SubscriptionTemplateListViewBase(BaseView):

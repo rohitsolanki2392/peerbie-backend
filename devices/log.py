@@ -142,11 +142,9 @@ class Logger(object):
         network = data.get('app_id', None)
         if city and not City.objects.filter(uid=city).exists():
             city = None
-        if 'udid' in data:
-            token = data.get('gcmid', None) or data.get('apns', None)
-            return (data['udid'], os, token, email, city, network)
-        else:
-            return invalid
+
+        token = data.get('gcmid', None) or data.get('apns', None)
+        return (data.get('udid'), os, token, email, city, network)
 
     @classmethod
     def _decode_data(cls, request):

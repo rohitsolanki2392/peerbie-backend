@@ -68,7 +68,7 @@ class UserDetailView(BaseView):
         data['username'] = self.user.username
         data['token'] = self.data.get('token') or self.data.get('gcmid')
         data['udid'] = self.data.get('udid')
-        update_device_badge_count.delay(data)
+        # update_device_badge_count.delay(data)
         return Response(serializer.data)
 
     def put(self, request, username, format=None):

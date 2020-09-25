@@ -194,10 +194,11 @@ class NetworkAdmin(admin.ModelAdmin):
                         else:
                             user = User.objects.create(username=phone_number)
                             form.cleaned_data['admin'] = user.id
+                            profile = user.profile
                             if country:
-                                profile = user.profile
                                 profile.country = country
-                                profile.save()
+                            profile.phone_number = phone_number
+                            profile.save()
                 else:
                     form.cleaned_data['admin'] = request.user.id
 

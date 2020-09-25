@@ -196,7 +196,7 @@ class MemberBaseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Member
         fields = ('username', 'uid', 'first_name', 'last_name', 'user_id', 'formatted_role',
-                  'images', 'name', 'primary_role', 'formatted_role')
+                  'images', 'name', 'primary_role', 'formatted_role', 'availability_status')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

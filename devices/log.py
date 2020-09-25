@@ -51,6 +51,8 @@ class Logger(object):
                 create_record = False
         if user:
             user = str(user.id)
+        if not network and view.network:
+            network = view.network.uid
         log_device(create_record, os, udid, token, user, email, city, network, location)
 
         # if udid and (os is not None):

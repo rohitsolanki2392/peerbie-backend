@@ -33,6 +33,9 @@ class Logger(object):
         access_level = view.request.META.get(
             'HTTP_X_ACCESS_LEVEL', 'user').upper()
         udid, os, token, email, city, network = cls.extract_device(view.request)
+        print ("----------------------------")
+        print (udid, os, token, email, city, network)
+
         if not token:
             return None
 
@@ -48,7 +51,7 @@ class Logger(object):
                 create_record = False
         if user:
             user = str(user.id)
-        log_device.delay(create_record, os, udid, token, user, email, city, network, location)
+        log_device(create_record, os, udid, token, user, email, city, network, location)
 
         # if udid and (os is not None):
         #         try:

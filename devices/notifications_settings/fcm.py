@@ -10,8 +10,9 @@ from utils.pyfcm import FCMNotification
 from .base import NotificationServiceBase
 from networks.models import Network, Member
 from posts.models import Post
+from folders.models import ToDoList
 from django.contrib.contenttypes.models import ContentType
-from issues.models import Issue, ToDo
+from issues.models import ToDo
 from notifications.models import InAppNotificationReport, InAppNotificationType,\
     InAppNotifications
 
@@ -110,13 +111,13 @@ class FCM(NotificationServiceBase):
             payload['contentType'] = content.content.__class__.__name__
             payload['contentUid'] = str(content.content.uid)
 
-            if isinstance(content.content, Issue):
-                payload['contentType'] = 'ToDo ' if ToDo.objects.filter(
+            if content.content_type.model == 'issue':
+                payload['contentType'] = 'ToDo' if ToDo.objects.filter(
                     uid=content.content_uid).exists() else 'Issue'
                 payload['contentUid'] = str(content.content_uid)
-            if isinstance(content.content, ToDo):
-                payload['contentType'] = 'ToDo ' if ToDo.objects.filter(
-                    uid=content.content_uid).exists() else 'Issue'
+            if content.content_type.model == 'folder':
+                payload['contentType'] = 'ToDoList' if ToDoList.objects.filter(
+                    uid=content.content_uid).exists() else 'Folder'
                 payload['contentUid'] = str(content.content_uid)
 
             if content.content.__class__.__name__ == 'Comment':
@@ -124,14 +125,16 @@ class FCM(NotificationServiceBase):
                     payload['contentType'] = 'Post'
                     payload['contentUid'] = str(content.content.content_uid)
                     payload['comment_id'] = str(content.content_uid)
-                elif getattr(content.content, 'content', None) and isinstance(content.content.content, Issue):
+                elif getattr(content.content, 'content', None) and content.content.content_type.model == 'issue':
 
-                    payload['contentType'] = 'ToDo 'if ToDo.objects.filter(uid=content.content.content_uid).exists() else 'Issue'
+                    payload['contentType'] = 'ToDo' if ToDo.objects.filter(
+                        uid=content.content.content_uid).exists() else 'Issue'
                     payload['contentUid'] = str(content.content.content_uid)
                     payload['comment_id'] = str(content.content_uid)
-                elif getattr(content.content, 'content', None) and isinstance(content.content.content, ToDo):
+                elif getattr(content.content, 'content', None) and content.content.content_type.model == 'folder':
 
-                    payload['contentType'] = 'ToDo 'if ToDo.objects.filter(uid=content.content.content_uid).exists() else 'Issue'
+                    payload['contentType'] = 'ToDoList' if ToDoList.objects.filter(
+                        uid=content.content.content_uid).exists() else 'Folder'
                     payload['contentUid'] = str(content.content.content_uid)
                     payload['comment_id'] = str(content.content_uid)
 

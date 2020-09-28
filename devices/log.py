@@ -33,6 +33,9 @@ class Logger(object):
         access_level = view.request.META.get(
             'HTTP_X_ACCESS_LEVEL', 'user').upper()
         udid, os, token, email, city, network = cls.extract_device(view.request)
+        print ("----------------------------")
+        print (udid, os, token, email, city, network)
+
         if not token:
             return None
 
@@ -48,7 +51,9 @@ class Logger(object):
                 create_record = False
         if user:
             user = str(user.id)
-        log_device.delay(create_record, os, udid, token, user, email, city, network, location)
+        if not network and view.network:
+            network = view.network.uid
+        log_device(create_record, os, udid, token, user, email, city, network, location)
 
         # if udid and (os is not None):
         #         try:
@@ -137,11 +142,9 @@ class Logger(object):
         network = data.get('app_id', None)
         if city and not City.objects.filter(uid=city).exists():
             city = None
-        if 'udid' in data:
-            token = data.get('gcmid', None) or data.get('apns', None)
-            return (data['udid'], os, token, email, city, network)
-        else:
-            return invalid
+
+        token = data.get('gcmid', None) or data.get('apns', None)
+        return (data.get('udid'), os, token, email, city, network)
 
     @classmethod
     def _decode_data(cls, request):

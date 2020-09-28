@@ -29,6 +29,7 @@
                 <div class="form-group">
                   <label for="country">Select Country:</label>
                   <select class="form-control" id="country" name="country">
+                    <option value="all">All</option>
                     {% for country in countries %}
                     <option value="{{country.pk}}">{{country.name}}</option>
                     {% endfor %}
@@ -67,6 +68,8 @@
                 <th>Likes</th>
                 <th>Buy-sell</th>
                 <th>Event</th>
+                <th>ToDo</th>
+                <th>Issues</th>
             </tr>
         </thead>
         <tbody id="modalcontent">
@@ -107,7 +110,8 @@
                 else{
                    table.clear() //clear content
                     $.each(result, function(i, network) {
-                     table.row.add([i+1, network.name, network.members,  network.new_members, network.sign_in, network.posts, network.comments, network.likes, network.buy_sell, network.events])
+                     table.row.add([i+1, network.name, network.members,  network.new_members, network.sign_in, network.posts, network.comments, network.likes, network.buy_sell, network.events,
+                     network.todo, network.issues])
                    })
                    table.draw() //update display
                 }

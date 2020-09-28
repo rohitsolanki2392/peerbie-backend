@@ -64,7 +64,7 @@ from relationships.models import RelationshipStatus, Relationship
 from uploads.views.uploads import GalleryListView
 from uploads.models import Upload
 from folders.models import Folder, ToDoList
-from issues.models import Product, Project, ToDo
+from issues.models import Product, Project, ToDo, Issue
 
 from networks.serializers import NetworkSerializer, MemberSerializer, MemberListSerializer, MemberBaseSerializer
 from network_settings.serializers import RoleSerializer, DepartmentSerializer, SubscriptionTemplateSerializer
@@ -2058,10 +2058,12 @@ def get_network_report(request):
         network_type = request.GET.get('network_type')
         country = request.GET.get('country')
         time_frame = request.GET.get('time_frame')
-        if network_type and country:
+        if network_type:
             result = []
             qs = Network.objects.filter(
-                network_type=network_type, country_id=country, state=Network.States.Active.value, verified=True)
+                network_type=network_type, state=Network.States.Active.value, verified=True)
+            if country and country != 'all':
+                qs = qs.filter(country_id=country)
             for network in qs:
                 member_qs = Member.objects.filter(network=network)
                 new_member_qs = Member.objects.filter(network=network)
@@ -2072,6 +2074,8 @@ def get_network_report(request):
                 comment_qs = Comment.objects.filter(content_uid__in=post_qs.values_list('pk'))
                 likes_qs = Like.objects.filter(
                     Q(content_uid__in=post_qs.values_list('pk')) | Q(content_uid__in=comment_qs.values_list('pk')))
+                todo_qs = ToDo.objects.filter(network=network)
+                issue_qs = Issue.objects.filter(network=network)
                 date_filter = None
                 date_filter, end_time_filter = get_time_filter(time_frame)
                 if date_filter:
@@ -2084,6 +2088,8 @@ def get_network_report(request):
                     event_qs = event_qs.filter(created__gte=date_filter, created__lte=end_time_filter)
                     likes_qs = likes_qs.filter(created__gte=date_filter, created__lte=end_time_filter)
                     comment_qs = comment_qs.filter(created__gte=date_filter, created__lte=end_time_filter)
+                    todo_qs = todo_qs.filter(created__gte=date_filter, created__lte=end_time_filter)
+                    issue_qs = issue_qs.filter(created__gte=date_filter, created__lte=end_time_filter)
                 result.append({
                     'name': network.name,
                     'members': member_qs.count(),
@@ -2094,6 +2100,8 @@ def get_network_report(request):
                     'likes': likes_qs.count(),
                     'buy_sell': buy_sell_qs.count(),
                     'events': event_qs.count(),
+                    'issues': issue_qs.count(),
+                    'todo': todo_qs.count()
                 })
             success = True
             return JsonResponse({'success': success, 'result': result})
@@ -2236,6 +2244,32 @@ def get_user_network_engagement_report(request):
             else:
                 user_data[author] = {post_type: comment['dcount'],
                                      'user': author.profile.get_full_name, 'count': comment['dcount']}
+        for todo in ToDo.objects.filter(network=network,
+                created__gte=d).values('assignee', 'type').annotate(
+                dcount=Count('assignee')).order_by('-dcount'):
+            author = User.objects.filter(id=todo['assignee']).first()
+            if not author:
+                continue
+            post_type = 'todo'
+            if author in user_data:
+                user_data[author][post_type] = user_data[author][post_type] + 1 if post_type in user_data[author] else 1
+                user_data[author]['count'] += todo['dcount']
+            else:
+                user_data[author] = {post_type: todo['dcount'],
+                                     'user': author.profile.get_full_name, 'count': todo['dcount']}
+        for issue in Issue.objects.filter(network=network,
+                created__gte=d).values('assignee', 'type').annotate(
+                dcount=Count('assignee')).order_by('-dcount'):
+            author = User.objects.filter(id=issue['assignee']).first()
+            if not author:
+                continue
+            post_type = 'issue'
+            if author in user_data:
+                user_data[author][post_type] = user_data[author][post_type] + 1 if post_type in user_data[author] else 1
+                user_data[author]['count'] += issue['dcount']
+            else:
+                user_data[author] = {post_type: issue['dcount'],
+                                     'user': author.profile.get_full_name, 'count': issue['dcount']}
         context.update({
             'invites': list(invites),
             'stats': list(user_data.values())
@@ -2381,7 +2415,8 @@ def get_engagements_for_network(request):
                 created__gte=date_filter, created__lte=end_time_filter).values('author', 'type').annotate(
                 dcount=Count('author')).order_by('-dcount'):
             author = User.objects.get(id=post['author'])
-            post_type = Post.Types.to_camel_case(post['type'])
+            # post_type = Post.Types.to_camel_case(post['type'])
+            post_type = Post.Types.to_slug(post['type'])
             if author in user_data:
                 user_data[author][post_type] = user_data[author][post_type] + 1 if post_type in user_data[author] else 1
                 user_data[author]['count'] += post['dcount']
@@ -2444,6 +2479,32 @@ def get_engagements_for_network(request):
             else:
                 user_data[author] = {post_type: comment['dcount'],
                                      'user': author.profile.get_full_name, 'count': comment['dcount']}
+        for todo in ToDo.objects.filter(network=network,
+                created__gte=date_filter, created__lte=end_time_filter).values('assignee', 'type').annotate(
+                dcount=Count('assignee')).order_by('-dcount'):
+            author = User.objects.filter(id=todo['assignee']).first()
+            if not author:
+                continue
+            post_type = 'todo'
+            if author in user_data:
+                user_data[author][post_type] = user_data[author][post_type] + 1 if post_type in user_data[author] else 1
+                user_data[author]['count'] += todo['dcount']
+            else:
+                user_data[author] = {post_type: todo['dcount'],
+                                     'user': author.profile.get_full_name, 'count': todo['dcount']}
+        for issue in Issue.objects.filter(network=network,
+                created__gte=date_filter, created__lte=end_time_filter).values('assignee', 'type').annotate(
+                dcount=Count('assignee')).order_by('-dcount'):
+            author = User.objects.filter(id=issue['assignee']).first()
+            if not author:
+                continue
+            post_type = 'issue'
+            if author in user_data:
+                user_data[author][post_type] = user_data[author][post_type] + 1 if post_type in user_data[author] else 1
+                user_data[author]['count'] += issue['dcount']
+            else:
+                user_data[author] = {post_type: issue['dcount'],
+                                     'user': author.profile.get_full_name, 'count': issue['dcount']}
         context.update({
             'invites': list(invites),
             'stats': list(user_data.values())

@@ -3,6 +3,8 @@ import logging
 from random import randint
 from datetime import datetime
 
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.password_validation import validate_password
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
 from django.db.models import Q
@@ -13,6 +15,7 @@ from rest_framework.permissions import AllowAny
 from api.views import BaseView
 from api.exceptions import ErrorBadRequest
 from geo.models import Locale, City, Country
+from users.forms import UserSignupForm
 from users.models import Profile, ContactInformation
 from generic.models import Invite
 from notifications.models import InAppNotificationType
@@ -100,10 +103,13 @@ class RegistrationView(BaseView):
                 raise ErrorBadRequest(_("Specified language not found"))
             else:
                 language = Locale.objects.get(id=language)
-
         password = self.data.get('password') or self.data.get('password1')
-        new_user = User.objects.create(
-            username=self.data['username'], password=password)
+        user_form = UserSignupForm(data=self.data)
+        if not user_form.is_valid():
+            raise ErrorBadRequest(user_form.errors)
+        new_user = User.objects.create(username=self.data['username'], password=password)
+        new_user.set_password(password)
+        new_user.save()
         profile = Profile.objects.get(user=new_user)
         logger.info("profile: %s", str(profile))
         # logger.info('user_agent :%s', user_agent)

@@ -9,9 +9,9 @@ from django.utils.encoding import force_bytes
 from django.conf import settings
 from django import forms
 from django.contrib.auth.models import User
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, password_validation
 from django.contrib.auth.tokens import default_token_generator
-from django.contrib.auth.forms import PasswordResetForm
+from django.contrib.auth.forms import PasswordResetForm, UsernameField
 from django.contrib.sites.shortcuts import get_current_site
 from django.urls import reverse
 
@@ -386,3 +386,50 @@ class CSVGenerateForm(forms.Form):
 
     class Media:
         js = ('admin/js/admin/RelatedObjectLookups.js',)
+
+
+class UserSignupForm(forms.ModelForm):
+    """
+    A form that creates a user, with no privileges, from the given username and
+    password.
+    """
+    error_messages = {
+        'password_mismatch': _('The two password fields didn’t match.'),
+    }
+    password = forms.CharField(
+        label=_("Password"),
+        strip=False,
+        widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}),
+        help_text=password_validation.password_validators_help_text_html(),
+        required=True
+    )
+    email = forms.EmailField(required=True)
+
+    class Meta:
+        model = User
+        fields = ("username", 'email')
+        field_classes = {'username': UsernameField}
+
+    def clean_username(self):
+        username = self.data.get('username')
+        if isinstance(username, list):
+            return username[0]
+        return username
+
+    def clean_password(self):
+        password = self.cleaned_data.get('password') or self.cleaned_data.get('password1')
+        if password:
+            try:
+                password_validation.validate_password(password, self.instance)
+            except forms.ValidationError as error:
+                self.add_error('password', error)
+        return password
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        user.set_password(self.cleaned_data["password"])
+        if commit:
+            user.save()
+        return user
+
+

@@ -80,6 +80,8 @@
                 <th>Collection</th>
                 <th>Like</th>
                 <th>Comment</th>
+                <th>ToDo</th>
+                <th>Issue</th>
             </tr>
         </thead>
         <tbody id="statscontent">
@@ -97,6 +99,8 @@
                 <th>Collection</th>
                 <th>Like</th>
                 <th>Comment</th>
+                <th>ToDo</th>
+                <th>Issue</th>
             </tr>
         </tfoot>
     </table>
@@ -145,7 +149,8 @@
                 else{
                     $.each(stats, function(i, item) {
                     // console.log( item.count, item.user, item.post, item.event, item.offer, item.question, item.recommendation, item.channel, item.collection, item.like, item.comment);
-                     table.row.add([ item.count||0, item.user||0, item.post||0, item.event||0, item.offer||0, item.question||0, item.recommendation||0, item.channel||0, item.collection||0, item.like||0, item.comment||0,  ])
+                     table.row.add([ item.count||0, item.user||0, item.post||0, item.event||0, item.offer||0, item.question||0, item.recommendation||0, item.channel||0, item.collection||0, item.like||0, item.comment||0,
+                       item.todo||0, item.issue||0])
                    })
                    table.draw() //update display
                 }

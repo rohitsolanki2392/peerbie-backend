@@ -33,7 +33,6 @@
        <table id="invites" class="table table-striped table-bordered">
        <thead>
             <tr>
-
             	<th>Count</th>
                 <th>Name</th>
                 <th>Number</th>
@@ -99,6 +98,8 @@
                 <th>Collection</th>
                 <th>Like</th>
                 <th>Comment</th>
+                <th>ToDo</th>
+                <th>Issue</th>
             </tr>
         </thead>
         <tbody id="statscontent">
@@ -119,6 +120,8 @@
                 <th>Collection</th>
                 <th>Like</th>
                 <th>Comment</th>
+                <th>ToDo</th>
+                <th>Issue</th>
             </tr>
         </tfoot>
     </table>
@@ -194,7 +197,8 @@
                 else{
                     $.each(stats, function(i, item) {
                     // console.log( item.count, item.user, item.post, item.event, item.offer, item.question, item.recommendation, item.channel, item.collection, item.like, item.comment);
-                     statstable.row.add([ item.network||'-',item.role||'-',item.count||0, item.user||'-', item.post||0, item.event||0, item.offer||0, item.question||0, item.recommendation||0, item.channel||0, item.member_channel||0, item.collection||0, item.like||0, item.comment||0,  ])
+                     statstable.row.add([ item.network||'-',item.role||'-',item.count||0, item.user||'-', item.post||0, item.event||0, item.offer||0, item.question||0, item.recommendation||0, item.channel||0, item.member_channel||0, item.collection||0, item.like||0, item.comment||0,
+                      item.todo||0, item.issue||0])
                    })
                    statstable.draw() //update display
                 }

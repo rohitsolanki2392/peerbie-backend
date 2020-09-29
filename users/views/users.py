@@ -1,10 +1,14 @@
 from datetime import datetime
+from uuid import uuid4
+
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.views import PasswordContextMixin
 from django.shortcuts import get_object_or_404
-from django.urls import reverse_lazy
+from django.urls import reverse_lazy, reverse
+from django.utils import translation
 from django.utils.decorators import method_decorator
 from django.utils.translation import ugettext as _
 from django.contrib.auth.forms import PasswordChangeForm
@@ -21,6 +25,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
+from geo.models import City
 from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer,\
     AuthTokenRefreshSerializer
 from notifications.serializers import UserNotificationSerializer, UserContentNotificationSerializer
@@ -30,6 +35,7 @@ from networks.models import Member, Network
 from users.forms import ProfileForm, CustomPasswordResetForm
 from users.tasks import create_user_identity_in_mongo
 from devices.tasks import update_device_badge_count
+from geoip2.errors import AddressNotFoundError
 
 
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
@@ -639,8 +645,107 @@ class AuthTokenObtainPairView(TokenObtainPairView):
         result = super().post(request, *args, **kwargs)
         username = result.data.get('username')
         user = User.objects.filter(username=username).first()
+        data = request.POST.copy()
         if user:
             update_last_login(None, user)
+            device_token = request.POST.get('device_token') or request.POST.get('deviceToken')
+            if not device_token:
+                print("login-alert", user.username)
+                from user_agents import parse
+                agent = parse(request.META.get('HTTP_USER_AGENT', ''))
+                if not agent.is_pc:
+                    device_name = "{0}-{1}({2})".format(agent.device.brand, agent.device.model, agent.os.family)
+                else:
+                    device_name = "{0}-{1}({2})".format(agent.browser.family, agent.browser.version_string, agent.os.family)
+
+                near_params = data.get('near')
+                try:
+                    from django.contrib.gis.geos import Point
+                    lst = near_params.strip().split(',')
+                    lat, lon = (float(lst[0]), float(lst[1]))
+                    point = Point(lon, lat)
+                except:
+                    point = None
+                    lat = lon = None
+
+                from django.contrib.gis.measure import D
+                city = city_name = None
+                if point:
+                    city = City.objects.filter(point__distance_lte=(point, D(m=500))).first()
+                if city:
+                    city_name = city.name
+                    city_name = city_name + ', {0}'.format(city.country.name) if city.country else city_name
+                if not (lat and lon) and not city_name:
+                    import requests
+                    client_ip_address = request.META.get('HTTP_X_FORWARDED_FOR') or request.META['REMOTE_ADDR']
+                    from django.contrib.gis.geoip2 import GeoIP2
+                    g = GeoIP2()
+                    try:
+                        city_data = g.city(client_ip_address)
+                        city_name = city_data.get('city')
+                        lat = city_data.get('latitude')
+                        lon = city_data.get('longitude')
+                    except AddressNotFoundError:
+                        url = "https://ipapi.co/{0}/json/".format('client_ip_address')
+                        try:
+                            response = requests.get(url)
+                            if response.status_code == 200:
+                                city_name = response.json().get('city')
+                        except:
+                            pass
+                if not city_name and (lat and lon):
+                    import requests
+                    ip_location_url = 'http://api.geonames.org/findNearbyPlaceNameJSON?lat={0}&lng={1}&username={2}'.format(
+                        lat, lon, settings.GEONAMES_USERNAME)
+                    response = requests.get(ip_location_url)
+                    city_data = response.json().get('geonames')
+                    if city_data:
+                        country_name = city_data[0].get('countryName')
+                        city_name = city_data[0].get('name') or city_data[0].get('toponymName')
+                        city_name = city_name + ', ' + country_name
+                    else:
+                        import overpy
+                        api = overpy.Overpass()
+                        response = api.query(
+                            """
+                            [out:json];
+                            node['place'](around:1000,{0}, {1});
+                            out;
+                            """.format(lat, lon)
+                        )
+                        if response.nodes:
+                            city_name = response.nodes[0].tags.get('name')
+                from django.contrib.sites.models import Site
+                if user.profile.country and user.profile.country.default_locale:
+                    country = user.profile.country
+                    language = country.default_locale
+                    if language:
+                        translation.activate(language.code)
+                elif user.profile.language:
+                    language = user.profile.language.code
+                    translation.activate(language)
+                from devices.tasks import login_alert_email
+
+                site = Site.objects.all()[0]
+                base_url = site.domain
+                context = {
+                    'password_reset_url': "{0}{1}".format(base_url, reverse('auth_password_reset')),
+                    'subject': _('Security alert'),
+                    'footer': _('You received this email to let you know about important changes to your PeerBie account.'),
+                    'activity': _('Reset my password'),
+                    'username': user.username,
+                    'device': device_name,
+                    'time': datetime.utcnow().strftime('%Y-%m-%d %H:%M'),
+                    'location': city_name or '',
+                    'message_title': _('New device signed in to'),
+                    'message': _("Your Peerbie Account was just signed in to from a new device.") +
+                    _("You're getting this email to make sure it was you.")
+                }
+
+                login_alert_email.delay(context, user.email)
+                udid = uuid4().hex
+                result.data['device_token'] = udid
+                translation.activate('en')
         return result
 
 

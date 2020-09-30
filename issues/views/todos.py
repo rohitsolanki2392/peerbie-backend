@@ -11,7 +11,7 @@ from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
-from django.db.models import Q
+from django.db.models import Q, F
 from django.contrib.contenttypes.models import ContentType
 # from django.contrib.gis.geos import Point
 
@@ -134,8 +134,19 @@ class ToDoListView(BaseView):
         if 'today' in params:
             queryset = queryset.filter(closed_date__date=datetime.now().date(), status=ToDo.Status.CLOSED.value)
         if 'past' in params:
-            queryset = queryset.filter(closed_date__date__lt=datetime.now().date(),
-                                       status=ToDo.Status.OPEN.value)
+            today = date.today()
+            weekday = today.weekday()
+            start_delta = timedelta(days=weekday, weeks=1)
+            start_of_week = today - start_delta
+            end_of_week = start_of_week + timedelta(days=5)
+
+            end_of_month = today - timedelta(days=today.day)
+            queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
+                Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, closed_date__date__lt=datetime.now().date()) |
+                Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, closed_date__date__lt=end_of_week) |
+                Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, closed_date__date__lt=end_of_month) |
+                Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, closed_date__date__lt=F('one_off__date')))
+
         if 'open' in params:
             queryset = queryset.filter(status=ToDo.Status.OPEN.value)
         if 'priority' in params:
@@ -174,7 +185,7 @@ class ToDoListView(BaseView):
             elif closed == 'Last Week':
                 today = date.today()
                 weekday = today.weekday()
-                start_delta = datetime.timedelta(days=weekday, weeks=1)
+                start_delta = timedelta(days=weekday, weeks=1)
                 start_of_week = today - start_delta
                 end_of_week = start_of_week + timedelta(days=5)
                 queryset = queryset.filter(
@@ -668,8 +679,18 @@ class ToDoForUserListView(BaseView):
         if 'today' in params:
             queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
         if 'past' in params:
-            queryset = queryset.filter(closed_date__date__lt=datetime.now().date(),
-                                       status=ToDo.Status.OPEN.value)
+            today = date.today()
+            weekday = today.weekday()
+            start_delta = timedelta(days=weekday, weeks=1)
+            start_of_week = today - start_delta
+            end_of_week = start_of_week + timedelta(days=5)
+
+            end_of_month = today - timedelta(days=today.day)
+            queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
+                Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, closed_date__date__lt=datetime.now().date()) |
+                Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, closed_date__date__lt=end_of_week) |
+                Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, closed_date__date__lt=end_of_month) |
+                Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, closed_date__date__lt=F('one_off__date')))
         if 'open' in params:
             queryset = queryset.filter(status=ToDo.Status.OPEN.value)
         if 'closed' in params:
@@ -682,7 +703,7 @@ class ToDoForUserListView(BaseView):
             elif closed == 'Last Week':
                 today = date.today()
                 weekday = today.weekday()
-                start_delta = datetime.timedelta(days=weekday, weeks=1)
+                start_delta = timedelta(days=weekday, weeks=1)
                 start_of_week = today - start_delta
                 end_of_week = start_of_week + timedelta(days=5)
                 queryset = queryset.filter(

@@ -651,6 +651,7 @@ class ToDoForUserListView(BaseView):
         if 'newFormat' in params:
             queryset = self.filter_results(todolist=None, queryset=queryset)
             queryset = queryset.order_by('folder__name')
+            queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)
         result = list(filter(None, map(self.filter_results, queryset)))
 

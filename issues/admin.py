@@ -4,7 +4,7 @@ from issues.models import Issue, Product, ToDo
 
 class IssueAdmin(admin.ModelAdmin):
     list_display = ('title', 'product', 'project', 'get_user', 'created')
-    search_fields = ('title', 'description', 'user__username', 'circle__name')
+    search_fields = ('title', 'description', 'user__username', 'network__name')
     raw_id_fields = ('network',)
 
     def get_user(self, obj):

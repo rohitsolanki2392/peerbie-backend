@@ -1335,7 +1335,7 @@ class Like(GenericBase):
         unique_together = ('user', 'content_type', 'content_uid')
 
     def __str__(self):
-        return "User %s liked %s" % (self.user.username, unicode(self.content))
+        return "User %s liked %s" % (self.user.username, str(self.content))
 
     @property
     def serialized_data(self):

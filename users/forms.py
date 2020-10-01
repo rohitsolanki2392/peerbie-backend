@@ -403,7 +403,7 @@ class UserSignupForm(forms.ModelForm):
         help_text=password_validation.password_validators_help_text_html(),
         required=True
     )
-    email = forms.EmailField(required=True)
+    email = forms.EmailField(required=False)
 
     class Meta:
         model = User

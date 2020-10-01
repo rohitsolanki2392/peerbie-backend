@@ -142,10 +142,10 @@ class ToDoListView(BaseView):
 
             end_of_month = today - timedelta(days=today.day)
             queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
-                Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, closed_date__date__lt=datetime.now().date()) |
-                Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, closed_date__date__lt=end_of_week) |
-                Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, closed_date__date__lt=end_of_month) |
-                Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, closed_date__date__lt=F('one_off__date')))
+                Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
+                Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
+                Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
+                Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
 
         if 'open' in params:
             queryset = queryset.filter(status=ToDo.Status.OPEN.value)
@@ -688,10 +688,10 @@ class ToDoForUserListView(BaseView):
 
             end_of_month = today - timedelta(days=today.day)
             queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
-                Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, closed_date__date__lt=datetime.now().date()) |
-                Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, closed_date__date__lt=end_of_week) |
-                Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, closed_date__date__lt=end_of_month) |
-                Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, closed_date__date__lt=F('one_off__date')))
+                Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
+                Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
+                Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
+                Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
         if 'open' in params:
             queryset = queryset.filter(status=ToDo.Status.OPEN.value)
         if 'closed' in params:

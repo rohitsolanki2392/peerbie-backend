@@ -1,6 +1,4 @@
 import logging
-from decimal import Decimal, Context, MAX_PREC, getcontext, setcontext
-
 from django.contrib import admin
 from django import forms
 from django.shortcuts import render
@@ -68,7 +66,6 @@ class LocationForm(forms.ModelForm):
                 self.fields['sub_type'].choices = [(settings.CONFIGURATIONS[i]['sub_type'][k]['value'], k)
                                                    for k in settings.CONFIGURATIONS[i]['sub_type']]
                 self.fields['sub_type'].initial = str(self.instance.sub_type)
-
 
     def clean(self):
         """

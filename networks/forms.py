@@ -944,7 +944,7 @@ class NetworkCreateForm(forms.Form):
                 network.roles.add(role)
 
             for post in PostCategory.objects.filter(slug__in=[
-                    'general', 'events', 'roommate', 'recommendations', 'buy-sell', 'questions', 'crime-safety']):
+                    'general', 'events', 'roommate', 'recommendations', 'buy-sell', 'questions', 'crime-safety', 'meeting', 'status']):
                 network.post_category.add(post)
 
             for service in Service.objects.filter(slug__in=['post', 'event', 'message', 'buy-sell', 'recommend']):
@@ -956,7 +956,9 @@ class NetworkCreateForm(forms.Form):
             for role in Role.objects.filter(slug__in=['employee']):
                 network.roles.add(role)
 
-            for post in PostCategory.objects.filter(slug__in=['general', 'events', 'announcements', 'questions']):
+            for post in PostCategory.objects.filter(slug__in=[
+                    'general', 'events', 'announcements',
+                    'questions' 'meeting', 'status']):
                 network.post_category.add(post)
 
             for service in Service.objects.filter(slug__in=[

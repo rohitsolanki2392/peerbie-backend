@@ -90,9 +90,15 @@ class Device(models.Model):
         if not device:
             # If unable to fetch the device from db, create one new, with available data.
             if network:
-                device = cls(os=os, udid=udid, token=token, network=network, user=user, city_id=city)
+                if udid:
+                    device = cls(os=os, udid=udid, token=token, network=network, user=user, city_id=city)
+                else:
+                    device = cls(os=os, token=token, network=network, user=user, city_id=city)
             else:
-                device = cls(os=os, udid=udid, token=token, user=user, city_id=city)
+                if udid:
+                    device = cls(os=os, udid=udid, token=token, user=user, city_id=city)
+                else:
+                    device = cls(os=os, token=token, user=user, city_id=city)
             device.save()
             # delete_log = False
 

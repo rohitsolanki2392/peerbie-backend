@@ -122,6 +122,8 @@ class NetworkAdmin(admin.ModelAdmin):
     raw_id_fields = ['admin', 'app_logo', 'splash_page', 'contributor', 'city',
                      'geostate', 'logo', 'address', 'country', 'pinned_post']
 
+    filter_horizontal = ('department',)
+
     inlines = [
         NetworkRoleInline,
     ]

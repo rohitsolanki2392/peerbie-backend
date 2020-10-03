@@ -1,13 +1,13 @@
-import logging
+# import logging
 import re
 
 from django.conf import settings
 from django.http import QueryDict
-from django.contrib.gis.geos import Point
+# from django.contrib.gis.geos import Point
 
-from .models import Device, Record
+from .models import Device
 from geo.models import City
-from geo.geo_utils import find_distance_between_points
+# from geo.geo_utils import find_distance_between_points
 from .tasks import log_device
 
 
@@ -30,11 +30,9 @@ class Logger(object):
         """
         location = cls.extract_location(view.request)
 
-        access_level = view.request.META.get(
-            'HTTP_X_ACCESS_LEVEL', 'user').upper()
+        # access_level = view.request.META.get(
+        #     'HTTP_X_ACCESS_LEVEL', 'user').upper()
         udid, os, token, email, city, network = cls.extract_device(view.request)
-        print ("----------------------------")
-        print (udid, os, token, email, city, network)
 
         if not token:
             return None
@@ -53,38 +51,7 @@ class Logger(object):
             user = str(user.id)
         if not network and view.network:
             network = view.network.uid
-        log_device(create_record, os, udid, token, user, email, city, network, location)
-
-        # if udid and (os is not None):
-        #         try:
-        #             # Once the device_log is modified to remove os/app version, stop sending os_version, app_version and
-        #             # make needed changes
-        #             device = Device.retrieve(os, udid, token, user, email, city,
-        #                                      access_level, os_version, app_version, network)
-        #             if create_record and location:
-        #                 records = Record.objects.filter(
-        #                     device=device).order_by('-created')
-        #                 if records and records[0].point:
-        #                     if records[0].point:
-        #                         if find_distance_between_points(
-        #                                 records[0].point.y, records[0].point.x,
-        #                                 location.y, location.x) > RECORD_LOCATION_DISTANCE:
-        #                             if Device.objects.filter(udid=device.udid).exists():
-        #                                 Record.create(device, location=location)
-        #                 else:
-        #                     if Device.objects.filter(udid=device.udid, token=token).exists():
-        #                         Record.create(device, location=location)
-        #         except Exception as e:
-        #             logger = logging.getLogger('important.devices.logging')
-        #             # print "Error while logging device information, UDID: %s" % udid
-        #             logger.error("Error while logging device information,  UDID : '%s' token: '%s'" % (
-        #                 udid, token), exc_info=e)
-
-        #---------------------
-        # if location and view.user:
-        #     # Save the location of user
-        #     view.user.profile.point = location
-        #     # view.user.profile.save()
+        log_device.delay(create_record, os, udid, token, user, email, city, network, location)
 
     @classmethod
     def extract_location(cls, request):
@@ -113,7 +80,7 @@ class Logger(object):
 
         Returns a tuple (udid, os, notification_token, email)
         """
-        invalid = (None, None, None, '', None, None)
+        # invalid = (None, None, None, '', None, None)
 
         # Parse the request, depending on method
         if request.method == 'POST':
@@ -122,7 +89,6 @@ class Logger(object):
             data = request.GET
         else:
             data = cls._decode_data(request)
-
 
         # Detect operating system
         os = None

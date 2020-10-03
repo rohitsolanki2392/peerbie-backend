@@ -72,7 +72,7 @@ urlpatterns = [
     path('<str:username>/tags/<uuid:uid>/', TagDetailView.as_view(), name='user-tags-list'),
     path('<str:username>/invitations/', InvitesListView.as_view(), name='user-invites-list'),
     path('<str:username>/checkins/', UserCheckinsView.as_view(), name='user-checkin-list'),
-    path('<str:username>//password/change/', ChangePasswordView.as_view(), name='user-password-change'),
+    path('<str:username>/password/change/', ChangePasswordView.as_view(), name='user-password-change'),
     path('<str:username>/savedlocations/', SavedLocationForUserListView.as_view(), name='user-saved-location'),
     path('<str:username>/savedlocations/<uuid:pk>/', SavedLocationDetailView.as_view(),
          name='user-saved-location-detail'),

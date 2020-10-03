@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2020-09-23 15:37+0000\n"
+"POT-Creation-Date: 2020-09-30 14:51+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -272,13 +272,13 @@ msgid "'%s' is not a valid url"
 msgstr "%s' geçerli bir URL değildir"
 
 #: generic/views/comments.py:159 issues/views/issues.py:152
-#: issues/views/todos.py:283 posts/views/posts.py:248
+#: issues/views/todos.py:294 posts/views/posts.py:248
 #, python-format
 msgid "'%s' is not a valid location"
 msgstr "'%s' geçerli bir konum değil"
 
 #: generic/views/comments.py:178 issues/views/issues.py:154
-#: issues/views/todos.py:285 posts/views/posts.py:250
+#: issues/views/todos.py:296 posts/views/posts.py:250
 #, python-format
 msgid "'%s' is not a valid member uid"
 msgstr "'%s' geçerli bir üye numarası değildir"
@@ -611,7 +611,7 @@ msgstr "Kullanıcı Adı"
 msgid "This value must contain only letters, numbers and underscores."
 msgstr "Bu değer sadece harf ve alt çizgi içermelidir."
 
-#: networks/forms.py:558
+#: networks/forms.py:558 users/forms.py:400
 msgid "Password"
 msgstr "Parola"
 
@@ -894,7 +894,7 @@ msgstr "bizi %(peerbie_url)s ziyaret edin "
 msgid "Sent by Peerbie app %(email)s "
 msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 
-#: networks/views/networks.py:1565 users/views/registrations.py:198
+#: networks/views/networks.py:1565 users/views/registrations.py:204
 #, python-format
 msgid "Verification code is  %s for your signup request on PeerBie"
 msgstr "PeerBie’daki kayıt isteğiniz için doğrulama kodu : %s "
@@ -918,6 +918,17 @@ msgstr "Bir sorgu oluşturmalısınız."
 #: networks/views/networks.py:1696
 msgid "You must provide a email."
 msgstr "Bir e-posta girmelisiniz."
+
+#: networks/views/networks.py:2901
+msgid "Good Morning! My todays tasks are:"
+msgstr "Selamlar! Bugün aşağıdaki görevler üzerinde çalışacağım:"
+
+#: networks/views/networks.py:2909
+#, python-format
+msgid ""
+"Good Bye! I worked for %(total_time)s hours today and I have completed "
+"following tasks:"
+msgstr "Hoşçakalın! Bugün saat %(total_time)s çalıştım. Ve aşağıdaki görevleri bitirdim:"
 
 #: notifications/models.py:367 utils/datastructures/__init__.py:142
 msgid "Contacts"
@@ -1454,7 +1465,7 @@ msgid "Your password has been changed. You may go ahead and log in now."
 msgstr "Şifreniz değiştirildi. Devam edebilir ve şimdi giriş yapabilirsiniz."
 
 #: templates/overrides/registration/password_reset_confirm.html:4
-#: users/views/users.py:668
+#: users/views/users.py:773
 msgid "Password reset"
 msgstr "Parola sıfırla"
 
@@ -1546,6 +1557,7 @@ msgstr ""
 "belirlemeniz için talimatları e-postayla göndereceğiz."
 
 #: templates/overrides/registration/password_reset_form.html:20
+#: users/views/users.py:735
 msgid "Reset my password"
 msgstr "Parolamı sıfırla"
 
@@ -1696,6 +1708,10 @@ msgstr ""
 "Line Number: %d :-Geçersiz telefon numarası (Ülke kodu içermelidir) Örnek: "
 "19015145784, 1: ülke kodu, 19015145784 - telefon no"
 
+#: users/forms.py:397
+msgid "The two password fields didn’t match."
+msgstr ""
+
 #: users/models.py:581
 msgid "Not Available"
 msgstr "Mevcut Değil"
@@ -1747,43 +1763,43 @@ msgstr "%(network)s ağına hoşgeldiniz!"
 msgid "`conversation` needs to be send"
 msgstr "'sohbet' gönderilmeli"
 
-#: users/views/registrations.py:59
+#: users/views/registrations.py:62
 msgid "Invalid request"
 msgstr "Geçersiz istek"
 
-#: users/views/registrations.py:62
+#: users/views/registrations.py:65
 msgid "A user with that phone number already exists."
 msgstr "Bu telefon numarası ile bir kullanıcı zaten var"
 
-#: users/views/registrations.py:66
+#: users/views/registrations.py:69
 msgid "A user with that email already exists."
 msgstr "Bu e-posta ile bir kullanıcı zaten var"
 
-#: users/views/registrations.py:86 users/views/registrations.py:182
+#: users/views/registrations.py:89 users/views/registrations.py:188
 msgid "Specified platform is not found"
 msgstr "Belirtilen platform bulunamadı"
 
-#: users/views/registrations.py:90
+#: users/views/registrations.py:93
 msgid "Specified location not found"
 msgstr "Belirtilen konum bulunamadı"
 
-#: users/views/registrations.py:95
+#: users/views/registrations.py:98
 msgid "Specified country not found"
 msgstr "Belirtilen ülke bulunamadı"
 
-#: users/views/registrations.py:100
+#: users/views/registrations.py:103
 msgid "Specified language not found"
 msgstr "Belirtilen dil bulunamadı"
 
-#: users/views/registrations.py:189
+#: users/views/registrations.py:195
 msgid "Invalid Phone number"
 msgstr "Geçersiz istek"
 
-#: users/views/registrations.py:193
+#: users/views/registrations.py:199
 msgid "User with phone number already exists"
 msgstr "Bu telefon numarası ile bir kullanıcı zaten var"
 
-#: users/views/registrations.py:205
+#: users/views/registrations.py:211
 msgid "Invalid email"
 msgstr "Geçersiz istek"
 
@@ -1795,9 +1811,35 @@ msgstr "tag belirtilmelidir"
 msgid "contact uids needs to be specified."
 msgstr "kişi UID bilgileri belirtilmelidir"
 
-#: users/views/users.py:332
+#: users/views/users.py:338
 msgid "memberUid is not found"
 msgstr "Belirtilen platform bulunamadı"
+
+#: users/views/users.py:733
+msgid "Security alert"
+msgstr "Güvenlik alarmı"
+
+#: users/views/users.py:734
+msgid ""
+"You received this email to let you know about important changes to your "
+"PeerBie account."
+msgstr ""
+"Bu mesajı PeerBie hesabınızla ile ilgili önemli değişiklikleri haber "
+"vermekiçin gönderdik. "
+
+#: users/views/users.py:740
+msgid "New device signed in to"
+msgstr "Yeni cihaz oturum açtı"
+
+#: users/views/users.py:741
+msgid "Your Peerbie Account was just signed in to from a new device."
+msgstr "PeerBie hesabınıza ile giris yapılmıştır."
+
+#: users/views/users.py:742
+msgid "You're getting this email to make sure it was you."
+msgstr ""
+"Bu mesajı güvenliğiniz için gönderdik. Bu cihaz sizin cihazınız değilse, "
+"aşağıdaki uzantıyı kullanarak parolanızı sıfırlayın."
 
 #: utils/datastructures/__init__.py:140
 msgid "Everyone"
@@ -2091,27 +2133,6 @@ msgstr "1 hafta önce"
 
 #~ msgid "startupType and startupUid is not found"
 #~ msgstr "startUpType ve startupUID bulunamadı"
-
-#~ msgid "Security alert"
-#~ msgstr "Güvenlik alarmı"
-
-#~ msgid ""
-#~ "You received this email to let you know about important changes to your "
-#~ "PeerBie account."
-#~ msgstr ""
-#~ "Bu mesajı PeerBie hesabınızla ile ilgili önemli değişiklikleri haber "
-#~ "vermekiçin gönderdik. "
-
-#~ msgid "New device signed in to"
-#~ msgstr "Yeni cihaz oturum açtı"
-
-#~ msgid "Your Peerbie Account was just signed in to from a new device."
-#~ msgstr "PeerBie hesabınıza ile giris yapılmıştır."
-
-#~ msgid "You're getting this email to make sure it was you."
-#~ msgstr ""
-#~ "Bu mesajı güvenliğiniz için gönderdik. Bu cihaz sizin cihazınız değilse, "
-#~ "aşağıdaki uzantıyı kullanarak parolanızı sıfırlayın."
 
 #~ msgid "Location '%s' doesn't exist"
 #~ msgstr "%s konumu mevcut değil"

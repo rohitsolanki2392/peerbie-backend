@@ -1735,7 +1735,7 @@ class NetworksSearchListView(BaseView):
                         name = name[0]
                     name = name.split('.')[0] if name else None
                     if name:
-                        form = NetworkCreateForm({'admin': User.objects.get(username='system').id,
+                        form = NetworkCreateForm({'admin': self.user.id,
                                                   'networkType': CONFIGURATIONS[network_type]['value'],
                                                   'name': name,
                                                   'state': 1,
@@ -1754,7 +1754,7 @@ class NetworksSearchListView(BaseView):
 
                             try:
                                 image_url = 'http://logo.clearbit.com/:%s' % network.validation_value
-                                image = Upload.create_from_url(image_url, User.objects.get(username='admin'))
+                                image = Upload.create_from_url(image_url, self.user)
                                 network.logo = image
                             except:
                                 pass
@@ -1812,7 +1812,7 @@ class NetworksSearchListView(BaseView):
                             name=resp['name'], network_type=CONFIGURATIONS[network_type]['value']).first()
                         verified = network.verified
                     else:
-                        form = NetworkCreateForm({'admin': User.objects.get(username='system').id,
+                        form = NetworkCreateForm({'admin': self.user.id,
                                                   'networkType': CONFIGURATIONS[network_type]['value'],
                                                   'name': resp['name'],
                                                   'state': 1,
@@ -1840,7 +1840,7 @@ class NetworksSearchListView(BaseView):
                                 url = url + urllib.urlencode(params)
                             try:
                                 image_url = 'http://logo.clearbit.com/:%s' % network.validation_value
-                                image = Upload.create_from_url(image_url, User.objects.get(username='admin'))
+                                image = Upload.create_from_url(image_url, self.user)
                                 network.logo = image
                             except:
                                 pass
@@ -1888,7 +1888,7 @@ class NetworksSearchListView(BaseView):
                             name = content.website
                         else:
                             name = query
-                        form = NetworkCreateForm({'admin': User.objects.get(username='system').id,
+                        form = NetworkCreateForm({'admin': self.user.id,
                                                  'networkType': CONFIGURATIONS[network_type]['value'],
                                                   'name': name,
                                                   'state': 1,
@@ -2244,7 +2244,8 @@ def get_user_network_engagement_report(request):
             else:
                 user_data[author] = {post_type: comment['dcount'],
                                      'user': author.profile.get_full_name, 'count': comment['dcount']}
-        for todo in ToDo.objects.filter(network=network,
+        for todo in ToDo.objects.filter(
+                network=network,
                 created__gte=d).values('assignee', 'type').annotate(
                 dcount=Count('assignee')).order_by('-dcount'):
             author = User.objects.filter(id=todo['assignee']).first()
@@ -2257,7 +2258,8 @@ def get_user_network_engagement_report(request):
             else:
                 user_data[author] = {post_type: todo['dcount'],
                                      'user': author.profile.get_full_name, 'count': todo['dcount']}
-        for issue in Issue.objects.filter(network=network,
+        for issue in Issue.objects.filter(
+                network=network,
                 created__gte=d).values('assignee', 'type').annotate(
                 dcount=Count('assignee')).order_by('-dcount'):
             author = User.objects.filter(id=issue['assignee']).first()
@@ -2479,7 +2481,8 @@ def get_engagements_for_network(request):
             else:
                 user_data[author] = {post_type: comment['dcount'],
                                      'user': author.profile.get_full_name, 'count': comment['dcount']}
-        for todo in ToDo.objects.filter(network=network,
+        for todo in ToDo.objects.filter(
+                network=network,
                 created__gte=date_filter, created__lte=end_time_filter).values('assignee', 'type').annotate(
                 dcount=Count('assignee')).order_by('-dcount'):
             author = User.objects.filter(id=todo['assignee']).first()
@@ -2492,7 +2495,8 @@ def get_engagements_for_network(request):
             else:
                 user_data[author] = {post_type: todo['dcount'],
                                      'user': author.profile.get_full_name, 'count': todo['dcount']}
-        for issue in Issue.objects.filter(network=network,
+        for issue in Issue.objects.filter(
+                network=network,
                 created__gte=date_filter, created__lte=end_time_filter).values('assignee', 'type').annotate(
                 dcount=Count('assignee')).order_by('-dcount'):
             author = User.objects.filter(id=issue['assignee']).first()
@@ -2894,7 +2898,7 @@ class ActiveMembersListView(BaseView):
                     user_log.save()
                 todos_uid = [str(uid) for uid in data[item]]
                 if not self.data.get('end'):
-                    comment_text = "Good Morning! My todays tasks are:"
+                    comment_text = _("Good Morning! My todays tasks are:")
                 else:
                     time_diff = end_time - user_log.start_time
 
@@ -2902,7 +2906,8 @@ class ActiveMembersListView(BaseView):
                     total_minutes = (time_diff.seconds // 60) % 60
                     total_time = "%s.%s" % (total_hours, total_minutes)
                     comment_text = \
-                        "Good Bye! I worked for %s hours today and I have completed following tasks:" % total_time
+                        _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
+                        % {'total_time': total_time}
                 for todo in ToDo.objects.filter(uid__in=todos_uid):
                     comment_text += "\n • %s" % todo.title
                 comment = Comment(

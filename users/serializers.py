@@ -223,7 +223,7 @@ class UserSerializer(serializers.ModelSerializer):
     #         full_name = full_name.replace(full_name[:8], '*' * 8)
     #     return full_name
 
-    @cached
+    # @cached
     def get_formatted_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
             member = Member.objects.filter(user=obj, network=self.network).select_related(
@@ -233,14 +233,14 @@ class UserSerializer(serializers.ModelSerializer):
                 return member.get_formatted_role
         return None
 
-    @cached
+    # @cached
     def get_member_id(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
             member = Member.objects.filter(user=obj, network=self.network).values('uid').first()
             return member['uid']
         return None
 
-    @cached
+    # @cached
     def get_primary_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
             member = Member.objects.filter(user=obj, network=self.network).select_related(

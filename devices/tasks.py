@@ -333,30 +333,31 @@ def update_device_badge_count(data):
 
 @task
 def log_device(create_record, os, udid, token, user, email, city, network, location):
-    if udid and (os is not None):
-        if location:
-            location = Point(location[0], location[1])
-        try:
-            # Once the device_log is modified to remove os/app version, stop sending os_version, app_version and
-            # make needed changes
-            if user:
-                user = User.objects.get(id=user)
-            device = Device.retrieve(os, udid, token, user, email, city, network)
-            if create_record and location:
-                records = Record.objects.filter(
-                    device=device).order_by('-created')
-                if records and records[0].point:
-                    if records[0].point:
-                        if find_distance_between_points(
-                                records[0].point.y, records[0].point.x,
-                                location.y, location.x) > RECORD_LOCATION_DISTANCE:
-                            if Device.objects.filter(udid=device.udid).exists():
-                                Record.create(device, location=location)
-                else:
-                    if Device.objects.filter(udid=device.udid, token=token).exists():
-                        Record.create(device, location=location)
-        except Exception as e:
-            logger = logging.getLogger('important.devices.logging')
-            # print "Error while logging device information, UDID: %s" % udid
-            logger.error("Error while logging device information,  UDID : '%s' token: '%s'" % (
-                udid, token), exc_info=e)
+    if not os:
+        os = Device.OperatingSystems.DESKTOP.value
+    if location:
+        location = Point(location[0], location[1])
+    try:
+        # Once the device_log is modified to remove os/app version, stop sending os_version, app_version and
+        # make needed changes
+        if user:
+            user = User.objects.get(id=user)
+        device = Device.retrieve(os, udid, token, user, email, city, network)
+        if create_record and location:
+            records = Record.objects.filter(
+                device=device).order_by('-created')
+            if records and records[0].point:
+                if records[0].point:
+                    if find_distance_between_points(
+                            records[0].point.y, records[0].point.x,
+                            location.y, location.x) > RECORD_LOCATION_DISTANCE:
+                        if Device.objects.filter(udid=device.udid).exists():
+                            Record.create(device, location=location)
+            else:
+                if Device.objects.filter(udid=device.udid, token=token).exists():
+                    Record.create(device, location=location)
+    except Exception as e:
+        logger = logging.getLogger('important.devices.logging')
+        # print "Error while logging device information, UDID: %s" % udid
+        logger.error("Error while logging device information,  UDID : '%s' token: '%s'" % (
+            udid, token), exc_info=e)

@@ -173,6 +173,8 @@ class Folder(CacheableMixin, models.Model):
         if assign_folder:
             issue.channel = folder.channel
             issue.save()
+        issue.folder = folder
+        issue.save()
 
         FolderContents.objects.filter(
             folder__issue_collection=True,

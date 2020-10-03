@@ -15,7 +15,7 @@ from utils.forms.widgets.location import LocationFormField
 from uploads.models import Upload
 from .filters import JoinedDateFilter, LastSignInUserFilter, CountryFilter, Created
 from networks.models import Network, Member, Channel, ChannelMember
-from network_settings.models import NetworkRole
+from network_settings.models import NetworkRole, Department
 from networks.forms import NetworkCreateForm
 from notifications.models import InAppNotificationType
 from devices.models import OnDemandNotification
@@ -52,10 +52,10 @@ class LocationForm(forms.ModelForm):
         fields = "__all__"
         model = Network
 
-    def clean_sub_type(self):
-        slug = self.cleaned_data.get('sub_type', None)
-        if slug:
-            return float(slug)
+    # def clean_sub_type(self):
+    #     slug = self.cleaned_data.get('subType', None) or self.cleaned_data.get('sub_type', None)
+    #     if slug:
+    #         return round(float(slug), 1)
 
     def __init__(self, *args, **kwargs):
         super(LocationForm, self).__init__(*args, **kwargs)
@@ -66,6 +66,18 @@ class LocationForm(forms.ModelForm):
                 self.fields['sub_type'].choices = [(settings.CONFIGURATIONS[i]['sub_type'][k]['value'], k)
                                                    for k in settings.CONFIGURATIONS[i]['sub_type']]
                 self.fields['sub_type'].initial = str(self.instance.sub_type)
+
+    def clean(self):
+        """
+        Override.
+        """
+        # Pre-load cleaned data from initial, then get the new values
+        cleaned_data = super(LocationForm, self).clean()
+        if 'sub_type' in cleaned_data:
+            cleaned_data['sub_type'] = round(float(cleaned_data['sub_type']))
+        if 'subType' in cleaned_data:
+            cleaned_data['subType'] = round(float(cleaned_data['subType']))
+        return cleaned_data
 
 
 class NotificationForm(forms.ModelForm):
@@ -110,6 +122,8 @@ class NetworkAdmin(admin.ModelAdmin):
     raw_id_fields = ['admin', 'app_logo', 'splash_page', 'contributor', 'city',
                      'geostate', 'logo', 'address', 'country', 'pinned_post']
 
+    filter_horizontal = ('department',)
+
     inlines = [
         NetworkRoleInline,
     ]
@@ -146,6 +160,15 @@ class NetworkAdmin(admin.ModelAdmin):
             'fields': ['timezone', 'reminder_settings']
         }),
     )
+
+    def formfield_for_manytomany(self, db_field, request, **kwargs):
+        if db_field.name == "department":
+            if len(request.path.split('/')) >= 4:
+                network_uid = request.path.split('/')[4]
+                network = Network.objects.filter(uid=network_uid).first()
+                if network and network.network_type:
+                    kwargs["queryset"] = Department.objects.filter(network_type__icontains=network.get_network_type)
+        return super().formfield_for_manytomany(db_field, request, **kwargs)
 
     def render_change_form(self, request, context, *args, **kwargs):
         """Show only added locations in admin form."""
@@ -302,6 +325,8 @@ class NetworkAdmin(admin.ModelAdmin):
     create_post.short_description = 'Create Post'
 
     def save_model(self, request, obj, form, change):
+        if request.POST.get('sub_type'):
+            obj.sub_type = round(float(request.POST.get('sub_type')), 1)
         if form.cleaned_data.get('upload_logo', False):
             payload = form.cleaned_data['upload_logo']
             upload = Upload.create_from_file(payload, request.user)
@@ -321,8 +346,6 @@ class NetworkAdmin(admin.ModelAdmin):
         #     payload = form.cleaned_data['upload_info_image']
         #     upload = Upload.create_from_file(payload, request.user)
         #     obj.info_image = upload
-        if request.POST.get('sub_type'):
-            obj.sub_type = float(request.POST.get('sub_type'))
         obj.save()
 
     def add_locations(self, obj):

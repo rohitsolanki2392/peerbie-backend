@@ -75,6 +75,7 @@ class Folder(CacheableMixin, models.Model):
     collection_type = models.IntegerField(
         choices=CollectionTypes.as_user_friendly(), blank=True, null=True)
     one_off = models.DateTimeField(null=True, blank=True)
+    open_count = models.IntegerField(null=True, blank=True)
 
     def __str__(self):
         return "%s - %s" % (self.user.get_username(), self.name)

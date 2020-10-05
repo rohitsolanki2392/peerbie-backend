@@ -384,7 +384,9 @@ class IssueDetailView(IssueViewBase):
                     form.save_attachment(issue, attachment_type)
             assign_folder = True if not self.data.get('channel', None) \
                 or not self.data.get('channel', None) else False
-            Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
+            folder = Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
+            folder.open_count = folder.issues.filter(status=Issue.Status.OPEN.value).count()
+            folder.save()
             inappnotification_type = InAppNotificationType.objects.get(slug='issue')
 
             issue.create_inappnotifications(self.user, inappnotification_type)

@@ -152,7 +152,7 @@ class FolderListView(BaseView):
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.distinct()
 
-        return self.paginate(queryset.order_by('-created'))
+        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
     def post(self, request):
 
@@ -294,7 +294,7 @@ class FolderForUserListView(FolderListView):
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.distinct()
 
-        return self.paginate(queryset.order_by('-created'))
+        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
     def post(self, request, username):
         user = get_object_or_404(User, username=username)

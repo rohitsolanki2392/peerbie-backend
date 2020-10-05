@@ -513,6 +513,8 @@ class ToDoDetailView(ToDoListView):
             if 'number_of_opens' in data:
                 todo.number_of_opens = data.get('number_of_opens')
             todo.folder = todolist
+            todolist.open_count = todolist.todos.filter(status=Issue.Status.OPEN.value).count()
+            todolist.save()
 
             todo.save()
 

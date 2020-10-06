@@ -144,7 +144,7 @@ class ToDoListListView(BaseView):
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.distinct()
 
-        return self.paginate(queryset.order_by('-created'))
+        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
     def post(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
@@ -414,7 +414,7 @@ class ToDoListForUserListView(BaseView):
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.distinct()
 
-        return self.paginate(queryset.order_by('-created'))
+        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
     def post(self, request, username):
         user = get_object_or_404(User, username=username)

@@ -112,7 +112,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_priority(self, obj):
         return Issue.PriorityType.to_slug(obj.priority)
 
-    @cached
+    # @cached
     def get_comment_count(self, obj):
         return obj.comments.count()
 
@@ -146,7 +146,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_channel(self, obj):
         return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel_id else None
 
-    @cached
+    # @cached
     def get_likes_count(self, obj):
         like = obj.likes.exclude(user=self.user).select_related('user').only(
             'user__username', 'user__first_name', 'user__last_name').first()

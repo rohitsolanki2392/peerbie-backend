@@ -519,13 +519,13 @@ class Issue(models.Model, CacheableMixin):
         msg.save()
 
     def save(self, *args, **kwargs):
-        if self.folder:
+        if self.product:
             if not self.content_privacy:
-                self.content_privacy = self.folder.content_privacy
+                self.content_privacy = self.product.content_privacy
             if not self.channel:
-                self.channel = self.folder.channel
+                self.channel = self.product.channel
             if not self.custom_privacy:
-                self.custom_privacy = self.folder.custom_privacy
+                self.custom_privacy = self.product.custom_privacy
         super().save(*args, **kwargs)
 
     # def delete(self, *args, **kwargs):

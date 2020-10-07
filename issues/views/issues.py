@@ -450,11 +450,11 @@ class ProductsListView(IssueViewBase):
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                 Q(custom_privacy__icontains=self.user.id))
 
         return self.paginate(queryset)
@@ -588,11 +588,11 @@ class ProjectsListView(IssueViewBase):
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                 Q(custom_privacy__icontains=self.user.id))
 
         return self.paginate(queryset)

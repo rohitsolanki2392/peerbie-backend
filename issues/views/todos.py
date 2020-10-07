@@ -11,7 +11,7 @@ from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
-from django.db.models import Q, F
+from django.db.models import Q
 from django.contrib.contenttypes.models import ContentType
 # from django.contrib.gis.geos import Point
 
@@ -635,11 +635,11 @@ class ToDoForUserListView(BaseView):
                     queryset = queryset.filter(channel__isnull=True)
 
             if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            member.content_privacy_conditions |
                                            Q(custom_privacy__icontains=self.user.id))
             else:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id))
 
         if 'role' in params:

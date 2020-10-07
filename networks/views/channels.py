@@ -55,11 +55,11 @@ class ChannelListView(BaseView):
                 member = Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).first()
                 if member and member.content_privacy_conditions:
-                    queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                    queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                                member.content_privacy_conditions |
                                                Q(custom_privacy__icontains=self.user.id) | Q(moderator=self.user))
                 else:
-                    queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                    queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                                Q(custom_privacy__icontains=self.user.id) |
                                                Q(moderator=self.user))
 
@@ -69,7 +69,8 @@ class ChannelListView(BaseView):
         if query:
             uids = queryset.fulltext(query).values_list('uid', flat=True)
             queryset = Channel.objects.filter(uid__in=uids)
-        admin_channels = queryset.filter(moderator=self.user).select_related('logo', 'moderator', 'network').order_by('name')
+        admin_channels = queryset.filter(moderator=self.user).select_related(
+            'logo', 'moderator', 'network').order_by('name')
         channels_uids = ChannelMember.objects.filter(
             state=ChannelMember.States.Active.value, channel__network=network,
             member__user=self.user).values_list('channel_id', flat=True)
@@ -78,7 +79,8 @@ class ChannelListView(BaseView):
         other_channels = queryset.filter(
             access=Channel.AccessTypes.Open.value).exclude(
             uid__in=admin_channels.values_list('uid', flat=True)).exclude(
-            uid__in=member_channels.values_list('uid', flat=True)).select_related('logo', 'moderator', 'network').order_by('name')
+            uid__in=member_channels.values_list('uid', flat=True)).select_related(
+            'logo', 'moderator', 'network').order_by('name')
 
         queryset = list(chain(admin_channels, member_channels, other_channels))
         return self.paginate(queryset)
@@ -411,11 +413,11 @@ class ChannelMemberUserListView(BaseView):
         member = get_object_or_404(Member, pk=member_uid)
         queryset = Channel.objects.filter(network=member.network)
         if member and member.content_privacy_conditions:
-            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                        member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id) |
                                        Q(moderator=self.user))
         else:
-            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                        Q(custom_privacy__icontains=self.user.id) |
                                        Q(moderator=self.user))
         queryset = queryset.exclude(access=Channel.AccessTypes.External.value)

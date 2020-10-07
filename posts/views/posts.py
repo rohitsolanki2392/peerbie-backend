@@ -36,7 +36,7 @@ from ..models import Post, PostAttachment, Choice
 from ..forms import PostForm
 from ..serializers import PostSerializer
 
-from django.db.models import Prefetch
+# from django.db.models import Prefetch
 
 
 loger = logging.getLogger('commands')
@@ -656,11 +656,11 @@ class PostForUserListView(PostListView):
                     if user != self.user:
                         if member and member.content_privacy_conditions:
                             queryset = queryset.filter(
-                                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                 member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
                         else:
                             queryset = queryset.filter(
-                                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                 Q(custom_privacy__icontains=self.user.id))
                         if ChannelMember.objects.filter(
                             channel__network=content, member__user=self.user,
@@ -683,7 +683,8 @@ class PostForUserListView(PostListView):
                 queryset = queryset.filter(
                     content_type=ContentType.objects.get_for_model(ContactInformation)) | posts.filter(
                     content_type=ContentType.objects.get_for_model(ContactInformation),
-                    author__id__in=user_ids).filter(Q(custom_privacy__isnull=True) | Q(custom_privacy__icontains=user.id))
+                    author__id__in=user_ids).filter(Q(custom_privacy__isnull=True) |
+                                                    Q(custom_privacy__icontains=user.id))
                 if content_uid == 'self':
                     queryset = queryset.for_custom_users(user_ids)
 
@@ -756,7 +757,7 @@ class PostForNetworkView(PostListView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        filter_keys = ['type', 'category', 'query', 'channel', 'condition', 'near', 'owner']
+        # filter_keys = ['type', 'category', 'query', 'channel', 'condition', 'near', 'owner']
         params = self.request.GET
         owner = params.get("owner", None)
         role = params.get('role', None)
@@ -772,7 +773,7 @@ class PostForNetworkView(PostListView):
         author_posts = queryset.filter(author=self.user)
 
         if channel_uid:
-            channel = get_object_or_404(Channel.objects.only('uid','access'), uid=channel_uid)
+            channel = get_object_or_404(Channel.objects.only('uid', 'access'), uid=channel_uid)
             if not channel.access == Channel.AccessTypes.Open.value:
                 if not ChannelMember.objects.filter(
                         channel=channel, member__user=self.user, state=ChannelMember.States.Active.value).exists():
@@ -791,17 +792,19 @@ class PostForNetworkView(PostListView):
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                 Q(custom_privacy__icontains=self.user.id))
 
         queryset = queryset | author_posts
 
-        queryset = queryset.select_related('author', 'author__profile', 'network',
-            'last_comment', 'last_comment__user', 'last_comment__user__profile', 'channel', 'folder')
+        queryset = queryset.select_related(
+            'author', 'author__profile', 'network',
+            'last_comment', 'last_comment__user',
+            'last_comment__user__profile', 'channel', 'folder')
 
         # queryset = queryset.select_related('author', 'author__profile', 'network',
         #     'last_comment', 'last_comment__user', 'last_comment__user__profile', 'channel',  'channel__moderator',
@@ -850,14 +853,16 @@ class PostForNetworkView(PostListView):
             queryset = queryset.order_by('-modified')
             # if not any(name in params for name in filter_keys) and network.pinned_post:
             if network.pinned_post_id and queryset.filter(uid=network.pinned_post_id).exists():
-                queryset = list(chain(Post.objects.filter(uid=network.pinned_post_id).select_related('author', 'author__profile', 'network',
-                'last_comment', 'last_comment__user', 'last_comment__user__profile', 'channel', 'folder').annotate_for_user(self.user), queryset.exclude(
+                queryset = list(chain(Post.objects.filter(
+                    uid=network.pinned_post_id).select_related(
+                    'author', 'author__profile', 'network',
+                    'last_comment', 'last_comment__user', 'last_comment__user__profile',
+                    'channel', 'folder').annotate_for_user(self.user), queryset.exclude(
                     uid=network.pinned_post_id)))
-                #.prefetch_related('author__profile__images', 'last_comment__user__profile__images')
+                # .prefetch_related('author__profile__images', 'last_comment__user__profile__images')
         update_user_details = params.get('update_user_details', False)
         if not update_user_details:
             update_last_seen.delay(str(member.uid), content_type='member')
-        
         return self.paginate(queryset)
 
     def post(self, request, network_uid):

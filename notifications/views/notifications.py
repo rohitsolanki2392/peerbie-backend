@@ -126,9 +126,9 @@ class InAppNotificationsListView(BaseView):
         params = self.request.GET
         self.check_user_relations(username)
         profile = self.user.profile
-        # update_user_details = params.get('update_user_details', False)
-        # if not update_user_details:
-        #     update_last_seen.delay(str(profile.id), content_type='profile_last_seen')
+        update_user_details = params.get('update_user_details', False)
+        if not update_user_details:
+            update_last_seen.delay(str(profile.id), content_type='profile_last_seen')
 
         if params.get('contentType') and params.get('contentType') == 'contacts':
             queryset = InAppNotifications.objects.filter(network__isnull=True)
@@ -149,11 +149,12 @@ class InAppNotificationsListView(BaseView):
         else:
             # Get the messages associated with the user
             queryset = self.user.messages.all()
-            for member in Member.objects.filter(state=Member.States.Active.value, user=self.user).select_related('membership_level'):
+            for member in Member.objects.filter(
+                    state=Member.States.Active.value, user=self.user).select_related('membership_level'):
                 member_qs = InAppNotifications.objects.filter(network__uid=member.network_id, channel__isnull=True)
                 if member and member.content_privacy_conditions:
                     member_qs = member_qs.filter(Q(
-                        content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                        content_privacy__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
                 queryset = queryset | member_qs
             channel_uids = ChannelMember.objects.filter(member__user_id=self.user.id).values_list(
@@ -175,7 +176,6 @@ class InAppNotificationsListView(BaseView):
         queryset = queryset.distinct()
         queryset = queryset.exclude(user=self.user)
         queryset = queryset.exclude(user__isnull=True)
-
 
         return self.paginate(queryset)
 
@@ -206,7 +206,8 @@ class InAppNotificationsForNetworkListView(BaseView):
     def filter_results(self, queryset, network_id, member=None):
         """Filters the messages"""
         params = self.request.GET
-        queryset = queryset.exclude(user=self.user, inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
+        queryset = queryset.exclude(
+            user=self.user, inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
 
         # filter by scope
         filter_type = params.get('type', None)
@@ -225,7 +226,7 @@ class InAppNotificationsForNetworkListView(BaseView):
 
         if member and member.content_privacy_conditions:
             queryset = queryset.filter(Q(
-                content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                content_privacy__isnull=True, custom_privacy__isnull=True) |
                 member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
         params = self.request.GET
         if 'role' in params:

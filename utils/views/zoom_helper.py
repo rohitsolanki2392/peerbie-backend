@@ -11,7 +11,7 @@ from api.views import BaseView
 from api.exceptions import ErrorBadRequest, ErrorPermissions
 from users.models import Profile
 from rest_framework.permissions import AllowAny
-
+from posts.models import Post
 
 class ZoomOauthView(BaseView):
     allowed_methods = ['post']
@@ -111,6 +111,12 @@ class ZoomEventView(BaseView):
                        'cache-control': 'no-cache'}
             res = requests.post(zoom_url, d, headers=headers)
             print (res.status_code)
+        elif data.get('event') == 'meeting.started':
+            if Post.objects.filter(meeting_id=data['payload']['object']['id']).exists():
+                Post.objects.filter(meeting_id=data['payload']['object']['id']).update(meeting_status=2)
+        elif data.get('event') == 'meeting.ended':
+            if Post.objects.filter(meeting_id=data['payload']['object']['id']).exists():
+                Post.objects.filter(meeting_id=data['payload']['object']['id']).update(meeting_status=3)
 
         return Response({'message': "Success"}, status=status.HTTP_200_OK)
 

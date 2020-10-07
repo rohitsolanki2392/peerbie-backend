@@ -113,11 +113,14 @@ class ZoomEventView(BaseView):
             print (res.status_code)
         elif data.get('event') == 'meeting.started':
             if Post.objects.filter(meeting_id=data['payload']['object']['id']).exists():
-                Post.objects.filter(meeting_id=data['payload']['object']['id']).update(meeting_status=2)
+                post = Post.objects.filter(meeting_id=data['payload']['object']['id']).first()
+                post.meeting_status = 2
+                post.save()
         elif data.get('event') == 'meeting.ended':
             if Post.objects.filter(meeting_id=data['payload']['object']['id']).exists():
-                Post.objects.filter(meeting_id=data['payload']['object']['id']).update(meeting_status=3)
-
+                post = Post.objects.filter(meeting_id=data['payload']['object']['id']).first()
+                post.meeting_status = 3
+                post.save()
         return Response({'message': "Success"}, status=status.HTTP_200_OK)
 
 

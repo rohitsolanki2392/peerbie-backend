@@ -658,7 +658,7 @@ class Post(CacheableMixin, GeoObject):
         return Flag.for_content(self)
 
     @property
-    @cached
+    # @cached
     def rsvps(self):
         from generic.models import RSVP
         return RSVP.for_content(self)

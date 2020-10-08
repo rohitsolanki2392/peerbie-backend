@@ -108,6 +108,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'join_url',
                   'meeting_id',
                   'meeting_password',
+                  'meeting_status',
                   'mentioned_users',
                   'pinned_post',
                   'rating',

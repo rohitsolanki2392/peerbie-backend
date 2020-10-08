@@ -16,7 +16,7 @@ from generic.models import Invite
 from posts.models import Post
 from ..models import Network, Member, Channel, ChannelMember
 from ..forms import ChannelForm
-from users.models import ContactInformation, Tag
+# from users.models import ContactInformation, Tag
 from ..serializers import ChannelSerializer, ChannelMemberSerializer
 
 
@@ -104,13 +104,13 @@ class ChannelListView(BaseView):
             channel.moderator = self.user
             custom_privacy = self.data.get('custom_privacy', None)
             if custom_privacy:
-                if not custom_privacy.startswith('['):
-                    tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
-                    if tag:
-                        user_ids = ContactInformation.objects.filter(tags=tag, imported_users=self.user).values_list(
-                            'user_contact__user_id', flat=True)
-                        custom_privacy = str([id for id in user_ids if id])
-                        channel.custom_privacy = custom_privacy
+                # if not custom_privacy.startswith('['):
+                #     tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
+                #     if tag:
+                #         user_ids = ContactInformation.objects.filter(tags=tag, imported_users=self.user).values_list(
+                #             'user_contact__user_id', flat=True)
+                #         custom_privacy = str([id for id in user_ids if id])
+                channel.custom_privacy = custom_privacy
 
             if not channel.custom_privacy:
                 channel.custom_privacy = custom_privacy

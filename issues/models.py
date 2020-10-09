@@ -207,6 +207,7 @@ class Issue(models.Model, CacheableMixin):
     linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
     due_time = models.CharField(max_length=10, null=True, blank=True)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
+    estimated_time = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return self.title or self.description or '--'

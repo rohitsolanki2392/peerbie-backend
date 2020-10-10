@@ -75,7 +75,7 @@ class FolderListView(BaseView):
                 if not member:
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
-                    folders = folders.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                    folders = folders.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                              member.content_privacy_conditions |
                                              Q(custom_privacy__icontains=member.user_id))
 
@@ -126,11 +126,11 @@ class FolderListView(BaseView):
                     queryset = queryset.filter(channel__isnull=True)
 
             if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            member.content_privacy_conditions |
                                            Q(custom_privacy__icontains=self.user.id))
             else:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id))
 
         queryset = author_folders | queryset
@@ -152,7 +152,7 @@ class FolderListView(BaseView):
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.distinct()
 
-        return self.paginate(queryset.order_by('-created'))
+        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
     def post(self, request):
 
@@ -275,11 +275,11 @@ class FolderForUserListView(FolderListView):
                     queryset = queryset.filter(channel__isnull=True)
 
             if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            member.content_privacy_conditions |
                                            Q(custom_privacy__icontains=self.user.id))
             else:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id))
 
         if 'role' in params:
@@ -294,7 +294,7 @@ class FolderForUserListView(FolderListView):
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.distinct()
 
-        return self.paginate(queryset.order_by('-created'))
+        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
     def post(self, request, username):
         user = get_object_or_404(User, username=username)
@@ -451,11 +451,11 @@ class FolderContentsView(FolderListView):
                         queryset = queryset.filter(channel__isnull=True)
 
             if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            member.content_privacy_conditions |
                                            Q(custom_privacy__icontains=self.user.id) | Q(user=self.user))
             else:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id) |
                                            Q(user=self.user))
             post_uids = queryset.values_list('content_uid', flat=True)
@@ -554,7 +554,7 @@ class IssueCollectionsListView(BaseView):
                 if not member:
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
-                    folders = folders.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                    folders = folders.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                              member.content_privacy_conditions |
                                              Q(custom_privacy__icontains=member.user_id))
 
@@ -608,11 +608,11 @@ class IssueCollectionsListView(BaseView):
                 queryset = queryset.filter(channel__isnull=True)
 
         if member and member.content_privacy_conditions:
-            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                        member.content_privacy_conditions |
                                        Q(custom_privacy__icontains=self.user.id))
         else:
-            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                        Q(custom_privacy__icontains=self.user.id))
         queryset = queryset | author_folders
 
@@ -694,11 +694,11 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                         queryset = queryset.filter(channel__isnull=True)
 
             if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            member.content_privacy_conditions |
                                            Q(custom_privacy__icontains=self.user.id) | Q(user=self.user))
             else:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id) |
                                            Q(user=self.user))
 

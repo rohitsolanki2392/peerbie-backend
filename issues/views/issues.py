@@ -384,7 +384,9 @@ class IssueDetailView(IssueViewBase):
                     form.save_attachment(issue, attachment_type)
             assign_folder = True if not self.data.get('channel', None) \
                 or not self.data.get('channel', None) else False
-            Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
+            folder = Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
+            folder.open_count = folder.issues.filter(status=Issue.Status.OPEN.value).count()
+            folder.save()
             inappnotification_type = InAppNotificationType.objects.get(slug='issue')
 
             issue.create_inappnotifications(self.user, inappnotification_type)
@@ -448,11 +450,11 @@ class ProductsListView(IssueViewBase):
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                 Q(custom_privacy__icontains=self.user.id))
 
         return self.paginate(queryset)
@@ -586,11 +588,11 @@ class ProjectsListView(IssueViewBase):
 
         if member.content_privacy_conditions:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
                 Q(custom_privacy__icontains=self.user.id))
         else:
             queryset = queryset.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                 Q(custom_privacy__icontains=self.user.id))
 
         return self.paginate(queryset)

@@ -69,7 +69,7 @@ class ToDoListListView(BaseView):
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
                     todolists = todolists.filter(
-                        Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                        Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=member.user_id))
 
@@ -118,11 +118,11 @@ class ToDoListListView(BaseView):
                 queryset = queryset.filter(channel__isnull=True)
 
         if member and member.content_privacy_conditions:
-            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                        member.content_privacy_conditions |
                                        Q(custom_privacy__icontains=self.user.id))
         else:
-            queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                        Q(custom_privacy__icontains=self.user.id))
 
         queryset = author_todolists | queryset
@@ -144,7 +144,7 @@ class ToDoListListView(BaseView):
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.distinct()
 
-        return self.paginate(queryset.order_by('-created'))
+        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
     def post(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
@@ -257,7 +257,7 @@ class ToDoListDetailView(BaseView):
                     raise ErrorCredentials()
                 if member.content_privacy_conditions:
                     todolists = todolists.filter(
-                        Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                        Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=member.user_id))
 
@@ -395,11 +395,11 @@ class ToDoListForUserListView(BaseView):
                     queryset = queryset.filter(channel__isnull=True)
 
             if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            member.content_privacy_conditions |
                                            Q(custom_privacy__icontains=self.user.id))
             else:
-                queryset = queryset.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id))
 
         if 'role' in params:
@@ -414,7 +414,7 @@ class ToDoListForUserListView(BaseView):
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.distinct()
 
-        return self.paginate(queryset.order_by('-created'))
+        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
     def post(self, request, username):
         user = get_object_or_404(User, username=username)

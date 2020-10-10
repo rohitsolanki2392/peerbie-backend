@@ -210,6 +210,13 @@ class Post(CacheableMixin, GeoObject):
         ISSUE = 5
         MEETING = 6
 
+
+    class MeetingStatus(CustomEnum):
+        SCHEDULED = 1
+        STARTED = 2
+        ENDED = 3
+
+
     objects = models.Manager.from_queryset(PostQuerySet)()
     current_posts = models.Manager.from_queryset(CurrentPostQuerySet)()
 
@@ -271,6 +278,9 @@ class Post(CacheableMixin, GeoObject):
     meeting_id = models.CharField(null=True, blank=True, max_length=200)
     recurrence = models.TextField(blank=True, null=True)
     meeting_password = models.CharField(null=True, blank=True, max_length=100)
+    meeting_status = models.IntegerField(default=1, choices=MeetingStatus.as_user_friendly())
+
+
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
     last_comment = models.ForeignKey(
         'generic.Comment',
@@ -658,7 +668,7 @@ class Post(CacheableMixin, GeoObject):
         return Flag.for_content(self)
 
     @property
-    @cached
+    # @cached
     def rsvps(self):
         from generic.models import RSVP
         return RSVP.for_content(self)

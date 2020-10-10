@@ -108,6 +108,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'join_url',
                   'meeting_id',
                   'meeting_password',
+                  'meeting_status',
                   'mentioned_users',
                   'pinned_post',
                   'rating',
@@ -153,7 +154,7 @@ class PostSerializer(serializers.ModelSerializer):
     def check_new_post(self, obj):
         return True if getattr(obj, 'posts_last_seen', False) else False
 
-    @cached
+    # @cached
     def get_rsvp_count(self, obj):
         if obj.type == Post.Types.EVENT.value:
             return obj.rsvps.count()
@@ -183,25 +184,25 @@ class PostSerializer(serializers.ModelSerializer):
     def get_privacy(self, obj):
         return formatted_privacy_settings(obj)
 
-    @cached
+    # @cached
     def get_total_vote_count(self, obj):
         if obj.choices.exists():
             return obj.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
         return 0
 
-    @cached
+    # @cached
     def get_rsvp_yes_count(self, obj):
         if obj.type == Post.Types.EVENT.value:
             return obj.rsvps.filter(attending=1).count()
         return 0
 
-    @cached
+    # @cached
     def get_rsvp_no_count(self, obj):
         if obj.type == Post.Types.EVENT.value:
             return obj.rsvps.filter(attending=0).count()
         return 0
 
-    @cached
+    # @cached
     def get_rsvp_maybe_count(self, obj):
         if obj.type == Post.Types.EVENT.value:
             return obj.rsvps.filter(attending=2).count()
@@ -288,7 +289,7 @@ class PostSerializer(serializers.ModelSerializer):
     def get_state(self, obj):
         return Post.States.to_slug(obj.state)
 
-    @cached
+    # @cached
     def get_comment_count(self, obj):
         return obj.comments.count()
 

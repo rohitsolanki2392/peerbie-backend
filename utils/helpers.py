@@ -35,10 +35,10 @@ def get_privacy_filtered_results(member, queryset):
 
     if member.content_privacy_conditions:
         queryset = queryset.filter(
-            Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
+            Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
             Q(custom_privacy__icontains=member.user.id))
     else:
         queryset = queryset.filter(
-            Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+            Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
             Q(custom_privacy__icontains=member.user.id))
     return queryset

@@ -16,10 +16,9 @@ from posts.models import Post
 from notifications.models import InAppNotifications, InAppNotificationType
 from rest_framework.permissions import AllowAny
 from posts.serializers import PostSerializer
-from notifications.serializers import UserNotificationSerializer, InAppNotificationSerializer
+from notifications.serializers import InAppNotificationSerializer
 from networks.serializers import ChannelSerializer
 from folders.serializers import FolderSerializer
-
 
 
 class AppRedirectView(GenericView):
@@ -85,7 +84,7 @@ class GetPostView(BaseView):
         network = member.network
         if member.content_privacy_conditions:
             posts = posts.filter(
-                Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                 member.content_privacy_conditions |
                 Q(custom_privacy__icontains=member.user_id))
 
@@ -129,7 +128,7 @@ class GetNotificationView(BaseView):
                     network=member.network, channel__isnull=True, uid=notification_uid)
                 if member and member.content_privacy_conditions:
                     member_qs = member_qs.filter(
-                        Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                        Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=user.id))
                 queryset = queryset | member_qs
@@ -205,7 +204,7 @@ class GetFolderView(BaseView):
                 if folder.content_privacy:
                     folders = Folder.objects.filter(uid=folder.uid)
                     if member.content_privacy_conditions:
-                        folders = folders.filter(Q(content_privacy__key__isnull=True, custom_privacy__isnull=True) |
+                        folders = folders.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                                  member.content_privacy_conditions |
                                                  Q(custom_privacy__icontains=member.user_id))
 

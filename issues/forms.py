@@ -67,6 +67,7 @@ class IssueForm(forms.Form):
         required=False
     )
     one_off = forms.DateTimeField(required=False)
+    estimated_time = forms.DateTimeField(required=False)
 
     FIELD_NAME_MAP = {
         'title': 'title',
@@ -85,7 +86,8 @@ class IssueForm(forms.Form):
         'network': 'network',
         'assignee': 'assigned_user',
         'one_off': 'one_off',
-        'project': 'project'
+        'project': 'project',
+        'estimated_time': 'estimated_time'
     }
 
     def get_preview(self, url):

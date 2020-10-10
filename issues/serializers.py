@@ -112,7 +112,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_priority(self, obj):
         return Issue.PriorityType.to_slug(obj.priority)
 
-    @cached
+    # @cached
     def get_comment_count(self, obj):
         return obj.comments.count()
 
@@ -146,7 +146,7 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     def get_channel(self, obj):
         return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel_id else None
 
-    @cached
+    # @cached
     def get_likes_count(self, obj):
         like = obj.likes.exclude(user=self.user).select_related('user').only(
             'user__username', 'user__first_name', 'user__last_name').first()
@@ -197,7 +197,8 @@ class ToDoSerializer(BaseIssueSerializer):
     class Meta:
         model = Issue
         fields = ('repeat_cycle', 'assigned_user', 'one_off', 'related_content',
-                  'due_time', 'post_uid', 'folder_details', 'number_of_opens') + BaseIssueSerializer.Meta.fields
+                  'due_time', 'post_uid', 'folder_details', 'number_of_opens', 'estimated_time'
+                  ) + BaseIssueSerializer.Meta.fields
 
     def get_repeat_cycle(self, obj):
         return Issue.RepeatCycles.to_slug(obj.repeat_cycle)

@@ -20,6 +20,7 @@ from djangorestframework_camel_case.parser import CamelCaseJSONParser
 
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework_simplejwt.tokens import AccessToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 
@@ -754,10 +755,14 @@ class AuthTokenRefreshView(TokenRefreshView):
 
     def post(self, request, *args, **kwargs):
         result = super().post(request, *args, **kwargs)
-        username = result.data.get('username')
-        user = User.objects.filter(username=username).first()
-        if user:
-            update_last_login(None, user)
+        if result.data.get('access'):
+            try:
+                validated_token = AccessToken(result.data.get('access'))
+                user_id = validated_token.get('user_id')
+                user = User.objects.filter(id=user_id).first()
+                update_last_login(None, user)
+            except Exception:
+                print('error updating last_login')
         return result
 
 

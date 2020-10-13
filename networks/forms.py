@@ -745,7 +745,7 @@ class ChannelForm(forms.Form):
 
 
 class StringWidget(forms.widgets.Input):
-    def render(self, name, value, attrs=None):
+    def render(self, name, value, attrs=None, renderer=None):
         # Create a hidden field first
         hidden_field = forms.HiddenInput(attrs)
         return mark_safe(u'<p>%s</p>%s' % (value, hidden_field.render(value, attrs)))

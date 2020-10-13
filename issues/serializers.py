@@ -198,7 +198,7 @@ class ToDoSerializer(BaseIssueSerializer):
     class Meta:
         model = Issue
         fields = ('repeat_cycle', 'assigned_user', 'one_off', 'related_content',
-                  'due_time', 'post_uid', 'folder_details', 'number_of_opens', 'estimated_time'
+                  'due_time', 'post_uid', 'folder_details', 'number_of_opens', 'estimated_time',
                   'repeat_freequency'
                   ) + BaseIssueSerializer.Meta.fields
 

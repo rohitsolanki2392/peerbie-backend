@@ -3,7 +3,10 @@ from __future__ import unicode_literals
 # import pytz
 # import json
 import uuid
-# from uuidfield.fields import UUIDField
+import calendar
+from datetime import datetime, timedelta
+from dateutil.relativedelta import relativedelta
+from geo.models import Timezone
 
 from django.db import models
 from django.contrib.auth.models import User
@@ -161,6 +164,13 @@ class Issue(models.Model, CacheableMixin):
         MONTHLY = 3
         ONE_OFF = 4
 
+    class RepeatFreequency(CustomEnum):
+        NONE = 0
+        DAILY = 1
+        WEEKLY = 2
+        MONTHLY = 3
+        YEARLY = 4
+
     objects = models.Manager.from_queryset(IssueQuerySet)()
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
@@ -208,6 +218,8 @@ class Issue(models.Model, CacheableMixin):
     due_time = models.CharField(max_length=10, null=True, blank=True)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
     estimated_time = models.DateTimeField(null=True, blank=True)
+    repeat_freequency = models.IntegerField(
+        choices=RepeatFreequency.as_user_friendly(), blank=True, null=True)
 
     def __str__(self):
         return self.title or self.description or '--'
@@ -245,6 +257,38 @@ class Issue(models.Model, CacheableMixin):
             return [{'id': user.id, 'name': get_user_full_name(user)} for user in
                     User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
+
+    def next_weekday(self, d, weekday):
+        days_ahead = weekday - d.weekday()
+        if days_ahead <= 0:
+            days_ahead += 7
+        return d + timedelta(days_ahead)
+
+    @property
+    def set_one_off(self):
+        if self.network and self.network.reminder_settings:
+            settings = self.network.reminder_settings
+            if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
+                tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
+                one_off = datetime.now(tz_info.as_pytz_timezone)
+            else:
+                one_off = datetime.now()
+            hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
+            if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
+                one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
+            elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
+                start_week = settings.get('week_start', 'Monday')
+                week_day = list(calendar.day_name).index(start_week.capitalize())
+                one_off = self.next_weekday(one_off, week_day).replace(hour=hour, minute=0, second=0)
+            elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
+                month_start = settings.get('month_start', '1')
+                one_off = one_off.replace(
+                    day=int(month_start), hour=hour, minute=0, second=0) + relativedelta(months=1)
+            elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
+                one_off = one_off.replace(
+                    day=int(1), hour=hour, minute=0, second=0) + relativedelta(years=1, month=1)
+            self.one_off = one_off
+        return self
 
     # @property
     # def safe_role_details(self):

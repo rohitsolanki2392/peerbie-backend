@@ -811,6 +811,20 @@ GROUP_ROLES = {
             'simple': True,
             'CP': False,
             'valueLabel': None
+        }),
+        ('manager', {
+            'model': 'Member',
+            'name': _('Manager'),
+            'field': 'manager',
+            'key': 'manager',
+            'type': 'member',
+            'filterable': False,
+            'visible': True,
+            'mandatory': False,
+            'value': None,
+            'simple': True,
+            'CP': False,
+            'valueLabel': None
         })
     ]),
     'community-member': OrderedDict([

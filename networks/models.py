@@ -448,6 +448,7 @@ class Member(models.Model, CacheableMixin):
         null=True, blank=True, on_delete=models.SET_NULL)
 
     todolist = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.SET_NULL)
+    manager = models.ForeignKey('Member', null=True, blank=True, on_delete=models.CASCADE, related_name='role_manager')
 
     @property
     def my_relations(self):

@@ -68,6 +68,10 @@ class IssueForm(forms.Form):
     )
     one_off = forms.DateTimeField(required=False)
     estimated_time = forms.DateTimeField(required=False)
+    repeat_freequency = forms.ChoiceField(
+        choices=Issue.RepeatFreequency.as_user_friendly_slugs(),
+        required=False
+    )
 
     FIELD_NAME_MAP = {
         'title': 'title',
@@ -87,7 +91,8 @@ class IssueForm(forms.Form):
         'assignee': 'assigned_user',
         'one_off': 'one_off',
         'project': 'project',
-        'estimated_time': 'estimated_time'
+        'estimated_time': 'estimated_time',
+        'repeat_freequency': 'repeat_freequency'
     }
 
     def get_preview(self, url):

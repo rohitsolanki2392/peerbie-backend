@@ -787,6 +787,7 @@ class RoleAdminForm(forms.ModelForm):
     classmates = forms.CharField(required=False, widget=forms.HiddenInput())
     primary_role = forms.ChoiceField(required=False)
     default_content_privacy = forms.ChoiceField(required=False)
+    manager = forms.CharField(required=False, widget=forms.HiddenInput())
 
     class Meta:
         model = Role
@@ -944,7 +945,8 @@ class NetworkCreateForm(forms.Form):
                 network.roles.add(role)
 
             for post in PostCategory.objects.filter(slug__in=[
-                    'general', 'events', 'roommate', 'recommendations', 'buy-sell', 'questions', 'crime-safety', 'meeting', 'status']):
+                    'general', 'events', 'roommate', 'recommendations',
+                    'buy-sell', 'questions', 'crime-safety', 'meeting', 'status']):
                 network.post_category.add(post)
 
             for service in Service.objects.filter(slug__in=['post', 'event', 'message', 'buy-sell', 'recommend']):

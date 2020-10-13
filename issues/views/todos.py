@@ -102,10 +102,6 @@ class ToDoListView(BaseView):
         filtered = any([i for i in params if i in ['query', 'today', 'past', 'priority', 'reminder']])
         if post and not filtered:
             return self.paginate(queryset, post)
-        #     queryset = list(chain(folder_contents.filter(content_uid=post.uid),
-        #                           folder_contents.filter(content_uid__in=queryset.values_list('uid', flat=True))))
-        # else:
-        #     queryset = folder_contents.filter(content_uid__in=queryset.values_list('uid', flat=True))
         return self.paginate(queryset)
 
     def filter_results(self, queryset):
@@ -301,6 +297,9 @@ class ToDoListView(BaseView):
                 todo.type = ToDo.Types.TODO.value
                 todo.linked_issue = linked_issue
                 todo.linked_post = linked_post
+
+                if todo.repeat_freequency:
+                    todo.set_one_off
 
                 if data.get('network'):
                     network = Network.objects.filter(uid=data.get('network')).first()

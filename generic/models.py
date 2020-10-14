@@ -1531,7 +1531,7 @@ class Reminder(GenericBase):
         unique_together = ('user', 'content_type', 'content_uid')
 
     def __str__(self):
-        return "User %s added a reminder %s" % (self.user.username, unicode(self.content))
+        return "User %s added a reminder %s" % (self.user.username, str(self.content))
 
     @property
     def serialized_data(self):

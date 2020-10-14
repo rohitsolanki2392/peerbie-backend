@@ -220,6 +220,7 @@ class Issue(models.Model, CacheableMixin):
     estimated_time = models.DateTimeField(null=True, blank=True)
     repeat_freequency = models.IntegerField(
         choices=RepeatFreequency.as_user_friendly(), blank=True, null=True)
+    repeat_time = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return self.title or self.description or '--'
@@ -287,7 +288,7 @@ class Issue(models.Model, CacheableMixin):
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
                 one_off = one_off.replace(
                     day=int(1), hour=hour, minute=0, second=0) + relativedelta(years=1, month=1)
-            self.one_off = one_off
+            self.repeat_time = one_off
         return self
 
     # @property

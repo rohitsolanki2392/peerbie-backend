@@ -300,6 +300,8 @@ class ToDoListView(BaseView):
 
                 if todo.repeat_freequency:
                     todo.set_one_off
+                else:
+                    todo.repeat_time = None
 
                 if data.get('network'):
                     network = Network.objects.filter(uid=data.get('network')).first()
@@ -478,6 +480,10 @@ class ToDoDetailView(ToDoListView):
             if data.get('closed_date'):
                 closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
                 todo.closed_date = closed_date
+            if todo.repeat_freequency:
+                todo.set_one_off
+            else:
+                todo.repeat_time = None
             todo.save()
             if todolist:
                 FolderContents.objects.filter(

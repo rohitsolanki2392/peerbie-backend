@@ -25,6 +25,7 @@ class Command(BaseCommand):
             try:
                 todo.set_one_off
                 todo.pk = None
+                todo.number_of_opens += 1
                 todo.save()
             except Exception as e:
                 print (e)

@@ -114,7 +114,9 @@ class CommentSerializer(serializers.ModelSerializer):
         from users.serializers import UserSerializer
         network = self.network or obj.network
         if obj.mentioned_users.exists():
-            return UserSerializer(obj.mentioned_users.select_related('profile').prefetch_related('profile__images').all(), network=network, many=True).data
+            return UserSerializer(
+                obj.mentioned_users.select_related('profile').prefetch_related(
+                    'profile__images').all(), network=network, many=True).data
         else:
             return None
 
@@ -134,7 +136,10 @@ class CommentSerializer(serializers.ModelSerializer):
         network = self.network or obj.network
         return [{'uid': child.uid, 'text': child.text,
                  'user': UserSerializer(child.user,
-                                        network=network).data} for child in obj.comment_set.select_related('user', 'user__profile').only('uid', 'text', 'user')]
+                                        network=network).data} for child in obj.comment_set.select_related(
+                'user', 'user__profile').only(
+                'uid', 'text', 'user')]
+
     @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
@@ -241,6 +246,7 @@ class ShareSerializer(serializers.ModelSerializer):
 class ReminderSerializer(serializers.ModelSerializer):
 
     event_reminder_option = serializers.SerializerMethodField()
+    reminder_option = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -254,6 +260,11 @@ class ReminderSerializer(serializers.ModelSerializer):
     def get_event_reminder_option(self, obj):
         if obj.event_reminder_option:
             return obj.EventReminderOptions.to_slug(obj.event_reminder_option)
+        return None
+
+    def get_reminder_option(self, obj):
+        if obj.reminder_option:
+            return obj.ReminderPeriod.to_slug(obj.reminder_option)
         return None
 
 

@@ -181,7 +181,7 @@ class IssueForm(forms.Form):
             cleaned_data['repeat_cycle'] = Issue.RepeatCycles.DAILY.value
 
         if 'repeat_freequency' in cleaned_data:
-            cleaned_data['repeat_freequency'] = Issue.RepeatCycles.from_slug(cleaned_data['repeat_freequency'])
+            cleaned_data['repeat_freequency'] = Issue.RepeatFreequency.from_slug(cleaned_data['repeat_freequency'])
         else:
             cleaned_data['repeat_freequency'] = 0
 

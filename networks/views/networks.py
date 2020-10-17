@@ -2081,8 +2081,9 @@ def get_network_report(request):
                 if date_filter:
                     # member_qs = member_qs.filter(joined__gte=date_filter)
                     new_member_qs = new_member_qs.filter(joined__gte=date_filter, joined__lte=end_time_filter)
-                    sign_in_qs = sign_in_qs.filter(network=network).filter(
-                        posts_last_seen__gte=date_filter, posts_last_seen__lte=end_time_filter)
+                    # sign_in_qs = sign_in_qs.filter(network=network).filter(
+                    #     posts_last_seen__gte=date_filter, posts_last_seen__lte=end_time_filter)
+                    sign_in_qs = sign_in_qs.filter(network=network).filter(user__last_login__gte=date_filter)
                     post_qs = post_qs.filter(created__gte=date_filter, created__lte=end_time_filter)
                     buy_sell_qs = buy_sell_qs.filter(created__gte=date_filter, created__lte=end_time_filter)
                     event_qs = event_qs.filter(created__gte=date_filter, created__lte=end_time_filter)

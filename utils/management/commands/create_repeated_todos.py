@@ -1,7 +1,7 @@
 """Module includes management command that calculates datacompleteness."""
 from django.core.management.base import BaseCommand
 from datetime import datetime
-from issies.models import ToDo
+from issues.models import ToDo
 
 
 class Command(BaseCommand):

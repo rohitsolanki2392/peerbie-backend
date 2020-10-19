@@ -378,7 +378,7 @@ class PostForm(forms.Form):
 
         for id in images:
             upload = Upload.objects.filter(uid=id)
-            if upload.count() == 0:
+            if upload.count() == 1:
                 upload = Upload.objects.filter(uid=id)[0]
             else:
                 if upload.filter(owner=instance.author).exists():

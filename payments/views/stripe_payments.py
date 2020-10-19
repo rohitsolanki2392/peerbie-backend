@@ -181,7 +181,8 @@ class PaymentView(BaseView):
                                        processed=datetime.now(), number_of_seats=seats_count,
                                        user=user,
                                        state=Transaction.States.PROCESSING.value,
-                                       subscription_template=subscription_template
+                                       subscription_template=subscription_template,
+                                       network=network
                                        )
             # if response_type and response_type.lower() == 'html':
             #     return TemplateResponse(request, 'checkout_page.html', {

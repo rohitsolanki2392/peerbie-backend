@@ -518,6 +518,9 @@ class Transaction(models.Model):
     number_of_seats = models.PositiveSmallIntegerField()
     on_trial = models.PositiveSmallIntegerField(choices=TrialChoices.as_user_friendly(), default=0)
     terminated = models.BooleanField(default=False)
+    network = models.ForeignKey(
+        'networks.Network', related_name='network_transaction', null=True, blank=True,
+        on_delete=models.CASCADE)
 
     @property
     def summarized(self):

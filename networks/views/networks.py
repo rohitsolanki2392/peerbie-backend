@@ -1198,8 +1198,8 @@ class MembershipListView(BaseView):
 
         network = get_object_or_404(Network.objects.only('uid', 'admin'), uid=network_uid)
         self._network = network
-        if not self.check_credentials(network):
-            raise ErrorPermissions()
+        # if not self.check_credentials(network):
+        #     raise ErrorPermissions()
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         queryset = Member.objects.filter(network=network, visibility=True)

@@ -3,6 +3,7 @@ import copy
 import requests
 from django.conf import settings
 from datetime import datetime
+from decimal import Decimal
 from django import forms
 from django.utils.html import mark_safe
 from django.utils.translation import ugettext as _
@@ -1012,16 +1013,10 @@ class NetworkCreateForm(forms.Form):
             for service in network.service.all():
                 cr.service.add(service)
 
-        if network.sub_type == '5.7':
-            network.department = []
-            network.save()
-            for department in Department.objects.filter(network_type__icontains='MUNCIPALITY'):
-                network.department.add(department)
-        if network.sub_type == '5.2':
-            network.department = []
-            network.save()
-            for department in Department.objects.filter(network_type__icontains='NON_PROFIT'):
-                network.department.add(department)
+        if network.sub_type == float('5.7'):
+            network.department.set(Department.objects.filter(network_type__icontains='MUNCIPALITY'))
+        if network.sub_type == float('5.2'):
+            network.department.set(Department.objects.filter(network_type__icontains='NON_PROFIT'))
             service = Service.objects.get(slug='add-issue')
             network.service.remove(service)
             network.points_earning = False

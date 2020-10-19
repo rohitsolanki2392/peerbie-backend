@@ -128,10 +128,14 @@ class PaymentView(BaseView):
                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
             fees = subscription_template.annual_fee
             subscription_msg = "Annual"
-        if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+        elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                 SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
             fees = subscription_template.monthly_fee
             subscription_msg = "Monthly"
+        else:
+            fees = 0
+            subscription_msg = "Not Defined"
+
         user = self.user
 
         error_list = []

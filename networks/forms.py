@@ -1017,6 +1017,19 @@ class NetworkCreateForm(forms.Form):
             network.save()
             for department in Department.objects.filter(network_type__icontains='MUNCIPALITY'):
                 network.department.add(department)
+        if network.sub_type == '5.2':
+            network.department = []
+            network.save()
+            for department in Department.objects.filter(network_type__icontains='NON_PROFIT'):
+                network.department.add(department)
+            service = Service.objects.get(slug='add-issue')
+            network.service.remove(service)
+            network.points_earning = False
+            network.sharability = True
+            network.static_locations = False
+            network.list_locations = True
+            network.title = 'Locations'
+            network.save()
         network.availability_choices.set(AvailabilityChoice.objects.filter(name__in=[
             u'Available', u'Not Available', u'Do not contact me', u'Urgent matters only',
             u'Custom']))

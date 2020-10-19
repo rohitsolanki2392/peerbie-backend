@@ -726,6 +726,8 @@ class InAppNotifications(gismodels.Model):
                     self.role_details = getattr(self.content.content, 'role_details', None)
                 if not self.custom_privacy:
                     self.custom_privacy = getattr(self.content.content, 'custom_privacy', None)
+                if not self.channel:
+                    self.channel = getattr(self.content.content, 'channel', None)
             if getattr(self.content, 'post', None):
                 if not self.content_privacy:
                     self.content_privacy = getattr(self.content.post, 'content_privacy', None)
@@ -733,6 +735,17 @@ class InAppNotifications(gismodels.Model):
                     self.role_details = getattr(self.content.post, 'role_details', None)
                 if not self.custom_privacy:
                     self.custom_privacy = getattr(self.content.post, 'custom_privacy', None)
+                if not self.channel:
+                    self.channel = getattr(self.content.post, 'channel', None)
+            if getattr(self.content, 'folder', None):
+                if not self.content_privacy:
+                    self.content_privacy = getattr(self.content.folder, 'content_privacy', None)
+                if not self.role_details:
+                    self.role_details = getattr(self.content.folder, 'role_details', None)
+                if not self.custom_privacy:
+                    self.custom_privacy = getattr(self.content.folder, 'custom_privacy', None)
+                if not self.channel:
+                    self.channel = getattr(self.content.folder, 'channel', None)
             if Member.objects.filter(network=self.network, user=self.user).exists():
                 member = Member.objects.filter(network=self.network, user=self.user).first()
                 if not self.role_details:

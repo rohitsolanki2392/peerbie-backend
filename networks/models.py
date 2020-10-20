@@ -213,6 +213,7 @@ class Network(GeoObject, CacheableMixin):
     and_app_id = models.CharField(max_length=500, blank=True, null=True)
     ios_package_name = models.CharField(max_length=500, blank=True, null=True)
     and_package_name = models.CharField(max_length=500, blank=True, null=True)
+    app_url = models.CharField(max_length=500, blank=True, null=True)
     location_categories = models.ManyToManyField('network_settings.LocationCategory', blank=True,
                                                  related_name="networks_location_categories")
     subscriptions = models.ManyToManyField('network_settings.SubscriptionTemplate', blank=True,

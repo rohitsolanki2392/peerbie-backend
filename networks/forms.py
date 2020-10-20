@@ -3,7 +3,7 @@ import copy
 import requests
 from django.conf import settings
 from datetime import datetime
-from decimal import Decimal
+# from decimal import Decimal
 from django import forms
 from django.utils.html import mark_safe
 from django.utils.translation import ugettext as _
@@ -1009,10 +1009,6 @@ class NetworkCreateForm(forms.Form):
             network.list_locations = True
             network.save()
 
-        for cr in network.networkrole_set.all():
-            for service in network.service.all():
-                cr.service.add(service)
-
         if network.sub_type == float('5.7'):
             network.department.set(Department.objects.filter(network_type__icontains='MUNCIPALITY'))
         if network.sub_type == float('5.2'):
@@ -1024,7 +1020,14 @@ class NetworkCreateForm(forms.Form):
             network.static_locations = False
             network.list_locations = True
             network.title = 'Locations'
+            role = Role.objects.get(slug='volunteer')
+            network.roles.add(role)
             network.save()
+
+        for cr in network.networkrole_set.all():
+            for service in network.service.all():
+                cr.service.add(service)
+
         network.availability_choices.set(AvailabilityChoice.objects.filter(name__in=[
             u'Available', u'Not Available', u'Do not contact me', u'Urgent matters only',
             u'Custom']))

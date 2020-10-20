@@ -815,7 +815,7 @@ GROUP_ROLES = {
         ('manager', {
             'model': 'Member',
             'name': _('Manager'),
-            'field': 'manager',
+            'field': 'manager_id',
             'key': 'manager',
             'type': 'member',
             'filterable': False,

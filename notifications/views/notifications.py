@@ -1,6 +1,6 @@
 import json
 # import re
-# from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.shortcuts import get_object_or_404, Http404
 from django.utils.translation import ugettext as _
@@ -228,6 +228,11 @@ class InAppNotificationsForNetworkListView(BaseView):
             queryset = queryset.filter(Q(
                 content_privacy__isnull=True, custom_privacy__isnull=True) |
                 member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
+
+        channel_uids = ChannelMember.objects.filter(
+            channel__network_id=network_id, member=member).values_list('channel_id', flat=True)
+        queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
+
         params = self.request.GET
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
@@ -270,7 +275,7 @@ class InAppNotificationsForNetworkListView(BaseView):
 
         channel_uids = ChannelMember.objects.filter(
             channel__network_id=network_uid, member=member).values_list('channel_id', flat=True)
-        queryset = InAppNotifications.objects.filter(
+        queryset = InAppNotifications.objects.filter(created__gte=datetime.now() - timedelta(days=30)).filter(
             Q(user__isnull=False, network_id=network_uid,
               inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value) &
             Q(Q(channel__isnull=True) |

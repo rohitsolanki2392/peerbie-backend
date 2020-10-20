@@ -1,7 +1,7 @@
 # import pytz
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import Enum
 
 from django.db import models
@@ -681,7 +681,7 @@ class Profile(models.Model, CacheableMixin):
 
         relationships_uids = Relationship.objects.filter(
             to_user=self.user).values_list('uid', flat=True)
-        queryset = InAppNotifications.objects.filter(
+        queryset = InAppNotifications.objects.filter(created__gte=datetime.now() - timedelta(days=30)).filter(
             inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value).filter(
             Q(content_type=ContentType.objects.get_for_model(Post), content_uid__in=posts_uids) |
             Q(content_type=ContentType.objects.get_for_model(Comment), content_uid__in=comment_uids) |
@@ -828,7 +828,6 @@ post_save.connect(assign_to_group, sender=User, dispatch_uid='users.models.assig
 post_save.connect(create_signup_credit, sender=User, dispatch_uid='users.models.create_signup_credit')
 
 
-
 def get_system_user():
     """Returns a default, system-wide, users that can be used to group/add
     stuff that is produced by the system.
@@ -836,4 +835,3 @@ def get_system_user():
 
     name = getattr(settings, 'SYSTEM_USER', 'system')
     return User.objects.get(username=name)
-    

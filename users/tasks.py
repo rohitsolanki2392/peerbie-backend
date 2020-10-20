@@ -288,3 +288,20 @@ def create_user_identity_in_mongo(user, insert=True):
             "username": profile.user.username},
             {"$set": user_data}, upsert=True)
     return resp
+
+@task
+def send_no_activity_email(content, email, index):
+
+    subject = content.get('subject')
+    from_email = 'no-reply@peerbie.com'
+
+    message = get_template('email/email_template.html').render(content)
+    image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
+    msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+    with open(finders.find('img/email_{0}.jpg'.format(image_name_index)), 'rb') as f:
+        email_content = f.read()
+        email_content = MIMEImage(email_content)
+        email_content.add_header('Content-ID', '<email_content>')
+        msg.attach(email_content)
+    msg.content_subtype = 'html'
+    msg.send()

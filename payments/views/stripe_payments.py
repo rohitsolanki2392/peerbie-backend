@@ -3,23 +3,23 @@ import json
 from datetime import datetime, timedelta
 
 import stripe
-from django.conf import settings # new
+from django.conf import settings  # new
 from django.contrib.auth.decorators import login_required
 # from django.core.urlresolvers import reverse_lazy
-from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
-from django.shortcuts import render, get_object_or_404
-from django.template.response import TemplateResponse
-from django.utils import formats
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404
+# from django.template.response import TemplateResponse
+# from django.utils import formats
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import TemplateView
 
-from api.exceptions import ErrorBadRequest, ErrorBadParameters, ErrorPermissions, ErrorNotFound
+# from api.exceptions import ErrorBadRequest, ErrorBadParameters, ErrorPermissions, ErrorNotFound
 from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
 from payments.models import Transaction, Currency
 
-stripe.api_key = settings.STRIPE_SECRET_KEY # new
+stripe.api_key = settings.STRIPE_SECRET_KEY   # new
 
 # You can find your endpoint's secret in your webhook settings
 endpoint_secret = settings.SECRET_KEY
@@ -104,20 +104,21 @@ class PaymentView(BaseView):
     def get(self, request, *args, **kwargs):
         network_uid = request.GET.get('network')
         network = get_object_or_404(Network, uid=network_uid)
-        subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
-        if subscription_template:
-            return JsonResponse({'subscription_template': subscription_template.summarized,
-                             }, status=200)
+        subscription_templates = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type))
+        if subscription_templates:
+            return JsonResponse(
+                {'subscription_templates': [template.summarized for template in subscription_templates]}, status=200)
         return JsonResponse({'error': 'No subscription_template found for given details',
                              }, status=404)
-    
+
     @csrf_exempt
     def post(self, request, *args, **kwargs):
         # subscription_uid = self.request.POST.get('subscription')
         # seats_count = self.request.POST.get('seats_count')
         network_uid = request.POST.get('network')
+        subscription_template_id = request.POST.get('subscription_template')
         network = get_object_or_404(Network, uid=network_uid)
-        subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
+        subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
         seats_count = request.POST.get('seats', 0)
         subscription_period = request.POST.get('renewal_frequency')
         currency_code = request.POST.get('currency')
@@ -127,10 +128,14 @@ class PaymentView(BaseView):
                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
             fees = subscription_template.annual_fee
             subscription_msg = "Annual"
-        if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+        elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                 SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
             fees = subscription_template.monthly_fee
             subscription_msg = "Monthly"
+        else:
+            fees = 0
+            subscription_msg = "Not Defined"
+
         user = self.user
 
         error_list = []
@@ -180,7 +185,8 @@ class PaymentView(BaseView):
                                        processed=datetime.now(), number_of_seats=seats_count,
                                        user=user,
                                        state=Transaction.States.PROCESSING.value,
-                                       subscription_template=subscription_template
+                                       subscription_template=subscription_template,
+                                       network=network
                                        )
             # if response_type and response_type.lower() == 'html':
             #     return TemplateResponse(request, 'checkout_page.html', {
@@ -237,7 +243,8 @@ class PaymentView(BaseView):
 #     def get_context_data(self, **kwargs):  # new
 #         context = super(SelectPlanView, self).get_context_data(**kwargs)
 #         network = get_object_or_404(Network, uid=kwargs.get('network_uid'))
-#         subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
+#         subscription_template = SubscriptionTemplate.objects.filter(
+#          network_type__iexact=str(network.network_type)).first()
 #         context.update({
 #             'network_name': network.name,
 #             'subscription': subscription_template
@@ -247,7 +254,8 @@ class PaymentView(BaseView):
 #     def post(self, *args, **kwargs):
 #         network = get_object_or_404(Network, uid=kwargs.get('network_uid'))
 #
-#         subscription_template = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type)).first()
+#         subscription_template = SubscriptionTemplate.objects.filter(
+# network_type__iexact=str(network.network_type)).first()
 #         seats_count = self.request.POST.get('seats', 0)
 #         subscription_period = self.request.POST.get('subscription_period')
 #         subscription_msg = ''
@@ -325,13 +333,16 @@ class PaymentValidateView(BaseView):
             data = charges.get('data') if charges else []
             data = data[0]
             payment_date = data.get('created')
-            if payment_date and transaction.amount == amount and transaction.currency_id.lower() == payment_intent.get('currency'):
+            if payment_date and transaction.amount == amount and \
+                    transaction.currency_id.lower() == payment_intent.get('currency'):
                 transaction.state = Transaction.States.OK.value
                 payment_date = datetime.fromtimestamp(payment_date)
                 transaction.start_date = payment_date
-                if transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+                if transaction.subscription_template.renewal_freequency == \
+                        SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
                     transaction.renewable_date = payment_date + timedelta(days=365)
-                elif transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+                elif transaction.subscription_template.renewal_freequency == \
+                        SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
                     transaction.renewable_date = payment_date + timedelta(days=30)
                 transaction.status = Transaction.MembershipStatus.Active.value
                 transaction.save()
@@ -371,9 +382,11 @@ class PaymentValidateView(BaseView):
 #         if transaction.amount == amount and transaction.currency_id.lower() == payment_intent.get('currency'):
 #             transaction.state = Transaction.States.OK.value
 #             transaction.start_date = datetime.today()
-#             if transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+#             if transaction.subscription_template.renewal_freequency == \
+# SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
 #                 transaction.renewable_date = datetime.today() + timedelta(days=365)
-#             elif transaction.subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+#             elif transaction.subscription_template.renewal_freequency == \
+# SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
 #                 transaction.renewable_date = datetime.today() + timedelta(days=30)
 #             transaction.status = Transaction.MembershipStatus.Active.value
 #             transaction.save()
@@ -425,6 +438,7 @@ def webhook(request):
         return "Invalid payload", 400
     except stripe.error.SignatureVerificationError as e:
         # invalid signature
+        print (e)
         return "Invalid signature", 400
 
     event_dict = event.to_dict()
@@ -439,5 +453,3 @@ def webhook(request):
         # Notify the customer that payment failed
 
     return HttpResponse(status=200)
-
-

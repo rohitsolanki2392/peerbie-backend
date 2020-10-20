@@ -51,7 +51,8 @@ def filterable_roles():
     for i in GROUP_ROLES:
         for k in GROUP_ROLES[i]:
             if GROUP_ROLES[i][k]['filterable'] is True:
-                keys.append(GROUP_ROLES[i][k]['key'])
+                if GROUP_ROLES[i][k]['key'] not in keys:
+                    keys.append(GROUP_ROLES[i][k]['key'])
     return keys
 
 
@@ -450,6 +451,7 @@ class Member(models.Model, CacheableMixin):
 
     todolist = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.SET_NULL)
     manager = models.ForeignKey('Member', null=True, blank=True, on_delete=models.CASCADE, related_name='role_manager')
+    paid = models.BooleanField(default=False)
 
     @property
     def my_relations(self):
@@ -472,6 +474,10 @@ class Member(models.Model, CacheableMixin):
     @property
     def volunteer_network_name(self):
         return self.volunteer_network.name if self.volunteer_network else None
+
+    @property
+    def manager_name(self):
+        return get_user_full_name(self.manager.user) if self.manager else None
 
     @property
     def current_street(self):

@@ -1,7 +1,7 @@
 """Module includes management command that calculates datacompleteness."""
 from django.core.management.base import BaseCommand
-from datetime import datetime, timedelta
-from issies.models import ToDo
+from datetime import datetime
+from issues.models import ToDo
 
 
 class Command(BaseCommand):
@@ -18,13 +18,12 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
 
-        for todo in ToDo.objects.filter(
-            one_off__range=(datetime.now(),
-                            datetime.now() + timedelta(minutes=5))):
+        for todo in ToDo.objects.filter(repeat_time__lte=datetime.now()):
             print ("ToDo", todo)
             try:
                 todo.set_one_off
                 todo.pk = None
+                todo.created = todo.modified = datetime.now()
                 todo.number_of_opens += 1
                 todo.save()
             except Exception as e:

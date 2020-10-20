@@ -139,7 +139,7 @@ class MemberListSerializer(serializers.ModelSerializer):
         fields = ('favorite_id', 'bio_line', 'uid', 'activity_notification_count',
                   'role_slug', 'member_type', 'visibility', 'state', 'role',
                   'my_todo_list_id', 'account_notification_count', 'availability_status',
-                  'validation_method', 'network',)
+                  'validation_method', 'network', 'paid')
 
     def get_role_slug(self, obj):
         return obj.member_role.role.slug if (obj.member_role and obj.member_role.role) else None
@@ -173,7 +173,7 @@ class MemberSerializer(serializers.ModelSerializer):
                   'todolist_id', 'state', 'user', 'my_todo_list_id',
                   'favorite_id', 'member_type', 'availability_status', 'verification_email',
                   'validated', 'visibility', 'joined', 'posts_last_seen',
-                  'validation_method', 'network'
+                  'validation_method', 'network', 'paid'
                   ]
 
     @cached
@@ -202,7 +202,7 @@ class MemberBaseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Member
         fields = ('username', 'uid', 'first_name', 'last_name', 'user_id', 'formatted_role',
-                  'images', 'name', 'primary_role', 'formatted_role', 'availability_status')
+                  'images', 'name', 'primary_role', 'formatted_role', 'availability_status', 'paid')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

@@ -592,16 +592,15 @@ class ToDoForUserListView(BaseView):
         user = get_object_or_404(User, username=username)
         params = self.request.GET
         todolists = None
-        if 'newFormat' in params:
-            queryset = ToDo.objects.filter(Q(user=self.user) | Q(assignee=self.user))
-        else:
-            todolists = ToDoList.objects.filter(issue_collection=True)
-            author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
-            queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-            queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
-            # Fulltext filter
-            queryset = author_todolists | queryset
-            queryset = queryset.filter(visible=True)
+        queryset = ToDo.objects.filter(Q(user=self.user) | Q(assignee=self.user))
+        # else:
+        #     todolists = ToDoList.objects.filter(issue_collection=True)
+        #     author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
+        #     queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        #     queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        #     # Fulltext filter
+        #     queryset = author_todolists | queryset
+        #     queryset = queryset.filter(visible=True)
 
         channel_uid = params.get("channel", None)
         network = params.get('network', None)
@@ -655,15 +654,15 @@ class ToDoForUserListView(BaseView):
         # if query:
         #     queryset = queryset.filter(name__icontains=query)
         queryset = queryset.distinct()
-        if 'newFormat' in params:
-            queryset = self.filter_results(todolist=None, queryset=queryset)
-            queryset = queryset.order_by('folder__name')
-            queryset = queryset.annotate_for_user(self.user)
-            return self.paginate(queryset)
-        result = list(filter(None, map(self.filter_results, queryset)))
+        # if 'newFormat' in params:
+        queryset = self.filter_results(todolist=None, queryset=queryset)
+        queryset = queryset.order_by('folder__name')
+        queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)
+        # result = list(filter(None, map(self.filter_results, queryset)))
 
-        return Response({'meta': {'total_count': len(result)},
-                         'objects': result})
+        # return Response({'meta': {'total_count': len(result)},
+        #                  'objects': result})
 
     def filter_results(self, todolist, queryset=None):
         # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
@@ -788,13 +787,12 @@ class ToDoForUserListView(BaseView):
             queryset = queryset.order_by('-title')
         if not sorting:
             queryset = queryset.distinct().order_by('-closed_date')
-        if 'newFormat' in params:
-            return queryset
+        return queryset
 
-        if not queryset:
-            return
+        # if not queryset:
+        #     return
 
-        return {todolist.name: [dict(ToDoSerializer(
-            instance=obj, network=self.network, user=self.user).data,
-            **{'todolistUid': str(todolist.uid),
-               'postUid': todolist.post_uid}) for obj in queryset]}
+        # return {todolist.name: [dict(ToDoSerializer(
+        #     instance=obj, network=self.network, user=self.user).data,
+        #     **{'todolistUid': str(todolist.uid),
+        #        'postUid': todolist.post_uid}) for obj in queryset]}

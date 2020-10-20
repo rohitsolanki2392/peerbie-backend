@@ -1459,7 +1459,7 @@ class MembershipVerification(GenericView):
             from networks.tasks import verify_member
             verify_member.delay(member_uid)
             if agent.is_mobile:
-                url = member.network.app_url or url
+                url = member.network.app_url or 'https://my.peerbie.com/'
             else:
                 url = 'https://my.peerbie.com/'
         # request_format = data.get('format')

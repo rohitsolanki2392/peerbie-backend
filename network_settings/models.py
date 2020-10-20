@@ -818,7 +818,7 @@ GROUP_ROLES = {
             'field': 'manager_id',
             'key': 'manager',
             'type': 'member',
-            'filterable': False,
+            'filterable': True,
             'visible': True,
             'mandatory': False,
             'value': None,
@@ -1451,7 +1451,8 @@ def filterable_roles():
     for i in GROUP_ROLES:
         for k in GROUP_ROLES[i]:
             if GROUP_ROLES[i][k]['filterable'] is True:
-                keys.append(GROUP_ROLES[i][k]['key'])
+                if GROUP_ROLES[i][k]['key'] not in keys:
+                    keys.append(GROUP_ROLES[i][k]['key'])
     return keys
 
 

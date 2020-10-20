@@ -185,7 +185,7 @@ class ToDoListView(BaseView):
                 start_of_week = today - start_delta
                 end_of_week = start_of_week + timedelta(days=5)
                 queryset = queryset.filter(
-                    closed_date__date__range=[start_of_week.date(), end_of_week.date()])
+                    closed_date__date__range=[start_of_week, end_of_week])
             elif closed == 'Last Month':
                 today = date.today()
                 end_of_month = today - timedelta(days=today.day)

@@ -154,7 +154,7 @@ class NetworkAdmin(admin.ModelAdmin):
         ('Managed App', {
             'fields': ['contributor', 'and_app_url', 'ios_app_url', 'ios_app_id', 'and_app_id', 'app_logo',
                        'upload_app_logo', 'splash_page', 'upload_splash_page',
-                       'and_package_name', 'ios_package_name']
+                       'and_package_name', 'ios_package_name', 'app_url']
         }),
         ('To Dos', {
             'fields': ['timezone', 'reminder_settings']

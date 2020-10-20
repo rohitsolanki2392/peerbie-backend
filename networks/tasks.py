@@ -1,3 +1,4 @@
+from django.contrib.contenttypes.models import ContentType
 from twilio.rest import Client, TwilioException
 import logging
 from celery.decorators import task
@@ -6,7 +7,9 @@ from django.conf import settings
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
 from networks.models import Member
-
+from notifications.models import InAppNotificationType, InAppNotifications
+from payments.models import RewardTrigger, Reward
+from posts.models import Post
 
 TWILIO_NO = settings.TWILIO_NO
 TWILIO_ACCOUNT_SID = settings.TWILIO_ACCOUNT_SID
@@ -57,3 +60,30 @@ def update_membership(member_uid):
                 print ('Member has no profile and role.. skipping save.. ')
         else:
             print ('Member is found in db.. skipping save.. ')
+
+
+@task
+def verify_member(member_uid):
+    member = Member.objects.get(uid=member_uid)
+    member.state = Member.States.Active.value
+    member.save()
+    post = None
+    if member.network.welcome and member.state == Member.States.Active.value:
+        post = Post.create_welcome_post(member)
+
+    inappnotification_type = InAppNotificationType.objects.get(slug='new-network-member')
+    if not InAppNotifications.objects.filter(
+            content_type=ContentType.objects.get_for_model(Member),
+            content_uid=member.uid, inappnotification_type=inappnotification_type).exists():
+        member.create_inappnotifications(inappnotification_type, user=member.user, post=post)
+    member.delete_from_cache()
+    member.user.profile.delete_from_cache()
+    if member.network.points_earning:
+        if RewardTrigger.objects.filter(context_uid=str(member.network.uid), trigger='network-join',
+                                        context=RewardTrigger.Contexts.NETWORK.value).exists():
+            reward_trigger = RewardTrigger.objects.filter(
+                context_uid=str(member.network.uid), trigger='network-join',
+                context=RewardTrigger.Contexts.NETWORK.value).first()
+            Reward.assign_to_user(user=member.user, reward_trigger=reward_trigger,
+                                  context=RewardTrigger.Contexts.NETWORK.value, member=member,
+                                  condition_table=member)

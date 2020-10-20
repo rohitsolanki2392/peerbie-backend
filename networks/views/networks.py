@@ -14,6 +14,7 @@ from collections import OrderedDict
 from datetime import datetime, timedelta, date
 
 from django.core.cache import cache
+from django.utils import translation
 from django.utils.translation import ugettext as _
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
@@ -23,13 +24,13 @@ from django.contrib.contenttypes.models import ContentType
 # from django.core.urlresolvers import reverse
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.db.models import Q, Count
 from django.conf import settings
 # from django.db import models
 from validate_email import validate_email
 
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse, HttpResponseRedirect, HttpResponsePermanentRedirect
 from django.shortcuts import render
 from django.views.generic import TemplateView
 from django.views.generic import View as GenericView
@@ -1392,85 +1393,82 @@ class MembershipVerification(GenericView):
 
     @method_decorator(csrf_exempt)
     def dispatch(self, request, *args, **kwargs):
+        lang = request.GET.get('l') or request.POST.get('l')
+        if lang:
+            translation.activate(lang)
         return super(MembershipVerification, self).dispatch(request, *args, **kwargs)
 
+    # def get(self, request, *args, **kwargs):
+    #     return render(request, self.template_name, {'success': False})
+
     def get(self, request, *args, **kwargs):
-        return render(request, self.template_name, {'success': False})
+        # url = request.META['HTTP_REFERER']
+        # code = parse_qs(urlparse(url).query).get('code')
+        # member_uid = parse_qs(urlparse(url).query).get('member_uid')
+        # email = parse_qs(urlparse(url).query).get('email')
+        code = request.GET.get('code')
+        member_uid = request.GET.get('member_uid')
+        # email = email[0] if email else None
 
-    def post(self, request, *args, **kwargs):
-        url = request.META['HTTP_REFERER']
-        code = parse_qs(urlparse(url).query).get('code')
-        member_uid = parse_qs(urlparse(url).query).get('member_uid')
-        email = parse_qs(urlparse(url).query).get('email')
-        email = email[0] if email else None
-
+        from user_agents import parse
+        agent = parse(request.META.get('HTTP_USER_AGENT', ''))
         message = None
+        verified = False
         if not code or not member_uid:
             message = _("Sorry, Invalid request")
             success = True
         else:
-            code = code[0]
-            member_uid = member_uid[0]
+            code = code[0] if isinstance(code, list) else code
+            member_uid = member_uid[0] if isinstance(member_uid, list) else member_uid
 
-        data = request.POST.copy()
-        username = data.get('username', None)
-        if username is None:
+        # data = request.POST.copy()
+        # username = data.get('username', None)
+        # if username is None:
+        #     success = True
+        #     message = _("Username is required.")
+        # password = data.get('password', None)
+        # if password is None:
+        #     success = True
+        #     message = _("Password is required.")
+        # if not User.objects.filter(username=username).exists():
+        #     success = True
+        #     message = _("Sorry, Unable to find corresponding user with this username.")
+        # else:
+        #     user = User.objects.filter(username=username)[0]
+        #     if not user.check_password(password):
+        #         success = True
+        #         message = _("Sorry, Incorrect password.")
+        url = None
+
+        if not Member.objects.filter(uid=member_uid, verification_code=code).exists():
             success = True
-            message = _("Username is required.")
-        password = data.get('password', None)
-        if password is None:
-            success = True
-            message = _("Password is required.")
-        if not User.objects.filter(username=username).exists():
-            success = True
-            message = _("Sorry, Unable to find corresponding user with this username.")
+            message = _("Sorry, Invalid request.")
         else:
-            user = User.objects.filter(username=username)[0]
-            if not user.check_password(password):
-                success = True
-                message = _("Sorry, Incorrect password.")
-            if not Member.objects.filter(uid=member_uid, verification_code=code).exists():
-                success = True
-                message = _("Sorry, Invalid request.")
+            member = Member.objects.get(uid=member_uid)
+            # if member.user != user:
+            #     success = True
+            #     message = _("Sorry, Invalid User")
+            # else:
+            #     if member.verification_expires < datetime.utcnow():
+            #         success = True
+            #         message = _("Sorry, Link expired.")
+            #     else:
+            success = True
+            message = _("Your request has been successfully processed")
+            verified = True
+            from networks.tasks import verify_member
+            verify_member.delay(member_uid)
+            if agent.is_mobile:
+                url = member.network.app_url or url
             else:
-                member = Member.objects.get(uid=member_uid)
-                if member.user != user:
-                    success = True
-                    message = _("Sorry, Invalid User")
-                else:
-                    if member.verification_expires < datetime.utcnow():
-                        success = True
-                        message = _("Sorry, Link expired.")
-                    else:
-                        success = True
-                        message = _("Your request has been successfully processed")
-                        member.state = Member.States.Active.value
-                        member.save()
-                        post = None
-                        if member.network.welcome and member.state == Member.States.Active.value:
-                            post = Post.create_welcome_post(member)
+                url = 'https://my.peerbie.com/'
+        # request_format = data.get('format')
+        result = {'success': success, 'message': message,
+                  'url': url, 'verified': verified
+                  }
 
-                        inappnotification_type = InAppNotificationType.objects.get(slug='new-network-member')
-                        if not InAppNotifications.objects.filter(
-                            content_type=ContentType.objects.get_for_model(Member),
-                                content_uid=member.uid, inappnotification_type=inappnotification_type).exists():
-                            member.create_inappnotifications(inappnotification_type, user=member.user, post=post)
-                        member.delete_from_cache()
-                        member.user.profile.delete_from_cache()
-                        if member.network.points_earning:
-                            if RewardTrigger.objects.filter(context_uid=str(member.network.uid), trigger='network-join',
-                                                            context=RewardTrigger.Contexts.NETWORK.value).exists():
-                                reward_trigger = RewardTrigger.objects.filter(
-                                    context_uid=str(member.network.uid), trigger='network-join',
-                                    context=RewardTrigger.Contexts.NETWORK.value).first()
-                                Reward.assign_to_user(user=member.user, reward_trigger=reward_trigger,
-                                                      context=RewardTrigger.Contexts.NETWORK.value, member=member,
-                                                      condition_table=member)
-
-        request_format = data.get('format')
-        result = {'success': success, 'message': message}
-        if request_format == 'json':
-            return HttpResponse(json.dumps(result))
+        # if request_format == 'json':
+        #     return HttpResponse(json.dumps(result))
         return render(request, self.template_name, result)
 
 

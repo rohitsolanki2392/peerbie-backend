@@ -2,9 +2,10 @@
 
 import uuid
 from datetime import datetime
+from enum import Enum
+
 from django.db import models
 from django.db.models import QuerySet, Q
-
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import SortedDict
 from django.db.models.signals import post_save
@@ -427,6 +428,20 @@ class Profile(models.Model, CacheableMixin):
     def get_default_language():
         return Locale.objects.get(lcid='en-us')
 
+    class ActivityEmailStatuses(Enum):
+        """Fields to store the users' in activity email last sent."""
+        NO_NETWORK = 'no_network'  # a) Signed up. b) Today.  c) Network NOT selected
+        NO_ZOOM = 'no_zoom'        # Zoom account NOT connected
+        NO_MEMBERS = 'no_members'  # a) joined a network b) ONLY himself in the network
+        NOT_ACTIVE = 'not_active'  # a) has a network b) have not been ACTIVE last 3 days
+        NO_ = 'no_'                #
+        NO_ISSUES = 'no_issues'    # a) has a network b) has NOT created a single issue at all
+        NO_TODO = 'no_todo'        # a) has a network  b) Has NOT created a single To-DO at all
+
+        @classmethod
+        def as_choices(cls):
+            return tuple((i.name, i.value) for i in cls)
+
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     gender = models.CharField(max_length=1, blank=True, choices=Genders.as_user_friendly(), default='-')
     dob = models.DateField(blank=True, null=True)
@@ -465,6 +480,8 @@ class Profile(models.Model, CacheableMixin):
     zoom_token = JSONField(null=True, blank=True)
     zoom_user_id = models.CharField(max_length=650, null=True, blank=True)
     zoom_acc_id = models.CharField(max_length=650, null=True, blank=True)
+    last_sent_activity_mail = models.CharField(max_length=10, blank=True,
+                                               choices=ActivityEmailStatuses.as_choices(), default='-')
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username
 
@@ -479,6 +496,46 @@ class Profile(models.Model, CacheableMixin):
     # def comments(self):
     #     from generic.models import Comment
     #     return Comment.for_user(self.user)
+
+    def send_promotion_email(self, email_condition: int):
+        if not self.country:
+            return
+        if self.country.code != 'TR':
+            return
+        conditions_in_order = [
+            self.ActivityEmailStatuses.NO_NETWORK,
+            self.ActivityEmailStatuses.NO_ZOOM,
+            self.ActivityEmailStatuses.NO_MEMBERS,
+            self.ActivityEmailStatuses.NOT_ACTIVE,
+            # self.ActivityEmailStatuses.NO_ ,
+            self.ActivityEmailStatuses.NO_ISSUES,
+            self.ActivityEmailStatuses.NO_TODO
+        ]
+        mail_subjects = [
+            'Şimdi Ağa Bağlanın!',
+            'Şimdi hesabını bağla!',
+            'Arkadaşlarınızı Davet Edin',
+            'Yeniden Giriş Yapın',
+            # 'Yeniden Giriş Yapın',
+            'Şimdi hata yonetimini deneyimle',
+            'Şimdi yapılacaklar listesi oluşturma!'
+        ]
+        if self.last_sent_activity_mail not in conditions_in_order:
+            index = email_condition
+        else:
+            current_index = conditions_in_order.index(self.last_sent_activity_mail)
+            if current_index == len(conditions_in_order):
+                index = email_condition
+            else:
+                index = current_index + 1
+
+        self.last_sent_activity_mail = conditions_in_order[index].value
+        self.save()
+        print(self.user.email, mail_subjects[index])
+        from users.tasks import send_no_activity_email
+        # send_no_activity_email(content={'subject': mail_subjects[index]}, index=index, email=self.user.email)
+
+
 
     @property
     def comments_filtered(self):

@@ -167,7 +167,9 @@ class NetworkAdmin(admin.ModelAdmin):
                 network_uid = request.path.split('/')[4]
                 network = Network.objects.filter(uid=network_uid).first()
                 if network and network.network_type:
-                    kwargs["queryset"] = Department.objects.filter(network_type__icontains=network.get_network_type)
+                    network_types = [network.get_network_type]
+                    network_types.extend(list(settings.CONFIGURATIONS[network.get_network_type]['sub_type'].keys()))
+                    kwargs["queryset"] = Department.objects.filter(network_type__contained_by=network_types)
         return super().formfield_for_manytomany(db_field, request, **kwargs)
 
     def render_change_form(self, request, context, *args, **kwargs):

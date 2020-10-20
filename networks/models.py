@@ -474,6 +474,10 @@ class Member(models.Model, CacheableMixin):
         return self.volunteer_network.name if self.volunteer_network else None
 
     @property
+    def manager_name(self):
+        return get_user_full_name(self.manager.user) if self.manager else None
+
+    @property
     def current_street(self):
         try:
             street_1 = self.current_location.address.street1

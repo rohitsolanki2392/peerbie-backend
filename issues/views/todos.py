@@ -109,6 +109,7 @@ class ToDoListView(BaseView):
 
         sort_order = []
         params = self.request.GET
+        sorting = False
         filter_name = params.get('type', None)
         if filter_name:
             queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
@@ -171,6 +172,12 @@ class ToDoListView(BaseView):
             status = params.get('status')
             queryset = queryset.filter(status=Issue.Status.from_slug(status))
 
+        if 'date' in params:
+            sorting = True
+            created_date = dparser.parse(params.get('date'), fuzzy=True)
+            queryset = queryset.filter(
+                created=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY).order_by('created')
+
         if 'closed' in params:
             closed = params.get('closed')
             if closed == 'Today':
@@ -198,7 +205,6 @@ class ToDoListView(BaseView):
         due_date = params.get('due_date', None)
         sort_priority = params.get('sort_priority', None)
         sort_name = params.get('sort_title', None)
-        sorting = False
 
         if due_date and due_date == 'asc':
             sorting = True
@@ -670,6 +676,8 @@ class ToDoForUserListView(BaseView):
             queryset = ToDo.objects.filter(folder=todolist).filter(Q(user=self.user) | Q(assignee=self.user))
 
         params = self.request.GET
+        sorting = False
+
         filter_name = params.get('type', None)
         if filter_name:
             queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
@@ -756,10 +764,15 @@ class ToDoForUserListView(BaseView):
             status = params.get('status')
             queryset = queryset.filter(status=Issue.Status.from_slug(status))
 
+        if 'date' in params:
+            sorting = True
+            created_date = dparser.parse(params.get('date'), fuzzy=True)
+            queryset = queryset.filter(
+                created=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY).order_by('created')
+
         due_date = params.get('due_date', None)
         sort_priority = params.get('sort_priority', None)
         sort_name = params.get('sort_title', None)
-        sorting = False
 
         if due_date and due_date == 'asc':
             sorting = True

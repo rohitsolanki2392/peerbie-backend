@@ -787,6 +787,11 @@ class IssueForUserListView(BaseView):
         if 'status' in params:
             status = params.get('status')
             queryset = queryset.filter(status=Issue.Status.from_slug(status))
+        if 'date' in params:
+            created_date = dparser.parse(params.get('date'), fuzzy=True)
+            queryset = queryset.filter(
+                created=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY).order_by('created')
+
         if 'reminder' in params:
             uids = Reminder.objects.filter(
                 user=self.user, content_uid__in=queryset.values_list('uid', flat=True),

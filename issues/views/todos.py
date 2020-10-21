@@ -99,7 +99,7 @@ class ToDoListView(BaseView):
             uid__in=todo_uids).first()
         # folder_contents = FolderContents.objects.filter(folder=todolist)
         params = self.request.GET
-        filtered = any([i for i in params if i in ['query', 'today', 'past', 'priority', 'reminder']])
+        filtered = any([i for i in params if i in ['query', 'today', 'past', 'priority', 'reminder', 'date']])
         if post and not filtered:
             return self.paginate(queryset, post)
         return self.paginate(queryset)
@@ -176,7 +176,7 @@ class ToDoListView(BaseView):
             sorting = True
             created_date = dparser.parse(params.get('date'), fuzzy=True)
             queryset = queryset.filter(
-                created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY).order_by('created')
+                created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value).order_by('created')
 
         if 'closed' in params:
             closed = params.get('closed')
@@ -768,7 +768,7 @@ class ToDoForUserListView(BaseView):
             sorting = True
             created_date = dparser.parse(params.get('date'), fuzzy=True)
             queryset = queryset.filter(
-                created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY).order_by('created')
+                created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value).order_by('created')
 
         due_date = params.get('due_date', None)
         sort_priority = params.get('sort_priority', None)

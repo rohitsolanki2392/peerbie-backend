@@ -26,14 +26,14 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
-from geo.models import City
+from geo.models import City, Country
 from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer,\
     AuthTokenRefreshSerializer
 from notifications.serializers import UserNotificationSerializer, UserContentNotificationSerializer
 from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, PasswordResetToken
 from networks.models import Member, Network
-from users.forms import ProfileForm, CustomPasswordResetForm
+from users.forms import ProfileForm, CustomPasswordResetForm, PeerPasswordResetForm
 from users.tasks import create_user_identity_in_mongo
 from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
@@ -770,13 +770,20 @@ class PeerPasswordResetView(PasswordContextMixin, FormView):
     template_name = 'registration/password_reset_form.html'
     email_template_name = 'registration/password_reset_email.html'
     extra_email_context = None
-    form_class = CustomPasswordResetForm
+    form_class = PeerPasswordResetForm
     from_email = None
     html_email_template_name = None
     subject_template_name = 'registration/password_reset_subject.txt'
     success_url = reverse_lazy('password_reset_done')
     title = _('Password reset')
     token_generator = default_token_generator
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            'countries': Country.objects.all().exclude(country_code__isnull=True).values('country_code', 'name')
+        })
+        return context
 
     @method_decorator(csrf_protect)
     def dispatch(self, *args, **kwargs):

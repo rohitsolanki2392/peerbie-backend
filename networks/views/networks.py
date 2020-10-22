@@ -7,7 +7,8 @@ from functools import reduce
 import whois
 import requests
 import urllib
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse
+from rest_framework import generics
 import dateutil.parser as dparser
 from random import randint
 from collections import OrderedDict
@@ -24,13 +25,13 @@ from django.contrib.contenttypes.models import ContentType
 # from django.core.urlresolvers import reverse
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404
 from django.db.models import Q, Count
 from django.conf import settings
 # from django.db import models
 from validate_email import validate_email
 
-from django.http import HttpResponse, JsonResponse, HttpResponseRedirect, HttpResponsePermanentRedirect
+from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, HttpResponsePermanentRedirect
 from django.shortcuts import render
 from django.views.generic import TemplateView
 from django.views.generic import View as GenericView
@@ -119,7 +120,7 @@ class ParseError(Exception):
     pass
 
 
-class NetworkListView(BaseView):
+class NetworkListView(generics.GenericAPIView):
     """
     Lists all the networks.
 
@@ -169,7 +170,30 @@ class NetworkListView(BaseView):
         network_type = self.data.get('type', '')
         if not network_type:
             raise ErrorBadRequest('type needs to be specified')
-        self.data['admin'] = self.user.id
+
+        if self.data.get('phone_number'):
+            phone_number = self.data.get('phone_number')
+            if phone_number:
+                country_code = phone_number.split('-')[0]
+                country = Country.objects.filter(country_code=country_code).first()
+                phone_number = phone_number.replace('-', '')
+                if User.objects.filter(username=phone_number).exists():
+                    user = User.objects.get(username=phone_number)
+                    self.user = user
+                    self.data['admin'] = user.id
+                else:
+                    user = User.objects.create(username=phone_number)
+                    user.set_password(self.data.get('password'))
+                    user.save()
+                    self.user = user
+                    self.data['admin'] = user.id
+                    profile = user.profile
+                    if country:
+                        profile.country = country
+                        profile.phone_number = phone_number
+                        profile.save()
+        else:
+            self.data['admin'] = self.user.id
         state = self.data.get('state', None)
         if state and state == 'invite_only':
             self.data.pop('state')

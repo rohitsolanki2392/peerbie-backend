@@ -220,6 +220,7 @@ class NetworkListView(generics.GenericAPIView):
             data.pop('state')
 
         data['networkType'] = CONFIGURATIONS[network_type]['value']
+        data['verify'] = True if data.get('verify') and data['verify'] in ['True', 'true', 1, '1'] else False
         form = NetworkCreateForm(data)
 
         if form.is_valid():

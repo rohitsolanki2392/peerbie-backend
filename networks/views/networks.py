@@ -134,6 +134,25 @@ class NetworkListView(generics.GenericAPIView):
     """
     serializer_class = NetworkSerializer
 
+    def paginate(self, queryset):
+        """Paginator for all views."""
+
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.serializer_class(
+                page, many=True, network=self.network, user=self.user)
+            if self.point:
+                serializer = self.serializer_class(
+                    page, many=True, network=self.network, user=self.user, point=self.point)
+            return self.get_paginated_response(serializer.data)
+        else:
+            serializer = self.serializer_class(
+                queryset, many=True, network=self.network, user=self.user)
+            if self.point:
+                serializer = self.serializer_class(
+                    queryset, many=True, network=self.network, user=self.user, point=self.point)
+        return Response(serializer.data)
+
     def get(self, request):
         """Returns a list of networks associated with a account"""
 
@@ -167,12 +186,14 @@ class NetworkListView(generics.GenericAPIView):
     def post(self, request):
 
         # user_agent = request.META.get('HTTP_USER_AGENT', '')
-        network_type = self.data.get('type', '')
+        data = request.POST.copy()
+        self.data = data
+        network_type = data.get('type', '')
         if not network_type:
             raise ErrorBadRequest('type needs to be specified')
 
-        if self.data.get('phone_number'):
-            phone_number = self.data.get('phone_number')
+        if data.get('phone_number'):
+            phone_number = data.get('phone_number')
             if phone_number:
                 country_code = phone_number.split('-')[0]
                 country = Country.objects.filter(country_code=country_code).first()
@@ -180,26 +201,26 @@ class NetworkListView(generics.GenericAPIView):
                 if User.objects.filter(username=phone_number).exists():
                     user = User.objects.get(username=phone_number)
                     self.user = user
-                    self.data['admin'] = user.id
+                    data['admin'] = user.id
                 else:
                     user = User.objects.create(username=phone_number)
-                    user.set_password(self.data.get('password'))
+                    user.set_password(data.get('password'))
                     user.save()
                     self.user = user
-                    self.data['admin'] = user.id
+                    data['admin'] = user.id
                     profile = user.profile
                     if country:
                         profile.country = country
                         profile.phone_number = phone_number
                         profile.save()
         else:
-            self.data['admin'] = self.user.id
-        state = self.data.get('state', None)
+            data['admin'] = self.user.id
+        state = data.get('state', None)
         if state and state == 'invite_only':
-            self.data.pop('state')
+            data.pop('state')
 
-        self.data['networkType'] = CONFIGURATIONS[network_type]['value']
-        form = NetworkCreateForm(self.data)
+        data['networkType'] = CONFIGURATIONS[network_type]['value']
+        form = NetworkCreateForm(data)
 
         if form.is_valid():
             network = form.save()

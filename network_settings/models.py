@@ -823,7 +823,7 @@ GROUP_ROLES = {
             'mandatory': False,
             'value': None,
             'simple': True,
-            'CP': False,
+            'CP': True,
             'valueLabel': None
         })
     ]),

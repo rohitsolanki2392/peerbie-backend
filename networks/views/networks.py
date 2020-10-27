@@ -217,7 +217,8 @@ class NetworkListView(generics.GenericAPIView):
                         profile.save()
                 user_credentials = get_tokens_for_user(user)
         else:
-            data['admin'] = self.user.id
+            self.user = request.user
+            data['admin'] = request.user.id
         state = data.get('state', None)
         if state and state == 'invite_only':
             data.pop('state')

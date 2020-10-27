@@ -9,16 +9,11 @@
 		<meta http-equiv="content-type" content="text/html; charset=utf-8">
 		{% block pre_js %}
 		{% endblock %}
-		<link rel="stylesheet" href="{{ STATIC_URL }}css/jquery.mobile-1.0.min.css" />
-		<script src="{{ STATIC_URL }}js/jquery-1.7.1.min.js"></script>
-		<script type="text/javascript" charset="utf-8">
-			$(document).bind("mobileinit", function(){
-				$.mobile.ajaxEnabled = false;
-			});
-		</script>
-		<script src="{{ STATIC_URL }}js/jquery.mobile-1.0.min.js"></script>
-		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<meta name="viewport" content="width=device-width, minimum-scale=1.0, maximum-scale=1.0">
+
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.3.1/css/bootstrap.min.css"/>
+		<script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" ></script>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.3.1/js/bootstrap.bundle.min.js"></script>
+		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
 		<title>Peerbie</title>
 		{% block extra_css %}
 		<style type="text/css" media="screen">
@@ -46,19 +41,80 @@
 				color: red;
 				font-weight: bold;
 			}
+			.border-md {
+				border-width: 2px;
+			}
+
+			.btn-facebook {
+				background: #405D9D;
+				border: none;
+			}
+
+			.btn-facebook:hover, .btn-facebook:focus {
+				background: #314879;
+			}
+
+			.btn-twitter {
+				background: #42AEEC;
+				border: none;
+			}
+
+			.btn-twitter:hover, .btn-twitter:focus {
+				background: #1799e4;
+			}
+
+			body {
+				min-height: 100vh;
+			}
+
+			.form-control:not(select) {
+				padding: 1.5rem 0.5rem;
+			}
+
+			select.form-control {
+				height: 52px;
+				padding-left: 0.5rem;
+			}
+
+			.form-control::placeholder {
+				color: #ccc;
+				font-weight: bold;
+				font-size: 0.9rem;
+			}
+			.form-control:focus {
+				box-shadow: none;
+			}
 		</style>
 
 		{% endblock %}
 		{% block extra_js %}
 		{% endblock %}
 	</head>
-<div data-role="header">
-	<h1>{% block title %}{% endblock %}</h1>
-</div>
-<div data-role="page" data-theme="d">
-	<div id="content">
-	{% block content %}
-	{% endblock %}
-	</div>
-</div>
+	<body>
+		<header class="header">
+			<nav class="navbar navbar-expand-lg navbar-light py-3">
+				<div class="container">
+					<!-- Navbar Brand -->
+					<a href="#" class="navbar-brand">
+						<img src="https://my.peerbie.com/assets/img/peerBieLogo02Copy-mg.png" alt="logo" width="150">
+					</a>
+				</div>
+			</nav>
+		</header>
+
+		<div class="container">
+			<div class="row py-5 mt-4 align-items-center">
+				<div class="col-md-5 pr-lg-5 mb-5 mb-md-0">
+					<img src="https://my.peerbie.com/assets/img/YEN%C4%B0WEBSON.png" alt="" class="img-fluid mb-3 d-none d-md-block">
+
+				</div>
+
+				<div class="col-md-7 col-lg-6 ml-auto">
+					{% block content %}
+					{% endblock %}
+				</div>
+			</div>
+		</div>
+	</body>
+
 </html>

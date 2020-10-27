@@ -176,7 +176,8 @@ class ToDoListView(BaseView):
             sorting = True
             created_date = dparser.parse(params.get('date'), fuzzy=True)
             queryset = queryset.filter(
-                created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value).order_by('created')
+                Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
+                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value)).order_by('created')
 
         if 'closed' in params:
             closed = params.get('closed')
@@ -768,7 +769,8 @@ class ToDoForUserListView(BaseView):
             sorting = True
             created_date = dparser.parse(params.get('date'), fuzzy=True)
             queryset = queryset.filter(
-                created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value).order_by('created')
+                Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
+                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value)).order_by('created')
 
         due_date = params.get('due_date', None)
         sort_priority = params.get('sort_priority', None)

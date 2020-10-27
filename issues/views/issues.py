@@ -790,7 +790,8 @@ class IssueForUserListView(BaseView):
         if 'date' in params:
             created_date = dparser.parse(params.get('date'), fuzzy=True)
             queryset = queryset.filter(
-                created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value).order_by('created')
+                Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
+                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value)).order_by('created')
 
         if 'reminder' in params:
             uids = Reminder.objects.filter(

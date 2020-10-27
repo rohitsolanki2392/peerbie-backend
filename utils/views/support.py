@@ -9,7 +9,7 @@ from django.utils import translation
 
 from rest_framework.response import Response
 from rest_framework import status
-from api.views import BaseView
+from rest_framework import generics
 
 
 # Utilities
@@ -20,7 +20,7 @@ def section(func):
 
 
 # The View
-class SupportView(BaseView):
+class SupportView(generics.GenericAPIView):
     allowed_methods = ['get']
 
     @property

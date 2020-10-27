@@ -16,4 +16,4 @@ class ProductAdmin(admin.ModelAdmin):
 
 admin.site.register(Issue, IssueAdmin)
 admin.site.register(Product, ProductAdmin)
-admin.site.register([ToDo])
+admin.site.register([ToDo, IssueAdmin])

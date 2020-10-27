@@ -1256,9 +1256,8 @@ class MembershipListView(BaseView):
             raise ErrorPermissions()
         queryset = Member.objects.filter(network=network, visibility=True)
         member = Member.objects.filter(network=network, user=self.user).first()
-        if not member:
-            raise ErrorPermissions()
-        if (self.user.id == network.admin_id) or (member.type == Member.Types.Admin.value):
+
+        if (self.user.id == network.admin_id) or (member and member.type == Member.Types.Admin.value):
             queryset = queryset.filter(state__in=[Member.States.Active.value, Member.States.Pending.value])
         else:
             queryset = queryset.filter(state=Member.States.Active.value)

@@ -1,6 +1,7 @@
 from django.urls import reverse
 from django.db.models import Q
 from networks.models import ChannelMember
+from rest_framework_simplejwt.tokens import RefreshToken
 
 
 def admin_url_for_object(object, wrap_in_tag=False):
@@ -42,3 +43,12 @@ def get_privacy_filtered_results(member, queryset):
             Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
             Q(custom_privacy__icontains=member.user.id))
     return queryset
+
+
+def get_tokens_for_user(user):
+    refresh = RefreshToken.for_user(user)
+
+    return {
+        'refresh': str(refresh),
+        'access': str(refresh.access_token),
+    }

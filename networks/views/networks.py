@@ -75,6 +75,7 @@ from issues.serializers import ProductSerializer, ProjectSerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
 from generic.serializers import RequestSerializer
 from utils.views.branchio import generate_branch_io_share_url
+from utils.helpers import get_tokens_for_user
 
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, 'GOOGLE_API_KEY')
@@ -191,6 +192,7 @@ class NetworkListView(generics.GenericAPIView):
         network_type = data.get('type', '')
         if not network_type:
             raise ErrorBadRequest('type needs to be specified')
+        user_credentials = {}
 
         if data.get('phone_number'):
             phone_number = data.get('phone_number')
@@ -213,6 +215,7 @@ class NetworkListView(generics.GenericAPIView):
                         profile.country = country
                         profile.phone_number = phone_number
                         profile.save()
+                user_credentials = get_tokens_for_user(user)
         else:
             data['admin'] = self.user.id
         state = data.get('state', None)
@@ -240,6 +243,8 @@ class NetworkListView(generics.GenericAPIView):
             member = Member(user=self.user, network=network, state=Member.States.Pending.value)
             member.save()
             data = NetworkSerializer(instance=network, user=self.user).data
+            if user_credentials:
+                data.update(user_credentials)
             return Response(data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)

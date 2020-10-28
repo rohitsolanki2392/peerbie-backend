@@ -242,7 +242,7 @@ class Issue(models.Model, CacheableMixin):
     @property
     def attachment_type(self):
         if self.attachments.exists():
-            return Attachment.AttachmentTypes.to_camel_case(self.attachments.values('type').first()['type'])
+            return Attachment.AttachmentTypes.to_slug(self.attachments.values('type').first()['type'])
         return None
 
     @property

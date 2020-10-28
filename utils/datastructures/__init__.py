@@ -234,7 +234,7 @@ class CustomEnum(Enum):
             return cls.as_slugs()[cls.as_values().index(value)]
 
     # @classmethod
-    # def to_camel_case(cls, value):
+    # def to_slug(cls, value):
     #     """Returns the camelCased constant name for this value"""
     #     if value not in cls.as_values:
     #         raise KeyError

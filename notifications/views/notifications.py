@@ -345,14 +345,14 @@ class NotificationReports(TemplateView):
                     user_data[user].append('<br><div class="row"><div class="col-sm-2">\
                         %(os)s</div><div class="col-sm-6">%(udid)s</div><div class="col-sm-4">\
                         %(status)s</div></div>' % {
-                        'os': Device.OperatingSystems.to_camel_case(device.os),
+                        'os': Device.OperatingSystems.to_slug(device.os),
                         'udid': device.udid,
                         'status': status})
                 else:
                     user_data[user] = ['<div class="row"><div class="col-sm-2">\
                     %(os)s</div><div class="col-sm-6">%(udid)s</div><div class="col-sm-4">\
                     %(status)s</div></div>' % {
-                        'os': Device.OperatingSystems.to_camel_case(device.os),
+                        'os': Device.OperatingSystems.to_slug(device.os),
                         'udid': device.udid,
                         'status': status}]
                 count = 1 if i['dcount'] == 0 else i['dcount']

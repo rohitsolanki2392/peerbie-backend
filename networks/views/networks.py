@@ -2233,7 +2233,7 @@ def get_user_network_engagement_report(request):
         for post in network.posts_network.filter(
                 created__gte=d).values('author', 'type').annotate(dcount=Count('author')).order_by('-dcount'):
             author = User.objects.get(id=post['author'])
-            post_type = Post.Types.to_camel_case(post['type'])
+            post_type = Post.Types.to_slug(post['type'])
             if author in user_data:
                 user_data[author][post_type] = user_data[author][post_type] + 1 if post_type in user_data[author] else 1
 
@@ -2467,7 +2467,7 @@ def get_engagements_for_network(request):
                 created__gte=date_filter, created__lte=end_time_filter).values('author', 'type').annotate(
                 dcount=Count('author')).order_by('-dcount'):
             author = User.objects.get(id=post['author'])
-            # post_type = Post.Types.to_camel_case(post['type'])
+            # post_type = Post.Types.to_slug(post['type'])
             post_type = Post.Types.to_slug(post['type'])
             if author in user_data:
                 user_data[author][post_type] = user_data[author][post_type] + 1 if post_type in user_data[author] else 1

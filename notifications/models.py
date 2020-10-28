@@ -624,7 +624,7 @@ class InAppNotifications(gismodels.Model):
         elif self.inappnotification_type.slug == 'issue':
             # post = '%(product)s %(priority)s %(title)s' % {
             #     'product': ', '.join(self.content.products.all().values_list('name', flat=True)),
-            #     'priority': Post.PriorityType.to_camel_case(self.content.priority),
+            #     'priority': Post.PriorityType.to_slug(self.content.priority),
             #     'title': encode_html(self.content.title or self.content.body)}
             post = encode_html(self.content.title or self.content.description)
             if self.content.status == Issue.Status.OPEN.value:

@@ -449,7 +449,7 @@ class Comment(GenericBase):
     @property
     def attachment_type(self):
         if self.attachments.exists():
-            return CommentAttachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
+            return CommentAttachment.AttachmentTypes.to_slug(self.attachments.all().first().type)
         return None
 
     @property

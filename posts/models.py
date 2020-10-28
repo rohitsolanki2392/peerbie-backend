@@ -483,7 +483,7 @@ class Post(CacheableMixin, GeoObject):
     # @cached
     # def attachment_type(self):
     #     if self.attachments.all().first():
-    #         return PostAttachment.AttachmentTypes.to_camel_case(self.attachments.all().first().type)
+    #         return PostAttachment.AttachmentTypes.to_slug(self.attachments.all().first().type)
     #     return None
 
     @property

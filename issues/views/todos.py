@@ -81,7 +81,7 @@ class ToDoListView(BaseView):
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
         network = todolist.network
         todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
-        queryset = ToDo.objects.filter(uid__in=todo_uids)
+        queryset = ToDo.objects.filter(folder=todolist)
         queryset = self.filter_results(queryset)
         queryset = queryset.annotate_for_user(self.user)
         if network:

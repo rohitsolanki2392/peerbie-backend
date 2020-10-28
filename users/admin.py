@@ -318,7 +318,7 @@ class PeerbieUserAdmin(UserAdmin):
         membership, created = Member.objects.get_or_create(network=network, user=user)
         if created:
             membership.joined = datetime.now()
-            membership.state = Member.States.Active
+            membership.state = Member.States.Active.value
             membership.validated = True
             member_role = MemberRole(role=role, content=membership)
             member_role.save()
@@ -326,7 +326,7 @@ class PeerbieUserAdmin(UserAdmin):
             if level:
                 membership.membership_level = level
             membership.save()
-            membership.set_notification_controls
+            membership.set_notification_controls()
 
             # Save related contents here..
             result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))
@@ -943,7 +943,7 @@ class PeerbieUserAdmin(UserAdmin):
                 response['Content-Disposition'] = 'attachment; filename=bulkuser-' + date_string + '.log'
                 t = loader.get_template('admin/bulk_user_upload_success.txt')
 
-                c = Context({
+                c = {
                     'existing_user_count': existing_user_count,
                     'invalid_email_count': invalid_email_count,
                     'invalid_phone_count': invalid_phone_count,
@@ -960,7 +960,7 @@ class PeerbieUserAdmin(UserAdmin):
                     'invalid_channels': invalid_channels,
                     'added_channel_member_count': added_channel_member_count,
                     'existing_channel_member_count': existing_channel_member_count
-                })
+                }
                 response.write(t.render(c))
                 # if Site.objects.filter(domain__icontains='staging').exists():
                 #     subject = "Staging: User Import summary"

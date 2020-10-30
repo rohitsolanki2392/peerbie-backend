@@ -111,7 +111,7 @@ class SupportView(generics.GenericAPIView):
         result = {}
 
         for v in AppVersion.objects.all():
-            app = AppVersion.App.to_camel_case(v.app)
+            app = AppVersion.App.to_slug(v.app)
             if 'app' not in result:
                 result[app] = v.version
 

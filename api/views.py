@@ -134,7 +134,7 @@ class BaseView(generics.GenericAPIView):
                     user=request.user, network=self.network).first()
 
         if self.network and self.user:
-            Device.objects.filter(user=self.user).update(network=self.network)
+            Device.objects.filter(user=self.user, network__isnull=True).update(network=self.network)
 
         return super(BaseView, self).initial(request, *args, **kwargs)
 

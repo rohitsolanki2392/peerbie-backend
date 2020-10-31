@@ -133,7 +133,7 @@ class BaseView(generics.GenericAPIView):
                 self.member = Member.objects.filter(
                     user=request.user, network=self.network).first()
 
-        if self.network and request.user:
+        if self.network and request.user.is_authenticated:
             Device.objects.filter(user=request.user, network__isnull=True).update(network=self.network)
 
         return super(BaseView, self).initial(request, *args, **kwargs)

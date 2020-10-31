@@ -78,8 +78,12 @@ class Device(models.Model):
         # delete_log = True
         device = None
 
-        if network:
+        try:
             network = Network.objects.filter(uid=network).only('uid').first()
+        except:
+            network = None
+
+        if network:
             if cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network=network).exists():
                 device = cls.objects.get_queryset(fetch_all=True).filter(
                     os=os, udid=udid, network=network).first()

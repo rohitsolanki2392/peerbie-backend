@@ -326,7 +326,7 @@ class PeerbieUserAdmin(UserAdmin):
             if level:
                 membership.membership_level = level
             membership.save()
-            membership.set_notification_controls()
+            membership.set_notification_controls
 
             # Save related contents here..
             result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))

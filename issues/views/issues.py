@@ -124,6 +124,9 @@ class IssueListView(IssueViewBase):
             if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
                 raise ErrorBadRequest('Invalid Network')
 
+            if data.get('network'):
+                network = Network.objects.filter(uid=data.get('network')).first()
+
             try:
                 products = self.data.getlist('products')
             except:
@@ -139,10 +142,10 @@ class IssueListView(IssueViewBase):
             valid_products = []
             for item in products:
                 item = item.strip()
-                if not Product.objects.filter(slug=item).exists():
+                if not Product.objects.filter(network=network, slug=item).exists():
                     raise ErrorBadRequest('Invalid product %s in products' % item)
                 else:
-                    valid_products.append(Product.objects.filter(slug=item).first())
+                    valid_products.append(Product.objects.filter(network=network, slug=item).first())
 
             if not valid_products:
                 raise ErrorBadRequest('Invalid products')
@@ -157,10 +160,8 @@ class IssueListView(IssueViewBase):
                 issue.user = self.user
                 issue.open_date = datetime.now()
                 issue.number_of_opens = 1
+                issue.network = network
 
-                if data.get('network'):
-                    network = Network.objects.filter(uid=data.get('network')).first()
-                    issue.network = network
                 if not data.get('status', None):
                     issue.status = Issue.Status.OPEN.value
 

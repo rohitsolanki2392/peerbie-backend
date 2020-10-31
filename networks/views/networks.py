@@ -246,6 +246,9 @@ class NetworkListView(generics.GenericAPIView):
             data = NetworkSerializer(instance=network, user=self.user).data
             if user_credentials:
                 data.update(user_credentials)
+                from users.serializers import ProfileSerializer
+                serializer = ProfileSerializer(instance=self.user.profile)
+                data.update({'user': serializer.data})
             return Response(data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)

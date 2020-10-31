@@ -10,6 +10,7 @@ from rest_framework.pagination import LimitOffsetPagination, _positive_int
 from networks.models import Network, Member
 from api.exceptions import ErrorPermissions
 from devices.log import Logger
+from devices.models import Device
 from api.serializers import BaseSerializer
 
 
@@ -131,6 +132,9 @@ class BaseView(generics.GenericAPIView):
             else:
                 self.member = Member.objects.filter(
                     user=request.user, network=self.network).first()
+
+        if self.network and self.user:
+            Device.objects.filter(user=self.user).update(network=self.network)
 
         return super(BaseView, self).initial(request, *args, **kwargs)
 

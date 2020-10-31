@@ -222,8 +222,25 @@ class NetworkListView(generics.GenericAPIView):
         state = data.get('state', None)
         if state and state == 'invite_only':
             data.pop('state')
+        type_resp = CONFIGURATIONS.get(network_type, None)
+        # search_sub_type = False
 
-        data['networkType'] = CONFIGURATIONS[network_type]['value']
+        sub_type_resp = {}
+        if type_resp is None:
+            channel_type = network_type.upper()
+            # search_sub_type = True
+            for item in CONFIGURATIONS:
+                for k, j in CONFIGURATIONS[item].items():
+                    if k == 'sub_type':
+                        for sub_type in j:
+                            if sub_type == channel_type:
+                                network_type = item
+                                sub_type_resp = j[sub_type]
+                                type_resp = CONFIGURATIONS[item]
+
+        data['networkType'] = type_resp['value']
+        if sub_type_resp:
+            data['subType'] = sub_type_resp['value']
         data['verify'] = True if data.get('verify') and data['verify'] in ['True', 'true', 1, '1'] else False
         form = NetworkCreateForm(data)
 
@@ -1688,7 +1705,7 @@ class NetworksSearchListView(BaseView):
             channel_type = network_type.upper()
             search_sub_type = True
             for item in CONFIGURATIONS:
-                for k, j in CONFIGURATIONS[item].iteritems():
+                for k, j in CONFIGURATIONS[item].items():
                     if k == 'sub_type':
                         for sub_type in j:
                             if sub_type == channel_type:

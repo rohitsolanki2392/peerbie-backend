@@ -88,13 +88,14 @@ class NetworkBaseSerializer(serializers.ModelSerializer):
     invite_only = serializers.SerializerMethodField()
     admin_username = serializers.CharField(source='admin.username')
     roles = serializers.SerializerMethodField()
+    email = serializers.CharField(source='admin.email')
     pending_membership_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Network
         fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
                   'invite_only', 'validation_value', 'admin_username', 'roles', 'share_url',
-                  'pending_membership_count')
+                  'pending_membership_count', 'email')
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)

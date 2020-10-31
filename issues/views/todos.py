@@ -241,7 +241,7 @@ class ToDoListView(BaseView):
 
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
         linked_issue = linked_post = None
-
+        assigned_users = []
         if self.user.is_authenticated:
             data = self.data.copy()
             images = data.getlist('images', [])
@@ -254,8 +254,8 @@ class ToDoListView(BaseView):
                 assigned_users = data.getlist('assigned_user')
             except:
                 assigned_users = data.get('assigned_user', None)
-            if not assigned_users:
-                assigned_users = [self.user.username]
+            # if not assigned_users:
+            #     assigned_users = [self.user.username]
             if isinstance(assigned_users, str):
                 assigned_users = assigned_users.split(',')
             if len(assigned_users) == 1:

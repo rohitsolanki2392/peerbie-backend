@@ -128,6 +128,7 @@ class MemberListSerializer(serializers.ModelSerializer):
     my_todo_list_id = serializers.CharField(source='todolist_id')
     validation_method = serializers.SerializerMethodField()
     network = NetworkBaseSerializer()
+    manager = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -139,7 +140,7 @@ class MemberListSerializer(serializers.ModelSerializer):
         fields = ('favorite_id', 'bio_line', 'uid', 'activity_notification_count',
                   'role_slug', 'member_type', 'visibility', 'state', 'role',
                   'my_todo_list_id', 'account_notification_count', 'availability_status',
-                  'validation_method', 'network', 'paid')
+                  'validation_method', 'network', 'paid', 'manager')
 
     def get_role_slug(self, obj):
         return obj.member_role.role.slug if (obj.member_role and obj.member_role.role) else None
@@ -149,6 +150,9 @@ class MemberListSerializer(serializers.ModelSerializer):
 
     def get_validation_method(self, obj):
         return obj.role.validation_method if obj.role else None
+
+    def get_manager(self, obj):
+        return True if Member.objects.filter(manager=obj).exists() else False
 
 
 class MemberSerializer(serializers.ModelSerializer):
@@ -161,6 +165,7 @@ class MemberSerializer(serializers.ModelSerializer):
     # member_type = serializers.CharField(source='get_type_display')
     validation_method = serializers.SerializerMethodField()
     network = NetworkBaseSerializer()
+    manager = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -173,7 +178,7 @@ class MemberSerializer(serializers.ModelSerializer):
                   'todolist_id', 'state', 'user', 'my_todo_list_id',
                   'favorite_id', 'member_type', 'availability_status', 'verification_email',
                   'validated', 'visibility', 'joined', 'posts_last_seen',
-                  'validation_method', 'network', 'paid'
+                  'validation_method', 'network', 'paid', 'manager'
                   ]
 
     @cached
@@ -188,6 +193,9 @@ class MemberSerializer(serializers.ModelSerializer):
     def get_validation_method(self, obj):
         return obj.role.validation_method if obj.role else None
 
+    def get_manager(self, obj):
+        return True if Member.objects.filter(manager=obj).exists() else False
+
 
 class MemberBaseSerializer(serializers.ModelSerializer):
     images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
@@ -198,16 +206,21 @@ class MemberBaseSerializer(serializers.ModelSerializer):
     name = serializers.CharField(source='user.profile.get_full_name', read_only=True)
     primary_role = serializers.CharField(source='get_primary_role')
     formatted_role = serializers.CharField(source='get_formatted_role')
+    manager = serializers.SerializerMethodField()
 
     class Meta:
         model = Member
         fields = ('username', 'uid', 'first_name', 'last_name', 'user_id', 'formatted_role',
-                  'images', 'name', 'primary_role', 'formatted_role', 'availability_status', 'paid')
+                  'images', 'name', 'primary_role', 'formatted_role', 'availability_status', 'paid',
+                  'manager')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
         super(MemberBaseSerializer, self).__init__(*args, **kwargs)
+
+    def get_manager(self, obj):
+        return True if Member.objects.filter(manager=obj).exists() else False
 
 
 class ChannelMemberSerializer(serializers.ModelSerializer):

@@ -283,9 +283,6 @@ class ToDoListView(BaseView):
                 else:
                     valid_assigned_users.append(User.objects.filter(username=username).first())
 
-            if not valid_assigned_users:
-                raise ErrorBadRequest('Invalid assigned_users')
-
             data['assigned_user'] = None
             custom_privacy = data.get('custom_privacy', None)
             if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
@@ -367,9 +364,9 @@ class ToDoListView(BaseView):
                                 todo.mentioned_users.add(user)
 
                 multiple_todos = [todo]
-
-                assigned_user = valid_assigned_users.pop()
-                todo.assignee = assigned_user
+                if valid_assigned_users:
+                    assigned_user = valid_assigned_users.pop()
+                    todo.assignee = assigned_user
 
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.folder = todolist

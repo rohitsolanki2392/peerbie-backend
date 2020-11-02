@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from django.urls import reverse
 from django.db.models import Q
 from networks.models import ChannelMember
@@ -51,4 +53,5 @@ def get_tokens_for_user(user):
     return {
         'refresh': str(refresh),
         'access': str(refresh.access_token),
+        'expires': str((datetime.now() + refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000'))
     }

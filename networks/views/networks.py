@@ -53,7 +53,7 @@ from ..tasks import membership_verification_email, membership_verification_sms, 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from api.views import BaseView
 
-from uuid import UUID
+from uuid import UUID, uuid4
 from ..decorators import network_edit_required
 
 from geo.models import City, Country, Address, GeoDataSource
@@ -262,10 +262,15 @@ class NetworkListView(generics.GenericAPIView):
             member.save()
             data = NetworkSerializer(instance=network, user=self.user).data
             if user_credentials:
-                data.update(user_credentials)
+                # data.update(user_credentials)
                 from users.serializers import ProfileSerializer
                 serializer = ProfileSerializer(instance=self.user.profile)
-                data.update({'user': serializer.data})
+                user_data = serializer.data
+                user_data.update(user_credentials)
+                udid = uuid4().hex
+                user_data['device_token'] = udid
+                data.update({'user': user_data})
+
             return Response(data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)

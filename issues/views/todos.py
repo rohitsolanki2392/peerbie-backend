@@ -367,12 +367,13 @@ class ToDoListView(BaseView):
                 if valid_assigned_users:
                     assigned_user = valid_assigned_users.pop()
                     todo.assignee = assigned_user
+                    todo.save()
+                    foldercontent = FolderContents(folder=todolist, content=todo, user=assigned_user)
+                    foldercontent.save()
 
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.folder = todolist
                 todo.save()
-                foldercontent = FolderContents(folder=todolist, content=todo, user=assigned_user)
-                foldercontent.save()
 
                 for assigned_user in valid_assigned_users:
                     new_todo = todo

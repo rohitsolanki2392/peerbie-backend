@@ -253,6 +253,7 @@ def send_notifications(content):
 
 @task
 def send_reminders(content):
+    content = InAppNotifications.objects.get(uid=content)
     user = content.user
     for device in user.devices.filter(
             Q(os=Device.OperatingSystems.ANDROID.value) |

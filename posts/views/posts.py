@@ -31,6 +31,7 @@ from users.models import Profile
 from users.tasks import update_last_seen
 from hashtags.models import HashTag
 from generic.models import RSVP
+from devices.models import Device
 
 from ..models import Post, PostAttachment, Choice
 from ..forms import PostForm
@@ -764,6 +765,7 @@ class PostForNetworkView(PostListView):
         near = params.get('near')
         channel_uid = params.get("channel", None)
         network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
+        Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
         queryset = Post.current_posts.filter(network=network, collection_post=False)
         member = Member.objects.filter(
             user=self.user, network=network).only('role_details', 'membership_level').first()

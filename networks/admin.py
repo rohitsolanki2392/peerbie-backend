@@ -114,7 +114,7 @@ class NetworkAdmin(admin.ModelAdmin):
 
     search_fields = ['name', 'mission_statement']
     list_display = ('name_formatted', 'admin', 'state', 'created',
-                    'verified', 'network_type', 'coverage', 'add_locations')
+                    'verified', 'network_type', 'get_sub_type', 'coverage', 'add_locations')
     date_hierarchy = 'created'
     form = LocationForm
     list_filter = ['state', 'network_type', CountryFilter, 'verified', 'coverage', Created]

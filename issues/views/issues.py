@@ -294,6 +294,8 @@ class IssueDetailView(IssueViewBase):
         if 'products' in data:
             data.pop('products')
 
+        project = data.get('project', None)
+
         content_privacy = data.get('content_privacy', None)
         custom_privacy = data.get('custom_privacy', None)
         images = data.getlist('images', [])
@@ -327,6 +329,8 @@ class IssueDetailView(IssueViewBase):
                         user = User.objects.get(username=mentioned_user)
                         if user not in issue.mentioned_users.all():
                             issue.mentioned_users.add(user)
+            if not project:
+                issue.project = None
 
             issue.save()
             if old_status != issue.status:

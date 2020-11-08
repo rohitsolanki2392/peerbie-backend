@@ -15,7 +15,7 @@ from utils.forms.widgets.location import LocationFormField
 from uploads.models import Upload
 from .filters import JoinedDateFilter, LastSignInUserFilter, CountryFilter, Created
 from networks.models import Network, Member, Channel, ChannelMember
-from network_settings.models import NetworkRole, Department
+from network_settings.models import NetworkRole, Department, Role, Service
 from networks.forms import NetworkCreateForm
 from notifications.models import InAppNotificationType
 from devices.models import OnDemandNotification
@@ -269,6 +269,41 @@ class NetworkAdmin(admin.ModelAdmin):
                     email.send()
     verify_network.short_description = 'Verify'
 
+    def convert_network_to_non_profit(self, request, queryset):
+        for network in queryset:
+            if network.network_type == 5:
+                network.sub_type = 5.2
+                network.department.set([])
+                network.roles.set([])
+                network.post_category.set([])
+                network.service.set([])
+                network.save()
+                for role in Role.objects.filter(slug__in=['employee', 'volunteer']):
+                    network.roles.add(role)
+
+                for post in Category.objects.filter(slug__in=[
+                        'general', 'events', 'announcements',
+                        'questions' 'meeting', 'status']):
+                    network.post_category.add(post)
+
+                for service in Service.objects.filter(slug__in=[
+                        'post', 'event', 'message', 'question', 'recommend',
+                        'video-conference', 'add-task']):
+                    network.service.add(service)
+
+                network.department.set(Department.objects.filter(network_type__icontains='NON_PROFIT'))
+                network.points_earning = False
+                network.sharability = True
+                network.static_locations = False
+                network.list_locations = True
+                network.title = 'Locations'
+                network.save()
+
+                for cr in network.networkrole_set.all():
+                    for service in network.service.all():
+                        cr.service.add(service)
+    convert_network_to_non_profit.short_description = 'Convert network sub type to non profit.'
+
     def send_notification(self, request, queryset):
         form = None
         if request.method == 'POST' and 'send' in request.POST:
@@ -359,7 +394,7 @@ class NetworkAdmin(admin.ModelAdmin):
     add_locations.short_description = ''
     # add_locations.allow_tags = True
 
-    actions = [verify_network, send_notification, create_post]
+    actions = [verify_network, send_notification, create_post, convert_network_to_non_profit]
 
 
 class MemberAdminForm(forms.ModelForm):

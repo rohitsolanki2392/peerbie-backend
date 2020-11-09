@@ -657,24 +657,14 @@ class ToDoForUserListView(BaseView):
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
 
-        # query = params.get('query', '')
-        # if query:
-        #     queryset = queryset.filter(name__icontains=query)
         queryset = queryset.distinct()
-        # if 'newFormat' in params:
-        queryset = self.filter_results(todolist=None, queryset=queryset)
+        queryset = self.filter_results(queryset=queryset)
         queryset = queryset.order_by('folder__name')
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
-        # result = list(filter(None, map(self.filter_results, queryset)))
 
-        # return Response({'meta': {'total_count': len(result)},
-        #                  'objects': result})
-
-    def filter_results(self, todolist, queryset=None):
+    def filter_results(self, queryset):
         # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
-        if not queryset:
-            queryset = ToDo.objects.filter(folder=todolist).filter(Q(user=self.user) | Q(assignee=self.user))
 
         params = self.request.GET
         sorting = False
@@ -803,11 +793,3 @@ class ToDoForUserListView(BaseView):
         if not sorting:
             queryset = queryset.distinct().order_by('-closed_date')
         return queryset
-
-        # if not queryset:
-        #     return
-
-        # return {todolist.name: [dict(ToDoSerializer(
-        #     instance=obj, network=self.network, user=self.user).data,
-        #     **{'todolistUid': str(todolist.uid),
-        #        'postUid': todolist.post_uid}) for obj in queryset]}

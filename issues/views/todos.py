@@ -4,12 +4,16 @@ import logging
 # import math
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
+from django.db.models.functions.datetime import TruncDay
+from django.db.models.aggregates import Count
 # from decimal import Decimal
+
 # from dateutil.relativedelta import relativedelta
 # from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
 from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
+from django.http import JsonResponse
 from django.contrib.auth.models import User
 from django.db.models import Q
 from django.contrib.contenttypes.models import ContentType
@@ -793,3 +797,25 @@ class ToDoForUserListView(BaseView):
         if not sorting:
             queryset = queryset.distinct().order_by('-closed_date')
         return queryset
+
+
+class ToDoCountForDatesView(BaseView):
+    """
+    Lists all the todolists associated with the user.
+
+    url: alpha/networks/<network_uid>/todocounts/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, network_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
+        resp = ToDo.objects.filter(user=self.user, network=network).annotate(
+            date=TruncDay('created')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        return JsonResponse({"data": list(resp)}, status=200)

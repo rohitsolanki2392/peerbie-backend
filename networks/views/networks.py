@@ -141,23 +141,25 @@ class NetworkListView(generics.GenericAPIView):
         page = self.paginate_queryset(queryset)
         if page is not None:
             serializer = self.serializer_class(
-                page, many=True, network=self.network, user=self.user)
+                page, many=True, user=self.user)
             if self.point:
                 serializer = self.serializer_class(
-                    page, many=True, network=self.network, user=self.user, point=self.point)
+                    page, many=True, user=self.user, point=self.point)
             return self.get_paginated_response(serializer.data)
         else:
             serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user)
+                queryset, many=True, user=self.user)
             if self.point:
                 serializer = self.serializer_class(
-                    queryset, many=True, network=self.network, user=self.user, point=self.point)
+                    queryset, many=True, user=self.user, point=self.point)
         return Response(serializer.data)
 
     def get(self, request):
         """Returns a list of networks associated with a account"""
 
         params = request.GET
+        self.user = request.user
+        self.point = None
 
         queryset = Network.objects.filter(state=Network.States.Active.value, verified=True)
         # queryset = queryset.filter(Q(expires__gte=datetime.utcnow()) | Q(expires__isnull=True))

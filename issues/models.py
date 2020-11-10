@@ -221,6 +221,7 @@ class Issue(models.Model, CacheableMixin):
     repeat_freequency = models.IntegerField(
         choices=RepeatFreequency.as_user_friendly(), blank=True, null=True)
     repeat_time = models.DateTimeField(null=True, blank=True)
+    parent = models.ForeignKey('Issue', null=True, blank=True, related_name='parent_issue', on_delete=models.CASCADE)
 
     def __str__(self):
         return self.title or self.description or '--'

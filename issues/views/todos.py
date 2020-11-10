@@ -249,6 +249,12 @@ class ToDoListView(BaseView):
         if self.user.is_authenticated:
             data = self.data.copy()
             images = data.getlist('images', [])
+            parent = data.get('parent', None)
+            if parent:
+                if not ToDo.objects.filter(uid=parent).exists():
+                    raise ErrorBadRequest('Invalid parent uid sent')
+                else:
+                    parent = ToDo.objects.filter(uid=parent).first()
             if len(images) == 1 and '|' in images[0]:
                 images = images[0].split('|')
                 data.pop("images")
@@ -305,6 +311,8 @@ class ToDoListView(BaseView):
                 todo.type = ToDo.Types.TODO.value
                 todo.linked_issue = linked_issue
                 todo.linked_post = linked_post
+                if parent:
+                    todo.parent = parent
 
                 if todo.repeat_freequency:
                     todo.set_one_off
@@ -679,12 +687,19 @@ class ToDoForUserListView(BaseView):
         # queryset = queryset.filter(assignee=self.user)
 
         # Fulltext filter
+        parent = params.get('parent', False)
         query = params.get('query', '')
         if query:
-            queryset = queryset.filter(
-                Q(title__icontains=query) |
-                Q(description__icontains=query) |
-                Q(tags__name__icontains=query))
+            if not parent:
+                queryset = queryset.filter(
+                    Q(title__icontains=query) |
+                    Q(description__icontains=query) |
+                    Q(tags__name__icontains=query))
+            else:
+                queryset = queryset.filter(parent__isnull=False).filter(
+                    Q(title__icontains=query) |
+                    Q(description__icontains=query) |
+                    Q(tags__name__icontains=query))
 
         if 'today' in params:
             queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())

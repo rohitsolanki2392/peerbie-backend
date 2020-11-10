@@ -803,7 +803,7 @@ class ToDoCountForDatesView(BaseView):
     """
     Lists all the todolists associated with the user.
 
-    url: alpha/networks/<network_uid>/todocounts/
+    url: alpha/networks/<todolist_uid>/todocounts/
 
     form: folders.forms.FolderForm
 
@@ -811,11 +811,11 @@ class ToDoCountForDatesView(BaseView):
 
     serializer_class = ToDoSerializer
 
-    def get(self, request, network_uid):
+    def get(self, request, todolist_uid):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
-        resp = ToDo.objects.filter(user=self.user, network=network).annotate(
+        todolist = get_object_or_404(ToDoList.objects.only('uid'), pk=todolist_uid)
+        resp = ToDo.objects.filter(folder=todolist, user=self.user).annotate(
             date=TruncDay('created')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
         return JsonResponse({"data": list(resp)}, status=200)

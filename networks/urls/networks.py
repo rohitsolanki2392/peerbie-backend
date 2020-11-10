@@ -22,7 +22,6 @@ from ..views.locations import LocationForNetworkView, LocationCategoryForNetwork
 
 from folders.views.folders import IssueCollectionsListView, IssueCollectionsContentsView
 from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView
-from issues.views.todos import ToDoCountForDatesView
 from folders.views.todolists import ToDoListListView
 
 app_name = 'networks'
@@ -108,7 +107,5 @@ urlpatterns = [
          name='network-projects-details'),
     path('<uuid:network_uid>/active_members/', ActiveMembersListView.as_view(),
          name='network-projects-details'),
-    path('<uuid:network_uid>/todo_count_dates/', ToDoCountForDatesView.as_view(),
-         name='network-todo-count'),
 
 ]

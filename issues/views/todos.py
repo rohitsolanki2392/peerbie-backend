@@ -5,6 +5,7 @@ import logging
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 from django.db.models.functions.datetime import TruncDay
+from dateutil.relativedelta import relativedelta
 from django.db.models.aggregates import Count
 # from decimal import Decimal
 
@@ -831,8 +832,8 @@ class ToDoCountForDatesView(BaseView):
             raise ErrorPermissions()
 
         today = date.today()
-        end_of_month = today - timedelta(days=today.day)
-        start_of_month = end_of_month.replace(day=1)
+        end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+        start_of_month = today + relativedelta(day=1)
 
         from_date = request.GET.get('from_date', None)
         end_date = request.GET.get('end_date', None)

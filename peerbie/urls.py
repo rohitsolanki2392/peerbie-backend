@@ -2,7 +2,7 @@
 """
 from django.contrib import admin
 from django.conf import settings
-# from django.conf.urls.static import static
+from django.conf.urls.static import static
 from django.urls import include, path
 from django.views.generic import TemplateView
 
@@ -31,7 +31,7 @@ urlpatterns = [
          name='get-channel-member'),
     path('get_folders/<uuid:folder_uid>/<uuid:membership_uid>/', GetFolderView.as_view(), name='get-folder-member'),
 
-     # move to networks
+    # move to networks
     path('networks/edit/<uuid:network_uid>/', NetworkLocations.as_view(), name='network-edit'),
     path('url_preview/', TemplateView.as_view(template_name="url_preview.html"), name='contact-detail'),
     path('terms_conditions/', TermsConditionView.as_view(), name='terms-condition'),
@@ -45,5 +45,5 @@ if settings.DEBUG:
         path('__debug__/', include(debug_toolbar.urls)),
     ] + urlpatterns
 
-    # urlpatterns + static(settings.STATIC_URL,
-    #                      document_root=settings.STATIC_ROOT)
+    urlpatterns + static(settings.STATIC_URL,
+                         document_root=settings.STATIC_ROOT)

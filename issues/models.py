@@ -1,5 +1,5 @@
 from __future__ import unicode_literals
-# import ast
+import ast
 # import pytz
 # import json
 import uuid
@@ -221,6 +221,7 @@ class Issue(models.Model, CacheableMixin):
     repeat_freequency = models.IntegerField(
         choices=RepeatFreequency.as_user_friendly(), blank=True, null=True)
     repeat_time = models.DateTimeField(null=True, blank=True)
+    parent = models.ForeignKey('Issue', null=True, blank=True, related_name='parent_issue', on_delete=models.CASCADE)
 
     def __str__(self):
         return self.title or self.description or '--'
@@ -269,6 +270,8 @@ class Issue(models.Model, CacheableMixin):
     def set_one_off(self):
         if self.network and self.network.reminder_settings:
             settings = self.network.reminder_settings
+            if type(settings) == str:
+                settings = ast.literal_eval(settings)
             if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
                 tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)

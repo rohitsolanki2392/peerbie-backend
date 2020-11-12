@@ -4,12 +4,17 @@ import logging
 # import math
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
+from django.db.models.functions.datetime import TruncDay
+from dateutil.relativedelta import relativedelta
+from django.db.models.aggregates import Count
 # from decimal import Decimal
+
 # from dateutil.relativedelta import relativedelta
 # from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
 from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
+from django.http import JsonResponse
 from django.contrib.auth.models import User
 from django.db.models import Q
 from django.contrib.contenttypes.models import ContentType
@@ -245,6 +250,12 @@ class ToDoListView(BaseView):
         if self.user.is_authenticated:
             data = self.data.copy()
             images = data.getlist('images', [])
+            parent = data.get('parent', None)
+            if parent:
+                if not ToDo.objects.filter(uid=parent).exists():
+                    raise ErrorBadRequest('Invalid parent uid sent')
+                else:
+                    parent = ToDo.objects.filter(uid=parent).first()
             if len(images) == 1 and '|' in images[0]:
                 images = images[0].split('|')
                 data.pop("images")
@@ -301,6 +312,8 @@ class ToDoListView(BaseView):
                 todo.type = ToDo.Types.TODO.value
                 todo.linked_issue = linked_issue
                 todo.linked_post = linked_post
+                if parent:
+                    todo.parent = parent
 
                 if todo.repeat_freequency:
                     todo.set_one_off
@@ -657,24 +670,14 @@ class ToDoForUserListView(BaseView):
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
 
-        # query = params.get('query', '')
-        # if query:
-        #     queryset = queryset.filter(name__icontains=query)
         queryset = queryset.distinct()
-        # if 'newFormat' in params:
-        queryset = self.filter_results(todolist=None, queryset=queryset)
+        queryset = self.filter_results(queryset=queryset)
         queryset = queryset.order_by('folder__name')
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
-        # result = list(filter(None, map(self.filter_results, queryset)))
 
-        # return Response({'meta': {'total_count': len(result)},
-        #                  'objects': result})
-
-    def filter_results(self, todolist, queryset=None):
+    def filter_results(self, queryset):
         # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
-        if not queryset:
-            queryset = ToDo.objects.filter(folder=todolist).filter(Q(user=self.user) | Q(assignee=self.user))
 
         params = self.request.GET
         sorting = False
@@ -685,12 +688,19 @@ class ToDoForUserListView(BaseView):
         # queryset = queryset.filter(assignee=self.user)
 
         # Fulltext filter
+        parent = params.get('parent', False)
         query = params.get('query', '')
         if query:
-            queryset = queryset.filter(
-                Q(title__icontains=query) |
-                Q(description__icontains=query) |
-                Q(tags__name__icontains=query))
+            if not parent:
+                queryset = queryset.filter(
+                    Q(title__icontains=query) |
+                    Q(description__icontains=query) |
+                    Q(tags__name__icontains=query))
+            else:
+                queryset = queryset.filter(parent__isnull=False).filter(
+                    Q(title__icontains=query) |
+                    Q(description__icontains=query) |
+                    Q(tags__name__icontains=query))
 
         if 'today' in params:
             queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
@@ -804,10 +814,54 @@ class ToDoForUserListView(BaseView):
             queryset = queryset.distinct().order_by('-closed_date')
         return queryset
 
-        # if not queryset:
-        #     return
 
-        # return {todolist.name: [dict(ToDoSerializer(
-        #     instance=obj, network=self.network, user=self.user).data,
-        #     **{'todolistUid': str(todolist.uid),
-        #        'postUid': todolist.post_uid}) for obj in queryset]}
+class ToDoCountForDatesView(BaseView):
+    """
+    Lists all the todolists associated with the user.
+
+    url: alpha/networks/<todolist_uid>/todocounts/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, todolist_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+
+        today = date.today()
+        end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+        start_of_month = today + relativedelta(day=1)
+
+        from_date = request.GET.get('from_date', None)
+        end_date = request.GET.get('end_date', None)
+        if from_date:
+            from_date = dparser.parse(from_date, fuzzy=True)
+        else:
+            from_date = start_of_month
+
+        if end_date:
+            end_date = dparser.parse(end_date, fuzzy=True)
+        else:
+            end_date = end_of_month
+        todolist = get_object_or_404(ToDoList.objects.only('uid'), pk=todolist_uid)
+        tasks = ToDo.objects.filter(folder=todolist, user=self.user, status=Issue.Status.OPEN.value)
+        daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
+                                   created__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('created')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        one_off_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value,
+                                     one_off__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('one_off')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        for dtask in daily_tasks:
+            for otask in one_off_tasks:
+                if otask['date'] == dtask['date']:
+                    dtask['created_count'] += otask['created_count']
+                else:
+                    dtask['created_count'] = otask['created_count']
+                    dtask['date'] = otask['date']
+
+        return JsonResponse({"data": list(daily_tasks)}, status=200)

@@ -364,7 +364,10 @@ class ToDoListForUserListView(BaseView):
         network = params.get('network', None)
         collaboration = params.get('collaboration', None)
         if network:
-            network = get_object_or_404(Network, uid=network)
+            try:
+                network = get_object_or_404(Network, uid=network)
+            except:
+                raise ErrorBadRequest('Invalid network uid')
         else:
             network = self.network
         if not network:

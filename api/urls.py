@@ -20,6 +20,7 @@ from folders.views.todolists import ToDoListDetailView
 from issues.views.todos import ToDoListView, ToDoDetailView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, set_password_custom
 from users.views.registrations import PreSignUpView, RegistrationView
+from issues.views.todos import ToDoCountForDatesView
 
 urlpatterns = [
     path('token/refresh/', AuthTokenRefreshView.as_view(), name='token_refresh'),
@@ -57,6 +58,8 @@ urlpatterns = [
 
     path('todolists/<uuid:todolist_uid>/', ToDoListDetailView.as_view(), name='todolist-detail'),
     path('todolists/<uuid:todolist_uid>/todos/', ToDoListView.as_view(), name='todolist-todos'),
+    path('todolists/<uuid:todolist_uid>/todo_count_dates/', ToDoCountForDatesView.as_view(),
+         name='network-todo-count'),
 
     path('todos/<uuid:todo_uid>/', ToDoDetailView.as_view(), name='todo detail'),
     path('zoom-auth/', ZoomOauthView.as_view(), name='zoom_auth'),

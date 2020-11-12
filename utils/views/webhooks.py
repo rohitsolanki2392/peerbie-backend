@@ -119,6 +119,10 @@ class GetNotificationView(BaseView):
         notification = get_object_or_404(InAppNotifications, pk=notification_uid)
         queryset = user.messages.filter(uid=notification_uid, user__isnull=False)
         network = self.request.GET.get('network', None) or notification.network_id
+        try:
+            Network.objects.filter(uid=network).exists()
+        except:
+            return Response({'network': 'Invalid network provived'}, status=status.HTTP_200_OK)
 
         try:
             if network:

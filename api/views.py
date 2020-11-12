@@ -8,7 +8,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.pagination import LimitOffsetPagination, _positive_int
 
 from networks.models import Network, Member
-from api.exceptions import ErrorPermissions
+from api.exceptions import ErrorPermissions, ErrorBadRequest
 from devices.log import Logger
 from devices.models import Device
 from api.serializers import BaseSerializer
@@ -117,10 +117,16 @@ class BaseView(generics.GenericAPIView):
             self.data = request.data.copy()
 
         if 'content_privacy' in self.data:
-            self.data['content_privacy'] = ast.literal_eval(self.data['content_privacy'])
+            try:
+                self.data['content_privacy'] = ast.literal_eval(self.data['content_privacy'])
+            except:
+                raise ErrorBadRequest('Invalid Content Privacy')
 
         if 'custom_privacy' in self.data:
-            self.data['custom_privacy'] = ast.literal_eval(self.data['custom_privacy'].strip())
+            try:
+                self.data['custom_privacy'] = ast.literal_eval(self.data['custom_privacy'].strip())
+            except:
+                raise ErrorBadRequest('Invalid Custom Privacy')
 
         if network_uid and not self.network:
             raise ErrorPermissions

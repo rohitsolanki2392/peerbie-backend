@@ -35,7 +35,7 @@ class CurrencyManager(models.Manager):
     "Provides a couple extra methods to make dealing with currencies easier"
 
     def get_default_currency(self):
-        symbol = getattr(settings, 'PAYMENTS_DEFAULT_CURRENCY')
+        symbol = getattr(settings, 'PAYMENTS_DEFAULT_CURRENCY', 'USD')
         return self.get(symbol=symbol)
 
 

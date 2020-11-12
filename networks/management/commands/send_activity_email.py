@@ -1,0 +1,118 @@
+"""Module includes management command that send activity reminder for user."""
+from django.conf import settings
+from django.core.management.base import BaseCommand
+from django.utils import timezone
+from datetime import datetime, timedelta
+from django.contrib.auth.models import User
+from django.db.models import Count, Q
+
+from geo.models import Country
+from issues.models import Issue, ToDo
+from networks.models import Network, Member
+from posts.models import Post
+from django.core.mail import EmailMessage
+from django.template.loader import get_template
+
+from users.models import Profile
+
+
+class Command(BaseCommand):
+    """Command baseclass."""
+    # 0 5 1 * * At 05:00 on day-of-month 1..
+    # 0 5 * * 0 At 00:00 on At 05:00 on Sunday.
+    # 0 5 * * * At 05:00.
+    """ 
+        0 5 * * * /home/peerbie/.venv/backend/bin/python2.7 /home/peerbie/backend/manage.py  send_activity_email
+        
+        General Conditions:
+            a) Enterprise customers (networks)
+            b) Turkish users 
+            
+            CONDITIONS:
+            1) a) Signed up. b) Today.  c) Network NOT selected 
+            2) a) Zoom account NOT connected 
+            3) a) joined a network b) ONLY himself in the network 
+            4) a) has a network b) have not been ACTIVE last 3 days 
+            5) Same as 4….. You can ignore it now….  
+            6) a) has a network b) has NOT created a single issue at all 
+            7) a) has a network  b) Has NOT created a single To-DO at all 
+    """
+
+    help = """
+        Send Activity Status Email for new users.
+        """
+    EMAIL_CONDITIONS = [
+        Profile.ActivityEmailStatuses.NO_NETWORK,
+        Profile.ActivityEmailStatuses.NO_ZOOM,
+        Profile.ActivityEmailStatuses.NO_MEMBERS,
+        Profile.ActivityEmailStatuses.NOT_ACTIVE,
+        # Profile.ActivityEmailStatuses.NO_ ,
+        Profile.ActivityEmailStatuses.NO_ISSUES,
+        Profile.ActivityEmailStatuses.NO_TODO
+    ]
+
+    def handle(self, *args, **kwargs):
+        """Handle that runs management command."""
+
+        last_week = datetime.now() - timedelta(days=10)
+        email_sent_users_list = []
+        all_users = User.objects.filter(email__gt='', is_active=True, date_joined__gte=last_week
+                                        ).exclude(profile__isnull=True)
+
+        # Condition 1 - Users without network:
+        users_without_network = all_users.filter(network_member__isnull=True)
+        for user in users_without_network:
+            if user.email in email_sent_users_list:
+                continue
+            email_sent_users_list.append(user.email)
+            user.profile.send_promotion_email(0)
+        # Condition 2 Zoom account not connected
+        users_without_zoom = all_users.filter(profile__zoom_user_id__isnull=True).\
+            exclude(id__in=users_without_network.values_list('id', flat=True))
+        for user in users_without_zoom:
+            if user.email in email_sent_users_list:
+                continue
+
+            email_sent_users_list.append(user.email)
+            user.profile.send_promotion_email(1)
+        # Condition 3  a) joined a network b) ONLY himself in the network
+        # User.objects.annotate(networks=ArrayAgg('network_member__network__uid')).values('networks', 'id')
+        single_member_users = all_users.annotate(member_count=Count('network_member__network__member_network')
+                                                         ).filter(member_count=1)
+        for user in single_member_users:
+            if user.email in email_sent_users_list:
+                continue
+            email_sent_users_list.append(user.email)
+            user.profile.send_promotion_email(2)
+
+        # 4) a) has a network b) have not been ACTIVE last 3 days
+        day_filter = datetime.now() - timedelta(days=3)
+        inactive_users = all_users.annotate(member_count=Count('network_member')).filter(member_count__gte=1, last_login__gte=day_filter)
+        for user in inactive_users:
+            if user.email in email_sent_users_list:
+                continue
+            email_sent_users_list.append(user.email)
+            user.profile.send_promotion_email(3)
+        # 5) Same as 4….. You can ignore it now….
+        # 6) a) has a network b) has NOT created a single issue at all
+        users_with_network_no_issue_ids = Network.objects.exclude(pk__in=Issue.objects.exclude(network__isnull=True).
+                                                                  values_list('network_id', flat=True)
+                                                                  ).values_list('admin', flat=True).distinct()
+        users_with_network_no_issue = all_users.filter(id__in=users_with_network_no_issue_ids)
+        for user in users_with_network_no_issue:
+            if user.email in email_sent_users_list:
+                continue
+            email_sent_users_list.append(user.email)
+            user.profile.send_promotion_email(4)
+
+        #  7) a) has a network  b) Has NOT created a single To-DO at all
+
+        users_with_network_no_todo_ids = Network.objects.exclude(pk__in=ToDo.objects.exclude(network__isnull=True).
+                                                                 values_list('network_id', flat=True)
+                                                                 ).values_list('admin', flat=True).distinct()
+        users_without_todo = all_users.filter(id__in=users_with_network_no_todo_ids)
+        for user in users_without_todo:
+            if user.email in email_sent_users_list:
+                continue
+            email_sent_users_list.append(user.email)
+            user.profile.send_promotion_email(5)

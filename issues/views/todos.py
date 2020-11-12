@@ -829,8 +829,38 @@ class ToDoCountForDatesView(BaseView):
     def get(self, request, todolist_uid):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
+
+        today = date.today()
+        end_of_month = today - timedelta(days=today.day)
+        start_of_month = end_of_month.replace(day=1)
+
+        from_date = request.GET.get('from_date', None)
+        end_date = request.GET.get('end_date', None)
+        if from_date:
+            from_date = dparser.parse(from_date, fuzzy=True)
+        else:
+            from_date = start_of_month
+
+        if end_date:
+            end_date = dparser.parse(end_date, fuzzy=True)
+        else:
+            end_date = end_of_month
         todolist = get_object_or_404(ToDoList.objects.only('uid'), pk=todolist_uid)
-        resp = ToDo.objects.filter(folder=todolist, user=self.user).annotate(
+        tasks = ToDo.objects.filter(folder=todolist, user=self.user, status=Issue.Status.OPEN.value)
+        daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
+                                   created__date__range=[from_date, end_date]).annotate(
             date=TruncDay('created')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
-        return JsonResponse({"data": list(resp)}, status=200)
+        one_off_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value,
+                                     one_off__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('one_off')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        for dtask in daily_tasks:
+            for otask in one_off_tasks:
+                if otask['date'] == dtask['date']:
+                    dtask['created_count'] += otask['created_count']
+                else:
+                    dtask['created_count'] = otask['created_count']
+                    dtask['date'] = otask['date']
+
+        return JsonResponse({"data": list(dtask)}, status=200)

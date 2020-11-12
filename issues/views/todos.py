@@ -863,4 +863,4 @@ class ToDoCountForDatesView(BaseView):
                     dtask['created_count'] = otask['created_count']
                     dtask['date'] = otask['date']
 
-        return JsonResponse({"data": list(dtask)}, status=200)
+        return JsonResponse({"data": list(daily_tasks)}, status=200)

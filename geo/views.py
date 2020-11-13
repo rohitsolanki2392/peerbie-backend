@@ -69,12 +69,12 @@ class CityListView(BaseView):
                 use_distance = True
                 country = Country.objects.filter(poly__contains=point).first()
                 if country:
-                    queryset = City.objects.filter(verified=True, country=country, parent_city__isnull=True)
+                    queryset = City.objects.filter(verified=True, country=country)
             except:
                 raise ErrorBadRequest(_('Invalid near parameter'))
 
         if not queryset:
-            queryset = City.objects.filter(verified=True, parent_city__isnull=True)
+            queryset = City.objects.filter(verified=True)
 
         # Apply filters and request
         queryset = self.filter_results(queryset)

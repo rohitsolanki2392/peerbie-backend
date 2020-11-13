@@ -516,7 +516,7 @@ class Profile(models.Model, CacheableMixin):
             'Şimdi hesabını bağla!',
             'Arkadaşlarınızı Davet Edin',
             'Yeniden Giriş Yapın',
-            # 'Yeniden Giriş Yapın',
+            'Yeniden Giriş Yapın',
             'Şimdi hata yonetimini deneyimle',
             'Şimdi yapılacaklar listesi oluşturma!'
         ]
@@ -533,7 +533,7 @@ class Profile(models.Model, CacheableMixin):
         self.save()
         print(self.user.email, mail_subjects[index])
         from users.tasks import send_no_activity_email
-        # send_no_activity_email(content={'subject': mail_subjects[index]}, index=index, email=self.user.email)
+        # send_no_activity_email(content={'subject': mail_subjects[index], 'email': self.user.email}, index=index, email=self.user.email)
 
 
 

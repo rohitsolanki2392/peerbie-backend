@@ -847,7 +847,7 @@ class ToDoCountForDatesView(BaseView):
         else:
             end_date = end_of_month
         todolist = get_object_or_404(ToDoList.objects.only('uid'), pk=todolist_uid)
-        tasks = ToDo.objects.filter(folder=todolist, user=self.user, status=Issue.Status.OPEN.value)
+        tasks = ToDo.objects.filter(folder=todolist, status=Issue.Status.OPEN.value)
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(
             date=TruncDay('created')).values("date").annotate(

@@ -217,6 +217,11 @@ class NetworkListView(generics.GenericAPIView):
                         profile.country = country
                         profile.phone_number = phone_number
                         profile.save()
+                if data.get('first_name'):
+                    user.first_name = data.get('first_name')
+                if data.get('last_name'):
+                    user.last_name = data.get('last_name')
+                user.save()
                 user_credentials = get_tokens_for_user(user)
         else:
             self.user = request.user

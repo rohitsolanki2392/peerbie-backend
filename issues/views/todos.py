@@ -856,12 +856,13 @@ class ToDoCountForDatesView(BaseView):
                                      one_off__date__range=[from_date, end_date]).annotate(
             date=TruncDay('one_off')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
+        extra_lists = []
         for dtask in daily_tasks:
             for otask in one_off_tasks:
                 if otask['date'] == dtask['date']:
                     dtask['created_count'] += otask['created_count']
                 else:
-                    dtask['created_count'] = otask['created_count']
-                    dtask['date'] = otask['date']
-
-        return JsonResponse({"data": list(daily_tasks)}, status=200)
+                    extra_lists.append({'date': otask['date'], 'created_count': otask['created_count']})
+        daily_tasks = list(daily_tasks)
+        daily_tasks.extend(extra_lists)
+        return JsonResponse({"data": daily_tasks}, status=200)

@@ -380,7 +380,11 @@ class ToDoListView(BaseView):
                 if valid_assigned_users:
                     assigned_user = valid_assigned_users.pop()
                     todo.assignee = assigned_user
+
                     todo.save()
+
+                    inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
+                    todo.create_inappnotifications(self.user, inappnotification_type)
                     foldercontent = FolderContents(folder=todolist, content=todo, user=assigned_user)
                     foldercontent.save()
 
@@ -419,6 +423,9 @@ class ToDoListView(BaseView):
                             form.save_attachment(new_todo, attachment_type)
                     foldercontent = FolderContents(folder=todolist, content=new_todo, user=assigned_user)
                     foldercontent.save()
+
+                    inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
+                    new_todo.create_inappnotifications(self.user, inappnotification_type)
                     multiple_todos.append(new_todo)
 
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')

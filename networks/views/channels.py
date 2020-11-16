@@ -77,7 +77,7 @@ class ChannelListView(BaseView):
         member_channels = queryset.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
             uid__in=channels_uids).select_related('logo', 'moderator', 'network').order_by('name')
         other_channels = queryset.filter(
-            access=Channel.AccessTypes.Open.value).exclude(
+            access__in=[Channel.AccessTypes.Open.value, Channel.AccessTypes.Closed.value]).exclude(
             uid__in=admin_channels.values_list('uid', flat=True)).exclude(
             uid__in=member_channels.values_list('uid', flat=True)).select_related(
             'logo', 'moderator', 'network').order_by('name')

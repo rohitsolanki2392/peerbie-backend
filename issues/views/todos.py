@@ -380,7 +380,11 @@ class ToDoListView(BaseView):
                 if valid_assigned_users:
                     assigned_user = valid_assigned_users.pop()
                     todo.assignee = assigned_user
+
                     todo.save()
+
+                    inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
+                    todo.create_inappnotifications(self.user, inappnotification_type)
                     foldercontent = FolderContents(folder=todolist, content=todo, user=assigned_user)
                     foldercontent.save()
 
@@ -419,6 +423,9 @@ class ToDoListView(BaseView):
                             form.save_attachment(new_todo, attachment_type)
                     foldercontent = FolderContents(folder=todolist, content=new_todo, user=assigned_user)
                     foldercontent.save()
+
+                    inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
+                    new_todo.create_inappnotifications(self.user, inappnotification_type)
                     multiple_todos.append(new_todo)
 
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
@@ -697,7 +704,7 @@ class ToDoForUserListView(BaseView):
                     Q(description__icontains=query) |
                     Q(tags__name__icontains=query))
             else:
-                queryset = queryset.filter(parent__isnull=False).filter(
+                queryset = queryset.filter(parent__isnull=True).filter(
                     Q(title__icontains=query) |
                     Q(description__icontains=query) |
                     Q(tags__name__icontains=query))
@@ -856,12 +863,13 @@ class ToDoCountForDatesView(BaseView):
                                      one_off__date__range=[from_date, end_date]).annotate(
             date=TruncDay('one_off')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
+        extra_lists = []
         for dtask in daily_tasks:
             for otask in one_off_tasks:
                 if otask['date'] == dtask['date']:
                     dtask['created_count'] += otask['created_count']
                 else:
-                    dtask['created_count'] = otask['created_count']
-                    dtask['date'] = otask['date']
-
-        return JsonResponse({"data": list(daily_tasks)}, status=200)
+                    extra_lists.append({'date': otask['date'], 'created_count': otask['created_count']})
+        daily_tasks = list(daily_tasks)
+        daily_tasks.extend(extra_lists)
+        return JsonResponse({"data": daily_tasks}, status=200)

@@ -112,6 +112,9 @@ def send_notifications(content):
         if content.inappnotification_type.slug == 'comment-reply':
             user = content.content.parent.user
 
+        if content.inappnotification_type.slug == 'todo-assigned':
+            user = content.content.assignee
+
         if network and UserNotification.objects.filter(user=user, network=network).exists():
             user_mute_setting = UserNotification.objects.filter(user=user, network=network).first()
             if user_mute_setting and user_mute_setting.is_muted:

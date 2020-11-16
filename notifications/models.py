@@ -652,6 +652,9 @@ class InAppNotifications(gismodels.Model):
         elif self.inappnotification_type.slug == 'new-todolist':
             body = _('<b>%(user)s</b> wants to collaborate with you for %(folder)s') % {
                 'user': self.safe_user_name, 'folder': encode_html(self.content.name)}
+        elif self.inappnotification_type.slug == 'todo-assigned':
+            body = _('<b>%(user)s</b> assigned you a task %(task)s') % {
+                'user': self.safe_user_name, 'task': encode_html(self.content.title)}
 
         return body
 

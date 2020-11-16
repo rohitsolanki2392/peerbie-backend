@@ -704,7 +704,7 @@ class ToDoForUserListView(BaseView):
                     Q(description__icontains=query) |
                     Q(tags__name__icontains=query))
             else:
-                queryset = queryset.filter(parent__isnull=False).filter(
+                queryset = queryset.filter(parent__isnull=True).filter(
                     Q(title__icontains=query) |
                     Q(description__icontains=query) |
                     Q(tags__name__icontains=query))

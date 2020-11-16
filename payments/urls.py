@@ -10,6 +10,8 @@ urlpatterns = [
     # path('cancel/', views.payment_cancel, name='payment_cancel'),
     path('', views.PaymentView.as_view(), name='payment_home'),
     path('validate/', views.PaymentValidateView.as_view(), name='payment_validate'),
+    path('transactions/', views.TransactionsListView.as_view(), name='user_transactions'),
+
     # path('networks_list/', views.PaymentHome.as_view(), name='payment_home'),
     # path('<uuid:network_uid>/', views.SelectPlanView.as_view(), name='select_plan'),
     # path('webhook/', views.webhook, name='webhook'),  # new

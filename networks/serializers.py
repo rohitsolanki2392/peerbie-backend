@@ -299,7 +299,7 @@ class ChannelSerializer(serializers.ModelSerializer):
     def get_memberships(self, obj):
         if self.user:
             membership = obj.get_memberships(self.user)
-            return ChannelMemberSerializer(instance=membership).data
+            return ChannelMemberSerializer(instance=membership).data if membership else {}
         return {}
 
     def get_muted(self, obj):

@@ -14,10 +14,14 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.generic.base import TemplateView
 
 # from api.exceptions import ErrorBadRequest, ErrorBadParameters, ErrorPermissions, ErrorNotFound
+from rest_framework import generics
+from rest_framework.response import Response
+
 from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
 from payments.models import Transaction, Currency
+from payments.serializers import TransactionSerializer
 
 stripe.api_key = settings.STRIPE_SECRET_KEY   # new
 
@@ -453,3 +457,22 @@ def webhook(request):
         # Notify the customer that payment failed
 
     return HttpResponse(status=200)
+
+
+class TransactionsListView(BaseView):
+    """
+    Lists all the transactions of a user.
+    url: alpha/payments/transactions
+    """
+    serializer_class = TransactionSerializer
+    allowed_methods = 'get'
+
+    def get(self, request):
+        """Returns a list of networks associated with a account"""
+
+        params = request.GET
+        self.user = request.user
+
+        queryset = Transaction.objects.filter(user=self.user)
+        serializer = TransactionSerializer(queryset, many=True)
+        return Response(serializer.data)

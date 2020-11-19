@@ -337,11 +337,12 @@ class PostSerializer(serializers.ModelSerializer):
                 content = obj.attachments.filter(
                     type=PostAttachment.AttachmentTypes.MEMBER.value).select_related('member').only(
                     'member__uid').first()
-                welcome = Welcome.for_content(content).exclude(user=self.user).select_related('user').only(
+                member = content.member
+                welcome = Welcome.for_content(member).exclude(user=self.user).select_related('user').only(
                     'user__username', 'user__first_name', 'user__last_name').first()
                 if welcome:
-                    return {'user': get_user_full_name(welcome.user), 'count': Welcome.for_content(content).count()}
-                return {'count': Welcome.for_content(content).count()}
+                    return {'user': get_user_full_name(welcome.user), 'count': Welcome.for_content(member).count()}
+                return {'count': Welcome.for_content(member).count()}
         return None
 
     @cached

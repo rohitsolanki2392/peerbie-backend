@@ -50,7 +50,7 @@ class Folder(CacheableMixin, models.Model):
         TODOLIST = 2
 
     name = models.CharField(max_length=200)
-    slug = models.SlugField(max_length=50, null=True, blank=True)
+    slug = models.SlugField(max_length=150, null=True, blank=True)
     issue_collection = models.BooleanField(
         default=False, null=True, blank=True)
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,

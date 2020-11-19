@@ -212,32 +212,23 @@ class ToDoListView(BaseView):
         sort_priority = params.get('sort_priority', None)
         sort_name = params.get('sort_title', None)
 
-        if due_date and due_date == 'asc':
+        if due_date:
             sorting = True
             queryset = queryset.order_by('repeat_cycle')
-        elif due_date and due_date == 'desc':
-            sorting = True
-            queryset = queryset.order_by('-repeat_cycle')
 
-        if sort_priority and sort_priority == 'asc':
+        if sort_priority:
             sorting = True
-            queryset = queryset.order_by('priority')
-        elif sort_priority and sort_priority == 'desc':
-            sorting = True
-            queryset = queryset.order_by('-priority')
+            queryset = queryset.order_by('priority', 'repeat_cycle')
 
         if 'assignee' in params:
             sorting = True
-            queryset = queryset.order_by('assignee__first_name', '-priority')
+            queryset = queryset.order_by('assignee__first_name', 'priority')
 
-        if sort_name and sort_name == 'asc':
+        if sort_name:
             sorting = True
             queryset = queryset.order_by('title')
-        elif sort_name and sort_name == 'desc':
-            sorting = True
-            queryset = queryset.order_by('-title')
         if not sorting:
-            queryset = queryset.distinct().order_by('-closed_date')
+            queryset = queryset.distinct().order_by('repeat_cycle')
         return queryset
 
     def post(self, request, todolist_uid):
@@ -679,7 +670,6 @@ class ToDoForUserListView(BaseView):
 
         queryset = queryset.distinct()
         queryset = self.filter_results(queryset=queryset)
-        queryset = queryset.order_by('folder__name')
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
 
@@ -793,32 +783,23 @@ class ToDoForUserListView(BaseView):
         sort_priority = params.get('sort_priority', None)
         sort_name = params.get('sort_title', None)
 
-        if due_date and due_date == 'asc':
+        if due_date:
             sorting = True
             queryset = queryset.order_by('repeat_cycle')
-        elif due_date and due_date == 'desc':
-            sorting = True
-            queryset = queryset.order_by('-repeat_cycle')
 
-        if sort_priority and sort_priority == 'asc':
+        if sort_priority:
             sorting = True
-            queryset = queryset.order_by('priority')
-        elif sort_priority and sort_priority == 'desc':
-            sorting = True
-            queryset = queryset.order_by('-priority')
+            queryset = queryset.order_by('priority', 'repeat_cycle')
 
         if 'assignee' in params:
             sorting = True
-            queryset = queryset.order_by('assignee__first_name', '-priority')
+            queryset = queryset.order_by('assignee__first_name', 'priority')
 
-        if sort_name and sort_name == 'asc':
+        if sort_name:
             sorting = True
             queryset = queryset.order_by('title')
-        elif sort_name and sort_name == 'desc':
-            sorting = True
-            queryset = queryset.order_by('-title')
         if not sorting:
-            queryset = queryset.distinct().order_by('-closed_date')
+            queryset = queryset.distinct().order_by('repeat_cycle')
         return queryset
 
 

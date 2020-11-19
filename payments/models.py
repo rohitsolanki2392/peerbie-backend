@@ -521,6 +521,8 @@ class Transaction(models.Model):
     network = models.ForeignKey(
         'networks.Network', related_name='network_transaction', null=True, blank=True,
         on_delete=models.CASCADE)
+    stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
+
 
     @property
     def summarized(self):

@@ -14,12 +14,12 @@ class RequestBasedLocaleMiddleware(MiddlewareMixin):
 
     def get_translation(self, request):
         if request.path not in ['/alpha/zoom-event', '/alpha/zoom-event/']:
+            language = 'en'
             if request.method == 'GET' and 'l' in request.GET:
                 language = request.GET['l']
-                translation.activate(language)
             elif request.method == 'POST' and 'l' in request.POST:
                 language = request.POST['l']
-                translation.activate(language)
+            translation.activate(language)
         else:
             json_data = json.loads(request.body.decode('utf-8'))
 

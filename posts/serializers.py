@@ -330,7 +330,7 @@ class PostSerializer(serializers.ModelSerializer):
             return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
         return {'count': obj.likes.count()}
 
-    @cached
+    # @cached
     def get_welcome_count(self, obj):
         if obj.welcome_post:
             if obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).exists():

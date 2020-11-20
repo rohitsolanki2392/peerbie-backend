@@ -11,6 +11,7 @@ urlpatterns = [
     path('', views.PaymentView.as_view(), name='payment_home'),
     path('validate/', views.PaymentValidateView.as_view(), name='payment_validate'),
     path('transactions/', views.TransactionsListView.as_view(), name='user_transactions'),
+    path('transactions/active/', views.ActiveTransactions.as_view(), name='user_transactions'),
 
     # path('networks_list/', views.PaymentHome.as_view(), name='payment_home'),
     # path('<uuid:network_uid>/', views.SelectPlanView.as_view(), name='select_plan'),

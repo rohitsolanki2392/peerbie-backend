@@ -461,7 +461,7 @@ class SubscriptionTemplateAdmin(admin.ModelAdmin):
     form = SubscriptionTemplateForm
     fieldsets = (
         ('Basic', {
-            'fields': ('name', 'fee', 'subscription_type', 'renewal_freequency', 'trial_period')
+            'fields': ('name', 'fee', 'subscription_type', 'renewal_freequency', 'trial_period', 'stripe_price_id')
         }),
         ('Individual', {
             'fields': ('role', 'hierarchy', 'cp_enabled', 'filter_enabled', 'external_purchase_link'),

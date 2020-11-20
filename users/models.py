@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timedelta
 from enum import Enum
 
+import stripe
 from django.db import models
 from django.db.models import QuerySet, Q
 from utils.cache.mixins import CacheableMixin
@@ -482,6 +483,8 @@ class Profile(models.Model, CacheableMixin):
     zoom_acc_id = models.CharField(max_length=650, null=True, blank=True)
     last_sent_activity_mail = models.CharField(max_length=10, blank=True,
                                                choices=ActivityEmailStatuses.as_choices(), default='-')
+    stripe_customer_id = models.CharField(max_length=240, null=True, blank=True)
+
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username
 
@@ -691,6 +694,25 @@ class Profile(models.Model, CacheableMixin):
         if network:
             queryset = queryset.filter(network=network)
         return queryset
+
+    def get_stripe_customer_id(self):
+        if not self.stripe_customer_id:
+            stripe.api_key = settings.STRIPE_SECRET_KEY
+            if self.user.email:
+                customer = stripe.Customer.create(
+                    email=self.user.email)
+                self.stripe_customer_id = customer.id
+                self.save()
+            else:
+                customer = stripe.Customer.create(
+                    email="{0}_test@peerbie.com".format(self.user.username))
+                self.stripe_customer_id = customer.id
+                self.save()
+        return self.stripe_customer_id
+
+    def get_stripe_account(self):
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        return stripe.Customer.retrieve(id=self.get_stripe_customer_id())
 
 
 class Tag(models.Model):

@@ -374,14 +374,16 @@ class PaymentValidateView(BaseView):
                 # update to user's current plan table
                 user_current_plan, created = UsersCurrentPlan.objects.get_or_create(user=transaction.user,
                                                                                     network=transaction.network)
-                user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
-                user_current_plan.renewable_date = transaction.renewable_date
-                user_current_plan.subscription_template = transaction.subscription_template
-                user_current_plan.transactions.add(transaction)
-                if created:
-                    user_current_plan.start_date = transaction.start_date
-                    user_current_plan.termination_request_date = transaction.termination_request_date
-                user_current_plan.save()
+                if transaction not in user_current_plan.transactions.all():
+                    user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
+                    if user_current_plan.renewable_date and user_current_plan.renewable_date < transaction.renewable_date:
+                        user_current_plan.renewable_date = transaction.renewable_date
+                    user_current_plan.subscription_template = transaction.subscription_template
+                    user_current_plan.transactions.add(transaction)
+                    if created:
+                        user_current_plan.start_date = transaction.start_date
+                        user_current_plan.termination_request_date = transaction.termination_request_date
+                    user_current_plan.save()
                 # update to user's current plan table ends
 
             else:

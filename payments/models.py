@@ -501,9 +501,9 @@ class Transaction(models.Model):
     payment_type = models.IntegerField(choices=PaymentTypes, null=True, blank=True)
 
     subscription_template = models.ForeignKey('network_settings.SubscriptionTemplate', null=True, blank=True,
-                                              related_name="membership_level", on_delete=models.CASCADE)
+                                              related_name="membership_level", on_delete=models.SET_NULL)
     member = models.ForeignKey('networks.Member', null=True, blank=True,
-                               related_name="member_transaction", on_delete=models.CASCADE)
+                               related_name="member_transaction", on_delete=models.SET_NULL)
     status = models.IntegerField(default=1, choices=MembershipStatus.as_user_friendly(),
                                  verbose_name='Status')
     start_date = models.DateTimeField(
@@ -515,7 +515,7 @@ class Transaction(models.Model):
     termination_request_date = models.DateTimeField(
         null=True, blank=True)
 
-    number_of_seats = models.PositiveSmallIntegerField()
+    number_of_seats = models.PositiveSmallIntegerField(default=0)
     on_trial = models.PositiveSmallIntegerField(choices=TrialChoices.as_user_friendly(), default=0)
     terminated = models.BooleanField(default=False)
     network = models.ForeignKey(
@@ -540,6 +540,30 @@ class Transaction(models.Model):
 
     def __str__(self):
         return "$%.2f [%s] - %s" % (self.amount, self.get_state_display(), self.stripe_charge_id)
+
+
+class UsersCurrentPlan(models.Model):
+    """Users current plan details."""
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    created = models.DateTimeField(default=datetime.utcnow)
+    network = models.ForeignKey(
+        'networks.Network', related_name='network_current_plan', null=True, blank=True,
+        on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    number_of_seats = models.PositiveSmallIntegerField(default=0)
+    subscription_template = models.ForeignKey('network_settings.SubscriptionTemplate', null=True, blank=True,
+                                              related_name="user_plan", on_delete=models.CASCADE)
+    start_date = models.DateTimeField(
+        null=True, blank=True,
+        verbose_name='Start Date')
+    renewable_date = models.DateTimeField(
+        null=True, blank=True,
+        verbose_name='Renew Date')
+    termination_request_date = models.DateTimeField(
+        null=True, blank=True)
+    transactions = models.ManyToManyField(Transaction, related_name='user_current_plan', blank=True)
 
 
 class PaymentMethodManager(models.Manager):

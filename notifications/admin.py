@@ -24,13 +24,16 @@ class InAppNotificationTypeAdmin(admin.ModelAdmin):
 
 
 class CustomInAppNotificationsAdmin(admin.ModelAdmin):
-    list_display = ('title', 'user', 'type_slug', 'created', 'state', 'content_type', 'view_reports')
+    list_display = ('title', 'username', 'type_slug', 'created', 'body', 'content_type', 'view_reports')
     search_fields = ('title', 'body', 'user__username')
     raw_id_fields = ('image', 'user', 'network', 'account', 'channel')
     ordering = ('-created',)
 
     def type_slug(self, obj):
         return obj.inappnotification_type.slug
+
+    def username(self, obj):
+        return obj.user.profile.get_full_name
 
     def view_reports(self, obj):
         return mark_safe("<a target='_blank' href='/notifications/report/%s/'>Report View</a>" % obj.uid)

@@ -162,7 +162,7 @@ def send_notifications(content):
                 members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active.value)
             else:
                 members = Member.objects.filter(network=network, state=Member.States.Active.value)
-            for member in members:
+            for member in members.exclude(user=content.user):
                 send_notification = True
                 if not member.role_details:
                     send_notification = False
@@ -226,6 +226,7 @@ def send_notifications(content):
                     send_notification = False
 
                 if send_notification:
+
                     for device in member.user.devices.filter(
                             Q(os=Device.OperatingSystems.ANDROID.value) |
                             Q(os=Device.OperatingSystems.DESKTOP.value) |

@@ -22,13 +22,15 @@ from api.exceptions import ErrorBadRequest
 from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
-from payments.models import Transaction, Currency
-from payments.serializers import TransactionSerializer
+from payments.models import Transaction, Currency, UsersCurrentPlan
+from payments.serializers import TransactionSerializer, CurrentPlanSerializer
 
-stripe.api_key = settings.STRIPE_SECRET_KEY   # new
+stripe.api_key = settings.STRIPE_SECRET_KEY  # new
 
 # You can find your endpoint's secret in your webhook settings
 endpoint_secret = settings.SECRET_KEY
+
+
 # Create your views here.
 
 
@@ -55,8 +57,8 @@ class PaymentHome(LoginRequiredMixin, TemplateView):
 
 
 class PaymentView(BaseView):
-
     allowed_methods = ['get', 'post']
+
     # authentication = (ApiKeyAuthentication, JWTAuthentication)
 
     # def dispatch(self, request, *args, **kwargs):
@@ -368,12 +370,27 @@ class PaymentValidateView(BaseView):
                     response_data.update({
                         'seats': transaction.number_of_seats
                     })
+
+                # update to user's current plan table
+                user_current_plan, created = UsersCurrentPlan.objects.get_or_create(user=transaction.user,
+                                                                                    network=transaction.network)
+                user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
+                user_current_plan.renewable_date = transaction.renewable_date
+                user_current_plan.subscription_template = transaction.subscription_template
+                user_current_plan.transactions.add(transaction)
+                if created:
+                    user_current_plan.start_date = transaction.start_date
+                    user_current_plan.termination_request_date = transaction.termination_request_date
+                user_current_plan.save()
+                # update to user's current plan table ends
+
             else:
                 response_data.update({
                     'errors': 'Payment succeeded but transaction amount or currency doesnt match with plan charges'
                 })
         response_data.update({'status': payment_intent.get('status')})
         return JsonResponse(response_data)
+
 
 # def payment_success(request):
 #     session_id = request.GET.get('session_id')
@@ -444,7 +461,7 @@ def webhook(request):
         return "Invalid payload", 400
     except stripe.error.SignatureVerificationError as e:
         # invalid signature
-        print (e)
+        print(e)
         return "Invalid signature", 400
 
     event_dict = event.to_dict()
@@ -455,7 +472,7 @@ def webhook(request):
     elif event_dict['type'] == "payment_intent.payment_failed":
         intent = event_dict['data']['object']
         error_message = intent['last_payment_error']['message'] if intent.get('last_payment_error') else None
-        print ("Failed: ", intent['id'], error_message)
+        print("Failed: ", intent['id'], error_message)
         # Notify the customer that payment failed
 
     return HttpResponse(status=200)
@@ -481,6 +498,25 @@ class TransactionsListView(BaseView):
 
 
 class ActiveTransactions(BaseView):
+    serializer_class = TransactionSerializer
+    allowed_methods = 'get'
+    network = None
+
+    def get(self, request):
+        """Returns a list of networks associated with a account"""
+
+        params = request.GET
+        network_uid = request.GET.get('app_id', None) or request.GET.get('network', None)
+        self.network = Network.objects.filter(uid=network_uid).first()
+        if not self.network:
+            raise ErrorBadRequest(_("Network is required"))
+        self.user = request.user
+        current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network=self.network)
+        data = CurrentPlanSerializer(instance=current_plan).data
+        return Response(data)
+
+
+class ActiveTransactionsOld(BaseView):
     serializer_class = TransactionSerializer
     allowed_methods = 'get'
     network = None

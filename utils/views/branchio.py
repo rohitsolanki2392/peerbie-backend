@@ -49,13 +49,14 @@ def generate_branch_io_share_url(content):
         if content.access == Channel.AccessTypes.External.value:
             canonical_identifier = "external-channels/%s" % content_uid
             content_type = 'External-Channels'
+            desktop_url = "https://my.peerbie.com/network/view-external-channel?id=%s" % content_uid
         else:
             canonical_identifier = "channels/%s" % content_uid
             content_type = 'Channels'
+            desktop_url = "https://my.peerbie.com/network/view-channel?id=%s" % content_uid
         name = content.name
         description = content.description
         image_url = content.logo.url if content.logo else None
-        desktop_url = "https://my.peerbie.com/network/view-channel?id=%s" % content_uid
     if isinstance(content, Issue):
         canonical_identifier = "issues/%s" % content_uid
         name = content.title

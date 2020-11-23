@@ -267,6 +267,20 @@ class NetworkListView(generics.GenericAPIView):
             network.delete_from_cache()
             member = Member(user=self.user, network=network, state=Member.States.Pending.value)
             member.save()
+
+            folder = Folder.objects.get_or_create(
+                name=_('My Favorites'), network=member.network,
+                user=member.user, collaboration=False, visible=False)[0]
+            folder.save()
+            member.folder = folder
+            todolist = Folder.objects.get_or_create(
+                name=_('My Todo List'), network=member.network,
+                repeat_cycle=Folder.RepeatCycles.DAILY.value,
+                user=member.user, collaboration=False, visible=False,
+                issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
+            todolist.save()
+            member.todolist = todolist
+            member.save()
             data = NetworkSerializer(instance=network, user=self.user).data
             if user_credentials:
                 # data.update(user_credentials)

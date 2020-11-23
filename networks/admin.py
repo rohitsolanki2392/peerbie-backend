@@ -7,6 +7,7 @@ from django.http import HttpResponseRedirect
 from django.contrib import messages
 from django.conf import settings
 from django.utils.safestring import mark_safe
+from django.utils.translation import ugettext as _
 
 from django.core.mail import EmailMessage
 from django.contrib.contenttypes.models import ContentType
@@ -22,6 +23,7 @@ from devices.models import OnDemandNotification
 from devices.tasks import send_ondemand_notification
 from posts.models import Post, PostAttachment, Category
 from posts.forms import PostForm
+from folders.models import Folder
 from geo.models import Timezone, Country
 from utils.views.branchio import generate_branch_io_share_url
 
@@ -234,6 +236,19 @@ class NetworkAdmin(admin.ModelAdmin):
                 network.save()
                 form.save_m2m_relations(network)
                 member = Member(user=network.admin, network=network, state=Member.States.Active.value)
+                member.save()
+                folder = Folder.objects.get_or_create(
+                    name=_('My Favorites'), network=member.network,
+                    user=member.user, collaboration=False, visible=False)[0]
+                folder.save()
+                member.folder = folder
+                todolist = Folder.objects.get_or_create(
+                    name=_('My Todo List'), network=member.network,
+                    repeat_cycle=Folder.RepeatCycles.DAILY.value,
+                    user=member.user, collaboration=False, visible=False,
+                    issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
+                todolist.save()
+                member.todolist = todolist
                 member.save()
                 # Success
                 inappnotification_type = InAppNotificationType.objects.get(slug='network-activated')

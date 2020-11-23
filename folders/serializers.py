@@ -48,6 +48,8 @@ class FolderSerializer(serializers.ModelSerializer):
                   'muted', 'network', 'active_members', 'total_members', 'product_name')
 
     def get_post_count(self, obj):
+        if isinstance(obj, Folder):
+            return Issue.objects.filter(folder=obj).count()
         return obj.attachments.count()
 
     def get_one_off(self, obj):

@@ -139,8 +139,8 @@ class BaseView(generics.GenericAPIView):
                 self.member = Member.objects.filter(
                     user=request.user, network=self.network).first()
 
-        if self.network and request.user.is_authenticated:
-            Device.objects.filter(user=request.user, network__isnull=True).update(network=self.network)
+        # if self.network and request.user.is_authenticated:
+        #     Device.objects.filter(user=request.user, network__isnull=True).update(network=self.network)
 
         return super(BaseView, self).initial(request, *args, **kwargs)
 
@@ -156,11 +156,11 @@ class BaseView(generics.GenericAPIView):
             user = self.user if self.user and self.user.is_authenticated else None
         except:
             user = None
-        Logger.log(self, user=user)
+        # Logger.log(self, user=user)
 
         # Updating user login
         # self.update_last_login()
-        if self.network and user:
-            Device.objects.filter(user=user, network__isnull=True).update(network=self.network)
+        # if self.network and user:
+        #     Device.objects.filter(user=user, network__isnull=True).update(network=self.network)
 
         return super(BaseView, self).finalize_response(request, response, *args, **kwargs)

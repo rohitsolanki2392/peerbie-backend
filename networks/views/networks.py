@@ -494,7 +494,10 @@ class UserMembershipListView(BaseView):
                 member = form.save()
                 member.user = self.user
                 if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
-                    member.state = Member.States.Pending.value
+                    if role.slug != 'external':
+                        member.state = Member.States.Pending.value
+                    else:
+                        member.state = Member.States.Active.value
                 member.save()
 
                 # Creating member role

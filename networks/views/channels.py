@@ -368,9 +368,9 @@ class ChannelMemberListView(BaseView):
                 if member.role.slug == 'external':
                     if not ChannelMember.objects.filter(channel=channel, member=member).exists():
                         channel_member = ChannelMember(channel=channel, member=member,
-                                                       state=ChannelMember.States.Requested.value)
+                                                       state=ChannelMember.States.Active.value)
                         channel_member.save()
-                        inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member-request')
+                        inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
                         channel_member.create_inappnotifications(inappnotification_type, user=self.user)
                     else:
                         channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()

@@ -263,8 +263,8 @@ class ChannelMemberListView(BaseView):
 
         channel = get_object_or_404(Channel, pk=channel_uid)
 
-        if channel.access == Channel.AccessTypes.External.value and self.user != channel.moderator:
-            raise ErrorPermissions()
+        # if channel.access == Channel.AccessTypes.External.value and self.user != channel.moderator:
+        #     raise ErrorPermissions()
 
         username = self.data.get('user', None)
         action = self.data.get('action', 'normal')
@@ -364,6 +364,17 @@ class ChannelMemberListView(BaseView):
                     channel_member.create_inappnotifications(inappnotification_type, user=self.user)
                 else:
                     channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
+            elif channel.access == Channel.AccessTypes.External.value:
+                if member.role.slug == 'external':
+                    if not ChannelMember.objects.filter(channel=channel, member=member).exists():
+                        channel_member = ChannelMember(channel=channel, member=member,
+                                                       state=ChannelMember.States.Requested.value)
+                        channel_member.save()
+                        inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member-request')
+                        channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+                    else:
+                        channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
+
             if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
                                      context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
                                      state=Invite.States.ACTIVE.value).exists():
@@ -385,13 +396,15 @@ class ChannelMemberListView(BaseView):
             Invite.objects.filter(user=member.user, context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
                                   state=Invite.States.ACTIVE.value).update(state=Invite.States.ARCHIVED.value)
 
-            channel.delete_from_cache()
-            channel_member.delete_from_cache()
-            channel_member.member.delete_from_cache()
-            channel_member.member.user.profile.delete_from_cache()
-            serializer = ChannelMemberSerializer(
-                instance=channel_member, network=self.network, user=self.user)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            if channel_member:
+                channel.delete_from_cache()
+                channel_member.delete_from_cache()
+                channel_member.member.delete_from_cache()
+                channel_member.member.user.profile.delete_from_cache()
+                serializer = ChannelMemberSerializer(
+                    instance=channel_member, network=self.network, user=self.user)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            return Response({}, status=status.HTTP_200_OK)
 
 
 class ChannelMemberUserListView(BaseView):

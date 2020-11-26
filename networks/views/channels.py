@@ -18,7 +18,7 @@ from ..models import Network, Member, Channel, ChannelMember
 from ..forms import ChannelForm
 # from users.models import ContactInformation, Tag
 from ..serializers import ChannelSerializer, ChannelMemberSerializer
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
 
 
 WEBUSERNAME = settings.WEBUSERNAME
@@ -55,7 +55,19 @@ class ChannelListView(BaseView):
                                      Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
                 member = Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
+                if member and member.content_privacy_conditions:
+                    if member.role.slug == 'external':
+                        queryset = queryset.filter(Q(content_privacy__role='external') |
+                                                   Q(custom_privacy__icontains=member.user.id))
+                    else:
+                        queryset = queryset.filter(
+                            Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+                            member.content_privacy_conditions |
+                            Q(custom_privacy__icontains=member.user.id))
+                else:
+                    queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+                                               Q(custom_privacy__icontains=self.user.id) |
+                                               Q(user=self.user))
 
         query = self.request.GET.get('query', '')
         # queryset1 = queryset.filter(channel__isnull=True)

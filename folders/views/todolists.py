@@ -23,6 +23,7 @@ from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
 from posts.models import Post
 from utils.views.branchio import generate_branch_io_share_url
+from utils.helpers import get_privacy_filtered_results
 
 loger = logging.getLogger('commands')
 
@@ -98,33 +99,7 @@ class ToDoListListView(BaseView):
         channel_uid = params.get("channel", None)
         collaboration = params.get('collaboration', None)
 
-        if channel_uid:
-            channel = get_object_or_404(Channel, uid=channel_uid)
-            if not channel.access == Channel.AccessTypes.Open.value:
-                if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                    state=ChannelMember.States.Active.value).exists():
-                    raise ErrorPermissions()
-            queryset = queryset.filter(channel=channel)
-            author_todolists = author_todolists.filter(channel=channel)
-        else:
-            if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                            state=ChannelMember.States.Active.value).exists():
-                channel_uids = ChannelMember.objects.filter(channel__network=network,
-                                                            member__user=self.user,
-                                                            state=ChannelMember.States.Active.value).values_list(
-                    'channel_id', flat=True)
-                queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-            else:
-                queryset = queryset.filter(channel__isnull=True)
-
-        if member and member.content_privacy_conditions:
-            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                       member.content_privacy_conditions |
-                                       Q(custom_privacy__icontains=self.user.id))
-        else:
-            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                       Q(custom_privacy__icontains=self.user.id))
-
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         queryset = author_todolists | queryset
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
@@ -379,32 +354,7 @@ class ToDoListForUserListView(BaseView):
             member = Member.objects.filter(user=self.user, network=network).first()
             if not member:
                 raise ErrorPermissions()
-            if channel_uid:
-                channel = get_object_or_404(Channel, uid=channel_uid)
-                if not channel.access == Channel.AccessTypes.Open.value:
-                    if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                        state=ChannelMember.States.Active.value).exists():
-                        raise ErrorPermissions()
-                queryset = queryset.filter(channel=channel)
-            else:
-                if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                                state=ChannelMember.States.Active.value).exists():
-                    channel_uids = ChannelMember.objects.filter(channel__network=network,
-                                                                member__user=self.user,
-                                                                state=ChannelMember.States.Active.value).values_list(
-                        'channel_id', flat=True)
-                    queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-                else:
-                    queryset = queryset.filter(channel__isnull=True)
-
-            if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                           member.content_privacy_conditions |
-                                           Q(custom_privacy__icontains=self.user.id))
-            else:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                           Q(custom_privacy__icontains=self.user.id))
-
+            queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)

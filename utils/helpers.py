@@ -56,7 +56,7 @@ def get_privacy_filtered_results(member, queryset, user, channel_uid=None):
 
         if member.content_privacy_conditions:
             if member.role.slug == 'external':
-                queryset = queryset.filter(content_privacy__role='external' |
+                queryset = queryset.filter(Q(content_privacy__role='external') |
                                            Q(custom_privacy__icontains=member.user.id))
                 return queryset
             else:

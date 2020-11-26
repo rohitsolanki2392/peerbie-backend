@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from networks.models import ChannelMember, Channel
 from rest_framework_simplejwt.tokens import RefreshToken
+from folders.models import FolderContentsQuerySet
 
 from api.exceptions import ErrorPermissions
 
@@ -30,7 +31,10 @@ def get_privacy_filtered_results(member, queryset, user, channel_uid=None):
     if member:
 
         network = member.network
-        queryset = queryset.filter(network=network)
+        if isinstance(queryset, FolderContentsQuerySet):
+            queryset = queryset.filter(folder__network=network)
+        else:
+            queryset = queryset.filter(network=network)
 
         if channel_uid:
             channel = get_object_or_404(Channel.objects.only('uid'), uid=channel_uid)

@@ -252,8 +252,8 @@ class ChannelMemberListView(BaseView):
                 channel=channel, state=ChannelMember.States.from_slug(state))
         else:
             queryset = ChannelMember.objects.filter(channel=channel)
-        queryset = queryset.exclude(channel__access=Channel.AccessTypes.External.value)
-        queryset.weighted_by_type().order_by('weight_type')
+        # queryset = queryset.exclude(channel__access=Channel.AccessTypes.External.value)
+        # queryset.weighted_by_type().order_by('weight_type')
         return self.paginate(queryset)
 
     def post(self, request, channel_uid):

@@ -357,7 +357,10 @@ class NetworkDetailView(BaseView):
                                                      member__user=self.user,
                                                      state=ChannelMember.States.Active.value):
                 result['channels'].append({
-                    "uid": item.channel_id, "name": item.channel.name, 'channelMemberType': item.member_type})
+                    "uid": item.channel_id,
+                    "name": item.channel.name,
+                    "channelMemberType": item.member_type,
+                    "access": Channel.AccessTypes.to_slug(item.channel.access)})
 
             result['membership'] = None
             if self.user and Member.objects.filter(user=self.user, network=network).exists():

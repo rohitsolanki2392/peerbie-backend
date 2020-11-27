@@ -388,6 +388,7 @@ class FolderContentsView(FolderListView):
                                            Q(user=self.user))
             post_uids = queryset.values_list('content_uid', flat=True)
             queryset = Post.objects.filter(uid__in=post_uids)
+            queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)
         else:
             raise ErrorPermissions()

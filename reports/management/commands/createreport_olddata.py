@@ -16,8 +16,8 @@ class Command(BaseCommand):
 	def handle(self, *args, **options):
 
 
-		with open('/home/user/todos.csv', 'w') as f:
-			r = csv.DictWriter(f, ['date', 'todo_uid', 'todo_list', 'assignee', 'created', 'open_date', 'closed_date', 
+		with open('/home/user/todos-v4.csv', 'w') as f:
+			r = csv.DictWriter(f, ['date', 'todo_uid', 'todo_list', 'assignee', 'created', 'open_date', 'one_off', 'closed_date', 
 			'repeat_cycle', 'project', 'product', 'channel', 'delay', 'duration'])
 			# r.writeheader(['date', 'todo_uid', 'todo_list', 'assignee', 'created', 'open_date', 'closed_date', 
 			# 'repeat_cycle', 'project', 'product', 'channel'])
@@ -45,8 +45,11 @@ class Command(BaseCommand):
 								elif todo.repeat_cycle == 3:
 									d1 = start_date.replace(day=1)
 									d2 = todo.created.replace(day=1).date()
-									delta = abs(relativedelta.relativedelta(d2,d1))
-							
+									delay = abs(relativedelta.relativedelta(d2,d1))
+								elif todo.repeat_cycle == 4 and todo.one_off and (todo.one_off.date() <= start_date) :
+									d1 = todo.created.date()
+									d2 = todo.one_off.date()
+									delay = abs(relativedelta.relativedelta(d2,d1))									
 
 							if todo.closed_date:
 								duration = (todo.closed_date.date() - todo.open_date.date()).days
@@ -59,6 +62,7 @@ class Command(BaseCommand):
 								'assignee': todo.assignee.profile.get_full_name if todo.assignee else None,
 								'created': todo.created,
 								'open_date': todo.open_date,
+								'one_off': todo.one_off,
 								'closed_date': todo.closed_date,
 								'repeat_cycle': ToDo.RepeatCycles.to_slug(todo.repeat_cycle),
 								'project': todo.project.name if todo.project_id else None,

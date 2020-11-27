@@ -24,7 +24,7 @@ from devices.tasks import send_ondemand_notification
 from posts.models import Post, PostAttachment, Category
 from posts.forms import PostForm
 from folders.models import Folder
-from geo.models import Timezone, Country
+from geo.models import Timezone, Country, City
 from utils.views.branchio import generate_branch_io_share_url
 
 DEFAULT_FROM_EMAIL = getattr(settings, 'DEFAULT_FROM_EMAIL')
@@ -224,6 +224,7 @@ class NetworkAdmin(admin.ModelAdmin):
                             profile = user.profile
                             if country:
                                 profile.country = country
+                                profile.city = City.objects.filter(country=country, timezone__isnull=False).first()
                             profile.phone_number = phone_number
                             profile.save()
                 else:

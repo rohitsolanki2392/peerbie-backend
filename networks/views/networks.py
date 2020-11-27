@@ -216,6 +216,7 @@ class NetworkListView(generics.GenericAPIView):
                     if country:
                         profile.country = country
                         profile.phone_number = phone_number
+                        profile.city = City.objects.filter(country=country, timezone__isnull=False).first()
                         profile.save()
                 if data.get('first_name'):
                     user.first_name = data.get('first_name')

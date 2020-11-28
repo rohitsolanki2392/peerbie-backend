@@ -105,3 +105,7 @@ class Command(BaseCommand):
                             msg.save()
                         print ("Good Job! You've achieved plenty today :)")
             # profile.save()
+
+        for ina in InAppNotifications.objects.all():
+            if not ina.content:
+                ina.delete()

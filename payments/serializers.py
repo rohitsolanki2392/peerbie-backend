@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from rest_framework import serializers
 
 from networks.serializers import NetworkBaseSerializer
@@ -39,6 +41,10 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField()
     network = serializers.SerializerMethodField()
     subscription_plan = serializers.SerializerMethodField()
+    trial_end = serializers.SerializerMethodField()
+    # subscription_stripe_data = serializers.SerializerMethodField()
+    invoice = serializers.SerializerMethodField()
+
     # state = serializers.CharField(source='get_state_display')
 
     def __init__(self, *args, **kwargs):
@@ -48,7 +54,8 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UsersCurrentPlan
-        fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network', 'subscription_plan')
+        fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network',
+                  'subscription_plan', 'trial_end', 'invoice')
 
     def get_user(self, obj):
         return UserSerializer(instance=obj.user, context={'network': obj.network, 'user': self.user}).data
@@ -62,3 +69,15 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
         if obj.subscription_template:
             return obj.subscription_template.summarized
         return None
+
+    def get_trial_end(self, obj):
+        if obj.trial_end:
+            if obj.trial_end > datetime.now():
+                return (obj.trial_end - datetime.now()).days
+        return 'Trial Over'
+
+    # def get_subscription_stripe_data(self, obj):
+    #     return obj.get_subscription()
+
+    def get_invoice(self, obj):
+        return obj.get_invoice()

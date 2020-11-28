@@ -2576,6 +2576,7 @@ class SubscriptionTemplate(models.Model):
             start_date = subscription.get('current_period_start')
             renewable_date = subscription.get('current_period_end')
             from payments.models import Currency
+            amount = amount * subscription.get('quantity')
             transaction = Transaction.objects.create(stripe_charge_id=stripe_subscription_id,
                                                      stripe_subscription_id=stripe_subscription_id,
                                                      member=member, status=status,
@@ -2590,6 +2591,7 @@ class SubscriptionTemplate(models.Model):
                                                      renewable_date=datetime.fromtimestamp(renewable_date),
                                                      stripe_response_details=json.dumps(subscription),
                                                      )
+            number_of_seats = 0
             if state == Transaction.States.OK.value:
 
                 # update to user's current plan table
@@ -2604,14 +2606,16 @@ class SubscriptionTemplate(models.Model):
                     if created:
                         user_current_plan.start_date = transaction.start_date
                         user_current_plan.termination_request_date = transaction.termination_request_date
-                        user_current_plan.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
+                    user_current_plan.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
                     user_current_plan.stripe_subscription_id = stripe_subscription_id
                     user_current_plan.save()
+                    number_of_seats = user_current_plan.number_of_seats
+
             return {
                 'subscription': subscription,
-                'start_date': start_date,
+                'start_date': datetime.fromtimestamp(start_date),
                 'amount': amount,
-                'seats': user_current_plan.number_of_seats,
+                'seats': number_of_seats,
                 'trial_end': datetime.fromtimestamp(subscription.get('trial_end', 0)),
                 'trial_start': datetime.fromtimestamp(subscription.get('trial_start', 0))
             }

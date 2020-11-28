@@ -571,7 +571,9 @@ class UsersCurrentPlan(models.Model):
     def get_subscription(self):
         if self.stripe_subscription_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
-            return stripe.Subscription.retrieve(self.stripe_subscription_id)
+            subscription = stripe.Subscription.retrieve(self.stripe_subscription_id)
+            self.update_from_stripe(subscription)
+            return subscription
 
     def get_stripe_subscription_item_id(self):
         subscription = self.get_subscription()
@@ -586,18 +588,22 @@ class UsersCurrentPlan(models.Model):
 
     def update_subscription(self, new_quantity):
         subscription = self.get_subscription()
-        current_seats = self.get_current_seats()
-        print(current_seats)
         if subscription:
-            response = stripe.Subscription.modify(
-                self.stripe_subscription_id,
-                items=[{'id': self.get_stripe_subscription_item_id(),
-                        'quantity': current_seats + new_quantity}])
-            print(response)
-            if subscription.get('plan').get('active'):
-                self.number_of_seats += new_quantity
-                self.save()
-            return self.update_transaction(response)
+            current_seats = self.get_current_seats()
+            print(current_seats)
+            if subscription:
+                response = stripe.Subscription.modify(
+                    self.stripe_subscription_id,
+                    items=[{'id': self.get_stripe_subscription_item_id(),
+                            'quantity': current_seats + new_quantity}])
+                if subscription.get('plan').get('active'):
+                    self.number_of_seats = response.get('quantity')
+                    self.trial_end = datetime.fromtimestamp(response.get('trial_end', 0))
+                    self.start_date = datetime.fromtimestamp(response.get('current_period_start'))
+                    self.renewable_date = datetime.fromtimestamp(response.get('current_period_end'))
+                    self.save()
+                return self.update_transaction(response)
+        return None
 
     def update_transaction(self, subscription):
         # Create a transaction
@@ -635,12 +641,30 @@ class UsersCurrentPlan(models.Model):
         self.save()
         return {
             'subscription': subscription,
-            'start_date': start_date,
-            'amount': amount,
+            'start_date': datetime.fromtimestamp(start_date),
+            'amount': amount * self.number_of_seats,
             'seats': self.number_of_seats,
             'trial_end': datetime.fromtimestamp(subscription.get('trial_end', 0)),
             'trial_start': datetime.fromtimestamp(subscription.get('trial_start', 0))
         }
+
+    def get_invoice(self):
+        subscription = self.get_subscription()
+        if subscription:
+            invoice_id = subscription.get('latest_invoice')
+            invoice = stripe.Invoice.retrieve(invoice_id)
+            return {
+                'invoice_url': invoice.get('hosted_invoice_url'),
+                'invoice_pdf': invoice.get('invoice_pdf')
+            }
+
+    def update_from_stripe(self, subscription):
+        self.number_of_seats = subscription.get('quantity')
+        self.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
+        self.start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
+        self.renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
+        self.save()
+
 
 
 class PaymentMethodManager(models.Manager):

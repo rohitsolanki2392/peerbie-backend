@@ -30,7 +30,7 @@ from utils.datastructures import CustomEnum
 # from cache.mixins import CacheableMixin
 # from taggit.managers import TaggableManager
 from uploads.models import Upload
-from geo.models import City, Address, Locale
+from geo.models import City, Address, Locale, Timezone
 
 
 # Constants
@@ -484,6 +484,7 @@ class Profile(models.Model, CacheableMixin):
     last_sent_activity_mail = models.CharField(max_length=10, blank=True,
                                                choices=ActivityEmailStatuses.as_choices(), default='-')
     stripe_customer_id = models.CharField(max_length=240, null=True, blank=True)
+    timezone = models.CharField(max_length=30, null=True, blank=True)
 
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username
@@ -536,9 +537,9 @@ class Profile(models.Model, CacheableMixin):
         self.save()
         print(self.user.email, mail_subjects[index])
         from users.tasks import send_no_activity_email
-        # send_no_activity_email(content={'subject': mail_subjects[index], 'email': self.user.email}, index=index, email=self.user.email)
-
-
+        send_no_activity_email(
+            content={'subject': mail_subjects[index], 'email': self.user.email},
+            index=index, email=self.user.email)
 
     @property
     def comments_filtered(self):

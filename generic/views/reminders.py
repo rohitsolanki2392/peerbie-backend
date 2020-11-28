@@ -6,6 +6,10 @@ from ..models import Reminder
 
 # from notifications.models import InAppNotificationType
 
+from django.utils.translation import ugettext as _
+
+from django.core.exceptions import ValidationError
+
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -33,10 +37,16 @@ class ReminderForUserListView(GenericForUserListView):
         reminder_at = self.data.get('reminder', None)
         repeat = self.data.get('repeat', '')
         if reminder_option:
-            obj.reminder_option = Reminder.ReminderPeriod.from_slug(reminder_option)
+            try:
+                obj.reminder_option = Reminder.ReminderPeriod.from_slug(reminder_option)
+            except KeyError:
+                raise ValidationError(_("Invalid 'reminder_option"))
 
         if event_reminder_option:
-            obj.event_reminder_option = Reminder.EventReminderOptions.from_slug(event_reminder_option)
+            try:
+                obj.event_reminder_option = Reminder.EventReminderOptions.from_slug(event_reminder_option)
+            except KeyError:
+                raise ValidationError(_("Invalid 'event_reminder_option"))
         if repeat in ['True', 'true', True, 1, '1']:
             repeat = True
         elif repeat in ['False', 'false', False, 0, '0']:

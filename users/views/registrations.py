@@ -136,8 +136,12 @@ class RegistrationView(BaseView):
                 profile.user_platform = 'WEB'
         if city:
             profile.city = city
+            if city.timezone:
+                profile.timezone = city.timezone.name
         else:
-            profile.city = City.objects.filter(country=country, timezone__isnull=False).first()
+            city = City.objects.filter(country=country, timezone__isnull=False).first()
+            if city:
+                profile.timezone = city.timezone.name
 
         if country:
             profile.country = country

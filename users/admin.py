@@ -856,7 +856,9 @@ class PeerbieUserAdmin(UserAdmin):
                         profile.is_validated = False
                         profile.user_platform = 'BULK'
                         profile.country = country
-                        profile.city = City.objects.filter(country=country, timezone__isnull=False).first()
+                        city = City.objects.filter(country=country, timezone__isnull=False).first()
+                        if city:
+                            profile.timezone = city.timezone.name
 
                         if dob:
                             try:

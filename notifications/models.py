@@ -655,6 +655,16 @@ class InAppNotifications(gismodels.Model):
         elif self.inappnotification_type.slug == 'todo-assigned':
             body = _('<b>%(user)s</b> assigned you a task %(task)s') % {
                 'user': self.safe_user_name, 'task': encode_html(self.content.title)}
+        elif self.inappnotification_type.slug == 'forgot-start-day':
+            body = _('Have you forgotten to take "Start-Day" action?')
+        elif self.inappnotification_type.slug == 'create-todo-tasks':
+            body = _("It's time to add some to-do tasks and get productive!")
+        elif self.inappnotification_type.slug == 'forgot-end-day':
+            body = _('Have you forgotten to take "End-Day" action?')
+        elif self.inappnotification_type.slug == 'pending-tasks-complete':
+            body = _('You have pending tasks to complete today')
+        elif self.inappnotification_type.slug == 'congrats-end-day':
+            body = _("Good Job! You've achieved plenty today :)")
 
         return body
 

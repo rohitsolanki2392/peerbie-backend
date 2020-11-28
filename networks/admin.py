@@ -224,7 +224,9 @@ class NetworkAdmin(admin.ModelAdmin):
                             profile = user.profile
                             if country:
                                 profile.country = country
-                                profile.city = City.objects.filter(country=country, timezone__isnull=False).first()
+                                city = City.objects.filter(country=country, timezone__isnull=False).first()
+                                if city:
+                                    profile.timezone = city.timezone.name
                             profile.phone_number = phone_number
                             profile.save()
                 else:

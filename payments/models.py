@@ -1,9 +1,10 @@
 # import pytz
 # import logging
+import json
 import uuid
 from datetime import datetime
 # from decimal import Decimal
-
+import stripe
 from django.db import models
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
@@ -564,6 +565,82 @@ class UsersCurrentPlan(models.Model):
     termination_request_date = models.DateTimeField(
         null=True, blank=True)
     transactions = models.ManyToManyField(Transaction, related_name='user_current_plan', blank=True)
+    stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
+    trial_end = models.DateTimeField( null=True, blank=True, verbose_name='Renew Date')
+
+    def get_subscription(self):
+        if self.stripe_subscription_id:
+            stripe.api_key = settings.STRIPE_SECRET_KEY
+            return stripe.Subscription.retrieve(self.stripe_subscription_id)
+
+    def get_stripe_subscription_item_id(self):
+        subscription = self.get_subscription()
+        if subscription:
+            return subscription.get('items').data[0].id
+
+    def get_current_seats(self):
+        subscription = self.get_subscription()
+        if subscription:
+            return subscription.get('items').data[0]['quantity']
+        return 0
+
+    def update_subscription(self, new_quantity):
+        subscription = self.get_subscription()
+        current_seats = self.get_current_seats()
+        print(current_seats)
+        if subscription:
+            response = stripe.Subscription.modify(
+                self.stripe_subscription_id,
+                items=[{'id': self.get_stripe_subscription_item_id(),
+                        'quantity': current_seats + new_quantity}])
+            print(response)
+            if subscription.get('plan').get('active'):
+                self.number_of_seats += new_quantity
+                self.save()
+            return self.update_transaction(response)
+
+    def update_transaction(self, subscription):
+        # Create a transaction
+        stripe_subscription_id = subscription.get('id')
+        status = Transaction.MembershipStatus.Pending.value
+        state = Transaction.States.PROCESSING.value
+        amount = 0
+        currency = None
+        if subscription.get('plan'):
+            if subscription.get('plan').get('active'):
+                status = Transaction.MembershipStatus.Active.value
+                state = Transaction.States.OK.value
+            amount = subscription.get('plan').get('amount', 0)
+            currency = subscription.get('plan').get('currency')
+        start_date = subscription.get('current_period_start')
+        renewable_date = subscription.get('current_period_end')
+        quantity = subscription.get('quantity')
+        from networks.models import Member
+        member = Member.objects.filter(user=self.user, network=self.network).first()
+        transaction = Transaction.objects.create(stripe_charge_id=stripe_subscription_id,
+                                                 stripe_subscription_id=stripe_subscription_id,
+                                                 member=member, status=status,
+                                                 amount=amount,
+                                                 currency=Currency.objects.filter(symbol__iexact=currency).first(),
+                                                 processed=datetime.now(), number_of_seats=quantity,
+                                                 user=member.user,
+                                                 state=state,
+                                                 subscription_template=self.subscription_template,
+                                                 network=member.network,
+                                                 start_date=datetime.fromtimestamp(start_date),
+                                                 renewable_date=datetime.fromtimestamp(renewable_date),
+                                                 stripe_response_details=json.dumps(subscription),
+                                                 )
+        self.transactions.add(transaction)
+        self.save()
+        return {
+            'subscription': subscription,
+            'start_date': start_date,
+            'amount': amount,
+            'seats': self.number_of_seats,
+            'trial_end': datetime.fromtimestamp(subscription.get('trial_end', 0)),
+            'trial_start': datetime.fromtimestamp(subscription.get('trial_start', 0))
+        }
 
 
 class PaymentMethodManager(models.Manager):

@@ -44,16 +44,34 @@ class LoginRequiredMixin(object):
         return login_required(view, login_url='/alpha/accounts/login/')
 
 
-class PaymentHome(LoginRequiredMixin, TemplateView):
-    template_name = 'payments_home.html'
-
-    def get_context_data(self, **kwargs):
-        context = super(PaymentHome, self).get_context_data(**kwargs)
-        networks = self.request.user.network_member.all().values('network__name', 'network__uid')
-        context.update({
-            'networks': networks
-        })
-        return context
+# class PaymentHome(LoginRequiredMixin, TemplateView):
+#     template_name = 'payments_test.html'
+#
+#     def get_context_data(self, **kwargs):
+#         context = super(PaymentHome, self).get_context_data(**kwargs)
+#         networks = self.request.user.network_member.all().values('network__name', 'network__uid')
+#         subs = SubscriptionTemplate.objects.get(uid='e23392ec-d156-448c-8761-8eaee692d8e7')
+#         context.update({
+#             'networks': networks,
+#             'subscription': subs,
+#             'username': self.request.user.profile.get_full_name,
+#             'stripe_key': settings.STRIPE_PUBLISHABLE_KEY,
+#             'CUSTOMER_ID': self.request.user.profile.get_stripe_customer_id()
+#         })
+#         return context
+#
+#     @csrf_exempt
+#     def post(self, request, *args, **kwargs):
+#         subs = SubscriptionTemplate.objects.get(uid='e23392ec-d156-448c-8761-8eaee692d8e7')
+#         from networks.models import Network, Member
+#         customer_id =  self.request.user.profile.get_stripe_customer_id()
+#         payment_method_id = self.request.POST['payment_id']
+#         member = Member.objects.get(uid='0d7d7fe5-ef7b-4fb9-842f-79cd90c2b002')
+#         response = subs.purchase_subscription(member, customer_id, payment_method_id,5)
+#         print(response.get('id'))
+#         import ipdb;ipdb.set_trace()
+#         pass
+#         # purchase_subscription
 
 
 class PaymentView(BaseView):
@@ -188,6 +206,7 @@ class PaymentView(BaseView):
             currency = Currency.objects.filter(symbol__iexact=currency_code).first()
             # print(session_id)
             Transaction.objects.create(stripe_charge_id=payment_intent_id,
+
                                        member=member, status=Transaction.MembershipStatus.Pending.value,
                                        amount=total_fees, currency=currency,
                                        processed=datetime.now(), number_of_seats=seats_count,
@@ -548,3 +567,104 @@ class ActiveTransactionsOld(BaseView):
             trans_data['transactions'] = count + 1
             data[plan_name] = trans_data
         return Response(data)
+
+
+class SubscriptionViews(BaseView):
+    allowed_methods = ['get', 'post']
+
+    def get(self, request, *args, **kwargs):
+        network_uid = request.GET.get('network')
+        network = get_object_or_404(Network, uid=network_uid)
+        subscription_templates = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type))
+        if subscription_templates:
+            return JsonResponse(
+                {'subscription_templates': [template.summarized for template in subscription_templates]}, status=200)
+        return JsonResponse({'error': 'No subscription_template found for given details',
+                             }, status=404)
+
+    @csrf_exempt
+    def post(self, request, *args, **kwargs):
+        # subscription_uid = self.request.POST.get('subscription')
+        # seats_count = self.request.POST.get('seats_count')
+        from networks.models import Network, Member
+        network_uid = request.POST.get('network')
+        subscription_template_id = request.POST.get('subscription_template')
+        network = get_object_or_404(Network, uid=network_uid)
+        subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
+        seats_count = request.POST.get('seats', 0)
+        subscription_period = request.POST.get('renewal_frequency')
+        currency_code = request.POST.get('currency')
+        customer_id = self.user.profile.get_stripe_customer_id()
+        payment_method_id = request.POST['payment_id']
+
+        # response_type = request.POST.get('response_type')
+        subscription_msg = ''
+        if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+            fees = subscription_template.annual_fee
+            subscription_msg = "Annual"
+        elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+            fees = subscription_template.monthly_fee
+            subscription_msg = "Monthly"
+        else:
+            fees = 0
+            subscription_msg = "Not Defined"
+
+        user = self.user
+
+        error_list = []
+        seats_params = 1
+        if subscription_template.fee_type == SubscriptionTemplate.FeeTypes.PER_SEAT.value:
+            try:
+                seats_count = int(seats_count)
+                if seats_count > 0:
+                    fees = int(fees) * int(seats_count)
+                    seats_params = seats_count
+                else:
+                    fees = 0
+                    error_list.append('Invalid Seat Count')
+
+            except TypeError:
+                seats_count = None
+                seats_params = 1
+                error_list.append('Invalid Seat Count')
+        if not network:
+            error_list.append('Invalid Network')
+        if not subscription_template:
+            error_list.append('Invalid Subscription template')
+        if currency_code and not Currency.objects.filter(symbol__iexact=currency_code).exists():
+            error_list.append('Invalid Currency Code')
+        if fees < 0.5:
+            error_list.append('Payment amount is too low')
+
+        if not error_list:
+            # fees = int(subscription_template.fee) if subscription_template.fee else 0
+            member = Member.objects.filter(user=self.user, network=network).first()
+            currency = Currency.objects.filter(symbol__iexact=currency_code).first()
+            if not currency_code:
+                try:
+                    currency_code = user.profile.country.currency_code
+                except AttributeError:
+                    currency_code = 'USD'
+            current_plan = UsersCurrentPlan.objects.filter(user=self.user, network=network,
+                                                           subscription_template=subscription_template
+                                                           ).first()
+            if current_plan:
+                response = current_plan.update_subscription(seats_count)
+            else:
+                response = subscription_template.purchase_subscription(member=member, customer_id=customer_id,
+                                                                       payment_method_id=payment_method_id,
+                                                                       currency=currency,
+                                                                       seats_count=seats_count)
+            if response.get('subscription'):
+                return JsonResponse({
+                    'subscription': response.get('subscription').get('id'),
+                    'start_date': response.get('start_date'),
+                    'amount': response.get('amount'),
+                    'trial_end': response.get('trial_end', 0),
+                    'trial_start': response.get('trial_start', 0)
+                }, status=200)
+            else:
+                JsonResponse({'errors': response}, status=400)
+        return JsonResponse({'errors': error_list}, status=403)

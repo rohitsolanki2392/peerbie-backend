@@ -1,14 +1,17 @@
 from __future__ import unicode_literals
 
 import copy
+import json
 import math
 import uuid
 # import pytz
 # # from uuid import UUID
 # import copy
 from collections import OrderedDict
+
+import stripe
 from django.contrib.postgres.fields import ArrayField
-from datetime import datetime
+from datetime import datetime, timedelta
 # from uuidfield import UUIDField
 # from django.utils import translation
 from django.utils import translation
@@ -2478,7 +2481,8 @@ class SubscriptionTemplate(models.Model):
             'renewal_frequency': self.RenewalFreequencies.to_slug(self.renewal_freequency),
             'fee_type': self.FeeTypes.to_slug(self.fee_type),
             'cpEnabled': self.cp_enabled,
-            'filterEnabled': self.filter_enabled
+            'filterEnabled': self.filter_enabled,
+            'priceId': self.stripe_price_id,
         }
 
     # def summarized_for_user(self, user):
@@ -2521,6 +2525,98 @@ class SubscriptionTemplate(models.Model):
     @property
     def monthly_renewal(self):
         return self.RenewalFreequencies.MONTHLY.value
+
+    def purchase_subscription(self, member, customer_id, payment_method_id, currency, seats_count=1):
+        """Pay to subscription."""
+
+        from payments.models import Transaction, UsersCurrentPlan
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        end = datetime.now() + timedelta(days=int(self.trial_period or 0))
+        quantity = 1
+        if self.fee_type == self.FeeTypes.PER_SEAT.value:
+            quantity = seats_count or quantity
+        try:
+            # Attach the payment method to the customer
+            stripe.PaymentMethod.attach(
+                payment_method_id,
+                customer=customer_id,
+            )
+            # Set the default payment method on the customer
+            stripe.Customer.modify(
+                customer_id,
+                invoice_settings={
+                    'default_payment_method': payment_method_id,
+                },
+            )
+
+            # Create the subscription
+            subscription = stripe.Subscription.create(
+                customer=customer_id,
+                items=[
+                    {
+                        'price': self.stripe_price_id,
+                        'quantity': quantity,
+                    }
+                ],
+                expand=['latest_invoice.payment_intent'],
+                trial_end=end
+            )
+            # Create a transaction
+            stripe_subscription_id = subscription.get('id')
+            status = Transaction.MembershipStatus.Pending.value
+            state = Transaction.States.PROCESSING.value
+            amount = 0
+            currency = None
+            if subscription.get('plan'):
+                if subscription.get('plan').get('active'):
+                    status = Transaction.MembershipStatus.Active.value
+                    state = Transaction.States.OK.value
+                amount = subscription.get('plan').get('amount', 0)
+                currency = subscription.get('plan').get('currency')
+            start_date = subscription.get('current_period_start')
+            renewable_date = subscription.get('current_period_end')
+            from payments.models import Currency
+            transaction = Transaction.objects.create(stripe_charge_id=stripe_subscription_id,
+                                                     stripe_subscription_id=stripe_subscription_id,
+                                                     member=member, status=status,
+                                                     amount=amount,
+                                                     currency=Currency.objects.filter(symbol__iexact=currency).first(),
+                                                     processed=datetime.now(), number_of_seats=quantity,
+                                                     user=member.user,
+                                                     state=state,
+                                                     subscription_template=self,
+                                                     network=member.network,
+                                                     start_date=datetime.fromtimestamp(start_date),
+                                                     renewable_date=datetime.fromtimestamp(renewable_date),
+                                                     stripe_response_details=json.dumps(subscription),
+                                                     )
+            if state == Transaction.States.OK.value:
+
+                # update to user's current plan table
+                user_current_plan, created = UsersCurrentPlan.objects.get_or_create(user=transaction.user,
+                                                                                    network=transaction.network)
+                if transaction not in user_current_plan.transactions.all():
+                    user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
+                    if user_current_plan.renewable_date and user_current_plan.renewable_date < transaction.renewable_date:
+                        user_current_plan.renewable_date = transaction.renewable_date
+                    user_current_plan.subscription_template = transaction.subscription_template
+                    user_current_plan.transactions.add(transaction)
+                    if created:
+                        user_current_plan.start_date = transaction.start_date
+                        user_current_plan.termination_request_date = transaction.termination_request_date
+                        user_current_plan.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
+                    user_current_plan.stripe_subscription_id = stripe_subscription_id
+                    user_current_plan.save()
+            return {
+                'subscription': subscription,
+                'start_date': start_date,
+                'amount': amount,
+                'seats': user_current_plan.number_of_seats,
+                'trial_end': datetime.fromtimestamp(subscription.get('trial_end', 0)),
+                'trial_start': datetime.fromtimestamp(subscription.get('trial_start', 0))
+            }
+        except Exception as e:
+            return {'error': {'message': str(e)}}
 
 
 class AvailabilityChoice(models.Model):

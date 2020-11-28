@@ -596,10 +596,16 @@ class SubscriptionViews(BaseView):
                 except AttributeError:
                     currency_code = 'USD'
             current_plan = UsersCurrentPlan.objects.filter(user=self.user, network=network,
-                                                           subscription_template=subscription_template
+                                                           subscription_template=subscription_template,
+                                                           stripe_subscription_id__isnull=False
                                                            ).first()
             if current_plan:
                 response = current_plan.update_subscription(seats_count)
+                if not response:
+                    response = subscription_template.purchase_subscription(member=member, customer_id=customer_id,
+                                                                           payment_method_id=payment_method_id,
+                                                                           currency=currency,
+                                                                           seats_count=seats_count)
             else:
                 response = subscription_template.purchase_subscription(member=member, customer_id=customer_id,
                                                                        payment_method_id=payment_method_id,
@@ -607,11 +613,13 @@ class SubscriptionViews(BaseView):
                                                                        seats_count=seats_count)
             if response.get('subscription'):
                 return JsonResponse({
-                    'subscription': response.get('subscription').get('id'),
+                    'stripe_subscription_id': response.get('subscription').get('id'),
                     'start_date': response.get('start_date'),
                     'amount': response.get('amount'),
+                    'seats': response.get('seats'),
                     'trial_end': response.get('trial_end', 0),
-                    'trial_start': response.get('trial_start', 0)
+                    'trial_start': response.get('trial_start', 0),
+                    'subscription': subscription_template.summarized
                 }, status=200)
             else:
                 JsonResponse({'errors': response}, status=400)

@@ -5,17 +5,10 @@ from datetime import datetime, timedelta
 import stripe
 from django.conf import settings  # new
 from django.contrib.auth.decorators import login_required
-# from django.core.urlresolvers import reverse_lazy
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
-# from django.template.response import TemplateResponse
-# from django.utils import formats
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
-from django.views.generic.base import TemplateView
-
-# from api.exceptions import ErrorBadRequest, ErrorBadParameters, ErrorPermissions, ErrorNotFound
-from rest_framework import generics
 from rest_framework.response import Response
 
 from api.exceptions import ErrorBadRequest
@@ -24,6 +17,7 @@ from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
 from payments.models import Transaction, Currency, UsersCurrentPlan
 from payments.serializers import TransactionSerializer, CurrentPlanSerializer
+from users.serializers import ProfileSerializer, UserSerializer
 
 stripe.api_key = settings.STRIPE_SECRET_KEY  # new
 
@@ -413,57 +407,6 @@ class PaymentValidateView(BaseView):
         return JsonResponse(response_data)
 
 
-# def payment_success(request):
-#     session_id = request.GET.get('session_id')
-#     session = stripe.checkout.Session.retrieve(session_id)
-#     payment_intent_id = session.get('payment_intent')
-#     payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
-#     amount = payment_intent.get('amount')
-#     transaction = Transaction.objects.get(stripe_charge_id=session_id)
-#     transaction.stripe_response_details = json.dumps(payment_intent.to_dict_recursive())
-#     transaction.save()
-#     if payment_intent.get('status') == 'succeeded':
-#         if transaction.amount == amount and transaction.currency_id.lower() == payment_intent.get('currency'):
-#             transaction.state = Transaction.States.OK.value
-#             transaction.start_date = datetime.today()
-#             if transaction.subscription_template.renewal_freequency == \
-# SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-#                 transaction.renewable_date = datetime.today() + timedelta(days=365)
-#             elif transaction.subscription_template.renewal_freequency == \
-# SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-#                 transaction.renewable_date = datetime.today() + timedelta(days=30)
-#             transaction.status = Transaction.MembershipStatus.Active.value
-#             transaction.save()
-#             return TemplateResponse(request, 'payment_success.html', {
-#                 'currency': transaction.currency_id,
-#                 'amount': transaction.amount/100,
-#                 'subscription': transaction.subscription_template.name,
-#                 'network': getattr(transaction.member, 'network', ''),
-#                 'expires': formats.date_format(transaction.renewable_date, "SHORT_DATETIME_FORMAT")
-#
-#             })
-#     return TemplateResponse(request, 'payment_cancel.html', {
-#         'msg': 'Your last transaction have failed.',
-#
-#     })
-#
-#
-# def payment_cancel(request):
-#     session_id = request.GET.get('session_id')
-#     session = stripe.checkout.Session.retrieve(session_id)
-#     payment_intent_id = session.get('payment_intent')
-#     payment_intent = stripe.PaymentIntent.retrieve(payment_intent_id)
-#     transaction = Transaction.objects.get(stripe_charge_id=session_id)
-#     transaction.stripe_response_details = json.dumps(payment_intent.to_dict_recursive())
-#     transaction.state = Transaction.States.CANCELLED.value
-#     transaction.status = Transaction.MembershipStatus.Pending.value
-#     transaction.save()
-#     return TemplateResponse(request, 'payment_cancel.html', {
-#         'msg': 'You have cancelled the last transaction.',
-#
-#     })
-
-
 @csrf_exempt
 def webhook(request):
     payload = request.get_data()
@@ -576,9 +519,14 @@ class SubscriptionViews(BaseView):
         network_uid = request.GET.get('network')
         network = get_object_or_404(Network, uid=network_uid)
         subscription_templates = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type))
+        customer_id = request.user.profile.get_stripe_customer_id()
         if subscription_templates:
             return JsonResponse(
-                {'subscription_templates': [template.summarized for template in subscription_templates]}, status=200)
+                {'subscription_templates': [template.summarized for template in subscription_templates],
+                 'stripe_key': settings.STRIPE_PUBLISHABLE_KEY,
+                 'stripe_customer_id': customer_id,
+                 'user': UserSerializer(instance=request.user, context={'network': network, 'user': request.user}).data
+                 }, status=200)
         return JsonResponse({'error': 'No subscription_template found for given details',
                              }, status=404)
 

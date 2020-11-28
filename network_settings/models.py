@@ -2482,7 +2482,7 @@ class SubscriptionTemplate(models.Model):
             'fee_type': self.FeeTypes.to_slug(self.fee_type),
             'cpEnabled': self.cp_enabled,
             'filterEnabled': self.filter_enabled,
-            'priceId': self.stripe_price_id,
+            'stripePriceId': self.stripe_price_id,
         }
 
     # def summarized_for_user(self, user):

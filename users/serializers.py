@@ -215,7 +215,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name',
-                  'formatted_role', 'member_id', 'primary_role']
+                  'formatted_role', 'member_id', 'primary_role', 'email']
 
     # def get_name(self, obj):
     #     full_name = obj.get_full_name() or obj.username

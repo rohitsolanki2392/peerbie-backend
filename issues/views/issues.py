@@ -40,6 +40,7 @@ from generic.models import Reminder
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
+from utils.helpers import get_privacy_filtered_results
 
 loger = logging.getLogger('commands')
 
@@ -442,25 +443,7 @@ class ProductsListView(IssueViewBase):
             member = Member.objects.filter(network=network, user=self.user).first()
         else:
             raise ErrorPermissions()
-
-        if ChannelMember.objects.filter(
-                channel__network=network, member__user=self.user, state=ChannelMember.States.Active.value).exists():
-            channel_uids = ChannelMember.objects.filter(
-                channel__network=network,
-                member__user=self.user,
-                state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
-            queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-        else:
-            queryset = queryset.filter(channel__isnull=True)
-
-        if member.content_privacy_conditions:
-            queryset = queryset.filter(
-                Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
-                Q(custom_privacy__icontains=self.user.id))
-        else:
-            queryset = queryset.filter(
-                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                Q(custom_privacy__icontains=self.user.id))
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
 
         return self.paginate(queryset)
 
@@ -581,24 +564,7 @@ class ProjectsListView(IssueViewBase):
         else:
             raise ErrorPermissions()
 
-        if ChannelMember.objects.filter(
-                channel__network=network, member__user=self.user, state=ChannelMember.States.Active.value).exists():
-            channel_uids = ChannelMember.objects.filter(
-                channel__network=network,
-                member__user=self.user,
-                state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
-            queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-        else:
-            queryset = queryset.filter(channel__isnull=True)
-
-        if member.content_privacy_conditions:
-            queryset = queryset.filter(
-                Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
-                Q(custom_privacy__icontains=self.user.id))
-        else:
-            queryset = queryset.filter(
-                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                Q(custom_privacy__icontains=self.user.id))
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
 
         return self.paginate(queryset)
 

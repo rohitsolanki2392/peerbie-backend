@@ -18,6 +18,7 @@ from ..models import Network, Member, Channel, ChannelMember
 from ..forms import ChannelForm
 # from users.models import ContactInformation, Tag
 from ..serializers import ChannelSerializer, ChannelMemberSerializer
+# from utils.helpers import get_privacy_filtered_results
 
 
 WEBUSERNAME = settings.WEBUSERNAME
@@ -55,13 +56,18 @@ class ChannelListView(BaseView):
                 member = Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).first()
                 if member and member.content_privacy_conditions:
-                    queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                               member.content_privacy_conditions |
-                                               Q(custom_privacy__icontains=self.user.id) | Q(moderator=self.user))
+                    if member.role.slug == 'external':
+                        queryset = queryset.filter(Q(content_privacy__role='external') |
+                                                   Q(custom_privacy__icontains=member.user.id))
+                    else:
+                        queryset = queryset.filter(
+                            Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+                            member.content_privacy_conditions |
+                            Q(custom_privacy__icontains=member.user.id))
                 else:
                     queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                                Q(custom_privacy__icontains=self.user.id) |
-                                               Q(moderator=self.user))
+                                               Q(user=self.user))
 
         query = self.request.GET.get('query', '')
         # queryset1 = queryset.filter(channel__isnull=True)
@@ -252,8 +258,8 @@ class ChannelMemberListView(BaseView):
                 channel=channel, state=ChannelMember.States.from_slug(state))
         else:
             queryset = ChannelMember.objects.filter(channel=channel)
-        queryset = queryset.exclude(channel__access=Channel.AccessTypes.External.value)
-        queryset.weighted_by_type().order_by('weight_type')
+        # queryset = queryset.exclude(channel__access=Channel.AccessTypes.External.value)
+        # queryset.weighted_by_type().order_by('weight_type')
         return self.paginate(queryset)
 
     def post(self, request, channel_uid):
@@ -263,8 +269,8 @@ class ChannelMemberListView(BaseView):
 
         channel = get_object_or_404(Channel, pk=channel_uid)
 
-        if channel.access == Channel.AccessTypes.External.value and self.user != channel.moderator:
-            raise ErrorPermissions()
+        # if channel.access == Channel.AccessTypes.External.value and self.user != channel.moderator:
+        #     raise ErrorPermissions()
 
         username = self.data.get('user', None)
         action = self.data.get('action', 'normal')
@@ -364,6 +370,17 @@ class ChannelMemberListView(BaseView):
                     channel_member.create_inappnotifications(inappnotification_type, user=self.user)
                 else:
                     channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
+            elif channel.access == Channel.AccessTypes.External.value:
+                if member.role.slug == 'external':
+                    if not ChannelMember.objects.filter(channel=channel, member=member).exists():
+                        channel_member = ChannelMember(channel=channel, member=member,
+                                                       state=ChannelMember.States.Active.value)
+                        channel_member.save()
+                        inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
+                        channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+                    else:
+                        channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
+
             if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
                                      context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
                                      state=Invite.States.ACTIVE.value).exists():
@@ -385,13 +402,15 @@ class ChannelMemberListView(BaseView):
             Invite.objects.filter(user=member.user, context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
                                   state=Invite.States.ACTIVE.value).update(state=Invite.States.ARCHIVED.value)
 
-            channel.delete_from_cache()
-            channel_member.delete_from_cache()
-            channel_member.member.delete_from_cache()
-            channel_member.member.user.profile.delete_from_cache()
-            serializer = ChannelMemberSerializer(
-                instance=channel_member, network=self.network, user=self.user)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            if channel_member:
+                channel.delete_from_cache()
+                channel_member.delete_from_cache()
+                channel_member.member.delete_from_cache()
+                channel_member.member.user.profile.delete_from_cache()
+                serializer = ChannelMemberSerializer(
+                    instance=channel_member, network=self.network, user=self.user)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            return Response({}, status=status.HTTP_200_OK)
 
 
 class ChannelMemberUserListView(BaseView):
@@ -420,7 +439,6 @@ class ChannelMemberUserListView(BaseView):
             queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                        Q(custom_privacy__icontains=self.user.id) |
                                        Q(moderator=self.user))
-        queryset = queryset.exclude(access=Channel.AccessTypes.External.value)
         return self.paginate(queryset)
 
     def post(self, request, username, member_uid):

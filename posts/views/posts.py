@@ -36,6 +36,7 @@ from devices.models import Device
 from ..models import Post, PostAttachment, Choice
 from ..forms import PostForm
 from ..serializers import PostSerializer
+from utils.helpers import get_privacy_filtered_results
 
 # from django.db.models import Prefetch
 
@@ -655,25 +656,7 @@ class PostForUserListView(PostListView):
                     if not member:
                         raise ErrorPermissions()
                     if user != self.user:
-                        if member and member.content_privacy_conditions:
-                            queryset = queryset.filter(
-                                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
-                        else:
-                            queryset = queryset.filter(
-                                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                Q(custom_privacy__icontains=self.user.id))
-                        if ChannelMember.objects.filter(
-                            channel__network=content, member__user=self.user,
-                                state=ChannelMember.States.Active.value).exists():
-                                channel_uids = ChannelMember.objects.filter(
-                                    channel__network=content,
-                                    member__user=self.user,
-                                    state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
-                                queryset = queryset.filter(
-                                    Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-                        else:
-                            queryset = queryset.filter(channel__isnull=True)
+                        queryset = get_privacy_filtered_results(member, queryset, self.user)
 
                     # queryset = queryset.filter(Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True))
             elif content_type == 'contacts':
@@ -774,32 +757,7 @@ class PostForNetworkView(PostListView):
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
         author_posts = queryset.filter(author=self.user)
 
-        if channel_uid:
-            channel = get_object_or_404(Channel.objects.only('uid', 'access'), uid=channel_uid)
-            if not channel.access == Channel.AccessTypes.Open.value:
-                if not ChannelMember.objects.filter(
-                        channel=channel, member__user=self.user, state=ChannelMember.States.Active.value).exists():
-                    raise ErrorPermissions()
-            queryset = queryset.filter(channel=channel)
-        else:
-            if ChannelMember.objects.filter(
-                    channel__network=network, member__user=self.user, state=ChannelMember.States.Active.value).exists():
-                channel_uids = ChannelMember.objects.filter(
-                    channel__network=network,
-                    member__user=self.user,
-                    state=ChannelMember.States.Active.value).values_list('channel_id', flat=True)
-                queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-            else:
-                queryset = queryset.filter(channel__isnull=True)
-
-        if member.content_privacy_conditions:
-            queryset = queryset.filter(
-                Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
-                Q(custom_privacy__icontains=self.user.id))
-        else:
-            queryset = queryset.filter(
-                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                Q(custom_privacy__icontains=self.user.id))
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
 
         queryset = queryset | author_posts
 

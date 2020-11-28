@@ -1,3 +1,4 @@
+
 import json
 import time
 
@@ -124,6 +125,13 @@ class FCMNotification(object):
         # required for legacy http otherwise data messages with priority as high are sent with normal priority
         if os_type == 0:
             fcm_payload['android'] = dict(priority=self.FCM_HIGH_PRIORITY)
+            click_action = 'SplashActivity' 
+            fcm_payload['notification'] = {
+                'title': message_title,
+                'body': message_body, 'badge': None,
+                'click_action': 'SplashActivity' 
+            }
+            # added notification as per sudhan's request
         elif os_type in [1, 2]:
             fcm_payload['notification'] = {
                 'title': message_title,

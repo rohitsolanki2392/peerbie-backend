@@ -856,6 +856,7 @@ class PeerbieUserAdmin(UserAdmin):
                         profile.is_validated = False
                         profile.user_platform = 'BULK'
                         profile.country = country
+                        profile.city = City.objects.filter(country=country, timezone__isnull=False).first()
 
                         if dob:
                             try:
@@ -935,7 +936,7 @@ class PeerbieUserAdmin(UserAdmin):
                         added_user_count += 1
                 post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
                 translation.activate('en')
-                from django.template import loader, Context
+                from django.template import loader
                 import time
                 date_string = time.strftime("%Y-%m-%d-%H-%M-%S")
 

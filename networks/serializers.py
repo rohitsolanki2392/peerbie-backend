@@ -246,6 +246,7 @@ class ChannelMemberSerializer(serializers.ModelSerializer):
     availability_status = serializers.CharField(source='member.availability_status')
     user = serializers.SerializerMethodField(method_name='get_user')
     expires = serializers.CharField(source='member.expires')
+    access = serializers.CharField(source='channel.access')
 
     class Meta:
         model = ChannelMember
@@ -254,7 +255,7 @@ class ChannelMemberSerializer(serializers.ModelSerializer):
                   'channel_member_type', 'availability_status',
                   'joined', 'posts_last_seen', 'favorite_id',
                   'expires', 'channel_member_type', 'joined',
-                  'channel_member_uid', 'member_type',
+                  'channel_member_uid', 'member_type', 'access'
                   # 'month_reward', 'total_reward'
                   ]
 
@@ -265,6 +266,10 @@ class ChannelMemberSerializer(serializers.ModelSerializer):
             data = obj.member.member_role.role.summarized_for_user(obj.member.user, obj.member)
         data['info'] = obj.member.role_details
         return data
+
+    # @cached
+    # def get_access(self, obj):
+    #     return Channel.AccessTypes.to_slug(obj.channel.access)
 
     @cached
     def get_user(self, obj):

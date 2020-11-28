@@ -106,33 +106,7 @@ class FolderListView(BaseView):
             member = Member.objects.filter(user=self.user, network=network).first()
             if not member:
                 raise ErrorPermissions()
-            if channel_uid:
-                channel = get_object_or_404(Channel, uid=channel_uid)
-                if not channel.access == Channel.AccessTypes.Open.value:
-                    if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                        state=ChannelMember.States.Active.value).exists():
-                        raise ErrorPermissions()
-                queryset = queryset.filter(channel=channel)
-                author_folders = author_folders.filter(channel=channel)
-            else:
-                if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                                state=ChannelMember.States.Active.value).exists():
-                    channel_uids = ChannelMember.objects.filter(channel__network=network,
-                                                                member__user=self.user,
-                                                                state=ChannelMember.States.Active.value).values_list(
-                        'channel_id', flat=True)
-                    queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-                else:
-                    queryset = queryset.filter(channel__isnull=True)
-
-            if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                           member.content_privacy_conditions |
-                                           Q(custom_privacy__icontains=self.user.id))
-            else:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                           Q(custom_privacy__icontains=self.user.id))
-
+            queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         queryset = author_folders | queryset
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
@@ -256,31 +230,7 @@ class FolderForUserListView(FolderListView):
             member = Member.objects.filter(user=self.user, network=network).first()
             if not member:
                 raise ErrorPermissions()
-            if channel_uid:
-                channel = get_object_or_404(Channel, uid=channel_uid)
-                if not channel.access == Channel.AccessTypes.Open.value:
-                    if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                        state=ChannelMember.States.Active.value).exists():
-                        raise ErrorPermissions()
-                queryset = queryset.filter(channel=channel)
-            else:
-                if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                                state=ChannelMember.States.Active.value).exists():
-                    channel_uids = ChannelMember.objects.filter(channel__network=network,
-                                                                member__user=self.user,
-                                                                state=ChannelMember.States.Active.value).values_list(
-                        'channel_id', flat=True)
-                    queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-                else:
-                    queryset = queryset.filter(channel__isnull=True)
-
-            if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                           member.content_privacy_conditions |
-                                           Q(custom_privacy__icontains=self.user.id))
-            else:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                           Q(custom_privacy__icontains=self.user.id))
+            queryset = get_privacy_filtered_results(member, queryset, user, channel_uid)
 
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
@@ -431,35 +381,14 @@ class FolderContentsView(FolderListView):
             if folder.network:
                 network = folder.network
                 member = Member.objects.filter(network=network, user=self.user).first()
-
-                if channel_uid:
-                    channel = get_object_or_404(Channel, uid=channel_uid)
-                    if not channel.access == Channel.AccessTypes.Open.value:
-                        if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                            state=ChannelMember.States.Active.value).exists():
-                            raise ErrorPermissions()
-                    queryset = queryset.filter(channel=channel)
-                else:
-                    if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                                    state=ChannelMember.States.Active.value).exists():
-                        channel_uids = ChannelMember.objects.filter(
-                            channel__network=network, member__user=self.user,
-                            state=ChannelMember.States.Active.value).values_list(
-                            'channel_id', flat=True)
-                        queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-                    else:
-                        queryset = queryset.filter(channel__isnull=True)
-
-            if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                           member.content_privacy_conditions |
-                                           Q(custom_privacy__icontains=self.user.id) | Q(user=self.user))
+                queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
             else:
                 queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id) |
                                            Q(user=self.user))
             post_uids = queryset.values_list('content_uid', flat=True)
             queryset = Post.objects.filter(uid__in=post_uids)
+            queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)
         else:
             raise ErrorPermissions()
@@ -583,37 +512,10 @@ class IssueCollectionsListView(BaseView):
         # network = params.get('network', None)
         channel_uid = params.get("channel", None)
         collaboration = params.get('collaboration', None)
-        # if network:
-        # network = get_object_or_404(Network, uid=network)
-        # queryset = queryset.filter(network=network)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
             raise ErrorPermissions()
-        if channel_uid:
-            channel = get_object_or_404(Channel.objects.only('uid'), uid=channel_uid)
-            if not channel.access == Channel.AccessTypes.Open.value:
-                if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                    state=ChannelMember.States.Active.value).exists():
-                    raise ErrorPermissions()
-            queryset = queryset.filter(channel=channel)
-        else:
-            if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                            state=ChannelMember.States.Active.value).exists():
-                channel_uids = ChannelMember.objects.filter(channel__network=network,
-                                                            member__user=self.user,
-                                                            state=ChannelMember.States.Active.value).values_list(
-                    'channel_id', flat=True)
-                queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-            else:
-                queryset = queryset.filter(channel__isnull=True)
-
-        if member and member.content_privacy_conditions:
-            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                       member.content_privacy_conditions |
-                                       Q(custom_privacy__icontains=self.user.id))
-        else:
-            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                       Q(custom_privacy__icontains=self.user.id))
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         queryset = queryset | author_folders
 
         if 'role' in params:
@@ -675,35 +577,15 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                 if not member:
                     raise ErrorCredentials()
 
-                if channel_uid:
-                    channel = get_object_or_404(Channel.objects.only('uid'), uid=channel_uid)
-                    if not channel.access == Channel.AccessTypes.Open.value:
-                        if not ChannelMember.objects.filter(channel=channel, member__user=self.user,
-                                                            state=ChannelMember.States.Active.value).exists():
-                            raise ErrorPermissions()
-                    queryset = queryset.filter(channel=channel)
-                else:
-                    if ChannelMember.objects.filter(channel__network=network, member__user=self.user,
-                                                    state=ChannelMember.States.Active.value).exists():
-                        channel_uids = ChannelMember.objects.filter(
-                            channel__network=network, member__user=self.user,
-                            state=ChannelMember.States.Active.value).values_list(
-                            'channel_id', flat=True)
-                        queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-                    else:
-                        queryset = queryset.filter(channel__isnull=True)
+                queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
 
-            if member and member.content_privacy_conditions:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                           member.content_privacy_conditions |
-                                           Q(custom_privacy__icontains=self.user.id) | Q(user=self.user))
             else:
                 queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id) |
                                            Q(user=self.user))
 
-            products = get_privacy_filtered_results(member, Product.objects.all())
-            projects = get_privacy_filtered_results(member, Project.objects.all())
+            products = get_privacy_filtered_results(member, Product.objects.all(), self.user, channel_uid)
+            projects = get_privacy_filtered_results(member, Project.objects.all(), self.user, channel_uid)
             queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
             queryset = queryset.order_by('priority', '-modified')

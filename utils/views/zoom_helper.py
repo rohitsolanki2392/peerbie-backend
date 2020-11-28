@@ -147,7 +147,7 @@ def create_meeting(user, data, *args):
     zoom_url = 'https://api.zoom.us/v2/users/me/meetings'
     req = {
         "topic": data['title'],
-        "start_time": data['starts'].strftime('%Y-%m-%dT%H:%M:00z'),
+        "start_time": data['starts'].strftime('%Y-%m-%dT%H:%M:00Z'),
         "duration": data['duration'],
         "password": data['password'],
         "agenda": data['description'],
@@ -157,6 +157,8 @@ def create_meeting(user, data, *args):
             "enforce_login": True,
         }
     }
+
+    print ("ZOOM DATE: ", data['starts'].strftime('%Y-%m-%dT%H:%M:00Z'))
 
     if 'recurrence' in data:
         req['recurrence'] = data['recurrence']
@@ -204,7 +206,7 @@ def update_meeting(user, data, *args):
     zoom_url = 'https://api.zoom.us/v2/meetings/{}'.format(meeting_id)
     req = {
         "topic": data['title'],
-        "start_time": data['starts'].strftime('%Y-%m-%dT%H:%M:00z'),
+        "start_time": data['starts'].strftime('%Y-%m-%dT%H:%M:00Z'),
         "password": data['password'],
         "agenda": data['description'],
         "settings": {

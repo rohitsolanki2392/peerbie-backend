@@ -216,6 +216,7 @@ class NetworkListView(generics.GenericAPIView):
                     if country:
                         profile.country = country
                         profile.phone_number = phone_number
+                        profile.city = City.objects.filter(country=country, timezone__isnull=False).first()
                         profile.save()
                 if data.get('first_name'):
                     user.first_name = data.get('first_name')
@@ -266,6 +267,20 @@ class NetworkListView(generics.GenericAPIView):
             form.save_m2m_relations(network)
             network.delete_from_cache()
             member = Member(user=self.user, network=network, state=Member.States.Pending.value)
+            member.save()
+
+            folder = Folder.objects.get_or_create(
+                name=_('My Favorites'), network=member.network,
+                user=member.user, collaboration=False, visible=False)[0]
+            folder.save()
+            member.folder = folder
+            todolist = Folder.objects.get_or_create(
+                name=_('My Todo List'), network=member.network,
+                repeat_cycle=Folder.RepeatCycles.DAILY.value,
+                user=member.user, collaboration=False, visible=False,
+                issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
+            todolist.save()
+            member.todolist = todolist
             member.save()
             data = NetworkSerializer(instance=network, user=self.user).data
             if user_credentials:
@@ -343,7 +358,10 @@ class NetworkDetailView(BaseView):
                                                      member__user=self.user,
                                                      state=ChannelMember.States.Active.value):
                 result['channels'].append({
-                    "uid": item.channel_id, "name": item.channel.name, 'channelMemberType': item.member_type})
+                    "uid": item.channel_id,
+                    "name": item.channel.name,
+                    "channelMemberType": item.member_type,
+                    "access": item.channel.access})
 
             result['membership'] = None
             if self.user and Member.objects.filter(user=self.user, network=network).exists():
@@ -480,7 +498,10 @@ class UserMembershipListView(BaseView):
                 member = form.save()
                 member.user = self.user
                 if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
-                    member.state = Member.States.Pending.value
+                    if role.slug == 'external':
+                        member.state = Member.States.Active.value
+                    else:
+                        member.state = Member.States.Pending.value
                 member.save()
 
                 # Creating member role

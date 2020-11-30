@@ -30,7 +30,7 @@ class Command(BaseCommand):
                             user=user, created__date=profile.local_time.date(),
                             network=member.network).exists():
                         msg = InAppNotifications(
-                            inappnotification_type=inappnotification_type, content=profile,
+                            inappnotification_type=inappnotification_type, content=member,
                             user=user, network=member.network)
                         msg.save()
                     print ('Have you forgotten to take "Start-Day" action?')
@@ -44,7 +44,7 @@ class Command(BaseCommand):
                             user=user, created__date=profile.local_time.date(),
                             network=member.network).exists():
                         msg = InAppNotifications(
-                            inappnotification_type=inappnotification_type, content=profile, user=user,
+                            inappnotification_type=inappnotification_type, content=member, user=user,
                             network=member.network)
                         msg.save()
                     print ("It's time to add some to-do tasks and get productive!")
@@ -67,7 +67,7 @@ class Command(BaseCommand):
                             user=user, created__date=profile.local_time.date(),
                             network=member.network).exists():
                         msg = InAppNotifications(
-                            inappnotification_type=inappnotification_type, content=profile, user=user,
+                            inappnotification_type=inappnotification_type, content=member, user=user,
                             network=member.network)
                         msg.save()
                     print ('Have you forgotten to take "End-Day" action?')
@@ -89,7 +89,7 @@ class Command(BaseCommand):
                                 user=user, created__date=profile.local_time.date(),
                                 network=member.network).exists():
                             msg = InAppNotifications(
-                                inappnotification_type=inappnotification_type, content=profile, user=user,
+                                inappnotification_type=inappnotification_type, content=member, user=user,
                                 network=member.network)
                             msg.save()
                         print ('You have pending tasks to complete today')
@@ -100,7 +100,7 @@ class Command(BaseCommand):
                                 user=user, created__date=profile.local_time.date(),
                                 network=member.network).exists():
                             msg = InAppNotifications(
-                                inappnotification_type=inappnotification_type, content=profile, user=user,
+                                inappnotification_type=inappnotification_type, content=member, user=user,
                                 network=member.network)
                             msg.save()
                         print ("Good Job! You've achieved plenty today :)")

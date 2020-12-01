@@ -238,6 +238,7 @@ class FCM(NotificationServiceBase):
                                                  collapse_key=collapse_key, message_body=data['message_body'],
                                                  message_title=data['message_title'], content_available=True,
                                                  os_type=self.device.os, sound="default", badge=self.device.badge_count)
+        print ('ssss', response)
         self.device.badge_count += 1
         self.device.save()
 

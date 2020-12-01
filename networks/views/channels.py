@@ -56,14 +56,14 @@ class ChannelListView(BaseView):
                 member = Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
                                                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).first()
                 if member and member.content_privacy_conditions:
-                    if member.role.slug == 'external':
-                        queryset = queryset.filter(Q(content_privacy__role='external') |
-                                                   Q(custom_privacy__icontains=member.user.id))
-                    else:
-                        queryset = queryset.filter(
-                            Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                            member.content_privacy_conditions |
-                            Q(custom_privacy__icontains=member.user.id))
+                    # if member.role.slug == 'external':
+                    #     queryset = queryset.filter(Q(content_privacy__role='external') |
+                    #                                Q(custom_privacy__icontains=member.user.id))
+                    # else:
+                    queryset = queryset.filter(
+                        Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+                        member.content_privacy_conditions |
+                        Q(custom_privacy__icontains=member.user.id))
                 else:
                     queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                                Q(custom_privacy__icontains=self.user.id) |
@@ -371,15 +371,15 @@ class ChannelMemberListView(BaseView):
                 else:
                     channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
             elif channel.access == Channel.AccessTypes.External.value:
-                if member.role.slug == 'external':
-                    if not ChannelMember.objects.filter(channel=channel, member=member).exists():
-                        channel_member = ChannelMember(channel=channel, member=member,
-                                                       state=ChannelMember.States.Active.value)
-                        channel_member.save()
-                        inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
-                        channel_member.create_inappnotifications(inappnotification_type, user=self.user)
-                    else:
-                        channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
+                # if member.role.slug == 'external':
+                if not ChannelMember.objects.filter(channel=channel, member=member).exists():
+                    channel_member = ChannelMember(channel=channel, member=member,
+                                                   state=ChannelMember.States.Active.value)
+                    channel_member.save()
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
+                    channel_member.create_inappnotifications(inappnotification_type, user=self.user)
+                else:
+                    channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
 
             if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
                                      context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,

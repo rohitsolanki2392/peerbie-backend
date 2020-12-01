@@ -52,17 +52,18 @@ def get_privacy_filtered_results(member, queryset, user, channel_uid=None):
                     'channel_id', flat=True)
                 queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
             else:
-                queryset = queryset.filter(channel__isnull=True)
+                if member.role.slug != 'external':
+                    queryset = queryset.filter(channel__isnull=True)
 
         if member.content_privacy_conditions:
-            if member.role.slug == 'external':
-                queryset = queryset.filter(Q(content_privacy__role='external') |
-                                           Q(custom_privacy__icontains=member.user.id))
-                return queryset
-            else:
-                queryset = queryset.filter(
-                    Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
-                    Q(custom_privacy__icontains=member.user.id))
+            # if member.role.slug == 'external':
+            #     queryset = queryset.filter(Q(content_privacy__role='external') |
+            #                                Q(custom_privacy__icontains=member.user.id))
+            #     return queryset
+            # else:
+            queryset = queryset.filter(
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) | member.content_privacy_conditions |
+                Q(custom_privacy__icontains=member.user.id))
     else:
         queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                    Q(custom_privacy__icontains=user.id) |

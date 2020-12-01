@@ -13,9 +13,9 @@ from django.utils.decorators import method_decorator
 from django.utils.translation import ugettext as _
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.contenttypes.models import ContentType
-from django.http import JsonResponse, HttpResponseRedirect
+from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
 from django.views.decorators.csrf import csrf_exempt, csrf_protect
-from django.views.generic import FormView
+from django.views.generic import FormView, TemplateView
 from djangorestframework_camel_case.parser import CamelCaseJSONParser
 
 from rest_framework.response import Response
@@ -810,3 +810,10 @@ class PeerPasswordResetView(PasswordContextMixin, FormView):
 def set_password_custom(request, **kwargs):
     password_reset_url = get_object_or_404(PasswordResetToken, uid=kwargs.get('token'))
     return HttpResponseRedirect(password_reset_url.token)
+
+
+class UnsubscribeView(TemplateView):
+
+    def get(self, request, *args, **kwargs):
+        email_id = request.GET.get('email')
+        return HttpResponse('Abonelik iptali Başarılı')

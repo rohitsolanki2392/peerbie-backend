@@ -1,8 +1,8 @@
 from django.urls import path
 
 from users.views.images import ProfileImagesListView, ProfileImagesDetailView
-from users.views.users import UserListView, UserDetailView, UserMuteView, UserVisibilityView,\
-    ChangePasswordView, UserContentMuteView, UserContentMuteDetailView, UserMuteDetailView
+from users.views.users import UserListView, UserDetailView, UserMuteView, UserVisibilityView, \
+    ChangePasswordView, UserContentMuteView, UserContentMuteDetailView, UserMuteDetailView, UnsubscribeView
 from generic.views.shares import ShareForUserListView, ShareDetailView
 
 from notifications.views.notifications import InAppNotificationsListView
@@ -36,6 +36,7 @@ from issues.views.issues import IssueForUserListView
 
 urlpatterns = [
     path('', UserListView.as_view(), name='users-root'),
+    # path('unsubscribe/', UnsubscribeView.as_view(), name='unsubscribe-emails'),
     path('<str:username>/', UserDetailView.as_view(), name='users-detail'),
     path('<str:username>/mute/', UserMuteView.as_view(), name='users-mute'),
     path('<str:username>/visibility/', UserVisibilityView.as_view(), name='user-visibility'),

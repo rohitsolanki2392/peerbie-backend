@@ -5,10 +5,12 @@ from datetime import datetime, timedelta
 import stripe
 from django.conf import settings  # new
 from django.contrib.auth.decorators import login_required
+from django.db.models import Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
+from django.views.generic import TemplateView
 from rest_framework.response import Response
 
 from api.exceptions import ErrorBadRequest
@@ -479,6 +481,17 @@ class ActiveTransactions(BaseView):
         data = CurrentPlanSerializer(instance=current_plan).data
         return Response(data)
 
+    def post(self, request):
+        action = request.POST.get('action')
+        network_uid = request.POST.get('network')
+        subscription_template_id = request.POST.get('subscription_template')
+        current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid,
+                                         subscription_template_id=subscription_template_id)
+        if action == 'cancel':
+            response = current_plan.delete_stripe_subscription()
+            return Response(response)
+        raise ErrorBadRequest(_('Incorrect Post'))
+
 
 class ActiveTransactionsOld(BaseView):
     serializer_class = TransactionSerializer
@@ -518,7 +531,8 @@ class SubscriptionViews(BaseView):
     def get(self, request, *args, **kwargs):
         network_uid = request.GET.get('network')
         network = get_object_or_404(Network, uid=network_uid)
-        subscription_templates = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type))
+        subscription_templates = SubscriptionTemplate.objects.filter(Q(network_type__iexact=str(network.network_type))
+                                                                     | Q(network=network))
         customer_id = request.user.profile.get_stripe_customer_id()
         if subscription_templates:
             return JsonResponse(
@@ -543,7 +557,7 @@ class SubscriptionViews(BaseView):
         subscription_period = request.POST.get('renewal_frequency')
         currency_code = request.POST.get('currency')
         customer_id = self.user.profile.get_stripe_customer_id()
-        payment_method_id = request.POST['payment_id']
+        payment_method_id = request.POST.get('payment_id')
 
         # response_type = request.POST.get('response_type')
         subscription_msg = ''
@@ -583,7 +597,7 @@ class SubscriptionViews(BaseView):
             error_list.append('Invalid Subscription template')
         if currency_code and not Currency.objects.filter(symbol__iexact=currency_code).exists():
             error_list.append('Invalid Currency Code')
-        if fees < 0.5:
+        if subscription_template.stripe_price_id and fees < 0.5:
             error_list.append('Payment amount is too low')
 
         if not error_list:
@@ -595,6 +609,12 @@ class SubscriptionViews(BaseView):
                     currency_code = user.profile.country.currency_code
                 except AttributeError:
                     currency_code = 'USD'
+            if not subscription_template.stripe_price_id:
+                response = subscription_template.purchase_free_plan(member, seats_count)
+                response['subscription'] = subscription_template.summarized
+                return JsonResponse(
+                    data=response, status=200
+                )
             current_plan = UsersCurrentPlan.objects.filter(user=self.user, network=network,
                                                            subscription_template=subscription_template,
                                                            stripe_subscription_id__isnull=False

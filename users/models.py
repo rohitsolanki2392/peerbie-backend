@@ -483,6 +483,7 @@ class Profile(models.Model, CacheableMixin):
     zoom_acc_id = models.CharField(max_length=650, null=True, blank=True)
     last_sent_activity_mail = models.CharField(max_length=10, blank=True,
                                                choices=ActivityEmailStatuses.as_choices(), default='-')
+    unsubscribe_mails = models.BooleanField(default=False)
     stripe_customer_id = models.CharField(max_length=240, null=True, blank=True)
 
     # def __str__(self):
@@ -713,6 +714,18 @@ class Profile(models.Model, CacheableMixin):
     def get_stripe_account(self):
         stripe.api_key = settings.STRIPE_SECRET_KEY
         return stripe.Customer.retrieve(id=self.get_stripe_customer_id())
+
+    def get_stripe_payment_method(self):
+        if self.stripe_customer_id:
+            stripe.api_key = settings.STRIPE_SECRET_KEY
+            cards = stripe.PaymentMethod.list(
+                customer=self.stripe_customer_id,
+                type="card")
+            try:
+                return cards.get('data')[0]
+            except Exception:
+                return {}
+        return {}
 
 
 class Tag(models.Model):

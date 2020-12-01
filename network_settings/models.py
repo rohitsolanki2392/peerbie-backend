@@ -2526,6 +2526,51 @@ class SubscriptionTemplate(models.Model):
     def monthly_renewal(self):
         return self.RenewalFreequencies.MONTHLY.value
 
+    def purchase_free_plan(self, member, seats_count=1):
+        if self.stripe_price_id:
+            return False
+        from payments.models import Transaction, UsersCurrentPlan, Currency
+        currency = Currency.objects.all().first()
+        state = Transaction.States.OK.value
+        status = Transaction.MembershipStatus.Active.value
+        transaction = Transaction.objects.create(stripe_charge_id=None,
+                                                 stripe_subscription_id=None,
+                                                 member=member, status=status,
+                                                 amount=0,
+                                                 currency=currency,
+                                                 processed=datetime.now(),
+                                                 number_of_seats=seats_count,
+                                                 user=member.user,
+                                                 state=state,
+                                                 subscription_template=self,
+                                                 network=member.network,
+                                                 start_date=datetime.now(),
+                                                 renewable_date=None,
+                                                 stripe_response_details=None,
+                                                 )
+
+
+        # update to user's current plan table
+        user_current_plan, created = UsersCurrentPlan.objects.get_or_create(user=transaction.user,
+                                                                            network=transaction.network)
+        if transaction not in user_current_plan.transactions.all():
+            user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
+            user_current_plan.subscription_template = self
+            user_current_plan.transactions.add(transaction)
+            if created:
+                user_current_plan.start_date = transaction.start_date
+                user_current_plan.termination_request_date = transaction.termination_request_date
+            user_current_plan.save()
+
+        return {
+            'subscription': None,
+            'start_date': datetime.now(),
+            'amount': 0,
+            'seats': seats_count,
+            'trial_end': datetime.now() + timedelta(days=int(self.trial_period or 0)),
+            'trial_start': datetime.now()
+        }
+
     def purchase_subscription(self, member, customer_id, payment_method_id, currency, seats_count=1):
         """Pay to subscription."""
 

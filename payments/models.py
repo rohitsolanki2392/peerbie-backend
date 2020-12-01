@@ -665,6 +665,14 @@ class UsersCurrentPlan(models.Model):
         self.renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
         self.save()
 
+    def delete_stripe_subscription(self):
+        """Delete a stripe subscription."""
+        if self.stripe_subscription_id:
+            response = stripe.Subscription.delete(self.stripe_subscription_id)
+            self.stripe_subscription_id = None
+            self.termination_request_date = datetime.now()
+            self.save()
+            return response
 
 
 class PaymentMethodManager(models.Manager):

@@ -956,7 +956,7 @@ class NetworkCreateForm(forms.Form):
             for department in Department.objects.filter(network_type__icontains='enterprise'):
                 network.department.add(department)
 
-            for role in Role.objects.filter(slug__in=['employee']):
+            for role in Role.objects.filter(slug__in=['employee', 'external']):
                 network.roles.add(role)
 
             for post in PostCategory.objects.filter(slug__in=[

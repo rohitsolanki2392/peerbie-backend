@@ -33,7 +33,7 @@ from notifications.serializers import UserNotificationSerializer, UserContentNot
 from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, PasswordResetToken
 from networks.models import Member, Network
-from users.forms import ProfileForm, CustomPasswordResetForm, PeerPasswordResetForm
+from users.forms import ProfileForm, PeerPasswordResetForm
 from users.tasks import create_user_identity_in_mongo
 from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
@@ -75,7 +75,7 @@ class UserDetailView(BaseView):
         data['username'] = self.user.username
         data['token'] = self.data.get('token') or self.data.get('gcmid')
         data['udid'] = self.data.get('udid')
-        # update_device_badge_count.delay(data)
+        update_device_badge_count.delay(data)
         return Response(serializer.data)
 
     def put(self, request, username, format=None):
@@ -153,6 +153,11 @@ class UserDetailView(BaseView):
                 else:
                     network_ids = [uid.strip() for uid in mute.split("|")]
                 if network_ids:
+                    try:
+                        Network.objects.filter(uid__in=network_ids)
+                    except:
+                        raise ErrorBadRequest('Invalid mute params passed')
+
                     for network in Network.objects.filter(uid__in=network_ids):
                         if Member.objects.filter(user=user, network=network).exists():
                             if UserNotification.objects.filter(user=user, network=network).exists():
@@ -657,7 +662,8 @@ class AuthTokenObtainPairView(TokenObtainPairView):
                 if not agent.is_pc:
                     device_name = "{0}-{1}({2})".format(agent.device.brand, agent.device.model, agent.os.family)
                 else:
-                    device_name = "{0}-{1}({2})".format(agent.browser.family, agent.browser.version_string, agent.os.family)
+                    device_name = "{0}-{1}({2})".format(
+                        agent.browser.family, agent.browser.version_string, agent.os.family)
 
                 near_params = data.get('near')
                 try:
@@ -696,8 +702,9 @@ class AuthTokenObtainPairView(TokenObtainPairView):
                             pass
                 if not city_name and (lat and lon):
                     import requests
-                    ip_location_url = 'http://api.geonames.org/findNearbyPlaceNameJSON?lat={0}&lng={1}&username={2}'.format(
-                        lat, lon, settings.GEONAMES_USERNAME)
+                    ip_location_url = \
+                        'http://api.geonames.org/findNearbyPlaceNameJSON?lat={0}&lng={1}&username={2}'.format(
+                            lat, lon, settings.GEONAMES_USERNAME)
                     response = requests.get(ip_location_url)
                     city_data = response.json().get('geonames')
                     if city_data:

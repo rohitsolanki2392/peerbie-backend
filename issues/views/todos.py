@@ -623,7 +623,10 @@ class ToDoForUserListView(BaseView):
         channel_uid = params.get("channel", None)
         network = params.get('network', None)
         if network:
-            network = get_object_or_404(Network, uid=network)
+            try:
+                network = get_object_or_404(Network, uid=network)
+            except:
+                raise ErrorBadRequest('Invalid network uid')
         else:
             network = self.network
         if not network:

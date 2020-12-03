@@ -1,7 +1,7 @@
 from __future__ import unicode_literals
 import ast
 # import pytz
-# import json
+import json
 import uuid
 import calendar
 from datetime import datetime, timedelta
@@ -11,7 +11,10 @@ from geo.models import Timezone
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
+from django.db.models.signals import post_save, post_delete
+
 from django.contrib.contenttypes.models import ContentType
+
 from django.contrib.postgres.fields import ArrayField, JSONField
 from utils.cache.utils import cached
 
@@ -700,3 +703,31 @@ class ToDo(Issue):
 
     class Meta:
         proxy = True
+
+
+
+
+def update_todo_report(sender, instance, **kwargs):
+    """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
+
+    import pika
+    from django.conf import settings
+
+    # Start the connection
+    parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+    connection = pika.BlockingConnection(parameters)
+
+    channel = connection.channel()
+
+    body = json.dumps({"todo_uid": str(instance.uid) , 'date': str(datetime.now().date())})
+    # channel.exchange_declare(exchange=uri, exchange_type='direct')
+    channel.queue_declare(queue="todo-reports", durable=True, exclusive=False, auto_delete=False)
+    channel.basic_publish(exchange='', routing_key='todo-reports', body=body)
+
+    connection.close()
+
+
+post_save.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
+
+post_delete.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report_on_delete')
+

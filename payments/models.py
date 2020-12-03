@@ -20,7 +20,7 @@ from utils.datastructures import CustomEnum
 
 from geo.models import Country
 from generic.models import Voucher
-from network_settings.models import Account
+from network_settings.models import Account, SubscriptionTemplate
 from users.models import get_system_user
 # from users.models import Profile
 from generic.models import Purchase
@@ -590,7 +590,6 @@ class UsersCurrentPlan(models.Model):
         subscription = self.get_subscription()
         if subscription:
             current_seats = self.get_current_seats()
-            print(current_seats)
             if subscription:
                 response = stripe.Subscription.modify(
                     self.stripe_subscription_id,
@@ -604,6 +603,31 @@ class UsersCurrentPlan(models.Model):
                     self.save()
                 return self.update_transaction(response)
         return None
+
+    def update_yearly(self):
+        subscription_template = self.subscription_template
+        subscription = self.get_subscription()
+        if not subscription.get('plan', {}).get('interval') == 'year':
+            price_id = subscription_template.get_yearly_price_id()
+            subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
+                                                          price=price_id,
+                                                          quantity=self.get_current_seats())
+            coupon_id = self.subscription_template.get_coupon(SubscriptionTemplate.RenewalFreequencies.to_slug(
+                SubscriptionTemplate.RenewalFreequencies.YEARLY.value))
+            stripe.Subscription.modify(self.stripe_subscription_id, coupon=coupon_id)
+            return self.get_subscription_summarized()
+        return {'error': 'Already on annual plan'}
+
+    def downgrade_monthly(self):
+        subscription_template = self.subscription_template
+        subscription = self.get_subscription()
+        if not subscription.get('plan', {}).get('interval') == 'month':
+            price_id = subscription_template.get_monthly_price_id()
+            subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
+                                                          price=price_id,
+                                                          quantity=self.get_current_seats())
+            return self.get_subscription_summarized()
+        return {'error': 'Already on monthly plan'}
 
     def update_transaction(self, subscription):
         # Create a transaction
@@ -663,6 +687,8 @@ class UsersCurrentPlan(models.Model):
         self.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
         self.start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
         self.renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
+        if subscription.get('plan', {}).get('active'):
+            self.termination_request_date = None
         self.save()
 
     def delete_stripe_subscription(self):
@@ -673,6 +699,31 @@ class UsersCurrentPlan(models.Model):
             self.termination_request_date = datetime.now()
             self.save()
             return response
+
+    def get_subscription_summarized(self):
+        subscription = self.get_subscription()
+        number_of_seats = subscription.get('quantity')
+        trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
+        start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
+        renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
+        discount = subscription.get('discount').get('coupon').get('percent_off')
+        interval = subscription.get('plan').get('interval')
+        amount = subscription.get('plan').get('amount')
+        active = subscription.get('plan').get('active')
+        data = {
+            'number_of_seats': number_of_seats,
+            'trial_end': trial_end,
+            'start_date': start_date,
+            'renewable_date': renewable_date,
+            'discount': 0,
+            'interval': interval,
+            'amount': amount,
+            'active': active
+        }
+        if subscription.get('discount'):
+            data['discount'] = subscription.get('discount').get('coupon').get('percent_off')
+        data['invoice'] = self.get_invoice()
+        return data
 
 
 class PaymentMethodManager(models.Manager):

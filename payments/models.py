@@ -626,6 +626,7 @@ class UsersCurrentPlan(models.Model):
             subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
                                                           price=price_id,
                                                           quantity=self.get_current_seats())
+            stripe.Subscription.delete_discount(self.stripe_subscription_id)
             return self.get_subscription_summarized()
         return {'error': 'Already on monthly plan'}
 

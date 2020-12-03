@@ -491,7 +491,7 @@ class ActiveTransactions(BaseView):
         if action == 'cancel':
             response = current_plan.delete_stripe_subscription()
             return Response(response)
-        if subscription_period:
+        if subscription_period and current_plan.stripe_subscription_id:
             if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
                 return Response(current_plan.update_yearly())

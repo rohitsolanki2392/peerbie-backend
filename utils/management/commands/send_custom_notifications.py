@@ -81,8 +81,8 @@ class Command(BaseCommand):
                 start_day = UserActivityLog.objects.filter(
                     user=user, network=member.network, start_time__date=profile.local_time.date()).exists()
                 if start_day:
-                    if ToDo.objects.filter(user=user, network=member.network,
-                                           closed_date__date=datetime.datetime.now().date()).exists():
+                    if not ToDo.objects.filter(user=user, network=member.network,
+                                               closed_date__date=datetime.datetime.now().date()).exists():
                         inappnotification_type = InAppNotificationType.objects.get(slug='pending-tasks-complete')
                         if not InAppNotifications.objects.filter(
                                 inappnotification_type=inappnotification_type,
@@ -93,7 +93,8 @@ class Command(BaseCommand):
                                 network=member.network)
                             msg.save()
                         print ('You have pending tasks to complete today')
-                    else:
+                    elif ToDo.objects.filter(user=user, network=member.network,
+                                             closed_date__date=datetime.datetime.now().date()).exists():
                         inappnotification_type = InAppNotificationType.objects.get(slug='congrats-end-day')
                         if not InAppNotifications.objects.filter(
                                 inappnotification_type=inappnotification_type,

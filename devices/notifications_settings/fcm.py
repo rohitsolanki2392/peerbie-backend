@@ -230,7 +230,9 @@ class FCM(NotificationServiceBase):
         from devices.models import NotificationReceipt
         collapse_key, data_raw = payload
         data = data_raw['data']
-        if self.content and self.content.inappnotification_type.slug != 'new-reminder':
+        if self.content and self.content.inappnotification_type.slug \
+                not in ['new-reminder', 'forgot-start-day', 'create-todo-tasks',
+                        'forgot-end-day', 'pending-tasks-complete', 'congrats-end-day']:
             if self.user and self.user == self.device.user:
                 return False
 

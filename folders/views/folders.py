@@ -415,10 +415,15 @@ class FolderContentsView(FolderListView):
                 attachment.content_privacy = content.content_privacy
                 attachment.custom_privacy = content.custom_privacy
                 attachment.channel = content.channel
+                if isinstance(content, Issue):
+                    content.folder = folder
+                    content.save()
                 attachment.save()
                 if folder.visible and folder.collaboration:
                     inappnotification_type = InAppNotificationType.objects.get(slug='folder-content-added')
                     attachment.create_inappnotifications(self.user, inappnotification_type)
+            else:
+                raise ErrorBadRequest(_('Content already exists in folder'))
             folder.delete_from_cache()
             serializer = FolderSerializer(instance=folder, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -617,6 +622,11 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                 attachment.custom_privacy = content.custom_privacy
                 attachment.channel = content.channel
                 attachment.save()
+                if isinstance(content, Issue):
+                    content.folder = folder
+                    content.save()
+            else:
+                raise ErrorBadRequest(_('Content already exists in folder'))
             folder.delete_from_cache()
             serializer = IssueSerializer(instance=content, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)

@@ -230,7 +230,7 @@ class FCM(NotificationServiceBase):
         from devices.models import NotificationReceipt
         collapse_key, data_raw = payload
         data = data_raw['data']
-        if self.content and self.content.inappnotification_type.slug != 'new-reminder':
+        if self.content and self.content.inappnotification_type.type != InAppNotificationType.Types.ACCOUNT.value:
             if self.user and self.user == self.device.user:
                 return False
 

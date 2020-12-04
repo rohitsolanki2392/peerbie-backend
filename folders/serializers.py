@@ -8,7 +8,7 @@ from users.serializers import UserSerializer
 from networks.serializers import ChannelSerializer
 
 from notifications.models import UserContentNotification
-# from django.contrib.contenttypes.models import ContentType
+from django.contrib.contenttypes.models import ContentType
 from networks.models import UserActivityLog
 from utils.cache.utils import cached
 
@@ -48,9 +48,9 @@ class FolderSerializer(serializers.ModelSerializer):
                   'muted', 'network', 'active_members', 'total_members', 'product_name')
 
     def get_post_count(self, obj):
-        if isinstance(obj, Folder):
-            return Issue.objects.filter(folder=obj).count()
-        return obj.attachments.count()
+        return obj.attachments.exclude(
+            content_type=ContentType.objects.get_for_model(Issue)).count() + Issue.objects.filter(
+            folder=obj).count()
 
     def get_one_off(self, obj):
         return obj.one_off if obj.repeat_cycle == obj.RepeatCycles.ONE_OFF.value else None

@@ -25,6 +25,8 @@ from django.db.models import QuerySet
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 # from api.interfaces import ISerializable
+from stripe.error import InvalidRequestError
+
 from utils.datastructures import CustomEnum, get_date_in_months
 from utils.cache.mixins import CacheableMixin
 # from contributors.models import Account
@@ -2571,7 +2573,8 @@ class SubscriptionTemplate(models.Model):
             'trial_start': datetime.now()
         }
 
-    def purchase_subscription(self, member, customer_id, payment_method_id, currency, seats_count=1):
+    def purchase_subscription(self, member, customer_id, payment_method_id, currency, interval, seats_count=1
+                              ):
         """Pay to subscription."""
 
         from payments.models import Transaction, UsersCurrentPlan
@@ -2599,12 +2602,13 @@ class SubscriptionTemplate(models.Model):
                 customer=customer_id,
                 items=[
                     {
-                        'price': self.stripe_price_id,
+                        'price': self.get_price_id(interval),
                         'quantity': quantity,
                     }
                 ],
                 expand=['latest_invoice.payment_intent'],
-                trial_end=end
+                trial_end=end,
+                coupon=self.get_coupon(interval)
             )
             # Create a transaction
             stripe_subscription_id = subscription.get('id')
@@ -2666,6 +2670,54 @@ class SubscriptionTemplate(models.Model):
             }
         except Exception as e:
             return {'error': {'message': str(e)}}
+
+    def get_prices(self):
+        product_id = self.stripe_price_id
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        data = {}
+        try:
+            prices = stripe.Plan.list(product=product_id)
+            for item in prices.get('data', []):
+                data[item.get('interval')] = {
+                    'id': item.get('id'),
+                    'amount': item.get('amount')
+                }
+        except InvalidRequestError:
+            pass
+        return data
+
+    def get_yearly_price_id(self):
+        data = self.get_prices()
+        if data.get('year'):
+            return data.get('year').get('id')
+
+    def get_monthly_price_id(self):
+        data = self.get_prices()
+        if data.get('month'):
+            return data.get('month').get('id')
+
+    def get_price_id(self, subscription_period):
+        if self.RenewalFreequencies.from_slug(subscription_period) == \
+                self.RenewalFreequencies.YEARLY.value:
+            return self.get_yearly_price_id()
+        elif self.RenewalFreequencies.from_slug(subscription_period) == \
+                self.RenewalFreequencies.MONTHLY.value:
+            return self.get_monthly_price_id()
+
+    def get_coupon(self, subscription_period):
+        if self.RenewalFreequencies.from_slug(subscription_period) == \
+                self.RenewalFreequencies.YEARLY.value:
+            coupon_id = 'yearly-discount'
+            try:
+                stripe.Coupon.retrieve('yearly-discount')
+            except InvalidRequestError:
+                stripe.Coupon.create(
+                    duration='forever',
+                    id=coupon_id,
+                    percent_off=20,
+                )
+            return coupon_id
+        return ''
 
 
 class AvailabilityChoice(models.Model):

@@ -484,12 +484,22 @@ class ActiveTransactions(BaseView):
     def post(self, request):
         action = request.POST.get('action')
         network_uid = request.POST.get('network')
+        subscription_period = request.POST.get('renewal_frequency')
         subscription_template_id = request.POST.get('subscription_template')
         current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid,
                                          subscription_template_id=subscription_template_id)
         if action == 'cancel':
             response = current_plan.delete_stripe_subscription()
             return Response(response)
+        if subscription_period and current_plan.stripe_subscription_id:
+            if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                    SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+                return Response(current_plan.update_yearly())
+
+            elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                    SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+                 return Response(current_plan.downgrade_monthly())
+
         raise ErrorBadRequest(_('Incorrect Post'))
 
 
@@ -561,14 +571,17 @@ class SubscriptionViews(BaseView):
 
         # response_type = request.POST.get('response_type')
         subscription_msg = ''
+        stripe_price_id = ''
         if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
             fees = subscription_template.annual_fee
             subscription_msg = "Annual"
+            stripe_price_id = subscription_template.get_yearly_price_id()
         elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                 SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
             fees = subscription_template.monthly_fee
             subscription_msg = "Monthly"
+            stripe_price_id = subscription_template.get_monthly_price_id()
         else:
             fees = 0
             subscription_msg = "Not Defined"
@@ -600,6 +613,9 @@ class SubscriptionViews(BaseView):
         if subscription_template.stripe_price_id and fees < 0.5:
             error_list.append('Payment amount is too low')
 
+        if subscription_template.stripe_price_id and not stripe_price_id:
+            error_list.append('Couldn\'t find matching stripe plan for selected interval')
+
         if not error_list:
             # fees = int(subscription_template.fee) if subscription_template.fee else 0
             member = Member.objects.filter(user=self.user, network=network).first()
@@ -625,12 +641,14 @@ class SubscriptionViews(BaseView):
                     response = subscription_template.purchase_subscription(member=member, customer_id=customer_id,
                                                                            payment_method_id=payment_method_id,
                                                                            currency=currency,
-                                                                           seats_count=seats_count)
+                                                                           seats_count=seats_count,
+                                                                           interval=subscription_period)
             else:
                 response = subscription_template.purchase_subscription(member=member, customer_id=customer_id,
                                                                        payment_method_id=payment_method_id,
                                                                        currency=currency,
-                                                                       seats_count=seats_count)
+                                                                       seats_count=seats_count,
+                                                                       interval=subscription_period)
             if response.get('subscription'):
                 return JsonResponse({
                     'stripe_subscription_id': response.get('subscription').get('id'),

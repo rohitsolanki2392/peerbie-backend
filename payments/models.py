@@ -16,6 +16,8 @@ from django.db.models import QuerySet
 # from uuidfield.fields import UUIDField
 
 # from utils.models.concretesubclassbase import ConcreteSubclassBase
+from stripe.error import InvalidRequestError
+
 from utils.datastructures import CustomEnum
 
 from geo.models import Country
@@ -615,6 +617,7 @@ class UsersCurrentPlan(models.Model):
             coupon_id = self.subscription_template.get_coupon(SubscriptionTemplate.RenewalFreequencies.to_slug(
                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value))
             stripe.Subscription.modify(self.stripe_subscription_id, coupon=coupon_id)
+            self.update_transaction(self.get_subscription())
             return self.get_subscription_summarized()
         return {'error': 'Already on annual plan'}
 
@@ -627,8 +630,28 @@ class UsersCurrentPlan(models.Model):
                                                           price=price_id,
                                                           quantity=self.get_current_seats())
             stripe.Subscription.delete_discount(self.stripe_subscription_id)
+
+            self.update_transaction(self.get_subscription())
             return self.get_subscription_summarized()
         return {'error': 'Already on monthly plan'}
+
+    def change_subscription_plan(self, subscription_template, subscription_period):
+        self.subscription_template = subscription_template
+        price_id = subscription_template.get_price_id(subscription_period)
+        subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
+                                                      price=price_id,
+                                                      quantity=self.get_current_seats())
+        if subscription_template.get_coupon(subscription_period):
+            stripe.Subscription.modify(self.stripe_subscription_id, coupon=subscription_template.get_coupon(
+                subscription_period))
+        else:
+            try:
+                stripe.Subscription.delete_discount(self.stripe_subscription_id)
+            except InvalidRequestError:
+                pass
+        self.save()
+        self.update_transaction(self.get_subscription())
+        return self.get_subscription_summarized()
 
     def update_transaction(self, subscription):
         # Create a transaction
@@ -707,7 +730,6 @@ class UsersCurrentPlan(models.Model):
         trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
         start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
         renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
-        discount = subscription.get('discount').get('coupon').get('percent_off')
         interval = subscription.get('plan').get('interval')
         amount = subscription.get('plan').get('amount')
         active = subscription.get('plan').get('active')
@@ -719,7 +741,8 @@ class UsersCurrentPlan(models.Model):
             'discount': 0,
             'interval': interval,
             'amount': amount,
-            'active': active
+            'active': active,
+            'subscription_plan': self.subscription_template.summarized
         }
         if subscription.get('discount'):
             data['discount'] = subscription.get('discount').get('coupon').get('percent_off')

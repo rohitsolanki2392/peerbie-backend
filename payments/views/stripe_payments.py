@@ -486,11 +486,25 @@ class ActiveTransactions(BaseView):
         network_uid = request.POST.get('network')
         subscription_period = request.POST.get('renewal_frequency')
         subscription_template_id = request.POST.get('subscription_template')
-        current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid,
-                                         subscription_template_id=subscription_template_id)
-        if action == 'cancel':
-            response = current_plan.delete_stripe_subscription()
-            return Response(response)
+        seats_count = request.POST.get('seats', 0)
+        current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid)
+        subscription_template = None
+        if subscription_template_id:
+            subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
+        if subscription_period or seats_count or subscription_template_id:
+            if action:
+                return ErrorBadRequest(_('Cant Pass action with other params'))
+        try:
+            seats_count = int(seats_count)
+        except ValueError:
+            seats_count = 0
+        if seats_count != 0:
+            return Response(current_plan.update_subscription(seats_count))
+        if subscription_template != current_plan.subscription_template:
+            if subscription_period:
+                response = current_plan.change_subscription_plan(subscription_template, subscription_period)
+                return Response(response)
+
         if subscription_period and current_plan.stripe_subscription_id:
             if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
@@ -498,41 +512,12 @@ class ActiveTransactions(BaseView):
 
             elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                     SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-                 return Response(current_plan.downgrade_monthly())
+                return Response(current_plan.downgrade_monthly())
+        if action == 'cancel':
+            response = current_plan.delete_stripe_subscription()
+            return Response(response)
 
         raise ErrorBadRequest(_('Incorrect Post'))
-
-
-class ActiveTransactionsOld(BaseView):
-    serializer_class = TransactionSerializer
-    allowed_methods = 'get'
-    network = None
-
-    def get(self, request):
-        """Returns a list of networks associated with a account"""
-
-        params = request.GET
-        network_uid = request.GET.get('app_id', None) or request.GET.get('network', None)
-        self.network = Network.objects.filter(uid=network_uid).first()
-        if not self.network:
-            raise ErrorBadRequest(_("Network is required"))
-        self.user = request.user
-        data = {}
-        queryset = Transaction.objects.filter(user=self.user, state=Transaction.States.OK.value,
-                                              renewable_date__gte=datetime.now(), network=self.network)
-        for t in queryset:
-            plan_name = t.subscription_template.name if t.subscription_template else '-'
-            trans_data = data.get(plan_name, {})
-            expires = trans_data.get('expires', datetime.now())
-            count = trans_data.get('transactions', 0)
-            seats = trans_data.get('seats', 0)
-            trans_data['seats'] = t.number_of_seats + seats
-            if t.renewable_date > expires:
-                expires = t.renewable_date
-            trans_data['expires'] = expires
-            trans_data['transactions'] = count + 1
-            data[plan_name] = trans_data
-        return Response(data)
 
 
 class SubscriptionViews(BaseView):
@@ -632,7 +617,6 @@ class SubscriptionViews(BaseView):
                     data=response, status=200
                 )
             current_plan = UsersCurrentPlan.objects.filter(user=self.user, network=network,
-                                                           subscription_template=subscription_template,
                                                            stripe_subscription_id__isnull=False
                                                            ).first()
             if current_plan:

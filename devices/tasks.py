@@ -128,7 +128,8 @@ def send_notifications(content):
             if user_mute_setting and user_mute_setting.is_muted:
                 send_notification = False
                 return False
-        if send_notification and phone_notifications:
+        if send_notification and phone_notifications and \
+                content.inappnotification_type.slug not in ['comment-mention', 'classified-sold', 'classfied-removed']:
             for device in user.devices.filter(
                 Q(os=Device.OperatingSystems.ANDROID.value) |
                 Q(os=Device.OperatingSystems.DESKTOP.value) |

@@ -10,7 +10,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
-from django.views.generic import TemplateView
+# from django.views.generic import TemplateView
 from rest_framework.response import Response
 
 from api.exceptions import ErrorBadRequest
@@ -19,7 +19,7 @@ from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
 from payments.models import Transaction, Currency, UsersCurrentPlan
 from payments.serializers import TransactionSerializer, CurrentPlanSerializer
-from users.serializers import ProfileSerializer, UserSerializer
+from users.serializers import UserSerializer
 
 stripe.api_key = settings.STRIPE_SECRET_KEY  # new
 
@@ -391,7 +391,8 @@ class PaymentValidateView(BaseView):
                                                                                     network=transaction.network)
                 if transaction not in user_current_plan.transactions.all():
                     user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
-                    if user_current_plan.renewable_date and user_current_plan.renewable_date < transaction.renewable_date:
+                    if user_current_plan.renewable_date and \
+                            user_current_plan.renewable_date < transaction.renewable_date:
                         user_current_plan.renewable_date = transaction.renewable_date
                     user_current_plan.subscription_template = transaction.subscription_template
                     user_current_plan.transactions.add(transaction)
@@ -455,7 +456,7 @@ class TransactionsListView(BaseView):
     def get(self, request):
         """Returns a list of networks associated with a account"""
 
-        params = request.GET
+        # params = request.GET
         self.user = request.user
 
         queryset = Transaction.objects.filter(user=self.user)
@@ -471,7 +472,7 @@ class ActiveTransactions(BaseView):
     def get(self, request):
         """Returns a list of networks associated with a account"""
 
-        params = request.GET
+        # params = request.GET
         network_uid = request.GET.get('app_id', None) or request.GET.get('network', None)
         self.network = Network.objects.filter(uid=network_uid).first()
         if not self.network:
@@ -493,7 +494,7 @@ class ActiveTransactions(BaseView):
             subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
         if subscription_period or seats_count or subscription_template_id:
             if action:
-                return ErrorBadRequest(_('Cant Pass action with other params'))
+                raise ErrorBadRequest(_('Cant Pass action with other params'))
         try:
             seats_count = int(seats_count)
         except ValueError:
@@ -526,8 +527,9 @@ class SubscriptionViews(BaseView):
     def get(self, request, *args, **kwargs):
         network_uid = request.GET.get('network')
         network = get_object_or_404(Network, uid=network_uid)
-        subscription_templates = SubscriptionTemplate.objects.filter(Q(network_type__iexact=str(network.network_type))
-                                                                     | Q(network=network))
+        subscription_templates = SubscriptionTemplate.objects.filter(
+            Q(network_type__iexact=str(network.network_type)) |
+            Q(network=network))
         customer_id = request.user.profile.get_stripe_customer_id()
         if subscription_templates:
             return JsonResponse(
@@ -641,7 +643,9 @@ class SubscriptionViews(BaseView):
                     'seats': response.get('seats'),
                     'trial_end': response.get('trial_end', 0),
                     'trial_start': response.get('trial_start', 0),
-                    'subscription': subscription_template.summarized
+                    'subscription': subscription_template.summarized,
+                    'message': subscription_msg,
+                    'seats_params': seats_params
                 }, status=200)
             else:
                 JsonResponse({'errors': response}, status=400)

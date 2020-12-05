@@ -570,6 +570,7 @@ class UsersCurrentPlan(models.Model):
     stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
     trial_end = models.DateTimeField( null=True, blank=True, verbose_name='Renew Date')
 
+
     def get_subscription(self):
         if self.stripe_subscription_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -733,6 +734,7 @@ class UsersCurrentPlan(models.Model):
         interval = subscription.get('plan').get('interval')
         amount = subscription.get('plan').get('amount')
         active = subscription.get('plan').get('active')
+        next_bill = datetime.fromtimestamp(subscription.get('billing_cycle_anchor', 0))
         data = {
             'number_of_seats': number_of_seats,
             'trial_end': trial_end,
@@ -742,11 +744,17 @@ class UsersCurrentPlan(models.Model):
             'interval': interval,
             'amount': amount,
             'active': active,
+            'next_bill': next_bill,
+            'status': subscription.get('status'),
             'subscription_plan': self.subscription_template.summarized
         }
+        total_amount = amount * number_of_seats
         if subscription.get('discount'):
-            data['discount'] = subscription.get('discount').get('coupon').get('percent_off')
+            discount = subscription.get('discount').get('coupon').get('percent_off')
+            data['discount'] = discount
+            total_amount = total_amount - total_amount * discount/100
         data['invoice'] = self.get_invoice()
+        data[total_amount] = total_amount
         return data
 
 

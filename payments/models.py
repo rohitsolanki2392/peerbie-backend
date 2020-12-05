@@ -754,7 +754,7 @@ class UsersCurrentPlan(models.Model):
             data['discount'] = discount
             total_amount = total_amount - total_amount * discount/100
         data['invoice'] = self.get_invoice()
-        data[total_amount] = total_amount
+        data['total_amount'] = total_amount
         return data
 
 

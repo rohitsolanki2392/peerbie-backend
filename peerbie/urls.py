@@ -47,3 +47,9 @@ if settings.DEBUG:
 
     urlpatterns + static(settings.STATIC_URL,
                          document_root=settings.STATIC_ROOT)
+
+admin.site.site_header = 'Peerbie Administration'
+admin.site.site_title = 'Peerbie'
+admin.site.index_title= 'Peerbie Site Management'
+admin.site.site_url= 'https://my.peerbie.com'
+

@@ -42,7 +42,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
     network = serializers.SerializerMethodField()
     subscription_plan = serializers.SerializerMethodField()
     trial_end = serializers.SerializerMethodField()
-    # subscription_stripe_data = serializers.SerializerMethodField()
+    subscription_stripe_data = serializers.SerializerMethodField()
     invoice = serializers.SerializerMethodField()
     is_cancelled = serializers.SerializerMethodField()
     payment_method = serializers.SerializerMethodField()
@@ -57,7 +57,8 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
     class Meta:
         model = UsersCurrentPlan
         fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network',
-                  'subscription_plan', 'trial_end', 'invoice', 'is_cancelled', 'payment_method')
+                  'subscription_plan', 'trial_end', 'invoice', 'is_cancelled', 'payment_method',
+                  'subscription_stripe_data')
 
     def get_user(self, obj):
         return UserSerializer(instance=obj.user, context={'network': obj.network, 'user': self.user}).data
@@ -78,8 +79,8 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
                 return (obj.trial_end - datetime.now()).days
         return 'Trial Over'
 
-    # def get_subscription_stripe_data(self, obj):
-    #     return obj.get_subscription()
+    def get_subscription_stripe_data(self, obj):
+        return obj.get_subscription_summarized()
 
     def get_invoice(self, obj):
         return obj.get_invoice()

@@ -1,0 +1,96 @@
+import base64
+import requests
+import json
+# import ast
+from datetime import datetime, timedelta
+import dateutil.parser as dparser
+
+from django.conf import settings
+from django.db.models import Avg, Case, Count, F, Max, Min, Prefetch, Q, Sum, When, Exists, OuterRef, Subquery
+
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from api.views import BaseView
+from api.exceptions import ErrorBadRequest, ErrorPermissions
+from users.models import Profile
+from rest_framework.permissions import AllowAny
+from datetime import datetime, timedelta
+
+from reports.models import TodoReport
+
+
+
+class ToDoReportView(BaseView):
+	allowed_methods = ['get']
+
+	def get(self, request, network_uid):
+		if not self.user.is_authenticated:
+			raise ErrorPermissions()
+
+
+		data = TodoReport.objects.using('reportdb').filter(channel__network_id= network_uid)
+
+		f = request.GET.get('filter', None)
+
+
+		if request.GET.get('filter') == '1m':
+			data = data.filter(day__gte=datetime.now()-timedelta(days=30))
+		elif request.GET.get('filter') == '3m':
+			data = data.filter(day__gte=datetime.now()-timedelta(days=90))
+		elif request.GET.get('filter') == '6m':
+			data = data.filter(day__gte=datetime.now()-timedelta(days=180))
+		elif request.GET.get('filter') == '1y':
+			data = data.filter(day__gte=datetime.now()-timedelta(days=365))
+		elif request.GET.get('filter') == '7d':
+			data = data.filter(day__gte=datetime.now()-timedelta(days=7))
+			
+
+		if request.GET.get('channel', None):
+			data = date.filter(channel_id=request.GET.get('channel'))
+
+		if request.GET.get('todo_list', None):
+			data = date.filter(folder_id=request.GET.get('todo_list'))
+
+		if request.GET.get('user', None):
+			data = date.filter(user_id=request.GET.get('user'))
+
+
+
+		data = data.values('day').annotate(ac= Sum('assignment_count'), cc=Sum('completion_count'), 
+			a1 = Avg('avg_time_delay'), a2=Avg('avg_duration')).order_by('day')
+
+		days = []
+		assignment_count = []
+		completion_count = []
+		avg_duration = []
+		avg_time_delay = []
+
+		min_date = data.first()['day']
+		max_date = data.last()['day']
+
+		current_date = min_date
+		while current_date <= max_date:
+			days.append(current_date)
+
+			f = False
+			for d in data:
+				if d['day'] == current_date:
+					assignment_count.append(d['ac'])
+					completion_count.append(d['cc'])
+					avg_duration.append(round(d['a2'],2))
+					avg_time_delay.append(round(d['a1'],2))
+					f = True
+					break
+			if not f:
+				assignment_count.append(0)
+				completion_count.append(0)
+				avg_duration.append(0)
+				avg_time_delay.append(0)
+
+			current_date  = current_date + timedelta(days=1)
+
+		return Response({'message': "Success", "days": days,
+			"assignmentCount": assignment_count, "completionCount": completion_count,
+			"avgDuration": avg_duration, "avgTimeDelay": avg_time_delay}, status=status.HTTP_200_OK)

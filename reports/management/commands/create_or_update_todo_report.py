@@ -29,7 +29,7 @@ class Command(BaseCommand):
 
 		while body:
 			data = json.loads(body)
-			todo = ToDo.objects.get(uid=data['todo_uid'])
+			todo = ToDo.objects.using('reportdb').get(uid=data['todo_uid'])
 			logger.info('Processing : %s' % todo)
 			if todo.folder_id and todo.assignee_id and not (todo.folder_id, todo.assignee_id) in proccessed:
 				self.get_reports(todo, data['date'])
@@ -48,7 +48,7 @@ class Command(BaseCommand):
 		start_date = dparser.parse(start_date).date()
 
 		report_dict = {}
-		for todo in ToDo.objects.filter(Q(closed_date__date__gte=start_date) | 
+		for todo in ToDo.objects.using('reportdb').filter(Q(closed_date__date__gte=start_date) | 
 							Q(created__date__gte=start_date)).filter(folder=to_do.folder, assignee=to_do.assignee):
 
 			delay = None
@@ -87,8 +87,8 @@ class Command(BaseCommand):
 			}
 
 			if not (start_date,todo.assignee,to_do.folder) in report_dict:
-				d.update({'created_count': ToDo.objects.filter(folder=to_do.folder, created__date=start_date, assignee=todo.assignee).count(),
-				'closed_count': ToDo.objects.filter(folder=to_do.folder, assignee=todo.assignee, closed_date__date=start_date).count()})
+				d.update({'created_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, created__date=start_date, assignee=todo.assignee).count(),
+				'closed_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, assignee=todo.assignee, closed_date__date=start_date).count()})
 				report_dict[(start_date,todo.assignee,to_do.folder)] = [d]
 			else:
 				report_dict[(start_date,todo.assignee,to_do.folder)].append(d)

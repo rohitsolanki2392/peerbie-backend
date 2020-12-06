@@ -29,7 +29,6 @@ def admin_url_for_object(object, wrap_in_tag=False):
 
 def get_privacy_filtered_results(member, queryset, user, channel_uid=None):
     if member:
-
         network = member.network
         if isinstance(queryset, FolderContentsQuerySet):
             queryset = queryset.filter(folder__network=network)
@@ -56,7 +55,7 @@ def get_privacy_filtered_results(member, queryset, user, channel_uid=None):
                     queryset = queryset.filter(channel__isnull=True)
 
         if member.content_privacy_conditions:
-            if member.role.slug == 'external':
+            if member.role and member.role.slug == 'external':
                 queryset = queryset.filter(
                     Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=False) |
                     member.content_privacy_conditions |

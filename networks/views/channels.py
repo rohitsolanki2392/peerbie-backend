@@ -67,7 +67,7 @@ class ChannelListView(BaseView):
                 else:
                     queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                                Q(custom_privacy__icontains=self.user.id) |
-                                               Q(user=self.user))
+                                               Q(moderator=self.user))
 
         query = self.request.GET.get('query', '')
         # queryset1 = queryset.filter(channel__isnull=True)

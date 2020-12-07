@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'uploads',
     'users',
     'utils',
+    'reports'
 ]
 
 MIDDLEWARE = [

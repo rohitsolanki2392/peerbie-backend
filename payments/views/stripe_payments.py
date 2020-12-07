@@ -12,6 +12,7 @@ from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
 # from django.views.generic import TemplateView
 from rest_framework.response import Response
+from stripe.error import InvalidRequestError
 
 from api.exceptions import ErrorBadRequest
 from api.views import BaseView
@@ -487,9 +488,15 @@ class ActiveTransactions(BaseView):
         network_uid = request.POST.get('network')
         subscription_period = request.POST.get('renewal_frequency')
         subscription_template_id = request.POST.get('subscription_template')
+        payment_id = request.POST.get('payment_id')
         seats_count = request.POST.get('seats', 0)
         current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid)
         subscription_template = None
+        if payment_id:
+            success = self.user.profile.update_stripe_payment()
+            if not success:
+                return JsonResponse({'error': 'Attaching payment method failed'}, status=400)
+
         if subscription_template_id:
             subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
         if subscription_period or seats_count or subscription_template_id:
@@ -541,7 +548,6 @@ class SubscriptionViews(BaseView):
         return JsonResponse({'error': 'No subscription_template found for given details',
                              }, status=404)
 
-    @csrf_exempt
     def post(self, request, *args, **kwargs):
         # subscription_uid = self.request.POST.get('subscription')
         # seats_count = self.request.POST.get('seats_count')
@@ -581,8 +587,12 @@ class SubscriptionViews(BaseView):
             try:
                 seats_count = int(seats_count)
                 if seats_count > 0:
-                    fees = int(fees) * int(seats_count)
-                    seats_params = seats_count
+                    try:
+                        fees = int(fees) * int(seats_count)
+                        seats_params = seats_count
+                    except ValueError:
+                        fees = 0
+                        seats_params = seats_count
                 else:
                     fees = 0
                     error_list.append('Invalid Seat Count')
@@ -650,3 +660,52 @@ class SubscriptionViews(BaseView):
             else:
                 JsonResponse({'errors': response}, status=400)
         return JsonResponse({'errors': error_list}, status=403)
+
+
+class StripeCustomerView(BaseView):
+    allowed_methods = ['get', 'post']
+    valid_data = ['name', 'email', 'phone', 'address', 'shipping']
+
+    def parse_stripe_data(self, response):
+        response_data = {"id": response.get('id')}
+        for key in self.valid_data:
+            response_data[key] = response.get(key)
+        return response_data
+
+    def get(self, request, *args, **kwargs):
+        if self.user.profile.stripe_customer_id:
+            customer = self.user.profile.get_stripe_account()
+            return JsonResponse(self.parse_stripe_data(customer), status=200)
+        return JsonResponse({'No stripe data'}, status=400)
+
+    def post(self, request, *args, **kwargs):
+        customer_id = self.user.profile.get_stripe_customer_id()
+        try:
+            data = {}
+            for key in request.POST.keys():
+                if key in self.valid_data:
+                    data[key] = request.POST.get(key)
+
+            response = stripe.Customer.modify(customer_id, **data)
+            return JsonResponse(self.parse_stripe_data(response), status=200)
+
+        except InvalidRequestError:
+            sample = {
+                "email": "email",
+                "name": "name",
+                "phone": "phone",
+                "address": {
+                    "city": "city",
+                    "country": "Two-letter country code (ISO 3166-1 alpha-2)",
+                    "line1": "line1",
+                    "line2": "line2",
+                    "postal_code": "postal_code",
+                    "state": "state"
+                },
+                "shipping": {
+                    "address": {}
+                }
+            }
+            return JsonResponse({"error": "Invalid Data",
+                                 "sample": sample
+                                 }, status=400)

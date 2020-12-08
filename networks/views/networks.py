@@ -1258,6 +1258,10 @@ class MembershipListView(BaseView):
             if key in params:
                 search_pattern = '"%s": "%s"' % (key, params[key])
                 queryset = queryset.filter(role_details__icontains=search_pattern)
+        custom_privacy = params.get('custom_privacy')
+        if custom_privacy:
+            custom_privacy = ast.literal_eval(custom_privacy)
+            queryset = queryset.filter(user__id__in=custom_privacy)
 
         return queryset
 

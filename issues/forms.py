@@ -335,7 +335,7 @@ class IssueForm(forms.Form):
 
     def save_url(self, instance):
         # Attachment.objects.filter(issue=instance).delete()
-        Attachment.objects.filter(post=instance).delete()
+        Attachment.objects.filter(issue=instance).delete()
         # if not instance.type == Issue.Types.EVENT.value:
         url = self.cleaned_data.get('url')
         attachment = Attachment(issue=instance)
@@ -347,7 +347,7 @@ class IssueForm(forms.Form):
     def save_location(self, instance):
         location = self.cleaned_data.get('location')
         location = Location.objects.get(uid=location)
-        Attachment.objects.filter(post=instance).delete()
+        Attachment.objects.filter(issue=instance).delete()
         if not Attachment.objects.filter(issue=instance, location=location).exists():
             attachment = Attachment(issue=instance)
             attachment.location = location
@@ -364,7 +364,7 @@ class IssueForm(forms.Form):
     def save_member(self, instance):
         member = self.cleaned_data.get('member')
         member = Member.objects.get(uid=member)
-        Attachment.objects.filter(post=instance).delete()
+        Attachment.objects.filter(issue=instance).delete()
         # Attachment.objects.filter(
         #     issue=instance, type=Attachment.AttachmentTypes.MEMBER.value).exclude(member=member).delete()
         attachment = Attachment(issue=instance)

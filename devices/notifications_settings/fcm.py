@@ -105,7 +105,8 @@ class FCM(NotificationServiceBase):
             'member_id': str(member_id) if member_id else None,
             'badge': self.device.badge_count + 1,
             'collection_id': content.collection_id,
-            'username': content.user.username
+            'username': content.user.username,
+            'slug': content.inappnotification_type.slug,
         }
         if getattr(content, 'content', None):
             payload['contentType'] = content.content.__class__.__name__

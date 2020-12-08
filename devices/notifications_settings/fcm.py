@@ -143,6 +143,7 @@ class FCM(NotificationServiceBase):
             if content.inappnotification_type.slug in [
                     'pending-tasks-complete', 'create-todo-tasks', 'congrats-end-day']:
                 payload['contentType'] = 'TaskUpdate'
+            payload['slug'] = content.inappnotification_type.slug
 
         return (collapse_key, {'data': payload})
 

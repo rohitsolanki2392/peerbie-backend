@@ -672,5 +672,5 @@ class StripeCustomerView(BaseView):
         return JsonResponse({'No stripe data'}, status=400)
 
     def post(self, request, *args, **kwargs):
-        response = self.user.profile.update_stripe_data(request.POST)
+        response = self.user.profile.update_stripe_data(request.POST or request.data)
         return JsonResponse(response, status=400 if response.get('error') else 200)

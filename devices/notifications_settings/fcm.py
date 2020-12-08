@@ -137,6 +137,10 @@ class FCM(NotificationServiceBase):
                         uid=content.content.content_uid).exists() else 'Folder'
                     payload['contentUid'] = str(content.content.content_uid)
                     payload['comment_id'] = str(content.content_uid)
+            if content.inappnotification_type.slug in ['forgot-end-day', 'forgot-start-day']:
+                payload['contentType'] = 'StatusUpdate'
+            if content.inappnotification_type.slug in ['pending-tasks-complete', 'create-todo-tasks']:
+                payload['contentType'] = 'TaskUpdate'
 
         return (collapse_key, {'data': payload})
 

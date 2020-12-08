@@ -751,6 +751,46 @@ class Profile(models.Model, CacheableMixin):
                 return False
         return False
 
+    def parse_stripe_data(self, response=None):
+        valid_data = ['name', 'email', 'phone', 'address', 'shipping']
+        if not response and self.stripe_customer_id:
+            response = self.get_stripe_account()
+        response_data = {"id": response.get('id')}
+        for key in valid_data:
+            response_data[key] = response.get(key)
+        return response_data
+
+    def update_stripe_data(self, post_data):
+        valid_data = ['name', 'email', 'phone', 'address', 'shipping']
+        customer_id = self.get_stripe_customer_id()
+        try:
+            data = {}
+            for key in post_data.keys():
+                if key in valid_data:
+                    data[key] = post_data.get(key)
+
+            response = stripe.Customer.modify(customer_id, **data)
+            return self.parse_stripe_data(response)
+
+        except InvalidRequestError:
+            sample = {
+                "email": "email",
+                "name": "name",
+                "phone": "phone",
+                "address": {
+                    "city": "city",
+                    "country": "Two-letter country code (ISO 3166-1 alpha-2)",
+                    "line1": "line1",
+                    "line2": "line2",
+                    "postal_code": "postal_code",
+                    "state": "state"
+                },
+                "shipping": {
+                    "address": {}
+                }
+            }
+            return {"error": "Invalid Data", "sample": sample}
+
 
 class Tag(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,

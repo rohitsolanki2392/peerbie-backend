@@ -746,7 +746,8 @@ class UsersCurrentPlan(models.Model):
             'active': active,
             'next_bill': next_bill,
             'status': subscription.get('status'),
-            'subscription_plan': self.subscription_template.summarized
+            'subscription_plan': self.subscription_template.summarized,
+            'user_data': self.user.profile.parse_stripe_data()
         }
         total_amount = amount * number_of_seats
         if subscription.get('discount'):

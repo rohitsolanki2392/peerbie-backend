@@ -666,46 +666,11 @@ class StripeCustomerView(BaseView):
     allowed_methods = ['get', 'post']
     valid_data = ['name', 'email', 'phone', 'address', 'shipping']
 
-    def parse_stripe_data(self, response):
-        response_data = {"id": response.get('id')}
-        for key in self.valid_data:
-            response_data[key] = response.get(key)
-        return response_data
-
     def get(self, request, *args, **kwargs):
         if self.user.profile.stripe_customer_id:
-            customer = self.user.profile.get_stripe_account()
-            return JsonResponse(self.parse_stripe_data(customer), status=200)
+            return JsonResponse(self.user.profile.parse_stripe_data(), status=200)
         return JsonResponse({'No stripe data'}, status=400)
 
     def post(self, request, *args, **kwargs):
-        customer_id = self.user.profile.get_stripe_customer_id()
-        try:
-            data = {}
-            for key in request.POST.keys():
-                if key in self.valid_data:
-                    data[key] = request.POST.get(key)
-
-            response = stripe.Customer.modify(customer_id, **data)
-            return JsonResponse(self.parse_stripe_data(response), status=200)
-
-        except InvalidRequestError:
-            sample = {
-                "email": "email",
-                "name": "name",
-                "phone": "phone",
-                "address": {
-                    "city": "city",
-                    "country": "Two-letter country code (ISO 3166-1 alpha-2)",
-                    "line1": "line1",
-                    "line2": "line2",
-                    "postal_code": "postal_code",
-                    "state": "state"
-                },
-                "shipping": {
-                    "address": {}
-                }
-            }
-            return JsonResponse({"error": "Invalid Data",
-                                 "sample": sample
-                                 }, status=400)
+        response = self.user.profile.update_stripe_data(request.POST)
+        return JsonResponse(response, status=400 if response.get('error') else 200)

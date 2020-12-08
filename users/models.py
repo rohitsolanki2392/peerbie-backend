@@ -7,6 +7,8 @@ from enum import Enum
 import stripe
 from django.db import models
 from django.db.models import QuerySet, Q
+from stripe.error import InvalidRequestError
+
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import SortedDict
 from django.db.models.signals import post_save
@@ -727,6 +729,67 @@ class Profile(models.Model, CacheableMixin):
             except Exception:
                 return {}
         return {}
+
+    def update_stripe_payment(self, payment_method_id):
+        if self.stripe_customer_id:
+            stripe.api_key = settings.STRIPE_SECRET_KEY
+            # Attach the payment method to the customer
+            try:
+                stripe.PaymentMethod.attach(
+                    payment_method_id,
+                    customer=self.stripe_customer_id,
+                )
+                # Set the default payment method on the customer
+                stripe.Customer.modify(
+                    self.stripe_customer_id,
+                    invoice_settings={
+                        'default_payment_method': payment_method_id,
+                    },
+                )
+                return True
+            except InvalidRequestError:
+                return False
+        return False
+
+    def parse_stripe_data(self, response=None):
+        valid_data = ['name', 'email', 'phone', 'address', 'shipping']
+        if not response and self.stripe_customer_id:
+            response = self.get_stripe_account()
+        response_data = {"id": response.get('id')}
+        for key in valid_data:
+            response_data[key] = response.get(key)
+        return response_data
+
+    def update_stripe_data(self, post_data):
+        valid_data = ['name', 'email', 'phone', 'address', 'shipping']
+        customer_id = self.get_stripe_customer_id()
+        try:
+            data = {}
+            for key in post_data.keys():
+                if key in valid_data:
+                    data[key] = post_data.get(key)
+
+            response = stripe.Customer.modify(customer_id, **data)
+            return self.parse_stripe_data(response)
+
+        except InvalidRequestError:
+            sample = {
+                "email": "email",
+                "name": "name",
+                "phone": "phone",
+                "address": {
+                    "city": "city",
+                    "country": "Two-letter country code (ISO 3166-1 alpha-2)",
+                    "line1": "line1",
+                    "line2": "line2",
+                    "postal_code": "postal_code",
+                    "state": "state"
+                },
+                "shipping": {
+                    "address": {}
+                }
+            }
+            return {"error": "Invalid Data", "sample": sample}
 
 
 class Tag(models.Model):

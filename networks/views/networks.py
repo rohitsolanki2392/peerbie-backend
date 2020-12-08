@@ -30,6 +30,7 @@ from django.db.models import Q, Count
 from django.conf import settings
 # from django.db import models
 from validate_email import validate_email
+from utils.helpers import get_privacy_filtered_results
 
 from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, HttpResponsePermanentRedirect
 from django.shortcuts import render
@@ -1257,6 +1258,10 @@ class MembershipListView(BaseView):
             if key in params:
                 search_pattern = '"%s": "%s"' % (key, params[key])
                 queryset = queryset.filter(role_details__icontains=search_pattern)
+        custom_privacy = params.get('custom_privacy')
+        if custom_privacy:
+            custom_privacy = ast.literal_eval(custom_privacy)
+            queryset = queryset.filter(user__id__in=custom_privacy)
 
         return queryset
 
@@ -1469,6 +1474,17 @@ class PostCategoryListViewBase(BaseView):
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
         queryset = network.post_category.all()
+
+        if Member.objects.filter(network=network, user=self.user).exists():
+            member = Member.objects.filter(network=network, user=self.user).first()
+        else:
+            raise ErrorPermissions()
+
+        products = Product.objects.filter(network=network)
+        products = get_privacy_filtered_results(member, products, self.user)
+        projects = Project.objects.filter(network=network)
+        projects = get_privacy_filtered_results(member, projects, self.user)
+
         return Response({'meta': {'total_count': queryset.count()},
                          'objects': CategorySerializer(queryset, many=True).data,
                          'offerCategories': CategorySerializer(
@@ -1477,8 +1493,8 @@ class PostCategoryListViewBase(BaseView):
                          queryset.filter(type=Post.Types.EVENT.value).order_by('name'), many=True).data,
                          'postCategories': CategorySerializer(
                          queryset.filter(type=Post.Types.POST.value).order_by('name'), many=True).data,
-                         'issueProducts': ProductSerializer(Product.objects.filter(network=network), many=True).data,
-                         'issueProjects': ProjectSerializer(Project.objects.filter(network=network), many=True).data,
+                         'issueProducts': ProductSerializer(products, many=True).data,
+                         'issueProjects': ProjectSerializer(projects, many=True).data,
                          })
 
 

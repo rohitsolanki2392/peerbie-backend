@@ -105,7 +105,8 @@ class FCM(NotificationServiceBase):
             'member_id': str(member_id) if member_id else None,
             'badge': self.device.badge_count + 1,
             'collection_id': content.collection_id,
-            'username': content.user.username
+            'username': content.user.username,
+            'slug': content.inappnotification_type.slug,
         }
         if getattr(content, 'content', None):
             payload['contentType'] = content.content.__class__.__name__
@@ -137,6 +138,12 @@ class FCM(NotificationServiceBase):
                         uid=content.content.content_uid).exists() else 'Folder'
                     payload['contentUid'] = str(content.content.content_uid)
                     payload['comment_id'] = str(content.content_uid)
+            if content.inappnotification_type.slug in ['forgot-end-day', 'forgot-start-day']:
+                payload['contentType'] = 'StatusUpdate'
+            if content.inappnotification_type.slug in [
+                    'pending-tasks-complete', 'create-todo-tasks', 'congrats-end-day']:
+                payload['contentType'] = 'TaskUpdate'
+            payload['slug'] = content.inappnotification_type.slug
 
         return (collapse_key, {'data': payload})
 

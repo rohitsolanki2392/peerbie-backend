@@ -48,6 +48,7 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
     body = serializers.SerializerMethodField()
     parent_type = serializers.SerializerMethodField()
     parent_uid = serializers.SerializerMethodField()
+    slug = serializers.CharField(source='inappnotification_type.slug')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -57,7 +58,7 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = InAppNotifications
         fields = ('uid', 'body', 'title', 'content_type', 'collection_id',
-                  'url', 'created', 'common_title', 'post_uid',
+                  'url', 'created', 'common_title', 'post_uid', 'slug',
                   'state', 'user', 'channel', 'network_id', 'type', 'public', 'content_uid',
                   'parent_type', 'parent_uid')
 
@@ -69,6 +70,11 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
                 return 'todolist'
             if content_type == 'issue' and ToDo.objects.filter(uid=obj.content_uid).exists():
                 return 'todo'
+        if obj.inappnotification_type.slug in ['forgot-end-day', 'forgot-start-day']:
+            content_type = 'StatusUpdate'
+        if obj.inappnotification_type.slug in [
+                'pending-tasks-complete', 'create-todo-tasks', 'congrats-end-day']:
+            content_type = 'TaskUpdate'
         return content_type
 
     @cached

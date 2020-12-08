@@ -59,7 +59,7 @@ class Command(BaseCommand):
                     user=user, network=member.network, start_time__date=profile.local_time.date()).exists()
                 end_day = UserActivityLog.objects.filter(
                     user=user, network=member.network,
-                    start_time__date=profile.local_time.date(), end_time__isnull=True).exists()
+                    start_time__date=profile.local_time.date(), end_time__isnull=False).exists()
                 if start_day and not end_day:
                     inappnotification_type = InAppNotificationType.objects.get(slug='forgot-end-day')
                     if not InAppNotifications.objects.filter(

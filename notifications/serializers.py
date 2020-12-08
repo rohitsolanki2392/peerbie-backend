@@ -71,7 +71,8 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
                 return 'todo'
         if obj.inappnotification_type.slug in ['forgot-end-day', 'forgot-start-day']:
             content_type = 'StatusUpdate'
-        if obj.inappnotification_type.slug in ['pending-tasks-complete', 'create-todo-tasks']:
+        if obj.inappnotification_type.slug in [
+                'pending-tasks-complete', 'create-todo-tasks', 'congrats-end-day']:
             content_type = 'TaskUpdate'
         return content_type
 

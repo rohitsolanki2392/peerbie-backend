@@ -560,6 +560,8 @@ class ToDoDetailView(ToDoListView):
                     form.save_member(todo)
                 else:
                     form.save_attachment(todo, attachment_type)
+            if not image_saved and not attachment_type:
+                Attachment.objects.filter(issue=todo).delete()
 
             # Folder.fetch_and_assign_todo(todo)
             inappnotification_type = InAppNotificationType.objects.get(slug='todo')

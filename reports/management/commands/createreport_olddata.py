@@ -74,7 +74,7 @@ class Command(BaseCommand):
 								'repeat_cycle': ToDo.RepeatCycles.to_slug(todo.repeat_cycle),
 								'project': todo.project if todo.project_id else None,
 								# 'product': todo.product.name if todo.product_id else None,
-								'channel': todo.channel if todo.channel_id else None,
+								'channel': folder.channel if folder.channel_id else None,
 								'delay': delay,
 								'created_count': 0,
 								'closed_count':0,

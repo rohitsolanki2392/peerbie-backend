@@ -30,7 +30,7 @@ class ToDoReportView(BaseView):
 			raise ErrorPermissions()
 
 
-		data = TodoReport.objects.using('reportdb').filter(channel__network_id= network_uid)
+		data = TodoReport.objects.using('reportdb').filter(todo_list__network_id= network_uid)
 
 		f = request.GET.get('filter', None)
 
@@ -48,10 +48,10 @@ class ToDoReportView(BaseView):
 			
 
 		if request.GET.get('channel', None):
-			data = date.filter(channel_id=request.GET.get('channel'))
+			data = date.filter(todo_list__channel_id=request.GET.get('channel'))
 
 		if request.GET.get('todo_list', None):
-			data = date.filter(folder_id=request.GET.get('todo_list'))
+			data = date.filter(todo_list_id=request.GET.get('todo_list'))
 
 		if request.GET.get('user', None):
 			data = date.filter(user_id=request.GET.get('user'))

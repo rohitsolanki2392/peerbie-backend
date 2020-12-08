@@ -3,6 +3,7 @@ from dateutil import relativedelta
 from datetime import datetime, timedelta
 from django.core.management.base import BaseCommand
 from django.db.models import Q
+from django.conf import settings
 
 from folders.models import Folder
 from issues.models import ToDo
@@ -20,8 +21,9 @@ class Command(BaseCommand):
 
 	def handle(self, *args, **options):
 
+		parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+		connection = pika.BlockingConnection(parameters)
 
-		connection = pika.BlockingConnection()
 		channel = connection.channel()
 		method_frame, header_frame, body = channel.basic_get('todo-reports')
 
@@ -29,11 +31,17 @@ class Command(BaseCommand):
 
 		while body:
 			data = json.loads(body)
-			todo = ToDo.objects.using('reportdb').get(uid=data['todo_uid'])
+			try:
+				todo = ToDo.objects.using('reportdb').get(uid=data['todo_uid'])
+			except:
+				todo = None
 			logger.info('Processing : %s' % todo)
-			if todo.folder_id and todo.assignee_id and not (todo.folder_id, todo.assignee_id) in proccessed:
+			if todo and todo.folder_id and todo.assignee_id and not (todo.folder_id, todo.assignee_id) in proccessed:
 				self.get_reports(todo, data['date'])
 				proccessed.append((todo.folder_id, todo.assignee_id))
+			else:
+				proccessed.append((todo.folder_id, todo.assignee_id))
+				
 			channel.basic_ack(method_frame.delivery_tag)
 			method_frame, header_frame, body = channel.basic_get('todo-reports')
 		
@@ -78,7 +86,7 @@ class Command(BaseCommand):
 			d = {
 				'project': todo.project if todo.project_id else None,
 				# 'product': todo.product.name if todo.product_id else None,
-				'channel': todo.channel if todo.channel_id else None,
+				'channel': todo.folder.channel if todo.folder.channel_id else None,
 				'delay': delay,
 				'created_count': 0,
 				'closed_count':0,
@@ -91,6 +99,8 @@ class Command(BaseCommand):
 				'closed_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, assignee=todo.assignee, closed_date__date=start_date).count()})
 				report_dict[(start_date,todo.assignee,to_do.folder)] = [d]
 			else:
+				d.update({'created_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, created__date=start_date, assignee=todo.assignee).count(),
+				'closed_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, assignee=todo.assignee, closed_date__date=start_date).count()})
 				report_dict[(start_date,todo.assignee,to_do.folder)].append(d)
 				
 		self.create_or_update_report(report_dict)
@@ -101,6 +111,7 @@ class Command(BaseCommand):
 		for i,j in report_dict.items():
 
 			try:
+				report_dict[(start_date,todo.assignee,to_do.folder)] = [d]
 				delay = (sum([float(p['delay']) for p in j if p['delay']])/ float(len([float(p['delay']) for p in j if p['delay']])))
 			except Exception as e:
 				print (e, "Delay")

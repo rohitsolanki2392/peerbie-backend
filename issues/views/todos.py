@@ -469,6 +469,7 @@ class ToDoDetailView(ToDoListView):
         channel = data.get('channel', None)
         data['channel'] = channel
         todolist_uid = data.get('todolist_uid', None)
+        project = data.get('project')
         if todolist_uid:
             if not ToDoList.objects.filter(uid=todolist_uid).exists():
                 raise ErrorBadRequest('Invalid todolistUid')
@@ -500,6 +501,8 @@ class ToDoDetailView(ToDoListView):
                 todo.set_one_off
             else:
                 todo.repeat_time = None
+            if not project:
+                todo.project = None
             todo.save()
             if todolist:
                 FolderContents.objects.filter(

@@ -546,7 +546,7 @@ class PeerbieUserAdmin(UserAdmin):
             form = CSVGenerateForm(request.POST)
             if form.is_valid():
                 network = request.POST['network']
-                sub_networks = request.POST.getlist('sub_network')
+                sub_networks = request.POST.getlist('channel')
                 role_id = request.POST['role']
                 level_id = request.POST.get('level')
                 role = Role.objects.get(id=role_id)
@@ -792,9 +792,9 @@ class PeerbieUserAdmin(UserAdmin):
                                     for channel in channel_dict:
                                         if line[channel] and line[channel].lower() in ['yes', 'true']:
                                             if not ChannelMember.objects.filter(
-                                                    member=membership, subnetwork=channel_dict.get(channel)).exists():
+                                                    member=membership, channel=channel_dict.get(channel)).exists():
                                                 ChannelMember.objects.create(
-                                                    member=membership, subnetwork=channel_dict.get(channel))
+                                                    member=membership, channel=channel_dict.get(channel))
                                                 added_channel_member_count = added_channel_member_count + 1
                                             else:
                                                 existing_channel_member_count = existing_channel_member_count + 1
@@ -927,9 +927,9 @@ class PeerbieUserAdmin(UserAdmin):
                                 for channel in channel_dict:
                                     if line[channel] and line[channel].lower() in ['yes', 'true']:
                                         if not ChannelMember.objects.filter(
-                                                member=membership, subnetwork=channel_dict.get(channel)).exists():
+                                                member=membership, channel=channel_dict.get(channel)).exists():
                                             ChannelMember.objects.create(
-                                                member=membership, subnetwork=channel_dict.get(channel))
+                                                member=membership, channel=channel_dict.get(channel))
                                             added_channel_member_count = added_channel_member_count + 1
                                         else:
                                             existing_channel_member_count = existing_channel_member_count + 1

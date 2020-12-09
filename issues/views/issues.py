@@ -295,7 +295,7 @@ class IssueDetailView(IssueViewBase):
         if 'products' in data:
             data.pop('products')
 
-        project = data.get('project', None)
+        project = data.get('project')
 
         content_privacy = data.get('content_privacy', None)
         custom_privacy = data.get('custom_privacy', None)

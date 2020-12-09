@@ -492,6 +492,33 @@ class Comment(GenericBase):
         return [{'image': i.serialized_data} for i in self.photos] if self.photos else None
 
     @property
+    # @cached
+    def doc_attachments(self):
+        return [self.attachments.filter(
+            type=CommentAttachment.AttachmentTypes.DOC.value).select_related(
+            'upload').first().upload.serialized_data] if self.attachments.filter(
+            type=CommentAttachment.AttachmentTypes.DOC.value).exists() \
+            else None
+
+    @property
+    # @cached
+    def audio_attachments(self):
+        return [self.attachments.filter(
+            type=CommentAttachment.AttachmentTypes.AUDIO.value).select_related(
+            'upload').first().upload.serialized_data] if self.attachments.filter(
+            type=CommentAttachment.AttachmentTypes.AUDIO.value).exists() \
+            else None
+
+    @property
+    # @cached
+    def video_attachments(self):
+        return [self.attachments.filter(
+            type=CommentAttachment.AttachmentTypes.VIDEO.value).select_related(
+            'upload').first().upload.serialized_data] if self.attachments.filter(
+            type=CommentAttachment.AttachmentTypes.VIDEO.value).exists() \
+            else None
+
+    @property
     def attachment_details(self):
         response = {}
         if self.photos:
@@ -502,6 +529,12 @@ class Comment(GenericBase):
             response['member'] = self.member_attachments
         if self.location_attachments:
             response['location'] = self.location_attachments
+        if self.doc_attachments:
+            response['doc'] = self.doc_attachments
+        if self.audio_attachments:
+            response['audio'] = self.audio_attachments
+        if self.video_attachments:
+            response['video'] = self.video_attachments
         return response if response else None
 
     @property

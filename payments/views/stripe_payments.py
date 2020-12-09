@@ -492,10 +492,14 @@ class ActiveTransactions(BaseView):
         seats_count = request.POST.get('seats', 0)
         current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid)
         subscription_template = None
+        response = None
+        actions = []
         if payment_id:
             success = self.user.profile.update_stripe_payment(payment_id)
             if not success:
                 return JsonResponse({'error': 'Attaching payment method failed'}, status=400)
+            else:
+                actions.append('Payment Method Updated')
 
         if subscription_template_id:
             subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
@@ -508,26 +512,39 @@ class ActiveTransactions(BaseView):
             seats_count = 0
         if seats_count and seats_count != 0:
             if current_plan.number_of_seats + seats_count > 0:
-                return Response(current_plan.update_subscription(seats_count))
+                response = Response(current_plan.update_subscription(seats_count))
+                actions.append('Seat Count Updated')
             else:
                 raise ErrorBadRequest(_('Total Seats must be higher than zero'))
         if subscription_template != current_plan.subscription_template:
             if subscription_period:
-                response = current_plan.change_subscription_plan(subscription_template, subscription_period)
-                return Response(response)
+                response = Response(current_plan.change_subscription_plan(subscription_template,
+                                                                          subscription_period))
+
+                actions.append('Subscription Plan Updated')
 
         if subscription_period and current_plan.stripe_subscription_id:
             if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-                return Response(current_plan.update_yearly())
+                response = Response(current_plan.update_yearly())
+                if response.data.get('error'):
+                    actions.append('Change Subscription Frequency Failed:' + response.data.get('error'))
+                else:
+                    actions.append('Change Subscription Frequency to Yearly')
 
             elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                     SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-                return Response(current_plan.downgrade_monthly())
+                response = Response(current_plan.downgrade_monthly())
+                if response.data.get('error'):
+                    actions.append('Change Subscription Frequency Failed:' + response.data.get('error'))
+                else:
+                    actions.append('Change Subscription Frequency to Monthly')
         if action == 'cancel':
-            response = current_plan.delete_stripe_subscription()
-            return Response(response)
-
+            response = Response(current_plan.delete_stripe_subscription())
+            actions.append('Cancelled Subscription')
+        if response:
+            response.data.update({'actions': actions})
+            return response
         raise ErrorBadRequest(_('Incorrect Post'))
 
 

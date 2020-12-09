@@ -5,6 +5,7 @@ import uuid
 from datetime import datetime
 # from decimal import Decimal
 import stripe
+from celery import task
 from django.db import models
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
@@ -26,6 +27,8 @@ from network_settings.models import Account, SubscriptionTemplate
 from users.models import get_system_user
 # from users.models import Profile
 from generic.models import Purchase
+
+
 # from uploads.models import Upload
 # from notifications.models import InAppNotifications
 
@@ -62,6 +65,7 @@ class Currency(models.Model):
     #         'symbol': self.symbol
     #     }
 
+
 #
 # Operations
 #
@@ -93,7 +97,6 @@ class TimestampedTransaction(models.Model):
 
 
 class PointTotal(models.Model):
-
     class Contexts(CustomEnum):
         SYSTEM = 0
         NETWORK = 1
@@ -121,7 +124,6 @@ class PointTotal(models.Model):
 
 
 class RewardTrigger(models.Model):
-
     class Contexts(CustomEnum):
         SYSTEM = 0
         NETWORK = 1
@@ -358,7 +360,7 @@ class Reward(models.Model):
                             last_reward = Reward.objects.filter(
                                 reward_trigger=reward_trigger, user=user).order_by('-created').first().created
                             if Invite.objects.filter(
-                                invited_user=user, context_id=condition_table.context_id,
+                                    invited_user=user, context_id=condition_table.context_id,
                                     created__gte=last_reward).count() != reward_trigger.count:
                                 return None
                         else:
@@ -526,7 +528,6 @@ class Transaction(models.Model):
         on_delete=models.CASCADE)
     stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
 
-
     @property
     def summarized(self):
         "Basic data"
@@ -568,8 +569,7 @@ class UsersCurrentPlan(models.Model):
         null=True, blank=True)
     transactions = models.ManyToManyField(Transaction, related_name='user_current_plan', blank=True)
     stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
-    trial_end = models.DateTimeField( null=True, blank=True, verbose_name='Renew Date')
-
+    trial_end = models.DateTimeField(null=True, blank=True, verbose_name='Renew Date')
 
     def get_subscription(self):
         if self.stripe_subscription_id:
@@ -742,8 +742,10 @@ class UsersCurrentPlan(models.Model):
             self.save()
             return response
 
-    def get_subscription_summarized(self):
+    def get_subscription_summarized(self, update=False):
         subscription = self.get_subscription()
+        if update:
+            update_from_plan_from_stripe.delay(self.uid, subscription)
         number_of_seats = subscription.get('quantity')
         trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
         start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
@@ -770,14 +772,27 @@ class UsersCurrentPlan(models.Model):
         if subscription.get('discount'):
             discount = subscription.get('discount').get('coupon').get('percent_off')
             data['discount'] = discount
-            total_amount = total_amount - total_amount * discount/100
+            total_amount = total_amount - total_amount * discount / 100
         data['invoice'] = self.get_invoice()
         data['total_amount'] = total_amount
         return data
 
 
+@task
+def update_from_plan_from_stripe(plan_id, subscription):
+    current_plan = UsersCurrentPlan.objects.get(uid=plan_id)
+    current_plan.number_of_seats = subscription.get('quantity')
+    current_plan.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
+    current_plan.start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
+    current_plan.renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
+    if subscription.get('plan', {}).get('active'):
+        current_plan.termination_request_date = None
+    current_plan.save()
+
+
 class PaymentMethodManager(models.Manager):
     "Provides some helpers for managing the payment methods subclasses"
+
     def credit_cards(self):
         "Filters down to only credit cards"
         cc_ct = ContentType.objects.get_for_model(CreditCard)

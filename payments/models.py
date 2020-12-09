@@ -518,7 +518,7 @@ class Transaction(models.Model):
     termination_request_date = models.DateTimeField(
         null=True, blank=True)
 
-    number_of_seats = models.PositiveSmallIntegerField(default=0)
+    number_of_seats = models.IntegerField(default=0)
     on_trial = models.PositiveSmallIntegerField(choices=TrialChoices.as_user_friendly(), default=0)
     terminated = models.BooleanField(default=False)
     network = models.ForeignKey(
@@ -591,12 +591,13 @@ class UsersCurrentPlan(models.Model):
 
     def update_subscription(self, new_quantity):
         subscription = self.get_subscription()
+        charge_id = self.get_stripe_subscription_item_id()
         if subscription:
             current_seats = self.get_current_seats()
             if subscription:
                 response = stripe.Subscription.modify(
                     self.stripe_subscription_id,
-                    items=[{'id': self.get_stripe_subscription_item_id(),
+                    items=[{'id': charge_id,
                             'quantity': current_seats + new_quantity}])
                 if subscription.get('plan').get('active'):
                     self.number_of_seats = response.get('quantity')
@@ -604,7 +605,8 @@ class UsersCurrentPlan(models.Model):
                     self.start_date = datetime.fromtimestamp(response.get('current_period_start'))
                     self.renewable_date = datetime.fromtimestamp(response.get('current_period_end'))
                     self.save()
-                return self.update_transaction(response)
+                return self.update_transaction(response, subscription_template=self.subscription_template,
+                                               seats=new_quantity, stripe_charge_id=charge_id)
         return None
 
     def update_yearly(self):
@@ -612,13 +614,15 @@ class UsersCurrentPlan(models.Model):
         subscription = self.get_subscription()
         if not subscription.get('plan', {}).get('interval') == 'year':
             price_id = subscription_template.get_yearly_price_id()
+            seats = self.get_current_seats()
             subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
                                                           price=price_id,
-                                                          quantity=self.get_current_seats())
+                                                          quantity=seats)
             coupon_id = self.subscription_template.get_coupon(SubscriptionTemplate.RenewalFreequencies.to_slug(
                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value))
             stripe.Subscription.modify(self.stripe_subscription_id, coupon=coupon_id)
-            self.update_transaction(self.get_subscription())
+            self.update_transaction(self.get_subscription(), subscription_template=self.subscription_template,
+                                    stripe_charge_id=price_id, seats=0)
             return self.get_subscription_summarized()
         return {'error': 'Already on annual plan'}
 
@@ -627,12 +631,14 @@ class UsersCurrentPlan(models.Model):
         subscription = self.get_subscription()
         if not subscription.get('plan', {}).get('interval') == 'month':
             price_id = subscription_template.get_monthly_price_id()
+            seats = self.get_current_seats()
             subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
                                                           price=price_id,
-                                                          quantity=self.get_current_seats())
+                                                          quantity=seats)
             stripe.Subscription.delete_discount(self.stripe_subscription_id)
 
-            self.update_transaction(self.get_subscription())
+            self.update_transaction(self.get_subscription(), subscription_template=self.subscription_template,
+                                    seats=0, stripe_charge_id=price_id)
             return self.get_subscription_summarized()
         return {'error': 'Already on monthly plan'}
 
@@ -651,33 +657,40 @@ class UsersCurrentPlan(models.Model):
             except InvalidRequestError:
                 pass
         self.save()
-        self.update_transaction(self.get_subscription())
+        self.update_transaction(self.get_subscription(), subscription_template,
+                                stripe_charge_id=price_id, seats=0)
         return self.get_subscription_summarized()
 
-    def update_transaction(self, subscription):
+    def update_transaction(self, subscription, subscription_template, stripe_charge_id=None,
+                           seats=None):
         # Create a transaction
         stripe_subscription_id = subscription.get('id')
         status = Transaction.MembershipStatus.Pending.value
         state = Transaction.States.PROCESSING.value
-        amount = 0
+        total_amount = 0
         currency = None
         if subscription.get('plan'):
             if subscription.get('plan').get('active'):
                 status = Transaction.MembershipStatus.Active.value
                 state = Transaction.States.OK.value
-            amount = subscription.get('plan').get('amount', 0)
+                self.number_of_seats = subscription.get('quantity')
+                self.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
+                self.start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
+                self.renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
+                self.save()
+            total_amount = subscription.get('plan').get('amount', 0)
             currency = subscription.get('plan').get('currency')
         start_date = subscription.get('current_period_start')
         renewable_date = subscription.get('current_period_end')
         quantity = subscription.get('quantity')
         from networks.models import Member
         member = Member.objects.filter(user=self.user, network=self.network).first()
-        transaction = Transaction.objects.create(stripe_charge_id=stripe_subscription_id,
+        transaction = Transaction.objects.create(stripe_charge_id=stripe_charge_id,
                                                  stripe_subscription_id=stripe_subscription_id,
                                                  member=member, status=status,
-                                                 amount=amount,
+                                                 amount=total_amount * seats,
                                                  currency=Currency.objects.filter(symbol__iexact=currency).first(),
-                                                 processed=datetime.now(), number_of_seats=quantity,
+                                                 processed=datetime.now(), number_of_seats=seats,
                                                  user=member.user,
                                                  state=state,
                                                  subscription_template=self.subscription_template,
@@ -686,12 +699,16 @@ class UsersCurrentPlan(models.Model):
                                                  renewable_date=datetime.fromtimestamp(renewable_date),
                                                  stripe_response_details=json.dumps(subscription),
                                                  )
+        if subscription_template:
+            self.subscription_template = subscription_template
+            transaction.subscription_template = subscription_template
+            transaction.save()
         self.transactions.add(transaction)
         self.save()
         return {
             'subscription': subscription,
             'start_date': datetime.fromtimestamp(start_date),
-            'amount': amount * self.number_of_seats,
+            'amount': total_amount * self.number_of_seats,
             'seats': self.number_of_seats,
             'trial_end': datetime.fromtimestamp(subscription.get('trial_end', 0)),
             'trial_start': datetime.fromtimestamp(subscription.get('trial_start', 0))

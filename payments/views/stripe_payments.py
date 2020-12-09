@@ -506,8 +506,11 @@ class ActiveTransactions(BaseView):
             seats_count = int(seats_count)
         except ValueError:
             seats_count = 0
-        if seats_count != 0:
-            return Response(current_plan.update_subscription(seats_count))
+        if seats_count and seats_count != 0:
+            if current_plan.number_of_seats + seats_count > 0:
+                return Response(current_plan.update_subscription(seats_count))
+            else:
+                raise ErrorBadRequest(_('Total Seats must be higher than zero'))
         if subscription_template != current_plan.subscription_template:
             if subscription_period:
                 response = current_plan.change_subscription_plan(subscription_template, subscription_period)

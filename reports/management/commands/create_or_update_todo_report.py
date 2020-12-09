@@ -39,8 +39,6 @@ class Command(BaseCommand):
 			if todo and todo.folder_id and todo.assignee_id and not (todo.folder_id, todo.assignee_id) in proccessed:
 				self.get_reports(todo, data['date'])
 				proccessed.append((todo.folder_id, todo.assignee_id))
-			else:
-				proccessed.append((todo.folder_id, todo.assignee_id))
 				
 			channel.basic_ack(method_frame.delivery_tag)
 			method_frame, header_frame, body = channel.basic_get('todo-reports')
@@ -62,7 +60,7 @@ class Command(BaseCommand):
 			delay = None
 			duration = None
 			dev_time = None
-			if not todo.closed_date or (todo.closed_date.date() >= start_date):
+			if not todo.closed_date or (todo.closed_date >= start_date):
 				if todo.repeat_cycle == 1:
 					delay = '%s' % (start_date - todo.created.date()).days
 				elif todo.repeat_cycle == 2:
@@ -79,9 +77,11 @@ class Command(BaseCommand):
 					delay = abs(relativedelta.relativedelta(d2,d1).days)									
 
 			if todo.closed_date:
-				duration = (todo.closed_date.date() - todo.open_date.date()).days
+				duration = todo.closed_date - todo.open_date
+				duration = round(duration.total_seconds()/3600/24)
 				if todo.in_progress_date:
-					dev_time = (todo.closed_date.date() - todo.in_progress_date.date()).days
+					dev_time = todo.closed_date - todo.in_progress_date
+					dev_time = round(dev_time.total_seconds()/3600/24)
 
 			d = {
 				'project': todo.project if todo.project_id else None,
@@ -111,7 +111,6 @@ class Command(BaseCommand):
 		for i,j in report_dict.items():
 
 			try:
-				report_dict[(start_date,todo.assignee,to_do.folder)] = [d]
 				delay = (sum([float(p['delay']) for p in j if p['delay']])/ float(len([float(p['delay']) for p in j if p['delay']])))
 			except Exception as e:
 				print (e, "Delay")

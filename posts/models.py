@@ -696,6 +696,7 @@ class PostAttachment(models.Model):
         MEMBER = 4
         VIDEO = 5
         AUDIO = 6
+        PDF = 7
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)

@@ -532,6 +532,9 @@ class CommentAttachment(models.Model):
         PDF = 2
         LOCATION = 3
         MEMBER = 4
+        DOC = 5
+        VIDEO = 6
+        AUDIO = 7
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)

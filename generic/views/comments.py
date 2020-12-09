@@ -1,6 +1,6 @@
 import requests
-import ast
-import json
+# import ast
+# import json
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 from django.utils.translation import ugettext as _
@@ -181,6 +181,33 @@ class CommentForUserListView(GenericForUserListView):
         attachment.type = CommentAttachment.AttachmentTypes.MEMBER.value
         attachment.save()
 
+    def save_attachment(self, instance, attachment_type):
+        "This method needs to be called after the instance has been saved"
+        try:
+            attachments = self.data.getlist(attachment_type)
+        except:
+            attachments = self.data[attachment_type]
+        # remove duplication without altering order
+        attachments = [x for i, x in enumerate(
+            attachments) if x not in attachments[i + 1:]]
+        # If there's nothing to do, ignore
+        if not attachments:
+            return
+        CommentAttachment.objects.filter(comment=instance).delete()
+
+        for id in attachments:
+            upload = Upload.objects.filter(uid=id)
+            if upload.exists():
+                upload = Upload.objects.filter(uid=id)[0]
+            else:
+                if upload.filter(owner=instance.author).exists():
+                    upload = upload.filter(owner=instance.author)
+                upload = upload[0]
+            attachment = CommentAttachment(comment=instance, upload=upload)
+            attachment.type = CommentAttachment.AttachmentTypes.from_slug(
+                attachment_type)
+            attachment.save()
+
     def create_hook(self, obj):
         "Log a comment made by a user"
         from posts.models import Post
@@ -218,6 +245,8 @@ class CommentForUserListView(GenericForUserListView):
             elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
                     CommentAttachment.AttachmentTypes.MEMBER.value:
                 self.save_member(obj)
+            else:
+                self.save_attachment(obj, attachment_type)
 
         credit = None
         inappnotification_type = None

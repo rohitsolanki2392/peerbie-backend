@@ -48,13 +48,13 @@ class ToDoReportView(BaseView):
 			
 
 		if request.GET.get('channel', None):
-			data = date.filter(todo_list__channel_id=request.GET.get('channel'))
+			data = data.filter(todo_list__channel_id=request.GET.get('channel'))
 
 		if request.GET.get('todo_list', None):
-			data = date.filter(todo_list_id=request.GET.get('todo_list'))
+			data = data.filter(todo_list_id=request.GET.get('todo_list'))
 
 		if request.GET.get('user', None):
-			data = date.filter(user_id=request.GET.get('user'))
+			data = data.filter(user_id=request.GET.get('user'))
 
 
 
@@ -66,31 +66,33 @@ class ToDoReportView(BaseView):
 		completion_count = []
 		avg_duration = []
 		avg_time_delay = []
+		if data.exists():
+			min_date = data.first()['day']
+			max_date = data.last()['day']
 
-		min_date = data.first()['day']
-		max_date = data.last()['day']
+			current_date = min_date
+			while current_date <= max_date:
+				days.append(current_date)
 
-		current_date = min_date
-		while current_date <= max_date:
-			days.append(current_date)
+				f = False
+				for d in data:
+					if d['day'] == current_date:
+						assignment_count.append(d['ac'])
+						completion_count.append(d['cc'])
+						avg_duration.append(round(d['a2'],2))
+						avg_time_delay.append(round(d['a1'],2))
+						f = True
+						break
+				if not f:
+					assignment_count.append(0)
+					completion_count.append(0)
+					avg_duration.append(0)
+					avg_time_delay.append(0)
 
-			f = False
-			for d in data:
-				if d['day'] == current_date:
-					assignment_count.append(d['ac'])
-					completion_count.append(d['cc'])
-					avg_duration.append(round(d['a2'],2))
-					avg_time_delay.append(round(d['a1'],2))
-					f = True
-					break
-			if not f:
-				assignment_count.append(0)
-				completion_count.append(0)
-				avg_duration.append(0)
-				avg_time_delay.append(0)
+				current_date  = current_date + timedelta(days=1)
 
-			current_date  = current_date + timedelta(days=1)
+			return Response({'dataExists': True, "days": days,
+				"assignmentCount": assignment_count, "completionCount": completion_count,
+				"avgDuration": avg_duration, "avgTimeDelay": avg_time_delay}, status=status.HTTP_200_OK)
 
-		return Response({'message': "Success", "days": days,
-			"assignmentCount": assignment_count, "completionCount": completion_count,
-			"avgDuration": avg_duration, "avgTimeDelay": avg_time_delay}, status=status.HTTP_200_OK)
+		return Response({'dataExists': False}, status=status.HTTP_200_OK)

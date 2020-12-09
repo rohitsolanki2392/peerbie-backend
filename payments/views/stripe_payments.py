@@ -493,7 +493,7 @@ class ActiveTransactions(BaseView):
         current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid)
         subscription_template = None
         if payment_id:
-            success = self.user.profile.update_stripe_payment()
+            success = self.user.profile.update_stripe_payment(payment_id)
             if not success:
                 return JsonResponse({'error': 'Attaching payment method failed'}, status=400)
 

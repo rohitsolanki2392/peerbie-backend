@@ -43,6 +43,8 @@ class ProjectSerializer(serializers.ModelSerializer):
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     user = serializers.SerializerMethodField()
     channel = serializers.SerializerMethodField()
+    open_count = serializers.SerializerMethodField()
+    total_count = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -63,6 +65,12 @@ class ProjectSerializer(serializers.ModelSerializer):
     @cached
     def get_channel(self, obj):
         return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel_id else None
+
+    def get_open_count(self, obj):
+        return Issue.objects.filter(project=obj, status=Issue.Status.OPEN.value).count()
+
+    def get_total_count(self, obj):
+        return Issue.objects.filter(project=obj).count()
 
 
 class BaseIssueSerializer(serializers.ModelSerializer):

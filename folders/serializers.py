@@ -1,5 +1,5 @@
 from rest_framework import serializers
-
+from django.db.models import Q
 from folders.models import Folder, ToDoList
 from issues.models import Issue
 
@@ -31,6 +31,8 @@ class FolderSerializer(serializers.ModelSerializer):
     muted = serializers.SerializerMethodField()
     active_members = serializers.SerializerMethodField()
     total_members = serializers.SerializerMethodField()
+    user_open_todos = serializers.SerializerMethodField()
+    user_total_todos = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -45,7 +47,8 @@ class FolderSerializer(serializers.ModelSerializer):
                   'open_todos', 'closed_todos', 'total_count', 'content_privacy',
                   'post_uid', 'privacy', 'custom_privacy', 'description', 'collaboration',
                   'user', 'channel', 'name', 'share_url', 'repeat_cycle', 'issue_status',
-                  'muted', 'network', 'active_members', 'total_members', 'product_name')
+                  'muted', 'network', 'active_members', 'total_members', 'product_name',
+                  'user_open_todos', 'user_total_todos')
 
     def get_post_count(self, obj):
         return obj.attachments.exclude(
@@ -57,6 +60,30 @@ class FolderSerializer(serializers.ModelSerializer):
 
     def get_follow(self, obj):
         return True if self.user and self.user in obj.following_users.all() else False
+
+    def get_user_open_todos(self, obj):
+        if isinstance(obj, ToDoList):
+            obj_type = "todolist"
+        else:
+            obj_type = "folder"
+        if self.user:
+            queryset = obj.get_issue_with_status(Issue.Status.OPEN.value, obj_type)
+            return queryset.filter(Q(user=self.user) | Q(assignee=self.user)).count()
+        return 0
+
+    def get_user_total_todos(self, obj):
+        if isinstance(obj, ToDoList):
+            obj_type = "todolist"
+        else:
+            obj_type = "folder"
+        if self.user:
+            return obj.get_issue_with_status(
+                Issue.Status.CLOSED.value, obj_type).filter(
+                Q(user=self.user) | Q(assignee=self.user)).count() + \
+                obj.get_issue_with_status(
+                    Issue.Status.OPEN.value, obj_type).filter(
+                    Q(user=self.user) | Q(assignee=self.user)).count()
+        return 0
 
     def get_open_todos(self, obj):
         if isinstance(obj, ToDoList):

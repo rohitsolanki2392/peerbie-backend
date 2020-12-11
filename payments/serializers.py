@@ -80,7 +80,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
         return 'Trial Over'
 
     def get_subscription_stripe_data(self, obj):
-        return obj.get_subscription_summarized()
+        return obj.get_subscription_summarized(update=True)
 
     def get_invoice(self, obj):
         return obj.get_invoice()

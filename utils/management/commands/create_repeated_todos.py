@@ -18,9 +18,11 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
 
-        for todo in ToDo.objects.filter(repeat_time__lte=datetime.now()):
+        for todo in ToDo.objects.filter(repeat_time__isnull=False, repeat_time__lte=datetime.now()):
             print ("ToDo", todo)
             try:
+                todo.repeat_time = None
+                todo.save()
                 todo.set_one_off
                 todo.pk = None
                 todo.created = todo.modified = datetime.now()

@@ -2585,18 +2585,22 @@ class SubscriptionTemplate(models.Model):
             quantity = seats_count or quantity
         try:
             # Attach the payment method to the customer
-            stripe.PaymentMethod.attach(
-                payment_method_id,
-                customer=customer_id,
-            )
-            # Set the default payment method on the customer
-            stripe.Customer.modify(
-                customer_id,
-                invoice_settings={
-                    'default_payment_method': payment_method_id,
-                },
-            )
+            if payment_method_id:
+                stripe.PaymentMethod.attach(
+                    payment_method_id,
+                    customer=customer_id,
+                )
+                # Set the default payment method on the customer
+                stripe.Customer.modify(
+                    customer_id,
+                    invoice_settings={
+                        'default_payment_method': payment_method_id,
+                    },
+                )
 
+        except Exception as e:
+            return {'error': {'message': str(e), 'info': 'attaching payment method failed'}}
+        try:
             # Create the subscription
             subscription = stripe.Subscription.create(
                 customer=customer_id,
@@ -2669,7 +2673,7 @@ class SubscriptionTemplate(models.Model):
                 'trial_start': datetime.fromtimestamp(subscription.get('trial_start', 0))
             }
         except Exception as e:
-            return {'error': {'message': str(e)}}
+            return {'error': {'message': str(e), 'info': 'error while creating subscription'}}
 
     def get_prices(self):
         product_id = self.stripe_price_id

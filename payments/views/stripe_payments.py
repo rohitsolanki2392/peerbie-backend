@@ -632,7 +632,6 @@ class SubscriptionViews(BaseView):
 
         if subscription_template.stripe_price_id and not stripe_price_id:
             error_list.append('Couldn\'t find matching stripe plan for selected interval')
-
         if not error_list:
             # fees = int(subscription_template.fee) if subscription_template.fee else 0
             member = Member.objects.filter(user=self.user, network=network).first()
@@ -678,7 +677,7 @@ class SubscriptionViews(BaseView):
                     'seats_params': seats_params
                 }, status=200)
             else:
-                JsonResponse({'errors': response}, status=400)
+                return JsonResponse({'errors': response}, status=400)
         return JsonResponse({'errors': error_list}, status=403)
 
 

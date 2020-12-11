@@ -461,6 +461,9 @@ class TransactionsListView(BaseView):
         self.user = request.user
 
         queryset = Transaction.objects.filter(user=self.user)
+        transaction_id = self.request.GET.get('transaction_id')
+        if self.request.GET.get('transaction_id'):
+            queryset = queryset.filter(uid=transaction_id)
         serializer = TransactionSerializer(queryset, many=True)
         return Response(serializer.data)
 

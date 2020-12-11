@@ -586,6 +586,8 @@ class ProjectsListView(IssueViewBase):
                     raise ErrorBadRequest("Invalid Channel")
                 else:
                     channel = Channel.objects.filter(uid=data.get('channel')).first()
+            project.start_date = data.get('start_date', None)
+            project.end_date = data.get('end_date', None)
             project.network = network
             project.channel = channel
             project.user = self.user
@@ -646,6 +648,10 @@ class ProjectDetailView(BaseView):
         if name:
             project.name = name
             project.slug = slug
+        if data.get('start_date', None):
+            project.start_date = data.get('start_date', None)
+        if data.get('end_date', None):
+            project.end_date = data.get('end_date', None)
         project.channel = channel
         project.user = self.user
         project.network = network

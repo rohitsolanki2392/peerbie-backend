@@ -744,38 +744,39 @@ class UsersCurrentPlan(models.Model):
 
     def get_subscription_summarized(self, update=False):
         subscription = self.get_subscription()
-        if update:
-            update_from_plan_from_stripe.delay(self.uid, subscription)
-        number_of_seats = subscription.get('quantity')
-        trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
-        start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
-        renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
-        interval = subscription.get('plan').get('interval')
-        amount = subscription.get('plan').get('amount')
-        active = subscription.get('plan').get('active')
-        next_bill = datetime.fromtimestamp(subscription.get('billing_cycle_anchor', 0))
-        data = {
-            'number_of_seats': number_of_seats,
-            'trial_end': trial_end,
-            'start_date': start_date,
-            'renewable_date': renewable_date,
-            'discount': 0,
-            'interval': interval,
-            'amount': amount,
-            'active': active,
-            'next_bill': next_bill,
-            'status': subscription.get('status'),
-            'subscription_plan': self.subscription_template.summarized,
-            'user_data': self.user.profile.parse_stripe_data()
-        }
-        total_amount = amount * number_of_seats
-        if subscription.get('discount'):
-            discount = subscription.get('discount').get('coupon').get('percent_off')
-            data['discount'] = discount
-            total_amount = total_amount - total_amount * discount / 100
-        data['invoice'] = self.get_invoice()
-        data['total_amount'] = total_amount
-        return data
+        if subscription:
+            if update:
+                update_from_plan_from_stripe.delay(self.uid, subscription)
+            number_of_seats = subscription.get('quantity')
+            trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
+            start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
+            renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
+            interval = subscription.get('plan').get('interval')
+            amount = subscription.get('plan').get('amount')
+            active = subscription.get('plan').get('active')
+            next_bill = datetime.fromtimestamp(subscription.get('billing_cycle_anchor', 0))
+            data = {
+                'number_of_seats': number_of_seats,
+                'trial_end': trial_end,
+                'start_date': start_date,
+                'renewable_date': renewable_date,
+                'discount': 0,
+                'interval': interval,
+                'amount': amount,
+                'active': active,
+                'next_bill': next_bill,
+                'status': subscription.get('status'),
+                'subscription_plan': self.subscription_template.summarized,
+                'user_data': self.user.profile.parse_stripe_data()
+            }
+            total_amount = amount * number_of_seats
+            if subscription.get('discount'):
+                discount = subscription.get('discount').get('coupon').get('percent_off')
+                data['discount'] = discount
+                total_amount = total_amount - total_amount * discount / 100
+            data['invoice'] = self.get_invoice()
+            data['total_amount'] = total_amount
+            return data
 
 
 @task

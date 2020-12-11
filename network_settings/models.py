@@ -2669,6 +2669,7 @@ class SubscriptionTemplate(models.Model):
                 'start_date': datetime.fromtimestamp(start_date),
                 'amount': amount,
                 'seats': number_of_seats,
+                'transaction_id': transaction.uid,
                 'trial_end': datetime.fromtimestamp(subscription.get('trial_end', 0)),
                 'trial_start': datetime.fromtimestamp(subscription.get('trial_start', 0))
             }

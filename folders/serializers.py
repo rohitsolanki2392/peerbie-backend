@@ -61,7 +61,7 @@ class FolderSerializer(serializers.ModelSerializer):
     def get_follow(self, obj):
         return True if self.user and self.user in obj.following_users.all() else False
 
-    def user_open_todos(self, obj):
+    def get_user_open_todos(self, obj):
         if isinstance(obj, ToDoList):
             obj_type = "todolist"
         else:
@@ -71,7 +71,7 @@ class FolderSerializer(serializers.ModelSerializer):
             return queryset.filter(Q(user=self.user) | Q(assignee=self.user)).count()
         return 0
 
-    def user_total_todos(self, obj):
+    def get_user_total_todos(self, obj):
         if isinstance(obj, ToDoList):
             obj_type = "todolist"
         else:

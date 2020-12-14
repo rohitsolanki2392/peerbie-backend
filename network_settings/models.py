@@ -1448,6 +1448,50 @@ GROUP_ROLES = {
             'valueLabel': None
         }),
     ]),
+    'participant': OrderedDict([
+        ('location', {
+            'model': 'Member',
+            'name': _('City'),
+            'field': 'current_city',
+            'key': 'location',
+            'type': 'city',
+            'filterable': True,
+            'visible': True,
+            'mandatory': True,
+            'value': None,
+            'simple': True,
+            'CP': True,
+            'valueLabel': None
+        }),
+        ('company', {
+            'model': 'Work',
+            'name': _('Organisation Name'),
+            'field': 'company',
+            'key': 'company',
+            'type': 'text',
+            'filterable': True,
+            'visible': True,
+            'mandatory': True,
+            'value': None,
+            'simple': True,
+            'CP': True,
+            'valueLabel': None
+        }),
+        ('title', {
+            'model': 'Work',
+            'name': _('Title'),
+            'field': 'title',
+            'key': 'title',
+            'type': 'text',
+            'filterable': False,
+            'visible': True,
+            'mandatory': True,
+            'value': None,
+            'simple': True,
+            'CP': True,
+            'valueLabel': None
+        }),
+    ]),
 }
 
 
@@ -2551,7 +2595,6 @@ class SubscriptionTemplate(models.Model):
                                                  stripe_response_details=None,
                                                  )
 
-
         # update to user's current plan table
         user_current_plan, created = UsersCurrentPlan.objects.get_or_create(user=transaction.user,
                                                                             network=transaction.network)
@@ -2648,7 +2691,8 @@ class SubscriptionTemplate(models.Model):
                                                                                     network=transaction.network)
                 if transaction not in user_current_plan.transactions.all():
                     user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
-                    if user_current_plan.renewable_date and user_current_plan.renewable_date < transaction.renewable_date:
+                    if user_current_plan.renewable_date and \
+                            user_current_plan.renewable_date < transaction.renewable_date:
                         user_current_plan.renewable_date = transaction.renewable_date
                     user_current_plan.subscription_template = transaction.subscription_template
                     user_current_plan.transactions.add(transaction)

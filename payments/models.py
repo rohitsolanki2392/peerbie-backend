@@ -17,8 +17,10 @@ from django.db.models import QuerySet
 # from uuidfield.fields import UUIDField
 
 # from utils.models.concretesubclassbase import ConcreteSubclassBase
+from rest_framework.response import Response
 from stripe.error import InvalidRequestError
 
+from api.exceptions import ErrorBadRequest
 from utils.datastructures import CustomEnum
 
 from geo.models import Country
@@ -709,6 +711,7 @@ class UsersCurrentPlan(models.Model):
             'subscription': subscription,
             'start_date': datetime.fromtimestamp(start_date),
             'amount': total_amount * self.number_of_seats,
+            'transaction_id': transaction.uid,
             'seats': self.number_of_seats,
             'trial_end': datetime.fromtimestamp(subscription.get('trial_end', 0)),
             'trial_start': datetime.fromtimestamp(subscription.get('trial_start', 0))
@@ -777,6 +780,39 @@ class UsersCurrentPlan(models.Model):
             data['invoice'] = self.get_invoice()
             data['total_amount'] = total_amount
             return data
+
+    def manage_plan(self, seats_count, subscription_template, subscription_period):
+        actions = []
+        if seats_count and seats_count != 0:
+            if self.number_of_seats + seats_count > 0:
+                response = Response(self.update_subscription(seats_count))
+                actions.append('Seat Count Updated')
+            else:
+                raise ErrorBadRequest(_('Total Seats must be higher than zero'))
+        if subscription_template != self.subscription_template:
+            if subscription_period:
+                response = Response(self.change_subscription_plan(subscription_template,
+                                                                  subscription_period))
+
+                actions.append('Subscription Plan Updated')
+
+        if subscription_period and self.stripe_subscription_id:
+            if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                    SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+                response = Response(self.update_yearly())
+                if response.data.get('error'):
+                    actions.append('Change Subscription Frequency Failed:' + response.data.get('error'))
+                else:
+                    actions.append('Change Subscription Frequency to Yearly')
+
+            elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                    SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+                response = Response(self.downgrade_monthly())
+                if response.data.get('error'):
+                    actions.append('Change Subscription Frequency Failed:' + response.data.get('error'))
+                else:
+                    actions.append('Change Subscription Frequency to Monthly')
+        return actions, response
 
 
 @task

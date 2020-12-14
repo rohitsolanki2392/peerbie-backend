@@ -461,6 +461,9 @@ class TransactionsListView(BaseView):
         self.user = request.user
 
         queryset = Transaction.objects.filter(user=self.user)
+        transaction_id = self.request.GET.get('transaction_id')
+        if self.request.GET.get('transaction_id'):
+            queryset = queryset.filter(uid=transaction_id)
         serializer = TransactionSerializer(queryset, many=True)
         return Response(serializer.data)
 
@@ -510,35 +513,8 @@ class ActiveTransactions(BaseView):
             seats_count = int(seats_count)
         except ValueError:
             seats_count = 0
-        if seats_count and seats_count != 0:
-            if current_plan.number_of_seats + seats_count > 0:
-                response = Response(current_plan.update_subscription(seats_count))
-                actions.append('Seat Count Updated')
-            else:
-                raise ErrorBadRequest(_('Total Seats must be higher than zero'))
-        if subscription_template != current_plan.subscription_template:
-            if subscription_period:
-                response = Response(current_plan.change_subscription_plan(subscription_template,
-                                                                          subscription_period))
-
-                actions.append('Subscription Plan Updated')
-
-        if subscription_period and current_plan.stripe_subscription_id:
-            if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-                    SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-                response = Response(current_plan.update_yearly())
-                if response.data.get('error'):
-                    actions.append('Change Subscription Frequency Failed:' + response.data.get('error'))
-                else:
-                    actions.append('Change Subscription Frequency to Yearly')
-
-            elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-                    SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-                response = Response(current_plan.downgrade_monthly())
-                if response.data.get('error'):
-                    actions.append('Change Subscription Frequency Failed:' + response.data.get('error'))
-                else:
-                    actions.append('Change Subscription Frequency to Monthly')
+        actions_append, response = current_plan.manage_plan(seats_count, subscription_template, subscription_period)
+        actions.append(actions_append)
         if action == 'cancel':
             response = Response(current_plan.delete_stripe_subscription())
             actions.append('Cancelled Subscription')
@@ -632,7 +608,6 @@ class SubscriptionViews(BaseView):
 
         if subscription_template.stripe_price_id and not stripe_price_id:
             error_list.append('Couldn\'t find matching stripe plan for selected interval')
-
         if not error_list:
             # fees = int(subscription_template.fee) if subscription_template.fee else 0
             member = Member.objects.filter(user=self.user, network=network).first()
@@ -652,13 +627,11 @@ class SubscriptionViews(BaseView):
                                                            stripe_subscription_id__isnull=False
                                                            ).first()
             if current_plan:
-                response = current_plan.update_subscription(seats_count)
-                if not response:
-                    response = subscription_template.purchase_subscription(member=member, customer_id=customer_id,
-                                                                           payment_method_id=payment_method_id,
-                                                                           currency=currency,
-                                                                           seats_count=seats_count,
-                                                                           interval=subscription_period)
+                actions, response = current_plan.manage_plan(seats_count, subscription_template,
+                                                             subscription_period)
+                if response:
+                    response.data.update({'actions': actions})
+                    return response
             else:
                 response = subscription_template.purchase_subscription(member=member, customer_id=customer_id,
                                                                        payment_method_id=payment_method_id,
@@ -678,7 +651,7 @@ class SubscriptionViews(BaseView):
                     'seats_params': seats_params
                 }, status=200)
             else:
-                JsonResponse({'errors': response}, status=400)
+                return JsonResponse({'errors': response}, status=400)
         return JsonResponse({'errors': error_list}, status=403)
 
 

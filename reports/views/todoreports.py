@@ -45,6 +45,9 @@ class ToDoReportView(BaseView):
 			data = data.filter(day__gte=datetime.now()-timedelta(days=365))
 		elif request.GET.get('filter') == '7d':
 			data = data.filter(day__gte=datetime.now()-timedelta(days=7))
+		elif not request.GET.get('filter') == 'all':
+			start,end = request.GET.get('filter').split('|')
+			data = data.filter(day__gte=start, day__lte=end)
 			
 
 		if request.GET.get('channel', None):

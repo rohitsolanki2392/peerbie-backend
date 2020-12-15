@@ -4,7 +4,7 @@ import json
 import uuid
 from django.db import models
 from datetime import datetime, timedelta
-from dateutil.relativedelta import relativedelta
+# from dateutil.relativedelta import relativedelta
 # from django.db.models.signals import post_save, post_delete
 from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField, JSONField
@@ -25,7 +25,7 @@ from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum
 from utils.cache.mixins import CacheableMixin
 from utils.cache.utils import cached
-from geo.models import Timezone
+# from geo.models import Timezone
 from users.models import get_user_full_name
 
 
@@ -210,12 +210,10 @@ class Post(CacheableMixin, GeoObject):
         ISSUE = 5
         MEETING = 6
 
-
     class MeetingStatus(CustomEnum):
         SCHEDULED = 1
         STARTED = 2
         ENDED = 3
-
 
     objects = models.Manager.from_queryset(PostQuerySet)()
     current_posts = models.Manager.from_queryset(CurrentPostQuerySet)()
@@ -280,7 +278,6 @@ class Post(CacheableMixin, GeoObject):
     meeting_password = models.CharField(null=True, blank=True, max_length=100)
     meeting_status = models.IntegerField(default=1, choices=MeetingStatus.as_user_friendly())
 
-
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
     last_comment = models.ForeignKey(
         'generic.Comment',
@@ -316,10 +313,13 @@ class Post(CacheableMixin, GeoObject):
                            'fullname': get_user_full_name(member.user)},
                        category=Category.objects.get(slug='recommendations'))
             try:
-                if member.member_role.role.default_content_privacy:
-                    resp = member.role_details
-                    post.content_privacy = {member.member_role.role.default_content_privacy: resp[
-                        member.member_role.role.default_content_privacy]}
+                if member.role.slug == 'external':
+                    post.content_privacy = {"role": "external"}
+                else:
+                    if member.member_role.role.default_content_privacy:
+                        resp = member.role_details
+                        post.content_privacy = {member.member_role.role.default_content_privacy: resp[
+                            member.member_role.role.default_content_privacy]}
             except:
                 pass
             post.save()

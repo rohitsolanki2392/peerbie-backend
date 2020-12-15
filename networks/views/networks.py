@@ -1638,8 +1638,9 @@ class MembershipReVerification(BaseView):
                         (verification_code, str(member.uid), email)
                     language = None
                     email_domain = email.split('@')[1]
-                    if member.network.validation_value and email_domain not in member.network.validation_value:
-                        raise ErrorBadRequest(_("Provided email doesn't match with network validation value."))
+                    if member.network.api_request_state != Network.ApiRequestStates.Invite_Only.value:
+                        if member.network.validation_value and email_domain not in member.network.validation_value:
+                            raise ErrorBadRequest(_("Provided email doesn't match with network validation value."))
                     from django.utils import translation
                     from django.utils.safestring import mark_safe
                     if self.user.profile.country:

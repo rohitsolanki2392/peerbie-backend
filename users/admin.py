@@ -39,7 +39,7 @@ from users.models import Profile, UserAddress,\
 from users.forms import BulkUploadForm, CSVGenerateForm
 from users.models import create_profile, create_signup_credit
 from networks.models import Member, Network, notify_verification
-from network_settings.models import Department, SubscriptionTemplate
+from network_settings.models import Department, SubscriptionTemplate, MemberRole
 
 from .filters import JoinedDateFilter, SignUpFilter, RecentActivityFilter
 
@@ -738,67 +738,73 @@ class PeerbieUserAdmin(UserAdmin):
                                                 'country': country or 'No country supplied'})
                     elif User.objects.filter(username=phoneno).exists():
                         user = User.objects.filter(username=phoneno)[0]
-                        if not Member.objects.filter(user=user, network=network).exists():
-                            if network and role:
+
+                        membership = Member.objects.filter(user=user, network=network).first()
+                        if network and role:
+                            if not membership:
                                 membership = self.create_membership(network, user, role, line, membership_level)
-                                if membership:
-
-                                    try:
-                                        subs = SubscriptionTemplate.objects.get(name=line['membership_level'])
-                                        membership.membership_level = subs
-                                        membership.save()
-                                    except Exception as e:
-                                        print (e)
-
-                                    membership_state = line.get('state')
-                                    if membership_state in [i[1] for i in Member.States.as_slugs()]:
-                                        membership.state = Member.States.from_slug(membership_state)
-                                        membership.save()
-                                    subscription_start_date = line.get('subscription_start_date')
-                                    renewal_freequency = line.get('renewal_freequency')
-                                    renewable_date = line.get('renewable_date')
-                                    on_trial = line.get('on_trial')
-                                    try:
-                                        subscription_start_date = dparser.parse(subscription_start_date)
-                                        renewal_freequency = SubscriptionTemplate.RenewalFreequencies.from_slug(
-                                            renewal_freequency)
-                                        try:
-                                            if renewable_date and renewable_date != '':
-                                                renewable_date = dparser.parse(renewable_date)
-                                            else:
-                                                if renewal_freequency == \
-                                                        SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-                                                    renewable_date = subscription_start_date + timedelta(days=30)
-                                                elif renewal_freequency == \
-                                                        SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-                                                    renewable_date = subscription_start_date + timedelta(days=365)
-                                            if isinstance(renewable_date, datetime) and isinstance(
-                                                    subscription_start_date, datetime):
-                                                transaction = Transaction.objects.create(
-                                                    member=membership, start_date=subscription_start_date,
-                                                    renewable_date=renewable_date, amount=0,
-                                                    user_id=membership.user.id, currency_id='USD'
-                                                )
-                                                if on_trial and on_trial.lower() in \
-                                                        [i[1] for i in Transaction.TrialChoices.as_slugs()]:
-                                                    on_trial = Transaction.TrialChoices.from_slug(on_trial)
-                                                    transaction.on_trial = on_trial
-                                                    transaction.save()
-                                        except Exception as e:
-                                            print (e)
-                                    except Exception as e:
-                                        print (e)
-                                    # Create a membership for subnetwork with given subnetworks and user
-                                    for channel in channel_dict:
-                                        if line[channel] and line[channel].lower() in ['yes', 'true']:
-                                            if not ChannelMember.objects.filter(
-                                                    member=membership, channel=channel_dict.get(channel)).exists():
-                                                ChannelMember.objects.create(
-                                                    member=membership, channel=channel_dict.get(channel))
-                                                added_channel_member_count = added_channel_member_count + 1
-                                            else:
-                                                existing_channel_member_count = existing_channel_member_count + 1
                                 added_member_count += 1
+                            else:
+                                member_role = MemberRole(role=role, content=membership)
+                                member_role.save()
+                                membership.member_role = member_role
+                                membership.save()
+                            if membership:
+                                try:
+                                    subs = SubscriptionTemplate.objects.get(name=line['membership_level'])
+                                    membership.membership_level = subs
+                                    membership.save()
+                                except Exception as e:
+                                    print (e)
+
+                                membership_state = line.get('state')
+                                if membership_state in [i[1] for i in Member.States.as_slugs()]:
+                                    membership.state = Member.States.from_slug(membership_state)
+                                    membership.save()
+                                subscription_start_date = line.get('subscription_start_date')
+                                renewal_freequency = line.get('renewal_freequency')
+                                renewable_date = line.get('renewable_date')
+                                on_trial = line.get('on_trial')
+                                try:
+                                    subscription_start_date = dparser.parse(subscription_start_date)
+                                    renewal_freequency = SubscriptionTemplate.RenewalFreequencies.from_slug(
+                                        renewal_freequency)
+                                    try:
+                                        if renewable_date and renewable_date != '':
+                                            renewable_date = dparser.parse(renewable_date)
+                                        else:
+                                            if renewal_freequency == \
+                                                    SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+                                                renewable_date = subscription_start_date + timedelta(days=30)
+                                            elif renewal_freequency == \
+                                                    SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+                                                renewable_date = subscription_start_date + timedelta(days=365)
+                                        if isinstance(renewable_date, datetime) and isinstance(
+                                                subscription_start_date, datetime):
+                                            transaction = Transaction.objects.create(
+                                                member=membership, start_date=subscription_start_date,
+                                                renewable_date=renewable_date, amount=0,
+                                                user_id=membership.user.id, currency_id='USD'
+                                            )
+                                            if on_trial and on_trial.lower() in \
+                                                    [i[1] for i in Transaction.TrialChoices.as_slugs()]:
+                                                on_trial = Transaction.TrialChoices.from_slug(on_trial)
+                                                transaction.on_trial = on_trial
+                                                transaction.save()
+                                    except Exception as e:
+                                        print (e)
+                                except Exception as e:
+                                    print (e)
+                                # Create a membership for subnetwork with given subnetworks and user
+                                for channel in channel_dict:
+                                    if line[channel] and line[channel].lower() in ['yes', 'true']:
+                                        if not ChannelMember.objects.filter(
+                                                member=membership, channel=channel_dict.get(channel)).exists():
+                                            ChannelMember.objects.create(
+                                                member=membership, channel=channel_dict.get(channel))
+                                            added_channel_member_count = added_channel_member_count + 1
+                                        else:
+                                            existing_channel_member_count = existing_channel_member_count + 1
                             existing_user_count += 1
                             existing_users.append({'line_no': records.line_num - 1,
                                                    'name': first_name + ' ' + last_name, 'phone': phoneno})
@@ -874,8 +880,16 @@ class PeerbieUserAdmin(UserAdmin):
                             profile.gender = Profile.Genders.MALE.value
 
                         profile.save()
-                        if network and role and not Member.objects.filter(user=user, network=network).exists():
-                            membership = self.create_membership(network, user, role, line, membership_level)
+                        membership = Member.objects.filter(user=user, network=network).first()
+                        if network and role:
+                            if not membership:
+                                membership = self.create_membership(network, user, role, line, membership_level)
+                                added_member_count += 1
+                            else:
+                                member_role = MemberRole(role=role, content=membership)
+                                member_role.save()
+                                membership.member_role = member_role
+                                membership.save()
                             try:
                                 subs = SubscriptionTemplate.objects.get(name=line['membership_level'])
                                 membership.membership_level = subs
@@ -922,7 +936,6 @@ class PeerbieUserAdmin(UserAdmin):
                                     print (e)
                             except Exception as e:
                                 print (e)
-
                             if membership:
                                 for channel in channel_dict:
                                     if line[channel] and line[channel].lower() in ['yes', 'true']:
@@ -933,8 +946,6 @@ class PeerbieUserAdmin(UserAdmin):
                                             added_channel_member_count = added_channel_member_count + 1
                                         else:
                                             existing_channel_member_count = existing_channel_member_count + 1
-                            added_member_count += 1
-
                         added_user_count += 1
                 post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
                 translation.activate('en')

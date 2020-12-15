@@ -783,6 +783,7 @@ class UsersCurrentPlan(models.Model):
 
     def manage_plan(self, seats_count, subscription_template, subscription_period):
         actions = []
+        response = None
         if seats_count and seats_count != 0:
             if self.number_of_seats + seats_count > 0:
                 response = Response(self.update_subscription(seats_count))
@@ -795,7 +796,6 @@ class UsersCurrentPlan(models.Model):
                                                                   subscription_period))
 
                 actions.append('Subscription Plan Updated')
-
         if subscription_period and self.stripe_subscription_id:
             if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value:

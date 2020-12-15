@@ -648,7 +648,8 @@ class SubscriptionViews(BaseView):
                     'trial_start': response.get('trial_start', 0),
                     'subscription': subscription_template.summarized,
                     'message': subscription_msg,
-                    'seats_params': seats_params
+                    'seats_params': seats_params,
+                    'transaction_id': response.get('transaction_id'),
                 }, status=200)
             else:
                 return JsonResponse({'errors': response}, status=400)

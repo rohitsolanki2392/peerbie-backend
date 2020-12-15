@@ -16,17 +16,9 @@ class Command(BaseCommand):
 
 	def handle(self, *args, **options):
 
-
-			# with open('/home/user/todos-v4.csv', 'w') as f:
-			# r = csv.DictWriter(f, ['date', 'todo_uid', 'todo_list', 'assignee', 'created', 'open_date', 'one_off', 'closed_date', 
-			# 'repeat_cycle', 'project', 'product', 'channel', 'delay', 'duration'])
-			# r.writeheader(['date', 'todo_uid', 'todo_list', 'assignee', 'created', 'open_date', 'closed_date', 
-			# 'repeat_cycle', 'project', 'product', 'channel'])
-
-
 			TodoReport.objects.all().delete()
 
-			for folder in Folder.objects.filter(collection_type=Folder.CollectionTypes.TODOLIST.value, channel__network__state=1):#, uid='5c89fb06-bc5c-449b-94d3-f2e5f34af547'):
+			for folder in Folder.objects.filter(collection_type=Folder.CollectionTypes.TODOLIST.value, channel__network__state=1, uid='5c89fb06-bc5c-449b-94d3-f2e5f34af547'):
 				print ("Processing todolist : ", folder, "Total tasks : ", folder.todos.count())
 				start_date = dparser.parse('2020-05-25').date()
 				end_date = datetime.now().date()

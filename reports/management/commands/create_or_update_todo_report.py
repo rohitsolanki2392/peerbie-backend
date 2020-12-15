@@ -11,15 +11,37 @@ from reports.models import TodoReport
 
 import json
 import pika
+import socket
+import sys
+import time
 
 import logging
 logger = logging.getLogger("reports")
+
+
+def get_lock(process_name):
+    # Without holding a reference to our socket somewhere it gets garbage
+    # collected when the function exits
+    get_lock._lock_socket = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+
+    try:
+        # The null byte (\0) means the socket is created 
+        # in the abstract namespace instead of being created 
+        # on the file system itself.
+        # Works only in Linux
+        get_lock._lock_socket.bind('\0' + process_name)
+        print ('I got the lock')
+    except socket.error:
+        print ('lock exists')
+        sys.exit()
 
 
 class Command(BaseCommand):
 	help = "Create or update todo report"
 
 	def handle(self, *args, **options):
+
+		get_lock('report_update')
 
 		parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
 		connection = pika.BlockingConnection(parameters)
@@ -35,13 +57,15 @@ class Command(BaseCommand):
 				todo = ToDo.objects.using('reportdb').get(uid=data['todo_uid'])
 			except:
 				todo = None
+
 			logger.info('Processing : %s' % todo)
+
+			channel.basic_ack(method_frame.delivery_tag)
+			method_frame, header_frame, body = channel.basic_get('todo-reports')
+
 			if todo and todo.folder_id and todo.assignee_id and not (todo.folder_id, todo.assignee_id) in proccessed:
 				self.get_reports(todo, data['date'])
 				proccessed.append((todo.folder_id, todo.assignee_id))
-				
-			channel.basic_ack(method_frame.delivery_tag)
-			method_frame, header_frame, body = channel.basic_get('todo-reports')
 		
 		channel.close()
 		connection.close()
@@ -60,7 +84,8 @@ class Command(BaseCommand):
 			delay = None
 			duration = None
 			dev_time = None
-			if not todo.closed_date or (todo.closed_date >= start_date):
+			dt = datetime.combine(start_date, datetime.min.time())
+			if not todo.closed_date or (todo.closed_date >= dt):
 				if todo.repeat_cycle == 1:
 					delay = '%s' % (start_date - todo.created.date()).days
 				elif todo.repeat_cycle == 2:

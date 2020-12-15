@@ -463,7 +463,7 @@ class Member(models.Model, CacheableMixin):
         return MemberBaseSerializer(instance=self).data
 
     @property
-    @cached
+    # @cached
     def current_city(self):
         try:
             city = self.current_location.address.city.name
@@ -530,6 +530,18 @@ class Member(models.Model, CacheableMixin):
         except:
             start = None
         return start
+
+    @property
+    def title(self):
+        from users.models import Work
+        return Work.objects.filter(network=self.network, user=self.user).first().title \
+            if Work.objects.filter(network=self.network, user=self.user).exists() else None
+
+    @property
+    def company(self):
+        from users.models import Work
+        return Work.objects.filter(network=self.network, user=self.user).first().company \
+            if Work.objects.filter(network=self.network, user=self.user).exists() else None
 
     @property
     def set_notification_controls(self):

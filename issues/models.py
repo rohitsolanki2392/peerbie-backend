@@ -727,6 +727,6 @@ def update_todo_report(sender, instance, **kwargs):
     connection.close()
 
 
-post_save.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
+# post_save.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
 
-post_delete.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report_on_delete')
+# post_delete.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report_on_delete')

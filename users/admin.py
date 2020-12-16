@@ -1,6 +1,6 @@
 # coding: utf-8
 import copy
-import json
+# import json
 import uuid
 from datetime import datetime, timedelta
 import dateutil.parser as dparser
@@ -11,11 +11,11 @@ from django.contrib.auth.models import User
 from django.contrib import admin
 from django.conf import settings
 from django.db.models.signals import post_save
-from django.contrib.contenttypes.models import ContentType
+# from django.contrib.contenttypes.models import ContentType
 from django.utils import translation
 # from django.core.mail import EmailMessage
 # from django.contrib.sites.models import Site
-from collections import OrderedDict
+# from collections import OrderedDict
 from django.utils.html import mark_safe
 
 # from django import forms
@@ -23,7 +23,7 @@ from django.contrib.auth.forms import UserChangeForm
 from django.http import HttpResponse
 
 # from generic.models import ValidationError
-from geo.models import City, Country, Address, GeoDataSource
+from geo.models import City, Country
 from payments.models import Transaction
 
 from utils.helpers import admin_url_for_object
@@ -42,6 +42,8 @@ from networks.models import Member, Network, notify_verification
 from network_settings.models import Department, SubscriptionTemplate, MemberRole
 
 from .filters import JoinedDateFilter, SignUpFilter, RecentActivityFilter
+
+from utils.helpers import update_role_details
 
 
 # from djcelery.models import (TaskState, WorkerState, PeriodicTask, IntervalSchedule, CrontabSchedule)
@@ -254,7 +256,7 @@ class PeerbieUserAdmin(UserAdmin):
 
     def create_membership(self, network, user, role, row, level=None):
         row = dict(row)
-        from network_settings.models import MemberRole, GROUP_ROLES, FIELD_NAME_MAP
+        from network_settings.models import MemberRole  # , GROUP_ROLES, FIELD_NAME_MAP
 
         if 'sex' in row:
             del row['sex']
@@ -288,32 +290,32 @@ class PeerbieUserAdmin(UserAdmin):
                 department = department.uid
                 row['department'] = department
 
-        if row.get('kidAge'):
-            try:
-                row['kidAge'] = datetime.strptime(row['kidAge'], '%m/%d/%Y').date()
-            except:
-                try:
-                    row['kidAge'] = datetime.strptime(row['kidAge'], '%m/%d/%y').date()
-                except:
-                    pass
+        # if row.get('kidAge'):
+        #     try:
+        #         row['kidAge'] = datetime.strptime(row['kidAge'], '%m/%d/%Y').date()
+        #     except:
+        #         try:
+        #             row['kidAge'] = datetime.strptime(row['kidAge'], '%m/%d/%y').date()
+        #         except:
+        #             pass
 
-        if row.get('start') and '/' in row['start']:
-            try:
-                row['start'] = datetime.strptime(row['start'], '%m/%d/%Y').date()
-            except:
-                try:
-                    row['start'] = datetime.strptime(row['start'], '%m/%d/%y').date()
-                except:
-                    pass
+        # if row.get('start') and '/' in row['start']:
+        #     try:
+        #         row['start'] = datetime.strptime(row['start'], '%m/%d/%Y').date()
+        #     except:
+        #         try:
+        #             row['start'] = datetime.strptime(row['start'], '%m/%d/%y').date()
+        #         except:
+        #             pass
 
-        if row.get('end') and '/' in row['end']:
-            try:
-                row['end'] = datetime.strptime(row['end'], '%m/%d/%Y').date()
-            except:
-                try:
-                    row['end'] = datetime.strptime(row['end'], '%m/%d/%y').date()
-                except:
-                    pass
+        # if row.get('end') and '/' in row['end']:
+        #     try:
+        #         row['end'] = datetime.strptime(row['end'], '%m/%d/%Y').date()
+        #     except:
+        #         try:
+        #             row['end'] = datetime.strptime(row['end'], '%m/%d/%y').date()
+        #         except:
+        #             pass
 
         membership, created = Member.objects.get_or_create(network=network, user=user)
         if created:
@@ -329,179 +331,184 @@ class PeerbieUserAdmin(UserAdmin):
             membership.set_notification_controls
 
             # Save related contents here..
-            result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))
-            for item in result:
-                if not result[item]['simple']:
-                    continue
-                if row.get(result[item]['key']):
-                    from dateutil import parser
-                    try:
-                        converted_val = parser.parse(row.get(result[item]['key'])).date()
-                    except:
-                        converted_val = row.get(result[item]['key'])
-                    if result[item]['model'] == 'Member':
-                        contents = [membership]
-                    else:
-                        content_type = ContentType.objects.get(model=result[item]['model'].lower())
-                        if result[item]['model'] in ['Work', 'Education']:
-                            contents = content_type.get_all_objects_for_this_type(
-                                user=membership.user, current=True, network=network)
-                        elif result[item]['model'] == 'Account':
-                            contents = content_type.get_all_objects_for_this_type(
-                                admin=membership.user, network=network)
-                        else:
-                            contents = content_type.get_all_objects_for_this_type(
-                                user=membership.user, network=network)
-                    if contents:
-                        content = contents[0]
-                    else:
-                        content = content_type.model_class()()
-                        content.user = membership.user
-                        content.network = membership.network
-                        if result[item]['model'] == 'Account':
-                            content.admin = membership.user
+            # result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))
+            # for item in result:
+            #     if not result[item]['simple']:
+            #         continue
+            #     if row.get(result[item]['key']):
+            #         from dateutil import parser
+            #         try:
+            #             converted_val = parser.parse(row.get(result[item]['key'])).date()
+            #         except:
+            #             converted_val = row.get(result[item]['key'])
+            #         if result[item]['model'] == 'Member':
+            #             contents = [membership]
+            #         else:
+            #             content_type = ContentType.objects.get(model=result[item]['model'].lower())
+            #             if result[item]['model'] in ['Work', 'Education']:
+            #                 contents = content_type.get_all_objects_for_this_type(
+            #                     user=membership.user, current=True, network=network)
+            #             elif result[item]['model'] == 'Account':
+            #                 contents = content_type.get_all_objects_for_this_type(
+            #                     admin=membership.user, network=network)
+            #             else:
+            #                 contents = content_type.get_all_objects_for_this_type(
+            #                     user=membership.user, network=network)
+            #         if contents:
+            #             content = contents[0]
+            #         else:
+            #             content = content_type.model_class()()
+            #             content.user = membership.user
+            #             content.network = membership.network
+            #             if result[item]['model'] == 'Account':
+            #                 content.admin = membership.user
 
-                    if result[item]['field'] in FIELD_NAME_MAP:
-                        field_dict = FIELD_NAME_MAP[result[item]['field']]
-                        if field_dict['level'] == 1:
-                            if content._meta.get_field(
-                                    field_dict['related_field']).related_model.objects.filter(
-                                    pk=row.get(result[item]['key'])).exists():
-                                first_related_obj = content._meta.get_field(
-                                    field_dict['related_field']).related_model.objects.filter(pk=converted_val)[0]
-                            else:
-                                if not getattr(content, field_dict['related_field']):
-                                    if content._meta.get_field(
-                                            field_dict['related_field']).related_model.__name__ == 'City':
-                                        if content._meta.get_field(
-                                                field_dict['related_field']).related_model.objects.filter(
-                                                uid=row.get(result[item]['key'])).exists():
-                                            first_related_obj = content._meta.get_field(
-                                                field_dict['related_field']).related_model.objects.get(
-                                                uid=row.get(result[item]['key']))
-                                        else:
-                                            first_related_obj = None
-                                    else:
-                                        first_related_obj = content._meta.get_field(
-                                            field_dict['related_field']).related_model()
-                                        setattr(first_related_obj, field_dict['field'], converted_val)
-                                        first_related_obj.save()
-                                else:
-                                    first_related_obj = getattr(content, field_dict['related_field'])
-                            if first_related_obj:
-                                if not getattr(first_related_obj, field_dict['field'], None):
-                                    setattr(first_related_obj, field_dict['field'], converted_val)
-                                    first_related_obj.save()
-                                setattr(content, field_dict['related_field'], first_related_obj)
-                        elif field_dict['level'] == 2:
-                            if not getattr(content, field_dict['related_field']):
-                                first_related_obj = content._meta.get_field(field_dict['related_field']).related_model()
-                            else:
-                                first_related_obj = getattr(content, field_dict['related_field'])
+            #         if result[item]['field'] in FIELD_NAME_MAP:
+            #             field_dict = FIELD_NAME_MAP[result[item]['field']]
+            #             if field_dict['level'] == 1:
+            #                 if content._meta.get_field(
+            #                         field_dict['related_field']).related_model.objects.filter(
+            #                         pk=row.get(result[item]['key'])).exists():
+            #                     first_related_obj = content._meta.get_field(
+            #                         field_dict['related_field']).related_model.objects.filter(pk=converted_val)[0]
+            #                 else:
+            #                     if not getattr(content, field_dict['related_field']):
+            #                         if content._meta.get_field(
+            #                                 field_dict['related_field']).related_model.__name__ == 'City':
+            #                             if content._meta.get_field(
+            #                                     field_dict['related_field']).related_model.objects.filter(
+            #                                     uid=row.get(result[item]['key'])).exists():
+            #                                 first_related_obj = content._meta.get_field(
+            #                                     field_dict['related_field']).related_model.objects.get(
+            #                                     uid=row.get(result[item]['key']))
+            #                             else:
+            #                                 first_related_obj = None
+            #                         else:
+            #                             first_related_obj = content._meta.get_field(
+            #                                 field_dict['related_field']).related_model()
+            #                             setattr(first_related_obj, field_dict['field'], converted_val)
+            #                             first_related_obj.save()
+            #                     else:
+            #                         first_related_obj = getattr(content, field_dict['related_field'])
+            #                 if first_related_obj:
+            #                     if not getattr(first_related_obj, field_dict['field'], None):
+            #                         setattr(first_related_obj, field_dict['field'], converted_val)
+            #                         first_related_obj.save()
+            #                     setattr(content, field_dict['related_field'], first_related_obj)
+            #             elif field_dict['level'] == 2:
+            #                 if not getattr(content, field_dict['related_field']):
+            #                     first_related_obj = \
+            # content._meta.get_field(field_dict['related_field']).related_model()
+            #                 else:
+            #                     first_related_obj = getattr(content, field_dict['related_field'])
 
-                            if first_related_obj._meta.get_field(field_dict['field']).related_model:
-                                if getattr(first_related_obj, field_dict['field'], None):
-                                    second_related_obj = getattr(first_related_obj, field_dict['field'])
-                                else:
-                                    try:
-                                        second_related_obj = first_related_obj._meta.get_field(
-                                            field_dict['field']).related_model.objects.filter(
-                                                name__icontains=converted_val).first()
-                                    except:
-                                        second_related_obj = first_related_obj._meta.get_field(
-                                            field_dict['field']).related_model()
-                                        setattr(second_related_obj, field_dict['name'], converted_val)
-                                        if isinstance(second_related_obj, Address):
-                                            if not second_related_obj.source_id:
-                                                second_related_obj.source = GeoDataSource.objects.get(code='system')
-                                            if not second_related_obj.city_id:
-                                                if membership.network.network_type == 3 and not membership.network.city:
-                                                    membership.deactivate()
-                                                    print ("Invalid Request, network doesn't have city with it.")
-                                                if membership.network.city:
-                                                    second_related_obj.city = membership.network.city
-                                        second_related_obj.save()
-                                if not getattr(second_related_obj, field_dict['name'], None):
-                                    setattr(second_related_obj, field_dict['name'], converted_val)
-                                    second_related_obj.save()
-                                if field_dict['field'] == 'city' and isinstance(second_related_obj, City):
-                                    first_related_obj.city = second_related_obj
-                                else:
-                                    setattr(first_related_obj, field_dict['field'], second_related_obj)
-                            else:
-                                setattr(first_related_obj, field_dict['field'], converted_val)
-                            if isinstance(first_related_obj, Address):
-                                if not first_related_obj.source_id:
-                                    first_related_obj.source = GeoDataSource.objects.get(code='system')
-                            first_related_obj.save()
-                            setattr(content, field_dict['related_field'], first_related_obj)
+            #                 if first_related_obj._meta.get_field(field_dict['field']).related_model:
+            #                     if getattr(first_related_obj, field_dict['field'], None):
+            #                         second_related_obj = getattr(first_related_obj, field_dict['field'])
+            #                     else:
+            #                         try:
+            #                             second_related_obj = first_related_obj._meta.get_field(
+            #                                 field_dict['field']).related_model.objects.filter(
+            #                                     name__icontains=converted_val).first()
+            #                         except:
+            #                             second_related_obj = first_related_obj._meta.get_field(
+            #                                 field_dict['field']).related_model()
+            #                             setattr(second_related_obj, field_dict['name'], converted_val)
+            #                             if isinstance(second_related_obj, Address):
+            #                                 if not second_related_obj.source_id:
+            #                                     second_related_obj.source = GeoDataSource.objects.get(code='system')
+            #                                 if not second_related_obj.city_id:
+            #                                     if membership.network.network_type == 3 \
+            #                                            and not membership.network.city:
+            #                                         membership.deactivate()
+            #                                         print ("Invalid Request, network doesn't have city with it.")
+            #                                     if membership.network.city:
+            #                                         second_related_obj.city = membership.network.city
+            #                             second_related_obj.save()
+            #                     if not getattr(second_related_obj, field_dict['name'], None):
+            #                         setattr(second_related_obj, field_dict['name'], converted_val)
+            #                         second_related_obj.save()
+            #                     if field_dict['field'] == 'city' and isinstance(second_related_obj, City):
+            #                         first_related_obj.city = second_related_obj
+            #                     else:
+            #                         setattr(first_related_obj, field_dict['field'], second_related_obj)
+            #                 else:
+            #                     setattr(first_related_obj, field_dict['field'], converted_val)
+            #                 if isinstance(first_related_obj, Address):
+            #                     if not first_related_obj.source_id:
+            #                         first_related_obj.source = GeoDataSource.objects.get(code='system')
+            #                 first_related_obj.save()
+            #                 setattr(content, field_dict['related_field'], first_related_obj)
 
-                        elif field_dict['level'] == 3:
-                            if not getattr(content, field_dict['related_field']):
-                                first_related_obj = content._meta.get_field(field_dict['related_field']).related_model()
-                                if first_related_obj._meta.get_field(field_dict['field']).related_model:
-                                    second_related_obj = first_related_obj._meta.get_field(
-                                        field_dict['field']).related_model()
-                                    if second_related_obj._meta.get_field(field_dict['name']).related_model:
-                                        if second_related_obj._meta.get_field(
-                                            field_dict['name']).related_model.objects.filter(
-                                                uid=converted_val).exists():
-                                            obj = second_related_obj._meta.get_field(
-                                                field_dict['name']).related_model.objects.get(
-                                                uid=converted_val)
-                                            setattr(second_related_obj, field_dict['name'], obj)
-                                        else:
-                                            pass
+            #             elif field_dict['level'] == 3:
+            #                 if not getattr(content, field_dict['related_field']):
+            #                     first_related_obj = \
+            #                            content._meta.get_field(field_dict['related_field']).related_model()
+            #                     if first_related_obj._meta.get_field(field_dict['field']).related_model:
+            #                         second_related_obj = first_related_obj._meta.get_field(
+            #                             field_dict['field']).related_model()
+            #                         if second_related_obj._meta.get_field(field_dict['name']).related_model:
+            #                             if second_related_obj._meta.get_field(
+            #                                 field_dict['name']).related_model.objects.filter(
+            #                                     uid=converted_val).exists():
+            #                                 obj = second_related_obj._meta.get_field(
+            #                                     field_dict['name']).related_model.objects.get(
+            #                                     uid=converted_val)
+            #                                 setattr(second_related_obj, field_dict['name'], obj)
+            #                             else:
+            #                                 pass
 
-                                    if isinstance(second_related_obj, Address):
-                                        if not second_related_obj.source_id:
-                                            second_related_obj.source = GeoDataSource.objects.get(code='system')
-                                    second_related_obj.save()
-                                    setattr(first_related_obj, field_dict['field'], second_related_obj)
-                                else:
-                                    setattr(first_related_obj, field_dict['related_field'], converted_val)
-                                first_related_obj.save()
-                                setattr(content, field_dict['related_field'], first_related_obj)
-                    else:
-                        if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
-                            value = datetime(year=int(row.get(result[item]['key'])), month=1, day=1)
-                        elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
-                            date_formated = '01/%s' % self.data.get(result[item]['key'])
-                            value = dparser.parse(date_formated, fuzzy=True)
-                        else:
-                            value = row.get(result[item]['key'])
-                            if result[item]['field'] == 'gender':
-                                if value.lower() in ['male', 'm']:
-                                    value = 'm'
-                                else:
-                                    value = 'f'
-                        setattr(content, result[item]['field'], value)
-                    content.save()
+            #                         if isinstance(second_related_obj, Address):
+            #                             if not second_related_obj.source_id:
+            #                                 second_related_obj.source = GeoDataSource.objects.get(code='system')
+            #                         second_related_obj.save()
+            #                         setattr(first_related_obj, field_dict['field'], second_related_obj)
+            #                     else:
+            #                         setattr(first_related_obj, field_dict['related_field'], converted_val)
+            #                     first_related_obj.save()
+            #                     setattr(content, field_dict['related_field'], first_related_obj)
+            #         else:
+            #             if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
+            #                 value = datetime(year=int(row.get(result[item]['key'])), month=1, day=1)
+            #             elif result[item]['field'] in ['kid_age'] and result[item]['type'] == 'month_year':
+            #                 date_formated = '01/%s' % self.data.get(result[item]['key'])
+            #                 value = dparser.parse(date_formated, fuzzy=True)
+            #             else:
+            #                 value = row.get(result[item]['key'])
+            #                 if result[item]['field'] == 'gender':
+            #                     if value.lower() in ['male', 'm']:
+            #                         value = 'm'
+            #                     else:
+            #                         value = 'f'
+            #             setattr(content, result[item]['field'], value)
+            #         content.save()
 
-                    # if not member_role.content:
-                    member_role.content = content
-                    member_role.save()
-                    role_details = OrderedDict()
-                    role_details['role'] = role.slug
-                    for item in membership.member_role.role.summarized_for_user(membership.user, membership)['fields']:
-                        value = item['value']
-                        if isinstance(value, datetime):
-                            value = value.year if value else None
-                        try:
-                            value = str(value)
-                        except:
-                            pass
-                        role_details[item['key']] = value
-                    membership.role_details = json.dumps(role_details)
+            #         # if not member_role.content:
+            #         member_role.content = content
+            #         member_role.save()
+            #         role_details = OrderedDict()
+            #         role_details['role'] = role.slug
+            #         for item in membership.member_role.role.summarized_for_user(
+            #                membership.user, membership)['fields']:
+            #             value = item['value']
+            #             if isinstance(value, datetime):
+            #                 value = value.year if value else None
+            #             try:
+            #                 value = str(value)
+            #             except:
+            #                 pass
+            #             role_details[item['key']] = value
+            #         membership.role_details = json.dumps(role_details)
 
-                    member_role.save()
-                    membership.member_role = member_role
-                    # member.bio_line = member.formatted_role
-                    membership.availability_status = row.get('availabilityStatus', 'Available')
-                    membership.save()
-            membership.formatted_role = role.summarized_for_user(membership.user, membership)['formattedRole']
+            #         member_role.save()
+            #         membership.member_role = member_role
+            #         # member.bio_line = member.formatted_role
+            membership.availability_status = row.get('availabilityStatus', 'Available')
             membership.save()
-            return membership
+        membership = update_role_details(membership, role, row)
+        membership.formatted_role = role.summarized_for_user(membership.user, membership)['formattedRole']
+        membership.save()
+        return membership
 
     def get_network_roles(self, request):
         from networks.models import Network

@@ -713,14 +713,18 @@ def update_todo_report(sender, instance, **kwargs):
     import pika
     from django.conf import settings
 
+    if 'created' not in kwargs and instance.created.date() < datetime.now().date():
+        return
+
+
     # Start the connection
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
     connection = pika.BlockingConnection(parameters)
 
     channel = connection.channel()
 
-    body = json.dumps({"todo_uid": str(instance.uid) , 'date': str(datetime.now().date())})
-    # channel.exchange_declare(exchange=uri, exchange_type='direct')
+    body = json.dumps({"folder_uid": str(instance.uid) , 'user_id': todo.assignee_id, 'date': str(datetime.now().date())})
+
     channel.queue_declare(queue="todo-reports", durable=True, exclusive=False, auto_delete=False)
     channel.basic_publish(exchange='', routing_key='todo-reports', body=body)
 

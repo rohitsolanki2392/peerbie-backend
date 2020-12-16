@@ -7,7 +7,7 @@ import dateutil.parser as dparser
 
 from django.conf import settings
 from django.db.models import Avg, Case, Count, F, Max, Min, Prefetch, Q, Sum, When, Exists, OuterRef, Subquery
-
+from django.db.models.functions import ExtractWeek, ExtractYear, ExtractMonth
 
 from rest_framework.response import Response
 from rest_framework import status

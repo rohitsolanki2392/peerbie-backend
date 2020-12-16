@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2020-12-15 16:09+0000\n"
+"POT-Creation-Date: 2020-12-16 07:49+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1236,16 +1236,21 @@ msgid "Reminder about %(title)s"
 msgstr "Anımsatıcı %(title)s"
 
 #: notifications/models.py:647
+#, fuzzy, python-format
+#| msgid "<b>%(user)s</b> added a new todo %(todo)s"
 msgid "<b>%(user)s</b> added a new todo %(todo)s"
 msgstr "<b>%(user)s</b> soru sordu: <b>%(question)s</b>"
 
 #: notifications/models.py:650
+#, fuzzy, python-format
+#| msgid "<b>%(user)s</b> updated %(todo)s"
 msgid "<b>%(user)s</b> updated %(todo)s"
 msgstr "<b>%(user)s</b> kaydetti <b>%(post)s</b>"
 
 #: notifications/models.py:656
+#, python-format
 msgid "<b>%(user)s</b> assigned you a task %(task)s"
-msgstr "<b>%(user)s</b> sizin gönderinizi işaretledi <b>%(post)s</b>"
+msgstr "<b>%(user)s</b> sizin gönderinizi işaretledi <b>%(task)s</b>"
 
 #: notifications/models.py:659
 msgid "Have you forgotten to take \"Start-Day\" action?"

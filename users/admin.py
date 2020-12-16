@@ -505,9 +505,9 @@ class PeerbieUserAdmin(UserAdmin):
             #         # member.bio_line = member.formatted_role
             membership.availability_status = row.get('availabilityStatus', 'Available')
             membership.save()
-        membership = update_role_details(membership, role, row)
-        membership.formatted_role = role.summarized_for_user(membership.user, membership)['formattedRole']
-        membership.save()
+        # membership = update_role_details(membership, role, row)
+        # membership.formatted_role = role.summarized_for_user(membership.user, membership)['formattedRole']
+        # membership.save()
         return membership
 
     def get_network_roles(self, request):
@@ -756,6 +756,10 @@ class PeerbieUserAdmin(UserAdmin):
                                 member_role.save()
                                 membership.member_role = member_role
                                 membership.save()
+                            membership = update_role_details(membership, role, line)
+                            membership.formatted_role = role.summarized_for_user(
+                                membership.user, membership)['formattedRole']
+                            membership.save()
                             if membership:
                                 try:
                                     subs = SubscriptionTemplate.objects.get(name=line['membership_level'])
@@ -897,6 +901,10 @@ class PeerbieUserAdmin(UserAdmin):
                                 member_role.save()
                                 membership.member_role = member_role
                                 membership.save()
+                            membership = update_role_details(membership, role, line)
+                            membership.formatted_role = role.summarized_for_user(
+                                membership.user, membership)['formattedRole']
+                            membership.save()
                             try:
                                 subs = SubscriptionTemplate.objects.get(name=line['membership_level'])
                                 membership.membership_level = subs

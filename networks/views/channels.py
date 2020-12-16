@@ -75,12 +75,12 @@ class ChannelListView(BaseView):
         if query:
             uids = queryset.fulltext(query).values_list('uid', flat=True)
             queryset = Channel.objects.filter(uid__in=uids)
-        admin_channels = queryset.filter(moderator=self.user).select_related(
+        admin_channels = Channel.objects.filter(network=network, moderator=self.user).select_related(
             'logo', 'moderator', 'network').order_by('name')
         channels_uids = ChannelMember.objects.filter(
             state=ChannelMember.States.Active.value, channel__network=network,
             member__user=self.user).values_list('channel_id', flat=True)
-        member_channels = queryset.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
+        member_channels = Channel.objects.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
             uid__in=channels_uids).select_related('logo', 'moderator', 'network').order_by('name')
         other_channels = queryset.filter(
             access__in=[Channel.AccessTypes.Open.value, Channel.AccessTypes.Closed.value]).exclude(

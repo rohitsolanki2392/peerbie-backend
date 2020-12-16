@@ -64,9 +64,13 @@ def update_membership(member_uid):
 
 @task
 def verify_member(member_uid):
+    from .models import push_to_queue
+
     member = Member.objects.get(uid=member_uid)
     member.state = Member.States.Active.value
     member.save()
+    push_to_queue(member)
+
     post = None
     if member.network.welcome and member.state == Member.States.Active.value:
         post = Post.create_welcome_post(member)

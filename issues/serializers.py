@@ -224,6 +224,7 @@ class ToDoSerializer(BaseIssueSerializer):
     def get_folder_details(self, obj):
         if obj.folder:
             return {'uid': obj.folder.uid, 'name': obj.folder.name,
+                    'content_privacy': obj.folder.content_privacy,
                     'custom_privacy': obj.folder.formatted_custom_privacy}
         return None
 

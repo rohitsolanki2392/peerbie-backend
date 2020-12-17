@@ -29,7 +29,7 @@ from relationships.views.relationships import RelationShipListView, Relationship
 from networks.views.channels import ChannelMemberUserListView
 from networks.views.locations import UserCheckinsView, SavedLocationDetailView, SavedLocationForUserListView
 from folders.views.folders import FolderForUserListView
-from folders.views.todolists import ToDoListForUserListView
+from folders.views.todolists import ToDoListForUserListView, ToDoListCountsForUserListView
 from issues.views.todos import ToDoForUserListView
 from issues.views.issues import IssueForUserListView
 
@@ -79,6 +79,8 @@ urlpatterns = [
          name='user-saved-location-detail'),
     path('<str:username>/folders/', FolderForUserListView.as_view(), name='user-folders'),
     path('<str:username>/todolists/', ToDoListForUserListView.as_view(), name='user-todolist'),
+    path('<str:username>/todolists_counts/', ToDoListCountsForUserListView.as_view(),
+         name='user-todolist-counts'),
     path('<str:username>/mutecontents/<uuid:mute_uid>/',
          UserContentMuteDetailView.as_view(), name='user-content-mute-detail'),
     path('<str:username>/mute/<uuid:mute_uid>/', UserMuteDetailView.as_view(), name='user-mute-detail'),

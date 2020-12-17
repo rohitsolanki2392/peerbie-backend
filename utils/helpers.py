@@ -104,6 +104,9 @@ def validate_uuid4(uuid_string):
 
 
 def update_role_details(member, role, data):
+    print ('////////////////////////////////////////')
+    print('dataaaaaaaaaaa', data)
+    print ('///////////////////////////////////////')
     # Save related contents here..
     user = member.user
     network = member.network

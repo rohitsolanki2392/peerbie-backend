@@ -24,6 +24,7 @@ from networks.models import Member, Network, Channel, ChannelMember
 from posts.models import Post
 from utils.views.branchio import generate_branch_io_share_url
 from utils.helpers import get_privacy_filtered_results
+from issues.models import ToDo
 
 loger = logging.getLogger('commands')
 
@@ -386,3 +387,61 @@ class ToDoListForUserListView(BaseView):
             todolist.following_users.remove(user)
         serializer = FolderSerializer(instance=todolist, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class ToDoListCountsForUserListView(BaseView):
+    """
+    Lists all the todolists associated with the user.
+
+    url: alpha/users/<username>/todolist/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = FolderSerializer
+
+    def get(self, request, username):
+        user = get_object_or_404(User.objects.only('id', 'username'), username=username)
+        todolists = ToDoList.objects.filter(issue_collection=True)
+        author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        # Fulltext filter
+        queryset = author_todolists | queryset
+        params = self.request.GET
+
+        channel_uid = params.get("channel", None)
+        network = params.get('network', None)
+        # collaboration = params.get('collaboration', None)
+        if network:
+            try:
+                network = get_object_or_404(Network, uid=network)
+            except:
+                raise ErrorBadRequest('Invalid network uid')
+        else:
+            network = self.network
+        if not network:
+            raise ErrorBadRequest('network should be included')
+        queryset = todolists.filter(network=network)
+        queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
+            visible=True, collaboration=True)
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        queryset = queryset.distinct()
+        todo_queryset = ToDo.objects.filter(folder__in=queryset)
+        user_todos = todo_queryset.filter(Q(user=self.user) | Q(assignee=self.user))
+        total_open_todos = todo_queryset.filter(status=ToDo.Status.OPEN.value).count()
+        user_open_todos = user_todos.filter(status=ToDo.Status.OPEN.value).count()
+        user_closed_todos = user_todos.filter(status=ToDo.Status.CLOSED.value).count()
+        total_closed_todos = todo_queryset.filter(status=ToDo.Status.CLOSED.value).count()
+
+        data = {
+            'totalOpenTodos': total_open_todos,
+            'userOpenTodos': user_open_todos,
+            'userClosedTodos': user_closed_todos,
+            'totalClosedTodos': total_closed_todos
+        }
+        return Response(data, status=status.HTTP_200_OK)

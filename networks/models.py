@@ -899,28 +899,32 @@ class UUIDEncoder(json.JSONEncoder):
         return json.JSONEncoder.default(self, obj)
 
 
+def push_to_queue(instance):
+    import pika
+    from django.conf import settings
+    from users.serializers import UserSerializer
+    # Start the connection
+    parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+    connection = pika.BlockingConnection(parameters)
+
+    channel = connection.channel()
+    profile = instance.user.profile
+    profile.delete_from_cache()
+    instance.delete_from_cache()
+
+    body = json.dumps({
+        'type': 'verification',
+        'user': UserSerializer(instance=instance.user, network=instance.network).data}, cls=UUIDEncoder)
+    # channel.exchange_declare(exchange=uri, exchange_type='direct')
+    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+    channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+
+    connection.close()
+
+
 def notify_verification(sender, instance, created, raw, **kwargs):
     if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active.value):
-        import pika
-        from django.conf import settings
-        from users.serializers import UserSerializer
-        # Start the connection
-        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
-        connection = pika.BlockingConnection(parameters)
-
-        channel = connection.channel()
-        profile = instance.user.profile
-        profile.delete_from_cache()
-        instance.delete_from_cache()
-
-        body = json.dumps({
-            'type': 'verification',
-            'user': UserSerializer(instance=instance.user, network=instance.network).data}, cls=UUIDEncoder)
-        # channel.exchange_declare(exchange=uri, exchange_type='direct')
-        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
-        channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
-
-        connection.close()
+        push_to_queue(instance)
 
 
 post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')

@@ -225,6 +225,9 @@ class ToDoSerializer(BaseIssueSerializer):
         if obj.folder:
             return {'uid': obj.folder.uid, 'name': obj.folder.name,
                     'content_privacy': obj.folder.content_privacy,
+                    'channel': {
+                        'name': obj.folder.channel.name,
+                        'uid': obj.folder.channel_id} if obj.folder.channel else {},
                     'custom_privacy': obj.folder.formatted_custom_privacy}
         return None
 

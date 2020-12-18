@@ -740,10 +740,11 @@ class UsersCurrentPlan(models.Model):
         """Delete a stripe subscription."""
         if self.stripe_subscription_id:
             response = stripe.Subscription.delete(self.stripe_subscription_id)
+            data = self.get_subscription_summarized()
             self.stripe_subscription_id = None
             self.termination_request_date = datetime.now()
             self.save()
-            return response
+            return data
 
     def get_subscription_summarized(self, update=False):
         subscription = self.get_subscription()

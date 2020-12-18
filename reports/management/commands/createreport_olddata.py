@@ -16,7 +16,7 @@ class Command(BaseCommand):
 
 	def handle(self, *args, **options):
 
-			TodoReport.objects.all().delete()
+			# TodoReport.objects.all().delete()
 
 			for folder in Folder.objects.filter(collection_type=Folder.CollectionTypes.TODOLIST.value, channel__network__state=1, uid='5c89fb06-bc5c-449b-94d3-f2e5f34af547'):
 				print ("Processing todolist : ", folder, "Total tasks : ", folder.todos.count())

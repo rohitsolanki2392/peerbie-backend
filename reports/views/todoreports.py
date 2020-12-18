@@ -4,6 +4,7 @@ import json
 # import ast
 from datetime import datetime, timedelta
 import dateutil.parser as dparser
+from dateutil.relativedelta import *  
 
 from django.conf import settings
 from django.db.models import Avg, Case, Count, F, Max, Min, Prefetch, Q, Sum, When, Exists, OuterRef, Subquery
@@ -20,6 +21,13 @@ from datetime import datetime, timedelta
 
 from reports.models import TodoReport
 
+
+def nth_week_start_end	(the_date, nth_week, week_day):
+    temp = the_date.replace(day=1)
+    adj = (week_day - temp.weekday()) % 7
+    temp += timedelta(days=adj)
+    temp += timedelta(weeks=nth_week-1)
+    return temp, temp + timedelta(days=5)
 
 
 class ToDoReportView(BaseView):
@@ -60,9 +68,16 @@ class ToDoReportView(BaseView):
 			data = data.filter(user_id=request.GET.get('user'))
 
 
+		if request.GET.get('p') == 'm':
+			data = data.annotate(year=ExtractYear('day')).annotate(p=ExtractMonth('day')).values('year', 'p').annotate(ac= Sum('assignment_count'), cc=Sum('completion_count'), 
+				a1 = Avg('avg_time_delay'), a2=Avg('avg_duration')).order_by('day')
+		elif request.GET.get('p') == 'w':
+			data = data.annotate(year=ExtractYear('day')).annotate(p=ExtractWeek('day')).values('year', 'p').annotate(ac= Sum('assignment_count'), cc=Sum('completion_count'), 
+				a1 = Avg('avg_time_delay'), a2=Avg('avg_duration')).order_by('day')
 
-		data = data.values('day').annotate(ac= Sum('assignment_count'), cc=Sum('completion_count'), 
-			a1 = Avg('avg_time_delay'), a2=Avg('avg_duration')).order_by('day')
+		else:
+			data = data.values('day').annotate(ac= Sum('assignment_count'), cc=Sum('completion_count'), 
+				a1 = Avg('avg_time_delay'), a2=Avg('avg_duration')).order_by('day')
 
 		days = []
 		assignment_count = []
@@ -70,29 +85,85 @@ class ToDoReportView(BaseView):
 		avg_duration = []
 		avg_time_delay = []
 		if data.exists():
-			min_date = data.first()['day']
-			max_date = data.last()['day']
+			if request.GET.get('p') == 'm':
+				min_data = data.first()
+				max_data= data.last()
 
-			current_date = min_date
-			while current_date <= max_date:
-				days.append(current_date)
+				current_date = dparser.parse('%s-%s-%s' %(min_data['year'], min_data['p'], '01')).date()
+				max_date = dparser.parse('%s-%s-%s' %(max_data['year'], max_data['p'], '01')).date()
+				while current_date <= max_date:
+					days.append(current_date)
 
-				f = False
-				for d in data:
-					if d['day'] == current_date:
-						assignment_count.append(d['ac'])
-						completion_count.append(d['cc'])
-						avg_duration.append(round(d['a2'],2))
-						avg_time_delay.append(round(d['a1'],2))
-						f = True
-						break
-				if not f:
-					assignment_count.append(0)
-					completion_count.append(0)
-					avg_duration.append(0)
-					avg_time_delay.append(0)
+					f = False
+					for d in data:
+						if (d['year'] == current_date.year) and (d['p'] == current_date.month):
+							assignment_count.append(d['ac'])
+							completion_count.append(d['cc'])
+							avg_duration.append(round(d['a2'],2))
+							avg_time_delay.append(round(d['a1'],2))
+							f = True
+							break
+					if not f:
+						assignment_count.append(0)
+						completion_count.append(0)
+						avg_duration.append(0)
+						avg_time_delay.append(0)
 
-				current_date  = current_date + timedelta(days=1)
+					current_date  = current_date + relativedelta(months=+1) 	
+
+			elif request.GET.get('p') == 'w':
+				min_data = data.first()
+				max_data= data.last()
+
+				current_date = nth_week_start_end(datetime(min_data['year'],1,1), min_data['p'], 0)[0].date()
+				max_date = nth_week_start_end(datetime(max_data['year'],1,1), max_data['p'], 6)[1].date()
+
+				while current_date <= max_date:
+					days.append(current_date)
+
+
+					f = False
+					for d in data:
+						if (d['year'] == current_date.year) and (d['p'] == current_date.isocalendar()[1]):
+							assignment_count.append(d['ac'])
+							completion_count.append(d['cc'])
+							avg_duration.append(round(d['a2'],2))
+							avg_time_delay.append(round(d['a1'],2))
+							f = True
+							break
+					if not f:
+						assignment_count.append(0)
+						completion_count.append(0)
+						avg_duration.append(0)
+						avg_time_delay.append(0)
+
+					current_date  = current_date + timedelta(days=7)
+
+			else:
+
+				min_date = data.first()['day']
+				max_date = data.last()['day']
+
+				current_date = min_date
+				while current_date <= max_date:
+					days.append(current_date)
+
+					f = False
+					for d in data:
+						if d['day'] == current_date:
+							assignment_count.append(d['ac'])
+							completion_count.append(d['cc'])
+							avg_duration.append(round(d['a2'],2))
+							avg_time_delay.append(round(d['a1'],2))
+							f = True
+							break
+					if not f:
+						assignment_count.append(0)
+						completion_count.append(0)
+						avg_duration.append(0)
+						avg_time_delay.append(0)
+
+					current_date  = current_date + timedelta(days=1)
 
 			return Response({'dataExists': True, "days": days,
 				"assignmentCount": assignment_count, "completionCount": completion_count,

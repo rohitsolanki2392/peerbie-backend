@@ -724,7 +724,7 @@ def update_todo_report(sender, instance, **kwargs):
     channel = connection.channel()
 
 
-    body = json.dumps({"folder_uid": str(instance.folder_id) , 'user_id': todo.assignee_id, 'date': str(datetime.now().date())})
+    body = json.dumps({"folder_uid": str(instance.folder_id) , 'user_id': instance.assignee_id, 'date': str(datetime.now().date())})
 
     channel.queue_declare(queue="todo-reports", durable=True, exclusive=False, auto_delete=False)
     channel.basic_publish(exchange='', routing_key='todo-reports', body=body)

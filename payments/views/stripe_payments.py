@@ -493,7 +493,6 @@ class ActiveTransactions(BaseView):
         subscription_template_id = request.POST.get('subscription_template')
         payment_id = request.POST.get('payment_id')
         seats_count = request.POST.get('seats', 0)
-        network_uid = network_uid or self.network.uid
         if not network_uid:
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid)

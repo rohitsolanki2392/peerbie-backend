@@ -572,11 +572,12 @@ class UsersCurrentPlan(models.Model):
     transactions = models.ManyToManyField(Transaction, related_name='user_current_plan', blank=True)
     stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
     trial_end = models.DateTimeField(null=True, blank=True, verbose_name='Renew Date')
+    cancelled_stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
 
-    def get_subscription(self):
-        if self.stripe_subscription_id:
+    def get_subscription(self, subscription_id=None):
+        if self.stripe_subscription_id or subscription_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
-            subscription = stripe.Subscription.retrieve(self.stripe_subscription_id)
+            subscription = stripe.Subscription.retrieve(self.stripe_subscription_id or subscription_id)
             self.update_from_stripe(subscription)
             return subscription
 
@@ -741,13 +742,14 @@ class UsersCurrentPlan(models.Model):
         if self.stripe_subscription_id:
             response = stripe.Subscription.delete(self.stripe_subscription_id)
             data = self.get_subscription_summarized()
+            self.cancelled_stripe_subscription_id = self.stripe_subscription_id
             self.stripe_subscription_id = None
             self.termination_request_date = datetime.now()
             self.save()
             return data
 
-    def get_subscription_summarized(self, update=False):
-        subscription = self.get_subscription()
+    def get_subscription_summarized(self, update=False, subscription_id=None):
+        subscription = self.get_subscription(subscription_id)
         if subscription:
             if update:
                 update_from_plan_from_stripe.delay(self.uid, subscription)

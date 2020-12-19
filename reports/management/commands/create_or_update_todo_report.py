@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from django.core.management.base import BaseCommand
 from django.db.models import Q
 from django.conf import settings
+from django.contrib.auth.models import User
 
 from folders.models import Folder
 from issues.models import ToDo
@@ -54,32 +55,34 @@ class Command(BaseCommand):
 		while body:
 			data = json.loads(body)
 			try:
-				todo = ToDo.objects.using('reportdb').get(uid=data['todo_uid'])
+				folder = Folder.objects.using('reportdb').get(uid=data['folder_uid'])
+				assignee = User.objects.using('reportdb').get(id=data['user_id'])
 			except:
-				todo = None
+				folder = None
+				assignee = None
 
-			logger.info('Processing : %s' % todo)
+			logger.info('Processing Report of: %s' % assignee)
 
 			channel.basic_ack(method_frame.delivery_tag)
 			method_frame, header_frame, body = channel.basic_get('todo-reports')
 
-			if todo and todo.folder_id and todo.assignee_id and not (todo.folder_id, todo.assignee_id) in proccessed:
-				self.get_reports(todo, data['date'])
-				proccessed.append((todo.folder_id, todo.assignee_id))
+			if folder and assignee and not (folder.uid, assignee.id) in proccessed:
+				self.get_reports(folder, assignee, data['date'])
+				proccessed.append((folder.uid, assignee.id))
 		
 		channel.close()
 		connection.close()
 
 
-	def get_reports(self, to_do, start_date):
+	def get_reports(self, folder, assignee, start_date):
 
-		logger.info('get_reports %s' %to_do)
+		logger.info('get_reports %s - %s' %(assignee, folder))
 
 		start_date = dparser.parse(start_date).date()
 
 		report_dict = {}
 		for todo in ToDo.objects.using('reportdb').filter(Q(closed_date__date__gte=start_date) | 
-							Q(created__date__gte=start_date)).filter(folder=to_do.folder, assignee=to_do.assignee):
+							Q(created__date__gte=start_date)).filter(folder=folder, assignee=assignee):
 
 			delay = None
 			duration = None
@@ -121,11 +124,11 @@ class Command(BaseCommand):
 
 			if not (start_date,todo.assignee,to_do.folder) in report_dict:
 				d.update({'created_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, created__date=start_date, assignee=todo.assignee).count(),
-				'closed_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, assignee=todo.assignee, closed_date__date=start_date).count()})
+				'closed_count': ToDo.objects.using('reportdb').filter(folder=folder, assignee=todo.assignee, closed_date__date=start_date).count()})
 				report_dict[(start_date,todo.assignee,to_do.folder)] = [d]
 			else:
 				d.update({'created_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, created__date=start_date, assignee=todo.assignee).count(),
-				'closed_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, assignee=todo.assignee, closed_date__date=start_date).count()})
+				'closed_count': ToDo.objects.using('reportdb').filter(folder=folder, assignee=todo.assignee, closed_date__date=start_date).count()})
 				report_dict[(start_date,todo.assignee,to_do.folder)].append(d)
 				
 		self.create_or_update_report(report_dict)

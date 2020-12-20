@@ -541,6 +541,9 @@ class UserMembershipListView(BaseView):
                     member.todolist = todolist
                     member.save()
 
+                    if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
+                        member.state = Member.States.Active.value
+
                     # Save related contents here..
                     # result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))
                     # for item in result:
@@ -904,16 +907,18 @@ class UserMembershipDetailView(BaseView):
             member.member_role = member_role
 
             # Role validation method goes here
-            if member.state != Member.States.Active.value:
-                if role.validation_method == Role.ValidationMethods.NONE.value:
-                    member.state = Member.States.Active.value
-                elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
-                                                Role.ValidationMethods.EMAIL_DOMAIN.value]:
-                    member.state = Member.States.Pending.value
-                elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
-                    member.state = Member.States.Pending.value
-                elif role.validation_method == Role.ValidationMethods.PHONE.value:
-                    member.state = Member.States.Pending.value
+            # if member.state != Member.States.Active.value:
+            if role.validation_method == Role.ValidationMethods.NONE.value:
+                member.state = Member.States.Active.value
+            elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
+                                            Role.ValidationMethods.EMAIL_DOMAIN.value]:
+                member.state = Member.States.Pending.value
+            elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
+                member.state = Member.States.Pending.value
+            elif role.validation_method == Role.ValidationMethods.PHONE.value:
+                member.state = Member.States.Pending.value
+            if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
+                member.state = Member.States.Active.value
 
             # result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))
             # for item in result:
@@ -2924,6 +2929,13 @@ class UsersForNetworkView(BaseView):
                 Q(user__last_name__icontains=query))
         else:
             queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
+        channel = request.GET.get('channel', None)
+        if channel:
+            if Channel.objects.filter(uid=channel).first():
+                member_uids = ChannelMember.objects.filter(channel_id=channel).values_list('member_id', flat=True)
+                queryset = queryset.filter(uid__in=member_uids)
+            else:
+                raise ErrorBadRequest(_("Please provide a valid channel"))
         return self.paginate(queryset)
 
 

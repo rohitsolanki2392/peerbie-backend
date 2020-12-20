@@ -84,12 +84,12 @@ class Device(models.Model):
             network = None
 
         if network:
-            if cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network=network).exists():
-                device = cls.objects.get_queryset(fetch_all=True).filter(
-                    os=os, udid=udid, network=network).first()
+            if cls.objects.filter(os=os, udid=udid, token=token, network=network).exists():
+                device = cls.objects.filter(
+                    os=os, udid=udid, network=network, token=token).first()
         else:
-            if cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network__isnull=True).exists():
-                device = cls.objects.get_queryset(fetch_all=True).filter(os=os, udid=udid, network__isnull=True).first()
+            if cls.objects.filter(os=os, udid=udid, token=token, network__isnull=True).exists():
+                device = cls.objects.filter(os=os, udid=udid, token=token, network__isnull=True).first()
 
         if not device:
             # If unable to fetch the device from db, create one new, with available data.

@@ -263,7 +263,7 @@ class FCM(NotificationServiceBase):
         Checks if there are new canonical tokens for a device and updates them on
         the DB.
         """
-        from devices.models import Device, OnDemandNotification
+        from devices.models import OnDemandNotification
         try:
             if isinstance(self.content, OnDemandNotification):
                 inappnotification_type = InAppNotificationType.objects.get(slug='external-demand-notification')
@@ -282,39 +282,41 @@ class FCM(NotificationServiceBase):
                 report.message_id = message_id[:49] if message_id and isinstance(message_id, str) else None
                 report.status_message = response['results'][0].get('error', None)
                 report.save()
+                if report.status_message in ['NotRegistered', 'InvalidRegistration', 'MismatchSenderId']:
+                    self.device.delete()
         except Exception as e:
             print ("some errors caused with report: ", e)
             pass
 
-        # Handling errors
-        if 'errors' in response:
-            for error, tokens in response['errors'].items():
-                # Check for errors and act accordingly
-                if error == 'NotRegistered':
-                    # Remove token from database
-                    for token in tokens:
-                        devices = Device.objects.from_token(token).\
-                            filter(os=Device.OperatingSystems.ANDROID.value)
+        # # Handling errors
+        # if 'errors' in response:
+        #     for error, tokens in response['errors'].items():
+        #         # Check for errors and act accordingly
+        #         if error == 'NotRegistered':
+        #             # Remove token from database
+        #             for token in tokens:
+        #                 devices = Device.objects.from_token(token).\
+        #                     filter(os=Device.OperatingSystems.ANDROID.value)
 
-                        # Output the devices before removing
-                        for dev in devices:
-                            debug.info("Unlinking Android device [%s]", str(dev.udid))
-                            dev.token = ''
-                            dev.save()
+        #                 # Output the devices before removing
+        #                 for dev in devices:
+        #                     debug.info("Unlinking Android device [%s]", str(dev.udid))
+        #                     dev.token = ''
+        #                     dev.save()
 
-        if not ('canonical' in response):
-            return
+        # if not ('canonical' in response):
+        #     return
 
-        # If there are GCID updates, process them
-        for old_token, new_token in response['canonical'].items():
-            if Device.objects.filter(token=new_token, os=Device.OperatingSystems.ANDROID.value).exists():
-                existing_device = Device.objects.filter(token=new_token, os=Device.OperatingSystems.ANDROID.value)[0]
-                existing_device.merge(self.device)
+        # # If there are GCID updates, process them
+        # for old_token, new_token in response['canonical'].items():
+        #     if Device.objects.filter(token=new_token, os=Device.OperatingSystems.ANDROID.value).exists():
+        #         existing_device = Device.objects.filter(token=new_token, os=Device.OperatingSystems.ANDROID.value)[0]
+        #         existing_device.merge(self.device)
 
-            devices = Device.objects.filter(token=old_token, os=Device.OperatingSystems.ANDROID.value)
-            for device in devices:
-                device.token = new_token
-                device.save()
+        #     devices = Device.objects.filter(token=old_token, os=Device.OperatingSystems.ANDROID.value)
+        #     for device in devices:
+        #         device.token = new_token
+        #         device.save()
 
     def prepare_send_ondemand_notification(self, ondemand_notification, user=None):
         "Prepares payload for an on demand notification"

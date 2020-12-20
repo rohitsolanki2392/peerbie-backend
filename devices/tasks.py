@@ -323,7 +323,7 @@ def update_device_badge_count(data):
     token = data.get('token')
     os = 1 if data.get('token') else 0
     udid = data.get('udid')
-    Device.objects.filter(uid=udid).update(badge_count=0)
+    Device.objects.filter(udid=udid).update(badge_count=0)
     device = Device.objects.filter(token=token, udid=udid).first()
     username = data.get('username')
     user = User.objects.get(username=username)

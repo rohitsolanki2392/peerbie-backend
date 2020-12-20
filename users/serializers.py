@@ -11,7 +11,7 @@ from networks.models import Member
 
 from geo.serializers import AddressSerializer, CountrySerializer
 from uploads.serializers import UploadSerializer
-from utils.cache.utils import cached
+# from utils.cache.utils import cached
 
 
 class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -92,6 +92,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     firstName = serializers.CharField(source='user.first_name')
     lastName = serializers.CharField(source='user.last_name')
     email = serializers.CharField(source='user.email')
+    muted = serializers.SerializerMethodField()
 
     @property
     def get_recent_author_image(self):
@@ -107,7 +108,7 @@ class ProfileSerializer(serializers.ModelSerializer):
                    'startup_uid', 'phone_number', 'last_seen', 'point',
                    'zoom_token', 'zoom_user_id', 'zoom_acc_id', 'user', 'contact', 'image',
                    'city', 'startup_type', 'language',
-                   'current_location', 'hometown_location')
+                   'current_location', 'hometown_location', 'muted')
 
     def get_name(self, obj):
         return obj.get_full_name
@@ -165,6 +166,9 @@ class ProfileSerializer(serializers.ModelSerializer):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
         super(ProfileSerializer, self).__init__(*args, **kwargs)
+
+    def get_muted(self, obj):
+        return obj.user.user_notification.first().uid if obj.user.user_notification.exists() else None
 
 
 class ContactInformationSerializer(serializers.ModelSerializer):

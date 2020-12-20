@@ -108,7 +108,7 @@ class ProfileSerializer(serializers.ModelSerializer):
                    'startup_uid', 'phone_number', 'last_seen', 'point',
                    'zoom_token', 'zoom_user_id', 'zoom_acc_id', 'user', 'contact', 'image',
                    'city', 'startup_type', 'language',
-                   'current_location', 'hometown_location', 'muted')
+                   'current_location', 'hometown_location')
 
     def get_name(self, obj):
         return obj.get_full_name

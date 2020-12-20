@@ -96,6 +96,7 @@ class Logger(object):
         for reos, regex in OS_REGEXES:
             if regex.search(agent):
                 os = reos
+        print ("////////////////", os)
         if not os:
             from user_agents import parse
             agent = parse(agent)

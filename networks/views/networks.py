@@ -907,16 +907,16 @@ class UserMembershipDetailView(BaseView):
             member.member_role = member_role
 
             # Role validation method goes here
-            if member.state != Member.States.Active.value:
-                if role.validation_method == Role.ValidationMethods.NONE.value:
-                    member.state = Member.States.Active.value
-                elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
-                                                Role.ValidationMethods.EMAIL_DOMAIN.value]:
-                    member.state = Member.States.Pending.value
-                elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
-                    member.state = Member.States.Pending.value
-                elif role.validation_method == Role.ValidationMethods.PHONE.value:
-                    member.state = Member.States.Pending.value
+            # if member.state != Member.States.Active.value:
+            if role.validation_method == Role.ValidationMethods.NONE.value:
+                member.state = Member.States.Active.value
+            elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
+                                            Role.ValidationMethods.EMAIL_DOMAIN.value]:
+                member.state = Member.States.Pending.value
+            elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
+                member.state = Member.States.Pending.value
+            elif role.validation_method == Role.ValidationMethods.PHONE.value:
+                member.state = Member.States.Pending.value
             if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
                 member.state = Member.States.Active.value
 

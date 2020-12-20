@@ -541,6 +541,9 @@ class UserMembershipListView(BaseView):
                     member.todolist = todolist
                     member.save()
 
+                    if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
+                        member.state = Member.States.Active.value
+
                     # Save related contents here..
                     # result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))
                     # for item in result:
@@ -914,6 +917,8 @@ class UserMembershipDetailView(BaseView):
                     member.state = Member.States.Pending.value
                 elif role.validation_method == Role.ValidationMethods.PHONE.value:
                     member.state = Member.States.Pending.value
+            if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
+                member.state = Member.States.Active.value
 
             # result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))
             # for item in result:

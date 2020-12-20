@@ -718,7 +718,10 @@ class Profile(models.Model, CacheableMixin):
         stripe.api_key = settings.STRIPE_SECRET_KEY
         return stripe.Customer.retrieve(id=self.get_stripe_customer_id())
 
-    def get_stripe_payment_method(self):
+    def get_stripe_payment_method(self, payment_method_id=None):
+        if payment_method_id:
+            stripe.api_key = settings.STRIPE_SECRET_KEY
+            return stripe.PaymentMethod.retrieve(payment_method_id)
         if self.stripe_customer_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
             cards = stripe.PaymentMethod.list(

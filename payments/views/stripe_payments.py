@@ -515,7 +515,8 @@ class ActiveTransactions(BaseView):
             seats_count = int(seats_count)
         except ValueError:
             seats_count = 0
-        actions_append, response = current_plan.manage_plan(seats_count, subscription_template, subscription_period)
+        actions_append, response = current_plan.manage_plan(seats_count, subscription_template,
+                                                            subscription_period, payment_id=payment_id)
         actions.append(actions_append)
         if action == 'cancel':
             response = Response(current_plan.delete_stripe_subscription())
@@ -635,7 +636,7 @@ class SubscriptionViews(BaseView):
                                                            ).first()
             if current_plan:
                 actions, response = current_plan.manage_plan(seats_count, subscription_template,
-                                                             subscription_period)
+                                                             subscription_period, payment_method_id)
                 if response:
                     response.data.update({'actions': actions})
                     return response

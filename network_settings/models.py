@@ -2521,7 +2521,7 @@ class SubscriptionTemplate(models.Model):
     @property
     def summarized(self):
         return {
-            'uid': self.uid,
+            'uid': str(self.uid),
             'name': self.name,
             'fee': self.fee,
             'renewal_frequency': self.RenewalFreequencies.to_slug(self.renewal_freequency),
@@ -2673,6 +2673,7 @@ class SubscriptionTemplate(models.Model):
             renewable_date = subscription.get('current_period_end')
             from payments.models import Currency
             amount = amount * subscription.get('quantity')
+            action_string = "plan: {0} seats:{1} interval: {2}".format(self.name, seats_count, interval)
             transaction = Transaction.objects.create(stripe_charge_id=stripe_subscription_id,
                                                      stripe_subscription_id=stripe_subscription_id,
                                                      member=member, status=status,
@@ -2686,6 +2687,9 @@ class SubscriptionTemplate(models.Model):
                                                      start_date=datetime.fromtimestamp(start_date),
                                                      renewable_date=datetime.fromtimestamp(renewable_date),
                                                      stripe_response_details=json.dumps(subscription),
+                                                     stripe_payment_method_id=payment_method_id,
+                                                     action=Transaction.Action.CREATESUBSCRIPTION.value,
+                                                     action_string=action_string
                                                      )
             number_of_seats = 0
             if state == Transaction.States.OK.value:
@@ -2699,13 +2703,16 @@ class SubscriptionTemplate(models.Model):
                             user_current_plan.renewable_date < transaction.renewable_date:
                         user_current_plan.renewable_date = transaction.renewable_date
                     user_current_plan.subscription_template = transaction.subscription_template
-                    user_current_plan.transactions.add(transaction)
                     if created:
                         user_current_plan.start_date = transaction.start_date
                         user_current_plan.termination_request_date = transaction.termination_request_date
                     user_current_plan.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
                     user_current_plan.stripe_subscription_id = stripe_subscription_id
                     user_current_plan.save()
+                    transaction.stripe_response_details = json.dumps(user_current_plan.get_subscription_summarized(
+                        payment_method_id=payment_method_id))
+                    transaction.save()
+                    user_current_plan.transactions.add(transaction)
                     number_of_seats = user_current_plan.number_of_seats
 
             return {

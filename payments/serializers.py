@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 
 from rest_framework import serializers
@@ -13,6 +14,7 @@ class TransactionSerializer(serializers.ModelSerializer):
     subscription_plan = serializers.SerializerMethodField()
     state = serializers.CharField(source='get_state_display')
     subscription_stripe_data = serializers.SerializerMethodField()
+    action = serializers.CharField(source='action_string')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -23,7 +25,7 @@ class TransactionSerializer(serializers.ModelSerializer):
         model = Transaction
         fields = ('uid', 'amount', 'user', 'state', 'status',
                   'start_date', 'renewable_date', 'number_of_seats', 'network', 'subscription_plan',
-                  'subscription_stripe_data')
+                  'subscription_stripe_data', 'action')
 
     def get_user(self, obj):
         return UserSerializer(instance=obj.user, context={'network': obj.network, 'user': self.user}).data
@@ -39,8 +41,10 @@ class TransactionSerializer(serializers.ModelSerializer):
         return None
 
     def get_subscription_stripe_data(self, obj):
-        subscription_id = obj.stripe_subscription_id or obj.cancelled_stripe_subscription_id
-        return obj.get_subscription_summarized(update=True, subscription_id=subscription_id)
+        try:
+            return json.loads(obj.stripe_response_details)
+        except Exception:
+            return obj.stripe_response_details
 
 
 class CurrentPlanSerializer(serializers.ModelSerializer):

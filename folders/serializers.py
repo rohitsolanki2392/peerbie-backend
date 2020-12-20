@@ -33,6 +33,7 @@ class FolderSerializer(serializers.ModelSerializer):
     total_members = serializers.SerializerMethodField()
     user_open_todos = serializers.SerializerMethodField()
     user_total_todos = serializers.SerializerMethodField()
+    follow = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -48,7 +49,7 @@ class FolderSerializer(serializers.ModelSerializer):
                   'post_uid', 'privacy', 'custom_privacy', 'description', 'collaboration',
                   'user', 'channel', 'name', 'share_url', 'repeat_cycle', 'issue_status',
                   'muted', 'network', 'active_members', 'total_members', 'product_name',
-                  'user_open_todos', 'user_total_todos')
+                  'user_open_todos', 'user_total_todos', 'follow')
 
     def get_post_count(self, obj):
         return obj.attachments.exclude(

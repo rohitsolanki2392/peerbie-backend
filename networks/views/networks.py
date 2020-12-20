@@ -2929,6 +2929,13 @@ class UsersForNetworkView(BaseView):
                 Q(user__last_name__icontains=query))
         else:
             queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
+        channel = request.GET.get('channel', None)
+        if channel:
+            if Channel.objects.filter(uid=channel).first():
+                member_uids = ChannelMember.objects.filter(channel_id=channel).values_list('member_id', flat=True)
+                queryset = queryset.filter(uid__in=member_uids)
+            else:
+                raise ErrorBadRequest(_("Please provide a valid channel"))
         return self.paginate(queryset)
 
 

@@ -23,7 +23,7 @@ from ..views.locations import LocationForNetworkView, LocationCategoryForNetwork
 from folders.views.folders import IssueCollectionsListView, IssueCollectionsContentsView
 from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView
 from folders.views.todolists import ToDoListListView
-from reports.views.todoreports import ToDoReportView
+from reports.views.todoreports import ToDoReportView, TimeSheetReportView
 
 app_name = 'networks'
 
@@ -110,5 +110,6 @@ urlpatterns = [
          name='network-projects-details'),
     path('<uuid:network_uid>/todo-reports/', ToDoReportView.as_view(),
          name='network-reports'),
-
+    path('<uuid:network_uid>/timesheet-reports/', TimeSheetReportView.as_view(),
+         name='network-reports'),
 ]

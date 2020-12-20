@@ -493,6 +493,8 @@ class ActiveTransactions(BaseView):
         subscription_template_id = request.POST.get('subscription_template')
         payment_id = request.POST.get('payment_id')
         seats_count = request.POST.get('seats', 0)
+        if not network_uid:
+            raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid)
         subscription_template = None
         response = None
@@ -520,6 +522,11 @@ class ActiveTransactions(BaseView):
             actions.append('Cancelled Subscription')
         if response:
             response.data.update({'actions': actions})
+            updated_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid)
+            response.data.update({
+                'subscription_stripe_data': updated_plan.get_subscription_summarized(),
+                'invoice': updated_plan.get_invoice(),
+            })
             return response
         raise ErrorBadRequest(_('Incorrect Post'))
 
@@ -639,7 +646,7 @@ class SubscriptionViews(BaseView):
                                                                        seats_count=seats_count,
                                                                        interval=subscription_period)
             if response.get('subscription'):
-                return JsonResponse({
+                data = {
                     'stripe_subscription_id': response.get('subscription').get('id'),
                     'start_date': response.get('start_date'),
                     'amount': response.get('amount'),
@@ -650,7 +657,16 @@ class SubscriptionViews(BaseView):
                     'message': subscription_msg,
                     'seats_params': seats_params,
                     'transaction_id': response.get('transaction_id'),
-                }, status=200)
+                }
+                current_plan = UsersCurrentPlan.objects.filter(user=self.user, network=network,
+                                                               stripe_subscription_id__isnull=False
+                                                               ).first()
+                if current_plan:
+                    data.update({
+                        'subscription_stripe_data': current_plan.get_subscription_summarized(),
+                        'invoice': current_plan.get_invoice(),
+                    })
+                return JsonResponse(data, status=200)
             else:
                 return JsonResponse({'errors': response}, status=400)
         return JsonResponse({'errors': error_list}, status=403)

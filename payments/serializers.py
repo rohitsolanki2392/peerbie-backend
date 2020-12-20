@@ -12,6 +12,7 @@ class TransactionSerializer(serializers.ModelSerializer):
     network = serializers.SerializerMethodField()
     subscription_plan = serializers.SerializerMethodField()
     state = serializers.CharField(source='get_state_display')
+    subscription_stripe_data = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -21,7 +22,8 @@ class TransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Transaction
         fields = ('uid', 'amount', 'user', 'state', 'status',
-                  'start_date', 'renewable_date', 'number_of_seats', 'network', 'subscription_plan')
+                  'start_date', 'renewable_date', 'number_of_seats', 'network', 'subscription_plan',
+                  'subscription_stripe_data')
 
     def get_user(self, obj):
         return UserSerializer(instance=obj.user, context={'network': obj.network, 'user': self.user}).data
@@ -35,6 +37,10 @@ class TransactionSerializer(serializers.ModelSerializer):
         if obj.subscription_template:
             return obj.subscription_template.summarized
         return None
+
+    def get_subscription_stripe_data(self, obj):
+        subscription_id = obj.stripe_subscription_id or obj.cancelled_stripe_subscription_id
+        return obj.get_subscription_summarized(update=True, subscription_id=subscription_id)
 
 
 class CurrentPlanSerializer(serializers.ModelSerializer):
@@ -80,7 +86,8 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
         return 'Trial Over'
 
     def get_subscription_stripe_data(self, obj):
-        return obj.get_subscription_summarized(update=True)
+        subscription_id = obj.stripe_subscription_id or obj.cancelled_stripe_subscription_id
+        return obj.get_subscription_summarized(update=True, subscription_id=subscription_id)
 
     def get_invoice(self, obj):
         return obj.get_invoice()

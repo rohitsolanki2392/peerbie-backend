@@ -13,6 +13,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.conf import settings
 from django.db.models import QuerySet
 # from django.dispatch import receiver
+from django.utils.translation import ugettext as _
 
 # from uuidfield.fields import UUIDField
 

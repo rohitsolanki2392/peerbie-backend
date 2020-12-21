@@ -464,6 +464,11 @@ class TransactionsListView(BaseView):
         transaction_id = self.request.GET.get('transaction_id')
         if self.request.GET.get('transaction_id'):
             queryset = queryset.filter(uid=transaction_id)
+        else:
+            network_uid = request.GET.get('app_id', None) or request.GET.get('network', None)
+            if network_uid:
+                queryset = queryset.filter(network_id=network_uid)
+
         serializer = TransactionSerializer(queryset, many=True)
         return Response(serializer.data)
 

@@ -916,23 +916,23 @@ class UserContentNotification(models.Model):
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
 
-    @property
-    def is_muted(self):
-        today = datetime.now()
-        if self.mute_period == self.MutePeriod.ALL_THE_TIME.value:
-            return True
-        elif self.mute_period == self.MutePeriod.THIRTY_MINUTES.value:
-            return today <= self.mute_from + timedelta(minutes=30)
-        elif self.mute_period == self.MutePeriod.ONE_HOUR.value:
-            return today <= self.mute_from + timedelta(hours=1)
-        elif self.mute_period == self.MutePeriod.TWO_HOUR.value:
-            return today <= self.mute_from + timedelta(hours=2)
-        elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
-            return today <= self.mute_from + timedelta(hours=4)
-        elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
-            return today.date() == self.mute_from.date
-        elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
-            today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
+    # @property
+    # def is_muted(self):
+    #     today = datetime.now()
+    #     if self.mute_period == self.MutePeriod.ALL_THE_TIME.value:
+    #         return True
+    #     elif self.mute_period == self.MutePeriod.THIRTY_MINUTES.value:
+    #         return today <= self.mute_from + timedelta(minutes=30)
+    #     elif self.mute_period == self.MutePeriod.ONE_HOUR.value:
+    #         return today <= self.mute_from + timedelta(hours=1)
+    #     elif self.mute_period == self.MutePeriod.TWO_HOUR.value:
+    #         return today <= self.mute_from + timedelta(hours=2)
+    #     elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
+    #         return today <= self.mute_from + timedelta(hours=4)
+    #     elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
+    #         return today.date() == self.mute_from.date
+    #     elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
+    #         today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
 
 class InAppNotificationReport(models.Model):

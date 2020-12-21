@@ -204,7 +204,7 @@ def send_notifications(content):
                 if isinstance(content.content, Comment):
                     comment = content.content
                     # Check if the comment is from a post that user muted
-                    if user_content_notification and user_content_notification.is_muted:
+                    if user_content_notification:
                         if user_content_notification.content_uid == comment.content_uid:
                             send_notification = False
                             continue
@@ -222,7 +222,7 @@ def send_notifications(content):
                         send_notification = False
                 content_notification_setting = UserContentNotification.objects.filter(
                     user=member.user, network=network, content_uid=content.content_uid).first()
-                if content_notification_setting and content_notification_setting.is_muted:
+                if content_notification_setting:
                     send_notification = False
 
                 if send_notification:

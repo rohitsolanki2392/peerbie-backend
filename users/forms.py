@@ -429,9 +429,10 @@ class BulkUploadForm(forms.Form):
         csv_file = self.cleaned_data['csv_file']
 
         try:
-            csv.Sniffer().sniff(csv_file.read(1024).decode('UTF-8'))
+            csv.Sniffer().sniff(csv_file.read(102400).decode('UTF-8'))
             csv_file.seek(0)
-        except:
+        except Exception as e:
+            print(e)
             raise forms.ValidationError("Upload a valid CSV file!")
         try:
             records = csv.DictReader(codecs.iterdecode(self.cleaned_data['csv_file'], 'utf-8'))
@@ -460,9 +461,10 @@ class RoleChoiceField(forms.ChoiceField):
 
     def validate(self, value):
         from network_settings.models import Role
-        value = Role.objects.filter(id=value)
-        if not value.exists():
-            raise forms.ValidationError(_("Invalid choice"))
+        if value:
+            value = Role.objects.filter(id=value)
+            if not value.exists():
+                raise forms.ValidationError(_("Invalid choice"))
 
 
 class LevelChoiceField(forms.ChoiceField):

@@ -41,13 +41,13 @@ from django.views.generic import View as GenericView
 from rest_framework.response import Response
 from rest_framework import status
 
-from users.models import Work, Education, get_user_full_name
+from users.models import get_user_full_name
 from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting
 
 # from users.forms import ExternalUserSignupForm
 from posts.models import Post, PostAttachment
 from ..models import Network, Member, ChannelMember, Channel, UserActivityLog, filterable_roles
-from network_settings.models import Role, MemberRole, GROUP_ROLES, FIELD_NAME_MAP, SubscriptionTemplate, NetworkRole
+from network_settings.models import Role, MemberRole, SubscriptionTemplate, NetworkRole
 from ..forms import NetworkForm, NetworkMemberForm, NetworkCreateForm, LocationForm
 from ..tasks import membership_verification_email, membership_verification_sms, update_membership
 
@@ -461,32 +461,32 @@ class UserMembershipListView(BaseView):
     def post(self, request, username):
         # profile_data = None
         role = None
-        work = None
-        education = None
-        content = None
+        # work = None
+        # education = None
+        # content = None
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         network_uid = self.data.get('network', None)
         role = self.data.get('role')
-        education = self.data.get('education')
-        work = self.data.get('work')
+        # education = self.data.get('education')
+        # work = self.data.get('work')
         if role is not None:
             try:
                 role = Role.objects.get(slug=role)
             except:
                 raise ErrorBadRequest(_("Bad slug for role %s") % role)
 
-        if education is not None:
-            try:
-                content = Education.objects.get(uid=education)
-            except:
-                raise ErrorBadRequest(_("Invalid value %s for education") % education)
+        # if education is not None:
+        #     try:
+        #         content = Education.objects.get(uid=education)
+        #     except:
+        #         raise ErrorBadRequest(_("Invalid value %s for education") % education)
 
-        if work is not None:
-            try:
-                content = Work.objects.get(uid=work)
-            except:
-                raise ErrorBadRequest(_("Invalid value %s for work") % work)
+        # if work is not None:
+        #     try:
+        #         content = Work.objects.get(uid=work)
+        #     except:
+        #         raise ErrorBadRequest(_("Invalid value %s for work") % work)
 
         if not network_uid:
             raise ErrorBadRequest(_("Network is required"))
@@ -541,7 +541,7 @@ class UserMembershipListView(BaseView):
                     member.todolist = todolist
                     member.save()
 
-                    if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
+                    if member.user == network.admin:
                         member.state = Member.States.Active.value
 
                     # Save related contents here..
@@ -885,9 +885,6 @@ class UserMembershipDetailView(BaseView):
             member.state = Member.States.Active.value
         elif state and state in ['pending', '0', 0]:
             member.state = Member.States.Pending.value
-        else:
-            if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
-                member.state = Member.States.Active.value
         member.save()
 
         # Role update view.
@@ -917,7 +914,7 @@ class UserMembershipDetailView(BaseView):
                 member.state = Member.States.Pending.value
             elif role.validation_method == Role.ValidationMethods.PHONE.value:
                 member.state = Member.States.Pending.value
-            if member.network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
+            if member.user == member.network.admin:
                 member.state = Member.States.Active.value
 
             # result = copy.deepcopy(GROUP_ROLES.get(role.slug, {}))
@@ -989,12 +986,14 @@ class UserMembershipDetailView(BaseView):
             #                 if first_related_obj:
             #                     if self.data.get(result[item]['key']) and not validate_uuid4(
             #                             self.data.get(result[item]['key'])):
-            #                         setattr(first_related_obj, field_dict['field'], self.data.get(result[item]['key']))
+            #                         setattr(first_related_obj, field_dict['field'],
+            #                                 self.data.get(result[item]['key']))
             #                     first_related_obj.save()
             #                     setattr(content, field_dict['related_field'], first_related_obj)
             #             elif field_dict['level'] == 2:
             #                 if not getattr(content, field_dict['related_field']):
-            #                     first_related_obj = content._meta.get_field(field_dict['related_field']).related_model()
+            #                     first_related_obj = content._meta.get_field(
+            #                           field_dict['related_field']).related_model()
             #                 else:
             #                     first_related_obj = getattr(content, field_dict['related_field'])
 
@@ -1014,7 +1013,8 @@ class UserMembershipDetailView(BaseView):
             #                                     result[item]['key']))
             #                                 if isinstance(second_related_obj, Address):
             #                                     if not second_related_obj.source_id:
-            #                                         second_related_obj.source = GeoDataSource.objects.get(code='system')
+            #                                        second_related_obj.source = GeoDataSource.objects.get(
+            #                                            code='system')
             #                                     if not second_related_obj.city_id:
             #                                         if member.network.network_type == 3 and not member.network.city:
             #                                             raise ErrorBadRequest(
@@ -1024,15 +1024,17 @@ class UserMembershipDetailView(BaseView):
             #                                 second_related_obj.save()
             #                     if self.data.get(result[item]['key']) and not validate_uuid4(
             #                             self.data.get(result[item]['key'])):
-            #                         setattr(second_related_obj, field_dict['name'], self.data.get(result[item]['key']))
+            #                        setattr(second_related_obj, field_dict['name'], self.data.get(
+            #                            result[item]['key']))
             #                         second_related_obj.save()
             #                     if field_dict['field'] == 'city' and isinstance(second_related_obj, City):
             #                         first_related_obj.city = second_related_obj
             #                     else:
             #                         setattr(first_related_obj, field_dict['field'], second_related_obj)
             #                 else:
-            #                     if not validate_uuid4(self.data.get(result[item]['key'])):
-            #                         setattr(first_related_obj, field_dict['field'], self.data.get(result[item]['key']))
+            #                    if not validate_uuid4(self.data.get(result[item]['key'])):
+            #                        setattr(first_related_obj, field_dict['field'],
+            #                                self.data.get(result[item]['key']))
             #                 if isinstance(first_related_obj, Address):
             #                     if not first_related_obj.source_id:
             #                         first_related_obj.source = GeoDataSource.objects.get(code='system')
@@ -1041,7 +1043,8 @@ class UserMembershipDetailView(BaseView):
 
             #             elif field_dict['level'] == 3:
             #                 if not getattr(content, field_dict['related_field']):
-            #                     first_related_obj = content._meta.get_field(field_dict['related_field']).related_model()
+            #                    first_related_obj = content._meta.get_field(
+            #                        field_dict['related_field']).related_model()
             #                     if first_related_obj._meta.get_field(field_dict['field']).related_model:
             #                         second_related_obj = first_related_obj._meta.get_field(
             #                             field_dict['field']).related_model()

@@ -560,9 +560,11 @@ class PeerbieUserAdmin(UserAdmin):
                 network_obj = Network.objects.get(uid=network)
                 if level_id and SubscriptionTemplate.objects.filter(uid=level_id).first():
                     level = SubscriptionTemplate.objects.get(uid=level_id)
-                    filename = network_obj.name.replace(' ', '_') + '_' + role.slug + '__' + str(level.uid) + '.csv'
+                    network_name_modified = network_obj.name.replace(' ', '_')[:15]
+                    filename = network_name_modified + '_' + role.slug + '__' + str(level.uid) + '.csv'
                 else:
-                    filename = Network.objects.get(uid=network).name.replace(' ', '_') + '_' + role.slug + '.csv'
+                    network_name_modified = Network.objects.get(uid=network).name.replace(' ', '_')[:15]
+                    filename = network_name_modified + '_' + role.slug + '.csv'
                 result = copy.deepcopy(GROUP_ROLES[role.slug])
                 response = HttpResponse(content_type='text/csv')
                 response['Content-Disposition'] = 'attachment; filename="' + filename + '"'

@@ -560,9 +560,11 @@ class PeerbieUserAdmin(UserAdmin):
                 network_obj = Network.objects.get(uid=network)
                 if level_id and SubscriptionTemplate.objects.filter(uid=level_id).first():
                     level = SubscriptionTemplate.objects.get(uid=level_id)
-                    filename = network_obj.name.replace(' ', '_') + '_' + role.slug + '__' + str(level.uid) + '.csv'
+                    network_name_modified = network_obj.name.replace(' ', '_')[:15]
+                    filename = network_name_modified + '_' + role.slug + '__' + str(level.uid) + '.csv'
                 else:
-                    filename = Network.objects.get(uid=network).name.replace(' ', '_') + '_' + role.slug + '.csv'
+                    network_name_modified = Network.objects.get(uid=network).name.replace(' ', '_')[:15]
+                    filename = network_name_modified + '_' + role.slug + '.csv'
                 result = copy.deepcopy(GROUP_ROLES[role.slug])
                 response = HttpResponse(content_type='text/csv')
                 response['Content-Disposition'] = 'attachment; filename="' + filename + '"'
@@ -710,6 +712,38 @@ class PeerbieUserAdmin(UserAdmin):
                             translation.activate(language.code)
                     except:
                         country = None
+
+                    # if 'sex' in line:
+                    #     del row['sex']
+
+                    # if 'DOB' in line:
+                    #     del line['DOB']
+                    # line = {k.strip().split('_')[0] + k.strip().split('_')[1].capitalize()
+                    #         if k in ['kid_sex', 'kid_age'] else k: v for k, v in line.items()}
+
+                    if all(line.get(i) for i in ('location', 'location_state')):
+                        location = City.objects.filter(
+                            name__iexact=line['location'], state__name__iexact=line['location_state'])[0].uid
+                        line['location'] = location
+
+                    if all(line.get(i) for i in ('hometown', 'hometown_state')):
+                        hometown = City.objects.filter(
+                            name__iexact=line['hometown'], state__name__iexact=line['hometown_state'])[0].uid
+                        line['home_town'] = hometown
+
+                    if all(line.get(i) for i in ('grew_location', 'grew_location_state')):
+
+                        grew_location = City.objects.filter(
+                            name__iexact=line['grew_location'], state__name__iexact=line['grew_location_state'])[0].uid
+                        line['grewLocation'] = grew_location
+
+                    if line.get('department'):
+                        department = Department.objects.filter(name__iexact=line['department']).first()
+                        if not department:
+                            department = Department.objects.filter(name_tr=line['department']).first()
+                        if department:
+                            department = department.uid
+                            line['department'] = department
 
                     # values 'm' or 'f' is accepted
                     sex = line['sex']

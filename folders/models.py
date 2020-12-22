@@ -170,6 +170,9 @@ class Folder(CacheableMixin, models.Model):
         else:
             folder = cls(slug=slug, user=issue.network.admin,
                          name=name, issue_collection=True, collaboration=False, network=issue.network)
+            folder.custom_privacy = product.custom_privacy
+            folder.content_privacy = product.content_privacy
+            folder.channel = product.channel
             folder.save()
         if assign_folder:
             issue.channel = folder.channel

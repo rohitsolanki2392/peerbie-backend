@@ -213,13 +213,6 @@ class IssueListView(IssueViewBase):
 
                 first_product = valid_products.pop()
                 issue.product = first_product
-                if first_product:
-                    if not issue.content_privacy:
-                        issue.content_privacy = first_product.content_privacy
-                    if not issue.channel:
-                        issue.channel = first_product.channel
-                    if not issue.custom_privacy:
-                        issue.custom_privacy = first_product.custom_privacy
                 issue.title = '[%s] - %s' % (issue.product.slug, title)
                 issue.share_url = generate_branch_io_share_url(issue)
                 issue.save()

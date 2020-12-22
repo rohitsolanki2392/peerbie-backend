@@ -156,7 +156,7 @@ class BaseView(generics.GenericAPIView):
             user = self.user if self.user and self.user.is_authenticated else None
         except:
             user = None
-        # Logger.log(self, user=user)
+        Logger.log(self, user=user)
 
         # Updating user login
         # self.update_last_login()

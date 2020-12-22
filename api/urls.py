@@ -17,7 +17,7 @@ from generic.views.welcomes import WelcomeForMemberListView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView
-from issues.views.todos import ToDoListView, ToDoDetailView
+from issues.views.todos import ToDoListView, ToDoDetailView, ProjectToDoCountForDatesView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, set_password_custom
 from users.views.registrations import PreSignUpView, RegistrationView
 from issues.views.todos import ToDoCountForDatesView
@@ -60,6 +60,8 @@ urlpatterns = [
     path('todolists/<uuid:todolist_uid>/todos/', ToDoListView.as_view(), name='todolist-todos'),
     path('todolists/<uuid:todolist_uid>/todo_count_dates/', ToDoCountForDatesView.as_view(),
          name='network-todo-count'),
+    path('projects/<uuid:project_uid>/todo_count_dates/', ProjectToDoCountForDatesView.as_view(),
+         name='project-todo-count'),
 
     path('todos/<uuid:todo_uid>/', ToDoDetailView.as_view(), name='todo detail'),
     path('zoom-auth/', ZoomOauthView.as_view(), name='zoom_auth'),

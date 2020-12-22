@@ -861,9 +861,14 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
         def get(self, request, project_uid):
             if not self.user.is_authenticated:
                 raise ErrorPermissions()
-            project = get_object_or_404(Project, uid=project_uid)
+            project = get_object_or_404(Project, pk=project_uid)
+            issue_status = request.GET.get('status', 'open')
+            try:
+                issue_status = Issue.Status.from_slug(issue_status)
+            except KeyError:
+                raise ErrorBadRequest("Status must be in {0}".format(",".join(Issue.Status.as_slugs())))
             from_date, end_date = self.get_dates(request)
-            tasks = ToDo.objects.filter(project=project, status=Issue.Status.OPEN.value)
+            tasks = ToDo.objects.filter(project=project, status=issue_status)
             daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                        created__date__range=[from_date, end_date]).annotate(
                 date=TruncDay('created')).values("date").annotate(

@@ -859,6 +859,7 @@ class UserMembershipDetailView(BaseView):
 
         member = get_object_or_404(Member, pk=member_uid)
         member.delete_from_cache()
+        old_role = member.role
         current_member_state = member.state
         if not self.user.is_authenticated:
             raise ErrorPermissions()
@@ -905,15 +906,16 @@ class UserMembershipDetailView(BaseView):
 
             # Role validation method goes here
             # if member.state != Member.States.Active.value:
-            if role.validation_method == Role.ValidationMethods.NONE.value:
-                member.state = Member.States.Active.value
-            elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
-                                            Role.ValidationMethods.EMAIL_DOMAIN.value]:
-                member.state = Member.States.Pending.value
-            elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
-                member.state = Member.States.Pending.value
-            elif role.validation_method == Role.ValidationMethods.PHONE.value:
-                member.state = Member.States.Pending.value
+            if role != old_role:
+                if role.validation_method == Role.ValidationMethods.NONE.value:
+                    member.state = Member.States.Active.value
+                elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
+                                                Role.ValidationMethods.EMAIL_DOMAIN.value]:
+                    member.state = Member.States.Pending.value
+                elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
+                    member.state = Member.States.Pending.value
+                elif role.validation_method == Role.ValidationMethods.PHONE.value:
+                    member.state = Member.States.Pending.value
             if member.user == member.network.admin:
                 member.state = Member.States.Active.value
 

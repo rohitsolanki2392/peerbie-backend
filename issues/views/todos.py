@@ -786,22 +786,11 @@ class ToDoForUserListView(BaseView):
         return queryset
 
 
-class ToDoCountForDatesView(BaseView):
-    """
-    Lists all the todolists associated with the user.
+class CountForDatesMixin(BaseView):
+    """Mixin for todos"""
 
-    url: alpha/networks/<todolist_uid>/todocounts/
-
-    form: folders.forms.FolderForm
-
-    """
-
-    serializer_class = ToDoSerializer
-
-    def get(self, request, todolist_uid):
-        if not self.user.is_authenticated:
-            raise ErrorPermissions()
-
+    def get_dates(self, request):
+        """Get start date and end date from request."""
         today = date.today()
         end_of_month = today + relativedelta(day=1, months=+1, days=-1)
         start_of_month = today + relativedelta(day=1)
@@ -817,6 +806,25 @@ class ToDoCountForDatesView(BaseView):
             end_date = dparser.parse(end_date, fuzzy=True)
         else:
             end_date = end_of_month
+        return from_date, end_date
+
+
+class ToDoCountForDatesView(CountForDatesMixin):
+    """
+    Lists all the todolists associated with the user.
+
+    url: alpha/networks/<todolist_uid>/todocounts/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, todolist_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        from_date, end_date = self.get_dates(request)
         todolist = get_object_or_404(ToDoList.objects.only('uid'), pk=todolist_uid)
         tasks = ToDo.objects.filter(folder=todolist, status=Issue.Status.OPEN.value)
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
@@ -837,3 +845,40 @@ class ToDoCountForDatesView(BaseView):
         daily_tasks = list(daily_tasks)
         daily_tasks.extend(extra_lists)
         return JsonResponse({"data": daily_tasks}, status=200)
+
+
+class ProjectToDoCountForDatesView(CountForDatesMixin):
+        """
+        Lists all the todolists associated with the user.
+
+        url: alpha/projects/<project_uid>/todocounts/
+
+
+        """
+
+        serializer_class = ToDoSerializer
+
+        def get(self, request, project_uid):
+            if not self.user.is_authenticated:
+                raise ErrorPermissions()
+            project = get_object_or_404(Project, uid=project_uid)
+            from_date, end_date = self.get_dates(request)
+            tasks = ToDo.objects.filter(project=project, status=Issue.Status.OPEN.value)
+            daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
+                                       created__date__range=[from_date, end_date]).annotate(
+                date=TruncDay('created')).values("date").annotate(
+                created_count=Count('uid')).order_by("-date")
+            one_off_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value,
+                                         one_off__date__range=[from_date, end_date]).annotate(
+                date=TruncDay('one_off')).values("date").annotate(
+                created_count=Count('uid')).order_by("-date")
+            extra_lists = []
+            for dtask in daily_tasks:
+                for otask in one_off_tasks:
+                    if otask['date'] == dtask['date']:
+                        dtask['created_count'] += otask['created_count']
+                    else:
+                        extra_lists.append({'date': otask['date'], 'created_count': otask['created_count']})
+            daily_tasks = list(daily_tasks)
+            daily_tasks.extend(extra_lists)
+            return JsonResponse({"data": daily_tasks}, status=200)

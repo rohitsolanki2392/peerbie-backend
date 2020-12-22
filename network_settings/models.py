@@ -797,7 +797,7 @@ GROUP_ROLES = {
             'type': 'city',
             'filterable': True,
             'visible': True,
-            'mandatory': True,
+            'mandatory': False,
             'value': None,
             'simple': True,
             'CP': True,

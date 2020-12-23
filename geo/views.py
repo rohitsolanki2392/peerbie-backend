@@ -63,6 +63,7 @@ class CityListView(BaseView):
         query = params.get('query', None)
         near = params.get('near', None)
         use_distance = False
+        country = None
         if near and not query:
             try:
                 point = self.parse_point(near)
@@ -75,6 +76,10 @@ class CityListView(BaseView):
 
         if not queryset:
             queryset = City.objects.filter(verified=True)
+        if not country and self.user.is_authenticated:
+            country = self.user.profile.country
+            if country:
+                queryset = queryset.filter(country=country)
 
         # Apply filters and request
         queryset = self.filter_results(queryset)

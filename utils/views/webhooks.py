@@ -19,6 +19,7 @@ from posts.serializers import PostSerializer
 from notifications.serializers import InAppNotificationSerializer
 from networks.serializers import ChannelSerializer
 from folders.serializers import FolderSerializer
+from utils.helpers import get_privacy_filtered_results
 
 
 class AppRedirectView(GenericView):
@@ -81,22 +82,10 @@ class GetPostView(BaseView):
         post = get_object_or_404(Post, pk=post_uid)
         member = get_object_or_404(Member, pk=membership_uid)
         posts = Post.objects.filter(uid=post_uid, collection_post=False)
-        network = member.network
-        if member.content_privacy_conditions:
-            posts = posts.filter(
-                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                member.content_privacy_conditions |
-                Q(custom_privacy__icontains=member.user_id))
-
-        channel_uids = ChannelMember.objects.filter(channel__network=network,
-                                                    member__user=member.user,
-                                                    state=ChannelMember.States.Active.value).values_list(
-            'channel_id', flat=True)
-        posts = posts.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-        posts = posts.annotate_for_user(member.user)
+        posts = get_privacy_filtered_results(member, posts, member.user)
         if post in posts:
             post = posts[0]
-            serializer = PostSerializer(instance=post, network=network, user=member.user)
+            serializer = PostSerializer(instance=post, network=member.network, user=member.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         return Response({}, status=status.HTTP_200_OK)
@@ -136,10 +125,7 @@ class GetNotificationView(BaseView):
                         member.content_privacy_conditions |
                         Q(custom_privacy__icontains=user.id))
                 queryset = queryset | member_qs
-                channel_uids = ChannelMember.objects.filter(
-                    member__user=user).values_list('channel_id', flat=True)
-                queryset = queryset | InAppNotifications.objects.filter(
-                    uid=notification_uid, channel__isnull=False, channel_id__in=channel_uids)
+                queryset = get_privacy_filtered_results(member, queryset, member.user)
 
             queryset = queryset.exclude(
                 inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value)

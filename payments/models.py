@@ -642,11 +642,13 @@ class UsersCurrentPlan(models.Model):
                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value))
             stripe.Subscription.modify(self.stripe_subscription_id, coupon=coupon_id)
             action_string = "Interval: Annual"
-            self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription(),
-                                    subscription_template=self.subscription_template,
-                                    stripe_charge_id=price_id, seats=0,
-                                    action_string=action_string, payment_method_id=payment_id)
-            return self.get_subscription_summarized()
+            data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription(),
+                                           subscription_template=self.subscription_template,
+                                           stripe_charge_id=price_id, seats=0,
+                                           action_string=action_string, payment_method_id=payment_id)
+            response = {'transaction_id': data.get('transaction_id')}
+            response.update(self.get_subscription_summarized())
+            return response
         return {'error': 'Already on annual plan'}
 
     def downgrade_monthly(self, payment_id):
@@ -660,11 +662,13 @@ class UsersCurrentPlan(models.Model):
                                                           quantity=seats)
             stripe.Subscription.delete_discount(self.stripe_subscription_id)
             action_string = "Interval: Monthly"
-            self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription(),
-                                    subscription_template=self.subscription_template,
-                                    seats=0, stripe_charge_id=price_id,
-                                    action_string=action_string, payment_method_id=payment_id)
-            return self.get_subscription_summarized()
+            data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription(),
+                                           subscription_template=self.subscription_template,
+                                           seats=0, stripe_charge_id=price_id,
+                                           action_string=action_string, payment_method_id=payment_id)
+            response = {'transaction_id': data.get('transaction_id')}
+            response.update(self.get_subscription_summarized())
+            return response
         return {'error': 'Already on monthly plan'}
 
     def change_subscription_plan(self, subscription_template, subscription_period, payment_id):
@@ -683,11 +687,14 @@ class UsersCurrentPlan(models.Model):
                 pass
         self.save()
         action_string = "Plan: {0}".format(subscription_template.name)
-        self.update_transaction(Transaction.Action.CHANGEPLAN.value, self.get_subscription(),
-                                subscription_template,
-                                stripe_charge_id=price_id, seats=0,
-                                action_string=action_string, payment_method_id=payment_id)
-        return self.get_subscription_summarized()
+        data = self.update_transaction(Transaction.Action.CHANGEPLAN.value, self.get_subscription(),
+                                       subscription_template,
+                                       stripe_charge_id=price_id, seats=0,
+                                       action_string=action_string,
+                                       payment_method_id=payment_id)
+        response = {'transaction_id': data.get('transaction_id')}
+        response.update(self.get_subscription_summarized())
+        return response
 
     def update_transaction(self, action, subscription, subscription_template, stripe_charge_id=None,
                            seats=None, action_string='', payment_method_id=None):
@@ -774,6 +781,13 @@ class UsersCurrentPlan(models.Model):
             self.stripe_subscription_id = None
             self.termination_request_date = datetime.now()
             self.save()
+            action_string = 'Subscription: Cancelled'
+            transaction_data = self.update_transaction(Transaction.Action.CANCELLED.value, response,
+                                                       self.subscription_template,
+                                                       stripe_charge_id='', seats=0,
+                                                       action_string=action_string,
+                                                       payment_method_id=None)
+            data.update({'transaction_id': transaction_data.get('transaction_id')})
             return data
 
     def get_subscription_summarized(self, update=False, subscription_id=None, payment_method_id=False):
@@ -830,7 +844,7 @@ class UsersCurrentPlan(models.Model):
                 actions.append('Seat Count Updated')
             else:
                 raise ErrorBadRequest(_('Total Seats must be higher than zero'))
-        if subscription_template != self.subscription_template:
+        if subscription_template and subscription_template != self.subscription_template:
             if subscription_period:
                 response = Response(self.change_subscription_plan(subscription_template,
                                                                   subscription_period, payment_id))

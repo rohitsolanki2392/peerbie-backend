@@ -443,9 +443,11 @@ class ToDoListCountsForUserListView(BaseView):
         today_closed_todos = todo_queryset.filter(
             status=ToDo.Status.CLOSED.value,
             closed_date__date=datetime.now().date()).count()
-        today_user_open_todos = user_open_todos.filter(
+        today_user_open_todos = user_todos.filter(
+            status=ToDo.Status.OPEN.value,
             created__date=datetime.now().date()).count()
-        today_user_closed_todos = user_closed_todos.filter(
+        today_user_closed_todos = user_todos.filter(
+            status=ToDo.Status.CLOSED.value,
             closed_date__date=datetime.now().date()).count()
 
         data = {

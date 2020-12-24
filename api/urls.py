@@ -98,8 +98,8 @@ urlpatterns = [
 
     path('payments/', include('payments.urls', namespace='payments')),  # payments url
 
-    path('projects/<uuid:project_uid>/', ProjectToDoListView.as_view(), name='project-todos'),
-    path('products/<uuid:product_uid>/', ProductIssueListView.as_view(), name='product-isses'),
+    path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
+    path('products/<uuid:product_uid>/issues/', ProductIssueListView.as_view(), name='product-isses'),
 
 
 ]

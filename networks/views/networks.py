@@ -1338,7 +1338,7 @@ class MembershipListView(BaseView):
         else:
             queryset = queryset.filter(state=Member.States.Active.value)
 
-        if member.role and member.role.slug == 'external':
+        if member and member.role and member.role.slug == 'external':
             channel_uids = ChannelMember.objects.filter(
                 member=member).values_list('channel_id', flat=True)
             member_uids = ChannelMember.objects.filter(

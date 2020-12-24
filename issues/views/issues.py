@@ -438,6 +438,7 @@ class ProductsListView(IssueViewBase):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Product.objects.filter(network=network)
+        author_queryset = queryset.filter(user=self.user)
 
         if Member.objects.filter(network=network, user=self.user).exists():
             member = Member.objects.filter(network=network, user=self.user).first()
@@ -445,6 +446,8 @@ class ProductsListView(IssueViewBase):
             raise ErrorPermissions()
         queryset = get_privacy_filtered_results(member, queryset, self.user)
 
+        queryset = queryset | author_queryset
+        queryset = queryset.distinct()
         return self.paginate(queryset)
 
     def post(self, request, network_uid):
@@ -559,12 +562,15 @@ class ProjectsListView(IssueViewBase):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Project.objects.filter(network=network)
+        author_queryset = queryset.filter(user=self.user)
         if Member.objects.filter(network=network, user=self.user).exists():
             member = Member.objects.filter(network=network, user=self.user).first()
         else:
             raise ErrorPermissions()
 
         queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset | author_queryset
+        queryset = queryset.distinct()
 
         return self.paginate(queryset)
 

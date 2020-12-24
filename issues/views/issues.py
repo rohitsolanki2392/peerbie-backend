@@ -794,3 +794,25 @@ class IssueForUserListView(BaseView):
 
         queryset = queryset.distinct().order_by('-closed_date')
         return queryset
+
+
+class ProductIssueListView(BaseView):
+
+    serializer_class = IssueSerializer
+
+    def get(self, request, product_uid):
+
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+        else:
+            product = get_object_or_404(Product, pk=product_uid)
+        member = Member.objects.filter(user=self.user, network=product.network).first()
+        if not member:
+            raise ErrorPermissions()
+        queryset = Issue.objects.filter(product=product, network=product.network)
+
+        author_queryset = queryset.filter(user=self.user)
+
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset | author_queryset
+        return self.paginate(queryset)

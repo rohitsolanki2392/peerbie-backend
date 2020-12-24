@@ -887,3 +887,24 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
             daily_tasks = list(daily_tasks)
             daily_tasks.extend(extra_lists)
             return JsonResponse({"data": daily_tasks}, status=200)
+
+
+class ProjectToDoListView(BaseView):
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, project_uid):
+
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+        else:
+            project = get_object_or_404(Project, pk=project_uid)
+        member = Member.objects.filter(user=self.user, network=project.network).first()
+        if not member:
+            raise ErrorPermissions()
+        queryset = ToDo.objects.filter(project=project, network=project.network)
+
+        author_queryset = queryset.filter(user=self.user)
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset | author_queryset
+        return self.paginate(queryset)

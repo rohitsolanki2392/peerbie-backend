@@ -72,6 +72,7 @@ class PostSerializer(serializers.ModelSerializer):
     choices = serializers.SerializerMethodField()
     votes_formatted = serializers.SerializerMethodField()
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+    title = serializers.CharField(source='title_with_category')
     location_name = serializers.SerializerMethodField()
     privacy = serializers.SerializerMethodField()
     rsvp_count = serializers.SerializerMethodField()
@@ -119,7 +120,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'start_url',
                   'starts',
                   'state',
-                  'title_with_category',
+                  'title',
                   'hashtags',
                   'new_post',
                   'price',

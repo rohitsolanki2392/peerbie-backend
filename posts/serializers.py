@@ -119,7 +119,7 @@ class PostSerializer(serializers.ModelSerializer):
                   'start_url',
                   'starts',
                   'state',
-                  'title',
+                  'title_with_category',
                   'hashtags',
                   'new_post',
                   'price',

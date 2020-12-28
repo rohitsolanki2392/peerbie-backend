@@ -500,7 +500,7 @@ class Post(CacheableMixin, GeoObject):
             type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
-    @cached
+    # @cached
     def title_with_category(self):
         if self.network and self.network.post_category_title:
             return '(%(category)s) %(title)s' % {'category': self.category.name,

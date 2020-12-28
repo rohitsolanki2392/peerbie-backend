@@ -1331,10 +1331,22 @@ class MembershipListView(BaseView):
         queryset = Member.objects.filter(network=network, visibility=True)
         member = Member.objects.filter(network=network, user=self.user).first()
 
-        if (self.user.id == network.admin_id) or (member and member.type == Member.Types.Admin.value):
-            queryset = queryset.filter(state__in=[Member.States.Active.value, Member.States.Pending.value])
+        if (self.user.id == network.admin_id) or \
+                (member and member.type == Member.Types.Admin.value):
+            queryset = queryset.filter(
+                state__in=[Member.States.Active.value, Member.States.Pending.value])
         else:
             queryset = queryset.filter(state=Member.States.Active.value)
+
+        if member and member.role and member.role.slug == 'external':
+            channel_uids = ChannelMember.objects.filter(
+                member=member).values_list('channel_id', flat=True)
+            member_uids = ChannelMember.objects.filter(
+                channel_id__in=channel_uids).values_list('member_id', flat=True)
+            queryset = queryset.filter(
+                uid__in=member_uids, member_role__role__slug='external')
+        else:
+            queryset = queryset.exclude(member_role__role__slug='external')
 
         # queryset = queryset.exclude(user=self.user)
         queryset = queryset.select_related()
@@ -2926,6 +2938,7 @@ class UsersForNetworkView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
+        member = Member.objects.filter(user=self.user, network=network).first()
         query = request.GET.get('query', None)
         if query:
             queryset = Member.objects.filter(network=network,
@@ -2934,6 +2947,16 @@ class UsersForNetworkView(BaseView):
                 Q(user__last_name__icontains=query))
         else:
             queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
+        if member.role and member.role.slug == 'external':
+            channel_uids = ChannelMember.objects.filter(
+                member=member).values_list('channel_id', flat=True)
+            member_uids = ChannelMember.objects.filter(
+                channel_id__in=channel_uids).values_list('member_id', flat=True)
+            queryset = queryset.filter(
+                uid__in=member_uids, member_role__role__slug='external')
+        else:
+            queryset = queryset.exclude(member_role__role__slug='external')
+
         channel = request.GET.get('channel', None)
         if channel:
             if Channel.objects.filter(uid=channel).first():

@@ -288,6 +288,8 @@ class InAppNotificationsForNetworkListView(BaseView):
             inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         queryset = queryset | account_notifications
         queryset = self.filter_results(queryset, network_uid, member)
+        if member.role and member.role.slug == 'external':
+            queryset = queryset.filter(external_notification=True)
 
         return self.paginate(queryset)
 

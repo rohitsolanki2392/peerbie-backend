@@ -20,7 +20,8 @@ from folders.views.todolists import ToDoListDetailView
 from issues.views.todos import ToDoListView, ToDoDetailView, ProjectToDoCountForDatesView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, set_password_custom
 from users.views.registrations import PreSignUpView, RegistrationView
-from issues.views.todos import ToDoCountForDatesView
+from issues.views.todos import ToDoCountForDatesView, ProjectToDoListView
+from issues.views.issues import ProductIssueListView
 
 urlpatterns = [
     path('token/refresh/', AuthTokenRefreshView.as_view(), name='token_refresh'),
@@ -98,4 +99,9 @@ urlpatterns = [
          name='registration-signup'),
 
     path('payments/', include('payments.urls', namespace='payments')),  # payments url
+
+    path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
+    path('products/<uuid:product_uid>/issues/', ProductIssueListView.as_view(), name='product-isses'),
+
+
 ]

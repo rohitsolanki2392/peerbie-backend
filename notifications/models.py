@@ -140,6 +140,7 @@ class InAppNotifications(gismodels.Model):
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     role_details = JSONField(null=True, blank=True)
+    external_notification = models.BooleanField(default=False)
 
     class Meta:
         ordering = ('-created',)
@@ -761,6 +762,8 @@ class InAppNotifications(gismodels.Model):
                     self.channel = getattr(self.content.folder, 'channel', None)
             if Member.objects.filter(network=self.network, user=self.user).exists():
                 member = Member.objects.filter(network=self.network, user=self.user).first()
+                if member.role and member.role.slug == 'external':
+                    self.external_notification = True
                 if not self.role_details:
                     self.role_details = member.role_details
 

@@ -125,11 +125,11 @@ class FCMNotification(object):
         # required for legacy http otherwise data messages with priority as high are sent with normal priority
         if os_type == 0:
             fcm_payload['android'] = dict(priority=self.FCM_HIGH_PRIORITY)
-            click_action = 'SplashActivity' 
+            click_action = 'SplashActivity'
             fcm_payload['notification'] = {
                 'title': message_title,
                 'body': message_body, 'badge': None,
-                'click_action': 'SplashActivity' 
+                'click_action': 'SplashActivity'
             }
             # added notification as per sudhan's request
         elif os_type in [1, 2]:
@@ -228,6 +228,8 @@ class FCMNotification(object):
         # Do this if you only want to send a data message.
         # if remove_notification:
         #     del fcm_payload['data']
+        if os_type == 0:
+            fcm_payload['notification'].update(fcm_payload['data'])
         return self.json_dumps(fcm_payload)
 
     def do_request(self, payload, timeout):

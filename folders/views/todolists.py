@@ -437,11 +437,27 @@ class ToDoListCountsForUserListView(BaseView):
         user_open_todos = user_todos.filter(status=ToDo.Status.OPEN.value).count()
         user_closed_todos = user_todos.filter(status=ToDo.Status.CLOSED.value).count()
         total_closed_todos = todo_queryset.filter(status=ToDo.Status.CLOSED.value).count()
+        today_open_todos = todo_queryset.filter(
+            status=ToDo.Status.OPEN.value,
+            created__date=datetime.now().date()).count()
+        today_closed_todos = todo_queryset.filter(
+            status=ToDo.Status.CLOSED.value,
+            closed_date__date=datetime.now().date()).count()
+        today_user_open_todos = user_todos.filter(
+            status=ToDo.Status.OPEN.value,
+            created__date=datetime.now().date()).count()
+        today_user_closed_todos = user_todos.filter(
+            status=ToDo.Status.CLOSED.value,
+            closed_date__date=datetime.now().date()).count()
 
         data = {
             'totalOpenTodos': total_open_todos,
             'userOpenTodos': user_open_todos,
             'userClosedTodos': user_closed_todos,
-            'totalClosedTodos': total_closed_todos
+            'totalClosedTodos': total_closed_todos,
+            'todayOpenTodos': today_open_todos,
+            'todayClosedTodos': today_closed_todos,
+            'todayUserOpenTodos': today_user_open_todos,
+            'todayUserClosedTodos': today_user_closed_todos
         }
         return Response(data, status=status.HTTP_200_OK)

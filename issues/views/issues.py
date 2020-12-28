@@ -438,6 +438,7 @@ class ProductsListView(IssueViewBase):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Product.objects.filter(network=network)
+        author_queryset = queryset.filter(user=self.user)
 
         if Member.objects.filter(network=network, user=self.user).exists():
             member = Member.objects.filter(network=network, user=self.user).first()
@@ -445,6 +446,8 @@ class ProductsListView(IssueViewBase):
             raise ErrorPermissions()
         queryset = get_privacy_filtered_results(member, queryset, self.user)
 
+        queryset = queryset | author_queryset
+        queryset = queryset.distinct()
         return self.paginate(queryset)
 
     def post(self, request, network_uid):
@@ -559,12 +562,15 @@ class ProjectsListView(IssueViewBase):
 
         network = get_object_or_404(Network, pk=network_uid)
         queryset = Project.objects.filter(network=network)
+        author_queryset = queryset.filter(user=self.user)
         if Member.objects.filter(network=network, user=self.user).exists():
             member = Member.objects.filter(network=network, user=self.user).first()
         else:
             raise ErrorPermissions()
 
         queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset | author_queryset
+        queryset = queryset.distinct()
 
         return self.paginate(queryset)
 
@@ -788,3 +794,25 @@ class IssueForUserListView(BaseView):
 
         queryset = queryset.distinct().order_by('-closed_date')
         return queryset
+
+
+class ProductIssueListView(BaseView):
+
+    serializer_class = IssueSerializer
+
+    def get(self, request, product_uid):
+
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+        else:
+            product = get_object_or_404(Product, pk=product_uid)
+        member = Member.objects.filter(user=self.user, network=product.network).first()
+        if not member:
+            raise ErrorPermissions()
+        queryset = Issue.objects.filter(product=product, network=product.network)
+
+        author_queryset = queryset.filter(user=self.user)
+
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset | author_queryset
+        return self.paginate(queryset)

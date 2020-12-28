@@ -338,7 +338,7 @@ class Post(CacheableMixin, GeoObject):
                    commentable=True,
                    shareable=True,
                    state=cls.States.ACTIVE.value,
-                   title=_('%(name)s  created on %(date)s') % {
+                   title=_('You can join %(name)s that is created on %(date)s') % {
                        'name': channel.name, 'date': channel.created.date()},
                    channel=channel,
                    body=channel.description,
@@ -402,7 +402,7 @@ class Post(CacheableMixin, GeoObject):
                    shareable=True,
                    state=cls.States.ACTIVE.value,
                    channel=folder.channel,
-                   body='Click below to see task lists.',
+                   body=_('Click below to see task lists.'),
                    content_privacy=folder.content_privacy,
                    custom_privacy=folder.custom_privacy,
                    collection_post=False,
@@ -414,13 +414,13 @@ class Post(CacheableMixin, GeoObject):
         start = d - timedelta(days=d.weekday())
         end = start + timedelta(days=6)
         if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-            title += 'Tasks for %s' % d.strftime("%A %d/%m/%Y")
+            title += _('dashboard for %s') % d.strftime("%A %d/%m/%Y")
         elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
-            title += 'Tasks for this week ' + '%s %s-%s' % (calendar.month_name[d.month], start.day, end.day)
+            title += _('dashboard for this week ') + '%s %s-%s' % (calendar.month_name[d.month], start.day, end.day)
         elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
-            title += 'Tasks for this month %s' % calendar.month_name[d.month]
+            title += _('dashboard for this month %s') % calendar.month_name[d.month]
         elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value:
-            title += 'Tasks for %s' % folder.one_off.strftime("%A %d. %B %Y")
+            title += _('dashboard for %s') % folder.one_off.strftime("%A %d. %B %Y")
             post.created = post.modified = folder.one_off
         post.title = title
         # if FolderContents.objects.filter(

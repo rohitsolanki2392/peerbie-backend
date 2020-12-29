@@ -339,7 +339,7 @@ class Post(CacheableMixin, GeoObject):
                    shareable=True,
                    state=cls.States.ACTIVE.value,
                    title=_('You can join %(name)s that is created on %(date)s') % {
-                       'name': channel.name, 'date': channel.created.date()},
+                       'name': channel.name, 'date': channel.created.strftime("%A, %B %d")},
                    channel=channel,
                    body=channel.description,
                    content_privacy=channel.content_privacy,
@@ -500,7 +500,7 @@ class Post(CacheableMixin, GeoObject):
             type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
-    @cached
+    # @cached
     def title_with_category(self):
         if self.network and self.network.post_category_title:
             return '(%(category)s) %(title)s' % {'category': self.category.name,

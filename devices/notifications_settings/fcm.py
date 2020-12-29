@@ -157,6 +157,8 @@ class FCM(NotificationServiceBase):
             body = '%s: %s' % (data['name'], data['message'])
         else:
             body = '%s sent you a %s' % (data['name'], data['message_type'])
+        # if data['message_type'] == 'text':
+        #     body = data['message']
         if self.network:
             intent = "networks/%s" % str(self.network.uid)
         else:

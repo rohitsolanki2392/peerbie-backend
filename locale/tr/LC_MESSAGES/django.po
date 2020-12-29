@@ -1428,7 +1428,7 @@ msgstr "Hepsini yoket"
 #: templates/overrides/registration/login.html:3
 #: templates/overrides/registration/login.html:5
 msgid "Login"
-msgstr ""
+msgstr "Giris"
 
 #: templates/overrides/registration/password_change_done.html:4
 #: templates/overrides/registration/password_change_form.html:5

@@ -12,7 +12,7 @@ from django.urls import reverse_lazy, reverse
 from django.utils import translation
 from django.utils.decorators import method_decorator
 from django.utils.http import urlsafe_base64_decode
-from django.utils.translation import ugettext as _
+from django.utils.translation import ugettext as _, LANGUAGE_SESSION_KEY
 from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib.contenttypes.models import ContentType
 from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
@@ -827,6 +827,7 @@ def set_password_custom(request, **kwargs):
     if language not in ['en', 'tr']:
         language = 'tr'
     translation.activate(language)
+    request.session[LANGUAGE_SESSION_KEY] = language
     request.LANGUAGE_CODE = translation.get_language()
     return HttpResponseRedirect(password_reset_url.token)
 
@@ -861,6 +862,8 @@ class PeerBiePasswordResetConfirmView(PasswordContextMixin, FormView):
                     if language not in ['en', 'tr']:
                         language = 'tr'
                     translation.activate(language)
+                    self.request.session[LANGUAGE_SESSION_KEY] = language
+                    self.request.LANGUAGE_CODE = language
             except:
                 pass
             token = kwargs['token']

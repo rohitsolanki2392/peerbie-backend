@@ -18,7 +18,8 @@ from generic.views.welcomes import WelcomeForMemberListView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView
 from issues.views.todos import ToDoListView, ToDoDetailView, ProjectToDoCountForDatesView
-from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, set_password_custom
+from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, set_password_custom, \
+    PeerBiePasswordResetConfirmView
 from users.views.registrations import PreSignUpView, RegistrationView
 from issues.views.todos import ToDoCountForDatesView, ProjectToDoListView
 from issues.views.issues import ProductIssueListView
@@ -85,7 +86,7 @@ urlpatterns = [
          name='auth_password_change'),
     path('accounts/password/change/done/', auth_views.PasswordChangeDoneView.as_view(),
          name='auth_password_change_done'),
-    path('accounts/password/reset/confirm/<uidb64>/<token>/', auth_views.PasswordResetConfirmView.as_view(),
+    path('accounts/password/reset/confirm/<uidb64>/<token>/', PeerBiePasswordResetConfirmView.as_view(),
          name='password_reset_confirm'),
     path('accounts/password/reset/complete/', auth_views.PasswordResetCompleteView.as_view(),
          name='password_reset_complete'),

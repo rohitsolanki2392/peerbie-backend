@@ -2,19 +2,23 @@ from datetime import datetime
 from uuid import uuid4
 
 from django.conf import settings
+from django.contrib.auth import login as auth_login
 from django.contrib.auth.models import User
 from django.contrib.auth.models import update_last_login
 from django.contrib.auth.tokens import default_token_generator
-from django.contrib.auth.views import PasswordContextMixin
+from django.contrib.auth.views import PasswordContextMixin, INTERNAL_RESET_SESSION_TOKEN
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy, reverse
 from django.utils import translation
 from django.utils.decorators import method_decorator
+from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import ugettext as _
-from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib.contenttypes.models import ContentType
 from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt, csrf_protect
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import FormView, TemplateView
 from djangorestframework_camel_case.parser import CamelCaseJSONParser
 
@@ -26,6 +30,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
+from generic.models import ValidationError
 from geo.models import City, Country
 from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer,\
     AuthTokenRefreshSerializer
@@ -33,7 +38,7 @@ from notifications.serializers import UserNotificationSerializer, UserContentNot
 from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, PasswordResetToken
 from networks.models import Member, Network
-from users.forms import ProfileForm, PeerPasswordResetForm
+from users.forms import ProfileForm, PeerPasswordResetForm, UserModel
 from users.tasks import create_user_identity_in_mongo
 from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
@@ -816,9 +821,100 @@ class PeerPasswordResetView(PasswordContextMixin, FormView):
 @csrf_exempt
 def set_password_custom(request, **kwargs):
     password_reset_url = get_object_or_404(PasswordResetToken, uid=kwargs.get('token'))
+    language = translation.get_language_from_request(request)
+    if '?l=' in password_reset_url:
+        language = password_reset_url.split('l=')[1]
+    if language not in ['en', 'tr']:
+        language = 'tr'
+    translation.activate(language)
+    request.LANGUAGE_CODE = translation.get_language()
     return HttpResponseRedirect(password_reset_url.token)
 
 
+class PeerBiePasswordResetConfirmView(PasswordContextMixin, FormView):
+    form_class = SetPasswordForm
+    post_reset_login = False
+    post_reset_login_backend = None
+    reset_url_token = 'set-password'
+    success_url = reverse_lazy('password_reset_complete')
+    template_name = 'registration/password_reset_confirm.html'
+    title = _('Enter new password')
+    token_generator = default_token_generator
+
+    @method_decorator(sensitive_post_parameters())
+    @method_decorator(never_cache)
+    def dispatch(self, *args, **kwargs):
+        assert 'uidb64' in kwargs and 'token' in kwargs
+
+        language = translation.get_language_from_request(self.request)
+        # if '?l=' in password_reset_url:
+        #     language = password_reset_url.split('l=')[1]
+        translation.activate(language)
+        self.request.LANGUAGE_CODE = translation.get_language()
+        self.validlink = False
+        self.user = self.get_user(kwargs['uidb64'])
+
+        if self.user is not None:
+            try:
+                if self.user.profile:
+                    language = self.user.profile.language.code
+                    if language not in ['en', 'tr']:
+                        language = 'tr'
+                    translation.activate(language)
+            except:
+                pass
+            token = kwargs['token']
+            if token == self.reset_url_token:
+                session_token = self.request.session.get(INTERNAL_RESET_SESSION_TOKEN)
+                if self.token_generator.check_token(self.user, session_token):
+                    # If the token is valid, display the password reset form.
+                    self.validlink = True
+                    return super().dispatch(*args, **kwargs)
+            else:
+                if self.token_generator.check_token(self.user, token):
+                    # Store the token in the session and redirect to the
+                    # password reset form at a URL without the token. That
+                    # avoids the possibility of leaking the token in the
+                    # HTTP Referer header.
+                    self.request.session[INTERNAL_RESET_SESSION_TOKEN] = token
+                    redirect_url = self.request.path.replace(token, self.reset_url_token)
+                    return HttpResponseRedirect(redirect_url)
+
+        # Display the "Password reset unsuccessful" page.
+        return self.render_to_response(self.get_context_data())
+
+    def get_user(self, uidb64):
+        try:
+            # urlsafe_base64_decode() decodes to bytestring
+            uid = urlsafe_base64_decode(uidb64).decode()
+            user = UserModel._default_manager.get(pk=uid)
+        except (TypeError, ValueError, OverflowError, UserModel.DoesNotExist, ValidationError):
+            user = None
+        return user
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.user
+        return kwargs
+
+    def form_valid(self, form):
+        user = form.save()
+        del self.request.session[INTERNAL_RESET_SESSION_TOKEN]
+        if self.post_reset_login:
+            auth_login(self.request, user, self.post_reset_login_backend)
+        return super().form_valid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.validlink:
+            context['validlink'] = True
+        else:
+            context.update({
+                'form': None,
+                'title': _('Password reset unsuccessful'),
+                'validlink': False,
+            })
+        return context
 class UnsubscribeView(TemplateView):
 
     def get(self, request, *args, **kwargs):

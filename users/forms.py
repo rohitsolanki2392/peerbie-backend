@@ -119,6 +119,15 @@ class PeerPasswordResetForm(PasswordResetForm):
                 domain = current_site.domain
             else:
                 site_name = domain = domain_override
+            language = 'tr'
+            try:
+                if user.profile:
+                    language = user.profile.language.code
+                    if language not in ['en', 'tr']:
+                        language = 'tr'
+            except:
+                pass
+
             c = {
                 'email': user.email,
                 'domain': domain,
@@ -127,6 +136,7 @@ class PeerPasswordResetForm(PasswordResetForm):
                 'user': user,
                 'token': token_generator.make_token(user),
                 'protocol': 'https' if use_https else 'http',
+                'language': language
             }
             subject = loader.render_to_string(subject_template_name, c)
             subject = ''.join(subject.splitlines())
@@ -140,6 +150,7 @@ class PeerPasswordResetForm(PasswordResetForm):
             # email = loader.render_to_string(email_template_name, c)
             # self.send_mail(subject, email, from_email, [user.email])
             reset_url = reverse('password_reset_confirm', kwargs={'uidb64': c.get('uid'), 'token': c.get('token')})
+            reset_url = '{0}?l={1}'.format(reset_url, language)
             token_uid = PasswordResetToken.objects.create(token=reset_url)
             custom_reset_url = reverse('custom_password_reset', kwargs={'token': token_uid.uid})
             reset_url = "{0}{1}".format(domain, custom_reset_url)
@@ -149,111 +160,111 @@ class PeerPasswordResetForm(PasswordResetForm):
             password_reset_sms.delay(message, phone_number)
 
 
-class CustomPasswordResetForm(PasswordResetForm):
-
-    phone = forms.CharField(required=False, max_length=20,
-                            label="Mobile Number",
-                            widget=forms.TextInput(
-                                attrs={'placeholder': "Eg 905361234599 (with country code)"}))
-
-    def get_users(self, email):
-        """Given an email, return matching user(s) who should receive a reset.
-
-        This allows subclasses to more easily customize the default policies
-        that prevent inactive users and users with unusable passwords from
-        resetting their password.
-        """
-
-        active_users = []
-
-        if 'email' in self.cleaned_data:
-            email = self.cleaned_data["email"]
-            active_users = UserModel._default_manager.filter(
-                email__iexact=email, is_active=True)
-        elif 'phone' in self.cleaned_data:
-
-            phone = self.cleaned_data["phone"]
-            phone = phone.replace('+', '')
-            active_users = UserModel._default_manager.filter(
-                username__iexact=phone, is_active=True)
-        return (u for u in active_users if u.has_usable_password())
-
-    def clean(self):
-        cleaned_data = super().clean()
-        if cleaned_data.get('phone'):
-            self.errors.pop('email')
-            phone = self.cleaned_data.get('phone')
-            if phone:
-                phone = phone.replace('+', '')
-            if not User.objects.filter(username__iexact=phone, is_active=True).exists():
-                self.errors['noemailuser'] = self.error_class(["The specified phone number wasn't found"])
-                raise forms.ValidationError(_("The specified phone number wasn't found"))
-            return cleaned_data
-
-        elif not cleaned_data.get('email'):
-            raise forms.ValidationError(_("The specified e-mail wasn't found"))
-        email = cleaned_data["email"]
-
-        if not User.objects.filter(email__iexact=email, is_active=True).exists():
-            self.errors['noemailuser'] = self.error_class(
-                ['User matching email not found. Please try with phone number.'])
-            raise forms.ValidationError(_("The specified e-mail wasn't found"))
-
-        return cleaned_data
-
-    def save(self, domain_override=None,
-             subject_template_name='registration/password_reset_subject.txt',
-             email_template_name='registration/password_reset_email.html',
-             use_https=False, token_generator=default_token_generator,
-             from_email=None, request=None, html_email_template_name=None,
-             extra_email_context=None):
-        """
-        Generate a one-use only link for resetting password and send it to the
-        user.
-        """
-        email = self.cleaned_data.get("email")
-        phone = self.cleaned_data.get("phone")
-        for user in self.get_users(email):
-            # self.send_mail(
-            #     subject_template_name, email_template_name, context, from_email,
-            #     email, html_email_template_name=html_email_template_name,
-            # )
-            if 'phone' in self.cleaned_data:
-                phone = phone.replace('+', '')
-            if not user.has_usable_password():
-                continue
-            if not domain_override:
-                current_site = get_current_site(request)
-                site_name = current_site.name
-                domain = current_site.domain
-            else:
-                site_name = domain = domain_override
-            c = {
-                'email': user.email,
-                'domain': domain,
-                'site_name': site_name,
-                'uid': urlsafe_base64_encode(force_bytes(user.pk)),
-                'user': user,
-                'token': token_generator.make_token(user),
-                'protocol': 'https' if use_https else 'http',
-            }
-            subject = loader.render_to_string(subject_template_name, c)
-            subject = ''.join(subject.splitlines())
-
-            if phone:
-                reset_url = reverse('password_reset_confirm', kwargs={'uidb64': c.get('uid'), 'token': c.get('token')})
-                token_uid = PasswordResetToken.objects.create(token=reset_url)
-                custom_reset_url = reverse('custom_password_reset', kwargs={'token': token_uid.uid})
-                reset_url = "{0}{1}".format(domain, custom_reset_url)
-                from users.tasks import password_reset_sms
-                phone_number = '+' + user.username
-                message = subject + ' \n ' + reset_url
-                password_reset_sms.delay(message, phone_number)
-            else:
-                # email = loader.render_to_string(email_template_name, c)
-                # self.send_mail(subject, email, from_email, [user.email])
-                self.send_mail(subject_template_name, email_template_name, c, from_email,
-                               to_email=email, html_email_template_name=html_email_template_name,)
+# class CustomPasswordResetForm(PasswordResetForm):
+#
+#     phone = forms.CharField(required=False, max_length=20,
+#                             label="Mobile Number",
+#                             widget=forms.TextInput(
+#                                 attrs={'placeholder': "Eg 905361234599 (with country code)"}))
+#
+#     def get_users(self, email):
+#         """Given an email, return matching user(s) who should receive a reset.
+#
+#         This allows subclasses to more easily customize the default policies
+#         that prevent inactive users and users with unusable passwords from
+#         resetting their password.
+#         """
+#
+#         active_users = []
+#
+#         if 'email' in self.cleaned_data:
+#             email = self.cleaned_data["email"]
+#             active_users = UserModel._default_manager.filter(
+#                 email__iexact=email, is_active=True)
+#         elif 'phone' in self.cleaned_data:
+#
+#             phone = self.cleaned_data["phone"]
+#             phone = phone.replace('+', '')
+#             active_users = UserModel._default_manager.filter(
+#                 username__iexact=phone, is_active=True)
+#         return (u for u in active_users if u.has_usable_password())
+#
+#     def clean(self):
+#         cleaned_data = super().clean()
+#         if cleaned_data.get('phone'):
+#             self.errors.pop('email')
+#             phone = self.cleaned_data.get('phone')
+#             if phone:
+#                 phone = phone.replace('+', '')
+#             if not User.objects.filter(username__iexact=phone, is_active=True).exists():
+#                 self.errors['noemailuser'] = self.error_class(["The specified phone number wasn't found"])
+#                 raise forms.ValidationError(_("The specified phone number wasn't found"))
+#             return cleaned_data
+#
+#         elif not cleaned_data.get('email'):
+#             raise forms.ValidationError(_("The specified e-mail wasn't found"))
+#         email = cleaned_data["email"]
+#
+#         if not User.objects.filter(email__iexact=email, is_active=True).exists():
+#             self.errors['noemailuser'] = self.error_class(
+#                 ['User matching email not found. Please try with phone number.'])
+#             raise forms.ValidationError(_("The specified e-mail wasn't found"))
+#
+#         return cleaned_data
+#
+#     def save(self, domain_override=None,
+#              subject_template_name='registration/password_reset_subject.txt',
+#              email_template_name='registration/password_reset_email.html',
+#              use_https=False, token_generator=default_token_generator,
+#              from_email=None, request=None, html_email_template_name=None,
+#              extra_email_context=None):
+#         """
+#         Generate a one-use only link for resetting password and send it to the
+#         user.
+#         """
+#         email = self.cleaned_data.get("email")
+#         phone = self.cleaned_data.get("phone")
+#         for user in self.get_users(email):
+#             # self.send_mail(
+#             #     subject_template_name, email_template_name, context, from_email,
+#             #     email, html_email_template_name=html_email_template_name,
+#             # )
+#             if 'phone' in self.cleaned_data:
+#                 phone = phone.replace('+', '')
+#             if not user.has_usable_password():
+#                 continue
+#             if not domain_override:
+#                 current_site = get_current_site(request)
+#                 site_name = current_site.name
+#                 domain = current_site.domain
+#             else:
+#                 site_name = domain = domain_override
+#             c = {
+#                 'email': user.email,
+#                 'domain': domain,
+#                 'site_name': site_name,
+#                 'uid': urlsafe_base64_encode(force_bytes(user.pk)),
+#                 'user': user,
+#                 'token': token_generator.make_token(user),
+#                 'protocol': 'https' if use_https else 'http',
+#             }
+#             subject = loader.render_to_string(subject_template_name, c)
+#             subject = ''.join(subject.splitlines())
+#
+#             if phone:
+#                 reset_url = reverse('password_reset_confirm', kwargs={'uidb64': c.get('uid'), 'token': c.get('token')})
+#                 token_uid = PasswordResetToken.objects.create(token=reset_url)
+#                 custom_reset_url = reverse('custom_password_reset', kwargs={'token': token_uid.uid})
+#                 reset_url = "{0}{1}".format(domain, custom_reset_url)
+#                 from users.tasks import password_reset_sms
+#                 phone_number = '+' + user.username
+#                 message = subject + ' \n ' + reset_url
+#                 password_reset_sms.delay(message, phone_number)
+#             else:
+#                 # email = loader.render_to_string(email_template_name, c)
+#                 # self.send_mail(subject, email, from_email, [user.email])
+#                 self.send_mail(subject_template_name, email_template_name, c, from_email,
+#                                to_email=email, html_email_template_name=html_email_template_name,)
 
 
 class ProfileForm(forms.Form):

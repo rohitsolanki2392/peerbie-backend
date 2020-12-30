@@ -822,8 +822,8 @@ class PeerPasswordResetView(PasswordContextMixin, FormView):
 def set_password_custom(request, **kwargs):
     password_reset_url = get_object_or_404(PasswordResetToken, uid=kwargs.get('token'))
     language = translation.get_language_from_request(request)
-    if '?l=' in password_reset_url:
-        language = password_reset_url.split('l=')[1]
+    if '?l=' in password_reset_url.token:
+        language = password_reset_url.token.split('l=')[1]
     if language not in ['en', 'tr']:
         language = 'tr'
     translation.activate(language)

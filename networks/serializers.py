@@ -30,6 +30,7 @@ class NetworkSerializer(serializers.ModelSerializer):
     invite_only = serializers.SerializerMethodField()
     admin_username = serializers.CharField(source='admin.username')
     membership_uid = serializers.SerializerMethodField()
+    sub_type = serializers.CharField(source='get_sub_type')
 
     class Meta:
         model = Network
@@ -39,7 +40,7 @@ class NetworkSerializer(serializers.ModelSerializer):
                   'validation_value', 'android_package_name', 'static_locations', 'ios_package_name',
                   'ios_app_id', 'ios_package_name', 'pending_membership_count', 'about', 'roles',
                   'subscription_templates', 'city_name', 'invite_only', 'name',
-                  'admin_username', 'membership_uid', 'share_url')
+                  'admin_username', 'membership_uid', 'share_url', 'sub_type')
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
@@ -90,12 +91,13 @@ class NetworkBaseSerializer(serializers.ModelSerializer):
     roles = serializers.SerializerMethodField()
     email = serializers.CharField(source='admin.email')
     pending_membership_count = serializers.SerializerMethodField()
+    sub_type = serializers.CharField(source='get_sub_type')
 
     class Meta:
         model = Network
         fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
                   'invite_only', 'validation_value', 'admin_username', 'roles', 'share_url',
-                  'pending_membership_count', 'email')
+                  'pending_membership_count', 'email', 'sub_type')
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)

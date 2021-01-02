@@ -5,8 +5,7 @@ from issues.models import ToDo
 
 import socket
 import sys
-import time
-
+# import time
 
 
 def get_lock(process_name):
@@ -15,8 +14,8 @@ def get_lock(process_name):
     get_lock._lock_socket = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
 
     try:
-        # The null byte (\0) means the socket is created 
-        # in the abstract namespace instead of being created 
+        # The null byte (\0) means the socket is created
+        # in the abstract namespace instead of being created
         # on the file system itself.
         # Works only in Linux
         get_lock._lock_socket.bind('\0' + process_name)
@@ -40,11 +39,9 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
 
-
         get_lock("create_repeated_todos")
 
-
-        for todo in ToDo.objects.filter(repeat_time__isnull=False, repeat_time__lte=datetime.now()):
+        for todo in ToDo.objects.filter(repeat_time__isnull=False, repeat_time__lt=datetime.now()):
 
             print ("ToDo", todo)
             try:

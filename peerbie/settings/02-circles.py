@@ -89,6 +89,11 @@ CONFIGURATIONS = {
                 'target': 'City',
                 'discovery': None
             },
+            'RETAIL': {
+                'value': '5.8',
+                'target': None,
+                'discovery': None
+            }
         }
     },
     'neighborhood': {

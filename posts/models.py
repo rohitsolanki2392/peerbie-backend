@@ -338,8 +338,11 @@ class Post(CacheableMixin, GeoObject):
                    commentable=True,
                    shareable=True,
                    state=cls.States.ACTIVE.value,
-                   title=_('You can join %(name)s that is created on %(date)s') % {
-                       'name': channel.name, 'date': channel.created.strftime("%A, %B %d")},
+                   title=_('You can join %(name)s that is created on %(date)s') % { # 'Thursday, November 26'
+                       'name': channel.name, 'date': "{0},{1} {2}".format(_(channel.created.strftime("%A")),
+                                                                          _(channel.created.strftime("%B")),
+                                                                          _(channel.created.strftime("%d")))},
+
                    channel=channel,
                    body=channel.description,
                    content_privacy=channel.content_privacy,

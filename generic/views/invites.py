@@ -57,7 +57,7 @@ class InvitesListView(BaseView):
             user = None
         method = self.data.get('method')
         method_value = self.data.get('methodValue')
-        context = self.data.get('context')
+        context = self.data.get('context', 0)
         context_id = self.data.get('contextId')
         if not context_id:
             context_id = self.network.uid if self.network else None

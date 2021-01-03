@@ -666,6 +666,9 @@ class InAppNotifications(gismodels.Model):
             body = _('You have pending tasks to complete today')
         elif self.inappnotification_type.slug == 'congrats-end-day':
             body = _("Good Job! You've achieved plenty today :)")
+        elif self.inappnotification_type.slug == 'member-status-update':
+            body = _('<b>%(user)s</b> changed his availability to %(status)s') % {
+                'user': self.safe_user_name, 'status': _(encode_html(self.content.availability_status))}
 
         return body
 

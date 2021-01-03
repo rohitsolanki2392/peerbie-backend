@@ -1124,6 +1124,10 @@ class UserMembershipDetailView(BaseView):
 
         if self.data.get('availability_status'):
             member.availability_status = self.data.get('availability_status')
+            if member.network.status_change_notification:
+                inappnotification_type = InAppNotificationType.objects.get(slug='member-status-update')
+                member.create_inappnotifications(inappnotification_type, user=member.user)
+
         if self.data.get('bio_line'):
             member.bio_line = self.data.get('bio_line')
         if self.data.get('visibility'):

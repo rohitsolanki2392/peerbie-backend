@@ -141,7 +141,7 @@ class NetworkAdmin(admin.ModelAdmin):
                        'coverage', 'about', 'validation_value', 'service', 'subscriptions', 'api_request_state']}),
         ('Settings', {
             'fields': ['sharability', 'welcome', 'referability', 'add_member', 'points_earning', 'welcome_duration',
-                       'account', 'availability_choices', 'volunteer_network', ]
+                       'account', 'availability_choices', 'volunteer_network', 'status_change_notification']
         }),
         ('Address', {
             'fields': ['point', 'address', 'city', 'geostate', 'country']

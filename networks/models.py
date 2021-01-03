@@ -201,6 +201,7 @@ class Network(GeoObject, CacheableMixin):
     title = models.CharField(max_length=100, null=True, blank=True)
     availability_choices = models.ManyToManyField('network_settings.AvailabilityChoice', blank=True,
                                                   related_name="networks_status")
+    status_change_notification = models.BooleanField(default=False)
 
     # Managed app settings
     contributor = models.ForeignKey('network_settings.Contributor', related_name='network_contributor',

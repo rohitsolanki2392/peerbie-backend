@@ -41,14 +41,18 @@ class Command(BaseCommand):
 
         get_lock("create_repeated_todos")
 
-        for todo in ToDo.objects.filter(repeat_time__isnull=False, repeat_time__lt=datetime.now()):
+        for todo in ToDo.objects.filter(
+                already_repeated=False, repeat_time__isnull=False,
+                repeat_time__lt=datetime.now()):
 
             print ("ToDo", todo)
             try:
                 todo.repeat_time = None
+                todo.already_repeated = True
                 todo.save()
                 todo.set_one_off
                 todo.pk = None
+                todo.already_repeated = False
                 todo.created = todo.modified = datetime.now()
                 todo.number_of_opens += 1
                 todo.save()

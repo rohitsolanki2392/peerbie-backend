@@ -225,6 +225,7 @@ class Issue(models.Model, CacheableMixin):
         choices=RepeatFreequency.as_user_friendly(), blank=True, null=True)
     repeat_time = models.DateTimeField(null=True, blank=True)
     parent = models.ForeignKey('Issue', null=True, blank=True, related_name='parent_issue', on_delete=models.CASCADE)
+    already_repeated = models.BooleanField(default=True)
 
     def __str__(self):
         return self.title or self.description or '--'
@@ -716,15 +717,15 @@ def update_todo_report(sender, instance, **kwargs):
     if 'created' not in kwargs and instance.created.date() < datetime.now().date():
         return
 
-
     # Start the connection
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
     connection = pika.BlockingConnection(parameters)
 
     channel = connection.channel()
 
-
-    body = json.dumps({"folder_uid": str(instance.folder_id) , 'user_id': instance.assignee_id, 'date': str(datetime.now().date())})
+    body = json.dumps({
+        "folder_uid": str(instance.folder_id),
+        'user_id': instance.assignee_id, 'date': str(datetime.now().date())})
 
     channel.queue_declare(queue="todo-reports", durable=True, exclusive=False, auto_delete=False)
     channel.basic_publish(exchange='', routing_key='todo-reports', body=body)

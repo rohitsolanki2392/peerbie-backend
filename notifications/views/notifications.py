@@ -15,6 +15,7 @@ from api.views import BaseView
 
 from django.views.generic import TemplateView
 
+from networks.tasks import update_notification_last_read
 from ..models import InAppNotifications, InAppNotificationType
 from users.models import User, ContactInformation, Tag
 from posts.models import Post
@@ -24,7 +25,7 @@ from users.tasks import update_last_seen
 
 from networks.models import Network, Member, ChannelMember, filterable_roles
 
-from ..serializers import InAppNotificationSerializer
+from ..serializers import InAppNotificationSerializer, NetworkInAppNotificationSerializer
 
 
 class ParseError(Exception):
@@ -176,6 +177,7 @@ class InAppNotificationsListView(BaseView):
         queryset = queryset.distinct()
         queryset = queryset.exclude(user=self.user)
         queryset = queryset.exclude(user__isnull=True)
+        update_notification_last_read.delay(user_id=self.user.id)
 
         return self.paginate(queryset)
 
@@ -191,7 +193,7 @@ class InAppNotificationsForNetworkListView(BaseView):
     url: alpha/networks/<network_uid>/messgaes/
     """
 
-    serializer_class = InAppNotificationSerializer
+    serializer_class = NetworkInAppNotificationSerializer
 
     def parse_point(self, string):
         """Parse a latitude,longitude pair"""
@@ -291,6 +293,7 @@ class InAppNotificationsForNetworkListView(BaseView):
         if member.role and member.role.slug == 'external':
             queryset = queryset.filter(external_notification=True)
 
+        update_notification_last_read.delay(member_uid=member.uid)
         return self.paginate(queryset)
 
 

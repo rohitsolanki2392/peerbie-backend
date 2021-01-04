@@ -488,6 +488,8 @@ class Profile(models.Model, CacheableMixin):
     unsubscribe_mails = models.BooleanField(default=False)
     stripe_customer_id = models.CharField(max_length=240, null=True, blank=True)
     timezone = models.CharField(max_length=30, null=True, blank=True)
+    notifications_last_seen = models.DateTimeField(blank=True, null=True)
+
 
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username
@@ -697,6 +699,7 @@ class Profile(models.Model, CacheableMixin):
             Q(content_type=ContentType.objects.get_for_model(Relationship), content_uid__in=relationships_uids))
         if network:
             queryset = queryset.filter(network=network)
+
         return queryset
 
     def get_stripe_customer_id(self):

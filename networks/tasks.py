@@ -1,3 +1,6 @@
+from datetime import datetime
+
+from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from twilio.rest import Client, TwilioException
 import logging
@@ -91,3 +94,15 @@ def verify_member(member_uid):
             Reward.assign_to_user(user=member.user, reward_trigger=reward_trigger,
                                   context=RewardTrigger.Contexts.NETWORK.value, member=member,
                                   condition_table=member)
+
+
+@task
+def update_notification_last_read(member_uid=None, user_id=None):
+    if user_id:
+        user = User.objects.get(id=user_id)
+        user.profile.notifications_last_seen = datetime.now()
+        user.profile.save()
+    elif member_uid:
+        member = Member.objects.get(uid=member_uid)
+        member.notifications_last_seen = datetime.now()
+        member.save()

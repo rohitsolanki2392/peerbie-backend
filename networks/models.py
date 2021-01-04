@@ -453,6 +453,7 @@ class Member(models.Model, CacheableMixin):
     todolist = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.SET_NULL)
     manager = models.ForeignKey('Member', null=True, blank=True, on_delete=models.CASCADE, related_name='role_manager')
     paid = models.BooleanField(default=False)
+    notifications_last_seen = models.DateTimeField(blank=True, null=True)
 
     @property
     def my_relations(self):

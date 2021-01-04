@@ -132,7 +132,12 @@ class UserContentNotificationSerializer(serializers.ModelSerializer):
 
 
 class NetworkInAppNotificationSerializer(InAppNotificationSerializer):
-    """docstring for UserContentNotificationSerializer"""
+    """docstring for NetworkInAppNotificationSerializer"""
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(InAppNotificationSerializer, self).__init__(*args, **kwargs)
 
     def get_state(self, obj):
         from networks.models import Member

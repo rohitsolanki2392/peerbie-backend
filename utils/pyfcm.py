@@ -135,6 +135,7 @@ class FCMNotification(object):
         elif os_type in [1, 2]:
             fcm_payload['notification'] = {
                 'title': message_title,
+                'sound': 'default',
                 'body': message_body, 'badge': None,
                 'click_action': data_message['data'].get('category', None) if 'data' in data_message else None
             }

@@ -25,7 +25,7 @@ class Command(BaseCommand):
         reminders = Reminder.objects.filter(
             end=False,
             reminder_at__range=(datetime.now(),
-                                datetime.now() + timedelta(minutes=1)))
+                                datetime.now() + timedelta(minutes=1))).select_related('user')
         for reminder in reminders:
             inappnotification_type = InAppNotificationType.objects.filter(slug='new-reminder').first()
             if inappnotification_type:

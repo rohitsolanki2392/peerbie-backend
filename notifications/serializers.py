@@ -86,7 +86,7 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
 
     def get_state(self, obj):
         if self.user.profile.notifications_last_seen and obj.created < self.user.profile.notifications_last_seen:
-            return InAppNotifications.States.to_slug(InAppNotifications.States.READ)
+            return InAppNotifications.States.to_slug(InAppNotifications.States.READ.value)
         return InAppNotifications.States.to_slug(obj.state)
 
     @cached
@@ -143,5 +143,5 @@ class NetworkInAppNotificationSerializer(InAppNotificationSerializer):
         from networks.models import Member
         member = Member.objects.get(network=self.network, user=self.user)
         if member.notifications_last_seen and obj.created < member.notifications_last_seen:
-            return InAppNotifications.States.to_slug(InAppNotifications.States.READ)
+            return InAppNotifications.States.to_slug(InAppNotifications.States.READ.value)
         return InAppNotifications.States.to_slug(obj.state)

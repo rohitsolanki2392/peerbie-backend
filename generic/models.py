@@ -1660,10 +1660,10 @@ class Request(models.Model):
     # def allocate_credit(self):
     #     return False
 
-    # @classmethod
-    # def for_content(cls, content):
-    #     content_type = ContentType.objects.get_for_model(content)
-    #     return cls.objects.filter(content_type=content_type, content_uid=content.pk)
+    @classmethod
+    def for_content(cls, content):
+        content_type = ContentType.objects.get_for_model(content)
+        return cls.objects.filter(content_type=content_type, content_uid=content.pk)
 
     # @classmethod
     # def get_active_one(cls, content, request_type_slug):
@@ -1688,26 +1688,26 @@ class Request(models.Model):
 
     #     return content_request
 
-    # @classmethod
-    # def create(cls, content, request_type, user=None):
-    #     if cls.get_active_one(content, request_type.slug):
-    #             content_request = cls.get_active_one(content, request_type.slug)
-    #             if user:
-    #                 content_request.users.add(user)
-    #             # else:
-    #             #     content_request.anonymous_requests += 1
-    #             content_request.save()
-    #     else:
-    #         content_request = cls()
-    #         content_request.content = content
-    #         content_request.request_type = request_type
-    #         # if not user:
-    #         #     content_request.anonymous_requests = 1
-    #         content_request.created = datetime.utcnow()
-    #         content_request.save()
-    #         if user:
-    #             content_request.users.add(user)
-    #     return content_request
+    @classmethod
+    def create(cls, content, request_type, user=None):
+        if cls.get_active_one(content, request_type.slug):
+                content_request = cls.get_active_one(content, request_type.slug)
+                if user:
+                    content_request.users.add(user)
+                # else:
+                #     content_request.anonymous_requests += 1
+                content_request.save()
+        else:
+            content_request = cls()
+            content_request.content = content
+            content_request.request_type = request_type
+            # if not user:
+            #     content_request.anonymous_requests = 1
+            content_request.created = datetime.utcnow()
+            content_request.save()
+            if user:
+                content_request.users.add(user)
+        return content_request
 
     def create_inappnotifications(self, user=None, merchant=None):
         if self.request_type.slug == 'network-request':

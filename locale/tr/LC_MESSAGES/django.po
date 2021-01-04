@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2021-01-03 14:28+0000\n"
+"POT-Creation-Date: 2021-01-04 15:43+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -312,8 +312,8 @@ msgstr "Bu kaynak için istekde bulunamazsınız"
 
 #: geo/views.py:75 geo/views.py:150 geo/views.py:162 geo/views.py:475
 #: networks/views/locations.py:94 networks/views/locations.py:213
-#: networks/views/networks.py:323 notifications/views/notifications.py:118
-#: notifications/views/notifications.py:204 posts/views/posts.py:172
+#: networks/views/networks.py:323 notifications/views/notifications.py:119
+#: notifications/views/notifications.py:206 posts/views/posts.py:172
 #: posts/views/posts.py:695 posts/views/posts.py:806
 msgid "Invalid near parameter"
 msgstr "Yakınındakiler aranırken bir hata oluştu"
@@ -691,7 +691,7 @@ msgstr "%s konumu mevcut değil"
 msgid "Invalid choice"
 msgstr "Geçersiz istek"
 
-#: networks/models.py:432 users/models.py:644
+#: networks/models.py:432 users/models.py:646
 msgid "Available"
 msgstr "Müsait"
 
@@ -710,6 +710,7 @@ msgstr "Müsait"
 #: templates/users/admin/bulk_user_upload.html:9
 #: templates/users/admin/bulk_user_upload_success.html:7
 #: templates/users/admin/generate_csv.html:9
+#: uploads/templates/admin/delete_selected_confirmation_override.html:6
 msgid "Home"
 msgstr "Ana Sayfa"
 
@@ -1215,10 +1216,13 @@ msgid "Reminder about %(title)s"
 msgstr "Anımsatıcı %(title)s"
 
 #: notifications/models.py:648
+#, python-format
 msgid "<b>%(user)s</b> added a new todo %(todo)s"
-msgstr "<b>%(user)s</b> soru sordu: <b>%(question)s</b>"
+msgstr "<b>%(user)s</b> soru sordu: <b>%(todo)s</b>"
 
 #: notifications/models.py:651
+#, fuzzy, python-format
+#| msgid "<b>%(user)s</b> updated %(todo)s"
 msgid "<b>%(user)s</b> updated %(todo)s"
 msgstr "<b>%(user)s</b> kaydetti <b>%(post)s</b>"
 
@@ -1248,6 +1252,7 @@ msgid "Good Job! You've achieved plenty today :)"
 msgstr "Güzel, verimli bir gün geçirdiniz :)"
 
 #: notifications/models.py:670
+#, python-format
 msgid "<b>%(user)s</b> changed his availability to %(status)s"
 msgstr "<b>%(user)s</b> durumunu güncelledi: <b>%(status)s</b>"
 
@@ -1255,7 +1260,7 @@ msgstr "<b>%(user)s</b> durumunu güncelledi: <b>%(status)s</b>"
 msgid "ContentUid does not exist for the given content type."
 msgstr "Bu içerik tipi için UID bulunamamıştır"
 
-#: notifications/views/notifications.py:307
+#: notifications/views/notifications.py:310
 #, python-format
 msgid "Invalid content_type %(type)s and content_uid %(uid)s"
 msgstr "Geçersiz içerik tipi %(type)s içerik UID si eşleşiyor %(uid)s"
@@ -1421,6 +1426,7 @@ msgid "Invalid network"
 msgstr "Geçersiz istek"
 
 #: templates/base/admin/staff/delete_selected_confirmation_override.html:8
+#: uploads/templates/admin/delete_selected_confirmation_override.html:9
 msgid "Delete multiple objects"
 msgstr "Hepsini yoket"
 
@@ -1629,6 +1635,79 @@ msgstr "Dosyadan kullanıcı oluşturmak için CSV dosyasını yükleyin"
 msgid "Generate sample CSV file for bulk user/membership creation"
 msgstr "Örnek CSV dosyasını oluştur"
 
+#: uploads/admin.py:84
+#, python-format
+msgid "Successfully deleted %(count)d %(items)s."
+msgstr "Başarıyla silindi %(count)d %(items)s."
+
+#: uploads/admin.py:96
+#, python-format
+msgid "Cannot delete %(name)s"
+msgstr "Silinemiyor %(name)s"
+
+#: uploads/admin.py:98
+msgid " "
+msgstr ""
+
+#: uploads/admin.py:121
+#, python-format
+msgid "Delete selected %(verbose_name_plural)s"
+msgstr "Seçilen %(verbose_name_plural)s yoket"
+
+#: uploads/fields.py:15 uploads/forms.py:24
+#, python-format
+msgid "The specified UID \"%s\" is not one of the available choices."
+msgstr "Belirtilen UID \"%s\" kullanılabilir seçeneklerden biri değil."
+
+#: uploads/fields.py:16
+#, python-format
+msgid "This field supports a maximum of %d UIDs."
+msgstr "Bu alan en fazla %d UIDs destekliyor."
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:23
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would result in deleting related "
+"objects, but your account doesn't have permission to delete the following "
+"types of objects:"
+msgstr ""
+"Seçilen %(objects_name)s objeleri silmek, alakalı başka objelerinde "
+"silinmesine neden olur. Aşağıdaki obje tiplerini silmeye izniniz yoktur:"
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:31
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would require deleting the following "
+"protected related objects:"
+msgstr ""
+"Seçilen %(objects_name)s objeleri silmek için alakalı başka objelerinde "
+"silinmesi gerekmektedir"
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:40
+#, python-format
+msgid ""
+"Are you sure you want to delete the selected %(objects_name)s? All of the "
+"following objects and their related items shown will be deleted:"
+msgstr ""
+"Seçilen %(objects_name)s objeleri yok etmek istiyor musunuz? Aşağıdaki "
+"objeler ve alakalı diğer objeler de yok edilecektir:"
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:52
+msgid "Okay"
+msgstr "Tamam"
+
+#: uploads/views/attachments.py:137 uploads/views/attachments.py:213
+msgid "Maximum number of attachments exceeded"
+msgstr "Maksimum ek sayısı aşıldı"
+
+#: uploads/views/attachments.py:209
+msgid "Index must be integer value"
+msgstr "Index tamsayı olmalıdır"
+
+#: uploads/views/attachments.py:226
+msgid "Can't create upload from submitted data"
+msgstr "Gönderilen verilerden yükleme oluşturulamıyor"
+
 #: users/forms.py:73
 msgid "The specified e-mail wasn't found"
 msgstr "Belirtilen e-posta bulunamadı"
@@ -1679,19 +1758,19 @@ msgstr ""
 msgid "The two password fields didn’t match."
 msgstr ""
 
-#: users/models.py:645
+#: users/models.py:647
 msgid "Not Available"
 msgstr "Mevcut Değil"
 
-#: users/models.py:646
+#: users/models.py:648
 msgid "Do not contact me"
 msgstr "Su anda iletişim kurma"
 
-#: users/models.py:647
+#: users/models.py:649
 msgid "Urgent matters only"
 msgstr "Acil durumlar için"
 
-#: users/models.py:648
+#: users/models.py:650
 msgid "Custom"
 msgstr "Özel"
 
@@ -1852,7 +1931,11 @@ msgid "Day"
 msgstr "Gün"
 
 #: utils/helpers.py:218
-msgid "Invalid Request, network doesn't have city with it."
+#, fuzzy
+#| msgid "Invalid Request, network doesn't have city with it."
+msgid ""
+"Invalid Request,                                                         "
+"network doesn't have city with it."
 msgstr "Geçersiz İstek. Topluluğun şehri yok."
 
 #: utils/staffadmin.py:71
@@ -1919,63 +2002,6 @@ msgstr "2 gün önce"
 #: utils/views/support.py:197
 msgid "One Week Before"
 msgstr "1 hafta önce"
-
-#, python-format
-#~ msgid "Successfully deleted %(count)d %(items)s."
-#~ msgstr "Başarıyla silindi %(count)d %(items)s."
-
-#, python-format
-#~ msgid "Cannot delete %(name)s"
-#~ msgstr "Silinemiyor %(name)s"
-
-#, python-format
-#~ msgid "Delete selected %(verbose_name_plural)s"
-#~ msgstr "Seçilen %(verbose_name_plural)s yoket"
-
-#, python-format
-#~ msgid "The specified UID \"%s\" is not one of the available choices."
-#~ msgstr "Belirtilen UID \"%s\" kullanılabilir seçeneklerden biri değil."
-
-#, python-format
-#~ msgid "This field supports a maximum of %d UIDs."
-#~ msgstr "Bu alan en fazla %d UIDs destekliyor."
-
-#, python-format
-#~ msgid ""
-#~ "Deleting the selected %(objects_name)s would result in deleting related "
-#~ "objects, but your account doesn't have permission to delete the following "
-#~ "types of objects:"
-#~ msgstr ""
-#~ "Seçilen %(objects_name)s objeleri silmek, alakalı başka objelerinde "
-#~ "silinmesine neden olur. Aşağıdaki obje tiplerini silmeye izniniz yoktur:"
-
-#, python-format
-#~ msgid ""
-#~ "Deleting the selected %(objects_name)s would require deleting the "
-#~ "following protected related objects:"
-#~ msgstr ""
-#~ "Seçilen %(objects_name)s objeleri silmek için alakalı başka objelerinde "
-#~ "silinmesi gerekmektedir"
-
-#, python-format
-#~ msgid ""
-#~ "Are you sure you want to delete the selected %(objects_name)s? All of the "
-#~ "following objects and their related items shown will be deleted:"
-#~ msgstr ""
-#~ "Seçilen %(objects_name)s objeleri yok etmek istiyor musunuz? Aşağıdaki "
-#~ "objeler ve alakalı diğer objeler de yok edilecektir:"
-
-#~ msgid "Okay"
-#~ msgstr "Tamam"
-
-#~ msgid "Maximum number of attachments exceeded"
-#~ msgstr "Maksimum ek sayısı aşıldı"
-
-#~ msgid "Index must be integer value"
-#~ msgstr "Index tamsayı olmalıdır"
-
-#~ msgid "Can't create upload from submitted data"
-#~ msgstr "Gönderilen verilerden yükleme oluşturulamıyor"
 
 #~ msgid "Invalid value %s for education"
 #~ msgstr "`%s` eğitim için geçersiz bir değer"

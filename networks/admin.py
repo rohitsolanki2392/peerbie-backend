@@ -159,7 +159,7 @@ class NetworkAdmin(admin.ModelAdmin):
                        'and_package_name', 'ios_package_name', 'app_url']
         }),
         ('To Dos', {
-            'fields': ['timezone', 'reminder_settings']
+            'fields': ['timezone', 'reminder_settings', 'week_days']
         }),
     )
 

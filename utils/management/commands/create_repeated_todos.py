@@ -1,6 +1,6 @@
 """Module includes management command that calculates datacompleteness."""
 from django.core.management.base import BaseCommand
-from datetime import datetime
+from datetime import datetime, date
 from issues.models import ToDo
 
 import socket
@@ -46,6 +46,10 @@ class Command(BaseCommand):
                 repeat_time__lt=datetime.now()):
 
             print ("ToDo", todo)
+            if todo.network and todo.network.week_days \
+                    and date.today().weekday() not in todo.network.week_days:
+                continue
+
             try:
                 todo.repeat_time = None
                 todo.already_repeated = True

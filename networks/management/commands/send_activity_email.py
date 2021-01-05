@@ -41,15 +41,22 @@ class Command(BaseCommand):
     help = """
         Send Activity Status Email for new users.
         """
-    EMAIL_CONDITIONS = [
-        Profile.ActivityEmailStatuses.NO_NETWORK,
-        Profile.ActivityEmailStatuses.NO_ZOOM,
-        Profile.ActivityEmailStatuses.NO_MEMBERS,
-        Profile.ActivityEmailStatuses.NOT_ACTIVE,
-        # Profile.ActivityEmailStatuses.NO_ ,
-        Profile.ActivityEmailStatuses.NO_ISSUES,
-        Profile.ActivityEmailStatuses.NO_TODO
-    ]
+    # CREATE_NETWORK = 1
+    # ADD_ZOOM = 2
+    # ADD_MEMBERS = 3
+    # NOT_LOGGED_3_DAYS = 4
+    # NOT_LOGGED_3_DAYS_2 = 5
+    # NO_ISSUE = 6
+    # NO_TODO = 7
+    # EMAIL_CONDITIONS = [
+    #     Profile.ActivityEmailStatuses.NO_NETWORK,
+    #     Profile.ActivityEmailStatuses.NO_ZOOM,
+    #     Profile.ActivityEmailStatuses.NO_MEMBERS,
+    #     Profile.ActivityEmailStatuses.NOT_ACTIVE,
+    #     # Profile.ActivityEmailStatuses.NO_ ,
+    #     Profile.ActivityEmailStatuses.NO_ISSUES,
+    #     Profile.ActivityEmailStatuses.NO_TODO
+    # ]
 
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
@@ -57,7 +64,7 @@ class Command(BaseCommand):
         last_week = datetime.now() - timedelta(days=10)
         email_sent_users_list = []
         all_users = User.objects.filter(email__gt='', is_active=True, date_joined__gte=last_week
-                                        ).exclude(profile__isnull=True)
+                                        ).exclude(profile__isnull=True).exclude(profile__unsubscribe_mails=True)
 
         # Condition 1 - Users without network:
         users_without_network = all_users.filter(network_member__isnull=True)

@@ -1849,7 +1849,7 @@ class NetworksSearchListView(BaseView):
                     domain, valid_email = self.check_and_validate_email(query)
                 else:
                     domain = query
-                    if not len(query.split('.')) > 1:
+                    if not len(query.split('.')) >= 1:
                         domain = domain + '.com'
                 try:
                     domain_details = whois.whois(domain)

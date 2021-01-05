@@ -835,16 +835,18 @@ class ToDoCountForDatesView(CountForDatesMixin):
                                      one_off__date__range=[from_date, end_date]).annotate(
             date=TruncDay('one_off')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
-        extra_lists = []
-        for dtask in daily_tasks:
-            for otask in one_off_tasks:
-                if otask['date'] == dtask['date']:
-                    dtask['created_count'] += otask['created_count']
-                else:
-                    extra_lists.append({'date': otask['date'], 'created_count': otask['created_count']})
         daily_tasks = list(daily_tasks)
-        daily_tasks.extend(extra_lists)
-        return JsonResponse({"data": daily_tasks}, status=200)
+        daily_tasks.extend(list(one_off_tasks))
+
+        new_dict = {}
+        for item in daily_tasks:
+            if new_dict.get(item['date']):
+                new_dict[item['date']] = new_dict.get(item['date']) + item['created_count']
+            else:
+                new_dict[item['date']] = item['created_count']
+        return JsonResponse({
+            "data": [{'date': date, 'created_count': count} for date, count in new_dict.items()]},
+            status=200)
 
 
 class ProjectToDoCountForDatesView(CountForDatesMixin):

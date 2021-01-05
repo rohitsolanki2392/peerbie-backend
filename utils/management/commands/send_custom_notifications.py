@@ -20,6 +20,9 @@ class Command(BaseCommand):
                 local_time__hour__gte=9).select_related('user').distinct():
             user = profile.user
             for member in Member.objects.filter(user=user, network__network_type=5).select_related('network'):
+                if member.network and member.network.week_days \
+                        and datetime.date.today().weekday() not in member.network.week_days:
+                    continue
                 start_day = UserActivityLog.objects.filter(
                     user=user, network=member.network, start_time__date=profile.local_time.date()).exists()
                 if ToDo.objects.filter(user=user, network=member.network, status=ToDo.Status.OPEN.value).exists() \
@@ -55,6 +58,9 @@ class Command(BaseCommand):
                 local_time__hour__gte=19).select_related('user').distinct():
             user = profile.user
             for member in Member.objects.filter(user=user, network__network_type=5).select_related('network'):
+                if member.network and member.network.week_days \
+                        and datetime.date.today().weekday() not in member.network.week_days:
+                    continue
                 start_day = UserActivityLog.objects.filter(
                     user=user, network=member.network, start_time__date=profile.local_time.date()).exists()
                 end_day = UserActivityLog.objects.filter(
@@ -78,6 +84,9 @@ class Command(BaseCommand):
                 local_time__hour__gte=17).select_related('user').distinct():
             user = profile.user
             for member in Member.objects.filter(user=user, network__network_type=5).select_related('network'):
+                if member.network and member.network.week_days \
+                        and datetime.date.today().weekday() not in member.network.week_days:
+                    continue
                 start_day = UserActivityLog.objects.filter(
                     user=user, network=member.network, start_time__date=profile.local_time.date()).exists()
                 if start_day:

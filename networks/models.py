@@ -226,6 +226,7 @@ class Network(GeoObject, CacheableMixin):
     timezone = models.CharField(max_length=20, null=True, blank=True)
     reminder_settings = JSONField()
     share_url = models.URLField(max_length=255, blank=True, null=True)
+    week_days = ArrayField(models.IntegerField(), null=True, blank=True)
 
     def __str__(self):
         return self.name
@@ -772,7 +773,7 @@ class Channel(models.Model, CacheableMixin):
         return ChannelSerializer(instance=self).data
 
     @property
-    @cached
+    # @cached
     def member_count(self):
         return ChannelMember.objects.filter(
             channel=self, state=ChannelMember.States.Active.value).count()

@@ -417,13 +417,19 @@ class Post(CacheableMixin, GeoObject):
         start = d - timedelta(days=d.weekday())
         end = start + timedelta(days=6)
         if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-            title += _('dashboard for %s') % d.strftime("%A %d/%m/%Y")
+            title += _('dashboard for %s') % "{0} {1}/{2}/{3}".format(_(d.strftime("%A")),
+                                                                      _(d.strftime("%d")),
+                                                                      _(d.strftime("%m")),
+                                                                      _(d.strftime("%Y")))
         elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
-            title += _('dashboard for this week ') + '%s %s-%s' % (calendar.month_name[d.month], start.day, end.day)
+            title += _('dashboard for this week ') + '%s %s-%s' % (_(calendar.month_name[d.month]), start.day, end.day)
         elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
-            title += _('dashboard for this month %s') % calendar.month_name[d.month]
+            title += _('dashboard for this month %s') % _(calendar.month_name[d.month])
         elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value:
-            title += _('dashboard for %s') % folder.one_off.strftime("%A %d. %B %Y")
+            title += _('dashboard for %s') % "{0} {1}. {2} {3}".format(_(folder.one_off.strftime("%A")),
+                                                                       _(folder.one_off.strftime("%d")),
+                                                                       _(folder.one_off.strftime("%B")),
+                                                                       _(folder.one_off.strftime("%Y")))
             post.created = post.modified = folder.one_off
         post.title = title
         # if FolderContents.objects.filter(

@@ -264,7 +264,8 @@ class InAppNotificationsForNetworkListView(BaseView):
         """
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        if not Network.objects.filter(uid=network_uid).exists():
+        self.network = Network.objects.filter(uid=network_uid).first()
+        if not self.network:
             raise Http404
 
         member = Member.objects.filter(user=self.user, network_id=network_uid).first()

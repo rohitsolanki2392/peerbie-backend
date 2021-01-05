@@ -772,7 +772,7 @@ class Channel(models.Model, CacheableMixin):
         return ChannelSerializer(instance=self).data
 
     @property
-    @cached
+    # @cached
     def member_count(self):
         return ChannelMember.objects.filter(
             channel=self, state=ChannelMember.States.Active.value).count()

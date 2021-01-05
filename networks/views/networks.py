@@ -1485,10 +1485,11 @@ class DepartmentListViewBase(BaseView):
             queryset = network.department.all().order_by('name')
             query = self.request.GET.get('query', None)
             if query is None:
-                if 'department_qs' in cache:
-                    queryset = cache.get('department_qs')
+                key = '%s_department_qs' % str(network_uid)
+                if key in cache:
+                    queryset = cache.get(key)
                 else:
-                    cache.set('department_qs', queryset)
+                    cache.set(key, queryset)
             else:
                 queryset = queryset.filter(name__icontains=query)
             return self.paginate(queryset)

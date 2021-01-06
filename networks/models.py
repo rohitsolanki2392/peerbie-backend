@@ -590,7 +590,7 @@ class Member(models.Model, CacheableMixin):
         return self.user.profile.get_content_account_inappnotifications(
             network=self.network).filter(
             created__gt=self.notifications_last_seen or self.joined,
-            state=InAppNotifications.States.UNREAD.value).count(),
+            state=InAppNotifications.States.UNREAD.value).count()
 
     @property
     @cached

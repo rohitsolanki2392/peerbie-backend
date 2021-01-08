@@ -1,8 +1,9 @@
 # from django.contrib.auth.models import User
 from rest_framework import serializers
+from datetime import date
 
 from network_settings.models import Role
-from networks.models import Network, Member, Channel, ChannelMember
+from networks.models import Network, Member, Channel, ChannelMember, UserActivityLog
 from notifications.models import UserNetworkNotificationSetting, UserContentNotification
 # from uploads.models import Upload
 # from users.models import Profile
@@ -132,6 +133,7 @@ class MemberListSerializer(serializers.ModelSerializer):
     validation_method = serializers.SerializerMethodField()
     network = NetworkBaseSerializer()
     manager = serializers.SerializerMethodField()
+    start_day = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -143,7 +145,7 @@ class MemberListSerializer(serializers.ModelSerializer):
         fields = ('favorite_id', 'bio_line', 'uid', 'activity_notification_count',
                   'role_slug', 'member_type', 'visibility', 'state', 'role',
                   'my_todo_list_id', 'account_notification_count', 'availability_status',
-                  'validation_method', 'network', 'paid', 'manager')
+                  'validation_method', 'network', 'paid', 'manager', 'start_day')
 
     def get_role_slug(self, obj):
         return obj.member_role.role.slug if (obj.member_role and obj.member_role.role) else None
@@ -157,6 +159,11 @@ class MemberListSerializer(serializers.ModelSerializer):
     def get_manager(self, obj):
         return True if Member.objects.filter(manager=obj).exists() else False
 
+    def get_start_day(self, obj):
+        return UserActivityLog.objects.filter(
+            user=obj.user, network=obj.network,
+            start_time__date=date.today()).exists()
+
 
 class MemberSerializer(serializers.ModelSerializer):
 
@@ -169,6 +176,7 @@ class MemberSerializer(serializers.ModelSerializer):
     validation_method = serializers.SerializerMethodField()
     network = NetworkBaseSerializer()
     manager = serializers.SerializerMethodField()
+    start_day = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -181,7 +189,7 @@ class MemberSerializer(serializers.ModelSerializer):
                   'todolist_id', 'state', 'user', 'my_todo_list_id',
                   'favorite_id', 'member_type', 'availability_status', 'verification_email',
                   'validated', 'visibility', 'joined', 'posts_last_seen',
-                  'validation_method', 'network', 'paid', 'manager'
+                  'validation_method', 'network', 'paid', 'manager', 'start_day'
                   ]
 
     @cached
@@ -198,6 +206,11 @@ class MemberSerializer(serializers.ModelSerializer):
 
     def get_manager(self, obj):
         return True if Member.objects.filter(manager=obj).exists() else False
+
+    def get_start_day(self, obj):
+        return UserActivityLog.objects.filter(
+            user=obj.user, network=obj.network,
+            start_time__date=date.today()).exists()
 
 
 class MemberBaseSerializer(serializers.ModelSerializer):

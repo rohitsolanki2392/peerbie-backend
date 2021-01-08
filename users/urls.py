@@ -36,7 +36,7 @@ from issues.views.issues import IssueForUserListView
 
 urlpatterns = [
     path('', UserListView.as_view(), name='users-root'),
-    # path('unsubscribe/', UnsubscribeView.as_view(), name='unsubscribe-emails'),
+    path('unsubscribe/', UnsubscribeView.as_view(), name='unsubscribe-emails'),
     path('<str:username>/', UserDetailView.as_view(), name='users-detail'),
     path('<str:username>/mute/', UserMuteView.as_view(), name='users-mute'),
     path('<str:username>/visibility/', UserVisibilityView.as_view(), name='user-visibility'),

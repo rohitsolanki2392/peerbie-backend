@@ -22,7 +22,6 @@ from django.contrib.gis.db import models as gismodels
 from django.contrib.postgres.fields import JSONField
 from django.conf import settings
 
-
 # from django.db.models.signals import pre_delete
 
 from utils.datastructures import CustomEnum
@@ -33,7 +32,6 @@ from utils.datastructures import CustomEnum
 # from taggit.managers import TaggableManager
 from uploads.models import Upload
 from geo.models import City, Address, Locale, Timezone
-
 
 # Constants
 USERS_GROUP_NAME = 'Users'
@@ -59,7 +57,7 @@ class ContactInformationQueryset(QuerySet):
         contact_ct = ContentType.objects.get_for_model(ContactInformation)
 
         return self.extra(select=SortedDict([
-                         ('rel_welcome', 'select uid from generic_welcome where \
+            ('rel_welcome', 'select uid from generic_welcome where \
                             generic_welcome.content_uid=users_contactinformation.uid \
                             and generic_welcome.content_type_id=%s \
                             and generic_welcome.user_id=%s limit 1')]),
@@ -67,7 +65,6 @@ class ContactInformationQueryset(QuerySet):
 
 
 class ContactInformation(models.Model):
-
     objects = BaseManager.from_queryset(ContactInformationQueryset)()
 
     class Sources(CustomEnum):
@@ -170,20 +167,20 @@ class ContactInformation(models.Model):
 #     class Meta:
 #         db_table = 'auth_login'
 
-    # def __str__(self):
-    #     t = self.created.strftime("%Y-%m-%d %H:%M:%S")
-    #     ip = self.ip if self.ip else "Unknown"
-    #     return "%s@%s (IP: %s)" % (self.user.username, t, ip)
+# def __str__(self):
+#     t = self.created.strftime("%Y-%m-%d %H:%M:%S")
+#     ip = self.ip if self.ip else "Unknown"
+#     return "%s@%s (IP: %s)" % (self.user.username, t, ip)
 
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if
-    #                   (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     super(Login, self).save(*args, **kwargs)
+# def save(self, *args, **kwargs):
+#     for field in [i.name for i in self._meta.get_fields() if
+#                   (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
+#         try:
+#             value = getattr(self, field).astimezone(pytz.utc)
+#         except:
+#             value = getattr(self, field)
+#         setattr(self, field, value)
+#     super(Login, self).save(*args, **kwargs)
 
 
 # class AdminLog(models.Model):
@@ -193,22 +190,22 @@ class ContactInformation(models.Model):
 #                            editable=False)
 #     user = models.ForeignKey(User)
 
-    # class Meta:
-    #     db_table = 'admin_log'
+# class Meta:
+#     db_table = 'admin_log'
 
-    # def __str__(self):
-    #     t = self.created.strftime("%Y-%m-%d %H:%M:%S")
-    #     return "%s@%s" % (self.user.username, t)
+# def __str__(self):
+#     t = self.created.strftime("%Y-%m-%d %H:%M:%S")
+#     return "%s@%s" % (self.user.username, t)
 
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if
-    #                   (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     super(AdminLog, self).save(*args, **kwargs)
+# def save(self, *args, **kwargs):
+#     for field in [i.name for i in self._meta.get_fields() if
+#                   (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
+#         try:
+#             value = getattr(self, field).astimezone(pytz.utc)
+#         except:
+#             value = getattr(self, field)
+#         setattr(self, field, value)
+#     super(AdminLog, self).save(*args, **kwargs)
 
 
 class UserAddress(models.Model):
@@ -336,7 +333,6 @@ class Education(models.Model):
 
 
 class Family(models.Model):
-
     class Genders(CustomEnum):
         MALE = 'm'
         FEMALE = 'f'
@@ -391,7 +387,6 @@ class Family(models.Model):
 
 
 class Club(models.Model):
-
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     user = models.ForeignKey(User, related_name='club_user', on_delete=models.CASCADE)
@@ -431,15 +426,15 @@ class Profile(models.Model, CacheableMixin):
     def get_default_language():
         return Locale.objects.get(lcid='en-us')
 
-    class ActivityEmailStatuses(Enum):
+    class ActivityEmailStatuses(CustomEnum):
         """Fields to store the users' in activity email last sent."""
         NO_NETWORK = 'no_network'  # a) Signed up. b) Today.  c) Network NOT selected
-        NO_ZOOM = 'no_zoom'        # Zoom account NOT connected
+        NO_ZOOM = 'no_zoom'  # Zoom account NOT connected
         NO_MEMBERS = 'no_members'  # a) joined a network b) ONLY himself in the network
         NOT_ACTIVE = 'not_active'  # a) has a network b) have not been ACTIVE last 3 days
-        NO_ = 'no_'                #
-        NO_ISSUES = 'no_issues'    # a) has a network b) has NOT created a single issue at all
-        NO_TODO = 'no_todo'        # a) has a network  b) Has NOT created a single To-DO at all
+        NO_ = 'no_'  #
+        NO_ISSUES = 'no_issues'  # a) has a network b) has NOT created a single issue at all
+        NO_TODO = 'no_todo'  # a) has a network  b) Has NOT created a single To-DO at all
 
         @classmethod
         def as_choices(cls):
@@ -483,13 +478,12 @@ class Profile(models.Model, CacheableMixin):
     zoom_token = JSONField(null=True, blank=True)
     zoom_user_id = models.CharField(max_length=650, null=True, blank=True)
     zoom_acc_id = models.CharField(max_length=650, null=True, blank=True)
-    last_sent_activity_mail = models.CharField(max_length=10, blank=True,
-                                               choices=ActivityEmailStatuses.as_choices(), default='-')
+    last_sent_activity_mail = models.CharField(max_length=100, blank=True,
+                                               choices=ActivityEmailStatuses.as_user_friendly(), default='-')
     unsubscribe_mails = models.BooleanField(default=False)
     stripe_customer_id = models.CharField(max_length=240, null=True, blank=True)
     timezone = models.CharField(max_length=30, null=True, blank=True)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
-
 
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username
@@ -506,19 +500,23 @@ class Profile(models.Model, CacheableMixin):
     #     from generic.models import Comment
     #     return Comment.for_user(self.user)
 
-    def send_promotion_email(self, email_condition: int):
+    def send_promotion_email(self, email_condition: int, circulate=False):
+        """Send Promo emails."""
+        if self.unsubscribe_mails:
+            return
         if not self.country:
             return
-        if self.country.code != 'TR':
-            return
+
+        # if self.country.code != 'TR':
+        #     return
         conditions_in_order = [
-            self.ActivityEmailStatuses.NO_NETWORK,
-            self.ActivityEmailStatuses.NO_ZOOM,
-            self.ActivityEmailStatuses.NO_MEMBERS,
-            self.ActivityEmailStatuses.NOT_ACTIVE,
-            # self.ActivityEmailStatuses.NO_ ,
-            self.ActivityEmailStatuses.NO_ISSUES,
-            self.ActivityEmailStatuses.NO_TODO
+            self.ActivityEmailStatuses.NO_NETWORK.value,
+            self.ActivityEmailStatuses.NO_ZOOM.value,
+            self.ActivityEmailStatuses.NO_MEMBERS.value,
+            self.ActivityEmailStatuses.NOT_ACTIVE.value,
+            self.ActivityEmailStatuses.NO_.value,
+            self.ActivityEmailStatuses.NO_ISSUES.value,
+            self.ActivityEmailStatuses.NO_TODO.value
         ]
         mail_subjects = [
             'Şimdi Ağa Bağlanın!',
@@ -533,17 +531,19 @@ class Profile(models.Model, CacheableMixin):
             index = email_condition
         else:
             current_index = conditions_in_order.index(self.last_sent_activity_mail)
-            if current_index == len(conditions_in_order):
-                index = email_condition
+            if current_index == len(conditions_in_order) - 1:
+                return
             else:
                 index = current_index + 1
-
-        self.last_sent_activity_mail = conditions_in_order[index].value
+        self.last_sent_activity_mail = conditions_in_order[index]
         self.save()
-        print(self.user.email, mail_subjects[index])
+        print(self.user.email, mail_subjects[index], 'email/promo_{0}.html'.format(index + 1))
         from users.tasks import send_no_activity_email
         send_no_activity_email(
-            content={'subject': mail_subjects[index], 'email': self.user.email},
+            content={'subject': mail_subjects[index],
+                     'email': self.user.email,
+                     'template': 'email/promo_{0}.html'.format(index + 1),
+                     },
             index=index, email=self.user.email)
 
     @property
@@ -583,7 +583,7 @@ class Profile(models.Model, CacheableMixin):
     def active_bookmarks(self):
         from generic.models import Bookmark
         from posts.models import Post
-        return Bookmark.objects.filter(user=self.user).\
+        return Bookmark.objects.filter(user=self.user). \
             filter(content_uid__in=Post.objects.filter(ends__gt=datetime.utcnow()))
 
     @property
@@ -610,7 +610,7 @@ class Profile(models.Model, CacheableMixin):
     def active_event_rsvps(self):
         from generic.models import RSVP
         from posts.models import Post
-        return RSVP.objects.filter(user=self.user).\
+        return RSVP.objects.filter(user=self.user). \
             filter(content_uid__in=Post.objects.filter(state=Post.States.ACTIVE.value))
 
     # @property

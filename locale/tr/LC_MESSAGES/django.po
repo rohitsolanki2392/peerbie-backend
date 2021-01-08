@@ -1335,7 +1335,7 @@ msgstr "%(fullname)s şimdi katıldı. Hoşgeldin de!"
 #: posts/models.py:341
 #, python-format
 msgid "You can join %(name)s that is created on %(date)s"
-msgstr "%(date)s Cuma günü oluşturulan %(name)s kanalına katılabilirsin"
+msgstr "%(date)s günü oluşturulan %(name)s kanalına katılabilirsin"
 
 #: posts/models.py:375
 #, python-format

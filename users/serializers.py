@@ -157,8 +157,8 @@ class ProfileSerializer(serializers.ModelSerializer):
     #     return GalleryItem.objects.filter(image__owner=obj.user).count()
 
     def get_unreadinappnotificationscount(self, obj):
-        if obj.last_seen:
-            return obj.user.messages.filter(created__gt=obj.last_seen).count()
+        if obj.notifications_last_seen:
+            return obj.user.messages.filter(created__gt=obj.notifications_last_seen).count()
         else:
             return obj.user.messages.count()
 

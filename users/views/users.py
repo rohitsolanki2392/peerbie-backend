@@ -39,7 +39,7 @@ from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, PasswordResetToken
 from networks.models import Member, Network
 from users.forms import ProfileForm, PeerPasswordResetForm, UserModel
-from users.tasks import create_user_identity_in_mongo
+from users.tasks import create_user_identity_in_mongo, unsubscribe_email
 from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
 
@@ -918,8 +918,11 @@ class PeerBiePasswordResetConfirmView(PasswordContextMixin, FormView):
                 'validlink': False,
             })
         return context
+
+
 class UnsubscribeView(TemplateView):
 
     def get(self, request, *args, **kwargs):
         email_id = request.GET.get('email')
+        unsubscribe_email.delay(email_id)
         return HttpResponse('Abonelik iptali Başarılı')

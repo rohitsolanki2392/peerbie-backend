@@ -6,6 +6,8 @@ from celery.task import task
 from django.conf import settings
 import requests
 import logging
+
+from django.contrib.auth.models import User
 from django.contrib.gis.measure import D
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
@@ -293,10 +295,11 @@ def create_user_identity_in_mongo(user, insert=True):
 def send_no_activity_email(content, email, index):
 
     subject = content.get('subject')
+    template = content.get('template')
     from_email = 'no-reply@peerbie.com'
 
-    message = get_template('email/promo_{0}.html'.format(index)).render(content)
-    image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
+    message = get_template(template).render(content)
+    # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
     # with open(finders.find('img/email_{0}.jpg'.format(image_name_index)), 'rb') as f:
     #     email_content = f.read()
@@ -305,3 +308,11 @@ def send_no_activity_email(content, email, index):
     #     msg.attach(email_content)
     msg.content_subtype = 'html'
     msg.send()
+
+
+@task
+def unsubscribe_email(email):
+    user = User.objects.filter(email=email).first()
+    if user and user.profile:
+        user.profile.unsubscribe_mails=True
+        user.profile.save()

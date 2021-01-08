@@ -1349,7 +1349,7 @@ msgstr "%(user)s sizle %(folder)s koleksiyonunu paylaşmak istiyor"
 
 #: posts/models.py:408
 msgid "Click below to see task lists."
-msgstr ""
+msgstr "Aşağıdaki görsele tıklayarak görevler listesine gidin"
 
 #: posts/models.py:420 posts/models.py:426
 #, python-format

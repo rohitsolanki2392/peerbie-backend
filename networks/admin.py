@@ -305,7 +305,7 @@ class NetworkAdmin(admin.ModelAdmin):
                     network.post_category.add(post)
 
                 for service in Service.objects.filter(slug__in=[
-                        'post', 'event', 'message', 'question', 'recommend',
+                        'post', 'event', 'question', 'recommend',
                         'video-conference', 'add-task']):
                     network.service.add(service)
 

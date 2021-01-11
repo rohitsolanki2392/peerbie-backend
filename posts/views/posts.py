@@ -1,7 +1,7 @@
 import logging
 # import operator
 from itertools import chain
-from datetime import datetime, timedelta
+from datetime import datetime
 from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
@@ -60,37 +60,6 @@ class PostViewBase(BaseView):
             return Point(longitude, latitude, srid=4326)
         except:
             raise ErrorBadRequest('Invalid near parameter')
-
-    # def guess_content(self):
-    #     """Tries to guess the content type and UID the client is sending by
-    #     following a series of steps. If at the end of the process no object
-    #     is found, an exception is thrown.
-    #
-    #     Returns:
-    #         - on success returns a (content_type, content_uid) tuple.
-    #     """
-    #     supported_types = Post.get_supported_types()
-    #
-    #     # Try to find a paramater in the form %(supportedType)sUid
-    #     for content_type in supported_types.keys():
-    #         content_pk = self.request.data.get('%sUid' % content_type, '')
-    #         if content_pk:
-    #             return (supported_types[content_type], content_pk)
-    #
-    #     # Check for contentType parameter
-    #     content_type = self.request.data.get('contentType', '')
-    #     content_class = supported_types.get(content_type, None)
-    #
-    #     if content_type and not content_class:
-    #         raise ContentError(_('Invalid contentType'))
-    #
-    #     # Finally, get the UID for the object
-    #     content_pk = self.data.get('contentUid', '')
-    #
-    #     if content_class and not content_pk:
-    #         if content_class != ContactInformation:
-    #             raise ContentError(_('contentUid is required'))
-    #     return (content_class, content_pk)
 
 
 class PostListView(PostViewBase):
@@ -741,9 +710,9 @@ class PostForNetworkView(PostListView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        filter_keys = [
-            'type', 'category', 'query', 'channel', 'condition',
-            'tag', 'saved', 'owner', 'role', 'only_me', 'rsvp']
+        # filter_keys = [
+        #     'type', 'category', 'query', 'channel', 'condition',
+        #     'tag', 'saved', 'owner', 'role', 'only_me', 'rsvp']
         params = self.request.GET
         owner = params.get("owner", None)
         role = params.get('role', None)
@@ -755,16 +724,16 @@ class PostForNetworkView(PostListView):
         if not member:
             raise ErrorPermissions()
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
-        if not any(name in params for name in filter_keys):
-            posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
-            if member.posts_last_seen:
-                posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen
+        # if not any(name in params for name in filter_keys):
+        #     posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
+        #     if member.posts_last_seen:
+        #         posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen
 
-            queryset = Post.current_posts.filter(
-                network=network, collection_post=False, modified__gte=posts_from)
-        else:
-            queryset = Post.current_posts.filter(
-                network=network, collection_post=False)
+        #     queryset = Post.current_posts.filter(
+        #         network=network, collection_post=False, modified__gte=posts_from)
+        # else:
+        queryset = Post.current_posts.filter(
+            network=network, collection_post=False)
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
         author_posts = queryset.filter(author=self.user)
 
@@ -777,10 +746,6 @@ class PostForNetworkView(PostListView):
             'last_comment', 'last_comment__user',
             'last_comment__user__profile', 'channel', 'folder')
 
-        # queryset = queryset.select_related('author', 'author__profile', 'network',
-        #     'last_comment', 'last_comment__user', 'last_comment__user__profile', 'channel',  'channel__moderator',
-        #     'channel__moderator__profile',  'channel__network', 'folder')
-        # queryset = queryset.prefetch_related('author__profile__images', 'last_comment__user__profile__images')
         if owner:
             if owner == 'me':
                 queryset = queryset.filter(author=self.user)

@@ -227,6 +227,7 @@ class Network(GeoObject, CacheableMixin):
     reminder_settings = JSONField()
     share_url = models.URLField(max_length=255, blank=True, null=True)
     week_days = ArrayField(models.IntegerField(), null=True, blank=True)
+    show_contents_from_period = models.IntegerField(default=0)
 
     def __str__(self):
         return self.name

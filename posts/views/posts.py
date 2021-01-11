@@ -1,7 +1,7 @@
 import logging
 # import operator
 from itertools import chain
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
@@ -741,19 +741,29 @@ class PostForNetworkView(PostListView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        # filter_keys = ['type', 'category', 'query', 'channel', 'condition', 'near', 'owner']
+        filter_keys = [
+            'type', 'category', 'query', 'channel', 'condition',
+            'tag', 'saved', 'owner', 'role', 'only_me', 'rsvp']
         params = self.request.GET
         owner = params.get("owner", None)
         role = params.get('role', None)
         near = params.get('near')
         channel_uid = params.get("channel", None)
         network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
-        Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
-        queryset = Post.current_posts.filter(network=network, collection_post=False)
         member = Member.objects.filter(
             user=self.user, network=network).only('role_details', 'membership_level').first()
         if not member:
             raise ErrorPermissions()
+        Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
+        if not any(name in params for name in filter_keys):
+            posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
+            posts_from = posts_from if posts_from < member.last_seen else member.last_seen
+
+            queryset = Post.current_posts.filter(
+                network=network, collection_post=False, modified__gte=posts_from)
+        else:
+            queryset = Post.current_posts.filter(
+                network=network, collection_post=False)
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
         author_posts = queryset.filter(author=self.user)
 

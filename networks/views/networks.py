@@ -372,6 +372,13 @@ class NetworkDetailView(BaseView):
 
                 result['membership'] = {'uid': str(member.uid), 'state': member.state,
                                         'memberType': member.member_type}
+                result['membership']['start_day'] = UserActivityLog.objects.filter(
+                    user=member.user, network=member.network,
+                    start_time__date=date.today()).exists()
+                result['membership']['end_day'] = UserActivityLog.objects.filter(
+                    user=member.user, network=member.network,
+                    end_time__date=date.today()).exists()
+
                 if member.member_role_id:
                     # result['membership']['memberRole'] = member.member_role.summarized
                     result['membership']['memberRole'] = member.member_role.role.summarized_for_user(self.user, member)

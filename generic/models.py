@@ -1665,28 +1665,28 @@ class Request(models.Model):
         content_type = ContentType.objects.get_for_model(content)
         return cls.objects.filter(content_type=content_type, content_uid=content.pk)
 
-    # @classmethod
-    # def get_active_one(cls, content, request_type_slug):
-    #     content_request = None
-    #     if cls.for_content(content).filter(request_type__slug=request_type_slug).\
-    #             filter(state=cls.States.ACTIVE).exists():
-    #         if cls.for_content(content).filter(request_type__slug=request_type_slug).\
-    #                 filter(state=cls.States.ACTIVE).count() > 1:
-    #             content_request = cls.for_content(content).\
-    #                 filter(request_type__slug=request_type_slug, state=cls.States.ACTIVE)[0]
-    #             for content in cls.for_content(content).\
-    #                     filter(request_type__slug=request_type_slug, state=cls.States.ACTIVE):
-    #                 if content != content_request:
-    #                     for user in content.users.all():
-    #                         content_request.users.add(user)
-    #                     content_request.anonymous_requests += content.anonymous_requests
-    #                     content_request.save()
-    #                     content.delete()
-    #         else:
-    #             content_request = cls.for_content(content).\
-    #                 get(request_type__slug=request_type_slug, state=cls.States.ACTIVE)
+    @classmethod
+    def get_active_one(cls, content, request_type_slug):
+        content_request = None
+        if cls.for_content(content).filter(request_type__slug=request_type_slug).\
+                filter(state=cls.States.ACTIVE).exists():
+            if cls.for_content(content).filter(request_type__slug=request_type_slug).\
+                    filter(state=cls.States.ACTIVE).count() > 1:
+                content_request = cls.for_content(content).\
+                    filter(request_type__slug=request_type_slug, state=cls.States.ACTIVE)[0]
+                for content in cls.for_content(content).\
+                        filter(request_type__slug=request_type_slug, state=cls.States.ACTIVE):
+                    if content != content_request:
+                        for user in content.users.all():
+                            content_request.users.add(user)
+                        content_request.anonymous_requests += content.anonymous_requests
+                        content_request.save()
+                        content.delete()
+            else:
+                content_request = cls.for_content(content).\
+                    get(request_type__slug=request_type_slug, state=cls.States.ACTIVE)
 
-    #     return content_request
+        return content_request
 
     @classmethod
     def create(cls, content, request_type, user=None):
@@ -1719,60 +1719,24 @@ class Request(models.Model):
 
         return msg
 
-    # @property
-    # def total_shop_deal_requests(self):
-    #     content_request = Request.get_active_one(self.content, 'shop-offers')
-    #     if content_request:
-    #         offer_count = content_request.total_requests
-    #     else:
-    #         offer_count = 0
+    @property
+    def total_shop_deal_requests(self):
+        content_request = Request.get_active_one(self.content, 'shop-offers')
+        if content_request:
+            offer_count = content_request.total_requests
+        else:
+            offer_count = 0
 
-    #     content_request = Request.get_active_one(self.content, 'shop-signup')
-    #     if content_request:
-    #         shop_request_count = content_request.total_requests
-    #     else:
-    #         shop_request_count = 0
-    #     return offer_count + shop_request_count
+        content_request = Request.get_active_one(self.content, 'shop-signup')
+        if content_request:
+            shop_request_count = content_request.total_requests
+        else:
+            shop_request_count = 0
+        return offer_count + shop_request_count
 
-    # @property
-    # def total_requests(self):
-    #     return self.users.count() + self.anonymous_requests
-
-    # @property
-    # def summarized(self):
-    #     summary = {
-    #         'uid': self.uid,
-    #         'created': self.created,
-    #         'requests': self.users.count(),
-    #         # 'anonymousRequests': self.anonymous_requests,
-    #         # content information
-    #         'contentType': self.content_type.model,
-    #         'contentUid': self.content_uid
-    #     }
-
-    #     return summary
-
-    # @property
-    # def simplified(self):
-    #     simple = self.summarized
-    #     return simple
-
-    # def summarized_for_user(self, user):
-    #     annotated = self.summarized
-    #     profile_ids = user.contactinformation_set.filter(
-    #         user_contact__isnull=False).values_list('user_contact', flat=True)
-    #     users_count = 0
-    #     users_details = ''
-    #     for profile in Profile.objects.filter(id__in=profile_ids):
-    #         if profile.user in self.users.all():
-    #             users_count += 1
-    #             if not users_count > 2:
-    #                 users_details += profile.get_full_name + ','
-    #     if users_details:
-    #         users_details = users_details + '%d number of friends requested for the content' % users_count
-    #     annotated['userRequests'] = users_details
-    #     annotated['userRequested'] = True if user in self.users.all() else False
-    #     return annotated
+    @property
+    def total_requests(self):
+        return self.users.count() + self.anonymous_requests
 
 
 class Welcome(GenericBase):

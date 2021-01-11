@@ -136,6 +136,7 @@ def migrate():
 @roles('production')
 def prod_deploy():
     production()
+    log_file_permission_reset()
 
     require('dest_path')
     with cd(env.dest_path):
@@ -185,15 +186,23 @@ def _servers(command):
         sudo("service nginx %s" % command)
         sudo('service celeryd %s' % command)
 
+
 def production_stop():
     _servers('stop')
+
 
 def production_start():
     """Restart Apache instance on the servers"""
     _servers('start')
 
+
 def production_restart():
     _servers('restart')
+
+
+def log_file_permission_reset():
+    if env.production:
+        sudo('chmod 777 /var/log/peerbie/api.log')
 
 
 #

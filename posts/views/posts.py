@@ -31,7 +31,7 @@ from users.models import Profile
 from users.tasks import update_last_seen
 from hashtags.models import HashTag
 from generic.models import RSVP
-from devices.models import Device
+# from devices.models import Device
 
 from ..models import Post, PostAttachment, Choice
 from ..forms import PostForm
@@ -754,7 +754,7 @@ class PostForNetworkView(PostListView):
             user=self.user, network=network).only('role_details', 'membership_level').first()
         if not member:
             raise ErrorPermissions()
-        Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
+        # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
         if not any(name in params for name in filter_keys):
             posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
             posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen

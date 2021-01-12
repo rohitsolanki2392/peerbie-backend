@@ -141,7 +141,8 @@ class NetworkAdmin(admin.ModelAdmin):
                        'coverage', 'about', 'validation_value', 'service', 'subscriptions', 'api_request_state']}),
         ('Settings', {
             'fields': ['sharability', 'welcome', 'referability', 'add_member', 'points_earning', 'welcome_duration',
-                       'account', 'availability_choices', 'volunteer_network', 'status_change_notification']
+                       'account', 'availability_choices', 'volunteer_network', 'status_change_notification',
+                       'show_contents_from_period']
         }),
         ('Address', {
             'fields': ['point', 'address', 'city', 'geostate', 'country']
@@ -305,7 +306,7 @@ class NetworkAdmin(admin.ModelAdmin):
                     network.post_category.add(post)
 
                 for service in Service.objects.filter(slug__in=[
-                        'post', 'event', 'message', 'question', 'recommend',
+                        'post', 'event', 'question', 'recommend',
                         'video-conference', 'add-task']):
                     network.service.add(service)
 

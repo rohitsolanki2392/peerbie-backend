@@ -938,7 +938,7 @@ class NetworkCreateForm(forms.Form):
             for post in PostCategory.objects.filter(slug__in=['general', 'events']):
                 network.post_category.add(post)
 
-            for service in Service.objects.filter(slug__in=['post', 'event', 'message']):
+            for service in Service.objects.filter(slug__in=['post', 'event']):
                 network.service.add(service)
 
         elif network.network_type == 2:
@@ -950,7 +950,7 @@ class NetworkCreateForm(forms.Form):
                     'buy-sell', 'questions', 'crime-safety', 'meeting', 'status']):
                 network.post_category.add(post)
 
-            for service in Service.objects.filter(slug__in=['post', 'event', 'message', 'buy-sell', 'recommend']):
+            for service in Service.objects.filter(slug__in=['post', 'event', 'buy-sell', 'recommend']):
                 network.service.add(service)
         elif network.network_type == 5:
             for department in Department.objects.filter(network_type__icontains='enterprise'):
@@ -965,7 +965,7 @@ class NetworkCreateForm(forms.Form):
                 network.post_category.add(post)
 
             for service in Service.objects.filter(slug__in=[
-                    'add-issue', 'post', 'event', 'message', 'question', 'recommend',
+                    'add-issue', 'post', 'event', 'question', 'recommend',
                     'video-conference', 'add-issue', 'add-task']):
                 network.service.add(service)
 
@@ -977,7 +977,7 @@ class NetworkCreateForm(forms.Form):
                     'general', 'recommendations', 'events', 'crime-safety', 'lost-found']):
                 network.post_category.add(post)
 
-            for service in Service.objects.filter(slug__in=['post', 'event', 'message', 'buy-sell', 'recommend']):
+            for service in Service.objects.filter(slug__in=['post', 'event', 'buy-sell', 'recommend']):
                 network.service.add(service)
         elif network.network_type == 0:
             for role in Role.objects.filter(slug__in=['high_school_student', 'high_school_alumni']):
@@ -986,7 +986,7 @@ class NetworkCreateForm(forms.Form):
             for post in PostCategory.objects.filter(slug__in=['questions', 'announcements', 'general', 'events']):
                 network.post_category.add(post)
 
-            for service in Service.objects.filter(slug__in=['post', 'event', 'message']):
+            for service in Service.objects.filter(slug__in=['post', 'event']):
                 network.service.add(service)
 
         elif network.network_type == 1:
@@ -1002,7 +1002,7 @@ class NetworkCreateForm(forms.Form):
                 network.post_category.add(post)
 
             for service in Service.objects.filter(slug__in=[
-                    'post', 'event', 'message', 'buy-sell', 'recommend', 'question']):
+                    'post', 'event', 'buy-sell', 'recommend', 'question']):
                 network.service.add(service)
             network.title = _('Trendy Locations')
             network.static_locations = False

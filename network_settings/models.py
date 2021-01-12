@@ -2529,6 +2529,7 @@ class SubscriptionTemplate(models.Model):
             'cpEnabled': self.cp_enabled,
             'filterEnabled': self.filter_enabled,
             'stripePriceId': self.stripe_price_id,
+            'trial_period': self.trial_period
         }
 
     # def summarized_for_user(self, user):

@@ -87,6 +87,7 @@ class ToDoListView(BaseView):
         network = todolist.network
         todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         queryset = ToDo.objects.filter(folder=todolist)
+        author_todos = queryset.filter(user=self.user)
         queryset = self.filter_results(queryset)
         queryset = queryset.annotate_for_user(self.user)
         if network:
@@ -98,6 +99,7 @@ class ToDoListView(BaseView):
             projects = get_privacy_filtered_results(member, Project.objects.all(), self.user)
             queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
+            queryset = author_todos | queryset
         post = Post.objects.filter(
             author=todolist.user,
             collection_post=True, category=Category.objects.get(slug='status'),

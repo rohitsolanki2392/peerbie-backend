@@ -99,7 +99,8 @@ class ToDoListView(BaseView):
             projects = get_privacy_filtered_results(member, Project.objects.all(), self.user)
             queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
-            queryset = author_todos | queryset
+            if author_todos.exists():
+                queryset = author_todos | ToDo.objects.filter(uid__in=queryset.values_list('uid', flat=True))
         post = Post.objects.filter(
             author=todolist.user,
             collection_post=True, category=Category.objects.get(slug='status'),

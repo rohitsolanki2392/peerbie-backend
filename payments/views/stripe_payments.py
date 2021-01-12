@@ -527,6 +527,8 @@ class ActiveTransactions(BaseView):
             response = Response(current_plan.delete_stripe_subscription())
             actions.append('Cancelled Subscription')
         if response:
+            if not response.data:
+                response.data = {}
             response.data.update({'actions': actions})
             updated_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network_id=network_uid)
             response.data.update({

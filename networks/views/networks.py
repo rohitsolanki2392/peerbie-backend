@@ -3021,6 +3021,28 @@ class ActiveMembersListView(BaseView):
         if not data:
             raise ErrorBadRequest('Invalid request')
         data = ast.literal_eval(data)
+        if not data:
+            if UserActivityLog.objects.filter(
+                    network=network,
+                    post=None,
+                    end_time__isnull=True, start_time__date=datetime.now().date(),
+                    user=self.user).exists():
+                user_log = UserActivityLog.objects.filter(
+                    network=network,
+                    post=None,
+                    end_time__isnull=True, start_time__date=datetime.now().date(),
+                    user=self.user).first()
+            else:
+                user_log = UserActivityLog(
+                    post=None,
+                    network=network, user=self.user)
+                user_log.start_time = datetime.now()
+                user_log.save()
+            if self.data.get('end'):
+                user_log.end_time = datetime.now()
+                end_time = user_log.end_time
+                user_log.save()
+
         for item in data:
             if ToDoList.objects.filter(uid=item).exists():
                 post = None

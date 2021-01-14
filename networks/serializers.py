@@ -173,8 +173,8 @@ class MemberListSerializer(serializers.ModelSerializer):
 
 class MemberSerializer(serializers.ModelSerializer):
 
+    user = serializers.SerializerMethodField()
     # availabilityStatusChoices = serializers.SerializerMethodField(method_name='availability_status_choices')
-    user = UserSerializer(read_only=True)
     my_todo_list_id = serializers.CharField(source='todolist_id')
     member_role = serializers.SerializerMethodField(method_name='get_member_role')
     favorite_id = serializers.CharField(source='folder_id')
@@ -196,8 +196,12 @@ class MemberSerializer(serializers.ModelSerializer):
                   'todolist_id', 'state', 'user', 'my_todo_list_id',
                   'favorite_id', 'member_type', 'availability_status', 'verification_email',
                   'validated', 'visibility', 'joined', 'posts_last_seen',
-                  'validation_method', 'network', 'paid', 'manager', 'start_day', 'end_day'
+                  'validation_method', 'network', 'paid', 'manager', 'start_day', 'end_day', 'user'
                   ]
+
+    @cached
+    def get_user(self, obj):
+        return UserSerializer.get_serialized_user(obj.user)
 
     @cached
     def get_member_role(self, obj):
@@ -300,7 +304,8 @@ class ChannelMemberSerializer(serializers.ModelSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer(instance=obj.member.user, context={'network': obj.member.network, 'user': self.user}).data
+        return UserSerializer.get_serialized_user(obj.member.user, network=obj.member.network, user=obj.member.user)
+        # return UserSerializer(instance=obj.member.user, context={'network': obj.member.network, 'user': self.user}).data
 
 
 class ChannelSerializer(serializers.ModelSerializer):
@@ -342,4 +347,6 @@ class ChannelSerializer(serializers.ModelSerializer):
 
     @cached
     def get_moderator(self, obj):
-        return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data
+        return UserSerializer.get_serialized_user(obj.moderator, network=obj.network, user=obj.moderator)
+
+        # return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data

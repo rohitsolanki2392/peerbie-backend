@@ -11,7 +11,7 @@ from networks.models import Member
 
 from geo.serializers import AddressSerializer, CountrySerializer
 from uploads.serializers import UploadSerializer
-# from utils.cache.utils import cached
+from utils.cache.utils import cached
 
 
 class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -220,6 +220,19 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name',
                   'formatted_role', 'member_id', 'primary_role', 'email']
+
+
+    @staticmethod
+    @cached
+    def get_serialized_user(obj, network=None, user=None):
+        if network and user:
+            return UserSerializer(instance=obj, network=network, user=user, read_only=True).data
+        elif network:
+            return UserSerializer(instance=obj, network=network, read_only=True).data
+        elif user:
+            return UserSerializer(instance=obj, user=user, read_only=True).data
+
+        return UserSerializer(instance=obj, read_only=True).data
 
     # def get_name(self, obj):
     #     full_name = obj.get_full_name() or obj.username

@@ -113,7 +113,7 @@ class FolderSerializer(serializers.ModelSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer(obj.user, network=self.network).data
+        return UserSerializer.get_serialized_user(obj.user, network=self.network)
 
     def get_repeat_cycle(self, obj):
         return Folder.RepeatCycles.to_slug(obj.repeat_cycle) if obj.repeat_cycle else None

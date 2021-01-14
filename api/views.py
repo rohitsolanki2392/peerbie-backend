@@ -12,7 +12,7 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest
 from devices.log import Logger
 from devices.models import Device
 from api.serializers import BaseSerializer
-
+from datetime import datetime
 
 class Pagination(LimitOffsetPagination):
     """Override Pagination to add additional fields."""
@@ -83,21 +83,30 @@ class BaseView(generics.GenericAPIView):
 
     def paginate(self, queryset):
         """Paginator for all views."""
-
+        s = datetime.now()
         page = self.paginate_queryset(queryset)
+        e = datetime.now()
+        print ((e-s).total_seconds(), "------------")    
         if page is not None:
-            serializer = self.serializer_class(
-                page, many=True, network=self.network, user=self.user)
+           
             if self.point:
                 serializer = self.serializer_class(
                     page, many=True, network=self.network, user=self.user, point=self.point)
-            return self.get_paginated_response(serializer.data)
+            else:
+                serializer = self.serializer_class(
+                page, many=True, network=self.network, user=self.user)
+            s = datetime.now()
+            d = serializer.data
+            e = datetime.now()
+            print ((e-s).total_seconds(), "------------")  
+            return self.get_paginated_response(d)
         else:
-            serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user)
             if self.point:
                 serializer = self.serializer_class(
                     queryset, many=True, network=self.network, user=self.user, point=self.point)
+            else:
+                serializer = self.serializer_class(
+                queryset, many=True, network=self.network, user=self.user)
         return Response(serializer.data)
 
     def initial(self, request, *args, **kwargs):

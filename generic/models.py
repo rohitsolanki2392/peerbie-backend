@@ -471,7 +471,7 @@ class Comment(GenericBase):
 
     @property
     def url_attachments(self):
-        return [{'url': i.url, 'preview': i['preview']} for i in self.attachments.filter(
+        return [{'url': i['url'], 'preview': i['preview']} for i in self.attachments.filter(
             type=CommentAttachment.AttachmentTypes.URL.value, url__isnull=False).values('url', 'preview')]
 
     @property

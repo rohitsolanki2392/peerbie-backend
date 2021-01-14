@@ -214,7 +214,7 @@ class ToDoSerializer(BaseIssueSerializer):
         return Issue.RepeatCycles.to_slug(obj.repeat_cycle)
 
     def get_repeat_freequency(self, obj):
-        return Issue.RepeatCycles.to_slug(obj.repeat_freequency) if obj.repeat_freequency else None
+        return Issue.RepeatFreequency.to_slug(obj.repeat_freequency) if obj.repeat_freequency else None
 
     @cached
     def get_post_uid(self, obj):

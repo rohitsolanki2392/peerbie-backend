@@ -260,6 +260,7 @@ class ChannelMemberListView(BaseView):
             queryset = ChannelMember.objects.filter(channel=channel)
         # queryset = queryset.exclude(channel__access=Channel.AccessTypes.External.value)
         # queryset.weighted_by_type().order_by('weight_type')
+        queryset = queryset.select_related('member', 'member__user', 'member__network')
         return self.paginate(queryset)
 
     def post(self, request, channel_uid):

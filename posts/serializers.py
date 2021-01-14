@@ -310,7 +310,7 @@ class PostSerializer(serializers.ModelSerializer):
     @cached
     def get_last_comments(self, obj):
         if obj.last_comment_id:
-            return CommentSerializer(instance=obj.last_comment).data
+            return CommentSerializer(instance=obj.last_comment, read_only=True).data
         return None
 
     # @cached
@@ -389,14 +389,15 @@ class PostSerializer(serializers.ModelSerializer):
         from users.serializers import UserSerializer
         # from networks.models import Network
         # network = Network.objects.filter(uid=obj.network_id).only('uid', 'name').first()
-        return UserSerializer(instance=obj.author, network=obj.network, user=obj.author).data
+        return UserSerializer.get_serialized_user(obj.author, network=obj.network, user=obj.author)
+        # return UserSerializer(instance=obj.author, network=obj.network, user=obj.author, read_only=True).data
 
     @cached
     def get_mentioned_users(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(obj.mentioned_users.all(), many=True, network=self.network or obj.network).data
+        return UserSerializer(obj.mentioned_users.all().select_related('profile').prefetch_related('profile__images'), many=True, network=self.network or obj.network,  read_only=True).data
 
     @cached
     def get_hashtags(self, obj):
         from hashtags.serializers import HashTagSerializer
-        return HashTagSerializer(obj.tags.all(), many=True).data
+        return HashTagSerializer(obj.tags.all(), many=True, read_only=True).data

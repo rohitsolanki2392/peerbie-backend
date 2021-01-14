@@ -583,6 +583,9 @@ class UsersCurrentPlan(models.Model):
         verbose_name='Renew Date')
     termination_request_date = models.DateTimeField(
         null=True, blank=True)
+    termination_date = models.DateTimeField(
+        null=True, blank=True)
+    cancelled = models.BooleanField(default=False)
     transactions = models.ManyToManyField(Transaction, related_name='user_current_plan', blank=True)
     stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
     trial_end = models.DateTimeField(null=True, blank=True, verbose_name='Renew Date')
@@ -775,11 +778,14 @@ class UsersCurrentPlan(models.Model):
     def delete_stripe_subscription(self):
         """Delete a stripe subscription."""
         if self.stripe_subscription_id:
-            response = stripe.Subscription.delete(self.stripe_subscription_id)
+            # response = stripe.Subscription.delete(self.stripe_subscription_id)
+            response = stripe.Subscription.modify(self.stripe_subscription_id, cancel_at_period_end=True)
             data = self.get_subscription_summarized()
             self.cancelled_stripe_subscription_id = self.stripe_subscription_id
             self.stripe_subscription_id = None
-            self.termination_request_date = datetime.now()
+            self.termination_request_date = datetime.fromtimestamp(response.get('canceled_at', 0))
+            self.termination_date = datetime.fromtimestamp(response.get('cancel_at', 0))
+            self.cancelled = response.get('cancel_at_period_end', False)
             self.save()
             action_string = 'Subscription: Cancelled'
             transaction_data = self.update_transaction(Transaction.Action.CANCELLED.value, response,
@@ -876,8 +882,12 @@ def update_from_plan_from_stripe(plan_id, subscription):
     current_plan.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
     current_plan.start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
     current_plan.renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
-    if subscription.get('plan', {}).get('active'):
-        current_plan.termination_request_date = None
+    if subscription.get('canceled_at'):
+        current_plan.termination_request_date = datetime.fromtimestamp(subscription.get('canceled_at', 0))
+        current_plan.termination_date = datetime.fromtimestamp(subscription.get('cancel_at', 0))
+        current_plan.cancelled = subscription.get('cancel_at_period_end', False)
+    # if subscription.get('plan', {}).get('active'):
+    #     current_plan.termination_request_date = None
     current_plan.save()
 
 

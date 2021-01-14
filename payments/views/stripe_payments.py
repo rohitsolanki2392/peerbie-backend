@@ -524,6 +524,8 @@ class ActiveTransactions(BaseView):
                                                             subscription_period, payment_id=payment_id)
         actions.append(actions_append)
         if action == 'cancel':
+            if not current_plan.stripe_subscription_id:
+                raise ErrorBadRequest(_('No active subscriptions to cancel'))
             response = Response(current_plan.delete_stripe_subscription())
             actions.append('Cancelled Subscription')
         if response:

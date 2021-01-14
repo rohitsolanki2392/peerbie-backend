@@ -447,6 +447,7 @@ class UserMembershipListView(BaseView):
         #     raise ErrorPermissions()
 
         queryset = Member.objects.filter(user_id=user.id, network__state=Network.States.Active.value)
+        queryset = queryset.select_related('member_role', 'user')
         # queryset = queryset.filter(Q(network__expires__gte=datetime.utcnow()) | Q(network__expires__isnull=True))
         queryset = self.filter_results(queryset)
         # queryset = queryset.weighted_by_state().order_by('weight_state')

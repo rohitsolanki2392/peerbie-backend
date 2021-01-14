@@ -1,7 +1,7 @@
 import logging
 # import operator
 from itertools import chain
-from datetime import datetime
+from datetime import datetime, timedelta
 from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
@@ -720,12 +720,12 @@ class PostForNetworkView(PostListView):
         channel_uid = params.get("channel", None)
         network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
         member = Member.objects.filter(
-            user=self.user, network=network).only('role_details', 'membership_level').first()
+            user=self.user, network=network).select_related('network', 'user').only('user__id', 'network__uid', 'role_details', 'membership_level').first()
         if not member:
             raise ErrorPermissions()
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
         # if not any(name in params for name in filter_keys):
-        #     posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
+        #     posts_from = datetime.now() - timedelta(days=100)
         #     if member.posts_last_seen:
         #         posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen
 
@@ -744,7 +744,8 @@ class PostForNetworkView(PostListView):
         queryset = queryset.select_related(
             'author', 'author__profile', 'network',
             'last_comment', 'last_comment__user',
-            'last_comment__user__profile', 'channel', 'folder')
+            'last_comment__user__profile', 'last_comment__parent', 'channel', 'folder').prefetch_related('author__profile__images')
+            #'last_comment__user__profile__images', 'last_comment__parent__user__profile__images','author__profile__images')
 
         if owner:
             if owner == 'me':
@@ -795,7 +796,6 @@ class PostForNetworkView(PostListView):
                     'last_comment', 'last_comment__user', 'last_comment__user__profile',
                     'channel', 'folder').annotate_for_user(self.user), queryset.exclude(
                     uid=network.pinned_post_id)))
-                # .prefetch_related('author__profile__images', 'last_comment__user__profile__images')
         update_user_details = params.get('update_user_details', False)
         if not update_user_details:
             update_last_seen.delay(str(member.uid), content_type='member')

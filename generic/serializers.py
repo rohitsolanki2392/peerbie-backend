@@ -69,7 +69,9 @@ class CommentParentSerializer(serializers.ModelSerializer):
     @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(instance=obj.user).data
+        return UserSerializer.get_serialized_user(obj.user)
+
+        # return UserSerializer(instance=obj.user).data
 
 
 class CommentSerializer(serializers.ModelSerializer):
@@ -101,7 +103,7 @@ class CommentSerializer(serializers.ModelSerializer):
     @cached
     def get_parent(self, obj):
         if obj.parent_id:
-            data = CommentParentSerializer(instance=obj.parent).data
+            data = CommentParentSerializer(instance=obj.parent, read_only=True).data
             # data['parent'] = True
             return data
         return None
@@ -116,7 +118,7 @@ class CommentSerializer(serializers.ModelSerializer):
         if obj.mentioned_users.exists():
             return UserSerializer(
                 obj.mentioned_users.select_related('profile').prefetch_related(
-                    'profile__images').all(), network=network, many=True).data
+                    'profile__images').all(), network=network, many=True, read_only=True).data
         else:
             return None
 
@@ -136,15 +138,17 @@ class CommentSerializer(serializers.ModelSerializer):
         network = self.network or obj.network
         return [{'uid': child.uid, 'text': child.text,
                  'user': UserSerializer(child.user,
-                                        network=network).data} for child in obj.comment_set.select_related(
-                'user', 'user__profile').only(
-                'uid', 'text', 'user')]
+                                        network=network, read_only=True).data} for child in obj.comment_set.select_related(
+                'user', 'user__profile').prefetch_related('user__profile__images').only(
+                'uid', 'text', 'user', 'user__profile', 'user__profile__images')]
 
     @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = self.network or obj.network
-        return UserSerializer(instance=obj.user, network=network).data
+        return UserSerializer.get_serialized_user(obj.user, network=network)
+
+        # return UserSerializer(instance=obj.user, network=network, read_only=True).data
 
 
 class FlagSerializer(serializers.ModelSerializer):

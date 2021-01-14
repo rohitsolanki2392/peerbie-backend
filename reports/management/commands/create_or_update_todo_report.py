@@ -122,14 +122,14 @@ class Command(BaseCommand):
 				'dev_time': dev_time
 			}
 
-			if not (start_date,todo.assignee,to_do.folder) in report_dict:
-				d.update({'created_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, created__date=start_date, assignee=todo.assignee).count(),
+			if not (start_date,todo.assignee,todo.folder) in report_dict:
+				d.update({'created_count': ToDo.objects.using('reportdb').filter(folder=todo.folder, created__date=start_date, assignee=todo.assignee).count(),
 				'closed_count': ToDo.objects.using('reportdb').filter(folder=folder, assignee=todo.assignee, closed_date__date=start_date).count()})
-				report_dict[(start_date,todo.assignee,to_do.folder)] = [d]
+				report_dict[(start_date,todo.assignee,todo.folder)] = [d]
 			else:
-				d.update({'created_count': ToDo.objects.using('reportdb').filter(folder=to_do.folder, created__date=start_date, assignee=todo.assignee).count(),
+				d.update({'created_count': ToDo.objects.using('reportdb').filter(folder=todo.folder, created__date=start_date, assignee=todo.assignee).count(),
 				'closed_count': ToDo.objects.using('reportdb').filter(folder=folder, assignee=todo.assignee, closed_date__date=start_date).count()})
-				report_dict[(start_date,todo.assignee,to_do.folder)].append(d)
+				report_dict[(start_date,todo.assignee,todo.folder)].append(d)
 				
 		self.create_or_update_report(report_dict)
 

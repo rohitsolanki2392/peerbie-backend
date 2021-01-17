@@ -56,7 +56,6 @@ class Command(BaseCommand):
                 todo.save()
                 todo.set_one_off
                 todo.pk = None
-                todo.already_repeated = False
                 todo.created = todo.modified = datetime.now()
                 todo.number_of_opens += 1
                 todo.save()

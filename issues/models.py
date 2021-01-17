@@ -296,6 +296,7 @@ class Issue(models.Model, CacheableMixin):
                 one_off = one_off.replace(
                     day=int(1), hour=hour, minute=0, second=0) + relativedelta(years=1, month=1)
             self.repeat_time = one_off
+            self.already_repeated = False
         return self
 
     # @property

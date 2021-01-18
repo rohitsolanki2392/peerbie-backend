@@ -330,6 +330,26 @@ class Network(GeoObject, CacheableMixin):
                                  user=user, network=self)
         msg.save()
 
+    def create_trial_subscription(self, subscription_template=None):
+        """Create a subscription plan for given network."""
+        from network_settings.models import SubscriptionTemplate
+        from payments.models import UsersCurrentPlan
+        if UsersCurrentPlan.objects.filter(network=self).exists():
+            print('Plan exists')
+            return False
+        if not subscription_template:
+            subscription_template = SubscriptionTemplate.objects.filter(Q(network_type__iexact=str(self.network_type)
+                                                                          ) | Q(network=self)
+                                                                        ).order_by('-fee').exclude(fee=0).first()
+        if subscription_template:
+            stripe_customer_id = self.admin.profile.get_stripe_customer_id()
+            member = Member.objects.filter(network=self, user=self.admin).first()
+            renewal_freq = subscription_template.RenewalFreequencies.MONTHLY.to_slug(
+                subscription_template.RenewalFreequencies.MONTHLY.value)
+            return subscription_template.purchase_subscription(member, stripe_customer_id, None, None,
+                                                               renewal_freq, seats_count=0)
+        return False
+
     def save(self, *args, **kwargs):
         if not self.reminder_settings:
             self.reminder_settings = self.default_reminder_settings

@@ -694,3 +694,16 @@ class StripeCustomerView(BaseView):
     def post(self, request, *args, **kwargs):
         response = self.user.profile.update_stripe_data(request.POST or request.data)
         return JsonResponse(response, status=400 if response.get('error') else 200)
+
+
+class SubscriptionTrialView(BaseView):
+    allowed_methods = ['post']
+
+    def post(self, request):
+        network_uid = request.POST.get('network')
+        if not network_uid:
+            raise ErrorBadRequest(_("Network is required"))
+        network = get_object_or_404(Network, uid=network_uid)
+        if network:
+            response = network.create_trial_subscription()
+            return Response(response)

@@ -286,6 +286,12 @@ class NetworkListView(generics.GenericAPIView):
             member.todolist = todolist
             member.save()
             data = NetworkSerializer(instance=network, user=self.user).data
+            #  create a subscription for network
+            try:
+                network.create_trial_subscription()
+            except:
+                print("Failed to create subscription for {0}-{1}".format(network.name, network.uid))
+            #  create a subscription for network ends
             if user_credentials:
                 # data.update(user_credentials)
                 from users.serializers import ProfileSerializer

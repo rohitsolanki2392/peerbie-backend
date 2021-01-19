@@ -6,7 +6,7 @@ import stripe
 from django.conf import settings  # new
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, JsonResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
@@ -14,12 +14,12 @@ from django.views.decorators.csrf import csrf_exempt
 from rest_framework.response import Response
 from stripe.error import InvalidRequestError
 
-from api.exceptions import ErrorBadRequest
+from api.exceptions import ErrorBadRequest, ErrorPermissions
 from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
 from payments.models import Transaction, Currency, UsersCurrentPlan
-from payments.serializers import TransactionSerializer, CurrentPlanSerializer
+from payments.serializers import TransactionSerializer, CurrentPlanSerializer, CurrentPlanSerializerForNormalUser
 from users.serializers import UserSerializer
 
 stripe.api_key = settings.STRIPE_SECRET_KEY  # new
@@ -388,8 +388,12 @@ class PaymentValidateView(BaseView):
                     })
 
                 # update to user's current plan table
-                user_current_plan, created = UsersCurrentPlan.objects.get_or_create(user=transaction.user,
-                                                                                    network=transaction.network)
+                user_current_plan = UsersCurrentPlan.objects.filter(network=transaction.network).first()
+                created = False
+                if not user_current_plan:
+                    user_current_plan, created = UsersCurrentPlan.objects.get_or_create(network=transaction.network)
+                user_current_plan.user = transaction.user
+                user_current_plan.save()
                 if transaction not in user_current_plan.transactions.all():
                     user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
                     if user_current_plan.renewable_date and \
@@ -487,8 +491,16 @@ class ActiveTransactions(BaseView):
         if not self.network:
             raise ErrorBadRequest(_("Network is required"))
         self.user = request.user
-        current_plan = get_object_or_404(UsersCurrentPlan, user=self.user, network=self.network)
-        data = CurrentPlanSerializer(instance=current_plan).data
+        current_plan = UsersCurrentPlan.objects.filter(network=self.network).first()
+        print(current_plan.user == self.user)
+        if not Member.objects.filter(network=self.network, user=self.user).exists():
+            raise ErrorPermissions()
+        if not current_plan:
+            raise Http404
+        if current_plan.user == self.user:
+            data = CurrentPlanSerializer(instance=current_plan).data
+        else:
+            data = CurrentPlanSerializerForNormalUser(instance=current_plan).data
         return Response(data)
 
     def post(self, request):

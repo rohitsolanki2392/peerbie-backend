@@ -47,6 +47,42 @@ class TransactionSerializer(serializers.ModelSerializer):
             return obj.stripe_response_details
 
 
+class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer):
+    network = serializers.SerializerMethodField()
+    subscription_plan = serializers.SerializerMethodField()
+    trial_end = serializers.SerializerMethodField()
+    cancel_at = serializers.SerializerMethodField()
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(CurrentPlanSerializerForNormalUser, self).__init__(*args, **kwargs)
+
+    class Meta:
+        model = UsersCurrentPlan
+        fields = ('uid', 'start_date', 'renewable_date', 'network',
+                  'subscription_plan', 'trial_end', 'cancel_at')
+
+    def get_network(self, obj):
+        if obj.network:
+            return NetworkBaseSerializer(instance=obj.network, context={'network': obj.network, 'user': self.user}).data
+        return None
+
+    def get_cancel_at(self, obj):
+        return obj.termination_date
+
+    def get_subscription_plan(self, obj):
+        if obj.subscription_template:
+            return obj.subscription_template.summarized
+        return None
+
+    def get_trial_end(self, obj):
+        if obj.trial_end:
+            if obj.trial_end > datetime.now():
+                return (obj.trial_end - datetime.now()).days
+        return 'Trial Over'
+
+
 class CurrentPlanSerializer(serializers.ModelSerializer):
     user = serializers.SerializerMethodField()
     network = serializers.SerializerMethodField()

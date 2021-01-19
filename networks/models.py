@@ -334,20 +334,28 @@ class Network(GeoObject, CacheableMixin):
         """Create a subscription plan for given network."""
         from network_settings.models import SubscriptionTemplate
         from payments.models import UsersCurrentPlan
-        if UsersCurrentPlan.objects.filter(network=self).exists():
-            print('Plan exists')
+        current_plan = UsersCurrentPlan.objects.filter(network=self).first()
+        if current_plan:
+            print('Existing Subscription {0} for {1}'.format(current_plan.subscription_template.name, self.name))
             return False
         if not subscription_template:
             subscription_template = SubscriptionTemplate.objects.filter(Q(network_type__iexact=str(self.network_type)
                                                                           ) | Q(network=self)
                                                                         ).order_by('-fee').exclude(fee=0).first()
         if subscription_template:
-            stripe_customer_id = self.admin.profile.get_stripe_customer_id()
             member = Member.objects.filter(network=self, user=self.admin).first()
+            if not member:
+                print('Subscription creation failed no membership for user {0}- on network {1}'.format(self.admin, self.name))
+                return False
+            stripe_customer_id = self.admin.profile.get_stripe_customer_id()
             renewal_freq = subscription_template.RenewalFreequencies.MONTHLY.to_slug(
                 subscription_template.RenewalFreequencies.MONTHLY.value)
-            return subscription_template.purchase_subscription(member, stripe_customer_id, None, None,
-                                                               renewal_freq, seats_count=0)
+            response = subscription_template.purchase_subscription(member, stripe_customer_id, None, None,
+                                                                   renewal_freq, seats_count=0)
+            print('Subscription {0} created for {1}'.format(subscription_template.name, self.name))
+            return response
+        else:
+            print('No Subscription template found for {0}-Type-{1}'.format(self.name, self.get_network_type_display()))
         return False
 
     def save(self, *args, **kwargs):

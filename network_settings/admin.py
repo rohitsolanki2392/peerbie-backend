@@ -456,7 +456,7 @@ class SubscriptionTemplateForm(forms.ModelForm):
 
 
 class SubscriptionTemplateAdmin(admin.ModelAdmin):
-    list_display = ('name',)
+    list_display = ('name', 'stripe_price_id', 'network_type', 'fee_type', 'fee')
     raw_id_fields = ('role', 'network')
     form = SubscriptionTemplateForm
     fieldsets = (

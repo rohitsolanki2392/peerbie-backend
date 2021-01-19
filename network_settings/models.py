@@ -2602,9 +2602,8 @@ class SubscriptionTemplate(models.Model):
         user_current_plan = UsersCurrentPlan.objects.filter(network=transaction.network).first()
         created = False
         if not user_current_plan:
-            user_current_plan, created = UsersCurrentPlan.objects.get_or_create(network=transaction.network)
-        user_current_plan.user = transaction.user
-        user_current_plan.save()
+            user_current_plan, created = UsersCurrentPlan.objects.get_or_create(network=transaction.network,
+                                                                                user=transaction.user)
         if transaction not in user_current_plan.transactions.all():
             user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
             user_current_plan.subscription_template = self
@@ -2705,9 +2704,7 @@ class SubscriptionTemplate(models.Model):
                 user_current_plan = UsersCurrentPlan.objects.filter(network=transaction.network).first()
                 created = False
                 if not user_current_plan:
-                    user_current_plan, created = UsersCurrentPlan.objects.get_or_create(network=transaction.network)
-                user_current_plan.user = transaction.user
-                user_current_plan.save()
+                    user_current_plan, created = UsersCurrentPlan.objects.get_or_create(network=transaction.network, user=transaction.user)
                 if transaction not in user_current_plan.transactions.all():
                     user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
                     if user_current_plan.renewable_date and \

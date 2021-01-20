@@ -710,9 +710,9 @@ class PostForNetworkView(PostListView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        # filter_keys = [
-        #     'type', 'category', 'query', 'channel', 'condition',
-        #     'tag', 'saved', 'owner', 'role', 'only_me', 'rsvp']
+        filter_keys = [
+            'type', 'category', 'query', 'channel', 'condition',
+            'tag', 'saved', 'owner', 'role', 'only_me', 'rsvp']
         params = self.request.GET
         owner = params.get("owner", None)
         role = params.get('role', None)
@@ -720,20 +720,30 @@ class PostForNetworkView(PostListView):
         channel_uid = params.get("channel", None)
         network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
         member = Member.objects.filter(
-            user=self.user, network=network).select_related('network', 'user').only('user__id', 'network__uid', 'role_details', 'membership_level').first()
+            user=self.user, network=network).select_related(
+            'network', 'user').only('user__id', 'network__uid', 'role_details', 'membership_level').first()
         if not member:
             raise ErrorPermissions()
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
-        # if not any(name in params for name in filter_keys):
-        #     posts_from = datetime.now() - timedelta(days=100)
-        #     if member.posts_last_seen:
-        #         posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen
+        posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
+        limit = params.get('limit')
+        offset = params.get('offset')
 
-        #     queryset = Post.current_posts.filter(
-        #         network=network, collection_post=False, modified__gte=posts_from)
-        # else:
-        queryset = Post.current_posts.filter(
-            network=network, collection_post=False)
+        if member.posts_last_seen:
+            posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen
+
+        if not any(name in params for name in filter_keys):
+            filtered_query = True
+            queryset = Post.current_posts.filter(
+                network=network, collection_post=False, modified__gte=posts_from)
+        else:
+            filtered_query = False
+            queryset = Post.current_posts.filter(
+                network=network, collection_post=False)
+        if limit and offset and int(limit) + int(offset) >= queryset.count() and filtered_query:
+            queryset = Post.current_posts.filter(
+                network=network, collection_post=False, modified__lte=posts_from)
+
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
         author_posts = queryset.filter(author=self.user)
 
@@ -741,11 +751,7 @@ class PostForNetworkView(PostListView):
 
         queryset = queryset | author_posts
 
-        queryset = queryset.select_related('author','network', 'channel', 'folder', 'last_comment')
-        # 'author', 'author__profile', 'network',
-        # 'last_comment', 'last_comment__user',
-        # 'last_comment__user__profile', 'last_comment__parent', 'channel', 'folder').prefetch_related('author__profile__images')
-        # #'last_comment__user__profile__images', 'last_comment__parent__user__profile__images','author__profile__images')
+        queryset = queryset.select_related('author', 'network', 'channel', 'folder', 'last_comment')
 
         if owner:
             if owner == 'me':

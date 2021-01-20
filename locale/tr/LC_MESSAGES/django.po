@@ -1218,7 +1218,7 @@ msgstr "Anımsatıcı %(title)s"
 #: notifications/models.py:648
 #, python-format
 msgid "<b>%(user)s</b> added a new todo %(todo)s"
-msgstr "<b>%(user)s</b> soru sordu: <b>%(todo)s</b>"
+msgstr "<b>%(user)s</b> yeni bir görev ekledi <b>%(todo)s</b>"
 
 #: notifications/models.py:651
 #, fuzzy, python-format

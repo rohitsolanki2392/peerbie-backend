@@ -2622,8 +2622,8 @@ class SubscriptionTemplate(models.Model):
             'trial_start': datetime.now()
         }
 
-    def purchase_subscription(self, member, customer_id, payment_method_id, currency, interval, seats_count=1
-                              ):
+    def purchase_subscription(self, member, customer_id, payment_method_id, currency, interval, seats_count=1,
+                              is_trial=False):
         """Pay to subscription."""
 
         from payments.models import Transaction, UsersCurrentPlan
@@ -2661,7 +2661,8 @@ class SubscriptionTemplate(models.Model):
                 ],
                 expand=['latest_invoice.payment_intent'],
                 trial_end=end,
-                coupon=self.get_coupon(interval)
+                coupon=self.get_coupon(interval),
+                cancel_at_period_end=is_trial
             )
             # Create a transaction
             stripe_subscription_id = subscription.get('id')

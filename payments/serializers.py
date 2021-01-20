@@ -93,6 +93,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
     is_cancelled = serializers.SerializerMethodField()
     canceled_at = serializers.SerializerMethodField()
     cancel_at = serializers.SerializerMethodField()
+    cancelled = serializers.SerializerMethodField()
     payment_method = serializers.SerializerMethodField()
 
     # state = serializers.CharField(source='get_state_display')
@@ -117,10 +118,17 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
         return None
 
     def get_canceled_at(self, obj):
-        return obj.termination_request_date
+        if obj.subscription_created_date != obj.termination_request_date:
+            return obj.termination_request_date
+
+    def get_cancelled(self, obj):
+        if obj.subscription_created_date != obj.termination_request_date:
+            return obj.cancelled
+        return False
 
     def get_cancel_at(self, obj):
-        return obj.termination_date
+        if obj.subscription_created_date != obj.termination_request_date:
+            return obj.termination_date
 
     def get_subscription_plan(self, obj):
         if obj.subscription_template:
@@ -141,7 +149,8 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
         return obj.get_invoice()
 
     def get_is_cancelled(self, obj):
-        return obj.termination_date
+        if obj.subscription_created_date != obj.termination_request_date:
+            return obj.termination_date
 
     def get_payment_method(self, obj):
         return obj.user.profile.get_stripe_payment_method()

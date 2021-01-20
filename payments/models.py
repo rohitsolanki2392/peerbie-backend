@@ -590,6 +590,7 @@ class UsersCurrentPlan(models.Model):
     stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
     trial_end = models.DateTimeField(null=True, blank=True, verbose_name='Renew Date')
     cancelled_stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
+    subscription_created_date = models.DateTimeField(null=True, blank=True, verbose_name='Subscription Created')
 
     def get_subscription(self, subscription_id=None):
         if self.stripe_subscription_id or subscription_id:
@@ -770,10 +771,20 @@ class UsersCurrentPlan(models.Model):
         self.number_of_seats = subscription.get('quantity')
         self.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
         self.start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
+        self.subscription_created_date = datetime.fromtimestamp(subscription.get('created'))
         self.renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
         if subscription.get('plan', {}).get('active'):
             self.termination_request_date = None
+
+        if subscription.get('canceled_at'):
+            self.termination_request_date = datetime.fromtimestamp(subscription.get('canceled_at', 0))
+            self.termination_date = datetime.fromtimestamp(subscription.get('cancel_at', 0))
+            self.cancelled = subscription.get('cancel_at_period_end', False)
         self.save()
+
+    def check_and_reactivate(self):
+        if self.stripe_subscription_id:
+            stripe.Subscription.modify(self.stripe_subscription_id, cancel_at_period_end=False)
 
     def delete_stripe_subscription(self):
         """Delete a stripe subscription."""
@@ -844,6 +855,7 @@ class UsersCurrentPlan(models.Model):
         actions = []
         payment_id = payment_id or True
         response = None
+        self.check_and_reactivate()
         if seats_count and seats_count != 0:
             if self.number_of_seats + seats_count > 0:
                 response = Response(self.update_subscription(seats_count, payment_id))
@@ -882,6 +894,7 @@ def update_from_plan_from_stripe(plan_id, subscription):
     current_plan.trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
     current_plan.start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
     current_plan.renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
+    current_plan.subscription_created_date = datetime.fromtimestamp(subscription.get('created'))
     if subscription.get('canceled_at'):
         current_plan.termination_request_date = datetime.fromtimestamp(subscription.get('canceled_at', 0))
         current_plan.termination_date = datetime.fromtimestamp(subscription.get('cancel_at', 0))

@@ -10,9 +10,11 @@ from rest_framework.pagination import LimitOffsetPagination, _positive_int
 from networks.models import Network, Member
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from devices.log import Logger
-from devices.models import Device
+# from devices.models import Device
+from rest_framework.utils.urls import replace_query_param
 from api.serializers import BaseSerializer
 from datetime import datetime
+
 
 class Pagination(LimitOffsetPagination):
     """Override Pagination to add additional fields."""
@@ -35,6 +37,16 @@ class Pagination(LimitOffsetPagination):
             return queryset.only('pk').order_by().count()
         except (AttributeError, TypeError):
             return len(queryset)
+
+    def get_next_link(self):
+        # if self.offset + self.limit >= self.count:
+        #     return None
+
+        url = self.request.build_absolute_uri()
+        url = replace_query_param(url, self.limit_query_param, self.limit)
+
+        offset = self.offset + self.limit
+        return replace_query_param(url, self.offset_query_param, offset)
 
     def get_limit(self, request):
         """Test."""
@@ -86,19 +98,18 @@ class BaseView(generics.GenericAPIView):
         s = datetime.now()
         page = self.paginate_queryset(queryset)
         e = datetime.now()
-        print ((e-s).total_seconds(), "------------")    
+        print ((e - s).total_seconds(), "------------")
         if page is not None:
-           
             if self.point:
                 serializer = self.serializer_class(
                     page, many=True, network=self.network, user=self.user, point=self.point)
             else:
                 serializer = self.serializer_class(
-                page, many=True, network=self.network, user=self.user)
+                    page, many=True, network=self.network, user=self.user)
             s = datetime.now()
             d = serializer.data
             e = datetime.now()
-            print ((e-s).total_seconds(), "------------")  
+            print ((e - s).total_seconds(), "------------")
             return self.get_paginated_response(d)
         else:
             if self.point:
@@ -106,7 +117,7 @@ class BaseView(generics.GenericAPIView):
                     queryset, many=True, network=self.network, user=self.user, point=self.point)
             else:
                 serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user)
+                    queryset, many=True, network=self.network, user=self.user)
         return Response(serializer.data)
 
     def initial(self, request, *args, **kwargs):

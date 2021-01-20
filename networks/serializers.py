@@ -93,12 +93,13 @@ class NetworkBaseSerializer(serializers.ModelSerializer):
     email = serializers.CharField(source='admin.email')
     pending_membership_count = serializers.SerializerMethodField()
     sub_type = serializers.CharField(source='get_sub_type')
+    active_members_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Network
         fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
                   'invite_only', 'validation_value', 'admin_username', 'roles', 'share_url',
-                  'pending_membership_count', 'email', 'sub_type')
+                  'pending_membership_count', 'email', 'sub_type', 'active_members_count')
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)
@@ -106,6 +107,9 @@ class NetworkBaseSerializer(serializers.ModelSerializer):
 
     def get_invite_only(self, obj):
         return obj.api_request_state == obj.ApiRequestStates.Invite_Only.value
+
+    def get_active_members_count(self, obj):
+        return Member.objects.filter(network=obj, state=Member.States.Active.value).count()
 
     def get_pending_membership_count(self, obj):
         return Member.objects.filter(

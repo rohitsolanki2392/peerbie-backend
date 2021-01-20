@@ -740,6 +740,9 @@ class PostForNetworkView(PostListView):
             filtered_query = False
             queryset = Post.current_posts.filter(
                 network=network, collection_post=False)
+        if not queryset:
+            filtered_query = False
+            queryset = Post.current_posts.filter(network=network, collection_post=False)
         if limit and offset and int(limit) + int(offset) >= queryset.count() and filtered_query:
             queryset = Post.current_posts.filter(
                 network=network, collection_post=False, modified__lte=posts_from)

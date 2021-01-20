@@ -351,7 +351,7 @@ class Network(GeoObject, CacheableMixin):
             renewal_freq = subscription_template.RenewalFreequencies.MONTHLY.to_slug(
                 subscription_template.RenewalFreequencies.MONTHLY.value)
             response = subscription_template.purchase_subscription(member, stripe_customer_id, None, None,
-                                                                   renewal_freq, seats_count=0)
+                                                                   renewal_freq, seats_count=0, is_trial=True)
             print('Subscription {0} created for {1}'.format(subscription_template.name, self.name))
             return response
         else:

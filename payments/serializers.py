@@ -60,7 +60,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer):
 
     class Meta:
         model = UsersCurrentPlan
-        fields = ('uid', 'start_date', 'renewable_date', 'network',
+        fields = ('uid', 'start_date', 'renewable_date', 'network', 'number_of_seats',
                   'subscription_plan', 'trial_end', 'cancel_at')
 
     def get_network(self, obj):

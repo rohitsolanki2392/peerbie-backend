@@ -95,6 +95,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
     cancel_at = serializers.SerializerMethodField()
     cancelled = serializers.SerializerMethodField()
     payment_method = serializers.SerializerMethodField()
+    purchased_plan = serializers.SerializerMethodField()
 
     # state = serializers.CharField(source='get_state_display')
 
@@ -107,7 +108,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
         model = UsersCurrentPlan
         fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network',
                   'subscription_plan', 'trial_end', 'invoice', 'cancelled', 'canceled_at', 'is_cancelled',
-                  'payment_method', 'cancel_at', 'subscription_stripe_data')
+                  'payment_method', 'cancel_at', 'subscription_stripe_data', 'purchased_plan')
 
     def get_user(self, obj):
         return UserSerializer(instance=obj.user, context={'network': obj.network, 'user': self.user}).data
@@ -154,3 +155,6 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
 
     def get_payment_method(self, obj):
         return obj.user.profile.get_stripe_payment_method()
+
+    def get_purchased_plan(self, obj):
+        return obj.subscription_created_date != obj.termination_request_date

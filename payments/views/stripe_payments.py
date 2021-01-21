@@ -491,7 +491,6 @@ class ActiveTransactions(BaseView):
             raise ErrorBadRequest(_("Network is required"))
         self.user = request.user
         current_plan = UsersCurrentPlan.objects.filter(network=self.network).first()
-        print(current_plan.user == self.user)
         if not Member.objects.filter(network=self.network, user=self.user).exists():
             raise ErrorPermissions()
         if not current_plan:

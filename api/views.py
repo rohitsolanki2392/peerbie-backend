@@ -19,6 +19,8 @@ from datetime import datetime
 class Pagination(LimitOffsetPagination):
     """Override Pagination to add additional fields."""
 
+    filtered_query = False
+
     def get_paginated_response(self, data):
         """Modify paginated respnse."""
         return Response(OrderedDict([
@@ -39,8 +41,8 @@ class Pagination(LimitOffsetPagination):
             return len(queryset)
 
     def get_next_link(self):
-        # if self.offset + self.limit >= self.count:
-        #     return None
+        if self.offset + self.limit >= self.count and not self.filtered_query:
+            return None
 
         url = self.request.build_absolute_uri()
         url = replace_query_param(url, self.limit_query_param, self.limit)

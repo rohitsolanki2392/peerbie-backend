@@ -283,12 +283,17 @@ class PeerbieUserAdmin(UserAdmin):
             row['grewLocation'] = grew_location
 
         if row.get('department'):
-            department = Department.objects.filter(name__iexact=row['department']).first()
-            if not department:
-                department = Department.objects.filter(name_tr=row['department']).first()
-            if department:
-                department = department.uid
-                row['department'] = department
+
+            try:
+                department_uid = uuid.UUID(str(row['department']))
+                row['department'] = department_uid
+            except ValueError:
+                department = Department.objects.filter(name__iexact=row['department']).first()
+                if not department:
+                    department = Department.objects.filter(name_tr=row['department']).first()
+                if department:
+                    department = department.uid
+                    row['department'] = department
 
         # if row.get('kidAge'):
         #     try:
@@ -607,7 +612,7 @@ class PeerbieUserAdmin(UserAdmin):
                     'User', 'm', '12/29/1987', 'TR', role.slug]
 
                 # Member values
-                values.append('/ '.join(item[1] for item in Member.States.as_slugs()))
+                values.append('/ '.join(item for item in Member.States.as_slugs()))
 
                 # Subscription template and transaction related values
                 # Membership level -subscription templates
@@ -790,6 +795,7 @@ class PeerbieUserAdmin(UserAdmin):
                                 member_role.save()
                                 membership.member_role = member_role
                                 membership.save()
+                            print(line)
                             membership = update_role_details(membership, role, line)
                             membership.formatted_role = role.summarized_for_user(
                                 membership.user, membership)['formattedRole']

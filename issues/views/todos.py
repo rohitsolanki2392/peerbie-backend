@@ -616,18 +616,7 @@ class ToDoForUserListView(BaseView):
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         params = self.request.GET
-        todolists = None
-        queryset = ToDo.objects.filter(Q(user=self.user) | Q(assignee=self.user))
-        # else:
-        #     todolists = ToDoList.objects.filter(issue_collection=True)
-        #     author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
-        #     queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-        #     queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
-        #     # Fulltext filter
-        #     queryset = author_todolists | queryset
-        #     queryset = queryset.filter(visible=True)
-
-        channel_uid = params.get("channel", None)
+        # todolists = None
         network = params.get('network', None)
         if network:
             try:
@@ -638,24 +627,41 @@ class ToDoForUserListView(BaseView):
             network = self.network
         if not network:
             raise ErrorBadRequest('network should be included')
-        if network:
-            if todolists:
-                queryset = todolists.filter(network=network)
-                queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
-                    visible=True, collaboration=True)
-            else:
-                queryset = queryset.filter(network=network)
-            member = Member.objects.filter(user=self.user, network=network).first()
-            if not member:
-                raise ErrorPermissions()
-            queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        member = Member.objects.filter(user=user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
+        contents_from = datetime.now() - timedelta(days=network.show_contents_from_period)
+
+        if member.posts_last_seen:
+            contents_from = contents_from if contents_from < member.posts_last_seen else member.posts_last_seen
+
+        limit = params.get('limit')
+        offset = params.get('offset')
+
+        filtered_query = True
+        self.paginator.filtered_query = True
+
+        queryset = ToDo.objects.filter(
+            Q(modified__gte=contents_from, network=network),
+            Q(user=user) | Q(assignee=user))
+
+        if limit and offset and int(limit) + int(offset) >= queryset.count() and \
+                filtered_query or not queryset:
+            self.paginator.filtered_query = False
+            queryset = ToDo.objects.filter(
+                Q(modified__lte=contents_from, network=network),
+                Q(user=user) | Q(assignee=user))
+
+        channel_uid = params.get("channel", None)
+
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
 
         queryset = queryset.distinct()
         queryset = self.filter_results(queryset=queryset)
-        queryset = queryset.annotate_for_user(self.user)
+        queryset = queryset.annotate_for_user(user)
         return self.paginate(queryset)
 
     def filter_results(self, queryset):

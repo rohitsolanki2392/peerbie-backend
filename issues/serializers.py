@@ -75,23 +75,21 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 class BaseIssueSerializer(serializers.ModelSerializer):
 
-    description = serializers.SerializerMethodField()
+    description = serializers.CharField(source='get_description')
     privacy = serializers.SerializerMethodField()
     comment_count = serializers.SerializerMethodField()
     mentioned_users = serializers.SerializerMethodField()
     hashtags = serializers.SerializerMethodField()
-    assigned_user = serializers.SerializerMethodField()
-    author = serializers.SerializerMethodField()
-    channel = serializers.SerializerMethodField()
+    channel = serializers.JSONField(source='get_channel')
     likes_count = serializers.SerializerMethodField()
     last_comments = serializers.SerializerMethodField()
     last_likes = serializers.SerializerMethodField()
     product = serializers.SerializerMethodField()
     project = serializers.SerializerMethodField()
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
-    type = serializers.SerializerMethodField()
-    status = serializers.SerializerMethodField()
-    priority = serializers.SerializerMethodField()
+    type = serializers.CharField(source='type_label')
+    status = serializers.CharField(source='status_label')
+    priority = serializers.CharField(source='priority_label')
 
     class Meta:
         model = Issue
@@ -107,25 +105,13 @@ class BaseIssueSerializer(serializers.ModelSerializer):
         self.user = kwargs.pop('user', None)
         super(BaseIssueSerializer, self).__init__(*args, **kwargs)
 
-    def get_description(self, obj):
-        return obj.description if obj.description != obj.title else None
-
     @cached
     def get_privacy(self, obj):
         return formatted_privacy_settings(obj)
 
-    def get_status(self, obj):
-        return obj.Status.to_slug(obj.status)
-
-    def get_priority(self, obj):
-        return Issue.PriorityType.to_slug(obj.priority)
-
     # @cached
     def get_comment_count(self, obj):
         return obj.comments.count()
-
-    def get_type(self, obj):
-        return obj.Types.to_slug(obj.type)
 
     @cached
     def get_mentioned_users(self, obj):
@@ -139,20 +125,6 @@ class BaseIssueSerializer(serializers.ModelSerializer):
     @cached
     def get_hashtags(self, obj):
         return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid', 'name')]
-
-    @cached
-    def get_assigned_user(self, obj):
-        if obj.assignee:
-            return UserSerializer(instance=obj.assignee, network=obj.network).data
-        return None
-
-    @cached
-    def get_author(self, obj):
-        return UserSerializer(instance=obj.user, network=obj.network).data
-
-    @cached
-    def get_channel(self, obj):
-        return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel_id else None
 
     # @cached
     def get_likes_count(self, obj):
@@ -210,9 +182,11 @@ class ToDoSerializer(BaseIssueSerializer):
                   'repeat_freequency'
                   ) + BaseIssueSerializer.Meta.fields
 
+    @cached
     def get_repeat_cycle(self, obj):
         return Issue.RepeatCycles.to_slug(obj.repeat_cycle)
 
+    @cached
     def get_repeat_freequency(self, obj):
         return Issue.RepeatFreequency.to_slug(obj.repeat_freequency) if obj.repeat_freequency else None
 

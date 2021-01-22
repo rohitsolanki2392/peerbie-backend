@@ -855,6 +855,7 @@ class UsersCurrentPlan(models.Model):
         actions = []
         payment_id = payment_id or True
         response = None
+        change_plan = subscription_template != self.subscription_template
         self.check_and_reactivate()
         if seats_count and seats_count != 0:
             if self.number_of_seats + seats_count > 0:
@@ -862,13 +863,13 @@ class UsersCurrentPlan(models.Model):
                 actions.append('Seat Count Updated')
             else:
                 raise ErrorBadRequest(_('Total Seats must be higher than zero'))
-        if subscription_template and subscription_template != self.subscription_template:
+        if subscription_template and change_plan:
             if subscription_period:
                 response = Response(self.change_subscription_plan(subscription_template,
                                                                   subscription_period, payment_id))
 
                 actions.append('Subscription Plan Updated')
-        if subscription_period and self.stripe_subscription_id:
+        if subscription_period and self.stripe_subscription_id and not change_plan:
             if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
                 response = Response(self.update_yearly(payment_id))

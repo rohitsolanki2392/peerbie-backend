@@ -84,20 +84,41 @@ class ToDoListView(BaseView):
     def get(self, request, todolist_uid):
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
         network = todolist.network
+        params = self.request.GET
+
         todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
-        queryset = ToDo.objects.filter(folder=todolist)
-        author_todos = queryset.filter(user=self.user)
         if network:
             if not Member.objects.filter(network=network, user=self.user).exists():
                 raise ErrorCredentials()
             else:
                 member = Member.objects.filter(network=network, user=self.user).first()
+
+            contents_from = datetime.now() - timedelta(days=network.show_contents_from_period)
+            if member.posts_last_seen:
+                contents_from = contents_from if contents_from < member.posts_last_seen else member.posts_last_seen
+
+            limit = params.get('limit')
+            offset = params.get('offset')
+
+            filtered_query = True
+            self.paginator.filtered_query = True
+            queryset = ToDo.objects.filter(folder=todolist, modified__gte=contents_from)
+
+            if limit and offset and int(limit) + int(offset) >= queryset.count() and \
+                    filtered_query or not queryset:
+                self.paginator.filtered_query = False
+                queryset = ToDo.objects.filter(folder=todolist, modified__lte=contents_from)
+
             products = get_privacy_filtered_results(member, Product.objects.all(), self.user)
             projects = get_privacy_filtered_results(member, Project.objects.all(), self.user)
             queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
+            author_todos = queryset.filter(user=self.user)
+
             if author_todos.exists():
                 queryset = author_todos | ToDo.objects.filter(uid__in=queryset.values_list('uid', flat=True))
+        else:
+            queryset = ToDo.objects.filter(folder=todolist)
         queryset = self.filter_results(queryset)
         queryset = queryset.annotate_for_user(self.user)
         post = Post.objects.filter(

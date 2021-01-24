@@ -245,6 +245,40 @@ class Issue(models.Model, CacheableMixin):
     #     return ('issue-detail', (), {'issue_uid': self.uid})
 
     @property
+    def get_description(self):
+        return self.description if self.description != self.title else None
+
+    @property
+    def status_label(self):
+        return self.Status.to_slug(self.status)
+
+    @property
+    def priority_label(self):
+        return self.PriorityType.to_slug(self.priority)
+
+    @property
+    def type_label(self):
+        return self.Types.to_slug(self.type)
+
+    @property
+    @cached
+    def assigned_user(self):
+        from users.serializers import UserSerializer
+        if self.assignee:
+            return UserSerializer(instance=self.assignee, network=self.network).data
+        return None
+
+    @property
+    @cached
+    def author(self):
+        from users.serializers import UserSerializer
+        return UserSerializer(instance=self.user, network=self.network).data
+
+    @property
+    def get_channel(self):
+        return {'uid': self.channel_id, 'name': self.channel.name} if self.channel_id else None
+
+    @property
     def attachment_type(self):
         if self.attachments.exists():
             return Attachment.AttachmentTypes.to_slug(self.attachments.values('type').first()['type'])

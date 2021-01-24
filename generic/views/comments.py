@@ -278,13 +278,15 @@ class CommentForUserListView(GenericForUserListView):
         network = obj.content.network
         if network and network.points_earning:
             member = Member.objects.filter(network=network, user=self.user).first()
-            if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.NETWORK.value,
-                                            context_uid=str(network.uid)).exists():
-                reward_trigger = RewardTrigger.objects.filter(slug=slug,
-                                                              context=RewardTrigger.Contexts.NETWORK.value,
-                                                              context_uid=str(network.uid)).first()
-                credit = Reward.assign_to_user(user=self.user, context=network,
-                                               reward_trigger=reward_trigger,
+            reward_trigger = network.reward_trigger.filter(slug=slug).first()
+            if reward_trigger:
+            # if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.NETWORK.value,
+            #                                 context_uid=str(network.uid)).exists():
+            #     reward_trigger = RewardTrigger.objects.filter(slug=slug,
+            #                                                   context=RewardTrigger.Contexts.NETWORK.value,
+            #                                                   context_uid=str(network.uid)).first()
+                credit = Reward.assign_to_user(user=self.user, context=RewardTrigger.Contexts.NETWORK.value,
+                                               reward_trigger=reward_trigger,network=network, instance=obj,
                                                condition_table=obj, member=member)
         else:
             if RewardTrigger.objects.filter(slug=slug,
@@ -292,7 +294,7 @@ class CommentForUserListView(GenericForUserListView):
                 reward_trigger = RewardTrigger.objects.filter(
                     slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).first()
                 credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
-                                               condition_table=obj)
+                                               condition_table=obj, network=network, instance=obj)
         return credit
 
 

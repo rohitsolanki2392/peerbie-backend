@@ -48,7 +48,8 @@ class LikeForUserListView(GenericForUserListView):
                     context_uid=str(obj.content.network.uid)).exists():
                 reward_trigger = RewardTrigger.objects.get(slug='post-like')
                 Reward.assign_to_user(user=obj.content.author, credit_value=reward_trigger.amount,
-                                      context=obj.content.network, reward_trigger=reward_trigger)
+                                      context=obj.content.network, reward_trigger=reward_trigger,
+                                      network=obj.content.network)
         elif obj.content.__class__.__name__ == 'Comment' and isinstance(obj.content.content, Post):
             if obj.content.content.type == Post.Types.QUESTION.value:
                 inappnotification_type = InAppNotificationType.objects.get(slug='question-comment-like')
@@ -68,14 +69,15 @@ class LikeForUserListView(GenericForUserListView):
                     slug=slug, context=RewardTrigger.Contexts.NETWORK.value,
                     context_uid=str(network.uid)).first()
                 credit = Reward.assign_to_user(
-                    user=self.user, context=network, reward_trigger=reward_trigger,
+                    user=self.user, context=network, reward_trigger=reward_trigger, network=network,
                     condition_table=obj, member=member)
         else:
             if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).exists():
                 reward_trigger = RewardTrigger.objects.filter(
                     slug=slug,
                     context=RewardTrigger.Contexts.SYSTEM.value).first()
-                credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger, condition_table=obj)
+                credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
+                                               condition_table=obj, network=network)
         return credit
 
 

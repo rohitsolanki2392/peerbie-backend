@@ -8,6 +8,8 @@ import whois
 import requests
 import urllib
 from urllib.parse import urlparse
+
+from django.db.models.functions import Cast
 from rest_framework import generics
 # import dateutil.parser as dparser
 from random import randint
@@ -26,10 +28,12 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
 from django.shortcuts import get_object_or_404
-from django.db.models import Q, Count
+from django.db.models import Q, Count, FloatField, Sum
 from django.conf import settings
 # from django.db import models
 from validate_email import validate_email
+
+from payments.serializers import NetworkRewardSerializer
 from utils.helpers import get_privacy_filtered_results
 
 from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, HttpResponsePermanentRedirect
@@ -58,7 +62,7 @@ from uuid import UUID, uuid4
 from ..decorators import network_edit_required
 
 from geo.models import City, Country, Address, GeoDataSource
-from payments.models import Reward, RewardTrigger, Transaction
+from payments.models import Reward, RewardTrigger, Transaction, DailyPoints
 from generic.models import Request, Invite, RequestType, Like, Comment, Flag
 # from events.models import Event
 # from offers.models import Offer
@@ -3133,3 +3137,54 @@ class ActiveMembersListView(BaseView):
         if end_time:
             response['total_hours'] = (end_time - user_log.start_time).total_seconds() // 3600
         return Response(response, status=status.HTTP_200_OK)
+
+
+class MemberRewardsView(BaseView):
+    """docstring for MemberRewardsView"""
+
+    serializer_class = NetworkRewardSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        if not Member.objects.filter(user=self.user, network=network).exists():
+            raise ErrorPermissions()
+        all_users = request.GET.get('all', None)
+        filter_by = request.GET.get('filter_by', None)
+        year = request.GET.get('year', None)
+        post_uid = request.GET.get('post', None)
+        valid_filters = ['Today', 'Yesterday', 'Last Week', 'All Time', 'Yearly']
+
+        queryset = DailyPoints.objects.filter(network=network, member__isnull=False)
+        if filter_by == 'All Time':
+            queryset = queryset
+        elif filter_by == 'Today':
+            queryset = queryset.filter(date__gte=datetime.now().date())
+        elif filter_by == 'Yesterday':
+            filter_date = datetime.now() - timedelta(days=1)
+            queryset = queryset.filter(date__range=[filter_date.date(), datetime.now().date()])
+        elif filter_by == 'Last Week':
+            today = date.today()
+            weekday = today.weekday()
+            start_delta = timedelta(days=weekday, weeks=1)
+            start_of_week = today - start_delta
+            end_of_week = start_of_week + timedelta(days=5)
+            queryset = queryset.filter(
+                date__range=[start_of_week, end_of_week])
+        elif filter_by == 'Last Month':
+            today = date.today()
+            end_of_month = today - timedelta(days=today.day)
+            start_of_month = end_of_month.replace(day=1)
+            queryset = queryset.filter(
+                date__range=[start_of_month, end_of_month])
+        elif filter_by == 'Yearly':
+            if year is None:
+                year = datetime.now().year
+            queryset = queryset.filter(date__year=year)
+        queryset = queryset.values('member', 'daily_points').\
+            annotate(member_obj=Count('member'),
+                     reward=Cast('daily_points', FloatField()),
+                     total=Sum('reward')).values('total', 'user__username',
+                                                 'member__uid',
+                                                 'user__first_name',
+                                                 'member__member_role__role__name')
+        return self.paginate(queryset)

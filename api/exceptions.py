@@ -42,7 +42,7 @@ class ErrorParameterNeeded(APIException):
 
     def __init__(self, parameter_name, *args, **kwargs):
         message = "Parameter '%s' is required" % parameter_name
-        super(ErrorParameterNeeded, self).__init__(*args, default_message=message, **kwargs)
+        super(ErrorParameterNeeded, self).__init__(*args, message, **kwargs)
 
 
 class ErrorPaymentRequired(APIException):

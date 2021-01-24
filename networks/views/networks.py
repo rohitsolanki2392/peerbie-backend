@@ -3152,17 +3152,17 @@ class MemberRewardsView(BaseView):
         filter_by = request.GET.get('filter_by', None)
         year = request.GET.get('year', None)
         post_uid = request.GET.get('post', None)
-        valid_filters = ['Today', 'Yesterday', 'Last Week', 'All Time', 'Yearly']
+        valid_filters = ['Daily', 'Yesterday', 'Weekly', 'Monthly', 'Yearly']
 
         queryset = DailyPoints.objects.filter(network=network, member__isnull=False)
         if filter_by == 'All Time':
             queryset = queryset
-        elif filter_by == 'Today':
+        elif filter_by == 'Daily':
             queryset = queryset.filter(date__gte=datetime.now().date())
         elif filter_by == 'Yesterday':
             filter_date = datetime.now() - timedelta(days=1)
             queryset = queryset.filter(date__range=[filter_date.date(), datetime.now().date()])
-        elif filter_by == 'Last Week':
+        elif filter_by == 'Weekly':
             today = date.today()
             weekday = today.weekday()
             start_delta = timedelta(days=weekday, weeks=1)
@@ -3170,7 +3170,7 @@ class MemberRewardsView(BaseView):
             end_of_week = start_of_week + timedelta(days=5)
             queryset = queryset.filter(
                 date__range=[start_of_week, end_of_week])
-        elif filter_by == 'Last Month':
+        elif filter_by == 'Monthly':
             today = date.today()
             end_of_month = today - timedelta(days=today.day)
             start_of_month = end_of_month.replace(day=1)

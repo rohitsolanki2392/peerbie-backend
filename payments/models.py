@@ -121,6 +121,7 @@ class PointTotal(models.Model):
     context_uid = models.CharField(max_length=36, null=True, blank=True)
     state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
     expires = models.DateTimeField(null=True, blank=True)
+    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
         return "%s %s %d" % (self.user, self.context_uid, self.total)
@@ -268,6 +269,9 @@ class Reward(models.Model):
         null=True, blank=True, on_delete=models.CASCADE)
     context = models.IntegerField(default=Contexts.SYSTEM.value, choices=Contexts.as_user_friendly())
     context_uid = models.CharField(max_length=36, null=True, blank=True)
+    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE,
+                               related_name='member_reward')
 
     # def save(self, *args, **kwargs):
     #     "Make the default expiration the creation time + the default expiration"
@@ -331,22 +335,27 @@ class Reward(models.Model):
 
     @classmethod
     def assign_to_user(cls, user, reward_trigger, context=0, member=None, condition_table=None,
-                       user_field=None, date_field=None):
+                       user_field=None, date_field=None, network=None, instance=None):
         """Create reward for users.
         """
         from posts.models import Post
         from generic.models import Invite
+        from networks.models import Member
         # from offers.models import Offer
         # from events.models import Event
         # from questions.models import Question
         # from users.tasks import assign_credit_email
         create = True
+        if member and not  network:
+            network = member.network
+        if not member and (network and user):
+            member = Member.objects.filter(network=network, user=user).first()
         if reward_trigger.total_quantity and Reward.objects.filter(
-                reward_trigger=reward_trigger).count() >= reward_trigger.total_quantity:
+                reward_trigger=reward_trigger, network=network).count() >= reward_trigger.total_quantity:
             return None
 
         if reward_trigger.member_limit and Reward.objects.filter(
-                reward_trigger=reward_trigger, user=user).count() >= reward_trigger.member_limit:
+                reward_trigger=reward_trigger, user=user, network=network).count() >= reward_trigger.member_limit:
             return None
 
         if reward_trigger and reward_trigger.active:
@@ -359,7 +368,7 @@ class Reward(models.Model):
             else:
                 if reward_trigger.count:
                     if isinstance(condition_table, Invite):
-                        if Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
+                        if Reward.objects.filter(reward_trigger=reward_trigger, user=user, network=network).exists():
                             last_reward = Reward.objects.filter(
                                 reward_trigger=reward_trigger, user=user).order_by('-created').first().created
                             if Invite.objects.filter(
@@ -373,7 +382,7 @@ class Reward(models.Model):
                                 return None
                     elif isinstance(condition_table, Post):
                         if Reward.objects.filter(
-                                reward_trigger=reward_trigger, user=user).exists():
+                                reward_trigger=reward_trigger, user=user, network=network).exists():
                             last_reward = Reward.objects.filter(
                                 reward_trigger=reward_trigger, user=user).order_by('-created').first().created
                             if condition_table.__class__.objects.filter(
@@ -385,7 +394,7 @@ class Reward(models.Model):
                                     author=user, network_id=condition_table.network_id).count() != reward_trigger.count:
                                 return None
                     else:
-                        if Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
+                        if Reward.objects.filter(reward_trigger=reward_trigger, user=user, network=network).exists():
                             last_reward = Reward.objects.filter(
                                 reward_trigger=reward_trigger, user=user).order_by('-created').first().created
                             if getattr(condition_table, 'network', None):
@@ -406,8 +415,8 @@ class Reward(models.Model):
                                 if condition_table.__class__.objects.filter(user=user).count() != reward_trigger.count:
                                     return None
 
-            if reward_trigger.period and Reward.objects.filter(reward_trigger=reward_trigger, user=user).exists():
-                existing_reward = Reward.objects.filter(reward_trigger=reward_trigger, user=user).first()
+            if reward_trigger.period and Reward.objects.filter(reward_trigger=reward_trigger, user=user, network=network).exists():
+                existing_reward = Reward.objects.filter(reward_trigger=reward_trigger, user=user, network=network).first()
                 if (datetime.utcnow().date() - existing_reward.created.date()).days < reward_trigger.period:
                     return None
 
@@ -422,23 +431,38 @@ class Reward(models.Model):
                     'reward_value': reward_trigger.reward_value,
                     'context': reward_trigger.context,
                     'context_uid': reward_trigger.context_uid,
+                    'member': member,
+                    'network': network
                 }
 
                 reward = cls(**data_dict)
                 reward.save()
+                print('created', reward.uid)
 
-                if reward_trigger.reward_type == 0:
-                    if PointTotal.objects.filter(user=user).exists():
-                        point_total = PointTotal.objects.get(user=user)
+                if reward_trigger.reward_type == RewardTrigger.Types.POINT.value:
+
+                    daily_points, created = DailyPoints.objects.get_or_create(user=user, member=member, network=network,
+                                                                              date=datetime.now().date())
+                    if created:
+                        previous_points = DailyPoints.objects.filter(user=user, member=member, network=network).exclude(date=datetime.now().date()).order_by('-created').first()
+
+                        daily_points.starting_points = previous_points.total_point if previous_points else 0
+                    daily_points.daily_points += int(reward_trigger.reward_value)
+                    daily_points.save()
+                    qs = PointTotal.objects.filter(user=user, network=network)
+                    if qs.exists():
+                        point_total = qs.first()
                         point_total.total += int(reward_trigger.reward_value)
                         point_total.save()
 
                     else:
                         point_total = PointTotal(user=user)
+                        if network:
+                            point_total.network = network
+                            point_total.context = PointTotal.Contexts.NETWORK.value
                         point_total.total = int(reward_trigger.reward_value)
                         point_total.save()
-                PointTotal.objects.filter(user=user).update(expires=datetime.utcnow())
-
+                PointTotal.objects.filter(user=user, network=network).update(expires=datetime.utcnow())
                 return reward
         return None
 
@@ -452,6 +476,42 @@ class Reward(models.Model):
         # msg.body = self.message_body()
         msg.save()
         return msg
+
+
+class DailyPoints(models.Model):
+    class Contexts(CustomEnum):
+        SYSTEM = 0
+        NETWORK = 1
+        CONTRIBUTOR = 2
+        EXTERNAL = 4
+
+    class States(CustomEnum):
+        ACTIVE = 0
+        DELETED = 1
+        ARCHIVED = 2
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)
+    date = models.DateTimeField(blank=True, null=True)
+    updated = models.DateTimeField(auto_now=True)
+    context = models.IntegerField(default=Contexts.NETWORK.value, choices=Contexts.as_user_friendly())
+    context_uid = models.CharField(max_length=36, null=True, blank=True)
+    state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
+    expires = models.DateTimeField(null=True, blank=True)
+    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE,
+                               related_name='member_daily_reward')
+    starting_points = models.IntegerField(default=0, null=True, blank=True)
+    daily_points = models.IntegerField(default=0, null=True, blank=True)
+
+    def __str__(self):
+        return "%s %s %d" % (self.user, self.context_uid, self.daily_points)
+
+    @property
+    def total_point(self):
+        return self.starting_points + self.daily_points
 
 
 class Transaction(models.Model):

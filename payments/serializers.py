@@ -4,7 +4,7 @@ from datetime import datetime
 from rest_framework import serializers
 
 from networks.serializers import NetworkBaseSerializer
-from payments.models import Transaction, UsersCurrentPlan
+from payments.models import Transaction, UsersCurrentPlan, Reward
 from users.serializers import UserSerializer
 
 
@@ -158,3 +158,36 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
 
     def get_purchased_plan(self, obj):
         return obj.subscription_created_date != obj.termination_request_date
+
+
+class NetworkRewardSerializer(serializers.ModelSerializer):
+    points = serializers.IntegerField(
+        source='total',
+        read_only=True
+    )
+    primary_role = serializers.CharField(
+        source='member__member_role__role__name',
+        read_only=True
+    )
+    username = serializers.CharField(
+        source='user__username',
+        read_only=True
+    )
+    first_name = serializers.CharField(
+        source='user__first_name',
+        read_only=True
+    )
+    member_uid = serializers.CharField(
+        source='member__uid',
+        read_only=True
+    )
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(NetworkRewardSerializer, self).__init__(*args, **kwargs)
+
+    class Meta:
+        """Defining serializer meta data."""
+        model = Reward
+        fields = ['points', 'primary_role', 'username', 'first_name', 'member_uid']

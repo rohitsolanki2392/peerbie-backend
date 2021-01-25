@@ -17,7 +17,7 @@ from posts.models import Post
 from ..models import Network, Member, Channel, ChannelMember
 from ..forms import ChannelForm
 # from users.models import ContactInformation, Tag
-from ..serializers import ChannelSerializer, ChannelMemberSerializer, MemberListSerializer
+from ..serializers import ChannelSerializer, ChannelMemberSerializer, MemberBaseSerializer
 # from utils.helpers import get_privacy_filtered_results
 
 
@@ -559,7 +559,7 @@ class MembersInChannelsListView(BaseView):
 
     """
 
-    serializer_class = MemberListSerializer
+    serializer_class = MemberBaseSerializer
 
     def get(self, request, channel_uid):
 
@@ -580,4 +580,8 @@ class MembersInChannelsListView(BaseView):
 
         member_uids = ChannelMember.objects.filter(channel=channel).values_list('member_id', flat=True)
         queryset = Member.objects.filter(uid__in=member_uids)
+        params = self.request.GET
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.textsearch(query)
         return self.paginate(queryset)

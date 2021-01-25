@@ -182,7 +182,7 @@ class Network(GeoObject, CacheableMixin):
     service = models.ManyToManyField('network_settings.Service', blank=True, related_name="network_service")
     sub_category = models.IntegerField(default=0, db_column="sub_category_id")
     reward_trigger = models.ManyToManyField('payments.RewardTrigger', related_name='networks', blank=True)
-    points_earning = models.BooleanField(default=True)
+    points_earning = models.BooleanField(default=False)
     sharability = models.BooleanField(default=True, verbose_name='Shareability')
     welcome = models.BooleanField(default=True)
     referability = models.BooleanField(default=True)

@@ -3,8 +3,8 @@ import logging
 from random import randint
 from datetime import datetime
 
-from django.contrib.auth.forms import UserCreationForm
-from django.contrib.auth.password_validation import validate_password
+# from django.contrib.auth.forms import UserCreationForm
+# from django.contrib.auth.password_validation import validate_password
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
 from django.db.models import Q
@@ -149,7 +149,8 @@ class RegistrationView(BaseView):
             profile.language = language
         else:
             languages = Locale.objects.filter(
-                id__in=country.locales.filter(closest__isnull=False).values_list('closest', flat=True))
+                id__in=country.locales.filter(
+                    closest__isnull=False).values_list('closest', flat=True)) if country else None
             if languages and Locale.objects.get(lcid='en-us') in languages:
                 profile.language = Locale.objects.get(lcid='en-us')
             elif languages:

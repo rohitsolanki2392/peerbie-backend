@@ -67,7 +67,7 @@ class ProjectSerializer(serializers.ModelSerializer):
         return {'uid': obj.channel_id, 'name': obj.channel.name} if obj.channel_id else None
 
     def get_open_count(self, obj):
-        return Issue.objects.filter(project=obj, status=Issue.Status.OPEN.value).count()
+        return Issue.objects.filter(project=obj, status=Issue.Status.OPEN.value, user=self.user).count()
 
     def get_total_count(self, obj):
         return Issue.objects.filter(project=obj).count()

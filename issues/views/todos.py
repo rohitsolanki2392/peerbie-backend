@@ -86,6 +86,10 @@ class ToDoListView(BaseView):
         network = todolist.network
         params = self.request.GET
 
+        filter_keys = ['type', 'query', 'channel', 'today', 'past', 'open', 'priority',
+                       'reminder', 'assigned', 'closedDate', 'completed', 'project', 'product',
+                       'assigned_user', 'closed_date', 'status', 'date', 'closed', 'due_date']
+
         todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         if network:
             if not Member.objects.filter(network=network, user=self.user).exists():
@@ -100,9 +104,18 @@ class ToDoListView(BaseView):
             limit = params.get('limit')
             offset = params.get('offset')
 
-            filtered_query = True
-            self.paginator.filtered_query = True
-            queryset = ToDo.objects.filter(folder=todolist, modified__gte=contents_from)
+            if not any(name in params for name in filter_keys):
+                filtered_query = True
+                self.paginator.filtered_query = True
+                queryset = ToDo.objects.filter(folder=todolist, modified__gte=contents_from)
+            else:
+                filtered_query = False
+                self.paginator.filtered_query = False
+                queryset = ToDo.objects.filter(folder=todolist)
+
+            # filtered_query = True
+            # self.paginator.filtered_query = True
+            # queryset = ToDo.objects.filter(folder=todolist, modified__gte=contents_from)
 
             if limit and offset and int(limit) + int(offset) >= queryset.count() and \
                     filtered_query or not queryset:
@@ -127,7 +140,7 @@ class ToDoListView(BaseView):
             uid__in=todo_uids).first()
         # folder_contents = FolderContents.objects.filter(folder=todolist)
         params = self.request.GET
-        filtered = any([i for i in params if i in ['query', 'today', 'past', 'priority', 'reminder', 'date']])
+        filtered = any([i for i in params if i in filter_keys])
         if post and not filtered:
             return self.paginate(queryset, post)
         return self.paginate(queryset)
@@ -637,6 +650,11 @@ class ToDoForUserListView(BaseView):
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         params = self.request.GET
+
+        filter_keys = ['type', 'query', 'channel', 'today', 'past', 'open', 'priority',
+                       'reminder', 'assigned', 'closedDate', 'completed', 'project', 'product',
+                       'assigned_user', 'closed_date', 'status', 'date', 'closed', 'due_date']
+
         # todolists = None
         network = params.get('network', None)
         if network:
@@ -659,12 +677,21 @@ class ToDoForUserListView(BaseView):
         limit = params.get('limit')
         offset = params.get('offset')
 
-        filtered_query = True
-        self.paginator.filtered_query = True
+        # filtered_query = True
+        # self.paginator.filtered_query = True
 
-        queryset = ToDo.objects.filter(
-            Q(modified__gte=contents_from, network=network),
-            Q(user=user) | Q(assignee=user))
+        if not any(name in params for name in filter_keys):
+            filtered_query = True
+            self.paginator.filtered_query = True
+            queryset = ToDo.objects.filter(
+                Q(modified__gte=contents_from, network=network),
+                Q(user=user) | Q(assignee=user))
+        else:
+            filtered_query = False
+            self.paginator.filtered_query = False
+            queryset = ToDo.objects.filter(
+                Q(network=network),
+                Q(user=user) | Q(assignee=user))
 
         if limit and offset and int(limit) + int(offset) >= queryset.count() and \
                 filtered_query or not queryset:

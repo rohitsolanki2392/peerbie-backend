@@ -678,6 +678,8 @@ class Profile(models.Model, CacheableMixin):
             member_uids = self.user.network_member.all().values_list('uid', flat=True)
             channel_member_uids = ChannelMember.objects.filter(
                 member__user=self.user, channel__network_id=network).values_list('uid', flat=True)
+            member = Member.objects.get(user=self.user, network=network)
+            last_seen = member.notifications_last_seen
         else:
             posts_uids = self.user.posts.all().values_list('uid', flat=True)
             comments = Comment.objects.filter(
@@ -687,10 +689,11 @@ class Profile(models.Model, CacheableMixin):
 
             channel_member_uids = ChannelMember.objects.filter(
                 member__user=self.user).values_list('uid', flat=True)
+            last_seen = self.user.profile.notifications_last_seen
 
         relationships_uids = Relationship.objects.filter(
             to_user=self.user).values_list('uid', flat=True)
-        queryset = InAppNotifications.objects.filter(created__gte=datetime.now() - timedelta(days=30)).filter(
+        queryset = InAppNotifications.objects.filter(created__gte=last_seen).filter(
             inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value).filter(
             Q(content_type=ContentType.objects.get_for_model(Post), content_uid__in=posts_uids) |
             Q(content_type=ContentType.objects.get_for_model(Comment), content_uid__in=comment_uids) |

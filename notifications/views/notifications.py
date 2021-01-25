@@ -1,6 +1,6 @@
 import json
 # import re
-from datetime import datetime, timedelta
+# from datetime import datetime, timedelta
 
 from django.shortcuts import get_object_or_404, Http404
 from django.utils.translation import ugettext as _
@@ -128,12 +128,13 @@ class InAppNotificationsListView(BaseView):
         self.check_user_relations(username)
         profile = self.user.profile
         update_user_details = params.get('update_user_details', False)
+        last_seen = profile.notifications_last_seen
         if not update_user_details:
             update_last_seen.delay(str(profile.id), content_type='profile_last_seen')
 
         if params.get('contentType') and params.get('contentType') == 'contacts':
             queryset = InAppNotifications.objects.filter(
-                network__isnull=True, created__gte=datetime.now() - timedelta(days=30))
+                network__isnull=True, created__gte=last_seen)
             user_ids = ContactInformation.objects.filter(
                 imported_users=self.user, user_contact__isnull=False).values_list('user_contact__user_id', flat=True)
             user_ids = [id for id in user_ids]
@@ -150,7 +151,7 @@ class InAppNotificationsListView(BaseView):
                 user_id__in=user_ids, inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         else:
             # Get the messages associated with the user
-            queryset = self.user.messages.filter(created__gte=datetime.now() - timedelta(days=30))
+            queryset = self.user.messages.filter(created__gte=last_seen)
             for member in Member.objects.filter(
                     state=Member.States.Active.value, user=self.user).select_related('membership_level'):
                 member_qs = InAppNotifications.objects.filter(network__uid=member.network_id, channel__isnull=True)
@@ -280,7 +281,7 @@ class InAppNotificationsForNetworkListView(BaseView):
         channel_uids = ChannelMember.objects.filter(
             channel__network_id=network_uid, member=member).values_list('channel_id', flat=True)
 
-        queryset = InAppNotifications.objects.filter(created__gte=datetime.now() - timedelta(days=30)).filter(
+        queryset = InAppNotifications.objects.filter(created__gte=member.notifications_last_seen).filter(
             Q(user__isnull=False, network_id=network_uid,
               inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value) &
             Q(Q(channel__isnull=True) |

@@ -338,7 +338,7 @@ class Post(CacheableMixin, GeoObject):
                    commentable=True,
                    shareable=True,
                    state=cls.States.ACTIVE.value,
-                   title=_('You can join %(name)s that is created on %(date)s') % { # 'Thursday, November 26'
+                   title=_('You can join %(name)s that is created on %(date)s') % {  # 'Thursday, November 26'
                        'name': channel.name, 'date': "{0} {1} {2}".format(_(channel.created.strftime("%A")),
                                                                           _(channel.created.strftime("%B")),
                                                                           _(channel.created.strftime("%d")))},
@@ -499,6 +499,29 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def post_uid(self):
         return str(self.uid)
+
+    @property
+    @cached
+    def author_basic(self):
+        from users.serializers import ImageSerializer
+        return {'email': self.author.email,
+                'first_name': self.author.first_name,
+                'images': [ImageSerializer(instance=self.author.profile.image, read_only=True).data],
+                'last_name': self.author.last_name,
+                'name': self.author.profile.get_full_name,
+                'user_id': self.author_id,
+                'username': self.author.username
+                }
+
+    @property
+    def get_author(self):
+        summarized = self.author_basic
+        member = self.author.network_member.filter(network=self.network).first()
+        if member:
+            summarized['formatted_role'] = member.get_formatted_role
+            summarized['member_id'] = member.uid
+            summarized['primary_role'] = member.get_primary_role
+        return summarized
 
     @property
     @cached

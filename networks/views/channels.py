@@ -17,7 +17,7 @@ from posts.models import Post
 from ..models import Network, Member, Channel, ChannelMember
 from ..forms import ChannelForm
 # from users.models import ContactInformation, Tag
-from ..serializers import ChannelSerializer, ChannelMemberSerializer
+from ..serializers import ChannelSerializer, ChannelMemberSerializer, MemberBaseSerializer, MemberSerializer
 # from utils.helpers import get_privacy_filtered_results
 
 
@@ -546,3 +546,42 @@ class ChannelMemberDetailView(BaseView):
         channel_member.member.user.profile.delete_from_cache()
         channel_member.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MembersInChannelsListView(BaseView):
+
+    """
+    Lists all the members of the channel with given channel uid.
+    Note: POST only accepts parameter user = username of member, state of memberships is defined by subgroup privacy
+    params -- user = username for POST
+
+    url: alpha/channels/<channel_uid/network_members/
+
+    """
+
+    serializer_class = MemberSerializer
+
+    def get(self, request, channel_uid):
+
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+
+        channel = get_object_or_404(Channel, pk=channel_uid)
+
+        member = None
+        if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
+                                 Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+            member = Member.objects.filter(
+                Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
+                Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow()))[0]
+
+        if member is None:
+            raise ErrorPermissions()
+
+        member_uids = ChannelMember.objects.filter(channel=channel).values_list('member_id', flat=True)
+        queryset = Member.objects.filter(uid__in=member_uids)
+        params = self.request.GET
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.textsearch(query)
+        return self.paginate(queryset)

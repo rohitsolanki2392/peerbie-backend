@@ -54,7 +54,7 @@ class VoteSerializer(serializers.ModelSerializer):
 
 
 class PostSerializer(serializers.ModelSerializer):
-    author = serializers.SerializerMethodField()
+    author = serializers.JSONField(source='get_author')
     comment_count = serializers.SerializerMethodField()
     hashtags = serializers.SerializerMethodField()
     new_post = serializers.SerializerMethodField(method_name='check_new_post', read_only=True)
@@ -384,18 +384,20 @@ class PostSerializer(serializers.ModelSerializer):
             return summarized
         return None
 
-    @cached
-    def get_author(self, obj):
-        from users.serializers import UserSerializer
-        # from networks.models import Network
-        # network = Network.objects.filter(uid=obj.network_id).only('uid', 'name').first()
-        return UserSerializer.get_serialized_user(obj.author, network=obj.network, user=obj.author)
-        # return UserSerializer(instance=obj.author, network=obj.network, user=obj.author, read_only=True).data
+    # @cached
+    # def get_author(self, obj):
+    #     from users.serializers import UserSerializer
+    #     # from networks.models import Network
+    #     # network = Network.objects.filter(uid=obj.network_id).only('uid', 'name').first()
+    #     return UserSerializer.get_serialized_user(obj.author, network=obj.network, user=obj.author)
+    #     # return UserSerializer(instance=obj.author, network=obj.network, user=obj.author, read_only=True).data
 
     @cached
     def get_mentioned_users(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(obj.mentioned_users.all().select_related('profile').prefetch_related('profile__images'), many=True, network=self.network or obj.network,  read_only=True).data
+        return UserSerializer(
+            obj.mentioned_users.all().select_related('profile').prefetch_related('profile__images'),
+            many=True, network=self.network or obj.network, read_only=True).data
 
     @cached
     def get_hashtags(self, obj):

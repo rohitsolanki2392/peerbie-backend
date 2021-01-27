@@ -317,7 +317,7 @@ class NetworkForm(forms.Form):
         Attach images to the event.
         """
         try:
-            images = self.data.getlist('images')
+            images = self.data.getlist('logo') or self.data.getlist('images')
         except:
             images = self.data['images']
 
@@ -330,16 +330,13 @@ class NetworkForm(forms.Form):
             return
 
         for id in images:
-            if Upload.objects.filter(uid=id).exists():
-                upload = Upload.objects.get(uid=id)
-            else:
-                upload = None
-
+            upload = Upload.objects.filter(uid=id).first()
             parent = get_object_or_404(Network, pk=instance.uid)
             parent.logo = upload
+            parent.save()
         # info_image = Upload.objects.filter(uid=info_image_id, owner__username=self.data['username'])
         # parent.info_image = info_image.first()
-        parent.save()
+        # parent.save()
 
 
 class NetworkMemberForm(forms.Form):

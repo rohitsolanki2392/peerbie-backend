@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from issues.models import Issue, Product, Project
+from issues.models import Issue, Product, Project, Customer
 from users.serializers import UserSerializer
 from utils.datastructures import formatted_privacy_settings
 # from generic.models import Like
@@ -223,3 +223,10 @@ class ToDoSerializer(BaseIssueSerializer):
             if obj.linked_post.type == Post.Types.QUESTION.value:
                 result['choices'] = ChoiceSerializer(obj.linked_post.choices.all(), many=True).data
         return result
+
+
+class CustomerSerializer(BaseIssueSerializer):
+
+    class Meta:
+        model = Customer
+        fields = BaseIssueSerializer.Meta.fields

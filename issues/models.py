@@ -136,7 +136,17 @@ class ToDoManager(models.Manager):
         return super(ToDoManager, self).get_queryset().filter(type=Issue.Types.TODO.value)
 
 
+class CustomerManager(models.Manager):
+    """Filter objects that are Promotions"""
+    def get_queryset(self):
+        return super(CustomerManager, self).get_queryset().filter(type=Issue.Types.CUSTOMER.value)
+
+
 class ToDoQueryset(IssueQuerySet):
+    pass
+
+
+class CustomerQueryset(IssueQuerySet):
     pass
 
 
@@ -145,6 +155,7 @@ class Issue(models.Model, CacheableMixin):
     class Types(CustomEnum):
         ISSUE = 0
         TODO = 1
+        CUSTOMER = 2
 
     class Status(CustomEnum):
         OPEN = 0
@@ -738,6 +749,13 @@ class Attachment(models.Model):
 class ToDo(Issue):
 
     objects = ToDoManager.from_queryset(ToDoQueryset)()
+
+    class Meta:
+        proxy = True
+
+
+class Customer(Issue):
+    objects = CustomerManager.from_queryset(CustomerQueryset)()
 
     class Meta:
         proxy = True

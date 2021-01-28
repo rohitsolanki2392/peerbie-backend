@@ -1,5 +1,5 @@
 from django.contrib import admin
-from issues.models import Issue, Product, ToDo
+from issues.models import Issue, Product, ToDo, Customer
 
 
 class IssueAdmin(admin.ModelAdmin):
@@ -21,9 +21,23 @@ class ToDoAdmin(admin.ModelAdmin):
         return obj.user.get_full_name()
 
 
+class CustomerAdmin(admin.ModelAdmin):
+    raw_id_fields = ('network', 'user')
+
+    fieldsets = (
+        ('Basic', {
+            'fields': ['user', 'assignee', 'title', 'description', 'type', 'network',
+                       'channel', 'tags', 'mentioned_users', 'status', 'priority']}),
+        ('Privacy', {
+            'fields': ['content_privacy', 'custom_privacy', 'product', 'project']}),
+    )
+
+
 class ProductAdmin(admin.ModelAdmin):
     list_display = ('name',)
+
 
 admin.site.register(Issue, IssueAdmin)
 admin.site.register(Product, ProductAdmin)
 admin.site.register(ToDo, ToDoAdmin)
+admin.site.register(Customer, CustomerAdmin)

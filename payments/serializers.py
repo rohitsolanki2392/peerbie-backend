@@ -171,6 +171,8 @@ class NetworkRewardSerializer(serializers.ModelSerializer):
     primary_role = serializers.CharField(source='get_primary_role')
     formatted_role = serializers.CharField(source='get_formatted_role')
     starting_point = serializers.SerializerMethodField()
+    current_rank = serializers.IntegerField(source='get_current_rank')
+    previous_rank = serializers.IntegerField(source='get_previous_rank')
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -185,7 +187,9 @@ class NetworkRewardSerializer(serializers.ModelSerializer):
         """Defining serializer meta data."""
         model = Member
         fields = ['points', 'username', 'first_name', 'last_name', 'user_id', 'formatted_role',
-                  'starting_point', 'name', 'primary_role', 'formatted_role', 'images']
+                  'starting_point', 'name', 'primary_role', 'formatted_role', 'images',
+                  'current_rank', 'previous_rank'
+                  ]
 
     def get_points(self, obj):
         self.points = obj.get_points(self.filter_by, self.year)

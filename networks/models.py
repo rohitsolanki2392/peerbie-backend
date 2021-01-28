@@ -786,6 +786,31 @@ class Member(models.Model, CacheableMixin):
             return total.get('total', 0)
         return 0
 
+    @property
+    def get_current_rank(self):
+        from payments.models import WeeklyPoints
+        this_week = WeeklyPoints.get_week_starting_day()
+        qs = WeeklyPoints.objects.filter(network=self.network,
+                                         date=this_week).order_by('-weekly_points').values_list('member__uid', flat=True)
+        try:
+            return list(qs).index(self.uid)
+        except ValueError:
+            return qs.count()
+
+    @property
+    def get_previous_rank(self):
+        from payments.models import WeeklyPoints
+        this_week = WeeklyPoints.get_week_starting_day()
+        previous_week = WeeklyPoints.get_week_starting_day(this_week-timedelta(days=1))
+        qs = WeeklyPoints.objects.filter(network=self.network,
+                                         date=previous_week).order_by('-weekly_points').values_list('member__uid', flat=True)
+        try:
+            return list(qs).index(self.uid)
+        except ValueError:
+            return qs.count()
+
+
+
 
 class ChannelQuerySet(QuerySet):
     def fulltext(self, string):

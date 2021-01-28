@@ -2,7 +2,7 @@
 # import logging
 import json
 import uuid
-from datetime import datetime
+from datetime import datetime, date, timedelta
 # from decimal import Decimal
 import stripe
 from celery import task
@@ -437,12 +437,19 @@ class Reward(models.Model):
 
                 reward = cls(**data_dict)
                 reward.save()
-                print('created', reward.uid)
 
                 if reward_trigger.reward_type == RewardTrigger.Types.POINT.value:
 
                     daily_points, created = DailyPoints.objects.get_or_create(user=user, member=member, network=network,
                                                                               date=datetime.now().date())
+                    week_date = WeeklyPoints.get_week_starting_day()
+                    weekly_points, created_weekly = DailyPoints.objects.get_or_create(user=user, member=member, network=network,
+                                                                              date=week_date)
+                    if created_weekly:
+                        previous_weekday = WeeklyPoints.get_week_starting_day(week_date-timedelta(days=1))
+                        previous_weekly_points = DailyPoints.objects.filter(user=user, member=member, network=network).exclude(date=week_date).order_by('-date').first()
+
+                        weekly_points.starting_points = previous_weekly_points.total_point if previous_weekly_points else 0
                     if created:
                         previous_points = DailyPoints.objects.filter(user=user, member=member, network=network).exclude(date=datetime.now().date()).order_by('-created').first()
 
@@ -512,6 +519,40 @@ class DailyPoints(models.Model):
     @property
     def total_point(self):
         return self.starting_points + self.daily_points
+
+
+class WeeklyPoints(models.Model):
+    class States(CustomEnum):
+        ACTIVE = 0
+        DELETED = 1
+        ARCHIVED = 2
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)
+    date = models.DateTimeField(blank=True, null=True)
+    updated = models.DateTimeField(auto_now=True)
+    state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
+    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE,
+                               related_name='member_weekly_reward')
+    starting_points = models.IntegerField(default=0, null=True, blank=True)
+    weekly_points = models.IntegerField(default=0, null=True, blank=True)
+
+    def __str__(self):
+        return "%s %s %d" % (self.user, self.network.name, self.weekly_points)
+
+    @property
+    def total_point(self):
+        return self.starting_points + self.weekly_points
+
+    @staticmethod
+    def get_week_starting_day(today=None):
+        if not today:
+            today = date.today()
+        week_starting_day = today + timedelta(days=-today.weekday(), weeks=1)
+        return week_starting_day
 
 
 class Transaction(models.Model):

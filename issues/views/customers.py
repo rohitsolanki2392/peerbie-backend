@@ -94,6 +94,10 @@ class CustomerListView(BaseView):
                 Q(description__icontains=query) |
                 Q(tags__name__icontains=query))
 
+        if 'status' in params:
+            status = params.get('status')
+            queryset = queryset.filter(status=Customer.Status.from_slug(status))
+
         sort_order.append('-created')
         queryset = queryset.order_by(*sort_order)
 

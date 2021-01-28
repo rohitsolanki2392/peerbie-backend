@@ -9,7 +9,7 @@ import requests
 import urllib
 from urllib.parse import urlparse
 
-from django.db.models.functions import Cast
+# from django.db.models.functions import Cast
 from rest_framework import generics
 # import dateutil.parser as dparser
 from random import randint
@@ -28,7 +28,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
 from django.shortcuts import get_object_or_404
-from django.db.models import Q, Count, FloatField, Sum
+from django.db.models import Q, Count  # , FloatField, Sum
 from django.conf import settings
 # from django.db import models
 from validate_email import validate_email
@@ -62,7 +62,7 @@ from uuid import UUID, uuid4
 from ..decorators import network_edit_required
 
 from geo.models import City, Country, Address, GeoDataSource
-from payments.models import Reward, RewardTrigger, Transaction, DailyPoints
+from payments.models import Reward, RewardTrigger, Transaction  # , DailyPoints
 from generic.models import Request, Invite, RequestType, Like, Comment, Flag
 # from events.models import Event
 # from offers.models import Offer
@@ -1437,12 +1437,12 @@ class MembershipDetailView(BaseView):
             if welcome_post:
                 welcome_post.post.delete_from_cache()
                 welcome_post.post.delete()
+            member.delete_from_cache()
             member.deactivate()
-            # member.delete_from_cache()
-            if member.user.profile.startup_uid and str(member.network.uid) == str(member.user.profile.startup_uid):
-                member.user.profile.startup_type = None
-                member.user.profile.startup_uid = None
-                member.user.profile.save()
+            # if member.user.profile.startup_uid and str(member.network.uid) == str(member.user.profile.startup_uid):
+            #     member.user.profile.startup_type = None
+            #     member.user.profile.startup_uid = None
+            #     member.user.profile.save()
             # network.delete_from_cache()
             # serializer = MemberSerializer(instance=member, network=self.network, user=self.user).data
             return Response({'status': 'Member deactivated'}, status=status.HTTP_200_OK)
@@ -1481,7 +1481,8 @@ class MembershipDetailView(BaseView):
         member.create_inappnotifications(inappnotification_type, user=self.user)
         user.profile.delete_from_cache()
         member.delete_from_cache()
-        Member.objects.filter(network=network, user=user).delete()
+        member.deactivate()
+        # Member.objects.filter(network=network, user=user).delete()
         if user.profile.startup_uid and str(network.uid) == str(user.profile.startup_uid):
             user.profile.startup_type = None
             user.profile.startup_uid = None
@@ -3153,10 +3154,13 @@ class MemberRewardsView(BaseView):
         if page is not None:
             if self.point:
                 serializer = self.serializer_class(
-                    page, many=True, network=self.network, user=self.user, point=self.point, request_data=self.request.GET)
+                    page, many=True, network=self.network,
+                    user=self.user, point=self.point,
+                    request_data=self.request.GET)
             else:
                 serializer = self.serializer_class(
-                    page, many=True, network=self.network, user=self.user, request_data=self.request.GET)
+                    page, many=True, network=self.network,
+                    user=self.user, request_data=self.request.GET)
             s = datetime.now()
             d = serializer.data
             e = datetime.now()
@@ -3165,10 +3169,12 @@ class MemberRewardsView(BaseView):
         else:
             if self.point:
                 serializer = self.serializer_class(
-                    queryset, many=True, network=self.network, user=self.user, point=self.point, request_data=self.request.GET)
+                    queryset, many=True, network=self.network,
+                    user=self.user, point=self.point, request_data=self.request.GET)
             else:
                 serializer = self.serializer_class(
-                    queryset, many=True, network=self.network, user=self.user, request_data=self.request.GET)
+                    queryset, many=True, network=self.network,
+                    user=self.user, request_data=self.request.GET)
         return Response(serializer.data)
 
     def get(self, request, network_uid):

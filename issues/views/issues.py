@@ -40,7 +40,7 @@ from generic.models import Reminder
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
-from utils.helpers import get_privacy_filtered_results
+from utils.helpers import get_privacy_filtered_results, validate_assign_reward
 
 loger = logging.getLogger('commands')
 
@@ -252,6 +252,8 @@ class IssueListView(IssueViewBase):
                     multiple_issues.append(new_issue)
 
                 issue.save()
+                credit = validate_assign_reward(instance=issue, user=self.user, network=self.network,
+                                                member=self.member, slug='add-issue')
                 inappnotification_type = InAppNotificationType.objects.get(slug='issue')
                 for p in multiple_issues:
                     if folder.visible:

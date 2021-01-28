@@ -298,8 +298,12 @@ class IssueForm(forms.Form):
         if self.cleaned_data.get('status'):
             issue.status = Issue.Status.from_slug(self.cleaned_data['status'])
             if issue.status == Issue.Status.CLOSED.value:
+                if issue.type == Issue.Types.TODO.value:
+                    slug = 'closed-todo'
+                else:
+                    slug = 'closed-issue'
                 credit = validate_assign_reward(instance=issue, user=issue.user,
-                                                network=issue.network, slug='closed-issue')
+                                                network=issue.network, slug=slug)
 
         return issue
 

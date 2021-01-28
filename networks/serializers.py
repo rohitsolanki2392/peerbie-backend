@@ -40,7 +40,7 @@ class NetworkSerializer(serializers.ModelSerializer):
                   'state', 'sharability', 'active_members_count', 'android_app_id', 'email',
                   'validation_value', 'android_package_name', 'static_locations', 'ios_package_name',
                   'ios_app_id', 'ios_package_name', 'pending_membership_count', 'about', 'roles',
-                  'subscription_templates', 'city_name', 'invite_only', 'name',
+                  'subscription_templates', 'city_name', 'invite_only', 'name', 'points_earning',
                   'admin_username', 'membership_uid', 'share_url', 'sub_type')
 
     def __init__(self, *args, **kwargs):
@@ -99,7 +99,9 @@ class NetworkBaseSerializer(serializers.ModelSerializer):
         model = Network
         fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
                   'invite_only', 'validation_value', 'admin_username', 'roles', 'share_url',
-                  'pending_membership_count', 'email', 'sub_type', 'active_members_count')
+                  'pending_membership_count', 'email', 'sub_type', 'active_members_count',
+                  'points_earning'
+                  )
 
     def __init__(self, *args, **kwargs):
         self.user = kwargs.pop('user', None)

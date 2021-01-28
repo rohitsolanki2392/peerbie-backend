@@ -4,8 +4,8 @@ from datetime import datetime
 from rest_framework import serializers
 
 from networks.serializers import NetworkBaseSerializer
-from payments.models import Transaction, UsersCurrentPlan, Reward
-from users.serializers import UserSerializer
+from payments.models import Transaction, UsersCurrentPlan, Reward, PointTotal
+from users.serializers import UserSerializer, ImageSerializer
 
 
 class TransactionSerializer(serializers.ModelSerializer):
@@ -161,33 +161,39 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
 
 
 class NetworkRewardSerializer(serializers.ModelSerializer):
-    points = serializers.IntegerField(
-        source='total',
-        read_only=True
-    )
-    primary_role = serializers.CharField(
-        source='member__member_role__role__name',
-        read_only=True
-    )
-    username = serializers.CharField(
-        source='user__username',
-        read_only=True
-    )
-    first_name = serializers.CharField(
-        source='user__first_name',
-        read_only=True
-    )
-    member_uid = serializers.CharField(
-        source='member__uid',
-        read_only=True
-    )
+    points = serializers.SerializerMethodField()
+    images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
+    username = serializers.CharField(source='user.username')
+    first_name = serializers.CharField(source='user.first_name')
+    last_name = serializers.CharField(source='user.last_name')
+    user_id = serializers.CharField(source='user.id')
+    name = serializers.CharField(source='user.profile.get_full_name', read_only=True)
+    primary_role = serializers.CharField(source='get_primary_role')
+    formatted_role = serializers.CharField(source='get_formatted_role')
+    starting_point = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
+        request_data = kwargs.pop('request_data', {})
+        self.filter_by = request_data.get('filter_by', None)
+        self.year = request_data.get('year', None)
         super(NetworkRewardSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
+        from networks.models import Member
         """Defining serializer meta data."""
-        model = Reward
-        fields = ['points', 'primary_role', 'username', 'first_name', 'member_uid']
+        model = Member
+        fields = ['points', 'username', 'first_name', 'last_name', 'user_id', 'formatted_role',
+                  'starting_point', 'name', 'primary_role', 'formatted_role', 'images']
+
+    def get_points(self, obj):
+        self.points = obj.get_points(self.filter_by, self.year)
+        return self.points
+
+    def get_starting_point(self, obj):
+        points = self.points or obj.get_points(self.filter_by, self.year)
+        point_total = PointTotal.objects.filter(network=obj.network, user=obj.user).first()
+        if point_total:
+            return point_total.total - points
+        return 0

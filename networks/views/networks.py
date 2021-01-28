@@ -3144,47 +3144,37 @@ class MemberRewardsView(BaseView):
 
     serializer_class = NetworkRewardSerializer
 
+    def custom_paginate(self, queryset):
+        """Paginator for all views."""
+        s = datetime.now()
+        page = self.paginate_queryset(queryset)
+        e = datetime.now()
+        print ((e - s).total_seconds(), "------------")
+        if page is not None:
+            if self.point:
+                serializer = self.serializer_class(
+                    page, many=True, network=self.network, user=self.user, point=self.point, request_data=self.request.GET)
+            else:
+                serializer = self.serializer_class(
+                    page, many=True, network=self.network, user=self.user, request_data=self.request.GET)
+            s = datetime.now()
+            d = serializer.data
+            e = datetime.now()
+            print ((e - s).total_seconds(), "------------")
+            return self.get_paginated_response(d)
+        else:
+            if self.point:
+                serializer = self.serializer_class(
+                    queryset, many=True, network=self.network, user=self.user, point=self.point, request_data=self.request.GET)
+            else:
+                serializer = self.serializer_class(
+                    queryset, many=True, network=self.network, user=self.user, request_data=self.request.GET)
+        return Response(serializer.data)
+
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
-        all_users = request.GET.get('all', None)
-        filter_by = request.GET.get('filter_by', None)
-        year = request.GET.get('year', None)
-        post_uid = request.GET.get('post', None)
-        valid_filters = ['Daily', 'Yesterday', 'Weekly', 'Monthly', 'Yearly']
 
-        queryset = DailyPoints.objects.filter(network=network, member__isnull=False)
-        if filter_by == 'All Time':
-            queryset = queryset
-        elif filter_by == 'Daily':
-            queryset = queryset.filter(date__gte=datetime.now().date())
-        elif filter_by == 'Yesterday':
-            filter_date = datetime.now() - timedelta(days=1)
-            queryset = queryset.filter(date__range=[filter_date.date(), datetime.now().date()])
-        elif filter_by == 'Weekly':
-            today = date.today()
-            weekday = today.weekday()
-            start_delta = timedelta(days=weekday, weeks=1)
-            start_of_week = today - start_delta
-            end_of_week = start_of_week + timedelta(days=5)
-            queryset = queryset.filter(
-                date__range=[start_of_week, end_of_week])
-        elif filter_by == 'Monthly':
-            today = date.today()
-            end_of_month = today - timedelta(days=today.day)
-            start_of_month = end_of_month.replace(day=1)
-            queryset = queryset.filter(
-                date__range=[start_of_month, end_of_month])
-        elif filter_by == 'Yearly':
-            if year is None:
-                year = datetime.now().year
-            queryset = queryset.filter(date__year=year)
-        queryset = queryset.values('member', 'daily_points').\
-            annotate(member_obj=Count('member'),
-                     reward=Cast('daily_points', FloatField()),
-                     total=Sum('reward')).values('total', 'user__username',
-                                                 'member__uid',
-                                                 'user__first_name',
-                                                 'member__member_role__role__name')
-        return self.paginate(queryset)
+        queryset = Member.objects.filter(network=network)
+        return self.custom_paginate(queryset)

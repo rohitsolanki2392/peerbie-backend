@@ -7,8 +7,9 @@ import json
 # import pattern.en
 from uuid import UUID
 import datetime as dt
-from datetime import datetime
+from datetime import datetime, timedelta, date
 
+from django.db.models.functions import Cast
 from django.dispatch import receiver
 # from uuidfield import UUIDField
 from django.utils.translation import ugettext as _
@@ -16,7 +17,7 @@ from django.utils.translation import ugettext as _
 from django.db import models
 from django.db.models.signals import post_save, pre_delete
 from django.conf import settings
-from django.db.models import Q, QuerySet    # , Sum
+from django.db.models import Q, QuerySet, FloatField, Sum  # , Sum
 # from django.db.models import QuerySet
 
 from django.contrib.postgres.fields import ArrayField, JSONField
@@ -750,6 +751,40 @@ class Member(models.Model, CacheableMixin):
             query = reduce(lambda q, value: q | Q(content_privacy=value), values, Q())
             return query
         return None
+
+    def get_points(self, filter_by=None, year=None):
+        queryset = self.member_daily_reward.all()
+        if filter_by == 'All Time':
+            queryset = queryset
+        elif filter_by == 'Daily':
+            queryset = queryset.filter(date__gte=datetime.now().date())
+        elif filter_by == 'Yesterday':
+            filter_date = datetime.now() - timedelta(days=1)
+            queryset = queryset.filter(date__range=[filter_date.date(), datetime.now().date()])
+        elif filter_by == 'Weekly':
+            today = date.today()
+            weekday = today.weekday()
+            start_delta = timedelta(days=weekday, weeks=1)
+            start_of_week = today - start_delta
+            end_of_week = start_of_week + timedelta(days=5)
+            queryset = queryset.filter(
+                date__range=[start_of_week, end_of_week])
+        elif filter_by == 'Monthly':
+            today = date.today()
+            starting_date = date(day=1, year=today.year,month=today.month)
+            end_of_month = today - timedelta(days=today.day)
+            start_of_month = end_of_month.replace(day=1)
+            queryset = queryset.filter(
+                date__range=[starting_date, today])
+        elif filter_by == 'Yearly':
+            if year is None:
+                year = datetime.now().year
+            queryset = queryset.filter(date__year=year)
+        total = queryset.values('daily_points').annotate(reward=Cast('daily_points', FloatField()),
+                                                 total=Sum('reward')).values('total').first()
+        if total:
+            return total.get('total', 0)
+        return 0
 
 
 class ChannelQuerySet(QuerySet):

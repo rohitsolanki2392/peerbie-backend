@@ -763,15 +763,16 @@ class Member(models.Model, CacheableMixin):
             queryset = queryset.filter(date__range=[filter_date.date(), datetime.now().date()])
         elif filter_by == 'Weekly':
             today = date.today()
-            weekday = today.weekday()
-            start_delta = timedelta(days=weekday, weeks=1)
-            start_of_week = today - start_delta
-            end_of_week = start_of_week + timedelta(days=5)
+            # weekday = today.weekday()
+            week_start_day = today - timedelta(days=today.weekday())
+            # start_delta = timedelta(days=weekday, weeks=1)
+            # start_of_week = today - start_delta
+            end_of_week = week_start_day + timedelta(days=5)
             queryset = queryset.filter(
-                date__range=[start_of_week, end_of_week])
+                date__range=[week_start_day, end_of_week])
         elif filter_by == 'Monthly':
             today = date.today()
-            starting_date = date(day=1, year=today.year,month=today.month)
+            starting_date = date(day=1, year=today.year, month=today.month)
             end_of_month = today - timedelta(days=today.day)
             start_of_month = end_of_month.replace(day=1)
             queryset = queryset.filter(
@@ -793,9 +794,9 @@ class Member(models.Model, CacheableMixin):
         qs = WeeklyPoints.objects.filter(network=self.network,
                                          date=this_week).order_by('-weekly_points').values_list('member__uid', flat=True)
         try:
-            return list(qs).index(self.uid)
+            return list(qs).index(self.uid) + 1
         except ValueError:
-            return qs.count()
+            return qs.count() + 1
 
     @property
     def get_previous_rank(self):
@@ -805,9 +806,9 @@ class Member(models.Model, CacheableMixin):
         qs = WeeklyPoints.objects.filter(network=self.network,
                                          date=previous_week).order_by('-weekly_points').values_list('member__uid', flat=True)
         try:
-            return list(qs).index(self.uid)
+            return list(qs).index(self.uid) + 1
         except ValueError:
-            return qs.count()
+            return qs.count() + 1
 
 
 

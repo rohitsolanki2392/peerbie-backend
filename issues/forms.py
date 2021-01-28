@@ -13,6 +13,7 @@ from django.contrib.contenttypes.models import ContentType
 from networks.models import Channel, Member, Network
 from network_settings.models import Location
 # from geo.models import City
+from utils.helpers import validate_assign_reward
 
 
 class IssueForm(forms.Form):
@@ -296,6 +297,9 @@ class IssueForm(forms.Form):
 
         if self.cleaned_data.get('status'):
             issue.status = Issue.Status.from_slug(self.cleaned_data['status'])
+            if issue.status == Issue.Status.CLOSED.value:
+                credit = validate_assign_reward(instance=issue, user=issue.user,
+                                                network=issue.network, slug='closed-issue')
 
         return issue
 

@@ -1,6 +1,8 @@
 import datetime
 from django.db.models.functions import Now
 from django.core.management.base import BaseCommand
+
+from utils.helpers import validate_assign_reward
 from utils.sql_helpers import ConvertToTimezone
 # from utils.helpers import get_privacy_filtered_results
 from users.models import Profile
@@ -113,5 +115,7 @@ class Command(BaseCommand):
                                 inappnotification_type=inappnotification_type, content=member, user=user,
                                 network=member.network)
                             msg.save()
+                        credit = validate_assign_reward(instance=member, user=user, network=member.network,
+                                                        member=member.member, slug='congrats-end-day')
                         print ("Good Job! You've achieved plenty today :)")
             # profile.save()

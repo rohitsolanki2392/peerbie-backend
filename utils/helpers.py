@@ -1,5 +1,5 @@
 import copy
-from datetime import datetime
+from datetime import datetime, timedelta
 from dateutil import parser
 # import dateutil.parser as dparser
 from collections import OrderedDict
@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.contrib.contenttypes.models import ContentType
+from django_extensions import logging
 
 from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -301,3 +302,85 @@ def update_role_details(member, role, data):
             member.role_details = role_details
             member.save()
     return member
+
+
+def validate_assign_reward(instance, network, user, slug=None, member=None):
+    from payments.models import RewardTrigger, Reward
+    from generic.models import Comment, Invite, Like
+    from issues.models import Issue
+    try:
+        if network and network.points_earning:
+            if not member:
+                member = Member.objects.filter(network=network, user=user).first()
+            credit = None
+            extra_rewards = 0
+            if slug in ['start-end-day', 'add-todo']:
+                reward_trigger = network.reward_trigger.filter(slug=slug).first()
+                credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
+                                               reward_trigger=reward_trigger, network=network, instance=instance,
+                                               condition_table=instance, member=member, extra_points=extra_rewards)
+            elif slug == 'congrats-end-day':
+                reward_trigger = network.reward_trigger.filter(slug=slug).first()
+                credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
+                                               reward_trigger=reward_trigger, network=network, instance=instance,
+                                               condition_table=instance, member=member, extra_points=extra_rewards)
+
+            elif slug == 'closed-issue':
+                reward_trigger = network.reward_trigger.filter(slug=slug).first()
+                if reward_trigger.quick_action:
+                    if instance.repeat_cycle == Issue.RepeatCycles.DAILY.value:
+                        if instance.closed_date.date() <= instance.created.date():
+                            extra_rewards = reward_trigger.quick_action_points
+                    if instance.repeat_cycle == Issue.RepeatCycles.MONTHLY.value:
+                        if instance.closed_date.date() <= (instance.created.date() + timedelta(days=30)):
+                            extra_rewards = reward_trigger.quick_action_points
+                    if instance.repeat_cycle == Issue.RepeatCycles.WEEKLY.value:
+                        if instance.closed_date.date() <= (instance.created.date() + timedelta(days=5)):
+                            extra_rewards = reward_trigger.quick_action_points
+                credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
+                                               reward_trigger=reward_trigger, network=network, instance=instance,
+                                               condition_table=instance, member=member, extra_points=extra_rewards)
+            elif isinstance(instance, Comment):
+                slug = 'comment' if not slug else slug
+                reward_trigger = network.reward_trigger.filter(slug=slug).first()
+                if reward_trigger:
+                    if reward_trigger.quick_action:
+                        if instance.parent:  # comment is reply
+                            if instance.created - instance.parent.created < timedelta(minutes=reward_trigger.quick_action_time_minutes):
+                                extra_rewards = reward_trigger.quick_action_points
+                        else:
+                            if instance.created - instance.content.created < timedelta(minutes=reward_trigger.quick_action_time_minutes):
+                                extra_rewards = reward_trigger.quick_action_points
+
+                    credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
+                                                   reward_trigger=reward_trigger, network=network, instance=instance,
+                                                   condition_table=instance, member=member, extra_points=extra_rewards)
+            elif isinstance(instance, Invite):
+                slug = 'invite' if not slug else slug
+                reward_trigger = network.reward_trigger.filter(trigger=slug).first()
+                if reward_trigger:
+                    credit = Reward.assign_to_user(user=user, reward_trigger=reward_trigger, network=network, member=member,
+                                                   context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance)
+            elif isinstance(instance, Like):
+                slug = 'like' if not slug else slug
+                reward_trigger = network.reward_trigger.filter(trigger=slug).first()
+                if reward_trigger:
+                    extra_rewards = 0
+                    if reward_trigger.quick_action:
+                        if instance.created - instance.content.created < timedelta(minutes=reward_trigger.quick_action_time_minutes):
+                            extra_rewards = reward_trigger.quick_action_points
+                    credit = Reward.assign_to_user(user=user, reward_trigger=reward_trigger, network=network, member=member,
+                                                   context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance,
+                                                   extra_points=extra_rewards)
+            return credit
+    except Exception as e:
+        logger = logging.getLogger(__name__)
+        logger.error(e)
+    # else:
+    #     if RewardTrigger.objects.filter(slug=slug,
+    #                                     context=RewardTrigger.Contexts.SYSTEM.value).exists():
+    #         reward_trigger = RewardTrigger.objects.filter(
+    #             slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).first()
+    #         from payments.models import Reward
+    #         credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
+    #                                        condition_table=obj, network=network, instance=obj)

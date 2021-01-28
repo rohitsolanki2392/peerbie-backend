@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404
 from django.core.cache import cache
 
 # from api.decorators import credentials_required
+from utils.helpers import validate_assign_reward
 from .generic import GenericForUserListView, GenericDetailView,\
     GenericForContentListView
 
@@ -275,26 +276,27 @@ class CommentForUserListView(GenericForUserListView):
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)
 
-        network = obj.content.network
-        if network and network.points_earning:
-            member = Member.objects.filter(network=network, user=self.user).first()
-            reward_trigger = network.reward_trigger.filter(slug=slug).first()
-            if reward_trigger:
-            # if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.NETWORK.value,
-            #                                 context_uid=str(network.uid)).exists():
-            #     reward_trigger = RewardTrigger.objects.filter(slug=slug,
-            #                                                   context=RewardTrigger.Contexts.NETWORK.value,
-            #                                                   context_uid=str(network.uid)).first()
-                credit = Reward.assign_to_user(user=self.user, context=RewardTrigger.Contexts.NETWORK.value,
-                                               reward_trigger=reward_trigger,network=network, instance=obj,
-                                               condition_table=obj, member=member)
-        else:
-            if RewardTrigger.objects.filter(slug=slug,
-                                            context=RewardTrigger.Contexts.SYSTEM.value).exists():
-                reward_trigger = RewardTrigger.objects.filter(
-                    slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).first()
-                credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
-                                               condition_table=obj, network=network, instance=obj)
+        credit = validate_assign_reward(instance=obj, user=self.user, network=obj.content.network)
+        # network = obj.content.network
+        # if network and network.points_earning:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
+        #     reward_trigger = network.reward_trigger.filter(slug=slug).first()
+        #     if reward_trigger:
+        #     # if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.NETWORK.value,
+        #     #                                 context_uid=str(network.uid)).exists():
+        #     #     reward_trigger = RewardTrigger.objects.filter(slug=slug,
+        #     #                                                   context=RewardTrigger.Contexts.NETWORK.value,
+        #     #                                                   context_uid=str(network.uid)).first()
+        #         credit = Reward.assign_to_user(user=self.user, context=RewardTrigger.Contexts.NETWORK.value,
+        #                                        reward_trigger=reward_trigger,network=network, instance=obj,
+        #                                        condition_table=obj, member=member)
+        # else:
+        #     if RewardTrigger.objects.filter(slug=slug,
+        #                                     context=RewardTrigger.Contexts.SYSTEM.value).exists():
+        #         reward_trigger = RewardTrigger.objects.filter(
+        #             slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).first()
+        #         credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
+        #                                        condition_table=obj, network=network, instance=obj)
         return credit
 
 

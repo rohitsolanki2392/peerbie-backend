@@ -6,6 +6,7 @@ from datetime import datetime, date, timedelta
 # from decimal import Decimal
 import stripe
 from celery import task
+from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db import models
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
@@ -171,6 +172,9 @@ class RewardTrigger(models.Model):
     instruction = models.TextField(null=True, blank=True)
     role = models.ManyToManyField('network_settings.Role', blank=True)
     trigger_type = models.IntegerField(default=TriggerTypes.REAL_TIME.value, choices=TriggerTypes.as_user_friendly())
+    quick_action = models.BooleanField(default=False)
+    quick_action_points = models.IntegerField(null=True, blank=True, default=0)
+    quick_action_time_minutes = models.IntegerField(null=True, blank=True, default=1)
 
     class Meta:
         # db_table = 'payments_reward_trigger'
@@ -272,6 +276,9 @@ class Reward(models.Model):
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE,
                                related_name='member_reward')
+    content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
+    content = GenericForeignKey('content_type', 'content_uid')
 
     # def save(self, *args, **kwargs):
     #     "Make the default expiration the creation time + the default expiration"
@@ -335,7 +342,7 @@ class Reward(models.Model):
 
     @classmethod
     def assign_to_user(cls, user, reward_trigger, context=0, member=None, condition_table=None,
-                       user_field=None, date_field=None, network=None, instance=None):
+                       user_field=None, date_field=None, network=None, instance=None, extra_points=0):
         """Create reward for users.
         """
         from posts.models import Post
@@ -346,7 +353,7 @@ class Reward(models.Model):
         # from questions.models import Question
         # from users.tasks import assign_credit_email
         create = True
-        if member and not  network:
+        if member and not network:
             network = member.network
         if not member and (network and user):
             member = Member.objects.filter(network=network, user=user).first()
@@ -436,30 +443,46 @@ class Reward(models.Model):
                 }
 
                 reward = cls(**data_dict)
+
+                reward.save()
+                try:
+                    reward.reward_value = "{0}".format(int(reward.reward_value) + extra_points)
+                    reward.content = instance
+                except Exception as e:
+                    print(e)
+                    pass
                 reward.save()
 
                 if reward_trigger.reward_type == RewardTrigger.Types.POINT.value:
 
-                    daily_points, created = DailyPoints.objects.get_or_create(user=user, member=member, network=network,
+                    daily_points, created = DailyPoints.objects.get_or_create(user=user, member=member,
+                                                                              network=network,
                                                                               date=datetime.now().date())
                     week_date = WeeklyPoints.get_week_starting_day()
-                    weekly_points, created_weekly = DailyPoints.objects.get_or_create(user=user, member=member, network=network,
-                                                                              date=week_date)
+                    weekly_points, created_weekly = WeeklyPoints.objects.get_or_create(user=user, member=member,
+                                                                                       network=network,
+                                                                                       date=week_date)
                     if created_weekly:
                         previous_weekday = WeeklyPoints.get_week_starting_day(week_date-timedelta(days=1))
-                        previous_weekly_points = DailyPoints.objects.filter(user=user, member=member, network=network).exclude(date=week_date).order_by('-date').first()
+                        previous_weekly_points = WeeklyPoints.objects.filter(user=user, member=member,
+                                                                             network=network).exclude(date=week_date).order_by('-date').first()
 
                         weekly_points.starting_points = previous_weekly_points.total_point if previous_weekly_points else 0
                     if created:
-                        previous_points = DailyPoints.objects.filter(user=user, member=member, network=network).exclude(date=datetime.now().date()).order_by('-created').first()
+                        previous_points = DailyPoints.objects.filter(user=user, member=member,
+                                                                     network=network).exclude(date=datetime.now().date()
+                                                                                              ).order_by('-created').first()
 
                         daily_points.starting_points = previous_points.total_point if previous_points else 0
-                    daily_points.daily_points += int(reward_trigger.reward_value)
+
+                    daily_points.daily_points += int(reward_trigger.reward_value) + extra_points
                     daily_points.save()
+                    weekly_points.weekly_points += int(reward_trigger.reward_value) + extra_points
+                    weekly_points.save()
                     qs = PointTotal.objects.filter(user=user, network=network)
                     if qs.exists():
                         point_total = qs.first()
-                        point_total.total += int(reward_trigger.reward_value)
+                        point_total.total += int(reward_trigger.reward_value)  + extra_points
                         point_total.save()
 
                     else:
@@ -467,7 +490,7 @@ class Reward(models.Model):
                         if network:
                             point_total.network = network
                             point_total.context = PointTotal.Contexts.NETWORK.value
-                        point_total.total = int(reward_trigger.reward_value)
+                        point_total.total = int(reward_trigger.reward_value) + extra_points
                         point_total.save()
                 PointTotal.objects.filter(user=user, network=network).update(expires=datetime.utcnow())
                 return reward
@@ -551,7 +574,7 @@ class WeeklyPoints(models.Model):
     def get_week_starting_day(today=None):
         if not today:
             today = date.today()
-        week_starting_day = today + timedelta(days=-today.weekday(), weeks=1)
+        week_starting_day = today - timedelta(days=today.weekday())
         return week_starting_day
 
 

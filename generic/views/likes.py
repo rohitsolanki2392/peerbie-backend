@@ -1,3 +1,4 @@
+from utils.helpers import validate_assign_reward
 from .generic import GenericForUserListView, GenericDetailView,\
     GenericForContentListView
 
@@ -43,13 +44,15 @@ class LikeForUserListView(GenericForUserListView):
                 slug = 'offer-like'
             if inappnotification_type:
                 obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
-            if obj.content.network and RewardTrigger.objects.filter(
-                    slug='post-like', context=RewardTrigger.Contexts.NETWORK.value,
-                    context_uid=str(obj.content.network.uid)).exists():
-                reward_trigger = RewardTrigger.objects.get(slug='post-like')
-                Reward.assign_to_user(user=obj.content.author, credit_value=reward_trigger.amount,
-                                      context=obj.content.network, reward_trigger=reward_trigger,
-                                      network=obj.content.network)
+            # if obj.content.network and RewardTrigger.objects.filter(
+            #         slug='post-like', context=RewardTrigger.Contexts.NETWORK.value,
+            #         context_uid=str(obj.content.network.uid)).exists():
+            #     reward_trigger = RewardTrigger.objects.get(slug='post-like')
+            #     Reward.assign_to_user(user=obj.content.author, credit_value=reward_trigger.amount,
+            #                           context=obj.content.network, reward_trigger=reward_trigger,
+            #                           network=obj.content.network)
+            if obj.content.network:
+                credit = validate_assign_reward(instance=obj, user=obj.user, network=self.network, slug='post-like')
         elif obj.content.__class__.__name__ == 'Comment' and isinstance(obj.content.content, Post):
             if obj.content.content.type == Post.Types.QUESTION.value:
                 inappnotification_type = InAppNotificationType.objects.get(slug='question-comment-like')
@@ -63,21 +66,23 @@ class LikeForUserListView(GenericForUserListView):
             network = None
         if network and network.points_earning:
             member = Member.objects.filter(network=network, user=self.user).first()
-            if RewardTrigger.objects.filter(
-                    slug=slug, context=RewardTrigger.Contexts.NETWORK.value, context_uid=str(network.uid)).exists():
-                reward_trigger = RewardTrigger.objects.filter(
-                    slug=slug, context=RewardTrigger.Contexts.NETWORK.value,
-                    context_uid=str(network.uid)).first()
-                credit = Reward.assign_to_user(
-                    user=self.user, context=network, reward_trigger=reward_trigger, network=network,
-                    condition_table=obj, member=member)
-        else:
-            if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).exists():
-                reward_trigger = RewardTrigger.objects.filter(
-                    slug=slug,
-                    context=RewardTrigger.Contexts.SYSTEM.value).first()
-                credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
-                                               condition_table=obj, network=network)
+            # if RewardTrigger.objects.filter(
+            #         slug=slug, context=RewardTrigger.Contexts.NETWORK.value, context_uid=str(network.uid)).exists():
+            #     reward_trigger = RewardTrigger.objects.filter(
+            #         slug=slug, context=RewardTrigger.Contexts.NETWORK.value,
+            #         context_uid=str(network.uid)).first()
+            #     credit = Reward.assign_to_user(
+            #         user=self.user, context=network, reward_trigger=reward_trigger, network=network,
+            #         condition_table=obj, member=member)
+
+            credit = validate_assign_reward(instance=obj, user=obj.user, network=self.network, slug=slug, member=member)
+        # else:
+        #     if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).exists():
+        #         reward_trigger = RewardTrigger.objects.filter(
+        #             slug=slug,
+        #             context=RewardTrigger.Contexts.SYSTEM.value).first()
+        #         credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
+        #                                        condition_table=obj, network=network)
         return credit
 
 

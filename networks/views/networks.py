@@ -34,7 +34,7 @@ from django.conf import settings
 from validate_email import validate_email
 
 from payments.serializers import NetworkRewardSerializer
-from utils.helpers import get_privacy_filtered_results
+from utils.helpers import get_privacy_filtered_results, validate_assign_reward
 
 from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, HttpResponsePermanentRedirect
 from django.shortcuts import render
@@ -3126,6 +3126,8 @@ class ActiveMembersListView(BaseView):
                     text=comment_text, user=self.user, network=network,
                     content=post,
                     post=post)
+                credit = validate_assign_reward(instance=comment, user=self.user, network=network, member=member,
+                                                slug='start-end-day')
                 comment.save()
 
             else:
@@ -3176,5 +3178,5 @@ class MemberRewardsView(BaseView):
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
 
-        queryset = Member.objects.filter(network=network)
+        queryset = Member.objects.filter(network=network).order_by('member_weekly_reward__weekly_points')
         return self.custom_paginate(queryset)

@@ -43,7 +43,7 @@ from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
 from posts.serializers import PostSerializer
-from utils.helpers import get_privacy_filtered_results
+from utils.helpers import get_privacy_filtered_results, validate_assign_reward
 
 loger = logging.getLogger('todo')
 
@@ -417,6 +417,9 @@ class ToDoListView(BaseView):
 
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.folder = todolist
+
+                credit = validate_assign_reward(instance=todo, user=self.user, network=self.network,
+                                                member=self.member, slug='add-todo')
                 todo.save()
 
                 for assigned_user in valid_assigned_users:

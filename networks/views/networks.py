@@ -3195,7 +3195,7 @@ class MemberRewardsView(BaseView):
             user=self.user
         )
         serializer_data = sorted(
-            serializer.data, key=lambda k: k['current_rank'])
+            serializer.data, key=lambda k: k['points'], reverse=True)
         data = {
             "count": len(serializer_data),
             "next": None,

@@ -785,9 +785,8 @@ class Member(models.Model, CacheableMixin):
         total = queryset.values('daily_points').annotate(
             reward=Cast('daily_points', FloatField())
         ).aggregate(Sum('reward'))
-        if total:
-            return total.get('reward__sum', 0)
-        return 0
+        total_points = total.get('reward__sum', 0)
+        return total_points or 0
 
     @property
     def get_current_rank(self):

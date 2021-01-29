@@ -3185,6 +3185,22 @@ class MemberRewardsView(BaseView):
             raise ErrorPermissions()
 
         queryset = Member.objects.filter(
-            network=network, active=Member.States.Active.value).exclude(
+            network=network, state=Member.States.Active.value).exclude(
             member_role__role__slug='external').order_by('member_weekly_reward__weekly_points')
-        return self.custom_paginate(queryset)
+        # return self.paginate(queryset)
+
+        serializer = NetworkRewardSerializer(
+            queryset, many=True, network=network,
+            request_data=request.GET,
+            user=self.user
+        )
+        serializer_data = sorted(
+            serializer.data, key=lambda k: k['current_rank'])
+        data = {
+            "count": len(serializer_data),
+            "next": None,
+            "previous": None,
+            "offset": 0,
+            "objects": serializer_data
+        }
+        return Response(data)

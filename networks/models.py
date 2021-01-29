@@ -783,10 +783,10 @@ class Member(models.Model, CacheableMixin):
                 year = datetime.now().year
             queryset = queryset.filter(date__year=year)
         total = queryset.values('daily_points').annotate(
-            reward=Cast('daily_points', FloatField()),
-            total=Sum('reward')).values('total').first()
+            reward=Cast('daily_points', FloatField())
+        ).aggregate(Sum('reward'))
         if total:
-            return total.get('total', 0)
+            return total.get('reward__sum', 0)
         return 0
 
     @property

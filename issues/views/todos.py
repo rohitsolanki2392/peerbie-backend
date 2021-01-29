@@ -542,6 +542,8 @@ class ToDoDetailView(ToDoListView):
                 todo.repeat_time = None
             if not project:
                 todo.project = None
+            if not data.get('estiamted_time'):
+                todo.estimated_time = None
             todo.save()
             if todolist:
                 FolderContents.objects.filter(

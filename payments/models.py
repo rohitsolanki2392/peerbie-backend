@@ -422,8 +422,10 @@ class Reward(models.Model):
                                 if condition_table.__class__.objects.filter(user=user).count() != reward_trigger.count:
                                     return None
 
-            if reward_trigger.period and Reward.objects.filter(reward_trigger=reward_trigger, user=user, network=network).exists():
-                existing_reward = Reward.objects.filter(reward_trigger=reward_trigger, user=user, network=network).first()
+            if reward_trigger.period and Reward.objects.filter(
+                    reward_trigger=reward_trigger, user=user, network=network).exists():
+                existing_reward = Reward.objects.filter(
+                    reward_trigger=reward_trigger, user=user, network=network).first()
                 if (datetime.utcnow().date() - existing_reward.created.date()).days < reward_trigger.period:
                     return None
 
@@ -463,15 +465,17 @@ class Reward(models.Model):
                                                                                        network=network,
                                                                                        date=week_date)
                     if created_weekly:
-                        previous_weekday = WeeklyPoints.get_week_starting_day(week_date-timedelta(days=1))
-                        previous_weekly_points = WeeklyPoints.objects.filter(user=user, member=member,
-                                                                             network=network).exclude(date=week_date).order_by('-date').first()
+                        # previous_weekday = WeeklyPoints.get_week_starting_day(week_date-timedelta(days=1))
+                        previous_weekly_points = WeeklyPoints.objects.filter(
+                            user=user, member=member, network=network).exclude(
+                            date=week_date).order_by('-date').first()
 
-                        weekly_points.starting_points = previous_weekly_points.total_point if previous_weekly_points else 0
+                        weekly_points.starting_points = previous_weekly_points.total_point \
+                            if previous_weekly_points else 0
                     if created:
-                        previous_points = DailyPoints.objects.filter(user=user, member=member,
-                                                                     network=network).exclude(date=datetime.now().date()
-                                                                                              ).order_by('-created').first()
+                        previous_points = DailyPoints.objects.filter(
+                            user=user, member=member, network=network).exclude(
+                            date=datetime.now().date()).order_by('-created').first()
 
                         daily_points.starting_points = previous_points.total_point if previous_points else 0
 
@@ -482,7 +486,7 @@ class Reward(models.Model):
                     qs = PointTotal.objects.filter(user=user, network=network)
                     if qs.exists():
                         point_total = qs.first()
-                        point_total.total += int(reward_trigger.reward_value)  + extra_points
+                        point_total.total += int(reward_trigger.reward_value) + extra_points
                         point_total.save()
 
                     else:
@@ -802,9 +806,10 @@ class UsersCurrentPlan(models.Model):
     def change_subscription_plan(self, subscription_template, subscription_period, payment_id):
         self.subscription_template = subscription_template
         price_id = subscription_template.get_price_id(subscription_period)
-        subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
-                                                      price=price_id,
-                                                      quantity=self.get_current_seats())
+        stripe.SubscriptionItem.modify(
+            self.get_stripe_subscription_item_id(),
+            price=price_id,
+            quantity=self.get_current_seats())
         if subscription_template.get_coupon(subscription_period):
             stripe.Subscription.modify(self.stripe_subscription_id, coupon=subscription_template.get_coupon(
                 subscription_period))
@@ -845,7 +850,7 @@ class UsersCurrentPlan(models.Model):
             currency = subscription.get('plan').get('currency')
         start_date = subscription.get('current_period_start')
         renewable_date = subscription.get('current_period_end')
-        quantity = subscription.get('quantity')
+        # quantity = subscription.get('quantity')
         from networks.models import Member
         transaction_data = self.get_subscription_summarized(payment_method_id=payment_method_id)
         member = Member.objects.filter(user=self.user, network=self.network).first()

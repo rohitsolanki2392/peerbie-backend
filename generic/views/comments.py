@@ -212,7 +212,7 @@ class CommentForUserListView(GenericForUserListView):
     def create_hook(self, obj):
         "Log a comment made by a user"
         from posts.models import Post
-        from payments.models import RewardTrigger, Reward
+        # from payments.models import RewardTrigger, Reward
         # self.data = self.request.POST.copy()
         parent = self.data.get('parent', None)
         if parent and Comment.objects.filter(uid=parent).first():
@@ -251,7 +251,7 @@ class CommentForUserListView(GenericForUserListView):
 
         credit = None
         inappnotification_type = None
-        slug = 'comment'
+        # slug = 'comment'
         if isinstance(obj.content, Post):
             inappnotification_type = InAppNotificationType.objects.get(slug='post-comment')
             post = obj.content

@@ -21,7 +21,7 @@ class LikeForUserListView(GenericForUserListView):
     def create_hook(self, obj):
         "Log a like on an offer"
         from posts.models import Post
-        from payments.models import Reward, RewardTrigger
+        # from payments.models import Reward, RewardTrigger
 
         credit = None
         slug = 'like'

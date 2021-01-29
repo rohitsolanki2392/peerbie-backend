@@ -9,7 +9,7 @@ from api.views import BaseView
 from api.exceptions import ErrorPermissions
 from utils.helpers import validate_assign_reward
 from ..models import Invite
-from payments.models import Reward, RewardTrigger
+# from payments.models import Reward, RewardTrigger
 from notifications.models import InAppNotificationType
 from ..serializers import InviteSerializer
 
@@ -75,7 +75,7 @@ class InvitesListView(BaseView):
         if invite.context == Invite.ContextTypes.NETWORK.value and invite.network:
             inappnotification_type = InAppNotificationType.objects.get(slug='network-invite')
             invite.create_inappnotifications(inappnotification_type, self.user)
-            credit = validate_assign_reward(instance=invite, user=user, network=self.network)
+            validate_assign_reward(instance=invite, user=user, network=self.network)
 
             # if RewardTrigger.objects.filter(context_uid=str(context_id), trigger='invite',
             #                                 context=RewardTrigger.Contexts.NETWORK.value).exists():

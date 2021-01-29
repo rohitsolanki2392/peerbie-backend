@@ -302,8 +302,8 @@ class IssueForm(forms.Form):
                     slug = 'closed-todo'
                 else:
                     slug = 'closed-issue'
-                credit = validate_assign_reward(instance=issue, user=issue.user,
-                                                network=issue.network, slug=slug)
+                validate_assign_reward(instance=issue, user=issue.user,
+                                       network=issue.network, slug=slug)
 
         return issue
 

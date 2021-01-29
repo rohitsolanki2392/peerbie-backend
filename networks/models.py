@@ -347,7 +347,8 @@ class Network(GeoObject, CacheableMixin):
         if subscription_template:
             member = Member.objects.filter(network=self, user=self.admin).first()
             if not member:
-                print('Subscription creation failed no membership for user {0}- on network {1}'.format(self.admin, self.name))
+                print('Subscription creation failed no membership for user {0}- on network {1}'.format(
+                    self.admin, self.name))
                 return False
             stripe_customer_id = self.admin.profile.get_stripe_customer_id()
             renewal_freq = subscription_template.RenewalFreequencies.MONTHLY.to_slug(
@@ -773,16 +774,17 @@ class Member(models.Model, CacheableMixin):
         elif filter_by == 'Monthly':
             today = date.today()
             starting_date = date(day=1, year=today.year, month=today.month)
-            end_of_month = today - timedelta(days=today.day)
-            start_of_month = end_of_month.replace(day=1)
+            # end_of_month = today - timedelta(days=today.day)
+            # start_of_month = end_of_month.replace(day=1)
             queryset = queryset.filter(
                 date__range=[starting_date, today])
         elif filter_by == 'Yearly':
             if year is None:
                 year = datetime.now().year
             queryset = queryset.filter(date__year=year)
-        total = queryset.values('daily_points').annotate(reward=Cast('daily_points', FloatField()),
-                                                 total=Sum('reward')).values('total').first()
+        total = queryset.values('daily_points').annotate(
+            reward=Cast('daily_points', FloatField()),
+            total=Sum('reward')).values('total').first()
         if total:
             return total.get('total', 0)
         return 0
@@ -791,8 +793,9 @@ class Member(models.Model, CacheableMixin):
     def get_current_rank(self):
         from payments.models import WeeklyPoints
         this_week = WeeklyPoints.get_week_starting_day()
-        qs = WeeklyPoints.objects.filter(network=self.network,
-                                         date=this_week).order_by('-weekly_points').values_list('member__uid', flat=True)
+        qs = WeeklyPoints.objects.filter(
+            network=self.network, date=this_week).order_by(
+            '-weekly_points').values_list('member__uid', flat=True)
         try:
             return list(qs).index(self.uid) + 1
         except ValueError:
@@ -802,15 +805,14 @@ class Member(models.Model, CacheableMixin):
     def get_previous_rank(self):
         from payments.models import WeeklyPoints
         this_week = WeeklyPoints.get_week_starting_day()
-        previous_week = WeeklyPoints.get_week_starting_day(this_week-timedelta(days=1))
-        qs = WeeklyPoints.objects.filter(network=self.network,
-                                         date=previous_week).order_by('-weekly_points').values_list('member__uid', flat=True)
+        previous_week = WeeklyPoints.get_week_starting_day(this_week - timedelta(days=1))
+        qs = WeeklyPoints.objects.filter(
+            network=self.network, date=previous_week).order_by(
+            '-weekly_points').values_list('member__uid', flat=True)
         try:
             return list(qs).index(self.uid) + 1
         except ValueError:
             return qs.count() + 1
-
-
 
 
 class ChannelQuerySet(QuerySet):

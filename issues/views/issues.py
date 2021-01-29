@@ -252,8 +252,8 @@ class IssueListView(IssueViewBase):
                     multiple_issues.append(new_issue)
 
                 issue.save()
-                credit = validate_assign_reward(instance=issue, user=self.user, network=self.network,
-                                                member=self.member, slug='add-issue')
+                validate_assign_reward(instance=issue, user=self.user, network=self.network,
+                                       member=self.member, slug='add-issue')
                 inappnotification_type = InAppNotificationType.objects.get(slug='issue')
                 for p in multiple_issues:
                     if folder.visible:

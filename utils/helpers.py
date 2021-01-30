@@ -1,4 +1,5 @@
 import copy
+import logging
 from datetime import datetime, timedelta
 from dateutil import parser
 # import dateutil.parser as dparser
@@ -10,7 +11,7 @@ from django.urls import reverse
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.contrib.contenttypes.models import ContentType
-from django_extensions import logging
+# from django_extensions import logging
 
 from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -20,6 +21,8 @@ from geo.models import Address, GeoDataSource, City
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 
 from network_settings.models import MemberRole, GROUP_ROLES, FIELD_NAME_MAP
+
+logger = logging.getLogger('helpers')
 
 
 def admin_url_for_object(object, wrap_in_tag=False):
@@ -362,10 +365,12 @@ def validate_assign_reward(instance, network, user, slug=None, member=None):
                 if reward_trigger:
                     if reward_trigger.quick_action:
                         if instance.parent:  # comment is reply
-                            if instance.created - instance.parent.created < timedelta(minutes=reward_trigger.quick_action_time_minutes):
+                            if instance.created - instance.parent.created < timedelta(
+                                    minutes=reward_trigger.quick_action_time_minutes):
                                 extra_rewards = reward_trigger.quick_action_points
                         else:
-                            if instance.created - instance.content.created < timedelta(minutes=reward_trigger.quick_action_time_minutes):
+                            if instance.created - instance.content.created < timedelta(
+                                    minutes=reward_trigger.quick_action_time_minutes):
                                 extra_rewards = reward_trigger.quick_action_points
 
                     credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
@@ -375,22 +380,25 @@ def validate_assign_reward(instance, network, user, slug=None, member=None):
                 slug = 'invite' if not slug else slug
                 reward_trigger = network.reward_trigger.filter(trigger=slug).first()
                 if reward_trigger:
-                    credit = Reward.assign_to_user(user=user, reward_trigger=reward_trigger, network=network, member=member,
-                                                   context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance)
+                    credit = Reward.assign_to_user(
+                        user=user, reward_trigger=reward_trigger, network=network, member=member,
+                        context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance)
             elif isinstance(instance, Like):
                 slug = 'like' if not slug else slug
                 reward_trigger = network.reward_trigger.filter(trigger=slug).first()
                 if reward_trigger:
                     extra_rewards = 0
                     if reward_trigger.quick_action:
-                        if instance.created - instance.content.created < timedelta(minutes=reward_trigger.quick_action_time_minutes):
+                        if instance.created - instance.content.created < timedelta(
+                                minutes=reward_trigger.quick_action_time_minutes):
                             extra_rewards = reward_trigger.quick_action_points
-                    credit = Reward.assign_to_user(user=user, reward_trigger=reward_trigger, network=network, member=member,
-                                                   context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance,
-                                                   extra_points=extra_rewards)
+                    credit = Reward.assign_to_user(
+                        user=user, reward_trigger=reward_trigger, network=network, member=member,
+                        context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance,
+                        extra_points=extra_rewards)
             return credit
     except Exception as e:
-        logger = logging.getLogger(__name__)
+        # logger = logging.getLogger('commands')
         logger.error(e)
     # else:
     #     if RewardTrigger.objects.filter(slug=slug,

@@ -232,6 +232,8 @@ class NetworkListView(generics.GenericAPIView):
                 user.save()
                 user_credentials = get_tokens_for_user(user)
         else:
+            if not request.user.is_authenticated:
+                raise ErrorPermissions()
             self.user = request.user
             data['admin'] = request.user.id
         state = data.get('state', None)

@@ -280,6 +280,13 @@ class Reward(models.Model):
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
 
+    @property
+    def get_reward_points(self):
+        try:
+            return  int(self.reward_value)
+        except ValueError:
+            return 0
+
     # def save(self, *args, **kwargs):
     #     "Make the default expiration the creation time + the default expiration"
 
@@ -526,14 +533,14 @@ class Reward(models.Model):
                     date=datetime.now().date()).order_by('-created').first()
                 daily_points.starting_points = previous_points.total_point if previous_points else 0
 
-            daily_points.daily_points -= reward.reward_value
+            daily_points.daily_points = daily_points.daily_points - reward.get_reward_points
             daily_points.save()
-            weekly_points.weekly_points -= reward.reward_value
+            weekly_points.weekly_points = weekly_points.weekly_points - reward.get_reward_points
             weekly_points.save()
             qs = PointTotal.objects.filter(user=user, network=network)
             if qs.exists():
                 point_total = qs.first()
-                point_total.total -= reward.reward_value
+                point_total.total = point_total.total - reward.get_reward_points
                 point_total.save()
 
             else:
@@ -541,11 +548,11 @@ class Reward(models.Model):
                 if network:
                     point_total.network = network
                     point_total.context = PointTotal.Contexts.NETWORK.value
-                point_total.total = -reward.reward_value
+                point_total.total = 0 - reward.get_reward_points
                 point_total.save()
             PointTotal.objects.filter(user=user, network=network).update(expires=datetime.utcnow())
             new_reward = reward
-            new_reward.reward_value =-reward.reward_value
+            new_reward.reward_value = 0 - reward.get_reward_points
             new_reward.date = today
             new_reward.pk = None
             new_reward.save()

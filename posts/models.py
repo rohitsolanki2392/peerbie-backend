@@ -8,6 +8,8 @@ from datetime import datetime, timedelta
 # from django.db.models.signals import post_save, post_delete
 from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField, JSONField
+from django.dispatch import receiver
+
 from utils.datastructures import SortedDict
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.utils.translation import ugettext as _
@@ -982,3 +984,9 @@ def decrement_vote(sender, instance, using, **kwargs):
 
 post_save.connect(increment_vote, sender=Vote, dispatch_uid='increment_vote')
 post_delete.connect(decrement_vote, sender=Vote, dispatch_uid="decrement_vote_signal")
+
+
+@receiver(post_delete, sender=Post, dispatch_uid='post_delete_signal')
+def remove_reward_for_post(sender, instance, using, **kwargs):
+    from payments.models import Reward
+    Reward.remove_reward(instance.uid, Post)

@@ -302,8 +302,8 @@ class IssueForm(forms.Form):
                     slug = 'closed-todo'
                 else:
                     slug = 'closed-issue'
-                validate_assign_reward(instance=issue, user=issue.user,
-                                       network=issue.network, slug=slug)
+                validate_assign_reward.delay(instance_id=issue.uid, instance_type='Issue', slug=slug,
+                                             user_id=issue.user.id, network_id=issue.network.uid)
 
         return issue
 

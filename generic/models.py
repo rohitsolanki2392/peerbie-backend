@@ -3,6 +3,9 @@
 import uuid
 from decimal import Decimal
 from datetime import datetime, timedelta
+
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
 from django.utils.translation import ugettext as _
 
 from django.db import models
@@ -1932,3 +1935,21 @@ class Invite(models.Model):
 #                              request=None, user=instance.user,
 #                              content=instance.content, generic=instance)
 # models.signals.post_delete.connect(throw_generic_deleted, dispatch_uid='generic.models.throw_generic_deleted')
+
+
+@receiver(pre_delete, sender=Like, dispatch_uid='like_delete_signal')
+def remove_reward_for_like(sender, instance, using, **kwargs):
+    from payments.models import Reward
+    Reward.remove_reward(instance.uid, Like)
+
+
+@receiver(pre_delete, sender=Comment, dispatch_uid='comment_delete_signal')
+def remove_reward_for_comment(sender, instance, using, **kwargs):
+    from payments.models import Reward
+    Reward.remove_reward(instance.uid, Comment)
+
+
+@receiver(pre_delete, sender=Invite, dispatch_uid='invite_delete_signal')
+def remove_reward_for_invite(sender, instance, using, **kwargs):
+    from payments.models import Reward
+    Reward.remove_reward(instance.uid, Invite)

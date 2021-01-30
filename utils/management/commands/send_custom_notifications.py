@@ -115,7 +115,9 @@ class Command(BaseCommand):
                                 inappnotification_type=inappnotification_type, content=member, user=user,
                                 network=member.network)
                             msg.save()
-                        validate_assign_reward(instance=member, user=user, network=member.network,
-                                               member=member.member, slug='congrats-end-day')
+                        validate_assign_reward.delay(instance_id=member.uid, instance_type='Member',
+                                                     slug='congrats-end-day',
+                                                     member_id=member.uid, user_id=user.id,
+                                                     network_id=member.network.uid)
                         print ("Good Job! You've achieved plenty today :)")
             # profile.save()

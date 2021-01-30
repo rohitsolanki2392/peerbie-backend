@@ -6,6 +6,8 @@ import uuid
 import calendar
 from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
+from django.dispatch import receiver
+
 from geo.models import Timezone
 
 from django.db import models
@@ -789,3 +791,9 @@ def update_todo_report(sender, instance, **kwargs):
 post_save.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
 
 post_delete.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report_on_delete')
+
+
+@receiver(post_delete, sender=ToDo, dispatch_uid='todo_delete_signal')
+def remove_reward_for_todo(sender, instance, using, **kwargs):
+    from payments.models import Reward
+    Reward.remove_reward(instance.uid, ToDo)

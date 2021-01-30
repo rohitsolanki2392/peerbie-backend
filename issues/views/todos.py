@@ -417,9 +417,9 @@ class ToDoListView(BaseView):
 
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.folder = todolist
-
-                validate_assign_reward(instance=todo, user=self.user, network=self.network,
-                                       member=self.member, slug='add-todo')
+                validate_assign_reward.delay(instance_id=todo.uid, instance_type='Issue', slug='add-todo',
+                                             member_id=self.member.uid, user_id=self.user.id,
+                                             network_id=self.network.uid)
                 todo.save()
 
                 for assigned_user in valid_assigned_users:

@@ -500,6 +500,56 @@ class Reward(models.Model):
                 return reward
         return None
 
+    @classmethod
+    def remove_reward(cls, content_uid, content_class):
+        content_type = ContentType.objects.get_for_model(content_class)
+        rewards = Reward.objects.filter(content_uid=content_uid, content_type=content_type)
+        for reward in rewards:
+            today = datetime.now().date()
+            user = reward.user
+            network = reward.network
+            member = reward.member
+            week_date = WeeklyPoints.get_week_starting_day()
+            daily_points, created = DailyPoints.objects.get_or_create(
+                user=user, member=member, network=network, date=today)
+            weekly_points, created_weekly = WeeklyPoints.objects.get_or_create(
+                user=user, member=member, network=network, date=week_date)
+            if created_weekly:
+                previous_weekly_points = WeeklyPoints.objects.filter(
+                    user=user, member=member, network=network).exclude(
+                    date=week_date).order_by('-date').first()
+                weekly_points.starting_points = previous_weekly_points.total_point \
+                    if previous_weekly_points else 0
+            if created:
+                previous_points = DailyPoints.objects.filter(
+                    user=user, member=member, network=network).exclude(
+                    date=datetime.now().date()).order_by('-created').first()
+                daily_points.starting_points = previous_points.total_point if previous_points else 0
+
+            daily_points.daily_points -= reward.reward_value
+            daily_points.save()
+            weekly_points.weekly_points -= reward.reward_value
+            weekly_points.save()
+            qs = PointTotal.objects.filter(user=user, network=network)
+            if qs.exists():
+                point_total = qs.first()
+                point_total.total -= reward.reward_value
+                point_total.save()
+
+            else:
+                point_total = PointTotal(user=user)
+                if network:
+                    point_total.network = network
+                    point_total.context = PointTotal.Contexts.NETWORK.value
+                point_total.total = -reward.reward_value
+                point_total.save()
+            PointTotal.objects.filter(user=user, network=network).update(expires=datetime.utcnow())
+            new_reward = reward
+            new_reward.reward_value =-reward.reward_value
+            new_reward.date = today
+            new_reward.pk = None
+            new_reward.save()
+
     def create_inappnotifications(self):
         from notifications.models import InAppNotifications, InAppNotificationType
         # create new-points message

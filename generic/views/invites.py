@@ -75,7 +75,8 @@ class InvitesListView(BaseView):
         if invite.context == Invite.ContextTypes.NETWORK.value and invite.network:
             inappnotification_type = InAppNotificationType.objects.get(slug='network-invite')
             invite.create_inappnotifications(inappnotification_type, self.user)
-            validate_assign_reward(instance=invite, user=user, network=self.network)
+            validate_assign_reward.delay(instance_id=invite.uid, instance_type='Invite',
+                                         user_id=user.id, network_id=self.network.uid)
 
             # if RewardTrigger.objects.filter(context_uid=str(context_id), trigger='invite',
             #                                 context=RewardTrigger.Contexts.NETWORK.value).exists():

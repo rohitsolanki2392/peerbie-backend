@@ -1,10 +1,14 @@
 import copy
 import logging
 from datetime import datetime, timedelta
+
+from celery.task import task
 from dateutil import parser
 # import dateutil.parser as dparser
 from collections import OrderedDict
 from uuid import UUID
+
+from django.contrib.auth.models import User
 from django.utils.translation import ugettext as _
 
 from django.urls import reverse
@@ -13,7 +17,7 @@ from django.shortcuts import get_object_or_404
 from django.contrib.contenttypes.models import ContentType
 # from django_extensions import logging
 
-from networks.models import ChannelMember, Channel, Member
+from networks.models import ChannelMember, Channel, Member, Network
 from rest_framework_simplejwt.tokens import RefreshToken
 from folders.models import FolderContentsQuerySet
 from geo.models import Address, GeoDataSource, City
@@ -307,11 +311,28 @@ def update_role_details(member, role, data):
     return member
 
 
-def validate_assign_reward(instance, network, user, slug=None, member=None):
+@task()
+def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug=None, member_id=None):
     from payments.models import RewardTrigger, Reward
     from generic.models import Comment, Invite, Like
     from issues.models import Issue
+    from networks.models import Network
     try:
+        if instance_type == 'Comment':
+            instance = Comment.objects.get(uid=instance_id)
+        elif instance_type == 'Like':
+            instance = Member.objects.get(uid=instance_id)
+        elif instance_type == 'Invite':
+            instance = Member.objects.get(uid=instance_id)
+        elif instance_type == 'Post':
+            instance = Member.objects.get(uid=instance_id)
+        elif instance_type == 'Issue':
+            instance = Issue.objects.get(uid=instance_id)
+        elif instance_type == 'Member':
+            instance = Member.objects.get(uid=instance_id)
+        network = Network.objects.get(uid=network_id)
+        user = User.objects.get(id=user_id)
+        member = Member.objects.filter(uid=member_id).first()
         if network and network.points_earning:
             if not member:
                 member = Member.objects.filter(network=network, user=user).first()

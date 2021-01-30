@@ -464,13 +464,24 @@ class Reward(models.Model):
 
                 if reward_trigger.reward_type == RewardTrigger.Types.POINT.value:
 
+                    week_date = WeeklyPoints.get_week_starting_day()
+                    month_date = MonthlyPoints.get_month_starting_day()
                     daily_points, created = DailyPoints.objects.get_or_create(user=user, member=member,
                                                                               network=network,
                                                                               date=datetime.now().date())
-                    week_date = WeeklyPoints.get_week_starting_day()
                     weekly_points, created_weekly = WeeklyPoints.objects.get_or_create(user=user, member=member,
                                                                                        network=network,
                                                                                        date=week_date)
+                    monthly_points, created_monthly = MonthlyPoints.objects.get_or_create(user=user, member=member,
+                                                                                       network=network,
+                                                                                       date=week_date)
+                    if created_monthly:
+                        previous_monthly_points = MonthlyPoints.objects.filter(
+                            user=user, member=member, network=network).exclude(
+                            date=month_date).order_by('-date').first()
+
+                        monthly_points.starting_points = previous_monthly_points.total_point \
+                            if previous_monthly_points else 0
                     if created_weekly:
                         # previous_weekday = WeeklyPoints.get_week_starting_day(week_date-timedelta(days=1))
                         previous_weekly_points = WeeklyPoints.objects.filter(
@@ -487,9 +498,11 @@ class Reward(models.Model):
                         daily_points.starting_points = previous_points.total_point if previous_points else 0
 
                     daily_points.daily_points += int(reward_trigger.reward_value) + extra_points
-                    daily_points.save()
                     weekly_points.weekly_points += int(reward_trigger.reward_value) + extra_points
+                    monthly_points.monthly_points += int(reward_trigger.reward_value) + extra_points
                     weekly_points.save()
+                    daily_points.save()
+                    monthly_points.save()
                     qs = PointTotal.objects.filter(user=user, network=network)
                     if qs.exists():
                         point_total = qs.first()
@@ -517,10 +530,19 @@ class Reward(models.Model):
             network = reward.network
             member = reward.member
             week_date = WeeklyPoints.get_week_starting_day()
+            month_date = MonthlyPoints.get_month_starting_day()
             daily_points, created = DailyPoints.objects.get_or_create(
                 user=user, member=member, network=network, date=today)
             weekly_points, created_weekly = WeeklyPoints.objects.get_or_create(
                 user=user, member=member, network=network, date=week_date)
+            monthly_points, created_monthly = MonthlyPoints.objects.get_or_create(
+                user=user, member=member, network=network, date=week_date)
+            if created_monthly:
+                previous_monthly_points = MonthlyPoints.objects.filter(
+                    user=user, member=member, network=network).exclude(
+                    date=month_date).order_by('-date').first()
+                monthly_points.starting_points = previous_monthly_points.total_point \
+                    if previous_monthly_points else 0
             if created_weekly:
                 previous_weekly_points = WeeklyPoints.objects.filter(
                     user=user, member=member, network=network).exclude(
@@ -536,6 +558,8 @@ class Reward(models.Model):
             daily_points.daily_points = daily_points.daily_points - reward.get_reward_points
             daily_points.save()
             weekly_points.weekly_points = weekly_points.weekly_points - reward.get_reward_points
+            monthly_points.monthly_points = monthly_points.monthly_points - reward.get_reward_points
+            monthly_points.save()
             weekly_points.save()
             qs = PointTotal.objects.filter(user=user, network=network)
             if qs.exists():
@@ -637,6 +661,39 @@ class WeeklyPoints(models.Model):
             today = date.today()
         week_starting_day = today - timedelta(days=today.weekday())
         return week_starting_day
+
+
+class MonthlyPoints(models.Model):
+    class States(CustomEnum):
+        ACTIVE = 0
+        DELETED = 1
+        ARCHIVED = 2
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)
+    date = models.DateTimeField(blank=True, null=True)
+    updated = models.DateTimeField(auto_now=True)
+    state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
+    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE,
+                               related_name='member_monthly_reward')
+    starting_points = models.IntegerField(default=0, null=True, blank=True)
+    monthly_points = models.IntegerField(default=0, null=True, blank=True)
+
+    def __str__(self):
+        return "%s %s %d" % (self.user, self.network.name, self.monthly_points)
+
+    @property
+    def total_point(self):
+        return self.starting_points + self.monthly_points
+
+    @staticmethod
+    def get_month_starting_day(today=None):
+        if not today:
+            today = date.today()
+        return date(day=1, month=today.month, year=today.year)
 
 
 class Transaction(models.Model):

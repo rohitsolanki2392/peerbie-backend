@@ -26,9 +26,9 @@ from rest_framework import status
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
 
-from posts.models import Post, Category
+from posts.models import Post
 from generic.models import Reminder
-from ..models import ToDo, Attachment, Issue, Product, Project
+from ..models import ToDo, Attachment, Issue, Project
 from ..forms import IssueForm
 from ..serializers import ToDoSerializer
 
@@ -42,7 +42,7 @@ from folders.models import ToDoList, FolderContents
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
-from posts.serializers import PostSerializer
+# from posts.serializers import PostSerializer
 from utils.helpers import get_privacy_filtered_results, validate_assign_reward
 
 loger = logging.getLogger('todo')
@@ -64,23 +64,23 @@ class ToDoListView(BaseView):
 
     serializer_class = ToDoSerializer
 
-    def paginate(self, queryset, post=None):
-        """Paginator for all views."""
+    # def paginate(self, queryset, post=None):
+    #     """Paginator for all views."""
 
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.serializer_class(page, many=True)
-            if self.paginator.offset == 0 and post:
-                post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
-                data = [PostSerializer(instance=post).data]
-                data.extend(serializer.data)
-                return self.get_paginated_response(data)
-            else:
-                return self.get_paginated_response(serializer.data)
-        else:
-            serializer = self.serializer_class(
-                queryset, many=True)
-        return Response(serializer.data)
+    #     page = self.paginate_queryset(queryset)
+    #     if page is not None:
+    #         serializer = self.serializer_class(page, many=True)
+    #         if self.paginator.offset == 0 and post:
+    #             post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
+    #             data = [PostSerializer(instance=post).data]
+    #             data.extend(serializer.data)
+    #             return self.get_paginated_response(data)
+    #         else:
+    #             return self.get_paginated_response(serializer.data)
+    #     else:
+    #         serializer = self.serializer_class(
+    #             queryset, many=True)
+    #     return Response(serializer.data)
 
     def get(self, request, todolist_uid):
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
@@ -91,7 +91,7 @@ class ToDoListView(BaseView):
                        'reminder', 'assigned', 'closedDate', 'completed', 'project', 'product',
                        'assigned_user', 'closed_date', 'status', 'date', 'closed', 'due_date']
 
-        todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
+        # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         if network:
             if not Member.objects.filter(network=network, user=self.user).exists():
                 raise ErrorCredentials()
@@ -114,18 +114,12 @@ class ToDoListView(BaseView):
                 self.paginator.filtered_query = False
                 queryset = ToDo.objects.filter(folder=todolist)
 
-            # filtered_query = True
-            # self.paginator.filtered_query = True
-            # queryset = ToDo.objects.filter(folder=todolist, modified__gte=contents_from)
-
             if limit and offset and int(limit) + int(offset) >= queryset.count() and \
                     filtered_query or not queryset:
                 self.paginator.filtered_query = False
                 queryset = ToDo.objects.filter(folder=todolist, modified__lte=contents_from)
 
-            # products = get_privacy_filtered_results(member, Product.objects.all(), self.user)
             projects = get_privacy_filtered_results(member, Project.objects.all(), self.user)
-            # queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
             author_todos = queryset.filter(user=self.user)
 
@@ -135,15 +129,15 @@ class ToDoListView(BaseView):
             queryset = ToDo.objects.filter(folder=todolist)
         queryset = self.filter_results(queryset)
         queryset = queryset.annotate_for_user(self.user)
-        post = Post.objects.filter(
-            author=todolist.user,
-            collection_post=True, category=Category.objects.get(slug='status'),
-            uid__in=todo_uids).first()
+        # post = Post.objects.filter(
+        #     author=todolist.user,
+        #     collection_post=True, category=Category.objects.get(slug='status'),
+        #     uid__in=todo_uids).first()
         # folder_contents = FolderContents.objects.filter(folder=todolist)
-        params = self.request.GET
-        filtered = any([i for i in params if i in filter_keys])
-        if post and not filtered:
-            return self.paginate(queryset, post)
+        # params = self.request.GET
+        # filtered = any([i for i in params if i in filter_keys])
+        # if post and not filtered:
+        #     return self.paginate(queryset, post)
 
         return self.paginate(queryset)
 

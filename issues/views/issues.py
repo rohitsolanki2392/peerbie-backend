@@ -127,6 +127,7 @@ class IssueListView(IssueViewBase):
 
             if data.get('network'):
                 network = Network.objects.filter(uid=data.get('network')).first()
+                self.network = network
 
             try:
                 products = self.data.getlist('products')

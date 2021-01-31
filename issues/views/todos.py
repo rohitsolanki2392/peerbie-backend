@@ -123,9 +123,9 @@ class ToDoListView(BaseView):
                 self.paginator.filtered_query = False
                 queryset = ToDo.objects.filter(folder=todolist, modified__lte=contents_from)
 
-            products = get_privacy_filtered_results(member, Product.objects.all(), self.user)
+            # products = get_privacy_filtered_results(member, Product.objects.all(), self.user)
             projects = get_privacy_filtered_results(member, Project.objects.all(), self.user)
-            queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
+            # queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
             author_todos = queryset.filter(user=self.user)
 

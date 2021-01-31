@@ -119,7 +119,7 @@ class ToDoListView(BaseView):
                 self.paginator.filtered_query = False
                 queryset = ToDo.objects.filter(folder=todolist, modified__lte=contents_from)
 
-            projects = get_privacy_filtered_results(member, Project.objects.all(), self.user)
+            projects = get_privacy_filtered_results(member, Project.objects.filter(network=network), self.user)
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
             author_todos = queryset.filter(user=self.user)
 
@@ -144,23 +144,23 @@ class ToDoListView(BaseView):
     def filter_results(self, queryset):
         "Apply filter to the queryset"
 
-        sort_order = []
+        # sort_order = []
         params = self.request.GET
         sorting = False
-        filter_name = params.get('type', None)
-        if filter_name:
+        if params.get('type', None):
+            filter_name = params.get('type', None)
             queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
 
         # Fulltext filter
-        query = params.get('query', '')
-        if query:
+        if params.get('query', ''):
+            query = params.get('query', '')
             queryset = queryset.filter(
                 Q(title__icontains=query) |
                 Q(description__icontains=query) |
                 Q(tags__name__icontains=query))
 
-        sort_order.append('-created')
-        queryset = queryset.order_by(*sort_order)
+        # sort_order.append('-created')
+        # queryset = queryset.order_by(*sort_order)
 
         channel = params.get('channel', None)
         if channel:

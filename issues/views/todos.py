@@ -69,9 +69,10 @@ class ToDoListView(BaseView):
 
         page = self.paginate_queryset(queryset)
         if page is not None:
-            serializer = self.serializer_class(page, many=True, network=self.network, user=self.user)
+            serializer = self.serializer_class(page)
             if self.paginator.offset == 0 and post:
-                data = [PostSerializer(instance=post, network=self.network, user=self.user).data]
+                post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
+                data = [PostSerializer(instance=post).data]
                 data.extend(serializer.data)
                 return self.get_paginated_response(data)
             else:
@@ -143,7 +144,8 @@ class ToDoListView(BaseView):
         filtered = any([i for i in params if i in filter_keys])
         if post and not filtered:
             return self.paginate(queryset, post)
-        return self.paginate(queryset)
+
+        return Response(ToDoSerializer(queryset, many=True).data)
 
     def filter_results(self, queryset):
         "Apply filter to the queryset"
@@ -350,6 +352,7 @@ class ToDoListView(BaseView):
                 if data.get('network'):
                     network = Network.objects.filter(uid=data.get('network')).first()
                     todo.network = network
+                    self.network = network
                 if not data.get('status', None):
                     todo.status = ToDo.Status.OPEN.value
                 todo.network = todolist.network
@@ -463,7 +466,7 @@ class ToDoListView(BaseView):
                 for p in multiple_todos:
                     if todolist.visible:
                         p.create_inappnotifications(self.user, inappnotification_type)
-                serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)
+                serializer = ToDoSerializer(instance=todo)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -490,7 +493,7 @@ class ToDoDetailView(ToDoListView):
             queryset = ToDo.objects.filter(uid=todo_uid)
             queryset = queryset.annotate_for_user(self.user)
             todo = queryset.first()
-            serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)
+            serializer = ToDoSerializer(instance=todo)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todo_uid):
@@ -615,7 +618,7 @@ class ToDoDetailView(ToDoListView):
                 todo.create_inappnotifications(self.user, inappnotification_type)
 
             todo.delete_from_cache()
-            serializer = ToDoSerializer(instance=todo, network=self.network, user=self.user)
+            serializer = ToDoSerializer(instance=todo)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)

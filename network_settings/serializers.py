@@ -9,6 +9,7 @@ from networks.models import Member
 from uploads.serializers import UploadSerializer
 from geo.serializers import AddressSerializer
 from users.serializers import UserSerializer
+from api.serializers import BaseSerializer
 
 
 class RoleSerializer(serializers.ModelSerializer):
@@ -29,51 +30,36 @@ class RoleSerializer(serializers.ModelSerializer):
         fields = ['info']
 
 
-class DepartmentSerializer(serializers.ModelSerializer):
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(DepartmentSerializer, self).__init__(*args, **kwargs)
+class DepartmentSerializer(serializers.ModelSerializer, BaseSerializer):
 
     class Meta:
         model = Department
         exclude = ('network_type',)
 
 
-class SubscriptionTemplateSerializer(serializers.ModelSerializer):
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(SubscriptionTemplateSerializer, self).__init__(*args, **kwargs)
+class SubscriptionTemplateSerializer(serializers.ModelSerializer, BaseSerializer):
 
     class Meta:
         model = SubscriptionTemplate
         fields = "__all__"
 
 
-class CheckinSerializer(serializers.ModelSerializer):
+class CheckinSerializer(serializers.ModelSerializer, BaseSerializer):
     user = serializers.SerializerMethodField()
     location = serializers.SerializerMethodField()
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(CheckinSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = Checkin
         fields = "__all__"
 
     def get_user(self, obj):
-        return UserSerializer(instance=obj.user, network=self.network or obj.network).data
+        return UserSerializer(instance=obj.user, network=obj.network).data
 
     def get_location(self, obj):
         return obj.location.serialized_data if obj.location else None
 
 
-class LocationSerializer(serializers.ModelSerializer):
+class LocationSerializer(serializers.ModelSerializer, BaseSerializer):
 
     point = serializers.SerializerMethodField()
     reviews = serializers.SerializerMethodField()
@@ -128,24 +114,14 @@ class LocationSerializer(serializers.ModelSerializer):
         return None
 
 
-class SavedLocationSerializer(serializers.ModelSerializer):
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(SavedLocationSerializer, self).__init__(*args, **kwargs)
+class SavedLocationSerializer(serializers.ModelSerializer, BaseSerializer):
 
     class Meta:
         model = SavedLocation
         fields = "__all__"
 
 
-class LocationCategorySerializer(serializers.ModelSerializer):
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(LocationCategorySerializer, self).__init__(*args, **kwargs)
+class LocationCategorySerializer(serializers.ModelSerializer, BaseSerializer):
 
     class Meta:
         model = LocationCategory

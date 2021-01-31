@@ -119,6 +119,7 @@ class ToDoListListView(BaseView):
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.distinct()
+        queryset = queryset.annotate_for_user(self.user)
 
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
@@ -367,6 +368,7 @@ class ToDoListForUserListView(BaseView):
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.distinct()
+        queryset = queryset.annotate_for_user(self.user)
 
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 

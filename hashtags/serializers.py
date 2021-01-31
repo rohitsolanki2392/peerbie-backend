@@ -1,14 +1,10 @@
 from rest_framework import serializers
 
 from hashtags.models import HashTag
+from api.serializers import BaseSerializer
 
 
-class HashTagSerializer(serializers.ModelSerializer):
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super().__init__(*args, **kwargs)
+class HashTagSerializer(serializers.ModelSerializer, BaseSerializer):
 
     class Meta:
         model = HashTag

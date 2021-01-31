@@ -87,12 +87,6 @@ class PostSerializer(serializers.ModelSerializer):
     active_members = serializers.SerializerMethodField()
     total_members = serializers.SerializerMethodField()
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        self.point = kwargs.pop('point', None)
-        super(PostSerializer, self).__init__(*args, **kwargs)
-
     class Meta:
         model = Post
         fields = ('uid',
@@ -325,9 +319,10 @@ class PostSerializer(serializers.ModelSerializer):
 
     @cached
     def get_likes_count(self, obj):
-        like = obj.likes.exclude(user=self.user).select_related('user').only(
-            'user__username', 'user__first_name', 'user__last_name').first()
-        if like:
+        rel_like = getattr(obj, 'rel_like', None)
+        if rel_like:
+            like = obj.likes.exclude(uid=rel_like).select_related('user').only(
+                'user__username', 'user__first_name', 'user__last_name').first()
             return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
         return {'count': obj.likes.count()}
 
@@ -339,9 +334,10 @@ class PostSerializer(serializers.ModelSerializer):
                     type=PostAttachment.AttachmentTypes.MEMBER.value).select_related('member').only(
                     'member__uid').first()
                 member = content.member
-                welcome = Welcome.for_content(member).exclude(user=self.user).select_related('user').only(
-                    'user__username', 'user__first_name', 'user__last_name').first()
-                if welcome:
+                rel_welcome = getattr(obj, 'rel_welcome', None)
+                if rel_welcome:
+                    welcome = Welcome.for_content(member).exclude(uid=rel_welcome).select_related('user').only(
+                        'user__username', 'user__first_name', 'user__last_name').first()
                     return {'user': get_user_full_name(welcome.user), 'count': Welcome.for_content(member).count()}
                 return {'count': Welcome.for_content(member).count()}
         return None
@@ -397,7 +393,7 @@ class PostSerializer(serializers.ModelSerializer):
         from users.serializers import UserSerializer
         return UserSerializer(
             obj.mentioned_users.all().select_related('profile').prefetch_related('profile__images'),
-            many=True, network=self.network or obj.network, read_only=True).data
+            many=True, network=obj.network or obj.network, read_only=True).data
 
     @cached
     def get_hashtags(self, obj):

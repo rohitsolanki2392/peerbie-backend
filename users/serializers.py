@@ -12,6 +12,7 @@ from networks.models import Member
 from geo.serializers import AddressSerializer, CountrySerializer
 from uploads.serializers import UploadSerializer
 from utils.cache.utils import cached
+from api.serializers import BaseSerializer
 
 
 class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -162,11 +163,6 @@ class ProfileSerializer(serializers.ModelSerializer):
         else:
             return obj.user.messages.count()
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(ProfileSerializer, self).__init__(*args, **kwargs)
-
     def get_muted(self, obj):
         return obj.user.user_notification.first().uid if obj.user.user_notification.exists() else None
 
@@ -177,22 +173,12 @@ class ContactInformationSerializer(serializers.ModelSerializer):
         model = ContactInformation
         fields = "__all__"
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(ContactInformationSerializer, self).__init__(*args, **kwargs)
-
 
 class TagSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Tag
         fields = "__all__"
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(TagSerializer, self).__init__(*args, **kwargs)
 
 
 class ImageSerializer(serializers.ModelSerializer):
@@ -201,7 +187,7 @@ class ImageSerializer(serializers.ModelSerializer):
         fields = ['sizes', 'thumbnails', 'uid', 'url']
 
 
-class UserSerializer(serializers.ModelSerializer):
+class UserSerializer(serializers.ModelSerializer, BaseSerializer):
     images = ImageSerializer(source='profile.images', many=True, read_only=True)
     userId = serializers.CharField(source='id', read_only=True)
     name = serializers.CharField(source='profile.get_full_name', read_only=True)
@@ -211,16 +197,10 @@ class UserSerializer(serializers.ModelSerializer):
     member_id = serializers.SerializerMethodField()
     primary_role = serializers.SerializerMethodField()
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(UserSerializer, self).__init__(*args, **kwargs)
-
     class Meta:
         model = User
         fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name',
                   'formatted_role', 'member_id', 'primary_role', 'email']
-
 
     @staticmethod
     @cached

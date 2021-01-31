@@ -366,7 +366,8 @@ class PostListView(PostViewBase):
 
                 post.save()
                 post.delete_from_cache()
-                serializer = PostSerializer(instance=post, network=self.network, user=self.user)
+                post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
+                serializer = PostSerializer(instance=post)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -403,7 +404,7 @@ class PostDetailView(PostViewBase):
             if not posts.exists():
                 raise ErrorBadRequest()
             post = posts.annotate_for_user(self.user)[0]
-            serializer = PostSerializer(instance=post, network=self.network, user=self.user)
+            serializer = PostSerializer(instance=post)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, post_uid):
@@ -551,7 +552,8 @@ class PostDetailView(PostViewBase):
                 if old_post:
                     old_post.delete_from_cache()
             post.delete_from_cache()
-            serializer = PostSerializer(instance=post, network=self.network, user=self.user)
+            post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
+            serializer = PostSerializer(instance=post)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -806,6 +808,7 @@ class PostForNetworkView(PostListView):
 
             # self.user and self.user.profile.point:
             # point = self.user.profile.point
+            queryset = queryset.annotate_for_user(self.user)
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
             queryset = queryset.annotate_for_user(self.user)
@@ -928,7 +931,8 @@ class PostForNetworkView(PostListView):
                 if PostAttachment.objects.filter(post=post).exists():
                     inappnotification_type = InAppNotificationType.objects.get(slug='post-attachment')
                     post.create_inappnotifications(self.user, inappnotification_type)
-                serializer = PostSerializer(instance=post, network=self.network, user=self.user)
+                post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
+                serializer = PostSerializer(instance=post)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

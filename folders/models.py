@@ -3,7 +3,9 @@ import uuid
 from datetime import timedelta
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.db import models
-from django.db.models import QuerySet
+# from django.db.models import QuerySet
+from django.db.models.query import QuerySet
+
 from utils.cache.utils import cached
 from django.contrib.auth.models import User
 # from django.template.defaultfilters import slugify
@@ -18,8 +20,31 @@ from posts.models import Post
 from issues.models import Issue, ToDo, Product
 # from issues.models import Issue
 from notifications.models import InAppNotifications
-from utils.datastructures import CustomEnum
+from utils.datastructures import CustomEnum, SortedDict
 from users.models import get_user_full_name
+
+
+class FolderQuerySet(QuerySet):
+
+    def annotate_for_user(self, user):
+        """Appends the relationships to the users to the results of the queryset"""
+
+        folder_ct = ContentType.objects.get_for_model(Folder)
+
+        return self.extra(select=SortedDict([
+                         ('rel_follow', 'select id from folders_folder_following_users where \
+                            folders_folder_following_users.folder_id=folders_folder.uid \
+                            and folders_folder_following_users.user_id=%s limit 1'),
+                         ('user_items', '''select array_to_string(array_agg(distinct "uid"),', ') as uids from issues_issue where \
+                            issues_issue.user_id=%s and issues_issue.folder_id=folders_folder.uid\
+                            or issues_issue.assignee_id=%s'''),
+                         ('rel_muted', 'select uid from notifications_usercontentnotification where \
+                            notifications_usercontentnotification.content_uid=folders_folder.uid \
+                            and notifications_usercontentnotification.content_type_id=%s \
+                            and notifications_usercontentnotification.user_id=%s limit 1'),
+
+        ]),
+            select_params=(user.pk, user.pk, user.pk, folder_ct.pk, user.pk))
 
 
 class BaseManager(models.Manager):
@@ -48,6 +73,8 @@ class Folder(CacheableMixin, models.Model):
         NONE = 0
         ISSUE = 1
         TODOLIST = 2
+
+    objects = models.Manager.from_queryset(FolderQuerySet)()
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=150, null=True, blank=True)

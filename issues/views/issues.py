@@ -127,6 +127,7 @@ class IssueListView(IssueViewBase):
 
             if data.get('network'):
                 network = Network.objects.filter(uid=data.get('network')).first()
+                self.network = network
 
             try:
                 products = self.data.getlist('products')
@@ -260,7 +261,7 @@ class IssueListView(IssueViewBase):
                 for p in multiple_issues:
                     if folder.visible:
                         p.create_inappnotifications(self.user, inappnotification_type)
-                serializer = IssueSerializer(instance=issue, network=self.network, user=self.user)
+                serializer = IssueSerializer(instance=issue)
                 return Response(serializer.data, status=status.HTTP_200_OK)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -288,7 +289,7 @@ class IssueDetailView(IssueViewBase):
             if not issues.exists():
                 raise ErrorBadRequest()
             issue = issues.annotate_for_user(self.user)[0]
-            serializer = IssueSerializer(instance=issue, network=self.network, user=self.user)
+            serializer = IssueSerializer(instance=issue)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, issue_uid):
@@ -402,7 +403,7 @@ class IssueDetailView(IssueViewBase):
             issue.create_inappnotifications(self.user, inappnotification_type)
 
             issue.delete_from_cache()
-            serializer = IssueSerializer(instance=issue, network=self.network, user=self.user)
+            serializer = IssueSerializer(instance=issue)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -482,7 +483,7 @@ class ProductsListView(IssueViewBase):
             product.user = self.user
             product.network = network
             product.save()
-            serializer = ProductSerializer(instance=product, network=self.network, user=self.user)
+            serializer = ProductSerializer(instance=product)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -504,7 +505,7 @@ class ProductDetailView(BaseView):
             product = get_object_or_404(Product, pk=product_uid)
             if product.network != network:
                 raise ErrorBadRequest()
-            serializer = ProductSerializer(instance=product, network=self.network, user=self.user)
+            serializer = ProductSerializer(instance=product)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid, product_uid):
@@ -535,7 +536,7 @@ class ProductDetailView(BaseView):
         product.user = self.user
         product.network = network
         product.save()
-        serializer = ProductSerializer(instance=product, network=self.network, user=self.user)
+        serializer = ProductSerializer(instance=product)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, product_uid):
@@ -608,7 +609,7 @@ class ProjectsListView(IssueViewBase):
             if data.get('content_privacy', None):
                 project.content_privacy = data.get('content_privacy')
             project.save()
-            serializer = ProjectSerializer(instance=project, network=self.network, user=self.user)
+            serializer = ProjectSerializer(instance=project)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -630,7 +631,7 @@ class ProjectDetailView(BaseView):
             project = get_object_or_404(Project, pk=project_uid)
             if network != project.network:
                 raise ErrorBadRequest()
-            serializer = ProjectSerializer(instance=project, network=self.network, user=self.user)
+            serializer = ProjectSerializer(instance=project)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid, project_uid):
@@ -666,7 +667,7 @@ class ProjectDetailView(BaseView):
         project.user = self.user
         project.network = network
         project.save()
-        serializer = ProjectSerializer(instance=project, network=self.network, user=self.user)
+        serializer = ProjectSerializer(instance=project)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, project_uid):

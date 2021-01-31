@@ -124,6 +124,7 @@ class FolderListView(BaseView):
         if collaboration:
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
+        queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
@@ -242,6 +243,7 @@ class FolderForUserListView(FolderListView):
         if collaboration:
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
+        queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
@@ -541,12 +543,12 @@ class IssueCollectionsListView(BaseView):
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
 
-        in_progess_collection = queryset.filter(slug__icontains='in_progress')
-        open_collection = queryset.filter(slug__icontains='open')
-        fixed_collection = queryset.filter(slug__icontains='fixed')
-        closed_collection = queryset.filter(slug__icontains='closed')
-        pool_collection = queryset.filter(slug__icontains='pool')
-        released_collection = queryset.filter(slug__icontains='released')
+        in_progess_collection = queryset.filter(slug__icontains='in_progress').annotate_for_user(self.user)
+        open_collection = queryset.filter(slug__icontains='open').annotate_for_user(self.user)
+        fixed_collection = queryset.filter(slug__icontains='fixed').annotate_for_user(self.user)
+        closed_collection = queryset.filter(slug__icontains='closed').annotate_for_user(self.user)
+        pool_collection = queryset.filter(slug__icontains='pool').annotate_for_user(self.user)
+        released_collection = queryset.filter(slug__icontains='released').annotate_for_user(self.user)
 
         queryset = list(chain(in_progess_collection, open_collection, fixed_collection,
                         closed_collection, pool_collection, released_collection))

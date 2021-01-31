@@ -1,19 +1,20 @@
 from rest_framework import serializers
-from django.db.models import Q
+# from django.db.models import Q
 from folders.models import Folder, ToDoList
 from issues.models import Issue
 
 from utils.datastructures import formatted_privacy_settings
 from users.serializers import UserSerializer
 from networks.serializers import ChannelSerializer
+from api.serializers import BaseSerializer
 
-from notifications.models import UserContentNotification
+# from notifications.models import UserContentNotification
 from django.contrib.contenttypes.models import ContentType
 from networks.models import UserActivityLog
 from utils.cache.utils import cached
 
 
-class FolderSerializer(serializers.ModelSerializer):
+class FolderSerializer(serializers.ModelSerializer, BaseSerializer):
 
     last_image = serializers.JSONField(source='last_content_image')
     post_count = serializers.SerializerMethodField()
@@ -35,11 +36,6 @@ class FolderSerializer(serializers.ModelSerializer):
     user_total_todos = serializers.SerializerMethodField()
     follow = serializers.SerializerMethodField()
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(FolderSerializer, self).__init__(*args, **kwargs)
-
     class Meta:
         """Defining serializer meta data."""
 
@@ -60,16 +56,16 @@ class FolderSerializer(serializers.ModelSerializer):
         return obj.one_off if obj.repeat_cycle == obj.RepeatCycles.ONE_OFF.value else None
 
     def get_follow(self, obj):
-        return True if self.user and self.user in obj.following_users.all() else False
+        return True if getattr(obj, 'rel_follow') else False
 
     def get_user_open_todos(self, obj):
         if isinstance(obj, ToDoList):
             obj_type = "todolist"
         else:
             obj_type = "folder"
-        if self.user:
+        if getattr(obj, 'user_items', None):
             queryset = obj.get_issue_with_status(Issue.Status.OPEN.value, obj_type)
-            return queryset.filter(Q(user=self.user) | Q(assignee=self.user)).count()
+            return queryset.filter(uid__in=obj.user_items.split(', ')).count()
         return 0
 
     def get_user_total_todos(self, obj):
@@ -77,13 +73,11 @@ class FolderSerializer(serializers.ModelSerializer):
             obj_type = "todolist"
         else:
             obj_type = "folder"
-        if self.user:
+        if getattr(obj, 'user_items', None):
             return obj.get_issue_with_status(
-                Issue.Status.CLOSED.value, obj_type).filter(
-                Q(user=self.user) | Q(assignee=self.user)).count() + \
+                Issue.Status.CLOSED.value, obj_type).filter(uid__in=obj.user_items.split(', ')).count() + \
                 obj.get_issue_with_status(
-                    Issue.Status.OPEN.value, obj_type).filter(
-                    Q(user=self.user) | Q(assignee=self.user)).count()
+                    Issue.Status.OPEN.value, obj_type).filter(uid__in=obj.user_items.split(', ')).count()
         return 0
 
     def get_open_todos(self, obj):
@@ -113,15 +107,13 @@ class FolderSerializer(serializers.ModelSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer.get_serialized_user(obj.user, network=self.network)
+        return UserSerializer.get_serialized_user(obj.user, network=obj.network)
 
     def get_repeat_cycle(self, obj):
         return Folder.RepeatCycles.to_slug(obj.repeat_cycle) if obj.repeat_cycle else None
 
     def get_muted(self, obj):
-        mute = UserContentNotification.objects.filter(
-            user=self.user, content_uid=obj.uid).values('uid').first()
-        return mute['uid'] if mute else None
+        return getattr(obj, 'rel_muted', None)
 
     @cached
     def get_total_members(self, obj):

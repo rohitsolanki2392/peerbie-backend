@@ -2375,16 +2375,20 @@ class Checkin(models.Model):
                         return _("You have checked in here")
             else:
                 if checkins.count() == 1:
-                    return _("%(user)s checked in here") % {'user': checkins.first().user.profile.get_full_name}
+                    username = checkins.first().user.profile.get_full_name if user and user.profile else 'Unknown'
+                    return _("%(user)s checked in here") % {'user': username}
                 else:
+                    username = checkins.first().user.profile.get_full_name if user and user.profile else 'Unknown'
                     return _("%(user)s and %(count)s others checked in here") %\
-                        {'user': checkins.first().user.profile.get_full_name, 'count': checkins.count() - 1}
+                        {'user': username, 'count': checkins.count() - 1}
         else:
             if checkins.count() == 1:
-                return _("%(user)s checked in here") % {'user': checkins.first().user.profile.get_full_name}
+                username = checkins.first().user.profile.get_full_name if user and user.profile else 'Unknown'
+                return _("%(user)s checked in here") % {'user': username}
             else:
+                username = checkins.first().user.profile.get_full_name if user and user.profile else 'Unknown'
                 return _("%(user)s and %(count)s others checked in here") %\
-                    {'user': checkins.first().user.profile.get_full_name, 'count': checkins.count() - 1}
+                    {'user': username, 'count': checkins.count() - 1}
         return resp
 
 
@@ -2705,7 +2709,8 @@ class SubscriptionTemplate(models.Model):
                 user_current_plan = UsersCurrentPlan.objects.filter(network=transaction.network).first()
                 created = False
                 if not user_current_plan:
-                    user_current_plan, created = UsersCurrentPlan.objects.get_or_create(network=transaction.network, user=transaction.user)
+                    user_current_plan, created = UsersCurrentPlan.objects.get_or_create(
+                        network=transaction.network, user=transaction.user)
                 if transaction not in user_current_plan.transactions.all():
                     user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
                     if user_current_plan.renewable_date and \

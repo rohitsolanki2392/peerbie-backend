@@ -198,14 +198,13 @@ class CustomerDetailView(CustomerListView):
     serializer_class = CustomerSerializer
 
     def get(self, request, customer_uid):
-        print ("/////////////")
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
             queryset = Customer.objects.filter(uid=customer_uid)
             queryset = queryset.annotate_for_user(self.user)
             customer = queryset.first()
-            serializer = CustomerSerializer(instance=customer, network=self.network, user=self.user)
+            serializer = CustomerSerializer(instance=customer)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, customer_uid):
@@ -274,7 +273,7 @@ class CustomerDetailView(CustomerListView):
                 Attachment.objects.filter(issue=customer).delete()
 
             customer.delete_from_cache()
-            serializer = CustomerSerializer(instance=customer, network=self.network, user=self.user)
+            serializer = CustomerSerializer(instance=customer)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)

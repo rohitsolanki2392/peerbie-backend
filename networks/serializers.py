@@ -4,17 +4,18 @@ from datetime import date
 
 from network_settings.models import Role
 from networks.models import Network, Member, Channel, ChannelMember, UserActivityLog
-from notifications.models import UserNetworkNotificationSetting, UserContentNotification
+from notifications.models import UserNetworkNotificationSetting
 # from uploads.models import Upload
 # from users.models import Profile
-from django.contrib.contenttypes.models import ContentType
+# from django.contrib.contenttypes.models import ContentType
 from users.serializers import UserSerializer, ImageSerializer
 from uploads.serializers import UploadSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
 from utils.cache.utils import cached
+from api.serializers import BaseSerializer
 
 
-class NetworkSerializer(serializers.ModelSerializer):
+class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
 
     android_app_url = serializers.CharField(source='and_app_url')
     android_app_id = serializers.CharField(source='and_app_id')
@@ -82,7 +83,7 @@ class NetworkSerializer(serializers.ModelSerializer):
         return membership['uid'] if membership else None
 
 
-class NetworkBaseSerializer(serializers.ModelSerializer):
+class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
 
     android_app_url = serializers.CharField(source='and_app_url')
     logo = UploadSerializer()
@@ -104,7 +105,6 @@ class NetworkBaseSerializer(serializers.ModelSerializer):
                   )
 
     def __init__(self, *args, **kwargs):
-        self.user = kwargs.pop('user', None)
         super(NetworkBaseSerializer, self).__init__(*args, **kwargs)
 
     def get_invite_only(self, obj):
@@ -129,7 +129,7 @@ class NetworkBaseSerializer(serializers.ModelSerializer):
         return roles
 
 
-class MemberListSerializer(serializers.ModelSerializer):
+class MemberListSerializer(serializers.ModelSerializer, BaseSerializer):
 
     favorite_id = serializers.CharField(source='folder_id')
     role_slug = serializers.SerializerMethodField()
@@ -177,7 +177,7 @@ class MemberListSerializer(serializers.ModelSerializer):
             end_time__date=date.today()).exists()
 
 
-class MemberSerializer(serializers.ModelSerializer):
+class MemberSerializer(serializers.ModelSerializer, BaseSerializer):
 
     user = serializers.SerializerMethodField()
     # availabilityStatusChoices = serializers.SerializerMethodField(method_name='availability_status_choices')
@@ -235,7 +235,7 @@ class MemberSerializer(serializers.ModelSerializer):
             end_time__date=date.today()).exists()
 
 
-class MemberBaseSerializer(serializers.ModelSerializer):
+class MemberBaseSerializer(serializers.ModelSerializer, BaseSerializer):
     images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
     username = serializers.CharField(source='user.username')
     first_name = serializers.CharField(source='user.first_name')
@@ -261,12 +261,7 @@ class MemberBaseSerializer(serializers.ModelSerializer):
         return True if Member.objects.filter(manager=obj).exists() else False
 
 
-class ChannelMemberSerializer(serializers.ModelSerializer):
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(ChannelMemberSerializer, self).__init__(*args, **kwargs)
+class ChannelMemberSerializer(serializers.ModelSerializer, BaseSerializer):
 
     bio_line = serializers.CharField(source='member.bio_line')
     member_role = serializers.SerializerMethodField(method_name='get_member_role')
@@ -311,15 +306,9 @@ class ChannelMemberSerializer(serializers.ModelSerializer):
     @cached
     def get_user(self, obj):
         return UserSerializer.get_serialized_user(obj.member.user, network=obj.member.network, user=obj.member.user)
-        # return UserSerializer(instance=obj.member.user, context={'network': obj.member.network, 'user': self.user}).data
 
 
-class ChannelSerializer(serializers.ModelSerializer):
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(ChannelSerializer, self).__init__(*args, **kwargs)
+class ChannelSerializer(serializers.ModelSerializer, BaseSerializer):
 
     membership = serializers.SerializerMethodField(method_name='get_memberships')
     moderator = serializers.SerializerMethodField(method_name='get_moderator')
@@ -340,16 +329,13 @@ class ChannelSerializer(serializers.ModelSerializer):
 
     # @cached
     def get_memberships(self, obj):
-        if self.user:
-            membership = obj.get_memberships(self.user)
+        if getattr(obj, 'channel_member_id', None):
+            membership = ChannelMember.objects.get(uid=obj.channel_member_id)
             return ChannelMemberSerializer(instance=membership).data if membership else {}
         return {}
 
     def get_muted(self, obj):
-        mute = UserContentNotification.objects.filter(
-            user=self.user, content_uid=obj.uid,
-            content_type=ContentType.objects.get_for_model(obj)).values('uid').first()
-        return mute['uid'] if mute else None
+        return getattr(obj, 'rel_muted', None)
 
     @cached
     def get_moderator(self, obj):

@@ -52,6 +52,7 @@ class HashTagDetailView(HashTagListView):
         queryset = hashtag.get_posts
         if network:
             queryset = queryset.filter(network=network)
+        queryset = queryset.annotate_for_user(self.user)
 
         return self.paginate(queryset)
 

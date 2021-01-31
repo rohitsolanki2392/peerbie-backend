@@ -9,19 +9,15 @@ from users.models import get_user_full_name
 from folders.models import ToDoList
 from issues.models import ToDo
 from utils.cache.utils import cached
+from api.serializers import BaseSerializer
 
 
-class UserNotificationSerializer(serializers.ModelSerializer):
+class UserNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
 
     user = serializers.CharField(source='user.profile.get_full_name')
     notification_type = serializers.CharField(source='get_notification_type')
     muted_user = serializers.SerializerMethodField(method_name='get_muted_user')
     muted_content = serializers.CharField(source='get_content_serializer')
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(UserNotificationSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         """Defining serializer meta data."""
@@ -34,7 +30,7 @@ class UserNotificationSerializer(serializers.ModelSerializer):
         return get_user_full_name(obj.muted_user) if obj.muted_user else None
 
 
-class InAppNotificationSerializer(serializers.ModelSerializer):
+class InAppNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
 
     content_type = serializers.SerializerMethodField()
     url = serializers.CharField(source='follow_url')
@@ -49,11 +45,6 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
     parent_type = serializers.SerializerMethodField()
     parent_uid = serializers.SerializerMethodField()
     slug = serializers.CharField(source='inappnotification_type.slug')
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(InAppNotificationSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = InAppNotifications
@@ -85,8 +76,8 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
         return InAppNotificationType.Types.to_slug(obj.inappnotification_type.type)
 
     def get_state(self, obj):
-        if self.user.profile.notifications_last_seen and obj.created < self.user.profile.notifications_last_seen:
-            return InAppNotifications.States.to_slug(InAppNotifications.States.READ.value)
+        # if self.user.profile.notifications_last_seen and obj.created < self.user.profile.notifications_last_seen:
+        #     return InAppNotifications.States.to_slug(InAppNotifications.States.READ.value)
         return InAppNotifications.States.to_slug(obj.state)
 
     @cached
@@ -106,25 +97,15 @@ class InAppNotificationSerializer(serializers.ModelSerializer):
         return obj.get_parent_type_uid(get_type='parent_uid')
 
 
-class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer):
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(UserNetworkNotificationSettingSerializer, self).__init__(*args, **kwargs)
+class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer, BaseSerializer):
 
     class Meta:
         model = UserNetworkNotificationSetting
         fields = "__all__"
 
 
-class UserContentNotificationSerializer(serializers.ModelSerializer):
+class UserContentNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
     """docstring for UserContentNotificationSerializer"""
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(UserContentNotificationSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = UserContentNotification
@@ -134,14 +115,5 @@ class UserContentNotificationSerializer(serializers.ModelSerializer):
 class NetworkInAppNotificationSerializer(InAppNotificationSerializer):
     """docstring for NetworkInAppNotificationSerializer"""
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(InAppNotificationSerializer, self).__init__(*args, **kwargs)
-
     def get_state(self, obj):
-        from networks.models import Member
-        member = Member.objects.get(network=self.network, user=self.user)
-        if member.notifications_last_seen and obj.created < member.notifications_last_seen:
-            return InAppNotifications.States.to_slug(InAppNotifications.States.READ.value)
         return InAppNotifications.States.to_slug(obj.state)

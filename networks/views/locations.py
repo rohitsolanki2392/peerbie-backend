@@ -32,11 +32,36 @@ class LocationListView(BaseView):
 
     serializer_class = LocationSerializer
 
+    def paginate(self, queryset):
+        """Paginator for all views."""
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.serializer_class(
+                page, many=True, network=self.network, user=self.user, point=self.point)
+            return self.get_paginated_response(serializer.data)
+        else:
+            serializer = self.serializer_class(
+                queryset, many=True, network=self.network, user=self.user, point=self.point)
+
+        return Response(serializer.data)
+
     def get(self, request):
         queryset = Location.objects.all()
         category_slug = request.GET.get('category')
         if category_slug:
             queryset = queryset.filter(category__name__icontains=category_slug)
+        self.point = None
+        near = self.request.GET.get('near', None)
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+
+        if near:
+            try:
+                self.point = self.parse_point(near)
+            except:
+                raise ErrorBadRequest(_('Invalid near parameter'))
+        if self.point:
+            queryset = queryset.order_by(-GeometryDistance("point", self.point))
         return self.paginate(queryset)
 
     def post(self, request):
@@ -192,6 +217,19 @@ class LocationForNetworkView(BaseView):
             return Point(longitude, latitude, srid=4326)
         except:
             raise ErrorBadRequest('Invalid near parameter')
+
+    def paginate(self, queryset):
+        """Paginator for all views."""
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            serializer = self.serializer_class(
+                page, many=True, network=self.network, user=self.user, point=self.point)
+            return self.get_paginated_response(serializer.data)
+        else:
+            serializer = self.serializer_class(
+                queryset, many=True, network=self.network, user=self.user, point=self.point)
+
+        return Response(serializer.data)
 
     def get(self, request, network_uid):
         self.point = None

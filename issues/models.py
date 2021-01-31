@@ -24,6 +24,8 @@ from utils.cache.utils import cached
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import CustomEnum, SortedDict
 # from search.utils.postgresql import generate_tsquery
+from utils.datastructures import formatted_privacy_settings
+
 
 from networks.models import Channel, Network
 from uploads.models import Upload
@@ -64,10 +66,14 @@ class IssueQuerySet(QuerySet):
                             generic_reminder.content_uid=issues_issue.uid \
                             and generic_reminder.content_type_id=%s \
                             and generic_reminder.user_id=%s limit 1'),
+                         ('user_items', '''select array_to_string(array_agg(distinct "uid"),', ') as uids from issues_issue where \
+                            issues_issue.user_id=%s \
+                            or issues_issue.assignee_id=%s'''),
 
         ]),
             select_params=(issue_ct.pk, user.pk, issue_ct.pk, user.pk,
-                           issue_ct.pk, user.pk, issue_ct.pk, user.pk))
+                           issue_ct.pk, user.pk, issue_ct.pk, user.pk,
+                           user.pk, user.pk))
 
     def for_custom_users(self, user_ids):
         """
@@ -346,28 +352,54 @@ class Issue(models.Model, CacheableMixin):
             self.already_repeated = False
         return self
 
-    # @property
-    # def safe_role_details(self):
-    #     if self.role_details:
-    #         try:
-    #             return ast.literal_eval(self.role_details)
-    #         except:
-    #             return None
-    #     return None
+    @property
+    @cached
+    def related_content(self):
+        from posts.models import Post
+        from posts.serializers import ChoiceSerializer
+        result = {}
+        if self.linked_issue_id:
+            result['attachment_details'] = self.linked_issue.attachment_details
+            result['title'] = self.linked_issue.title
+            result['type'] = Issue.Types.to_slug(self.linked_issue.type)
+            result['content_uid'] = self.linked_issue.uid
+            result['content_type'] = 'issue'
+        elif self.linked_post_id:
+            result['attachment_details'] = self.linked_post.attachment_details
+            result['title'] = self.linked_post.title
+            result['type'] = Post.Types.to_slug(self.linked_post.type)
+            result['content_uid'] = self.linked_post.uid
+            result['content_type'] = 'post'
+            if self.linked_post.type == Post.Types.QUESTION.value:
+                result['choices'] = ChoiceSerializer(self.linked_post.choices.all(), many=True).data
+        return result
 
-    # @property
-    # def safe_content_privacy(self):
-    #     from network_settings.models import Role
-    #     if self.content_privacy:
-    #         try:
-    #             resp = ast.literal_eval(self.content_privacy)
-    #             if 'role' in resp and Role.objects.filter(slug=resp['role']).exists():
-    #                 resp['role'] = Role.objects.get(slug=resp['role']).name
-    #             return resp
+    @property
+    @cached
+    def folder_details(self):
+        if self.folder:
+            return {'uid': self.folder.uid, 'name': self.folder.name,
+                    'content_privacy': self.folder.content_privacy,
+                    'channel': {
+                        'name': self.folder.channel.name,
+                        'uid': self.folder.channel_id} if self.folder.channel else {},
+                    'custom_privacy': self.folder.formatted_custom_privacy}
+        return {}
 
-    #         except:
-    #             return None
-    #     return None
+    @property
+    @cached
+    def post_uid(self):
+        return self.folder.post_uid if self.folder_id else None
+
+    @property
+    @cached
+    def repeat_cycle_slug(self):
+        return Issue.RepeatCycles.to_slug(self.repeat_cycle)
+
+    @property
+    @cached
+    def repeat_freequency_slug(self):
+        return Issue.RepeatFreequency.to_slug(self.repeat_freequency) if self.repeat_freequency else None
 
     @property
     @cached
@@ -466,131 +498,47 @@ class Issue(models.Model, CacheableMixin):
             response['video'] = self.video_attachments
         return response
 
-    # @property
-    # @cached
-    # def summarized(self):
-    #     from networks.models import Member
-    #     summary = {
-    #         'uid': str(self.uid),
-    #         'description': self.description if self.description != self.title else None,
-    #         'title': self.title,
-    #         'created': self.created,
-    #         'commentCount': self.comments.count(),
-    #         'customPrivacy': self.formatted_custom_privacy,
-    #         'privacy': formatted_privacy_settings(self),
-    #         'mentioned_users': self.get_mentioned_users,
-    #         'lastComments': None,
-    #         'lastLikes': None,
-    #         'hashtags': self.get_tags,
-    #         'Type': self.Types.to_slug(self.type),
-    #         # Timestamps
-    #         'created': self.created,
-    #         'attachmentDetails': self.attachment_details,
-    #         'status': self.Status.to_slug(self.status) if self.status else None,
-    #         'developmentTime': self.development_time,
-    #         'elapsedTime': self.elapsed_time,
-    #         'numberOfOpens': self.number_of_opens,
-    #         'estimate': self.estimate,
-    #         'openDate': self.open_date,
-    #         'inProgressDate': self.in_progress_date,
-    #         'fixDate': self.fix_date,
-    #         'closedDate': self.closed_date,
-    #         'versionNumber': self.version_number,
-    #         'shareUrl': self.share_url,
-    #         'assignedUser': self.assignee.profile.summarized_with_image_list_view if self.assignee else None
-    #     }
+    @property
+    def privacy(self):
+        return formatted_privacy_settings(self)
 
-    #     try:
-    #         profile = self.user.profile
-    #         author_info = profile.summarized_with_image_list_view
-    #     except:
-    #         author_info = self.serialize_user(self.user)
+    @property
+    def hashtags(self):
+        return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in self.tags.values('uid', 'name')]
 
-    #     network = self.network
-    #     if network:
-    #         member = Member.objects.filter(user=self.user, network=network).values(
-    #             'uid', 'primary_role', 'formatted_role')
-    #         if member:
-    #             author_info['formattedRole'] = member[0]['formatted_role']
-    #             author_info['memberId'] = member[0]['uid']
-    #             author_info['primaryRole'] = member[0]['primary_role']
-    #     summary['author'] = author_info
-    #     if self.channel:
-    #         summary['channel'] = {'uid': self.channel_id, 'name': self.channel.name}
-    #     if self.type == self.Types.ISSUE:
-    #         summary['product'] = self.product.name
-    #         summary['priority'] = self.PriorityType.to_slug(self.priority) if self.priority else None
-    #     return summary
+    @property
+    def likes_count(self):
+        rel_like = getattr(self, 'rel_like', None)
+        if rel_like and self.likes.exclude(uid=rel_like).exists():
+            like = self.likes.exclude(uid=rel_like).first()
+            return {'user': get_user_full_name(like.user), 'count': self.likes.count()}
+        return {'count': self.likes.count()}
 
-    # def summarized_for_user_list_view(self, user):
-    #     from generic.models import Like
-    #     summarized = self.summarized
-    #     summarized['likesCount'] = Like.summary_count_for_user(self, user)
-    #     summarized['myRelations'] = {
-    #         'rsvp': getattr(self, 'rel_rsvp', None),
-    #         'like': getattr(self, 'rel_like', None),
-    #         'flagged': getattr(self, 'rel_flagged', None),
-    #         'muted': getattr(self, 'rel_muted', None)
-    #     }
-    #     if self.comments.first():
-    #         comment = self.comments.first()  # Comment.summary_for_user(self, user)
-    #         last_comment = comment.summarized_with_simplified_user(content=False, network=self.network)
-    #         summarized['lastComments'] = [last_comment]
-    #         # last_comment_uid = comment.uid
-    #     like = self.likes.first()
-    #     if like:
-    #         summarized['lastLikes'] = [like.summarized_with_simplified_user(content=False, network=self.network)]
-    #     return summarized
+    @property
+    def get_product(self):
+        if self.product:
+            return {'name': self.product.name, 'uid': self.product.uid, 'slug': self.product.slug}
+        return None
 
-    # def summarized_for_user_detailview(self, user):
-    #     from networks.models import Member
-    #     summarized = self.summarized_for_user_list_view(user)
-    #     try:
-    #         profile = self.user.profile
-    #         author_info = profile.summarized_with_image_list_view
-    #     except:
-    #         author_info = self.serialize_user(self.user)
-    #     network = self.network
-    #     if network:
-    #         member = Member.objects.filter(user=self.user, network=network).values('uid', 'primary_role')
-    #         if member:
-    #             # author_info['formattedRole'] = member.formatted_role
-    #             author_info['memberId'] = member[0]['uid']
-    #             author_info['primaryRole'] = member[0]['primary_role']
-    #         summarized['networkId'] = network.uid
-    #     summarized['author'] = author_info
-    #     if self.channel:
-    #         summarized['channel'] = {'uid': self.channel_id, 'name': self.channel.name}
+    @property
+    def get_project(self):
+        if self.product:
+            return {'name': self.project.name, 'uid': self.project.uid, 'slug': self.project.slug}
+        return None
 
-    #     return summarized
+    @property
+    def last_comments(self):
+        if self.comments.exists():
+            comment = self.comments.select_related('user').first()  # Comment.summary_for_user(self, user)
+            return comment.serialized_data
+        return None
 
-    # def get_cache_associated_values(self):
-    #     return [self.title, self.description]
-
-    # def save(self, *args, **kwargs):
-    #     from folders.models import FolderContents
-    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and getattr(
-    #             self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     super(Issue, self).save(*args, **kwargs)
-    #     FolderContents.objects.filter(
-    #         content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).update(
-    #         modified=self.modified, content_privacy=self.content_privacy, custom_privacy=self.custom_privacy,
-    #         channel=self.channel)
-    #     self.delete_from_cache()
-
-    # def serialize_user(self, user):
-    #     """Utility method to serialized broken users"""
-    #     from django.core.urlresolvers import reverse
-    #     return {
-    #         'username': user.username,
-    #         'name': user.profile.get_full_name,
-    #         'resourceUri': reverse('users-detail', args=(), kwargs={'username': user.username})
-    #     }
+    @property
+    def last_likes(self):
+        like = self.likes.select_related('user').first()
+        if like:
+            return [like.serialized_data]
+        return None
 
     # #
     # # Generic models and counts
@@ -660,6 +608,10 @@ class Product(models.Model):
         ordering = ['-created']
 
     @property
+    def get_channel(self):
+        return {'uid': self.channel_id, 'name': self.channel.name} if self.channel_id else None
+
+    @property
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
             return [{'id': user.id, 'name': get_user_full_name(user)} for user in
@@ -694,11 +646,18 @@ class Project(models.Model):
         ordering = ['-created']
 
     @property
+    def get_channel(self):
+        return {'uid': self.channel_id, 'name': self.channel.name} if self.channel_id else None
+
+    @property
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
             return [{'id': user.id, 'name': get_user_full_name(user)} for user in
                     User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
+
+    def total_count(self):
+        return Issue.objects.filter(project=self).count()
 
 
 class Attachment(models.Model):

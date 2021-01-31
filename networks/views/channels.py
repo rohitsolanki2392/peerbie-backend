@@ -17,7 +17,7 @@ from posts.models import Post
 from ..models import Network, Member, Channel, ChannelMember
 from ..forms import ChannelForm
 # from users.models import ContactInformation, Tag
-from ..serializers import ChannelSerializer, ChannelMemberSerializer, MemberBaseSerializer, MemberSerializer
+from ..serializers import ChannelSerializer, ChannelMemberSerializer, MemberSerializer
 # from utils.helpers import get_privacy_filtered_results
 
 
@@ -89,6 +89,7 @@ class ChannelListView(BaseView):
             'logo', 'moderator', 'network').order_by('name')
 
         queryset = list(chain(admin_channels, member_channels, other_channels))
+        queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
 
     def post(self, request, network_uid):
@@ -139,7 +140,8 @@ class ChannelListView(BaseView):
             Post.create_channel_post(channel)
             # inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
             # channel_member.create_inappnotifications(inappnotification_type, user=self.user)
-            serializer = ChannelSerializer(instance=channel, network=self.network, user=self.user)
+            channel = Channel.objects.filter(uid=channel.uid).annotate_for_user(self.user)[0]
+            serializer = ChannelSerializer(instance=channel)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -187,7 +189,8 @@ class ChannelDetailView(BaseView):
         if (channel.access == Channel.AccessTypes.Hidden.value):
             if not member or not ChannelMember.objects.filter(channel=channel, member=member).exists():
                 raise ErrorPermissions()
-        serializer = ChannelSerializer(instance=channel, network=self.network, user=self.user)
+        channel = Channel.objects.filter(uid=channel.uid).annotate_for_user(self.user)[0]
+        serializer = ChannelSerializer(instance=channel)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def put(self, request, channel_uid):
@@ -202,7 +205,8 @@ class ChannelDetailView(BaseView):
             form.save_m2m(channel)
             channel.save()
             channel.delete_from_cache()
-            serializer = ChannelSerializer(instance=channel, network=self.network, user=self.user)
+            channel = Channel.objects.filter(uid=channel.uid).annotate_for_user(self.user)[0]
+            serializer = ChannelSerializer(instance=channel)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)

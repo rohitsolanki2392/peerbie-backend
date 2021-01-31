@@ -4,22 +4,18 @@ from datetime import datetime
 from rest_framework import serializers
 
 from networks.serializers import NetworkBaseSerializer
-from payments.models import Transaction, UsersCurrentPlan, Reward, PointTotal
+from payments.models import Transaction, UsersCurrentPlan, PointTotal
 from users.serializers import UserSerializer, ImageSerializer
+from api.serializers import BaseSerializer
 
 
-class TransactionSerializer(serializers.ModelSerializer):
+class TransactionSerializer(serializers.ModelSerializer, BaseSerializer):
     user = serializers.SerializerMethodField()
     network = serializers.SerializerMethodField()
     subscription_plan = serializers.SerializerMethodField()
     state = serializers.CharField(source='get_state_display')
     subscription_stripe_data = serializers.SerializerMethodField()
     action = serializers.CharField(source='action_string')
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(TransactionSerializer, self).__init__(*args, **kwargs)
 
     class Meta:
         model = Transaction
@@ -28,11 +24,11 @@ class TransactionSerializer(serializers.ModelSerializer):
                   'subscription_stripe_data', 'action')
 
     def get_user(self, obj):
-        return UserSerializer(instance=obj.user, context={'network': obj.network, 'user': self.user}).data
+        return UserSerializer(instance=obj.user, context={'network': obj.network}).data
 
     def get_network(self, obj):
         if obj.network:
-            return NetworkBaseSerializer(instance=obj.network, context={'network': obj.network, 'user': self.user}).data
+            return NetworkBaseSerializer(instance=obj.network).data
         return None
 
     def get_subscription_plan(self, obj):
@@ -47,16 +43,11 @@ class TransactionSerializer(serializers.ModelSerializer):
             return obj.stripe_response_details
 
 
-class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer):
+class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerializer):
     network = serializers.SerializerMethodField()
     subscription_plan = serializers.SerializerMethodField()
     trial_end = serializers.SerializerMethodField()
     cancel_at = serializers.SerializerMethodField()
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(CurrentPlanSerializerForNormalUser, self).__init__(*args, **kwargs)
 
     class Meta:
         model = UsersCurrentPlan
@@ -65,7 +56,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer):
 
     def get_network(self, obj):
         if obj.network:
-            return NetworkBaseSerializer(instance=obj.network, context={'network': obj.network, 'user': self.user}).data
+            return NetworkBaseSerializer(instance=obj.network).data
         return None
 
     def get_cancel_at(self, obj):
@@ -83,7 +74,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer):
         return 'Trial Over'
 
 
-class CurrentPlanSerializer(serializers.ModelSerializer):
+class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
     user = serializers.SerializerMethodField()
     network = serializers.SerializerMethodField()
     subscription_plan = serializers.SerializerMethodField()
@@ -99,11 +90,6 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
 
     # state = serializers.CharField(source='get_state_display')
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(CurrentPlanSerializer, self).__init__(*args, **kwargs)
-
     class Meta:
         model = UsersCurrentPlan
         fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network',
@@ -111,11 +97,11 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
                   'payment_method', 'cancel_at', 'subscription_stripe_data', 'purchased_plan')
 
     def get_user(self, obj):
-        return UserSerializer(instance=obj.user, context={'network': obj.network, 'user': self.user}).data
+        return UserSerializer(instance=obj.user, context={'network': obj.network}).data
 
     def get_network(self, obj):
         if obj.network:
-            return NetworkBaseSerializer(instance=obj.network, context={'network': obj.network, 'user': self.user}).data
+            return NetworkBaseSerializer(instance=obj.network).data
         return None
 
     def get_canceled_at(self, obj):
@@ -160,7 +146,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer):
         return obj.subscription_created_date != obj.termination_request_date
 
 
-class NetworkRewardSerializer(serializers.ModelSerializer):
+class NetworkRewardSerializer(serializers.ModelSerializer, BaseSerializer):
     points = serializers.SerializerMethodField()
     images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
     username = serializers.CharField(source='user.username')

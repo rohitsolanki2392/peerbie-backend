@@ -74,7 +74,7 @@ from folders.models import Folder, ToDoList
 from issues.models import Product, Project, ToDo, Issue
 
 from networks.serializers import NetworkSerializer, MemberSerializer, MemberListSerializer, MemberBaseSerializer
-from network_settings.serializers import RoleSerializer, DepartmentSerializer, SubscriptionTemplateSerializer
+from network_settings.serializers import DepartmentSerializer, SubscriptionTemplateSerializer
 from posts.serializers import CategorySerializer
 from issues.serializers import ProductSerializer, ProjectSerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
@@ -147,16 +147,10 @@ class NetworkListView(generics.GenericAPIView):
         if page is not None:
             serializer = self.serializer_class(
                 page, many=True, user=self.user)
-            if self.point:
-                serializer = self.serializer_class(
-                    page, many=True, user=self.user, point=self.point)
             return self.get_paginated_response(serializer.data)
         else:
             serializer = self.serializer_class(
                 queryset, many=True, user=self.user)
-            if self.point:
-                serializer = self.serializer_class(
-                    queryset, many=True, user=self.user, point=self.point)
         return Response(serializer.data)
 
     def get(self, request):
@@ -1551,15 +1545,15 @@ class PostCategoryListViewBase(BaseView):
                          })
 
 
-class RoleListViewBase(BaseView):
-    # Lists all the network roles.
+# class RoleListViewBase(BaseView):
+#     # Lists all the network roles.
 
-    serializer_class = RoleSerializer
+#     serializer_class = RoleSerializer
 
-    def get(self, request, network_uid):
-        network = get_object_or_404(Network, pk=network_uid)
-        queryset = network.roles.all()
-        return self.paginate(queryset)
+#     def get(self, request, network_uid):
+#         network = get_object_or_404(Network, pk=network_uid)
+#         queryset = network.roles.all()
+#         return self.paginate(queryset)
 
 
 class MembershipVerification(GenericView):
@@ -3153,34 +3147,17 @@ class MemberRewardsView(BaseView):
 
     def custom_paginate(self, queryset):
         """Paginator for all views."""
-        s = datetime.now()
         page = self.paginate_queryset(queryset)
-        e = datetime.now()
-        print ((e - s).total_seconds(), "------------")
         if page is not None:
-            if self.point:
-                serializer = self.serializer_class(
-                    page, many=True, network=self.network,
-                    user=self.user, point=self.point,
-                    request_data=self.request.GET)
-            else:
-                serializer = self.serializer_class(
-                    page, many=True, network=self.network,
-                    user=self.user, request_data=self.request.GET)
-            s = datetime.now()
+            serializer = self.serializer_class(
+                page, many=True, network=self.network,
+                user=self.user, request_data=self.request.GET)
             d = serializer.data
-            e = datetime.now()
-            print ((e - s).total_seconds(), "------------")
             return self.get_paginated_response(d)
         else:
-            if self.point:
-                serializer = self.serializer_class(
-                    queryset, many=True, network=self.network,
-                    user=self.user, point=self.point, request_data=self.request.GET)
-            else:
-                serializer = self.serializer_class(
-                    queryset, many=True, network=self.network,
-                    user=self.user, request_data=self.request.GET)
+            serializer = self.serializer_class(
+                queryset, many=True, network=self.network,
+                user=self.user, request_data=self.request.GET)
         return Response(serializer.data)
 
     def get(self, request, network_uid):

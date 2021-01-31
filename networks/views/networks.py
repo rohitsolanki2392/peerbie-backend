@@ -3190,7 +3190,7 @@ class MemberRewardsView(BaseView):
 
         queryset = Member.objects.filter(
             network=network, state=Member.States.Active.value).exclude(
-            member_role__role__slug='external').order_by('member_weekly_reward__weekly_points')
+            member_role__role__slug='external')
         # return self.paginate(queryset)
 
         serializer = NetworkRewardSerializer(

@@ -1,6 +1,6 @@
 import copy
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 
 from celery.task import task
 from dateutil import parser
@@ -429,3 +429,64 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
     #         from payments.models import Reward
     #         credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
     #                                        condition_table=obj, network=network, instance=obj)
+
+
+def populate_from_rewards():
+    from payments.models import DailyPoints, WeeklyPoints, MonthlyPoints, PointTotal, Reward
+    DailyPoints.objects.all().delete()
+    WeeklyPoints.objects.all().delete()
+    MonthlyPoints.objects.all().delete()
+    PointTotal.objects.all().delete()
+    rewards = Reward.objects.filter(network__isnull=False).order_by('created')
+    for reward in rewards:
+        try:
+            int(reward.reward_value)
+        except:
+            continue
+        daily_date = date(day=reward.created.day, month=reward.created.month, year=reward.created.month)
+        week_date = WeeklyPoints.get_week_starting_day(reward.created.date())
+        print(week_date)
+        month_date = MonthlyPoints.get_month_starting_day(reward.created)
+        user = reward.user
+        member = reward.member
+        network = reward.network
+        daily_points, created = DailyPoints.objects.get_or_create(user=user, member=member,
+                                                                  network=network,
+                                                                  date=daily_date)
+        weekly_points, created_weekly = WeeklyPoints.objects.get_or_create(user=user, member=member,
+                                                                           network=network,
+                                                                           date=week_date)
+        monthly_points, created_monthly = MonthlyPoints.objects.get_or_create(user=user, member=member,
+                                                                              network=network,
+                                                                              date=month_date)
+        point_total, created_total = PointTotal.objects.get_or_create(user=user, network=network)
+        if created_monthly:
+            previous_monthly_points = MonthlyPoints.objects.filter(
+                user=user, member=member, network=network).exclude(
+                date=month_date).order_by('-date').first()
+
+            monthly_points.starting_points = previous_monthly_points.total_point \
+                if previous_monthly_points else 0
+        if created_weekly:
+            # previous_weekday = WeeklyPoints.get_week_starting_day(week_date-timedelta(days=1))
+            previous_weekly_points = WeeklyPoints.objects.filter(
+                user=user, member=member, network=network).exclude(
+                date=week_date).order_by('-date').first()
+
+            weekly_points.starting_points = previous_weekly_points.total_point \
+                if previous_weekly_points else 0
+        if created:
+            previous_points = DailyPoints.objects.filter(
+                user=user, member=member, network=network).exclude(
+                date=daily_date).order_by('-created').first()
+
+            daily_points.starting_points = previous_points.total_point if previous_points else 0
+
+        daily_points.daily_points += int(reward.reward_value)
+        weekly_points.weekly_points += int(reward.reward_value)
+        monthly_points.monthly_points += int(reward.reward_value)
+        point_total.total += int(reward.reward_value)
+        weekly_points.save()
+        daily_points.save()
+        monthly_points.save()
+        point_total.save()

@@ -17,7 +17,7 @@ from django.utils.translation import ugettext as _
 from django.db import models
 from django.db.models.signals import post_save, pre_delete
 from django.conf import settings
-from django.db.models import Q, QuerySet, FloatField, Sum  # , Sum
+from django.db.models import Q, QuerySet, FloatField, Sum, Count  # , Sum
 # from django.db.models import QuerySet
 
 from django.contrib.postgres.fields import ArrayField, JSONField
@@ -754,64 +754,142 @@ class Member(models.Model, CacheableMixin):
         return None
 
     def get_points(self, filter_by=None, year=None):
-        queryset = self.member_daily_reward.all()
+        from payments.models import PointTotal
+        starting_point = 0
+        points = 0
         if filter_by == 'All Time':
-            queryset = queryset
+            starting_point = 0
+            total_points = PointTotal.objects.filter(user=self.user, network=self.network).first()
+            points = total_points.total if total_points else 0
         elif filter_by == 'Daily':
-            queryset = queryset.filter(date__gte=datetime.now().date())
+            today = date.today()
+            daily_reward = self.member_daily_reward.filter(date=today).first()
+            starting_point = daily_reward.starting_points if daily_reward else 0
+            points = daily_reward.daily_points if daily_reward else 0
         elif filter_by == 'Yesterday':
-            filter_date = datetime.now() - timedelta(days=1)
-            queryset = queryset.filter(date__range=[filter_date.date(), datetime.now().date()])
+            yesterday = date.today() - timedelta(days=1)
+            yesterday_reward = self.member_daily_reward.filter(date=yesterday).first()
+            starting_point = yesterday_reward.starting_points if yesterday_reward else 0
+            points = yesterday_reward.daily_points if yesterday_reward else 0
         elif filter_by == 'Weekly':
-            today = date.today()
-            # weekday = today.weekday()
-            week_start_day = today - timedelta(days=today.weekday())
-            # start_delta = timedelta(days=weekday, weeks=1)
-            # start_of_week = today - start_delta
-            end_of_week = week_start_day + timedelta(days=5)
-            queryset = queryset.filter(
-                date__range=[week_start_day, end_of_week])
+            from payments.models import WeeklyPoints
+            week_date = WeeklyPoints.get_week_starting_day()
+            weekly_reward = self.member_weekly_reward.filter(date=week_date).first()
+            points = weekly_reward.weekly_points if weekly_reward else 0
+            starting_point = weekly_reward.starting_points if weekly_reward else 0
         elif filter_by == 'Monthly':
-            today = date.today()
-            starting_date = date(day=1, year=today.year, month=today.month)
-            # end_of_month = today - timedelta(days=today.day)
-            # start_of_month = end_of_month.replace(day=1)
-            queryset = queryset.filter(
-                date__range=[starting_date, today])
+            from payments.models import MonthlyPoints
+            month_date = MonthlyPoints.get_month_starting_day()
+            monthly_reward = self.member_monthly_reward.filter(date=month_date).first()
+            points = monthly_reward.monthly_points if monthly_reward else 0
+            starting_point = monthly_reward.starting_points if monthly_reward else 0
         elif filter_by == 'Yearly':
             if year is None:
                 year = datetime.now().year
-            queryset = queryset.filter(date__year=year)
-        total = queryset.values('daily_points').annotate(
-            reward=Cast('daily_points', FloatField())
-        ).aggregate(Sum('reward'))
-        total_points = total.get('reward__sum', 0)
-        return total_points or 0
+            monthly_rewards = self.member_monthly_reward.filter(date__year=year).order_by('date')
+            starting = monthly_rewards.first()
+            starting_point = starting.starting_points if starting else 0
+            total = monthly_rewards.annotate(reward=Cast('monthly_points', FloatField())).aggregate(Sum('reward'))
+            points = total.get('reward__sum', 0) or 0
+        print(starting_point, points)
+        return starting_point, points
 
-    @property
-    def get_current_rank(self):
-        from payments.models import WeeklyPoints
-        this_week = WeeklyPoints.get_week_starting_day()
-        qs = WeeklyPoints.objects.filter(
-            network=self.network, date=this_week).order_by(
-            '-weekly_points').values_list('member__uid', flat=True)
-        try:
-            return list(qs).index(self.uid) + 1
-        except ValueError:
-            return qs.count() + 1
+    def get_current_rank(self, filter_by=None, year=None):
+        from payments.models import PointTotal, DailyPoints, MonthlyPoints, WeeklyPoints
+        if filter_by == 'All Time':
+            qs = list(PointTotal.objects.filter(network=self.network).order_by(
+                '-total').values_list('user__username', flat=True))
+            try:
+                return list(qs).index(self.user.username) + 1
+            except ValueError:
+                return len(qs) + 1
+        elif filter_by == 'Daily':
+            today = date.today()
+            qs = list(DailyPoints.objects.filter(date=today, network=self.network).order_by(
+                '-daily_points').values_list('member__uid', flat=True))
+            try:
+                return list(qs).index(self.uid) + 1
+            except ValueError:
+                return len(qs) + 1
+        elif filter_by == 'Yesterday':
+            yesterday = date.today() - timedelta(days=1)
+            qs = list(DailyPoints.objects.filter(date=yesterday, network=self.network).order_by(
+                '-daily_points').values_list('member__uid', flat=True))
+            try:
+                return list(qs).index(self.uid) + 1
+            except ValueError:
+                return len(qs) + 1
+        elif filter_by == 'Weekly':
+            week_date = WeeklyPoints.get_week_starting_day()
+            qs = list(WeeklyPoints.objects.filter(date=week_date, network=self.network).order_by(
+                '-weekly_points').values_list('member__uid', flat=True))
+            try:
+                return list(qs).index(self.uid) + 1
+            except ValueError:
+                return len(qs) + 1
+        elif filter_by == 'Monthly':
+            month_date = MonthlyPoints.get_month_starting_day()
+            qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network).order_by(
+                '-monthly_points').values_list('member__uid', flat=True))
+            try:
+                return list(qs).index(self.uid) + 1
+            except ValueError:
+                return len(qs) + 1
+        elif filter_by == 'Yearly':
+            if year is None:
+                year = datetime.now().year
+            qs = list(MonthlyPoints.objects.filter(date__year=year).values('member').order_by('member').annotate(
+                points=Sum('monthly_points')).order_by('-points').values_list('member__uid', flat=True))
+            try:
+                return list(qs).index(self.uid) + 1
+            except ValueError:
+                return len(qs) + 1
 
-    @property
-    def get_previous_rank(self):
-        from payments.models import WeeklyPoints
-        this_week = WeeklyPoints.get_week_starting_day()
-        previous_week = WeeklyPoints.get_week_starting_day(this_week - timedelta(days=1))
-        qs = WeeklyPoints.objects.filter(
-            network=self.network, date=previous_week).order_by(
-            '-weekly_points').values_list('member__uid', flat=True)
-        try:
-            return list(qs).index(self.uid) + 1
-        except ValueError:
-            return qs.count() + 1
+    def get_previous_rank(self, filter_by=None, year=None):
+        from payments.models import DailyPoints, MonthlyPoints, WeeklyPoints
+        if filter_by == 'All Time':
+            return 1
+        elif filter_by == 'Daily':
+            today = date.today()
+            qs = list(DailyPoints.objects.filter(date=today, network=self.network).order_by(
+                '-starting_points').values_list('member__uid', flat=True))
+            try:
+                return list(qs).index(self.uid) + 1
+            except ValueError:
+                return len(qs) + 1
+        elif filter_by == 'Yesterday':
+            yesterday = date.today() - timedelta(days=1)
+            qs = list(DailyPoints.objects.filter(date=yesterday, network=self.network).order_by(
+                '-starting_points').values_list('member__uid', flat=True))
+            try:
+                return list(qs).index(self.uid) + 1
+            except ValueError:
+                return len(qs) + 1
+        elif filter_by == 'Weekly':
+            week_date = WeeklyPoints.get_week_starting_day()
+            qs = list(WeeklyPoints.objects.filter(date=week_date, network=self.network).order_by(
+                '-starting_points').values_list('member__uid', flat=True))
+            try:
+                return list(qs).index(self.uid) + 1
+            except ValueError:
+                return len(qs) + 1
+        elif filter_by == 'Monthly':
+            month_date = MonthlyPoints.get_month_starting_day()
+            qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network).order_by(
+                '-starting_points').values_list('member__uid', flat=True))
+            try:
+                return list(qs).index(self.uid) + 1
+            except ValueError:
+                return len(qs) + 1
+        elif filter_by == 'Yearly':
+            if year is None:
+                year = datetime.now().year
+            qs = list(MonthlyPoints.objects.filter(date__year=year).values('member').order_by('member').annotate(
+                points=Sum('starting_points')).order_by('-points').values_list('member__uid', flat=True))
+            try:
+                return list(qs).index(self.uid) + 1
+            except ValueError:
+                return len(qs) + 1
 
 
 class ChannelQuerySet(QuerySet):

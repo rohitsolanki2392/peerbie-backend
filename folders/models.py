@@ -52,12 +52,16 @@ class BaseManager(models.Manager):
         return
 
 
-class ToDoListQueryset(models.Manager):
+class ToDoListManager(models.Manager):
     """Filter objects that are Promotions"""
 
     def get_queryset(self):
-        return super(ToDoListQueryset, self).get_queryset().filter(
+        return super(ToDoListManager, self).get_queryset().filter(
             issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)
+
+
+class ToDoListQueryset(FolderQuerySet):
+    pass
 
 
 class Folder(CacheableMixin, models.Model):
@@ -311,7 +315,7 @@ class FolderContents(models.Model):
 
 class ToDoList(Folder):
 
-    objects = ToDoListQueryset()
+    objects = ToDoListManager.from_queryset(ToDoListQueryset)()
 
     class Meta:
         proxy = True

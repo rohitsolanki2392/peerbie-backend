@@ -16,9 +16,10 @@ from network_settings.models import Role, Department
 from geo.models import City
 from users.models import get_user_full_name
 from networks.models import UserActivityLog
+from api.serializers import BaseSerializer
 
 
-class CategorySerializer(serializers.ModelSerializer):
+class CategorySerializer(serializers.ModelSerializer, BaseSerializer):
 
     serviceCategory = serializers.BooleanField(source='service_category')
 
@@ -29,7 +30,7 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = ('serviceCategory', 'name', 'slug')
 
 
-class ChoiceSerializer(serializers.ModelSerializer):
+class ChoiceSerializer(serializers.ModelSerializer, BaseSerializer):
 
     percentage = serializers.SerializerMethodField()
 
@@ -44,7 +45,7 @@ class ChoiceSerializer(serializers.ModelSerializer):
         return 0
 
 
-class VoteSerializer(serializers.ModelSerializer):
+class VoteSerializer(serializers.ModelSerializer, BaseSerializer):
 
     choice = ChoiceSerializer()
 
@@ -53,7 +54,7 @@ class VoteSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class PostSerializer(serializers.ModelSerializer):
+class PostSerializer(serializers.ModelSerializer, BaseSerializer):
     author = serializers.JSONField(source='get_author')
     comment_count = serializers.SerializerMethodField()
     hashtags = serializers.SerializerMethodField()

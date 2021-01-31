@@ -164,7 +164,7 @@ class NetworkRewardSerializer(serializers.ModelSerializer, BaseSerializer):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
         request_data = kwargs.pop('request_data', {})
-        self.filter_by = request_data.get('filter_by', 'All Time')
+        self.filter_by = request_data.get('filter_by', 'Daily')
         self.year = request_data.get('year', None)
         super(NetworkRewardSerializer, self).__init__(*args, **kwargs)
 

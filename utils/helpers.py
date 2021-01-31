@@ -443,9 +443,8 @@ def populate_from_rewards():
             int(reward.reward_value)
         except:
             continue
-        daily_date = date(day=reward.created.day, month=reward.created.month, year=reward.created.month)
+        daily_date = date(day=reward.created.day, month=reward.created.month, year=reward.created.year)
         week_date = WeeklyPoints.get_week_starting_day(reward.created.date())
-        print(week_date)
         month_date = MonthlyPoints.get_month_starting_day(reward.created)
         user = reward.user
         member = reward.member

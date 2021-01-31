@@ -79,7 +79,7 @@ class ToDoListView(BaseView):
                 return self.get_paginated_response(serializer.data)
         else:
             serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user)
+                queryset, many=True)
         return Response(serializer.data)
 
     def get(self, request, todolist_uid):
@@ -145,7 +145,7 @@ class ToDoListView(BaseView):
         if post and not filtered:
             return self.paginate(queryset, post)
 
-        return Response(ToDoSerializer(queryset, many=True).data)
+        return self.paginate(queryset)
 
     def filter_results(self, queryset):
         "Apply filter to the queryset"

@@ -247,7 +247,8 @@ class ToDoListDetailView(BaseView):
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
-        serializer = FolderSerializer(instance=todolist, network=self.network, user=self.user)
+        todolist = ToDoList.objects.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
+        serializer = FolderSerializer(instance=todolist)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):

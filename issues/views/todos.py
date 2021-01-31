@@ -69,7 +69,7 @@ class ToDoListView(BaseView):
 
         page = self.paginate_queryset(queryset)
         if page is not None:
-            serializer = self.serializer_class(page)
+            serializer = self.serializer_class(page, many=True)
             if self.paginator.offset == 0 and post:
                 post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
                 data = [PostSerializer(instance=post).data]

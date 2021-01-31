@@ -350,6 +350,7 @@ class ToDoListView(BaseView):
                 if data.get('network'):
                     network = Network.objects.filter(uid=data.get('network')).first()
                     todo.network = network
+                    self.network = network
                 if not data.get('status', None):
                     todo.status = ToDo.Status.OPEN.value
                 todo.network = todolist.network

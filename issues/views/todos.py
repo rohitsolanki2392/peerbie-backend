@@ -87,7 +87,7 @@ class ToDoListView(BaseView):
         network = todolist.network
         params = self.request.GET
 
-        filter_keys = ['type', 'query', 'channel', 'today', 'past', 'open', 'priority',
+        filter_keys = ['type', 'query', 'channel', 'today', 'past', 'priority',
                        'reminder', 'assigned', 'closedDate', 'completed', 'project', 'product',
                        'assigned_user', 'closed_date', 'status', 'date', 'closed', 'due_date']
 
@@ -108,7 +108,12 @@ class ToDoListView(BaseView):
             if not any(name in params for name in filter_keys):
                 filtered_query = True
                 self.paginator.filtered_query = True
-                queryset = ToDo.objects.filter(folder=todolist, modified__gte=contents_from)
+                if 'open' in params:
+                    queryset = ToDo.objects.filter(
+                        folder=todolist, modified__gte=contents_from, status=ToDo.Status.OPEN.value)
+                else:
+                    queryset = ToDo.objects.filter(folder=todolist, modified__gte=contents_from)
+
             else:
                 filtered_query = False
                 self.paginator.filtered_query = False

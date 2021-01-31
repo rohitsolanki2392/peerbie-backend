@@ -75,9 +75,9 @@ class LikeForUserListView(GenericForUserListView):
             #     credit = Reward.assign_to_user(
             #         user=self.user, context=network, reward_trigger=reward_trigger, network=network,
             #         condition_table=obj, member=member)
-
+            member_id = member.uid if member else None
             credit = validate_assign_reward.delay(instance_id=obj.uid, instance_type='Like', slug=slug,
-                                                  member_id=member.uid, user_id=obj.user.id,
+                                                  member_id=member_id, user_id=obj.user.id,
                                                   network_id=self.network.uid)
         # else:
         #     if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).exists():

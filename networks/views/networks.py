@@ -3129,8 +3129,9 @@ class ActiveMembersListView(BaseView):
                     text=comment_text, user=self.user, network=network,
                     content=post,
                     post=post)
+                member_id = member.uid if member else None
                 validate_assign_reward.delay(instance_id=comment.uid, instance_type='Comment',
-                                             slug='start-end-day', member_id=member.uid, user_id=self.user.id,
+                                             slug='start-end-day', member_id=member_id, user_id=self.user.id,
                                              network_id=network.uid)
                 comment.save()
 

@@ -275,9 +275,9 @@ class CommentForUserListView(GenericForUserListView):
             inappnotification_type = InAppNotificationType.objects.get(slug='comment-reply')
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)
-
+        network_id = obj.content.network.uid if obj.content.network else None
         credit = validate_assign_reward.delay(instance_id=obj.uid, instance_type='Comment',
-                                              user_id=self.user.id, network_id=obj.content.network.uid)
+                                              user_id=self.user.id, network_id=network_id)
         # network = obj.content.network
         # if network and network.points_earning:
         #     member = Member.objects.filter(network=network, user=self.user).first()

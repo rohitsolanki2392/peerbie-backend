@@ -157,8 +157,8 @@ class NetworkRewardSerializer(serializers.ModelSerializer, BaseSerializer):
     primary_role = serializers.CharField(source='get_primary_role')
     formatted_role = serializers.CharField(source='get_formatted_role')
     starting_point = serializers.SerializerMethodField()
-    current_rank = serializers.IntegerField(source='get_current_rank')
-    previous_rank = serializers.IntegerField(source='get_previous_rank')
+    current_rank = serializers.SerializerMethodField()
+    previous_rank = serializers.SerializerMethodField()
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -178,12 +178,15 @@ class NetworkRewardSerializer(serializers.ModelSerializer, BaseSerializer):
                   ]
 
     def get_points(self, obj):
-        self.points = obj.get_points(self.filter_by, self.year)
-        return self.points
+        starting_point, points = obj.get_points(self.filter_by, self.year)
+        return points
 
     def get_starting_point(self, obj):
-        points = self.points or obj.get_points(self.filter_by, self.year)
-        point_total = PointTotal.objects.filter(network=obj.network, user=obj.user).first()
-        if point_total:
-            return point_total.total - points
-        return 0
+        starting_point, points = obj.get_points(self.filter_by, self.year)
+        return starting_point
+
+    def get_current_rank(self, obj):
+        return obj.get_current_rank(self.filter_by, self.year)
+
+    def get_previous_rank(self, obj):
+        return obj.get_previous_rank(self.filter_by, self.year)

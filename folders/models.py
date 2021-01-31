@@ -52,7 +52,7 @@ class BaseManager(models.Manager):
         return
 
 
-class ToDoListQueryset(models.Manager):
+class ToDoListQueryset(FolderQuerySet):
     """Filter objects that are Promotions"""
 
     def get_queryset(self):

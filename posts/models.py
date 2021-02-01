@@ -631,19 +631,21 @@ class Post(CacheableMixin, GeoObject):
     @cached
     def attachment_details(self):
         response = {}
+        if not self.attachments.exists():
+            return response
         if self.photo_attachments:
             response['gallery'] = self.photo_attachments
-        if self.url_attachments:
+        elif self.url_attachments:
             response['url'] = self.url_attachments
-        if self.member_attachments:
+        elif self.member_attachments:
             response['member'] = self.member_attachments
-        if self.location_attachments:
+        elif self.location_attachments:
             response['location'] = self.location_attachments
-        if self.doc_attachments:
+        elif self.doc_attachments:
             response['doc'] = self.doc_attachments
-        if self.audio_attachments:
+        elif self.audio_attachments:
             response['audio'] = self.audio_attachments
-        if self.video_attachments:
+        elif self.video_attachments:
             response['video'] = self.video_attachments
         return response
 

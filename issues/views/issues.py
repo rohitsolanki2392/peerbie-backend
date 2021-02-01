@@ -256,7 +256,7 @@ class IssueListView(IssueViewBase):
                 member_id = self.member.uid if self.member else None
                 validate_assign_reward.delay(instance_id=issue.uid, instance_type='Issue', slug='add-issue',
                                              member_id=member_id, user_id=self.user.id,
-                                             network_id=self.network.uid)
+                                             network_id=issue.network_id)
                 inappnotification_type = InAppNotificationType.objects.get(slug='issue')
                 for p in multiple_issues:
                     if folder.visible:

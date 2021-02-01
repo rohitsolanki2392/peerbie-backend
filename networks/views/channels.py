@@ -76,20 +76,19 @@ class ChannelListView(BaseView):
             uids = queryset.fulltext(query).values_list('uid', flat=True)
             queryset = Channel.objects.filter(uid__in=uids)
         admin_channels = Channel.objects.filter(network=network, moderator=self.user).select_related(
-            'logo', 'moderator', 'network').order_by('name')
+            'logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
         channels_uids = ChannelMember.objects.filter(
             state=ChannelMember.States.Active.value, channel__network=network,
             member__user=self.user).values_list('channel_id', flat=True)
         member_channels = Channel.objects.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
-            uid__in=channels_uids).select_related('logo', 'moderator', 'network').order_by('name')
+            uid__in=channels_uids).select_related('logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
         other_channels = queryset.filter(
             access__in=[Channel.AccessTypes.Open.value, Channel.AccessTypes.Closed.value]).exclude(
             uid__in=admin_channels.values_list('uid', flat=True)).exclude(
             uid__in=member_channels.values_list('uid', flat=True)).select_related(
-            'logo', 'moderator', 'network').order_by('name')
+            'logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
 
         queryset = list(chain(admin_channels, member_channels, other_channels))
-        queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
 
     def post(self, request, network_uid):

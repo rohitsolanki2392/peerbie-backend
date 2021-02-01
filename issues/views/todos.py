@@ -2,6 +2,7 @@ import logging
 # import ast
 # import operator
 # import math
+from functools import reduce
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 from django.db.models.functions.datetime import TruncDay
@@ -26,9 +27,9 @@ from rest_framework import status
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
 
-from posts.models import Post, Category
+from posts.models import Post
 from generic.models import Reminder
-from ..models import ToDo, Attachment, Issue, Product, Project
+from ..models import ToDo, Attachment, Issue, Project
 from ..forms import IssueForm
 from ..serializers import ToDoSerializer
 
@@ -42,7 +43,7 @@ from folders.models import ToDoList, FolderContents
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
-from posts.serializers import PostSerializer
+# from posts.serializers import PostSerializer
 from utils.helpers import get_privacy_filtered_results, validate_assign_reward
 
 loger = logging.getLogger('todo')
@@ -64,23 +65,23 @@ class ToDoListView(BaseView):
 
     serializer_class = ToDoSerializer
 
-    def paginate(self, queryset, post=None):
-        """Paginator for all views."""
+    # def paginate(self, queryset, post=None):
+    #     """Paginator for all views."""
 
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.serializer_class(page)
-            if self.paginator.offset == 0 and post:
-                post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
-                data = [PostSerializer(instance=post).data]
-                data.extend(serializer.data)
-                return self.get_paginated_response(data)
-            else:
-                return self.get_paginated_response(serializer.data)
-        else:
-            serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user)
-        return Response(serializer.data)
+    #     page = self.paginate_queryset(queryset)
+    #     if page is not None:
+    #         serializer = self.serializer_class(page, many=True)
+    #         if self.paginator.offset == 0 and post:
+    #             post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
+    #             data = [PostSerializer(instance=post).data]
+    #             data.extend(serializer.data)
+    #             return self.get_paginated_response(data)
+    #         else:
+    #             return self.get_paginated_response(serializer.data)
+    #     else:
+    #         serializer = self.serializer_class(
+    #             queryset, many=True)
+    #     return Response(serializer.data)
 
     def get(self, request, todolist_uid):
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
@@ -91,7 +92,7 @@ class ToDoListView(BaseView):
                        'reminder', 'assigned', 'closedDate', 'completed', 'project', 'product',
                        'assigned_user', 'closed_date', 'status', 'date', 'closed', 'due_date']
 
-        todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
+        # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         if network:
             if not Member.objects.filter(network=network, user=self.user).exists():
                 raise ErrorCredentials()
@@ -114,18 +115,12 @@ class ToDoListView(BaseView):
                 self.paginator.filtered_query = False
                 queryset = ToDo.objects.filter(folder=todolist)
 
-            # filtered_query = True
-            # self.paginator.filtered_query = True
-            # queryset = ToDo.objects.filter(folder=todolist, modified__gte=contents_from)
-
             if limit and offset and int(limit) + int(offset) >= queryset.count() and \
                     filtered_query or not queryset:
                 self.paginator.filtered_query = False
                 queryset = ToDo.objects.filter(folder=todolist, modified__lte=contents_from)
 
-            products = get_privacy_filtered_results(member, Product.objects.all(), self.user)
-            projects = get_privacy_filtered_results(member, Project.objects.all(), self.user)
-            queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
+            projects = get_privacy_filtered_results(member, Project.objects.filter(network=network), self.user)
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
             author_todos = queryset.filter(user=self.user)
 
@@ -135,44 +130,53 @@ class ToDoListView(BaseView):
             queryset = ToDo.objects.filter(folder=todolist)
         queryset = self.filter_results(queryset)
         queryset = queryset.annotate_for_user(self.user)
-        post = Post.objects.filter(
-            author=todolist.user,
-            collection_post=True, category=Category.objects.get(slug='status'),
-            uid__in=todo_uids).first()
+        # post = Post.objects.filter(
+        #     author=todolist.user,
+        #     collection_post=True, category=Category.objects.get(slug='status'),
+        #     uid__in=todo_uids).first()
         # folder_contents = FolderContents.objects.filter(folder=todolist)
-        params = self.request.GET
-        filtered = any([i for i in params if i in filter_keys])
-        if post and not filtered:
-            return self.paginate(queryset, post)
+        # params = self.request.GET
+        # filtered = any([i for i in params if i in filter_keys])
+        # if post and not filtered:
+        #     return self.paginate(queryset, post)
 
-        return Response(ToDoSerializer(queryset, many=True).data)
+        return self.paginate(queryset)
 
     def filter_results(self, queryset):
         "Apply filter to the queryset"
 
-        sort_order = []
+        # sort_order = []
         params = self.request.GET
         sorting = False
-        filter_name = params.get('type', None)
-        if filter_name:
-            queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
+        filter_conditions = []
+        if params.get('type', None):
+            filter_name = params.get('type', None)
+            filter_conditions.append(Q(type=ToDo.Types.from_slug(filter_name)))
+
+            # queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
 
         # Fulltext filter
-        query = params.get('query', '')
-        if query:
-            queryset = queryset.filter(
+        if params.get('query', ''):
+            query = params.get('query', '')
+
+            filter_conditions.append(
                 Q(title__icontains=query) |
                 Q(description__icontains=query) |
                 Q(tags__name__icontains=query))
 
-        sort_order.append('-created')
-        queryset = queryset.order_by(*sort_order)
+            # queryset = queryset.filter(
+            #     Q(title__icontains=query) |
+            #     Q(description__icontains=query) |
+            #     Q(tags__name__icontains=query))
 
         channel = params.get('channel', None)
         if channel:
-            queryset = queryset.filter(channel_id=channel)
+            filter_conditions.append(Q(channel_id=channel))
+            # queryset = queryset.filter(channel_id=channel)
         if 'today' in params:
-            queryset = queryset.filter(closed_date__date=datetime.now().date(), status=ToDo.Status.CLOSED.value)
+            filter_conditions.append(Q(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date()))
+
+            # queryset = queryset.filter(closed_date__date=datetime.now().date(), status=ToDo.Status.CLOSED.value)
         if 'past' in params:
             today = date.today()
             weekday = today.weekday()
@@ -181,70 +185,102 @@ class ToDoListView(BaseView):
             end_of_week = start_of_week + timedelta(days=5)
 
             end_of_month = today - timedelta(days=today.day)
-            queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
+            filter_conditions.append(
+                Q(status=ToDo.Status.OPEN.value) &
                 Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
                 Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
                 Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
                 Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
+            # queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
+            #     Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
+            #     Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
+            #     Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
+            #     Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
 
         if 'open' in params:
-            queryset = queryset.filter(status=ToDo.Status.OPEN.value)
+            filter_conditions.append(Q(status=ToDo.Status.OPEN.value))
+
+            # queryset = queryset.filter(status=ToDo.Status.OPEN.value)
         if 'priority' in params:
             priority = params.get('priority')
-            queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))
-        if 'reminder' in params:
-            uids = Reminder.objects.filter(
-                user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
-                content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-            queryset = ToDo.objects.filter(uid__in=uids).annotate_for_user(self.user)
+            filter_conditions.append(Q(priority=ToDo.PriorityType.from_slug(priority)))
+
+            # queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))
+
         if 'assigned' in params:
-            queryset = queryset.filter(assignee=self.user)
+            filter_conditions.append(Q(assignee=self.user))
+
+            # queryset = queryset.filter(assignee=self.user)
         if 'closedDate' in params:
             closed_date = dparser.parse(params.get('closedDate'), fuzzy=True)
-            queryset = queryset.filter(closed_date__date=closed_date.date())
+            filter_conditions.append(Q(closed_date__date=closed_date.date()))
+            # queryset = queryset.filter(closed_date__date=closed_date.date())
         if 'completed' in params:
-            queryset = queryset.filter(closed_date__isnull=False)
+            filter_conditions.append(Q(closed_date__isnull=False))
+
+            # queryset = queryset.filter(closed_date__isnull=False)
         if 'project' in params:
-            queryset = queryset.filter(project__slug=params.get('project'))
-        if 'product' in params:
-            queryset = queryset.filter(product__slug=params.get('product'))
+            filter_conditions.append(Q(project__slug=params.get('project')))
+
+            # queryset = queryset.filter(project__slug=params.get('project'))
         if 'assigned_user' in params:
-            queryset = queryset.filter(assignee__username=params.get('assigned_user'))
+            filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
+
+            # queryset = queryset.filter(assignee__username=params.get('assigned_user'))
 
         if 'status' in params:
             status = params.get('status')
-            queryset = queryset.filter(status=Issue.Status.from_slug(status))
+            filter_conditions.append(Q(status=Issue.Status.from_slug(status)))
+
+            # queryset = queryset.filter(status=Issue.Status.from_slug(status))
 
         if 'date' in params:
             sorting = True
             created_date = dparser.parse(params.get('date'), fuzzy=True)
-            queryset = queryset.filter(
+            filter_conditions.append(
                 Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value)).order_by('created')
+                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value))
+            # queryset = queryset.filter(
+            #     Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
+            #     Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value)).order_by('created')
 
         if 'closed' in params:
             closed = params.get('closed')
             if closed == 'Today':
-                queryset = queryset.filter(closed_date__date=datetime.now().date())
+                filter_conditions.append(Q(closed_date__date=datetime.now().date()))
+                # queryset = queryset.filter(closed_date__date=datetime.now().date())
             elif closed == 'Yesterday':
                 filter_date = datetime.now() - timedelta(days=1)
-                queryset = queryset.filter(closed_date__date=filter_date.date())
+                filter_conditions.append(Q(closed_date__date=filter_date.date()))
+                # queryset = queryset.filter(closed_date__date=filter_date.date())
             elif closed == 'Last Week':
                 today = date.today()
                 weekday = today.weekday()
                 start_delta = timedelta(days=weekday, weeks=1)
                 start_of_week = today - start_delta
                 end_of_week = start_of_week + timedelta(days=5)
-                queryset = queryset.filter(
-                    closed_date__date__range=[start_of_week, end_of_week])
+                filter_conditions.append(
+                    Q(closed_date__date__range=[start_of_week, end_of_week]))
+                # queryset = queryset.filter(
+                #     closed_date__date__range=[start_of_week, end_of_week])
             elif closed == 'Last Month':
                 today = date.today()
                 end_of_month = today - timedelta(days=today.day)
                 start_of_month = end_of_month.replace(day=1)
-                queryset = queryset.filter(
-                    closed_date__date__range=[start_of_month, end_of_month])
+                filter_conditions.append(
+                    Q(closed_date__date__range=[start_of_month, end_of_month]))
+                # queryset = queryset.filter(
+                #     closed_date__date__range=[start_of_month, end_of_month])
             elif closed == 'All Time':
-                queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
+                filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
+                # queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
+        queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+
+        if 'reminder' in params:
+            uids = Reminder.objects.filter(
+                user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
+                content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+            queryset = ToDo.objects.filter(uid__in=uids).annotate_for_user(self.user)
 
         due_date = params.get('due_date', None)
         sort_priority = params.get('sort_priority', None)
@@ -423,7 +459,7 @@ class ToDoListView(BaseView):
                 member_id = self.member.uid if self.member else None
                 validate_assign_reward.delay(instance_id=todo.uid, instance_type='Issue', slug='add-todo',
                                              member_id=member_id, user_id=self.user.id,
-                                             network_id=self.network.uid)
+                                             network_id=todo.network_id)
                 todo.save()
 
                 for assigned_user in valid_assigned_users:
@@ -648,7 +684,7 @@ class ToDoForUserListView(BaseView):
     """
     Lists all the todolists associated with the user.
 
-    url: alpha/users/<username>/todolist/
+    url: alpha/users/<username>/todos/
 
     form: folders.forms.FolderForm
 
@@ -722,14 +758,15 @@ class ToDoForUserListView(BaseView):
         return self.paginate(queryset)
 
     def filter_results(self, queryset):
-        # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
 
         params = self.request.GET
         sorting = False
 
         filter_name = params.get('type', None)
+        filter_conditions = []
         if filter_name:
-            queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
+            filter_conditions.append(Q(type=ToDo.Types.from_slug(filter_name)))
+            # queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
         # queryset = queryset.filter(assignee=self.user)
 
         # Fulltext filter
@@ -737,18 +774,30 @@ class ToDoForUserListView(BaseView):
         query = params.get('query', '')
         if query:
             if not parent:
-                queryset = queryset.filter(
-                    Q(title__icontains=query) |
-                    Q(description__icontains=query) |
-                    Q(tags__name__icontains=query))
-            else:
-                queryset = queryset.filter(parent__isnull=True).filter(
+                filter_conditions.append(
                     Q(title__icontains=query) |
                     Q(description__icontains=query) |
                     Q(tags__name__icontains=query))
 
+                # queryset = queryset.filter(
+                #     Q(title__icontains=query) |
+                #     Q(description__icontains=query) |
+                #     Q(tags__name__icontains=query))
+            else:
+                filter_conditions.append(Q(parent__isnull=True))
+                filter_conditions.append(
+                    Q(title__icontains=query) |
+                    Q(description__icontains=query) |
+                    Q(tags__name__icontains=query))
+                # queryset = queryset.filter(parent__isnull=True).filter(
+                #     Q(title__icontains=query) |
+                #     Q(description__icontains=query) |
+                #     Q(tags__name__icontains=query))
+
         if 'today' in params:
-            queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
+            filter_conditions.append(Q(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date()))
+
+            # queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
         if 'past' in params:
             today = date.today()
             weekday = today.weekday()
@@ -757,75 +806,117 @@ class ToDoForUserListView(BaseView):
             end_of_week = start_of_week + timedelta(days=5)
 
             end_of_month = today - timedelta(days=today.day)
-            queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
+            filter_conditions.append(
+                Q(status=ToDo.Status.OPEN.value) &
                 Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
                 Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
                 Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
                 Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
+
+            # queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
+            #     Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
+            #     Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
+            #     Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
+            #     Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
         if 'open' in params:
-            queryset = queryset.filter(status=ToDo.Status.OPEN.value)
+            filter_conditions.append(Q(status=ToDo.Status.OPEN.value))
+
+            # queryset = queryset.filter(status=ToDo.Status.OPEN.value)
         if 'closed' in params:
             closed = params.get('closed')
             if closed == 'Today':
-                queryset = queryset.filter(closed_date__date=datetime.now().date())
+                filter_conditions.append(Q(closed_date__date=datetime.now().date()))
+
+                # queryset = queryset.filter(closed_date__date=datetime.now().date())
             elif closed == 'Yesterday':
                 filter_date = datetime.now() - timedelta(days=1)
-                queryset = queryset.filter(closed_date__date=filter_date.date())
+                filter_conditions.append(Q(closed_date__date=filter_date.date()))
+
+                # queryset = queryset.filter(closed_date__date=filter_date.date())
             elif closed == 'Last Week':
                 today = date.today()
                 weekday = today.weekday()
                 start_delta = timedelta(days=weekday, weeks=1)
                 start_of_week = today - start_delta
                 end_of_week = start_of_week + timedelta(days=5)
-                queryset = queryset.filter(
-                    closed_date__date__range=[start_of_week, end_of_week])
+
+                filter_conditions.append(
+                    Q(closed_date__date__range=[start_of_week, end_of_week]))
+
+                # queryset = queryset.filter(
+                #     closed_date__date__range=[start_of_week, end_of_week])
             elif closed == 'Last Month':
                 today = date.today()
                 end_of_month = today - timedelta(days=today.day)
                 start_of_month = end_of_month.replace(day=1)
-                queryset = queryset.filter(
-                    closed_date__date__range=[start_of_month, end_of_month])
+                filter_conditions.append(
+                    Q(closed_date__date__range=[start_of_month, end_of_month]))
+
+                # queryset = queryset.filter(
+                #     closed_date__date__range=[start_of_month, end_of_month])
             elif closed == 'All Time':
-                queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
+                filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
+
+                # queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
 
         if 'priority' in params:
             priority = params.get('priority')
-            queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))
+            filter_conditions.append(Q(priority=ToDo.PriorityType.from_slug(priority)))
+
+            # queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))
+
+        if 'closedDate' in params:
+            closed_date = dparser.parse(params.get('closedDate'), fuzzy=True)
+            filter_conditions.append(Q(closed_date__date=closed_date.date()))
+
+            # queryset = queryset.filter(closed_date__date=closed_date.date())
+        if 'completed' in params:
+            filter_conditions.append(Q(closed_date__isnull=False))
+
+            # queryset = queryset.filter(closed_date__isnull=False)
+        if 'project' in params:
+            filter_conditions.append(Q(project__slug=params.get('project')))
+
+            # queryset = queryset.filter(project__slug=params.get('project'))
+
+        channel = params.get('channel', None)
+        if channel:
+            filter_conditions.append(Q(channel_id=channel))
+
+            # queryset = queryset.filter(channel_id=channel)
+
+        if 'assigned' in params:
+            filter_conditions.append(Q(assignee=self.user))
+
+            # queryset = queryset.filter(assignee=self.user)
+
+        if 'assigned_user' in params:
+            filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
+
+            # queryset = queryset.filter(assignee__username=params.get('assigned_user'))
+
+        if 'status' in params:
+            status = params.get('status')
+            filter_conditions.append(Q(status=Issue.Status.from_slug(status)))
+
+            # queryset = queryset.filter(status=Issue.Status.from_slug(status))
+
+        if 'date' in params:
+            sorting = True
+            created_date = dparser.parse(params.get('date'), fuzzy=True)
+            filter_conditions.append(
+                Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
+                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value))
+            # queryset = queryset.filter(
+            #     Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
+            #     Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value)).order_by('created')
+
+        queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
         if 'reminder' in params:
             uids = Reminder.objects.filter(
                 user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
                 content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
             queryset = ToDo.objects.filter(uid__in=uids).annotate_for_user(self.user)
-        if 'closedDate' in params:
-            closed_date = dparser.parse(params.get('closedDate'), fuzzy=True)
-            queryset = queryset.filter(closed_date__date=closed_date.date())
-        if 'completed' in params:
-            queryset = queryset.filter(closed_date__isnull=False)
-        if 'project' in params:
-            queryset = queryset.filter(project__slug=params.get('project'))
-        if 'product' in params:
-            queryset = queryset.filter(product__slug=params.get('product'))
-
-        channel = params.get('channel', None)
-        if channel:
-            queryset = queryset.filter(channel_id=channel)
-
-        if 'assigned' in params:
-            queryset = queryset.filter(assignee=self.user)
-
-        if 'assigned_user' in params:
-            queryset = queryset.filter(assignee__username=params.get('assigned_user'))
-
-        if 'status' in params:
-            status = params.get('status')
-            queryset = queryset.filter(status=Issue.Status.from_slug(status))
-
-        if 'date' in params:
-            sorting = True
-            created_date = dparser.parse(params.get('date'), fuzzy=True)
-            queryset = queryset.filter(
-                Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value)).order_by('created')
 
         due_date = params.get('due_date', None)
         sort_priority = params.get('sort_priority', None)

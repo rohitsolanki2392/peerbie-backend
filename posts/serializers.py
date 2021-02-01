@@ -324,7 +324,8 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
         if rel_like:
             like = obj.likes.exclude(uid=rel_like).select_related('user').only(
                 'user__username', 'user__first_name', 'user__last_name').first()
-            return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
+            if like:
+                return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
         return {'count': obj.likes.count()}
 
     # @cached
@@ -339,7 +340,8 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
                 if rel_welcome:
                     welcome = Welcome.for_content(member).exclude(uid=rel_welcome).select_related('user').only(
                         'user__username', 'user__first_name', 'user__last_name').first()
-                    return {'user': get_user_full_name(welcome.user), 'count': Welcome.for_content(member).count()}
+                    if welcome:
+                        return {'user': get_user_full_name(welcome.user), 'count': Welcome.for_content(member).count()}
                 return {'count': Welcome.for_content(member).count()}
         return None
 

@@ -53,7 +53,7 @@ class LikeForUserListView(GenericForUserListView):
             #                           network=obj.content.network)
             if obj.content.network:
                 credit = validate_assign_reward.delay(instance_id=obj.uid, instance_type='Like', slug='post-like',
-                                                      user_id=obj.user.id, network_id=self.network.uid)
+                                                      user_id=obj.user.id, network_id=obj.network_id)
         elif obj.content.__class__.__name__ == 'Comment' and isinstance(obj.content.content, Post):
             if obj.content.content.type == Post.Types.QUESTION.value:
                 inappnotification_type = InAppNotificationType.objects.get(slug='question-comment-like')
@@ -78,7 +78,7 @@ class LikeForUserListView(GenericForUserListView):
             member_id = member.uid if member else None
             credit = validate_assign_reward.delay(instance_id=obj.uid, instance_type='Like', slug=slug,
                                                   member_id=member_id, user_id=obj.user.id,
-                                                  network_id=self.network.uid)
+                                                  network_id=network.uid)
         # else:
         #     if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).exists():
         #         reward_trigger = RewardTrigger.objects.filter(

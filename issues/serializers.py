@@ -63,6 +63,8 @@ class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
     type = serializers.CharField(source='type_label')
     status = serializers.CharField(source='status_label')
     priority = serializers.CharField(source='priority_label')
+    project = serializers.JSONField(source='get_project')
+    product = serializers.JSONField(source='get_product')
 
     class Meta:
         model = Issue
@@ -117,6 +119,8 @@ class ToDoSerializer(serializers.ModelSerializer):
     type = serializers.CharField(source='type_label')
     status = serializers.CharField(source='status_label')
     priority = serializers.CharField(source='priority_label')
+    project = serializers.JSONField(source='get_project')
+    product = serializers.JSONField(source='get_product')
 
     class Meta:
         model = Issue
@@ -128,7 +132,7 @@ class ToDoSerializer(serializers.ModelSerializer):
                   'last_comments', 'last_likes', 'product', 'likes_count',
                   'repeat_cycle', 'assigned_user', 'one_off', 'related_content',
                   'due_time', 'post_uid', 'folder_details', 'number_of_opens', 'estimated_time',
-                  'repeat_freequency')
+                  'repeat_freequency', 'project')
 
     @cached
     def get_mentioned_users(self, obj):

@@ -5,6 +5,7 @@ from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
+from django.db.models.aggregates import Count
 from django.contrib.auth.models import User
 from networks.models import Network, Member
 from network_settings.models import Location as NetworkLocation
@@ -297,3 +298,25 @@ class CustomerDetailView(CustomerListView):
 
         customer.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CustomerStautsListView(CustomerListView):
+
+    serializer_class = CustomerSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        else:
+            member = Member.objects.filter(network=network, user=self.user).first()
+
+        queryset = Customer.objects.filter(network=network)
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.values('status').order_by('status').annotate(todos=Count('uid'))
+        resp = []
+        for i in queryset:
+            resp.append({
+                'count': i['todos'], 'status': Customer.Status(i['status']).name,
+                'slug': Customer.Status.to_slug(i['status'])})
+        return Response(resp, status=status.HTTP_200_OK)

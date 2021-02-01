@@ -2,6 +2,7 @@ import logging
 # import ast
 # import operator
 # import math
+from functools import reduce
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 from django.db.models.functions.datetime import TruncDay

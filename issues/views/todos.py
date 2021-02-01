@@ -784,7 +784,8 @@ class ToDoForUserListView(BaseView):
                 #     Q(description__icontains=query) |
                 #     Q(tags__name__icontains=query))
             else:
-                filter_conditions.append(parent__isnull=True).filter(
+                filter_conditions.append(
+                    Q(parent__isnull=True),
                     Q(title__icontains=query) |
                     Q(description__icontains=query) |
                     Q(tags__name__icontains=query))

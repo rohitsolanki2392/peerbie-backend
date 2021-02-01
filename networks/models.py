@@ -791,7 +791,6 @@ class Member(models.Model, CacheableMixin):
             starting_point = starting.starting_points if starting else 0
             total = monthly_rewards.annotate(reward=Cast('monthly_points', FloatField())).aggregate(Sum('reward'))
             points = total.get('reward__sum', 0) or 0
-        print(starting_point, points)
         return starting_point, points
 
     def get_current_rank(self, filter_by=None, year=None):

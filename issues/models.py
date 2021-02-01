@@ -528,7 +528,7 @@ class Issue(models.Model, CacheableMixin):
 
     @property
     def get_project(self):
-        if self.product:
+        if self.project:
             return {'name': self.project.name, 'uid': self.project.uid, 'slug': self.project.slug}
         return None
 

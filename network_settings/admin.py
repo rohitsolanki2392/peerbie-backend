@@ -456,8 +456,10 @@ class SubscriptionTemplateForm(forms.ModelForm):
 
 
 class SubscriptionTemplateAdmin(admin.ModelAdmin):
-    list_display = ('name', 'stripe_price_id', 'network_type', 'fee_type', 'fee')
+    list_display = ('name', 'renewal_freequency', 'role', 'network_type', 'fee_type', 'stripe_price_id')
     raw_id_fields = ('role', 'network')
+    search_fields = ['network']
+    list_filter = ['subscription_type', 'renewal_freequency', 'support', 'cp_enabled', 'role']
     form = SubscriptionTemplateForm
     fieldsets = (
         ('Basic', {

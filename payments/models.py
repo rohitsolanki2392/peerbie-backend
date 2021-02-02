@@ -718,6 +718,7 @@ class Transaction(models.Model):
         CHANGEINTERVAL = 3
         CANCELLED = 3
         CREATESUBSCRIPTION = 3
+        EXTENDTRIAL = 4
 
     PaymentTypes = (
         (None, None),
@@ -834,12 +835,40 @@ class UsersCurrentPlan(models.Model):
     cancelled_stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
     subscription_created_date = models.DateTimeField(null=True, blank=True, verbose_name='Subscription Created')
 
+
+    class Meta:
+        verbose_name = 'Network Current Plan'
+        verbose_name_plural = 'Network Current Plans'
+
+    @property
+    def status(self):
+        today = datetime.now()
+        if not self.termination_date:
+            return 'Paid'
+        if self.trial_end and self.trial_end > today:
+            return 'On Trial'
+
+        if self.termination_date:
+            if self.termination_date < today:
+                'Cancelled'
+
+        return 'Expired'
+
     def get_subscription(self, subscription_id=None):
         if self.stripe_subscription_id or subscription_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
             subscription = stripe.Subscription.retrieve(self.stripe_subscription_id or subscription_id)
             self.update_from_stripe(subscription)
             return subscription
+
+    def extend_trial(self, trial_expiry_date):
+        response = stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
+        action_string = "Extend: Trial"
+        data = self.update_transaction(Transaction.Action.EXTENDTRIAL.value, self.get_subscription(),
+                                       subscription_template=self.subscription_template,
+                                       stripe_charge_id=None, seats=0,
+                                       action_string=action_string, payment_method_id=None)
+        return data
 
     def get_stripe_subscription_item_id(self):
         subscription = self.get_subscription()

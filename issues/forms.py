@@ -5,7 +5,7 @@ from bs4 import BeautifulSoup
 from django import forms
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
-from issues.models import Issue, Attachment, Project
+from issues.models import Issue, Attachment, Project, Customer
 # from utils.forms.fields.datetime import TZAwareDateTimeField
 from uploads.fields import MultipleUploadField
 from uploads.models import Upload, Gallery
@@ -404,3 +404,36 @@ class IssueForm(forms.Form):
             attachment = Attachment(issue=instance, upload=upload)
             attachment.type = Attachment.AttachmentTypes.from_slug(attachment_type)
             attachment.save()
+
+
+class CustomerForm(IssueForm):
+    status = forms.ChoiceField(
+        choices=Customer.States.as_user_friendly_slugs(),
+        initial=Customer.States.NEW.value,
+        required=False
+    )
+
+    def clean_status(self):
+        """Clean product."""
+        status = self.cleaned_data.get('status', None)
+        if status:
+            self.cleaned_data['status'] = Customer.States.from_slug(status)
+        return status
+
+    def save(self):
+
+        # If there's a previous instance, reuse that
+        if self.instance:
+            customer = self.instance
+        else:
+            customer = Issue()
+
+        self.copy_values(customer)
+        customer.type = Customer.Types.from_slug('customer')
+
+        if self.cleaned_data.get('priority'):
+            customer.priority = Issue.PriorityType.from_slug(self.cleaned_data['priority'])
+
+        if self.cleaned_data.get('status'):
+            customer.status = Customer.States.from_slug(self.cleaned_data['status'])
+        return customer

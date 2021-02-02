@@ -146,6 +146,8 @@ class ToDoSerializer(serializers.ModelSerializer):
 
 class CustomerSerializer(BaseIssueSerializer):
 
+    status = serializers.CharField(source='status_label')
+
     class Meta:
         model = Customer
         fields = BaseIssueSerializer.Meta.fields

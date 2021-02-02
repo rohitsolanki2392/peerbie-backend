@@ -734,7 +734,7 @@ class Customer(Issue):
         IN_PROGRESS = 4
 
     def __init__(self, *args, **kwargs):
-        self._meta.get_field('status').choices = Customer.States.choices
+        self._meta.get_field('status').choices = Customer.States.as_user_friendly()
         super(Customer, self).__init__(*args, **kwargs)
 
     class Meta:
@@ -742,7 +742,7 @@ class Customer(Issue):
 
     @property
     def status_label(self):
-        return self.States(str(self.status)).label
+        return self.States.to_slug(self.status)
 
 
 def update_todo_report(sender, instance, **kwargs):

@@ -18,7 +18,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from ..models import Customer, Attachment
-from ..forms import IssueForm
+from ..forms import CustomerForm
 from ..serializers import CustomerSerializer
 
 from utils.helpers import get_privacy_filtered_results
@@ -34,7 +34,7 @@ class CustomerListView(BaseView):
 
     url: alpha/customerlists/<customerlist_uid>/customers/
 
-    form: customers.forms.IssueForm
+    form: customers.forms.CustomerForm
 
     """
 
@@ -122,7 +122,7 @@ class CustomerListView(BaseView):
             if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
                 raise ErrorBadRequest('Invalid Network')
 
-            form = IssueForm(data)
+            form = CustomerForm(data)
 
             if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
                 raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
@@ -223,7 +223,7 @@ class CustomerDetailView(CustomerListView):
             data.pop("images")
             data.setlist('images', images)
 
-        form = IssueForm(data, instance=customer)
+        form = CustomerForm(data, instance=customer)
         if form.is_valid():
             customer = form.save()
             customer.content_privacy = content_privacy

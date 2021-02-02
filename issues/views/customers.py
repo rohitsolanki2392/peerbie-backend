@@ -317,6 +317,6 @@ class CustomerStautsListView(CustomerListView):
         resp = []
         for i in queryset:
             resp.append({
-                'count': i['todos'], 'status': Customer.Status(i['status']).name,
+                'customerCount': i['todos'], 'status': Customer.Status(i['status']).name,
                 'slug': Customer.Status.to_slug(i['status'])})
         return Response(resp, status=status.HTTP_200_OK)

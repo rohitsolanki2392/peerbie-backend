@@ -170,6 +170,11 @@ class SupportView(generics.GenericAPIView):
         return {'IssueStatus': Issue.Status.as_user_friendly_slugs()}
 
     @section
+    def CustomerStates(self):
+        from issues.models import Customer
+        return {'CustomerStates': Customer.States.as_user_friendly_slugs()}
+
+    @section
     def MuteSettings(self):
         from notifications.models import UserNotification
         return {'notificationMethod': UserNotification.NotificationMethod.as_user_friendly_slugs(),

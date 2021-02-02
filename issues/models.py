@@ -13,6 +13,8 @@ from geo.models import Timezone
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
+# from django.utils.translation import ugettext as _
+
 from django.db.models.signals import post_save, post_delete
 
 from django.contrib.contenttypes.models import ContentType
@@ -724,8 +726,23 @@ class ToDo(Issue):
 class Customer(Issue):
     objects = CustomerManager.from_queryset(CustomerQueryset)()
 
+    class States(CustomEnum):
+        INACTIVE = 0
+        NEW = 1
+        TRIAL = 2
+        ACTIVE = 3
+        IN_PROGRESS = 4
+
+    def __init__(self, *args, **kwargs):
+        self._meta.get_field('status').choices = Customer.States.choices
+        super(Customer, self).__init__(*args, **kwargs)
+
     class Meta:
         proxy = True
+
+    @property
+    def status_label(self):
+        return self.States(str(self.status)).label
 
 
 def update_todo_report(sender, instance, **kwargs):

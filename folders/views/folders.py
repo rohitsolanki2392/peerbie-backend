@@ -185,6 +185,7 @@ class FolderListView(BaseView):
                 Post.create_folder_post(folder)
                 folder.share_url = generate_branch_io_share_url(folder)
                 folder.save()
+                folder = Folder.objects.filter(uid=folder.uid).annotate_for_user(self.user)[0]
                 serializer = FolderSerializer(instance=folder, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -263,6 +264,8 @@ class FolderForUserListView(FolderListView):
             folder.following_users.add(user)
         elif not follow and user in folder.following_users.all():
             folder.following_users.remove(user)
+        folder = Folder.objects.filter(uid=folder.uid).annotate_for_user(self.user)[0]
+
         serializer = FolderSerializer(instance=folder, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -633,6 +636,8 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
             else:
                 raise ErrorBadRequest(_('Content already exists in folder'))
             folder.delete_from_cache()
+            folder = Folder.objects.filter(uid=folder.uid).annotate_for_user(self.user)[0]
+
             serializer = IssueSerializer(instance=content, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:

@@ -40,7 +40,7 @@ from generic.models import Reminder
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
-from utils.helpers import get_privacy_filtered_results, validate_assign_reward
+from utils.helpers import get_privacy_filtered_results, validate_assign_reward, remove_reward
 
 loger = logging.getLogger('commands')
 
@@ -345,6 +345,7 @@ class IssueDetailView(IssueViewBase):
                     issue.in_progress_date = datetime.now()
                 if issue.status == Issue.Status.OPEN.value:
                     issue.open_date = datetime.now()
+                    remove_reward.delay(issue.uid, 'issue')
                     issue.number_of_opens += 1
 
                 if issue.status == Issue.Status.CLOSED.value:

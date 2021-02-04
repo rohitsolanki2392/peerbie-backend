@@ -527,14 +527,15 @@ class Profile(models.Model, CacheableMixin):
             'Şimdi hata yonetimini deneyimle',
             'Şimdi yapılacaklar listesi oluşturma!'
         ]
-        if self.last_sent_activity_mail not in conditions_in_order:
-            index = email_condition
-        else:
-            current_index = conditions_in_order.index(self.last_sent_activity_mail)
-            if current_index == len(conditions_in_order) - 1:
-                return
-            else:
-                index = current_index + 1
+        # if self.last_sent_activity_mail not in conditions_in_order:
+        #     index = email_condition
+        # else:
+        #     current_index = conditions_in_order.index(self.last_sent_activity_mail)
+        #     if current_index == len(conditions_in_order) - 1:
+        #         return
+        #     else:
+        #         index = current_index + 1
+        index = email_condition
         self.last_sent_activity_mail = conditions_in_order[index]
         self.save()
         print(self.user.email, mail_subjects[index], 'email/promo_{0}.html'.format(index + 1))

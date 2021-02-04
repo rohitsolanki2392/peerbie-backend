@@ -51,7 +51,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_open_count(self, obj):
         if getattr(obj, 'user_items'):
             uids = obj.user_items.split(', ')
-            return Issue.objects.filter(uid__in=uids).count()
+            return Issue.objects.filter(uid__in=uids, status=Issue.Status.OPEN.value).count()
         return 0
 
 

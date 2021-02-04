@@ -1,4 +1,6 @@
 """Module includes management command that send activity reminder for user."""
+import logging
+
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.utils import timezone
@@ -10,7 +12,7 @@ from geo.models import Country
 from issues.models import Issue, ToDo
 from networks.models import Network, Member
 from posts.models import Post
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMessage, send_mail
 from django.template.loader import get_template
 
 from users.models import Profile
@@ -60,17 +62,23 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
+        logger = logging.getLogger('main')
+        actions = 'Promo Emails Sending Started {0}'.format(datetime.now().strftime("%d %B %Y, %H:%M:%S %p"))
         print('Promo Emails Sending Started')
+        logger.debug('Promo Emails Sending Started')
         last_week = datetime.now() - timedelta(days=10)
         email_sent_users_list = []
-        all_users = User.objects.filter(email__gt='', is_active=True, date_joined__gte=last_week
-                                        ).exclude(profile__isnull=True).exclude(profile__unsubscribe_mails=True)
+        all_users = User.objects.filter(email__gt='', is_active=True).exclude(
+            profile__isnull=True).exclude(profile__unsubscribe_mails=True)
+        all_users = all_users.filter(date_joined__gte=last_week)
 
         # Condition 1 - Users without network:
         users_without_network = all_users.filter(network_member__isnull=True)
         print('Promo Emails For users without Network {0}'.format(users_without_network.count()))
+        logger.debug('Promo Emails For users without Network {0}'.format(users_without_network.count()))
+        actions += '\nPromo Emails For users without Network {0}'.format(users_without_network.count())
         for user in users_without_network:
-            if user.email in email_sent_users_list:
+            if user.email in email_sent_users_list or user.profile.last_sent_activity_mail == 0:
                 continue
             email_sent_users_list.append(user.email)
             user.profile.send_promotion_email(0)
@@ -79,8 +87,10 @@ class Command(BaseCommand):
             exclude(id__in=users_without_network.values_list('id', flat=True))
 
         print('Promo Emails For users without Zoom {0}'.format(users_without_zoom.count()))
+        actions += '\nPromo Emails For users without Zoom {0}'.format(users_without_zoom.count())
+        logger.debug('Promo Emails For users without Zoom {0}'.format(users_without_zoom.count()))
         for user in users_without_zoom:
-            if user.email in email_sent_users_list:
+            if user.email in email_sent_users_list or user.profile.last_sent_activity_mail == 1:
                 continue
 
             email_sent_users_list.append(user.email)
@@ -90,30 +100,37 @@ class Command(BaseCommand):
         single_member_users = all_users.annotate(member_count=Count('network_member__network__member_network')
                                                          ).filter(member_count=1)
         print('Promo Emails For users With network without members {0}'.format(single_member_users.count()))
+        actions += '\nPromo Emails For users With network without members {0}'.format(single_member_users.count())
+        logger.debug('Promo Emails For users With network without members {0}'.format(single_member_users.count()))
         for user in single_member_users:
-            if user.email in email_sent_users_list:
+            if user.email in email_sent_users_list  or user.profile.last_sent_activity_mail == 2:
                 continue
             email_sent_users_list.append(user.email)
             user.profile.send_promotion_email(2)
 
         # 4) a) has a network b) have not been ACTIVE last 3 days
         day_filter = datetime.now() - timedelta(days=3)
-        inactive_users = all_users.annotate(member_count=Count('network_member')).filter(member_count__gte=1, last_login__gte=day_filter)
+        inactive_users = all_users.annotate(member_count=Count('network_member')).filter(
+            member_count__gte=1, last_login__gte=day_filter)
         print('Promo Emails For Inactive users {0}'.format(inactive_users.count()))
+        actions += '\nPromo Emails For Inactive users {0}'.format(inactive_users.count())
+        logger.debug('Promo Emails For Inactive users {0}'.format(inactive_users.count()))
         for user in inactive_users:
-            if user.email in email_sent_users_list:
+            if user.email in email_sent_users_list  or user.profile.last_sent_activity_mail == 3:
                 continue
             email_sent_users_list.append(user.email)
             user.profile.send_promotion_email(3)
         # 5) Same as 4….. You can ignore it now….
         # 6) a) has a network b) has NOT created a single issue at all
-        users_with_network_no_issue_ids = Network.objects.exclude(pk__in=Issue.objects.exclude(network__isnull=True).
-                                                                  values_list('network_id', flat=True)
-                                                                  ).values_list('admin', flat=True).distinct()
+        users_with_network_no_issue_ids = Network.objects.exclude(
+            pk__in=Issue.objects.exclude(network__isnull=True).values_list('network_id', flat=True)
+        ).values_list('admin', flat=True).distinct()
         users_with_network_no_issue = all_users.filter(id__in=users_with_network_no_issue_ids)
         print('Promo Emails For users without Issue {0}'.format(users_with_network_no_issue.count()))
+        actions += '\nPromo Emails For users without Issue {0}'.format(users_with_network_no_issue.count())
+        logger.debug('Promo Emails For users without Issue {0}'.format(users_with_network_no_issue.count()))
         for user in users_with_network_no_issue:
-            if user.email in email_sent_users_list:
+            if user.email in email_sent_users_list or user.profile.last_sent_activity_mail == 4:
                 continue
             email_sent_users_list.append(user.email)
             user.profile.send_promotion_email(4)
@@ -124,10 +141,21 @@ class Command(BaseCommand):
                                                                  ).values_list('admin', flat=True).distinct()
         users_without_todo = all_users.filter(id__in=users_with_network_no_todo_ids)
         print('Promo Emails For users without ToDo {0}'.format(users_without_todo.count()))
+        actions += '\nPromo Emails For users without ToDo {0}'.format(users_without_todo.count())
+        logger.debug('Promo Emails For users without ToDo {0}'.format(users_without_todo.count()))
         for user in users_without_todo:
-            if user.email in email_sent_users_list:
+            if user.email in email_sent_users_list or user.profile.last_sent_activity_mail == 5:
                 continue
             email_sent_users_list.append(user.email)
             user.profile.send_promotion_email(5)
 
         print('Promo Emails Sending Complete')
+        actions += '\nPromo Emails Sending Complete'
+        logger.debug('Promo Emails Sending Complete')
+        send_mail(
+            'Promo emails report {0}'.format(datetime.now().strftime("%d %B %Y")),
+            actions,
+            'no-reply@peerbie.com',
+            ['sudheerkdty@gmail.com'],
+            fail_silently=True,
+        )

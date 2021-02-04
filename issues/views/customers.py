@@ -431,8 +431,15 @@ class CustomerStautsListView(CustomerListView):
         queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.values('status').order_by('status').annotate(todos=Count('uid'))
         resp = []
+        states = Customer.States.as_values()
         for i in queryset:
+            states.pop(i['status'])
+
             resp.append({
-                'customerCount': i['todos'], 'status': Customer.States(i['status']).name,
-                'slug': Customer.States.to_slug(i['status'])})
+                        'customerCount': i['todos'], 'status': Customer.States(i['status']).name,
+                        'slug': Customer.States.to_slug(i['status'])})
+        for k in states:
+            resp.append({
+                'customerCount': 0, 'status': Customer.States(k).name,
+                'slug': Customer.States.to_slug(k)})
         return Response(resp, status=status.HTTP_200_OK)

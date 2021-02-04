@@ -1,3 +1,5 @@
+from functools import reduce
+
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 
@@ -112,34 +114,7 @@ class CustomerListView(BaseView):
         if channel:
             filter_conditions.append(Q(channel_id=channel))
             # queryset = queryset.filter(channel_id=channel)
-        if 'today' in params:
-            filter_conditions.append(Q(status=Customer.Status.CLOSED.value, closed_date__date=datetime.now().date()))
 
-            # queryset = queryset.filter(closed_date__date=datetime.now().date(), status=Customer.Status.CLOSED.value)
-        if 'past' in params:
-            today = date.today()
-            weekday = today.weekday()
-            start_delta = timedelta(days=weekday, weeks=1)
-            start_of_week = today - start_delta
-            end_of_week = start_of_week + timedelta(days=5)
-
-            end_of_month = today - timedelta(days=today.day)
-            filter_conditions.append(
-                Q(status=Customer.Status.OPEN.value) &
-                Q(repeat_cycle=Customer.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
-                Q(repeat_cycle=Customer.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
-                Q(repeat_cycle=Customer.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
-                Q(repeat_cycle=Customer.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
-            # queryset = queryset.filter(status=Customer.Status.OPEN.value).filter(
-            #     Q(repeat_cycle=Customer.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
-            #     Q(repeat_cycle=Customer.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
-            #     Q(repeat_cycle=Customer.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
-            #     Q(repeat_cycle=Customer.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
-
-        if 'open' in params:
-            filter_conditions.append(Q(status=Customer.Status.OPEN.value))
-
-            # queryset = queryset.filter(status=Customer.Status.OPEN.value)
         if 'priority' in params:
             priority = params.get('priority')
             filter_conditions.append(Q(priority=Customer.PriorityType.from_slug(priority)))
@@ -169,9 +144,9 @@ class CustomerListView(BaseView):
 
         if 'status' in params:
             status = params.get('status')
-            filter_conditions.append(Q(status=Customer.Status.from_slug(status)))
+            filter_conditions.append(Q(status=Customer.States.from_slug(status)))
 
-            # queryset = queryset.filter(status=Customer.Status.from_slug(status))
+            # queryset = queryset.filter(status=Customer.States.from_slug(status))
 
         if 'date' in params:
             sorting = True
@@ -213,7 +188,7 @@ class CustomerListView(BaseView):
                 #     closed_date__date__range=[start_of_month, end_of_month])
             elif closed == 'All Time':
                 filter_conditions.append(Q(status=Customer.Status.CLOSED.value))
-                # queryset = queryset.filter(status=Customer.Status.CLOSED.value)
+                # queryset = queryset.filter(status=Customer.States.CLOSED.value)
         queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
 
         if 'reminder' in params:
@@ -273,7 +248,7 @@ class CustomerListView(BaseView):
                 customer.type = Customer.Types.CUSTOMER.value
                 customer.network = network
                 if not data.get('status', None):
-                    customer.status = Customer.Status.OPEN.value
+                    customer.status = Customer.States.NEW.value
                 customer.save()
                 image_saved = False
                 attachment_type = data.get('attachment_type', None)
@@ -316,6 +291,7 @@ class CustomerListView(BaseView):
                             user = User.objects.get(username=mentioned_user)
                             if user not in customer.mentioned_users.all():
                                 customer.mentioned_users.add(user)
+                customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
                 serializer = CustomerSerializer(instance=customer, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -412,6 +388,8 @@ class CustomerDetailView(CustomerListView):
                 Attachment.objects.filter(issue=customer).delete()
 
             customer.delete_from_cache()
+            customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
+
             serializer = CustomerSerializer(instance=customer)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
@@ -455,6 +433,6 @@ class CustomerStautsListView(CustomerListView):
         resp = []
         for i in queryset:
             resp.append({
-                'customerCount': i['todos'], 'status': Customer.Status(i['status']).name,
-                'slug': Customer.Status.to_slug(i['status'])})
+                'customerCount': i['todos'], 'status': Customer.States(i['status']).name,
+                'slug': Customer.States.to_slug(i['status'])})
         return Response(resp, status=status.HTTP_200_OK)

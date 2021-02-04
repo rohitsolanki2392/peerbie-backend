@@ -338,7 +338,15 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                 member = Member.objects.filter(network=network, user=user).first()
             credit = None
             extra_rewards = 0
-            if slug in ['start-end-day', 'add-todo', 'add-issue']:
+            if slug == 'zoom-event':
+                reward_trigger = network.reward_trigger.filter(slug=slug).first()
+                if not reward_trigger:
+                    return
+                credit = Reward.assign_to_user(user=user, context=RewardTrigger.Contexts.NETWORK.value,
+                                               reward_trigger=reward_trigger, network=network,
+                                               member=member, extra_points=extra_rewards)
+
+            elif slug in ['start-end-day', 'add-todo', 'add-issue']:
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if not reward_trigger:
                     return
@@ -489,3 +497,12 @@ def populate_from_rewards():
         daily_points.save()
         monthly_points.save()
         point_total.save()
+
+
+@task()
+def remove_reward(instance_id, instance_type):
+    if instance_type == 'issue':
+        from issues.models import Issue
+        from payments.models import Reward
+        issue = Issue.objects.filter(uid=instance_id).first()
+        Reward.remove_reward(issue.uid, Issue)

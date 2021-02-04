@@ -12,6 +12,8 @@ from api.exceptions import ErrorBadRequest, ErrorPermissions
 from users.models import Profile
 from rest_framework.permissions import AllowAny
 from posts.models import Post
+from utils.helpers import validate_assign_reward
+
 
 class ZoomOauthView(BaseView):
     allowed_methods = ['post']
@@ -114,6 +116,13 @@ class ZoomEventView(BaseView):
         elif data.get('event') == 'meeting.started':
             if Post.objects.filter(meeting_id=data['payload']['object']['id']).exists():
                 post = Post.objects.filter(meeting_id=data['payload']['object']['id']).first()
+                network = post.network
+                profile = Profile.objects.filter(zoom_user_id=data['payload']['user_id']).first()
+                user = profile.user if profile else None
+                if network and user:
+                    validate_assign_reward.delay(
+                        instance_id=None, instance_type=None, slug='zoom-event',
+                        user_id=user.id, network_id=network.uid)
                 post.meeting_status = 2
                 post.save()
         elif data.get('event') == 'meeting.ended':

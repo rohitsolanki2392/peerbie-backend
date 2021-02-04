@@ -433,8 +433,8 @@ class CustomerStautsListView(CustomerListView):
         resp = []
         states = Customer.States.as_values()
         for i in queryset:
-            states.pop(i['status'])
-
+            if i['status'] in states:
+                states.pop(i['status'])
             resp.append({
                         'customerCount': i['todos'], 'status': Customer.States(i['status']).name,
                         'slug': Customer.States.to_slug(i['status'])})

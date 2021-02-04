@@ -1,15 +1,21 @@
-from datetime import datetime, timedelta
+from functools import reduce
+
+from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 
 from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
+from django.contrib.contenttypes.models import ContentType
+
 from django.db.models.aggregates import Count
 from django.contrib.auth.models import User
 from networks.models import Network, Member
 from network_settings.models import Location as NetworkLocation
 from hashtags.models import HashTag
+from generic.models import Reminder
+
 
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
@@ -81,30 +87,137 @@ class CustomerListView(BaseView):
     def filter_results(self, queryset):
         "Apply filter to the queryset"
 
-        sort_order = []
         params = self.request.GET
-        filter_name = params.get('type', None)
-        if filter_name:
-            queryset = queryset.filter(type=Customer.Types.from_slug(filter_name))
+        sorting = False
+        filter_conditions = []
+        if params.get('type', None):
+            filter_name = params.get('type', None)
+            filter_conditions.append(Q(type=Customer.Types.from_slug(filter_name)))
+
+            # queryset = queryset.filter(type=Customer.Types.from_slug(filter_name))
 
         # Fulltext filter
-        query = params.get('query', '')
-        if query:
-            queryset = queryset.filter(
+        if params.get('query', ''):
+            query = params.get('query', '')
+
+            filter_conditions.append(
                 Q(title__icontains=query) |
                 Q(description__icontains=query) |
                 Q(tags__name__icontains=query))
 
-        if 'status' in params:
-            status = params.get('status')
-            queryset = queryset.filter(status=Customer.Status.from_slug(status))
-
-        sort_order.append('-created')
-        queryset = queryset.order_by(*sort_order)
+            # queryset = queryset.filter(
+            #     Q(title__icontains=query) |
+            #     Q(description__icontains=query) |
+            #     Q(tags__name__icontains=query))
 
         channel = params.get('channel', None)
         if channel:
-            queryset = queryset.filter(channel_id=channel)
+            filter_conditions.append(Q(channel_id=channel))
+            # queryset = queryset.filter(channel_id=channel)
+
+        if 'priority' in params:
+            priority = params.get('priority')
+            filter_conditions.append(Q(priority=Customer.PriorityType.from_slug(priority)))
+
+            # queryset = queryset.filter(priority=Customer.PriorityType.from_slug(priority))
+
+        if 'assigned' in params:
+            filter_conditions.append(Q(assignee=self.user))
+
+            # queryset = queryset.filter(assignee=self.user)
+        if 'closedDate' in params:
+            closed_date = dparser.parse(params.get('closedDate'), fuzzy=True)
+            filter_conditions.append(Q(closed_date__date=closed_date.date()))
+            # queryset = queryset.filter(closed_date__date=closed_date.date())
+        if 'completed' in params:
+            filter_conditions.append(Q(closed_date__isnull=False))
+
+            # queryset = queryset.filter(closed_date__isnull=False)
+        if 'project' in params:
+            filter_conditions.append(Q(project__slug=params.get('project')))
+
+            # queryset = queryset.filter(project__slug=params.get('project'))
+        if 'assigned_user' in params:
+            filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
+
+            # queryset = queryset.filter(assignee__username=params.get('assigned_user'))
+
+        if 'status' in params:
+            status = params.get('status')
+            filter_conditions.append(Q(status=Customer.States.from_slug(status)))
+
+            # queryset = queryset.filter(status=Customer.States.from_slug(status))
+
+        if 'date' in params:
+            sorting = True
+            created_date = dparser.parse(params.get('date'), fuzzy=True)
+            filter_conditions.append(
+                Q(created__date=created_date.date(), repeat_cycle=Customer.RepeatCycles.DAILY.value) |
+                Q(one_off__date=created_date.date(), repeat_cycle=Customer.RepeatCycles.ONE_OFF.value))
+            # queryset = queryset.filter(
+            #     Q(created__date=created_date.date(), repeat_cycle=Customer.RepeatCycles.DAILY.value) |
+            #     Q(one_off__date=created_date.date(),
+            #       repeat_cycle=Customer.RepeatCycles.ONE_OFF.value)).order_by('created')
+
+        if 'closed' in params:
+            closed = params.get('closed')
+            if closed == 'Today':
+                filter_conditions.append(Q(closed_date__date=datetime.now().date()))
+                # queryset = queryset.filter(closed_date__date=datetime.now().date())
+            elif closed == 'Yesterday':
+                filter_date = datetime.now() - timedelta(days=1)
+                filter_conditions.append(Q(closed_date__date=filter_date.date()))
+                # queryset = queryset.filter(closed_date__date=filter_date.date())
+            elif closed == 'Last Week':
+                today = date.today()
+                weekday = today.weekday()
+                start_delta = timedelta(days=weekday, weeks=1)
+                start_of_week = today - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+                filter_conditions.append(
+                    Q(closed_date__date__range=[start_of_week, end_of_week]))
+                # queryset = queryset.filter(
+                #     closed_date__date__range=[start_of_week, end_of_week])
+            elif closed == 'Last Month':
+                today = date.today()
+                end_of_month = today - timedelta(days=today.day)
+                start_of_month = end_of_month.replace(day=1)
+                filter_conditions.append(
+                    Q(closed_date__date__range=[start_of_month, end_of_month]))
+                # queryset = queryset.filter(
+                #     closed_date__date__range=[start_of_month, end_of_month])
+            elif closed == 'All Time':
+                filter_conditions.append(Q(status=Customer.Status.CLOSED.value))
+                # queryset = queryset.filter(status=Customer.States.CLOSED.value)
+        queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+
+        if 'reminder' in params:
+            uids = Reminder.objects.filter(
+                user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
+                content_type=ContentType.objects.get_for_model(Customer)).values_list('content_uid', flat=True)
+            queryset = Customer.objects.filter(uid__in=uids).annotate_for_user(self.user)
+
+        due_date = params.get('due_date', None)
+        sort_priority = params.get('sort_priority', None)
+        sort_name = params.get('sort_title', None)
+
+        if due_date:
+            sorting = True
+            queryset = queryset.order_by('repeat_cycle')
+
+        if sort_priority:
+            sorting = True
+            queryset = queryset.order_by('priority', 'repeat_cycle')
+
+        if 'assignee' in params:
+            sorting = True
+            queryset = queryset.order_by('assignee__first_name', 'priority')
+
+        if sort_name:
+            sorting = True
+            queryset = queryset.order_by('title')
+        if not sorting:
+            queryset = queryset.distinct().order_by('repeat_cycle')
         return queryset
 
     def post(self, request, network_uid):
@@ -135,7 +248,7 @@ class CustomerListView(BaseView):
                 customer.type = Customer.Types.CUSTOMER.value
                 customer.network = network
                 if not data.get('status', None):
-                    customer.status = Customer.Status.OPEN.value
+                    customer.status = Customer.States.NEW.value
                 customer.save()
                 image_saved = False
                 attachment_type = data.get('attachment_type', None)
@@ -178,6 +291,7 @@ class CustomerListView(BaseView):
                             user = User.objects.get(username=mentioned_user)
                             if user not in customer.mentioned_users.all():
                                 customer.mentioned_users.add(user)
+                customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
                 serializer = CustomerSerializer(instance=customer, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -274,6 +388,8 @@ class CustomerDetailView(CustomerListView):
                 Attachment.objects.filter(issue=customer).delete()
 
             customer.delete_from_cache()
+            customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
+
             serializer = CustomerSerializer(instance=customer)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
@@ -315,8 +431,15 @@ class CustomerStautsListView(CustomerListView):
         queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.values('status').order_by('status').annotate(todos=Count('uid'))
         resp = []
+        states = Customer.States.as_values()
         for i in queryset:
+            if i['status'] in states:
+                states.remove(i['status'])
             resp.append({
-                'customerCount': i['todos'], 'status': Customer.Status(i['status']).name,
-                'slug': Customer.Status.to_slug(i['status'])})
+                        'customerCount': i['todos'], 'status': Customer.States(i['status']).name,
+                        'slug': Customer.States.to_slug(i['status'])})
+        for k in states:
+            resp.append({
+                'customerCount': 0, 'status': Customer.States(k).name,
+                'slug': Customer.States.to_slug(k)})
         return Response(resp, status=status.HTTP_200_OK)

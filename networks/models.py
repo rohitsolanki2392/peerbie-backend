@@ -275,7 +275,7 @@ class Network(GeoObject, CacheableMixin):
             network_type = settings.CONFIGURATIONS[[i for i in settings.CONFIGURATIONS if
                                                     settings.CONFIGURATIONS[i]['value'] == self.network_type][0]]
             if network_type.get('sub_type'):
-                sub_type = [i for i in network_type['sub_type'] if
+                sub_type = [i for i in network_type['sub_type'] if 'sub_type' in network_type and
                             network_type['sub_type'][i]['value'] == str(self.sub_type)][0]
         return sub_type
 

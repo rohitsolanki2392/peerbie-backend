@@ -45,7 +45,7 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
                   'admin_username', 'membership_uid', 'share_url', 'sub_type')
 
     def __init__(self, *args, **kwargs):
-        self.user = kwargs.pop('user', None)
+        # self.user = kwargs.pop('user', None)
         super(NetworkSerializer, self).__init__(*args, **kwargs)
 
     def get_muted(self, obj):

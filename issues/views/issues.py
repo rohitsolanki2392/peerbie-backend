@@ -576,6 +576,7 @@ class ProjectsListView(IssueViewBase):
 
         queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset | author_queryset
+        queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 
         return self.paginate(queryset)
@@ -610,6 +611,7 @@ class ProjectsListView(IssueViewBase):
             if data.get('content_privacy', None):
                 project.content_privacy = data.get('content_privacy')
             project.save()
+            project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
             serializer = ProjectSerializer(instance=project)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -632,6 +634,7 @@ class ProjectDetailView(BaseView):
             project = get_object_or_404(Project, pk=project_uid)
             if network != project.network:
                 raise ErrorBadRequest()
+            project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
             serializer = ProjectSerializer(instance=project)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -668,6 +671,8 @@ class ProjectDetailView(BaseView):
         project.user = self.user
         project.network = network
         project.save()
+        project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+
         serializer = ProjectSerializer(instance=project)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

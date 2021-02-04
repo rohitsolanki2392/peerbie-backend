@@ -627,6 +627,31 @@ class Product(models.Model):
         return None
 
 
+class ProjectQuerySet(QuerySet):
+
+    def annotate_for_user(self, user):
+        """Appends the relationships to the users to the results of the queryset"""
+
+        return self.extra(select=SortedDict([
+                         ('user_items', '''select array_to_string(array_agg(distinct "uid"),', ') as uids from issues_issue where \
+                            issues_issue.project_id=issues_project.uid and \
+                            issues_issue.user_id=%s'''),
+
+        ]),
+            select_params=(user.pk, user.pk))
+
+    def for_custom_users(self, user_ids):
+        """
+        Filters the queryset to only return those deals that belong to a merchant.
+        """
+        uids = []
+        for user_id in user_ids:
+            if self.filter(custom_privacy__icontains=user_id).exists():
+                uids.extend(self.filter(custom_privacy__icontains=user_id).values_list('uid', flat=True))
+        uids = set(uids)
+        return self.filter(uid__in=uids)
+
+
 class Project(models.Model):
     """
     Projects to sort the issues.
@@ -647,6 +672,8 @@ class Project(models.Model):
     start_date = models.DateTimeField(null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
 
+    objects = models.Manager.from_queryset(ProjectQuerySet)()
+
     def __str__(self):
         return self.name
 
@@ -664,7 +691,7 @@ class Project(models.Model):
                     User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
 
-    def total_count(self):
+    def get_total_count(self):
         return Issue.objects.filter(project=self).count()
 
 

@@ -62,12 +62,17 @@ def generate_branch_io_share_url(content):
         name = content.title
         if content.type == Issue.Types.TODO.value:
             content_type = 'ToDo'
+            desktop_url = "https://my.peerbie.com/network/issue?id=%s" % content_uid
+        elif content.type == Issue.Types.CUSTOMER.value:
+            content_type = 'Customer'
+            desktop_url = "https://my.peerbie.com/network/customers?id=%s" % content_uid
         else:
             content_type = 'Issue'
+            desktop_url = "https://my.peerbie.com/network/issue?id=%s" % content_uid
+
         description = content.description
         upload = Attachment.objects.filter(issue=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
-        desktop_url = "https://my.peerbie.com/network/issue?id=%s" % content_uid
 
     url = 'https://api2.branch.io/v1/url'
 

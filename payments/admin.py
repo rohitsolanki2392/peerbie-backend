@@ -8,9 +8,9 @@ admin.site.register([Transaction, RewardTrigger])
 
 
 class UsersCurrentPlanAdmin(admin.ModelAdmin):
-    list_display = ['network', 'subscription_template', 'cancelled', 'get_network_type', 'status']
+    list_display = ['network', 'user', 'subscription_template', 'cancelled', 'get_network_type', 'status']
     search_fields = ['network__name']
-    list_filter = ['renewable_date']
+    list_filter = ['renewable_date', 'user']
     readonly_fields = ['termination_request_date', 'created', 'network', 'user']
     fieldsets = (
         ('Basic', {

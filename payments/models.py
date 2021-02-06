@@ -831,7 +831,7 @@ class UsersCurrentPlan(models.Model):
     cancelled = models.BooleanField(default=False)
     transactions = models.ManyToManyField(Transaction, related_name='user_current_plan', blank=True)
     stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
-    trial_end = models.DateTimeField(null=True, blank=True, verbose_name='Renew Date')
+    trial_end = models.DateTimeField(null=True, blank=True, verbose_name='Trial End')
     cancelled_stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
     subscription_created_date = models.DateTimeField(null=True, blank=True, verbose_name='Subscription Created')
 

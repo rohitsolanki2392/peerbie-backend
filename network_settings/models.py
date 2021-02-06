@@ -2523,6 +2523,17 @@ class SubscriptionTemplate(models.Model):
         return self.name
 
     @property
+    def get_network_sub_type(self):
+        network_sub_type = None
+        if self.network_sub_type:
+            network_type = settings.CONFIGURATIONS[[i for i in settings.CONFIGURATIONS if
+                                                    settings.CONFIGURATIONS[i]['value'] == self.network_type][0]]
+            if network_type.get('sub_type'):
+                sub_type = [i for i in network_type['sub_type'] if 'sub_type' in network_type and
+                            network_type['sub_type'][i]['value'] == str(self.network_sub_type)][0]
+        return network_sub_type
+
+    @property
     def summarized(self):
         return {
             'uid': str(self.uid),
@@ -2632,7 +2643,9 @@ class SubscriptionTemplate(models.Model):
 
         from payments.models import Transaction, UsersCurrentPlan
         stripe.api_key = settings.STRIPE_SECRET_KEY
-        end = datetime.now() + timedelta(days=int(self.trial_period or 0))
+        end = datetime.now() + timedelta(minutes=1)
+        if self.trial_period != 0:
+            end = datetime.now() + timedelta(days=int(self.trial_period or 0))
         quantity = 1
         if self.fee_type == self.FeeTypes.PER_SEAT.value:
             quantity = seats_count or quantity

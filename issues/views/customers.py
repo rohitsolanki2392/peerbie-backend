@@ -28,6 +28,7 @@ from ..forms import CustomerForm
 from ..serializers import CustomerSerializer
 
 from utils.helpers import get_privacy_filtered_results
+from utils.views.branchio import generate_branch_io_share_url
 
 
 class CustomerListView(BaseView):
@@ -278,6 +279,8 @@ class CustomerListView(BaseView):
 
                 if self.data.get('content_privacy', None):
                     customer.content_privacy = self.data.get('content_privacy')
+                customer.share_url = generate_branch_io_share_url(customer)
+                customer.save()
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=customer.network)[0]

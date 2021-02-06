@@ -1531,6 +1531,7 @@ class PostCategoryListViewBase(BaseView):
         products = get_privacy_filtered_results(member, products, self.user)
         projects = Project.objects.filter(network=network)
         projects = get_privacy_filtered_results(member, projects, self.user)
+        projects = projects.annotate_for_user(self.user)
 
         return Response({'meta': {'total_count': queryset.count()},
                          'objects': CategorySerializer(queryset, many=True).data,

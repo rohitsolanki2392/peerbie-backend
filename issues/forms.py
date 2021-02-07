@@ -1,19 +1,27 @@
 import requests
 # import json
+import string
+
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 from django import forms
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
-from issues.models import Issue, Attachment, Project, Customer
+from issues.models import Issue, Attachment, Project
 # from utils.forms.fields.datetime import TZAwareDateTimeField
 from uploads.fields import MultipleUploadField
 from uploads.models import Upload, Gallery
 from django.contrib.contenttypes.models import ContentType
 from networks.models import Channel, Member, Network
 from network_settings.models import Location
+from geo.models import City, State, Country, Address, Postcode, GeoDataSource
+from api.exceptions import ErrorBadRequest
+from payments.models import Currency
+
 # from geo.models import City
 from utils.helpers import validate_assign_reward
+
+DATA_SOURCE = GeoDataSource.from_code('geonames')
 
 
 class IssueForm(forms.Form):
@@ -74,16 +82,42 @@ class IssueForm(forms.Form):
         required=False
     )
 
+    deal_size = forms.IntegerField(required=False)
+    currency = forms.CharField(required=False)
+    sales_channel = forms.ChoiceField(
+        choices=Issue.SalesChannels.as_user_friendly_slugs(),
+        initial=Issue.SalesChannels.NONE.value,
+        required=False
+    )
+    deal_type = forms.ChoiceField(
+        choices=Issue.DealTypes.as_user_friendly_slugs(),
+        initial=Issue.DealTypes.NONE.value,
+        required=False
+    )
+    customer_type = forms.ChoiceField(
+        choices=Issue.CustomerTypes.as_user_friendly_slugs(),
+        initial=Issue.CustomerTypes.NONE.value,
+        required=False
+    )
+    street1 = forms.CharField(max_length=100, required=False)
+    street2 = forms.CharField(max_length=100, required=False)
+    city = forms.CharField(max_length=100, required=False)
+    state = forms.CharField(max_length=100, required=False)
+    zip_code = forms.CharField(max_length=100, required=False)
+    country_code = forms.CharField(max_length=100, required=False)
+    contact_number = forms.CharField(max_length=25, required=False)
+    email = forms.EmailField(required=False)
+
     FIELD_NAME_MAP = {
         'title': 'title',
         'description': 'description',
         'channel': 'channel',
         'estimate': 'estimate',
-        # 'elapsed_time': 'elapsedTime',
-        # 'development_time': 'developmentTime',
-        # 'number_of_opens': 'numberOfOpens',
-        # 'open_date': 'openDate',
-        # 'in_progress_date': 'inProgressDate',
+        'deal_size': 'deal_size',
+        'currency': 'currency',
+        'sales_channel': 'sales_channel',
+        'deal_type': 'deal_type',
+        'customer_type': 'customer_type',
         # 'fix_date': 'fixDate',
         # 'closed_date': 'closedDate',
         'repeat_cycle': 'repeat_cycle',
@@ -166,6 +200,110 @@ class IssueForm(forms.Form):
 
         return cleaned_data
 
+    def parse_address(self, issue):
+        """
+        Creates an Address instance and attach address to the network.
+        """
+        data = self.cleaned_data
+        address = None
+        street_1 = data.get('street1', None)
+        street_2 = data.get('street2', '')
+        city_name = data.get('city', None)
+        state_name = data.get('state', None)
+        zipcode = data.get('zip_code', None)
+        country_code = data.get('country_code', None)
+        country = Country.objects.filter(code=country_code).first()
+        if not country:
+            return issue
+        try:
+            if street_1 or street_2 or city_name or state_name or zipcode:
+                if not street_1:
+                    raise forms.ValidationError(_('Address Line 1 is required'))
+                if not city_name:
+                    raise forms.ValidationError(_('City is required'))
+                if not state_name:
+                    raise forms.ValidationError(_('State is required'))
+                if not zipcode:
+                    raise forms.ValidationError(_('ZipCode is required'))
+            else:
+                return issue
+            try:
+                state = self.get_state(state_name)
+            except:
+                raise forms.ValidationError(_('Invalid State.'))
+            try:
+                city = self.get_city(city_name, state)
+            except:
+                raise forms.ValidationError(_('Invalid City.'))
+            if not Postcode.objects.filter(code=zipcode, country=country).exists():
+                raise forms.ValidationError(_('Invalid ZipCode : %s') % zipcode)
+
+            if Address.objects.filter(street1=street_1, street2=street_2, city=city, postcode=zipcode).exists():
+                address = Address.objects.filter(street1=street_1, street2=street_2, city=city, postcode=zipcode)[0]
+            else:
+                address = Address()
+                address.street1 = string.capwords(street_1)
+                address.street2 = string.capwords(street_2)
+                address.city = city
+                address.postcode = zipcode
+                address.source = DATA_SOURCE
+                address.save()
+
+        except Exception as exc:
+            raise ErrorBadRequest(exc.message)
+        issue.address = address
+        return issue
+
+    def get_city(self, city_name, state):
+        city = None
+        if City.objects.filter(name__iexact=city_name,
+                               state=state, point__isnull=False,
+                               verified=True, timezone__offset__isnull=False).exists():
+            city = City.objects.filter(name__iexact=city_name, state=state,
+                                       point__isnull=False, verified=True, timezone__offset__isnull=False)[0]
+        else:
+            raise ErrorBadRequest(_("Invalid City"))
+        return city
+
+    def get_state(self, state_name):
+        state = None
+        if State.objects.filter(name__iexact=state_name).exists():
+            state = State.objects.filter(name__iexact=state_name)[0]
+        elif State.objects.filter(code='US.' + state_name.strip()).exists():
+            state = State.objects.get(code='US.' + state_name.strip())
+        else:
+            raise ErrorBadRequest(_("Invalid State"))
+        return state
+
+    def set_city_state(self, network):
+
+        city_name = None
+        state_name = None
+        coverage = None
+        if 'city' in self.cleaned_data:
+            city_name = self.cleaned_data['city']
+        if 'geostate' in self.cleaned_data:
+            state_name = self.cleaned_data['geostate']
+        if 'coverage' in self.cleaned_data:
+            coverage = self.cleaned_data['coverage']
+        if (coverage == 0):
+            if not city_name and not state_name:
+                raise ErrorBadRequest(_("City and State are required"))
+            elif not city_name:
+                raise ErrorBadRequest(_("City is required"))
+            elif not state_name:
+                raise ErrorBadRequest(_("State is required"))
+
+        if (coverage == 1):
+            if not state_name:
+                raise ErrorBadRequest(_("State is required"))
+
+        if state_name:
+            network.geostate = self.get_state(state_name)
+        if city_name:
+            network.city = self.get_city(city_name, network.geostate)
+        return network
+
     def clean(self):
         """
         Override.
@@ -212,6 +350,13 @@ class IssueForm(forms.Form):
         if priority:
             self.cleaned_data['priority'] = Issue.PriorityType.from_slug(priority)
         return priority
+
+    def clean_currency(self):
+        """Clean product."""
+        symbol = self.cleaned_data.get('currency', None)
+        if symbol and Currency.objects.filter(symbol=symbol).exists():
+            self.cleaned_data['currency'] = Currency.objects.filter(symbol=symbol).first()
+        return symbol
 
     def clean_project(self):
         """Clean project."""
@@ -287,6 +432,7 @@ class IssueForm(forms.Form):
             issue = Issue()
 
         self.copy_values(issue)
+        self.parse_address(issue)
         # self.set_point(issue)
         # self.set_upload(issue)
         if self.cleaned_data.get('type'):
@@ -406,34 +552,34 @@ class IssueForm(forms.Form):
             attachment.save()
 
 
-class CustomerForm(IssueForm):
-    status = forms.ChoiceField(
-        choices=Customer.States.as_user_friendly_slugs(),
-        initial=Customer.States.NEW.value,
-        required=False
-    )
+# class CustomerForm(IssueForm):
+#     status = forms.ChoiceField(
+#         choices=Customer.States.as_user_friendly_slugs(),
+#         initial=Customer.States.NEW.value,
+#         required=False
+#     )
 
-    def clean_status(self):
-        """Clean product."""
-        status = self.cleaned_data.get('status', None)
-        if status:
-            self.cleaned_data['status'] = Customer.States.from_slug(status)
-        return status
+#     def clean_status(self):
+#         """Clean product."""
+#         status = self.cleaned_data.get('status', None)
+#         if status:
+#             self.cleaned_data['status'] = Customer.States.from_slug(status)
+#         return status
 
-    def save(self):
+#     def save(self):
 
-        # If there's a previous instance, reuse that
-        if self.instance:
-            customer = self.instance
-        else:
-            customer = Issue()
+#         # If there's a previous instance, reuse that
+#         if self.instance:
+#             customer = self.instance
+#         else:
+#             customer = Issue()
 
-        self.copy_values(customer)
-        customer.type = Customer.Types.from_slug('customer')
+#         self.copy_values(customer)
+#         customer.type = Customer.Types.from_slug('customer')
 
-        if self.cleaned_data.get('priority'):
-            customer.priority = Issue.PriorityType.from_slug(self.cleaned_data['priority'])
+#         if self.cleaned_data.get('priority'):
+#             customer.priority = Issue.PriorityType.from_slug(self.cleaned_data['priority'])
 
-        if self.cleaned_data.get('status'):
-            customer.status = Customer.States.from_slug(self.cleaned_data['status'])
-        return customer
+#         if self.cleaned_data.get('status'):
+#             customer.status = Customer.States.from_slug(self.cleaned_data['status'])
+#         return customer

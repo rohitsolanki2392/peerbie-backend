@@ -1,7 +1,12 @@
+import math
 from functools import reduce
+from decimal import Decimal
 
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
+
+from dateutil.relativedelta import relativedelta
+from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
 
 from django.utils.translation import ugettext as _
 
@@ -24,7 +29,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from ..models import Customer, Attachment
-from ..forms import CustomerForm
+from ..forms import IssueForm
 from ..serializers import CustomerSerializer
 
 from utils.helpers import get_privacy_filtered_results
@@ -138,6 +143,20 @@ class CustomerListView(BaseView):
             filter_conditions.append(Q(project__slug=params.get('project')))
 
             # queryset = queryset.filter(project__slug=params.get('project'))
+        if 'product' in params:
+            filter_conditions.append(Q(product__slug=params.get('product')))
+
+        if 'deal_type' in params:
+            deal_type = params.get('deal_type')
+            filter_conditions.append(Q(deal_type=Customer.DealTypes.from_slug(deal_type)))
+
+        if 'customer_type' in params:
+            customer_type = params.get('customer_type')
+            filter_conditions.append(Q(customer_type=Customer.CustomerTypes.from_slug(customer_type)))
+        if 'sales_channel' in params:
+            sales_channel = params.get('sales_channel')
+            filter_conditions.append(Q(sales_channel=Customer.SalesChannels.from_slug(sales_channel)))
+
         if 'assigned_user' in params:
             filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
 
@@ -231,12 +250,18 @@ class CustomerListView(BaseView):
                 images = images[0].split('|')
                 data.pop("images")
                 data.setlist('images', images)
+            parent = data.get('issue', None)
+            if parent:
+                if not Customer.objects.filter(uid=parent).exists():
+                    raise ErrorBadRequest('Invalid parent uid sent')
+                else:
+                    parent = Customer.objects.filter(uid=parent).first()
 
             custom_privacy = data.get('custom_privacy', None)
             if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
                 raise ErrorBadRequest('Invalid Network')
 
-            form = CustomerForm(data)
+            form = IssueForm(data)
 
             if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
                 raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
@@ -250,6 +275,8 @@ class CustomerListView(BaseView):
                 customer.network = network
                 if not data.get('status', None):
                     customer.status = Customer.States.NEW.value
+                if parent:
+                    customer.parent = parent
                 customer.save()
                 image_saved = False
                 attachment_type = data.get('attachment_type', None)
@@ -327,6 +354,7 @@ class CustomerDetailView(CustomerListView):
 
     def put(self, request, customer_uid):
         customer = get_object_or_404(Customer, pk=customer_uid)
+        old_status = customer.status
         data = self.data
 
         content_privacy = data.get('content_privacy', None)
@@ -340,7 +368,7 @@ class CustomerDetailView(CustomerListView):
             data.pop("images")
             data.setlist('images', images)
 
-        form = CustomerForm(data, instance=customer)
+        form = IssueForm(data, instance=customer)
         if form.is_valid():
             customer = form.save()
             customer.content_privacy = content_privacy
@@ -388,7 +416,44 @@ class CustomerDetailView(CustomerListView):
                 else:
                     form.save_attachment(customer, attachment_type)
             if not image_saved and not attachment_type:
-                Attachment.objects.filter(issue=customer).delete()
+                Attachment.objects.filter(customer=customer).delete()
+
+            if old_status != customer.status:
+                if customer.status == Customer.Status.IN_PROGRESS.value:
+                    customer.assignee = self.user
+                    customer.in_progress_date = datetime.now()
+                if customer.status == Customer.Status.OPEN.value:
+                    customer.open_date = datetime.now()
+                    # remove_reward.delay(customer.uid, 'customer')
+                    customer.number_of_opens += 1
+
+                if customer.status == Customer.Status.CLOSED.value:
+                    customer.closed_date = datetime.now()
+                    diff = customer.closed_date - customer.open_date
+                    customer.elapsed_time += diff.days
+
+                if customer.status == Customer.Status.FIXED.value:
+                    customer.fix_date = datetime.now()
+                    diff = relativedelta(customer.fix_date, customer.in_progress_date)
+                    hours, minutes = diff.hours, diff.minutes
+                    working_days = len(list(rrule(
+                        DAILY, dtstart=customer.in_progress_date, until=customer.fix_date,
+                        byweekday=(MO, TU, WE, TH, FR))))
+                    if working_days:
+                        working_days -= 1
+                    total_hours = working_days * 8
+                    if hours > 8:
+                        total_hours += 8
+                    else:
+                        total_hours += hours
+                    minutes = "0%s" % minutes if minutes <= 9 else minutes
+                    development_time = Decimal(customer.development_time) + Decimal("%s.%s" % (total_hours, minutes))
+                    frac, whole = math.modf(development_time)
+                    if frac > 0.60:
+                        customer.development_time = round(whole + 1 + frac - 0.60, 2)
+                    else:
+                        customer.development_time = development_time
+            customer.save()
 
             customer.delete_from_cache()
             customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()

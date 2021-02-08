@@ -949,10 +949,17 @@ class UsersCurrentPlan(models.Model):
     def change_subscription_plan(self, subscription_template, subscription_period, payment_id):
         self.subscription_template = subscription_template
         price_id = subscription_template.get_price_id(subscription_period)
+        trial_end = datetime.now() + timedelta(days=subscription_template.trial_period)
+        if (self.trial_end - datetime.now()) > timedelta(days=subscription_template.trial_period):
+            trial_end = datetime.today() + timedelta(days=subscription_template.trial_period)
         stripe.SubscriptionItem.modify(
             self.get_stripe_subscription_item_id(),
             price=price_id,
             quantity=self.get_current_seats())
+        if trial_end < datetime.now():
+            trial_end = datetime.now() + timedelta(minutes=1)
+        stripe.Subscription.modify(self.stripe_subscription_id,
+                                   trial_end=trial_end)
         if subscription_template.get_coupon(subscription_period):
             stripe.Subscription.modify(self.stripe_subscription_id, coupon=subscription_template.get_coupon(
                 subscription_period))
@@ -979,6 +986,7 @@ class UsersCurrentPlan(models.Model):
         status = Transaction.MembershipStatus.Pending.value
         state = Transaction.States.PROCESSING.value
         total_amount = 0
+        self.update_from_stripe(subscription)
         currency = None
         if subscription.get('plan'):
             if subscription.get('plan').get('active'):
@@ -1025,7 +1033,9 @@ class UsersCurrentPlan(models.Model):
             'amount': total_amount * self.number_of_seats,
             'transaction_id': transaction.uid,
             'seats': self.number_of_seats,
-            'trial_end': datetime.fromtimestamp(subscription.get('trial_end', 0)),
+            'trial_end': (datetime.fromtimestamp(subscription.get('trial_end',
+                                                                  datetime.today().toordinal())) -
+                          datetime.now()).days,
             'trial_start': datetime.fromtimestamp(subscription.get('trial_start', 0))
         }
 
@@ -1085,7 +1095,9 @@ class UsersCurrentPlan(models.Model):
             if update:
                 update_from_plan_from_stripe.delay(self.uid, subscription)
             number_of_seats = subscription.get('quantity')
-            trial_end = datetime.fromtimestamp(subscription.get('trial_end', 0))
+            trial_end = (datetime.fromtimestamp(subscription.get('trial_end',
+                                                                 datetime.today().toordinal())) -
+                         datetime.now()).days
             start_date = datetime.fromtimestamp(subscription.get('current_period_start'))
             renewable_date = datetime.fromtimestamp(subscription.get('current_period_end'))
             interval = subscription.get('plan').get('interval')
@@ -1094,7 +1106,7 @@ class UsersCurrentPlan(models.Model):
             next_bill = datetime.fromtimestamp(subscription.get('billing_cycle_anchor', 0))
             data = {
                 'number_of_seats': number_of_seats,
-                'trial_end': str(trial_end or ''),
+                'trial_end': trial_end,
                 'start_date': str(start_date or ''),
                 'renewable_date': str(renewable_date or ''),
                 'discount': 0,

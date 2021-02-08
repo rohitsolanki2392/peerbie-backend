@@ -123,6 +123,8 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         return None
 
     def get_trial_end(self, obj):
+        if obj.subscription_template.trial_period == 0:
+            return 0
         if obj.trial_end:
             if obj.trial_end > datetime.now():
                 return (obj.trial_end - datetime.now()).days

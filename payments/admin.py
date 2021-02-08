@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from django.contrib import admin, messages
 
 # Register your models here.
@@ -7,10 +9,35 @@ from payments.models import (Transaction, UsersCurrentPlan, RewardTrigger,
 admin.site.register([Transaction, RewardTrigger])
 
 
+class StatusFilter(admin.SimpleListFilter):
+    title = 'subscription_status'
+    parameter_name = 'subscription_status'
+
+    def lookups(self, request, model_admin):
+        return (
+            ('Paid', 'Paid'),
+            ('Cancelled', 'Cancelled'),
+            ('On Trial', 'On Trial'),
+            # ('Expired', 'Expired'),
+        )
+
+    def queryset(self, request, queryset):
+        value = self.value()
+        today = datetime.now()
+        # return 'Expired'
+        if value == 'Paid':
+            return queryset.filter(termination_date__isnull=True)
+        elif value == 'On Trial':
+            return queryset.exclude(trial_end__gte=today)
+        elif value == 'Cancelled':
+            return queryset.exclude(termination_date__lte=today)
+        return queryset
+
+
 class UsersCurrentPlanAdmin(admin.ModelAdmin):
-    list_display = ['network', 'user', 'subscription_template', 'cancelled', 'get_network_type', 'status']
+    list_display = ['network', 'subscription_template', 'cancelled', 'get_network_type', 'status']
     search_fields = ['network__name']
-    list_filter = ['renewable_date', 'user']
+    list_filter = ['renewable_date', 'subscription_template', StatusFilter]
     readonly_fields = ['termination_request_date', 'created', 'network', 'user']
     fieldsets = (
         ('Basic', {
@@ -25,6 +52,9 @@ class UsersCurrentPlanAdmin(admin.ModelAdmin):
 
     def get_network_type(self, obj):
         return obj.network.get_network_type_display()
+
+    def by_status(self, obj):
+        return obj.status
 
     def save_model(self, request, obj, form, change):
         from network_settings.models import SubscriptionTemplate

@@ -2633,7 +2633,7 @@ class SubscriptionTemplate(models.Model):
             'start_date': datetime.now(),
             'amount': 0,
             'seats': seats_count,
-            'trial_end': datetime.now() + timedelta(days=int(self.trial_period or 0)),
+            'trial_end': self.trial_period or 0,
             'trial_start': datetime.now()
         }
 
@@ -2748,7 +2748,9 @@ class SubscriptionTemplate(models.Model):
                 'amount': amount,
                 'seats': number_of_seats,
                 'transaction_id': transaction.uid,
-                'trial_end': datetime.fromtimestamp(subscription.get('trial_end', 0)),
+                'trial_end': (datetime.fromtimestamp(subscription.get('trial_end',
+                                                                      datetime.today().toordinal())) -
+                              datetime.now()).days,
                 'trial_start': datetime.fromtimestamp(subscription.get('trial_start', 0))
             }
         except Exception as e:

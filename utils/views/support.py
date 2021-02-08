@@ -172,7 +172,7 @@ class SupportView(generics.GenericAPIView):
     @section
     def CustomerStates(self):
         from issues.models import Customer
-        return {'CustomerStates': Customer.States.as_user_friendly_slugs()}
+        return {'CustomerStates': Customer.Status.as_user_friendly_slugs()}
 
     @section
     def MuteSettings(self):

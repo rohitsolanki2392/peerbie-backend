@@ -356,6 +356,8 @@ class Address(SourcedGeoObject):
     postcode = models.CharField(max_length=30, null=True, blank=True)
     city = models.ForeignKey(City, related_name='addresses',
                              on_delete=models.SET_NULL, blank=True, null=True)
+    contact_number = models.CharField(max_length=20, blank=True, null=True)
+    email = models.EmailField(blank=True, null=True)
 
     class Meta:
         verbose_name_plural = 'Addresses'

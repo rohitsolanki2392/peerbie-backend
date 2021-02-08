@@ -195,6 +195,31 @@ class Issue(models.Model, CacheableMixin):
         MONTHLY = 3
         YEARLY = 4
 
+    class CustomerTypes(CustomEnum):
+        NONE = 0
+        BUSINESS = 1
+        INDIVIDUAL = 2
+        NON_PROFIT = 3
+        EDUCATION = 4
+        RETAIL = 5
+        HEALTH = 6
+        GOVERNMENT = 7
+        MUNICIPALITY = 8
+
+    class SalesChannels(CustomEnum):
+        NONE = 0
+        ADS = 1
+        SEARCH = 2
+        SOCIAL_MEDIA = 3
+        REFERENCE = 4
+        PARTNER = 5
+
+    class DealTypes(CustomEnum):
+        NONE = 0
+        POST_SALES = 1
+        SALES = 2
+        SERVICES = 3
+
     objects = models.Manager.from_queryset(IssueQuerySet)()
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
@@ -247,6 +272,15 @@ class Issue(models.Model, CacheableMixin):
     repeat_time = models.DateTimeField(null=True, blank=True)
     parent = models.ForeignKey('Issue', null=True, blank=True, related_name='parent_issue', on_delete=models.CASCADE)
     already_repeated = models.BooleanField(default=True)
+
+    # For Customers
+    deal_size = models.IntegerField(null=True, blank=True)
+    currency = models.ForeignKey('payments.Currency', on_delete=models.CASCADE, null=True, blank=True)
+    sales_channel = models.IntegerField(default=SalesChannels.NONE.value, choices=SalesChannels.as_user_friendly())
+    deal_type = models.IntegerField(default=DealTypes.NONE.value, choices=DealTypes.as_user_friendly())
+    customer_type = models.IntegerField(default=CustomerTypes.NONE.value, choices=CustomerTypes.as_user_friendly())
+
+    address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.title or self.description or '--'
@@ -753,23 +787,8 @@ class ToDo(Issue):
 class Customer(Issue):
     objects = CustomerManager.from_queryset(CustomerQueryset)()
 
-    class States(CustomEnum):
-        INACTIVE = 0
-        NEW = 1
-        TRIAL = 2
-        ACTIVE = 3
-        IN_PROGRESS = 4
-
-    def __init__(self, *args, **kwargs):
-        self._meta.get_field('status').choices = Customer.States.as_user_friendly()
-        super(Customer, self).__init__(*args, **kwargs)
-
     class Meta:
         proxy = True
-
-    @property
-    def status_label(self):
-        return self.States.to_slug(self.status)
 
 
 def update_todo_report(sender, instance, **kwargs):

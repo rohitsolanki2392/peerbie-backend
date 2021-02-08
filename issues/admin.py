@@ -26,10 +26,16 @@ class CustomerAdmin(admin.ModelAdmin):
 
     fieldsets = (
         ('Basic', {
-            'fields': ['user', 'assignee', 'title', 'description', 'type', 'network',
-                       'channel', 'tags', 'mentioned_users', 'status', 'priority']}),
+            'fields': ['user', 'assignee', 'title', 'description', 'network',
+                       'channel', 'status', 'priority']}),
         ('Privacy', {
             'fields': ['content_privacy', 'custom_privacy', 'product', 'project']}),
+        ('Others', {
+            'fields': ['tags', 'mentioned_users', 'elapsed_time', 'development_time',
+                       'open_date', 'in_progress_date', 'fix_date', 'closed_date', 'share_url',
+                       'one_off', 'due_time', 'estimated_time', 'deal_size', 'currency',
+                       'sales_channel', 'deal_type', 'customer_type', 'address']
+        })
     )
 
 

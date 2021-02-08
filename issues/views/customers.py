@@ -416,7 +416,7 @@ class CustomerDetailView(CustomerListView):
                 else:
                     form.save_attachment(customer, attachment_type)
             if not image_saved and not attachment_type:
-                Attachment.objects.filter(customer=customer).delete()
+                Attachment.objects.filter(issue=customer).delete()
 
             if old_status != customer.status:
                 if customer.status == Customer.Status.IN_PROGRESS.value:

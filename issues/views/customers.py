@@ -164,7 +164,7 @@ class CustomerListView(BaseView):
 
         if 'status' in params:
             status = params.get('status')
-            filter_conditions.append(Q(status=Customer.States.from_slug(status)))
+            filter_conditions.append(Q(status=Customer.Status.from_slug(status)))
 
             # queryset = queryset.filter(status=Customer.States.from_slug(status))
 
@@ -274,7 +274,7 @@ class CustomerListView(BaseView):
                 customer.type = Customer.Types.CUSTOMER.value
                 customer.network = network
                 if not data.get('status', None):
-                    customer.status = Customer.States.NEW.value
+                    customer.status = Customer.Status.OPEN.value
                 if parent:
                     customer.parent = parent
                 customer.save()
@@ -499,15 +499,15 @@ class CustomerStautsListView(CustomerListView):
         queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.values('status').order_by('status').annotate(todos=Count('uid'))
         resp = []
-        states = Customer.States.as_values()
+        states = Customer.Status.as_values()
         for i in queryset:
             if i['status'] in states:
                 states.remove(i['status'])
             resp.append({
-                        'customerCount': i['todos'], 'status': Customer.States(i['status']).name,
-                        'slug': Customer.States.to_slug(i['status'])})
+                        'customerCount': i['todos'], 'status': Customer.Status(i['status']).name,
+                        'slug': Customer.Status.to_slug(i['status'])})
         for k in states:
             resp.append({
-                'customerCount': 0, 'status': Customer.States(k).name,
-                'slug': Customer.States.to_slug(k)})
+                'customerCount': 0, 'status': Customer.Status(k).name,
+                'slug': Customer.Status.to_slug(k)})
         return Response(resp, status=status.HTTP_200_OK)

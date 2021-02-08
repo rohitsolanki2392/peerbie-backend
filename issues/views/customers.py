@@ -1,6 +1,8 @@
 import math
 from functools import reduce
 from decimal import Decimal
+from django.http import JsonResponse
+
 
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
@@ -510,4 +512,4 @@ class CustomerStautsListView(CustomerListView):
             resp.append({
                 'customerCount': 0, 'status': Customer.Status(k).name,
                 'slug': Customer.Status.to_slug(k)})
-        return Response(resp, status=status.HTTP_200_OK)
+        return JsonResponse({"data": resp}, status=200)

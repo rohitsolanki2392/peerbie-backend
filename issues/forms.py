@@ -449,7 +449,7 @@ class IssueForm(forms.Form):
                 else:
                     slug = 'closed-issue'
                 validate_assign_reward.delay(instance_id=issue.uid, instance_type='Issue', slug=slug,
-                                             user_id=issue.user_id, network_id=issue.network.uid)
+                                             user_id=issue.user_id, network_id=issue.network_uid)
 
         return issue
 

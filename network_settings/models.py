@@ -30,7 +30,8 @@ from stripe.error import InvalidRequestError
 from utils.datastructures import CustomEnum, get_date_in_months
 from utils.cache.mixins import CacheableMixin
 # from contributors.models import Account
-# from cache.utils import cached
+from utils.cache.utils import cached
+
 from notifications.models import InAppNotifications
 # from utils.models import ListField
 # from utils.datastructures import get_date_in_months
@@ -2172,9 +2173,45 @@ class Location(CacheableMixin, GeoObject):
         return self.name
 
     @property
+    @cached
     def serialized_data(self):
-        from network_settings.serializers import LocationSerializer
-        return LocationSerializer(instance=self).data
+        return {
+            'point': {'latitude': self.point.y if self.point else None,
+                      'longitude': self.point.x if self.point else None},
+            'reviews': [],
+            'distance': None,
+            'category': self.category.name if self.category else None,
+            'image': self.image.serialized_data if self.image else None,
+            'checkin_count': Checkin.summary_count_for_user(
+                location=self, network=self.network_id, user=None),
+            'uid': self.uid,
+            'created': self.created,
+            'venue_id': self.venue_id,
+            'source': self.source,
+            'name': self.name,
+            'rating': self.rating,
+            'website': self.website,
+            'phone': self.phone,
+            'average_rating': self.average_rating,
+            'user_ratings_count': self.user_ratings_count,
+            'address': {
+                'uid': self.address_id,
+                'building_number': self.address.building_number,
+                'city_uid': self.address.city_id,
+                'state': self.address.state.name,
+                'city': self.address.city.name,
+                'point': None,
+                'source_uid': self.address.source_uid,
+                'unit': self.address.unit,
+                'street1': self.address.street1,
+                'street2': self.address.street2,
+                'postcode': self.address.postcode,
+                'contact_number': self.address.contact_number,
+                'email': self.address.email,
+                'source': self.address.source_id} if self.address else None
+
+
+        }
 
     # @models.permalink
     # def get_api_uri(self):
@@ -2529,8 +2566,8 @@ class SubscriptionTemplate(models.Model):
             network_type = settings.CONFIGURATIONS[[i for i in settings.CONFIGURATIONS if
                                                     settings.CONFIGURATIONS[i]['value'] == self.network_type][0]]
             if network_type.get('sub_type'):
-                sub_type = [i for i in network_type['sub_type'] if 'sub_type' in network_type and
-                            network_type['sub_type'][i]['value'] == str(self.network_sub_type)][0]
+                network_sub_type = [i for i in network_type['sub_type'] if 'sub_type' in network_type and
+                                    network_type['sub_type'][i]['value'] == str(self.network_sub_type)][0]
         return network_sub_type
 
     @property

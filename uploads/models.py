@@ -7,6 +7,7 @@ from urllib.request import urlopen, Request, URLError
 from urllib.parse import quote
 # import json
 from PIL import Image
+from utils.cache.utils import cached
 
 from django.db import models
 from django.db.models import QuerySet
@@ -73,9 +74,18 @@ class Upload(models.Model):
         return self.uid
 
     @property
+    @cached
     def serialized_data(self):
-        from uploads.serializers import UploadSerializer
-        return UploadSerializer(instance=self).data
+        return {
+            'uid': self.uid,
+            'url': self.url,
+            'owner': self.owner.username,
+            'type': self.content_type,
+            'thumbnails': self._gen_thumbnails(),
+            'sizes': self.sizes,
+            'name': self.name,
+            'created': self.created
+        }
 
     @property
     def full_path(self):
@@ -468,21 +478,3 @@ class StockImage(models.Model):
     #         result[str(size)] = os.path.join(UPLOADS_URL, rel_name)
 
     #     return result
-
-    # def save(self, *args, **kwargs):
-    #     for field in [i.name for i in self._meta.get_fields() if (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
-    #         try:
-    #             value = getattr(self, field).astimezone(pytz.utc)
-    #         except:
-    #             value = getattr(self, field)
-    #         setattr(self, field, value)
-    #     if self.pk is None:
-    #         if self.upload and self.upload.sizes:
-    #             height = json.loads(self.upload.sizes)['height']
-    #             width = json.loads(self.upload.sizes)['width']
-    #             manager = ThumbnailManager(self.upload.full_path, STOCK_IMAGE_THUMBNAIL_SIZES, MEDIA_ROOT, None)
-    #             if width > height:
-    #                 manager.create_thumbnail(self.upload.full_path, width)
-    #             else:
-    #                 manager.create_thumbnail(self.upload.full_path, height)
-    #     super(StockImage, self).save(*args, **kwargs)

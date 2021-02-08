@@ -17,7 +17,7 @@ from django.utils.translation import ugettext as _
 from django.db import models
 from django.db.models.signals import post_save, pre_delete
 from django.conf import settings
-from django.db.models import Q, QuerySet, FloatField, Sum, Count  # , Sum
+from django.db.models import Q, QuerySet, FloatField, Sum
 # from django.db.models import QuerySet
 
 from django.contrib.postgres.fields import ArrayField, JSONField
@@ -494,8 +494,25 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def serialized_data(self):
-        from networks.serializers import MemberBaseSerializer
-        return MemberBaseSerializer(instance=self).data
+        return {
+            'images': [{
+                'sizes': self.user.profile.image.sizes,
+                'thumbnails': self.user.profile.image._gen_thumbnails(),
+                'uid': self.user.profile.image.uid,
+                'url': self.user.profile.image.url}] if self.user.profile.image else [],
+            'username': self.user.username,
+            'first_name': self.user.first_name,
+            'last_name': self.user.last_name,
+            'user_id': self.user_id,
+            'name': self.user.profile.get_full_name,
+            'primary_role': self.get_primary_role,
+            'formatted_role': self.get_formatted_role,
+            'manager': True if Member.objects.filter(manager=self).exists() else False,
+            'uid': self.uid,
+            'availability_status': self.availability_status,
+            'paid': self.paid
+
+        }
 
     @property
     # @cached

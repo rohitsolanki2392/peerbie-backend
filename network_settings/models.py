@@ -2183,7 +2183,7 @@ class Location(CacheableMixin, GeoObject):
             'category': self.category.name if self.category else None,
             'image': self.image.serialized_data if self.image else None,
             'checkin_count': Checkin.summary_count_for_user(
-                location=self, network=self.network_id, user=None),
+                location=self, network=None, user=None),
             'uid': self.uid,
             'created': self.created,
             'venue_id': self.venue_id,

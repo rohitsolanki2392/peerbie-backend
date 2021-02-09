@@ -18,10 +18,12 @@ from utils.cache.mixins import CacheableMixin
 # from users.models import Profile
 from posts.models import Post
 from issues.models import Issue, ToDo, Product
+from networks.models import UserActivityLog
 # from issues.models import Issue
 from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum, SortedDict
 from users.models import get_user_full_name
+from utils.datastructures import formatted_privacy_settings
 
 
 class FolderQuerySet(QuerySet):
@@ -126,6 +128,123 @@ class Folder(CacheableMixin, models.Model):
         todo_uids = self.attachments.filter(
             content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
         return ToDo.objects.filter(uid__in=todo_uids)
+
+    @property
+    @cached
+    def get_one_off(self):
+        return self.one_off if self.repeat_cycle == self.RepeatCycles.ONE_OFF.value else None
+
+    @property
+    def follow(self):
+        return True if getattr(self, 'rel_follow') else False
+
+    @property
+    def user_open_todos(self):
+        if isinstance(self, ToDoList):
+            obj_type = "todolist"
+        else:
+            obj_type = "folder"
+        if getattr(self, 'user_items', None):
+            queryset = self.get_issue_with_status(self.Status.OPEN.value, obj_type)
+            return queryset.filter(uid__in=self.user_items.split(', ')).count()
+        return 0
+
+    @property
+    def post_count(self):
+        return self.attachments.exclude(
+            content_type=ContentType.objects.get_for_model(Issue)).count() + Issue.objects.filter(
+            folder=self).count()
+
+    @property
+    def user_total_todos(self):
+        if isinstance(self, ToDoList):
+            obj_type = "todolist"
+        else:
+            obj_type = "folder"
+        if getattr(self, 'user_items', None):
+            return self.get_issue_with_status(
+                Issue.Status.CLOSED.value, obj_type).filter(uid__in=self.user_items.split(', ')).count() + \
+                self.get_issue_with_status(
+                    Issue.Status.OPEN.value, obj_type).filter(uid__in=self.user_items.split(', ')).count()
+        return 0
+
+    @property
+    def open_todos(self):
+        if isinstance(self, ToDoList):
+            obj_type = "todolist"
+        else:
+            obj_type = "folder"
+        return self.get_issue_with_status(Issue.Status.OPEN.value, obj_type).count()
+
+    @property
+    def closed_todos(self):
+        if isinstance(self, ToDoList):
+            obj_type = "todolist"
+        else:
+            obj_type = "folder"
+        return self.get_issue_with_status(Issue.Status.CLOSED.value, obj_type).count()
+
+    @property
+    def total_count(self):
+        if isinstance(self, ToDoList):
+            obj_type = "todolist"
+        else:
+            obj_type = "folder"
+        return self.get_issue_with_status(Issue.Status.CLOSED.value, obj_type).count() + \
+            self.get_issue_with_status(Issue.Status.OPEN.value, obj_type).count()
+
+    @property
+    def privacy(self):
+        return formatted_privacy_settings(self)
+
+    @property
+    def get_repeat_cycle(self):
+        return Folder.RepeatCycles.to_slug(self.repeat_cycle) if self.repeat_cycle else None
+
+    @property
+    def muted(self):
+        return getattr(self, 'rel_muted', None)
+
+    @property
+    @cached
+    def total_members(self):
+        if self.post:
+            return UserActivityLog.objects.filter(
+                post=self.post,
+                start_time__date=self.post.created.date(),
+                network=self.network).count()
+        return 0
+
+    @property
+    @cached
+    def active_members(self):
+        if self.post:
+            return UserActivityLog.objects.filter(
+                post=self.post, start_time__date=self.post.created.date(),
+                network=self.network,
+                end_time__isnull=True).count()
+        return 0
+
+    @property
+    @cached
+    def get_user(self):
+        member = self.user.network_member.filter(network=self.network).first()
+        return {
+            'images': [{
+                'sizes': self.user.profile.image.sizes,
+                'thumbnails': self.user.profile.image._gen_thumbnails(),
+                'uid': self.user.profile.image.uid,
+                'url': self.user.profile.image.url}] if self.user.profile.image else [],
+            'username': self.user.username,
+            'first_name': self.user.first_name,
+            'last_name': self.user.last_name,
+            'user_id': self.user_id,
+            'name': self.user.profile.get_full_name,
+            'primary_role': member.get_primary_role if member else None,
+            'formatted_role': member.get_formatted_role if member else None,
+            'email': self.user.email,
+
+        }
 
     def get_issue_with_status(self, status_type=Issue.Status.OPEN.value, obj_type='folder'):
 

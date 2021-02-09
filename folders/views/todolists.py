@@ -91,16 +91,16 @@ class ToDoListListView(BaseView):
             raise ErrorPermissions()
 
         todolists = ToDoList.objects.filter(network=network)
-        author_todolists = ToDoList.objects.filter(user=self.user, network=network)
-        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        author_todolists = todolists.filter(user=self.user, network=network)
+        # queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        # queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
         params = self.request.GET
 
         channel_uid = params.get("channel", None)
         collaboration = params.get('collaboration', None)
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        queryset = get_privacy_filtered_results(member, todolists, self.user, channel_uid)
         queryset = author_todolists | queryset
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])

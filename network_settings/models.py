@@ -2198,7 +2198,7 @@ class Location(CacheableMixin, GeoObject):
                 'uid': self.address_id,
                 'building_number': self.address.building_number,
                 'city_uid': self.address.city_id,
-                'state': self.address.state.name,
+                'state': self.address.city.state.name if self.address.city else None,
                 'city': self.address.city.name,
                 'point': None,
                 'source_uid': self.address.source_uid,

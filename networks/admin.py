@@ -254,6 +254,7 @@ class NetworkAdmin(admin.ModelAdmin):
                 todolist.save()
                 member.todolist = todolist
                 member.save()
+                network.create_trial_subscription()
                 # Success
                 inappnotification_type = InAppNotificationType.objects.get(slug='network-activated')
                 network.create_inappnotifications(inappnotification_type, user=network.admin)

@@ -577,7 +577,7 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
         folder = get_object_or_404(Folder, uid=folder_uid)
         if self.check_folder_credentials(folder):
             post_uids = folder.attachments.values_list('content_uid', flat=True)
-            queryset = Issue.objects.filter(uid__in=post_uids)
+            queryset = Issue.objects.filter(uid__in=post_uids) | Issue.objects.filter(folder=folder)
             params = self.request.GET
             query = params.get('query', None)
             channel_uid = params.get("channel", None)
@@ -601,6 +601,7 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
             projects = get_privacy_filtered_results(member, Project.objects.all(), self.user, channel_uid)
             queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
+            queryset = queryset.distinct()
             queryset = queryset.order_by('priority', '-modified')
             queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)

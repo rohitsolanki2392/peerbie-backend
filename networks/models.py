@@ -915,11 +915,9 @@ class ChannelQuerySet(QuerySet):
 
         channel_ct = ContentType.objects.get_for_model(Channel)
         return self.extra(select=SortedDict([
-                         ('channel_member_id', 'select networks_channelmember.uid from networks_channelmember inner join \
-                            networks_member ON networks_channelmember.member_id = networks_member.uid \
-                            and networks_member.user_id=%s  inner join networks_channel on \
-                            networks_channelmember.channel_id=networks_channel.uid and \
-                            networks_channel.network_id=networks_member.network_id limit 1'),
+                         ('channel_member_id', 'select cm.uid from networks_channelmember as cm inner join \
+                            networks_member ON cm.member_id = networks_member.uid \
+                            and networks_member.user_id=%s and cm.channel_id=networks_channel.uid limit 1'),
                          ('rel_muted', 'select uid from notifications_usercontentnotification where \
                             notifications_usercontentnotification.content_uid=networks_channel.uid \
                             and notifications_usercontentnotification.content_type_id=%s \

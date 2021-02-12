@@ -55,11 +55,12 @@ class Command(BaseCommand):
                 todo.already_repeated = True
                 todo.save()
                 todo.set_one_off
-                todo.pk = None
-                todo.created = todo.modified = datetime.now()
-                todo.number_of_opens += 1
-                todo.status = ToDo.Status.OPEN.value
-                todo.save()
+                if not ToDo.objects.filter(title=todo.title, user=todo.user, repeat_time__date=todo.repeat_time.date()):
+                    todo.pk = None
+                    todo.created = todo.modified = datetime.now()
+                    todo.number_of_opens += 1
+                    todo.status = ToDo.Status.OPEN.value
+                    todo.save()
             except Exception as e:
                 print (e)
                 pass

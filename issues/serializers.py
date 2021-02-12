@@ -106,7 +106,7 @@ class IssueSerializer(BaseIssueSerializer):
     class Meta(BaseIssueSerializer.Meta):
         fields = BaseIssueSerializer.Meta.fields + (
             'development_time', 'elapsed_time', 'number_of_opens',
-            'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number')
+            'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number', 'customer')
 
 
 class ToDoSerializer(serializers.ModelSerializer):

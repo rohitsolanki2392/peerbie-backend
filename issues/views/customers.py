@@ -252,12 +252,6 @@ class CustomerListView(BaseView):
                 images = images[0].split('|')
                 data.pop("images")
                 data.setlist('images', images)
-            parent = data.get('issue', None)
-            if parent:
-                if not Customer.objects.filter(uid=parent).exists():
-                    raise ErrorBadRequest('Invalid parent uid sent')
-                else:
-                    parent = Customer.objects.filter(uid=parent).first()
 
             custom_privacy = data.get('custom_privacy', None)
             if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
@@ -277,8 +271,6 @@ class CustomerListView(BaseView):
                 customer.network = network
                 if not data.get('status', None):
                     customer.status = Customer.Status.OPEN.value
-                if parent:
-                    customer.parent = parent
                 customer.save()
                 image_saved = False
                 attachment_type = data.get('attachment_type', None)

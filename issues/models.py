@@ -390,6 +390,13 @@ class Issue(models.Model, CacheableMixin):
 
     @property
     @cached
+    def customer(self):
+        if self.parent and Customer.objects.filter(uid=self.parent_id).exists():
+            return {"uid": self.parent_id, "title": self.parent.title}
+        return {}
+
+    @property
+    @cached
     def related_content(self):
         from posts.models import Post
         from posts.serializers import ChoiceSerializer

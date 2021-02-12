@@ -25,7 +25,7 @@ from rest_framework import status
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
 
-from ..models import Issue, Attachment, Product, Project
+from ..models import Issue, Attachment, Product, Project, Customer
 from ..forms import IssueForm
 from ..serializers import IssueSerializer, ProductSerializer, ProjectSerializer
 
@@ -128,7 +128,12 @@ class IssueListView(IssueViewBase):
             if data.get('network'):
                 network = Network.objects.filter(uid=data.get('network')).first()
                 self.network = network
-
+            parent = data.get('customer', None)
+            if parent:
+                if not Customer.objects.filter(uid=parent).exists():
+                    raise ErrorBadRequest('Invalid parent uid sent')
+                else:
+                    parent = Customer.objects.filter(uid=parent).first()
             try:
                 products = self.data.getlist('products')
             except:
@@ -166,7 +171,8 @@ class IssueListView(IssueViewBase):
 
                 if not data.get('status', None):
                     issue.status = Issue.Status.OPEN.value
-
+                if parent:
+                    issue.parent = parent
                 issue.save()
                 image_saved = False
                 attachment_type = data.get('attachment_type', None)

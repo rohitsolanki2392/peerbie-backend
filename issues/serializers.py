@@ -150,8 +150,11 @@ class ToDoSerializer(serializers.ModelSerializer):
 
 class CustomerSerializer(BaseIssueSerializer):
 
-    status = serializers.CharField(source='status_label')
+    deal_type = serializers.CharField(source='deal_type_slug')
+    sales_channel = serializers.CharField(source='sales_channel_slug')
+    customer_type = serializers.CharField(source='customer_type_slug')
 
     class Meta:
         model = Customer
-        fields = BaseIssueSerializer.Meta.fields
+        fields = BaseIssueSerializer.Meta.fields + (
+            'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type',)

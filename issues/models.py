@@ -446,6 +446,21 @@ class Issue(models.Model, CacheableMixin):
 
     @property
     @cached
+    def sales_channel_slug(self):
+        return Issue.SalesChannels.to_slug(self.sales_channel) if self.sales_channel else None
+
+    @property
+    @cached
+    def deal_type_slug(self):
+        return Issue.DealTypes.to_slug(self.deal_type) if self.deal_type else None
+
+    @property
+    @cached
+    def customer_type_slug(self):
+        return Issue.CustomerTypes.to_slug(self.customer_type) if self.customer_type else None
+
+    @property
+    @cached
     def attachments(self):
         return Attachment.objects.filter(issue=self)
 

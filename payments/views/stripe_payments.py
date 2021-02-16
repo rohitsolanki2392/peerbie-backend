@@ -12,7 +12,7 @@ from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
 # from django.views.generic import TemplateView
 from rest_framework.response import Response
-from stripe.error import InvalidRequestError
+# from stripe.error import InvalidRequestError
 
 from api.exceptions import ErrorBadRequest, ErrorPermissions
 from api.views import BaseView
@@ -486,7 +486,10 @@ class ActiveTransactions(BaseView):
 
         # params = request.GET
         network_uid = request.GET.get('app_id', None) or request.GET.get('network', None)
-        self.network = Network.objects.filter(uid=network_uid).first()
+        try:
+            self.network = Network.objects.filter(uid=network_uid).first()
+        except:
+            raise ErrorBadRequest(_("Invalid network passed"))
         if not self.network:
             raise ErrorBadRequest(_("Network is required"))
         self.user = request.user

@@ -324,6 +324,21 @@ class IssueForm(forms.Form):
         else:
             cleaned_data['repeat_freequency'] = 0
 
+        if 'sales_channel' in cleaned_data:
+            cleaned_data['sales_channel'] = Issue.SalesChannels.from_slug(cleaned_data['sales_channel'])
+        else:
+            cleaned_data['sales_channel'] = 0
+
+        if 'deal_type' in cleaned_data:
+            cleaned_data['deal_type'] = Issue.DealTypes.from_slug(cleaned_data['deal_type'])
+        else:
+            cleaned_data['deal_type'] = 0
+
+        if 'customer_type' in cleaned_data:
+            cleaned_data['customer_type'] = Issue.CustomerTypes.from_slug(cleaned_data['customer_type'])
+        else:
+            cleaned_data['customer_type'] = 0
+
         return cleaned_data
 
     def copy_values(self, issue):

@@ -223,11 +223,8 @@ class UserSerializer(serializers.ModelSerializer, BaseSerializer):
     # @cached
     def get_formatted_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).select_related(
-                'member_role', 'member_role__role', 'user', 'network', 'user__profile').only(
-                'member_role', 'member_role__role', 'user', 'network', 'user__profile').first()
-            if member:
-                return member.get_formatted_role
+            member = Member.objects.filter(user=obj, network=self.network).values('formatted_role').first()
+            return member['formatted_role']
         return None
 
     # @cached
@@ -240,11 +237,8 @@ class UserSerializer(serializers.ModelSerializer, BaseSerializer):
     # @cached
     def get_primary_role(self, obj):
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).select_related(
-                'member_role', 'member_role__role', 'user', 'network', 'user__profile').only(
-                'member_role', 'member_role__role', 'user', 'user__profile', 'network').first()
-            if member:
-                return member.get_primary_role
+            member = Member.objects.filter(user=obj, network=self.network).values('primary_role').first()
+            return member['primary_role']
         return None
 
 

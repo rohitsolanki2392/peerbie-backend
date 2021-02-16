@@ -718,19 +718,21 @@ class Member(models.Model, CacheableMixin):
         return self.member_role.role if (self.member_role and self.member_role.role) else None
 
     @property
-    @cached
+    # @cached
     def get_formatted_role(self):
-        return self.role.summarized_for_user(self.user, self)['formattedRole'] if self.role else None
+        # return self.role.summarized_for_user(self.user, self)['formattedRole'] if self.role else None
+        return self.formatted_role
 
     @property
-    @cached
+    # @cached
     def get_primary_role(self):
-        return self.role.summarized_for_user(self.user, self)['primaryRole'] if self.role else None
+        # return self.role.summarized_for_user(self.user, self)['primaryRole'] if self.role else None
+        return self.primary_role
 
     @property
     def member_type(self):
         mtype = self.Types.to_slug(self.type)
-        if self.network.admin_id == self.user.id:
+        if self.network.admin_id == self.user_id:
             mtype = 'admin'
         return mtype
 

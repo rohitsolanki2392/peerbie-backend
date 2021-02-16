@@ -723,7 +723,8 @@ class PostForNetworkView(PostListView):
         network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
         member = Member.objects.filter(
             user=self.user, network=network).select_related(
-            'network', 'user').only('user__id', 'network__uid', 'role_details', 'membership_level').first()
+            'network', 'user', 'member_role', 'member_role__role').only('user__id', 'network__uid', 'role_details', 'membership_level', 
+            'posts_last_seen', 'state', 'member_role', 'member_role__role').first()
         if not member:
             raise ErrorPermissions()
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
@@ -757,7 +758,7 @@ class PostForNetworkView(PostListView):
 
         queryset = queryset | author_posts
 
-        if not queryset and filtered_query:
+        if not queryset.exists() and filtered_query:
             # Additional precautions not to skip out posts.
             filtered_query = False
             self.paginator.filtered_query = False

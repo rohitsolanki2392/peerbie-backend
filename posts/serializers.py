@@ -326,6 +326,10 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
                 'user__username', 'user__first_name', 'user__last_name').first()
             if like:
                 return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
+        else:
+            like = obj.likes.first()
+            if like:
+                return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
         return {'count': obj.likes.count()}
 
     # @cached

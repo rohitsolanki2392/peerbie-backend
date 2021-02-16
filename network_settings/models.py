@@ -2571,6 +2571,10 @@ class SubscriptionTemplate(models.Model):
         return network_sub_type
 
     @property
+    def get_network_type(self):
+        return [i for i in settings.CONFIGURATIONS if settings.CONFIGURATIONS[i]['value'] == self.network_type][0]
+
+    @property
     def summarized(self):
         return {
             'uid': str(self.uid),
@@ -2582,7 +2586,10 @@ class SubscriptionTemplate(models.Model):
             'filterEnabled': self.filter_enabled,
             'stripePriceId': self.stripe_price_id,
             'trial_period': self.trial_period,
-            'subscription_type': self.get_subscription_type_display()
+            'subscription_type': self.get_subscription_type_display(),
+            'network': self.network_id,
+            'network_sub_type': self.get_network_sub_type,
+            'network_type': self.get_network_type,
         }
 
     # def summarized_for_user(self, user):

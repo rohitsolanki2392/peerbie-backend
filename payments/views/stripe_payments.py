@@ -560,13 +560,27 @@ class SubscriptionViews(BaseView):
     def get(self, request, *args, **kwargs):
         network_uid = request.GET.get('network')
         network = get_object_or_404(Network, uid=network_uid)
-        subscription_templates = SubscriptionTemplate.objects.filter(
-            Q(network_type__iexact=str(network.network_type)) |
-            Q(network=network))
+        network_templates = SubscriptionTemplate.objects.filter(network=network)
+        network_sub_type_template = SubscriptionTemplate.objects.filter(network_sub_type=network.sub_type)
+        network_type_templates = SubscriptionTemplate.objects.filter(
+            network__isnull=True, network_type__iexact=str(network.network_type)
+        ).exclude(uid__in=network_sub_type_template.values_list('uid', flat=True))
+        subscription_templates = []
+        for template in network_templates:
+            subscription_templates.append(template.summarized)
+        for template in network_sub_type_template:
+            subscription_templates.append(template.summarized)
+        for template in network_type_templates:
+            subscription_templates.append(template.summarized)
+        # subscription_templates = SubscriptionTemplate.objects.filter(
+        #     Q(network=network) |
+        #     Q(network_sub_type=network.sub_type) |
+        #     Q(network__isnull=True, network_type__iexact=str(network.network_type))
+        # ).order_by('network_sub_type').order_by('network')
         customer_id = request.user.profile.get_stripe_customer_id()
         if subscription_templates:
             return JsonResponse(
-                {'subscription_templates': [template.summarized for template in subscription_templates],
+                {'subscription_templates': subscription_templates,
                  'stripe_key': settings.STRIPE_PUBLISHABLE_KEY,
                  'stripe_customer_id': customer_id,
                  'user': UserSerializer(instance=request.user, context={'network': network, 'user': request.user}).data

@@ -14,6 +14,7 @@ from devices.log import Logger
 from rest_framework.utils.urls import replace_query_param
 from api.serializers import BaseSerializer
 from datetime import datetime
+from django.contrib.auth.models import User
 
 
 class Pagination(LimitOffsetPagination):
@@ -143,13 +144,15 @@ class BaseView(generics.GenericAPIView):
         if network_uid and not self.network:
             raise ErrorPermissions
 
-        if request.user and request.user.is_authenticated and self.network:
-            if not Member.objects.filter(user=request.user, network=self.network).exists():
-                self.member = None
-                # raise ErrorPermissions
-            else:
-                self.member = Member.objects.filter(
-                    user=request.user, network=self.network).first()
+        if request.user and request.user.is_authenticated:
+            # self.user = User.objects.select_related('profile', 'profile__image').get(id=request.user.id)
+            if self.network:
+                if not Member.objects.filter(user=request.user, network=self.network).exists():
+                    self.member = None
+                    # raise ErrorPermissions
+                else:
+                    self.member = Member.objects.filter(
+                        user=request.user, network=self.network).first()
 
         # if self.network and request.user.is_authenticated:
         #     Device.objects.filter(user=request.user, network__isnull=True).update(network=self.network)

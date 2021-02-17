@@ -720,7 +720,7 @@ class PostForNetworkView(PostListView):
         role = params.get('role', None)
         near = params.get('near')
         channel_uid = params.get("channel", None)
-        network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
+        network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post', 'show_contents_from_period'), uid=network_uid)
         member = Member.objects.filter(
             user=self.user, network=network).select_related(
             'network', 'user', 'member_role', 'member_role__role').only('user__id', 'network__uid', 'role_details', 'membership_level', 
@@ -770,7 +770,7 @@ class PostForNetworkView(PostListView):
 
             queryset = queryset | author_posts
 
-        queryset = queryset.select_related('author', 'network', 'channel', 'folder', 'last_comment')
+        queryset = queryset.select_related('author', 'network', 'channel', 'folder', 'last_comment',  'author__profile__image')
 
         if owner:
             if owner == 'me':

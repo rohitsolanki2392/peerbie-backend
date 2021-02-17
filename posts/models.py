@@ -516,6 +516,7 @@ class Post(CacheableMixin, GeoObject):
                 }
 
     @property
+    @cached
     def get_author(self):
         summarized = self.author_basic
         member = self.author.network_member.filter(network=self.network).first()

@@ -3215,5 +3215,5 @@ class UserStartDayTasks(BaseView):
         if not user_log:
             raise ErrorBadRequest('User has not started day')
         queryset = ToDo.objects.filter(Q(network=network), Q(user=self.user) | Q(assignee=self.user))
-        queryset = queryset.filter(Q(uid__in=user_log.tasks_uids) | Q(closed_date__date=datetime.now().date()))
+        queryset = queryset.filter(Q(uid__in=user_log.tasks_uids or []) | Q(closed_date__date=datetime.now().date()))
         return self.paginate(queryset)

@@ -16,6 +16,8 @@ from notifications.views.notifications import NotificationReports
 from utils.staffadmin import staff_admin
 from networks.views.networks import NetworkLocations
 from utils.views.docs import TermsConditionView, PrivacyPolicyView
+from django.views.static import serve
+from django.urls import re_path
 
 
 urlpatterns = [
@@ -45,8 +47,14 @@ if settings.DEBUG:
         path('__debug__/', include(debug_toolbar.urls)),
     ] + urlpatterns
 
-    urlpatterns + static(settings.STATIC_URL,
-                         document_root=settings.STATIC_ROOT)
+    # urlpatterns + static(settings.STATIC_URL,
+    #                      document_root=settings.STATIC_ROOT)
+
+    urlpatterns += [
+        re_path(r'^static/(?P<path>.*)$', serve, {
+            'document_root': settings.STATIC_ROOT,
+        }),
+    ]
 
 admin.site.site_header = 'Peerbie Administration'
 admin.site.site_title = 'Peerbie'

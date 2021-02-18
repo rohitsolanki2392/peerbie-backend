@@ -81,6 +81,7 @@ from notifications.serializers import UserNetworkNotificationSettingSerializer
 from generic.serializers import RequestSerializer
 from utils.views.branchio import generate_branch_io_share_url
 from utils.helpers import get_tokens_for_user, update_role_details
+from issues.serializers import ToDoSerializer
 
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, 'GOOGLE_API_KEY')
@@ -3119,6 +3120,15 @@ class ActiveMembersListView(BaseView):
                         _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
                         % {'total_time': total_time}
                 for todo in ToDo.objects.filter(uid__in=todos_uid):
+                    if self.data.get('end'):
+                        todo.status = ToDo.Status.CLOSED.value
+                        todo.closed_date = datetime.now()
+                        todo.save()
+                    else:
+                        if not user_log.tasks_uids:
+                            user_log.tasks_uids = []
+                        user_log.tasks_uids.append(str(todo.uid))
+                        user_log.save()
                     comment_text += "\n • %s" % todo.title
                 comment = Comment(
                     text=comment_text, user=self.user, network=network,
@@ -3186,3 +3196,24 @@ class MemberRewardsView(BaseView):
             "objects": serializer_data
         }
         return Response(data)
+
+
+class UserStartDayTasks(BaseView):
+    """docstring for MemberRewardsView"""
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        if not Member.objects.filter(user=self.user, network=network).exists():
+            raise ErrorPermissions()
+
+        user_log = UserActivityLog.objects.filter(
+            network=network,
+            end_time__isnull=True, start_time__date=datetime.now().date(),
+            user=self.user).first()
+        if not user_log:
+            raise ErrorBadRequest('User has not started day')
+        queryset = ToDo.objects.filter(Q(network=network), Q(user=self.user) | Q(assignee=self.user))
+        queryset = queryset.filter(Q(uid__in=user_log.tasks_uids or []) | Q(closed_date__date=datetime.now().date()))
+        return self.paginate(queryset)

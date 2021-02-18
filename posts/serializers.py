@@ -87,6 +87,7 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
     image = serializers.SerializerMethodField()
     active_members = serializers.SerializerMethodField()
     total_members = serializers.SerializerMethodField()
+    pinned_post = serializers.BooleanField(source='get_pinned_post')
 
     class Meta:
         model = Post

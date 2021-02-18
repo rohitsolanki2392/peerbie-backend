@@ -668,7 +668,7 @@ class Post(CacheableMixin, GeoObject):
         return None
 
     @property
-    def pinned_post(self):
+    def get_pinned_post(self):
         return True if self.network and self.network.pinned_post == self else False
 
     # def get_cache_associated_values(self):

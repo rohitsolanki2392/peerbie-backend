@@ -1090,6 +1090,7 @@ class UserActivityLog(models.Model):
     start_time = models.DateTimeField()
     end_time = models.DateTimeField(null=True, blank=True)
     post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+    tasks_uids = ArrayField(models.CharField(max_length=50), null=True, blank=True)
 
 
 class UUIDEncoder(json.JSONEncoder):

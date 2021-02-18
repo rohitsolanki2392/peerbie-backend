@@ -770,7 +770,7 @@ class PostForNetworkView(PostListView):
 
             queryset = queryset | author_posts
 
-        queryset = queryset.select_related('author', 'network', 'channel', 'folder', 'last_comment',  'author__profile__image', 'category')
+        queryset = queryset.select_related('author', 'network', 'channel', 'folder', 'last_comment',  'author__profile__image')
 
         if owner:
             if owner == 'me':
@@ -818,7 +818,9 @@ class PostForNetworkView(PostListView):
             if network.pinned_post_id and queryset.filter(uid=network.pinned_post_id).exists():
                 queryset = list(chain(Post.objects.filter(
                     uid=network.pinned_post_id).select_related(
-                    'author', 'network', 'channel', 'folder', 'last_comment',  'author__profile__image', 'category').annotate_for_user(self.user), queryset.exclude(
+                    'author', 'author__profile', 'network',
+                    'last_comment', 'last_comment__user', 'last_comment__user__profile',
+                    'channel', 'folder').annotate_for_user(self.user), queryset.exclude(
                     uid=network.pinned_post_id)))
         update_user_details = params.get('update_user_details', False)
         if not update_user_details:

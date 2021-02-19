@@ -589,10 +589,10 @@ class CustomerDealTypeListView(CustomerListView):
             if i['deal_type'] in states:
                 states.remove(i['deal_type'])
             resp.append({
-                        'customerCount': i['todos'], 'deal_type': Customer.Status(i['deal_type']).name,
+                        'customerCount': i['todos'], 'deal_type': Customer.DealTypes(i['deal_type']).name,
                         'slug': Customer.DealTypes.to_slug(i['deal_type'])})
         for k in states:
             resp.append({
-                'customerCount': 0, 'deal_type': Customer.Status(k).name,
+                'customerCount': 0, 'deal_type': Customer.DealTypes(k).name,
                 'slug': Customer.DealTypes.to_slug(k)})
         return JsonResponse({"data": resp}, status=200)

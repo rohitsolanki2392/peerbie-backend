@@ -567,3 +567,32 @@ class CustomerStautsListView(CustomerListView):
                 'customerCount': 0, 'status': Customer.Status(k).name,
                 'slug': Customer.Status.to_slug(k)})
         return JsonResponse({"data": resp}, status=200)
+
+
+class CustomerDealTypeListView(CustomerListView):
+
+    serializer_class = CustomerSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        else:
+            member = Member.objects.filter(network=network, user=self.user).first()
+
+        queryset = Customer.objects.filter(network=network)
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.values('deal_type').order_by('deal_type').annotate(todos=Count('uid'))
+        resp = []
+        states = Customer.DealTypes.as_values()
+        for i in queryset:
+            if i['deal_type'] in states:
+                states.remove(i['deal_type'])
+            resp.append({
+                        'customerCount': i['todos'], 'deal_type': Customer.Status(i['deal_type']).name,
+                        'slug': Customer.Status.to_slug(i['deal_type'])})
+        for k in states:
+            resp.append({
+                'customerCount': 0, 'deal_type': Customer.Status(k).name,
+                'slug': Customer.DealTypes.to_slug(k)})
+        return JsonResponse({"data": resp}, status=200)

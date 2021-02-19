@@ -3207,13 +3207,15 @@ class UserStartDayTasks(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
-
-        user_log = UserActivityLog.objects.filter(
-            network=network,
-            end_time__isnull=True, start_time__date=datetime.now().date(),
-            user=self.user).first()
+        tasks_uids = []
+        for user_log in UserActivityLog.objects.filter(
+                network=network,
+                end_time__isnull=True, start_time__date=datetime.now().date(),
+                user=self.user):
+            if user_log.tasks_uids:
+                tasks_uids.extend(user_log.tasks_uids)
         if not user_log:
             raise ErrorBadRequest('User has not started day')
         queryset = ToDo.objects.filter(Q(network=network), Q(user=self.user) | Q(assignee=self.user))
-        queryset = queryset.filter(Q(uid__in=user_log.tasks_uids or []) | Q(closed_date__date=datetime.now().date()))
+        queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
         return self.paginate(queryset)

@@ -274,7 +274,7 @@ class Issue(models.Model, CacheableMixin):
     already_repeated = models.BooleanField(default=True)
 
     # For Customers
-    deal_size = models.IntegerField(null=True, blank=True)
+    deal_size = models.BooleanField(default=True, null=True, blank=True)
     currency = models.ForeignKey('payments.Currency', on_delete=models.CASCADE, null=True, blank=True)
     sales_channel = models.IntegerField(default=SalesChannels.NONE.value, choices=SalesChannels.as_user_friendly())
     deal_type = models.IntegerField(default=DealTypes.NONE.value, choices=DealTypes.as_user_friendly())

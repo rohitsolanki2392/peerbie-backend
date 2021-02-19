@@ -82,7 +82,7 @@ class IssueForm(forms.Form):
         required=False
     )
 
-    deal_size = forms.IntegerField(required=False)
+    deal_size = forms.BooleanField(initial=True, required=False)
     currency = forms.CharField(required=False)
     sales_channel = forms.ChoiceField(
         choices=Issue.SalesChannels.as_user_friendly_slugs(),
@@ -107,6 +107,8 @@ class IssueForm(forms.Form):
     country_code = forms.CharField(max_length=100, required=False)
     contact_number = forms.CharField(max_length=25, required=False)
     email = forms.EmailField(required=False)
+    building_number = forms.CharField(max_length=250, required=False)
+    unit = forms.CharField(max_length=250, required=False)
 
     FIELD_NAME_MAP = {
         'title': 'title',
@@ -207,6 +209,8 @@ class IssueForm(forms.Form):
         data = self.cleaned_data
         address = None
         street_1 = data.get('street1', None)
+        unit = data.get('unit', None)
+        building_number = data.get('building_number', None)
         street_2 = data.get('street2', '')
         city_name = data.get('city', None)
         state_name = data.get('state', None)
@@ -245,6 +249,8 @@ class IssueForm(forms.Form):
                 address.street1 = string.capwords(street_1)
                 address.street2 = string.capwords(street_2)
                 address.city = city
+                address.unit = unit
+                address.building_number = building_number
                 address.postcode = zipcode
                 address.source = DATA_SOURCE
                 address.save()

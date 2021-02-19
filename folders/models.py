@@ -276,7 +276,9 @@ class Folder(CacheableMixin, models.Model):
 
     @property
     def post_uid(self):
-        return self.post.uid if self.post else None
+        if Post.objects.filter(folder=self).exists():
+            return Post.objects.filter(folder=self).order_by('-created').values('uid').first()['uid']
+        return None
 
     @property
     def post(self):

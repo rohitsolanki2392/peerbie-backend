@@ -25,7 +25,7 @@ from folders.views.folders import IssueCollectionsListView, IssueCollectionsCont
 from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView
 from folders.views.todolists import ToDoListListView
 from reports.views.todoreports import ToDoReportView, TimeSheetReportView
-from issues.views.customers import CustomerListView, CustomerStautsListView, CustomerDealTypeListView
+from issues.views.customers import CustomerListView, CustomerStautsListView, CustomersGroupedByStatusListView
 
 app_name = 'networks'
 
@@ -120,7 +120,7 @@ urlpatterns = [
          name='network-customers'),
     path('<uuid:network_uid>/grouped_status/', CustomerStautsListView.as_view(),
          name='network-customer-status'),
-    path('<uuid:network_uid>/grouped_deal_type/', CustomerDealTypeListView.as_view(),
+    path('<uuid:network_uid>/grouped_by_filters/<str:status>/', CustomersGroupedByStatusListView.as_view(),
          name='network-customer-deals'),
     path('<uuid:network_uid>/user_start_day_tasks/', UserStartDayTasks.as_view(),
          name='network-start-day'),

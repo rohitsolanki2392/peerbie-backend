@@ -128,7 +128,7 @@ class ToDoListView(BaseView):
                 queryset = author_todos | ToDo.objects.filter(uid__in=queryset.values_list('uid', flat=True))
         else:
             queryset = ToDo.objects.filter(folder=todolist)
-        queryset = self.filter_results(queryset).select_related('assignee', 'folder', 'user', 'user__profile', 'user__profile__image').prefetch_related('mentioned_users')
+        queryset = self.filter_results(queryset).select_related('assignee', 'folder', 'user', 'user__profile', 'user__profile__image')#.prefetch_related('mentioned_users')
         queryset = queryset.annotate_for_user(self.user)
         # post = Post.objects.filter(
         #     author=todolist.user,

@@ -370,8 +370,9 @@ class ToDoListForUserListView(BaseView):
         if collaboration:
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
-        queryset = queryset.distinct()
-        queryset = queryset.annotate_for_user(self.user)
+        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'network').distinct()
+        queryset = queryset.annotate_for_user(self.user).with_post()
+
 
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 

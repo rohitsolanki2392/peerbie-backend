@@ -220,24 +220,32 @@ class UserSerializer(serializers.ModelSerializer, BaseSerializer):
     #         full_name = full_name.replace(full_name[:8], '*' * 8)
     #     return full_name
 
+
+    @cached(timeout=30)
+    def has_memebrship(self, obj):
+        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
+            member = Member.objects.filter(user=obj, network=self.network).values('formatted_role', 'uid', 'primary_role').first()
+            return member
+        return None
+
     # @cached
     def get_formatted_role(self, obj):
-        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).values('formatted_role').first()
+        member = self.has_memebrship(obj)
+        if member:
             return member['formatted_role']
         return None
 
     # @cached
     def get_member_id(self, obj):
-        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).values('uid').first()
+        member = self.has_memebrship(obj)
+        if member:
             return member['uid']
         return None
 
     # @cached
     def get_primary_role(self, obj):
-        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).values('primary_role').first()
+        member = self.has_memebrship(obj)
+        if member:
             return member['primary_role']
         return None
 

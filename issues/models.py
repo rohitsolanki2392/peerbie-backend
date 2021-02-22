@@ -319,8 +319,8 @@ class Issue(models.Model, CacheableMixin):
     @cached
     def assigned_user(self):
         from users.serializers import UserSerializer
-        if self.assignee:
-            return UserSerializer(instance=self.assignee, network=self.network).data
+        if self.assignee_id:
+            return UserSerializer.get_serialized_user(self.assignee, network=self.network)
         return None
 
     @property

@@ -1524,13 +1524,13 @@ class PostCategoryListViewBase(BaseView):
         queryset = network.post_category.all()
 
         if Member.objects.filter(network=network, user=self.user).exists():
-            member = Member.objects.filter(network=network, user=self.user).first()
+            member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
         else:
             raise ErrorPermissions()
 
-        products = Product.objects.filter(network=network)
+        products = Product.objects.filter(network=network).select_related('user', 'network')
         products = get_privacy_filtered_results(member, products, self.user)
-        projects = Project.objects.filter(network=network)
+        projects = Project.objects.filter(network=network).select_related('user', 'network')
         projects = get_privacy_filtered_results(member, projects, self.user)
         projects = projects.annotate_for_user(self.user)
 

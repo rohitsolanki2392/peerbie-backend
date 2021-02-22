@@ -21,16 +21,23 @@ class Key(object):
         Given a Django model generates a suitable cache key for it in the form
         "app_label:model_name:pk".
         """
-
+        ref_obj = None
         # Fix for serializer caching
         if not isinstance(obj, Model) and args and len(args) and isinstance(args[0], Model):
             obj = args[0]
+
+            if len(args) > 1 and isinstance(args[1], Model) and args[1].__class__.__name__ == 'Network':
+                ref_obj = args[1]
 
         # Make sure we don't step into nonsense land
         if not isinstance(obj, Model):
             raise TypeError("`obj` must be an instance of a Django model")
 
         self._base = "%s:%s:%s" % (obj._meta.app_label, obj._meta.object_name, obj.pk)
+
+        if ref_obj:
+            self._base = "%s-%s" %(self._base, ref_obj.pk)
+
         self._suffix = suffix
         self._suffix_key = "%s:%s" % (self._base, SUFFIX_KEY)
 

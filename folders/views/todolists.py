@@ -86,7 +86,7 @@ class ToDoListListView(BaseView):
             raise ErrorPermissions()
         network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
 
-        member = Member.objects.filter(user=self.user, network=network).first()
+        member = Member.objects.filter(user=self.user, network=network).select_related('network', 'user').first()
         if not member:
             raise ErrorPermissions()
 
@@ -118,8 +118,8 @@ class ToDoListListView(BaseView):
         if collaboration:
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
-        queryset = queryset.distinct()
-        queryset = queryset.annotate_for_user(self.user)
+        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'network').distinct()
+        queryset = queryset.annotate_for_user(self.user).with_post()
 
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
@@ -370,8 +370,9 @@ class ToDoListForUserListView(BaseView):
         if collaboration:
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
-        queryset = queryset.distinct()
-        queryset = queryset.annotate_for_user(self.user)
+        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'network').distinct()
+        queryset = queryset.annotate_for_user(self.user).with_post()
+
 
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 

@@ -84,7 +84,7 @@ class ToDoListView(BaseView):
     #     return Response(serializer.data)
 
     def get(self, request, todolist_uid):
-        todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        todolist = get_object_or_404(ToDoList.objects.select_related('network'), pk=todolist_uid)
         network = todolist.network
         params = self.request.GET
 
@@ -97,7 +97,7 @@ class ToDoListView(BaseView):
             if not Member.objects.filter(network=network, user=self.user).exists():
                 raise ErrorCredentials()
             else:
-                member = Member.objects.filter(network=network, user=self.user).first()
+                member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
 
             contents_from = datetime.now() - timedelta(days=network.show_contents_from_period)
             if member.posts_last_seen:
@@ -128,7 +128,7 @@ class ToDoListView(BaseView):
                 queryset = author_todos | ToDo.objects.filter(uid__in=queryset.values_list('uid', flat=True))
         else:
             queryset = ToDo.objects.filter(folder=todolist)
-        queryset = self.filter_results(queryset)
+        queryset = self.filter_results(queryset).select_related('assignee', 'folder', 'user', 'user__profile', 'user__profile__image')#.prefetch_related('mentioned_users')
         queryset = queryset.annotate_for_user(self.user)
         # post = Post.objects.filter(
         #     author=todolist.user,

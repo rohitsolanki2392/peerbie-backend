@@ -640,11 +640,14 @@ class CustomersGroupedByStatusListView(CustomerListView):
             queryset = base_queryset.values(status).order_by(status).annotate(todos=Count('uid'))
 
         elif status == 'assignee':
-            queryset = base_queryset.values('assignee').order_by('assignee').annotate(todos=Count('uid'))
+            queryset = base_queryset.values(
+                'assignee__username').order_by('assignee__username').annotate(todos=Count('uid'))
             for i in queryset:
                 resp.append({
                     'customerCount': i['todos'],
-                    'username': User.objects.get(id=i['assignee']).profile.get_full_name if i['assignee'] else None})
+                    'username': i['assignee__username'],
+                    'name': User.objects.get(
+                        username=i['assignee__username']).profile.get_full_name if i['assignee__username'] else None})
             return JsonResponse({"data": resp}, status=200)
         elif status == 'closed_time_frame':
             filter_date = datetime.now() - timedelta(days=1)

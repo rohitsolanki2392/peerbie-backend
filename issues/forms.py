@@ -102,7 +102,7 @@ class IssueForm(forms.Form):
     street1 = forms.CharField(max_length=100, required=False)
     street2 = forms.CharField(max_length=100, required=False)
     city = forms.CharField(max_length=100, required=False)
-    state = forms.CharField(max_length=100, required=False)
+    state_name = forms.CharField(max_length=100, required=False)
     zip_code = forms.CharField(max_length=100, required=False)
     country_code = forms.CharField(max_length=100, required=False)
     contact_number = forms.CharField(max_length=25, required=False)
@@ -213,7 +213,7 @@ class IssueForm(forms.Form):
         building_number = data.get('building_number', None)
         street_2 = data.get('street2', '')
         city_name = data.get('city', None)
-        state_name = data.get('state', None)
+        state_name = data.get('state_name', None)
         zipcode = data.get('zip_code', None)
         country_code = data.get('country_code', None)
         country = Country.objects.filter(code=country_code).first()
@@ -232,15 +232,15 @@ class IssueForm(forms.Form):
             else:
                 return issue
             try:
-                state = self.get_state(state_name)
+                state = self.get_state(state_name.strip())
             except:
                 raise forms.ValidationError(_('Invalid State.'))
             try:
-                city = self.get_city(city_name, state)
+                city = self.get_city(city_name.strip(), state)
             except:
                 raise forms.ValidationError(_('Invalid City.'))
-            if not Postcode.objects.filter(code=zipcode, country=country).exists():
-                raise forms.ValidationError(_('Invalid ZipCode : %s') % zipcode)
+            # if Postcode.objects.filter(code=zipcode, country=country).exists():
+            #     raise forms.ValidationError(_('Invalid ZipCode : %s') % zipcode)
 
             if Address.objects.filter(street1=street_1, street2=street_2, city=city, postcode=zipcode).exists():
                 address = Address.objects.filter(street1=street_1, street2=street_2, city=city, postcode=zipcode)[0]
@@ -262,11 +262,10 @@ class IssueForm(forms.Form):
 
     def get_city(self, city_name, state):
         city = None
+
         if City.objects.filter(name__iexact=city_name,
-                               state=state, point__isnull=False,
-                               verified=True, timezone__offset__isnull=False).exists():
-            city = City.objects.filter(name__iexact=city_name, state=state,
-                                       point__isnull=False, verified=True, timezone__offset__isnull=False)[0]
+                               state=state).exists():
+            city = City.objects.filter(name__iexact=city_name, state=state)[0]
         else:
             raise ErrorBadRequest(_("Invalid City"))
         return city

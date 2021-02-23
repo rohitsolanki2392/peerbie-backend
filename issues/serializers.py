@@ -29,7 +29,6 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserSerializer.get_serialized_user(obj.user, network=obj.network, user=obj.user)
 
 
-
 class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
@@ -48,7 +47,6 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_user(self, obj):
         return UserSerializer.get_serialized_user(obj.user, network=obj.network, user=obj.user)
-
 
     def get_open_count(self, obj):
         if getattr(obj, 'user_items'):
@@ -155,8 +153,9 @@ class CustomerSerializer(BaseIssueSerializer):
     deal_type = serializers.CharField(source='deal_type_slug')
     sales_channel = serializers.CharField(source='sales_channel_slug')
     customer_type = serializers.CharField(source='customer_type_slug')
+    address = serializers.JSONField(source='address_serialized_data')
 
     class Meta:
         model = Customer
         fields = BaseIssueSerializer.Meta.fields + (
-            'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type',)
+            'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type', 'address')

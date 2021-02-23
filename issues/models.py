@@ -330,6 +330,11 @@ class Issue(models.Model, CacheableMixin):
         return UserSerializer(instance=self.user, network=self.network).data
 
     @property
+    @cached
+    def address_serialized_data(self):
+        return self.address.serialized_data if self.address else {}
+
+    @property
     def get_channel(self):
         return {'uid': self.channel_id, 'name': self.channel.name} if self.channel_id else None
 

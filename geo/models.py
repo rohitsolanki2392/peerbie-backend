@@ -365,6 +365,24 @@ class Address(SourcedGeoObject):
     def __str__(self):
         return "'%s'in %s (%s)" % (self.street1, self.city, self.postcode)
 
+    @property
+    def serialized_data(self):
+        return {
+            'uid': self.uid,
+            'building_number': self.building_number,
+            'city_uid': self.city_id,
+            'state': self.city.state.name if self.city else None,
+            'city': self.city.name,
+            'point': None,
+            'source_uid': self.source_uid,
+            'unit': self.unit,
+            'street1': self.street1,
+            'street2': self.street2,
+            'postcode': self.postcode,
+            'contact_number': self.contact_number,
+            'email': self.email,
+            'source': self.source_id}
+
 
 class PublicCategory(models.Model):
     """

@@ -82,7 +82,7 @@ class IssueForm(forms.Form):
         required=False
     )
 
-    deal_size = forms.BooleanField(initial=True, required=False)
+    deal_size = forms.FloatField(initial=True, required=False)
     currency = forms.CharField(required=False)
     sales_channel = forms.ChoiceField(
         choices=Issue.SalesChannels.as_user_friendly_slugs(),
@@ -116,7 +116,7 @@ class IssueForm(forms.Form):
         'channel': 'channel',
         'estimate': 'estimate',
         'deal_size': 'deal_size',
-        'currency': 'currency',
+        # 'currency': 'currency',
         'sales_channel': 'sales_channel',
         'deal_type': 'deal_type',
         'customer_type': 'customer_type',
@@ -463,6 +463,9 @@ class IssueForm(forms.Form):
 
         if self.cleaned_data.get('priority'):
             issue.priority = Issue.PriorityType.from_slug(self.cleaned_data['priority'])
+
+        if self.cleaned_data.get('currency'):
+            issue.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
 
         if self.cleaned_data.get('status'):
             issue.status = Issue.Status.from_slug(self.cleaned_data['status'])

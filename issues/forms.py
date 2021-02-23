@@ -375,8 +375,10 @@ class IssueForm(forms.Form):
     def clean_currency(self):
         """Clean product."""
         symbol = self.cleaned_data.get('currency', None)
-        if symbol and Currency.objects.filter(symbol=symbol).exists():
-            self.cleaned_data['currency'] = Currency.objects.filter(symbol=symbol).first()
+        if symbol:
+            if not Currency.objects.filter(symbol=symbol).exists():
+                raise forms.ValidationError(_("Invalid Currency"))
+            self.cleaned_data['currency'] = Currency.objects.get(symbol=symbol)
         return symbol
 
     def clean_project(self):

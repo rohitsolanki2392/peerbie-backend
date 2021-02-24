@@ -219,19 +219,19 @@ class IssueForm(forms.Form):
         contact_name = data.get('contact_name', None)
         contact_number = data.get('contact_number')
         email = data.get('email')
-        if street_1 or street_2:
-            if not street_1:
-                raise ErrorBadRequest('Address Line 1 is required')
-            if not city_uid:
-                raise ErrorBadRequest('City is required')
-            if not city_uid:
-                raise ErrorBadRequest('City Uid is required')
-            elif not City.objects.filter(uid=city_uid).exists():
-                raise ErrorBadRequest('Invalid City Uid passed')
+        # if street_1 or street_2:
+        #     if not street_1:
+        #         raise ErrorBadRequest('Address Line 1 is required')
+        #     if not city_uid:
+        #         raise ErrorBadRequest('City is required')
+        #     if not city_uid:
+        #         raise ErrorBadRequest('City Uid is required')
+        if city_uid and not City.objects.filter(uid=city_uid).exists():
+            raise ErrorBadRequest('Invalid City Uid passed')
         else:
             return issue
         try:
-            city = City.objects.get(uid=city_uid)
+            city = City.objects.get(uid=city_uid) if city_uid else None
             address = Address()
             address.street1 = string.capwords(street_1)
             address.street2 = string.capwords(street_2)

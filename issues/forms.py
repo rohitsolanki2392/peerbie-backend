@@ -222,13 +222,13 @@ class IssueForm(forms.Form):
         try:
             if street_1 or street_2:
                 if not street_1:
-                    raise ErrorBadRequest(_('Address Line 1 is required'))
+                    raise ErrorBadRequest('Address Line 1 is required')
                 if not city_uid:
-                    raise ErrorBadRequest(_('City is required'))
+                    raise ErrorBadRequest('City is required')
                 if not city_uid:
-                    raise ErrorBadRequest(_('City Uid is required'))
+                    raise ErrorBadRequest('City Uid is required')
                 elif not City.objects.filter(uid=city_uid).exists():
-                    raise ErrorBadRequest(_('Invalid City Uid passed'))
+                    raise ErrorBadRequest('Invalid City Uid passed')
             else:
                 return issue
             city = City.objects.get(uid=city_uid)

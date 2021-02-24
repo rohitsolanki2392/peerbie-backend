@@ -14,7 +14,7 @@ from uploads.models import Upload, Gallery
 from django.contrib.contenttypes.models import ContentType
 from networks.models import Channel, Member, Network
 from network_settings.models import Location
-from geo.models import City, State, Country, Address, Postcode, GeoDataSource
+from geo.models import City, Address, GeoDataSource
 from api.exceptions import ErrorBadRequest
 from payments.models import Currency
 
@@ -101,10 +101,10 @@ class IssueForm(forms.Form):
     )
     street1 = forms.CharField(max_length=100, required=False)
     street2 = forms.CharField(max_length=100, required=False)
-    city = forms.CharField(max_length=100, required=False)
-    state_name = forms.CharField(max_length=100, required=False)
+    city_uid = forms.CharField(max_length=100, required=False)
+    # state_name = forms.CharField(max_length=100, required=False)
     zip_code = forms.CharField(max_length=100, required=False)
-    country_code = forms.CharField(max_length=100, required=False)
+    # country_code = forms.CharField(max_length=100, required=False)
     contact_number = forms.CharField(max_length=25, required=False)
     email = forms.EmailField(required=False)
     building_number = forms.CharField(max_length=250, required=False)
@@ -212,38 +212,25 @@ class IssueForm(forms.Form):
         unit = data.get('unit', None)
         building_number = data.get('building_number', None)
         street_2 = data.get('street2', '')
-        city_name = data.get('city', None)
-        state_name = data.get('state_name', None)
+        city_uid = data.get('city_uid', None)
+        # state_name = data.get('state_name', None)
         zipcode = data.get('zip_code', None)
-        country_code = data.get('country_code', None)
+        # country_code = data.get('country_code', None)
         contact_number = data.get('contact_number')
         email = data.get('email')
-        country = Country.objects.filter(code=country_code).first()
-        if not country:
-            return issue
+        if not city_uid:
+            raise forms.ValidationError(_('City Uid is required'))
+        elif not City.objects.filter(uid=city_uid).exists():
+            raise forms.ValidationError(_('Invalid City Uid passed'))
         try:
-            if street_1 or street_2 or city_name or state_name or zipcode:
+            if street_1 or street_2:
                 if not street_1:
                     raise forms.ValidationError(_('Address Line 1 is required'))
-                if not city_name:
+                if not city_uid:
                     raise forms.ValidationError(_('City is required'))
-                if not state_name:
-                    raise forms.ValidationError(_('State is required'))
-                if not zipcode:
-                    raise forms.ValidationError(_('ZipCode is required'))
             else:
                 return issue
-            try:
-                state = self.get_state(state_name.strip())
-            except:
-                raise forms.ValidationError(_('Invalid State.'))
-            try:
-                city = self.get_city(city_name.strip(), state)
-            except:
-                raise forms.ValidationError(_('Invalid City.'))
-            # if Postcode.objects.filter(code=zipcode, country=country).exists():
-            #     raise forms.ValidationError(_('Invalid ZipCode : %s') % zipcode)
-
+            city = City.objects.get(uid=city_uid)
             address = Address()
             address.street1 = string.capwords(street_1)
             address.street2 = string.capwords(street_2)
@@ -260,55 +247,6 @@ class IssueForm(forms.Form):
             raise ErrorBadRequest(exc.message)
         issue.address = address
         return issue
-
-    def get_city(self, city_name, state):
-        city = None
-
-        if City.objects.filter(name__iexact=city_name,
-                               state=state).exists():
-            city = City.objects.filter(name__iexact=city_name, state=state)[0]
-        else:
-            raise ErrorBadRequest(_("Invalid City"))
-        return city
-
-    def get_state(self, state_name):
-        state = None
-        if State.objects.filter(name__iexact=state_name).exists():
-            state = State.objects.filter(name__iexact=state_name)[0]
-        elif State.objects.filter(code='US.' + state_name.strip()).exists():
-            state = State.objects.get(code='US.' + state_name.strip())
-        else:
-            raise ErrorBadRequest(_("Invalid State"))
-        return state
-
-    def set_city_state(self, network):
-
-        city_name = None
-        state_name = None
-        coverage = None
-        if 'city' in self.cleaned_data:
-            city_name = self.cleaned_data['city']
-        if 'geostate' in self.cleaned_data:
-            state_name = self.cleaned_data['geostate']
-        if 'coverage' in self.cleaned_data:
-            coverage = self.cleaned_data['coverage']
-        if (coverage == 0):
-            if not city_name and not state_name:
-                raise ErrorBadRequest(_("City and State are required"))
-            elif not city_name:
-                raise ErrorBadRequest(_("City is required"))
-            elif not state_name:
-                raise ErrorBadRequest(_("State is required"))
-
-        if (coverage == 1):
-            if not state_name:
-                raise ErrorBadRequest(_("State is required"))
-
-        if state_name:
-            network.geostate = self.get_state(state_name)
-        if city_name:
-            network.city = self.get_city(city_name, network.geostate)
-        return network
 
     def clean(self):
         """

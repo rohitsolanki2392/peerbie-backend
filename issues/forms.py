@@ -102,9 +102,9 @@ class IssueForm(forms.Form):
     street1 = forms.CharField(max_length=100, required=False)
     street2 = forms.CharField(max_length=100, required=False)
     city_uid = forms.CharField(max_length=100, required=False)
-    # state_name = forms.CharField(max_length=100, required=False)
+    state_name = forms.CharField(max_length=100, required=False)
     zip_code = forms.CharField(max_length=100, required=False)
-    # country_code = forms.CharField(max_length=100, required=False)
+    country_code = forms.CharField(max_length=2, required=False)
     contact_number = forms.CharField(max_length=25, required=False)
     email = forms.EmailField(required=False)
     building_number = forms.CharField(max_length=250, required=False)
@@ -214,11 +214,13 @@ class IssueForm(forms.Form):
         building_number = data.get('building_number', None)
         street_2 = data.get('street2', '')
         city_uid = data.get('city_uid', None)
-        # state_name = data.get('state_name', None)
+        state_name = data.get('state_name', None)
         zipcode = data.get('zip_code', None)
         contact_name = data.get('contact_name', None)
         contact_number = data.get('contact_number')
         email = data.get('email')
+        country_code = data.get('country_code', None)
+
         # if street_1 or street_2:
         #     if not street_1:
         #         raise ErrorBadRequest('Address Line 1 is required')
@@ -243,6 +245,11 @@ class IssueForm(forms.Form):
             address.contact_number = contact_number
             address.email = email
             address.contact_name = contact_name
+            address.country_code = country_code
+            address.state_name = state_name
+            if city:
+                address.state_name = city.state.name
+                address.country_code = city.country.code
             address.save()
 
         except Exception as exc:

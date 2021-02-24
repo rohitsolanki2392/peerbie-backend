@@ -359,6 +359,8 @@ class Address(SourcedGeoObject):
     contact_number = models.CharField(max_length=20, blank=True, null=True)
     contact_name = models.CharField(max_length=75, blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
+    state_name = models.CharField(max_length=60, null=True, blank=True)
+    country_code = models.CharField(max_length=2, null=True, blank=True)
 
     class Meta:
         verbose_name_plural = 'Addresses'
@@ -372,8 +374,8 @@ class Address(SourcedGeoObject):
             'uid': self.uid,
             'building_number': self.building_number,
             'city_uid': self.city_id,
-            'state': self.city.state.name if self.city else None,
-            'city': self.city.name,
+            'state': self.state_name,
+            'city': self.city.name if self.city else None,
             'point': None,
             'source_uid': self.source_uid,
             'unit': self.unit,
@@ -382,7 +384,7 @@ class Address(SourcedGeoObject):
             'postcode': self.postcode,
             'contact_number': self.contact_number,
             'email': self.email,
-            'country_code': self.city.country.code,
+            'country_code': self.country_code,
             'contact_name': self.contact_name,
             'source': self.source_id}
 

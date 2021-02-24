@@ -902,9 +902,22 @@ class ToDoForUserListView(BaseView):
         if 'date' in params:
             sorting = True
             created_date = dparser.parse(params.get('date'), fuzzy=True)
+            end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+            start_of_month = created_date + relativedelta(day=1)
+
+            weekday = created_date.weekday()
+            start_delta = timedelta(days=weekday)
+            start_of_week = created_date - start_delta
+            end_of_week = start_of_week + timedelta(days=5)
             filter_conditions.append(
                 Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value))
+                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value) |
+                Q(open_date__range=[start_of_month, end_of_month],
+                  repeat_cycle=Issue.RepeatCycles.MONTHLY.value) |
+                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=Issue.RepeatCycles.WEEKLY.value))
+            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            queryset = queryset.distinct().order_by('repeat_cycle')
+            return queryset
         queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
         if 'reminder' in params:
             uids = Reminder.objects.filter(

@@ -109,6 +109,7 @@ class IssueForm(forms.Form):
     email = forms.EmailField(required=False)
     building_number = forms.CharField(max_length=250, required=False)
     unit = forms.CharField(max_length=250, required=False)
+    contact_name = forms.CharField(max_length=75, required=False)
 
     FIELD_NAME_MAP = {
         'title': 'title',
@@ -215,7 +216,7 @@ class IssueForm(forms.Form):
         city_uid = data.get('city_uid', None)
         # state_name = data.get('state_name', None)
         zipcode = data.get('zip_code', None)
-        # country_code = data.get('country_code', None)
+        contact_name = data.get('contact_name', None)
         contact_number = data.get('contact_number')
         email = data.get('email')
         if not city_uid:
@@ -241,6 +242,7 @@ class IssueForm(forms.Form):
             address.source = DATA_SOURCE
             address.contact_number = contact_number
             address.email = email
+            address.contact_name = contact_name
             address.save()
 
         except Exception as exc:

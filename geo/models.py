@@ -357,6 +357,7 @@ class Address(SourcedGeoObject):
     city = models.ForeignKey(City, related_name='addresses',
                              on_delete=models.SET_NULL, blank=True, null=True)
     contact_number = models.CharField(max_length=20, blank=True, null=True)
+    contact_name = models.CharField(max_length=75, blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
 
     class Meta:
@@ -382,6 +383,7 @@ class Address(SourcedGeoObject):
             'contact_number': self.contact_number,
             'email': self.email,
             'country_code': self.city.country.code,
+            'contact_name': self.contact_name,
             'source': self.source_id}
 
 

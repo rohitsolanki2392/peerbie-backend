@@ -1081,6 +1081,15 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
                                          one_off__date__range=[from_date, end_date]).annotate(
                 date=TruncDay('one_off')).values("date").annotate(
                 created_count=Count('uid')).order_by("-date")
+            monthly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.MONTHLY.value,
+                                         open_date__date__range=[from_date, end_date]).annotate(
+                date=TruncDay('open_date')).values("date").annotate(
+                created_count=Count('uid')).order_by("-date")
+            weekly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.WEEKLY.value,
+                                        open_date__date__range=[from_date, end_date]).annotate(
+                date=TruncDay('open_date')).values("date").annotate(
+                created_count=Count('uid')).order_by("-date")
+
             extra_lists = []
             for dtask in daily_tasks:
                 for otask in one_off_tasks:
@@ -1088,8 +1097,39 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
                         dtask['created_count'] += otask['created_count']
                     else:
                         extra_lists.append({'date': otask['date'], 'created_count': otask['created_count']})
+
             daily_tasks = list(daily_tasks)
             daily_tasks.extend(extra_lists)
+            dates = [i['date'].date() for i in daily_tasks]
+            if weekly_tasks:
+                for task in weekly_tasks:
+                    today = task['date']
+                    weekday = today.weekday()
+                    start_delta = timedelta(days=weekday)
+                    start_of_week = today - start_delta
+                    end_of_week = start_of_week + timedelta(days=5)
+                    if start_of_week.date() < from_date:
+                        start_of_week = from_date
+                    if end_of_week.date() > end_date:
+                        end_of_week = end_date
+                    for i in range((end_of_week - start_of_week).days):
+                        week_day = start_of_week + timedelta(days=i)
+                        if week_day not in dates:
+                            daily_tasks.append({'date': week_day, 'created_count': 1})
+            if monthly_tasks:
+                for task in monthly_tasks:
+                    today = task['date']
+                    end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+                    start_of_month = today + relativedelta(day=1)
+                    if start_of_month.date() < from_date:
+                        start_of_month = from_date
+                    if end_of_month.date() > end_date:
+                        end_of_month = end_date
+                    for i in range((end_of_month - start_of_month).days):
+                        week_day = start_of_month + timedelta(days=i)
+                        if week_day not in dates:
+                            daily_tasks.append({'date': week_day, 'created_count': 1})
+
             return JsonResponse({"data": daily_tasks}, status=200)
 
 

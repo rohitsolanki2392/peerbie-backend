@@ -220,15 +220,15 @@ class IssueForm(forms.Form):
         contact_number = data.get('contact_number')
         email = data.get('email')
         if not city_uid:
-            raise forms.ValidationError(_('City Uid is required'))
+            raise ErrorBadRequest(_('City Uid is required'))
         elif not City.objects.filter(uid=city_uid).exists():
-            raise forms.ValidationError(_('Invalid City Uid passed'))
+            raise ErrorBadRequest(_('Invalid City Uid passed'))
         try:
             if street_1 or street_2:
                 if not street_1:
-                    raise forms.ValidationError(_('Address Line 1 is required'))
+                    raise ErrorBadRequest(_('Address Line 1 is required'))
                 if not city_uid:
-                    raise forms.ValidationError(_('City is required'))
+                    raise ErrorBadRequest(_('City is required'))
             else:
                 return issue
             city = City.objects.get(uid=city_uid)

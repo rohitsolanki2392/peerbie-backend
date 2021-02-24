@@ -381,6 +381,7 @@ class Address(SourcedGeoObject):
             'postcode': self.postcode,
             'contact_number': self.contact_number,
             'email': self.email,
+            'country_code': self.city.country.code,
             'source': self.source_id}
 
 

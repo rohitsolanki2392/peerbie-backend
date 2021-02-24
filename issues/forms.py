@@ -216,6 +216,8 @@ class IssueForm(forms.Form):
         state_name = data.get('state_name', None)
         zipcode = data.get('zip_code', None)
         country_code = data.get('country_code', None)
+        contact_number = data.get('contact_number')
+        email = data.get('email')
         country = Country.objects.filter(code=country_code).first()
         if not country:
             return issue
@@ -242,18 +244,17 @@ class IssueForm(forms.Form):
             # if Postcode.objects.filter(code=zipcode, country=country).exists():
             #     raise forms.ValidationError(_('Invalid ZipCode : %s') % zipcode)
 
-            if Address.objects.filter(street1=street_1, street2=street_2, city=city, postcode=zipcode).exists():
-                address = Address.objects.filter(street1=street_1, street2=street_2, city=city, postcode=zipcode)[0]
-            else:
-                address = Address()
-                address.street1 = string.capwords(street_1)
-                address.street2 = string.capwords(street_2)
-                address.city = city
-                address.unit = unit
-                address.building_number = building_number
-                address.postcode = zipcode
-                address.source = DATA_SOURCE
-                address.save()
+            address = Address()
+            address.street1 = string.capwords(street_1)
+            address.street2 = string.capwords(street_2)
+            address.city = city
+            address.unit = unit
+            address.building_number = building_number
+            address.postcode = zipcode
+            address.source = DATA_SOURCE
+            address.contact_number = contact_number
+            address.email = email
+            address.save()
 
         except Exception as exc:
             raise ErrorBadRequest(exc.message)

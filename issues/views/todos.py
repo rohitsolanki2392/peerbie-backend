@@ -948,12 +948,12 @@ class CountForDatesMixin(BaseView):
         from_date = request.GET.get('from_date', None)
         end_date = request.GET.get('end_date', None)
         if from_date:
-            from_date = dparser.parse(from_date, fuzzy=True)
+            from_date = dparser.parse(from_date, fuzzy=True).date()
         else:
             from_date = start_of_month
 
         if end_date:
-            end_date = dparser.parse(end_date, fuzzy=True)
+            end_date = dparser.parse(end_date, fuzzy=True).date()
         else:
             end_date = end_of_month
         return from_date, end_date

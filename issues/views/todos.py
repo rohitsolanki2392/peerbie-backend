@@ -97,7 +97,8 @@ class ToDoListView(BaseView):
             if not Member.objects.filter(network=network, user=self.user).exists():
                 raise ErrorCredentials()
             else:
-                member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
+                member = Member.objects.filter(
+                    network=network, user=self.user).select_related('network', 'user').first()
 
             contents_from = datetime.now() - timedelta(days=network.show_contents_from_period)
             if member.posts_last_seen:
@@ -128,7 +129,8 @@ class ToDoListView(BaseView):
                 queryset = author_todos | ToDo.objects.filter(uid__in=queryset.values_list('uid', flat=True))
         else:
             queryset = ToDo.objects.filter(folder=todolist)
-        queryset = self.filter_results(queryset).select_related('assignee', 'folder', 'user', 'user__profile', 'user__profile__image')#.prefetch_related('mentioned_users')
+        queryset = self.filter_results(queryset).select_related(
+            'assignee', 'folder', 'user', 'user__profile', 'user__profile__image')
         queryset = queryset.annotate_for_user(self.user)
         # post = Post.objects.filter(
         #     author=todolist.user,
@@ -240,10 +242,6 @@ class ToDoListView(BaseView):
             filter_conditions.append(
                 Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
                 Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value))
-            # queryset = queryset.filter(
-            #     Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
-            #     Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value)).order_by('created')
-
         if 'closed' in params:
             closed = params.get('closed')
             if closed == 'Today':
@@ -907,10 +905,6 @@ class ToDoForUserListView(BaseView):
             filter_conditions.append(
                 Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
                 Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value))
-            # queryset = queryset.filter(
-            #     Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
-            #     Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value)).order_by('created')
-
         queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
         if 'reminder' in params:
             uids = Reminder.objects.filter(
@@ -981,6 +975,15 @@ class ToDoCountForDatesView(CountForDatesMixin):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         from_date, end_date = self.get_dates(request)
+        # today = date.today()
+        # end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+        # start_of_month = today + relativedelta(day=1)
+
+        # weekday = today.weekday()
+        # start_delta = timedelta(days=weekday)
+        # start_of_week = today - start_delta
+        # end_of_week = start_of_week + timedelta(days=5)
+
         todolist = get_object_or_404(ToDoList.objects.only('uid'), pk=todolist_uid)
         tasks = ToDo.objects.filter(folder=todolist, status=Issue.Status.OPEN.value)
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
@@ -991,6 +994,16 @@ class ToDoCountForDatesView(CountForDatesMixin):
                                      one_off__date__range=[from_date, end_date]).annotate(
             date=TruncDay('one_off')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
+
+        monthly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.MONTHLY.value,
+                                     open_date__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('open_date')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        weekly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.WEEKLY.value,
+                                    open_date__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('open_date')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+
         daily_tasks = list(daily_tasks)
         daily_tasks.extend(list(one_off_tasks))
 
@@ -1000,6 +1013,39 @@ class ToDoCountForDatesView(CountForDatesMixin):
                 new_dict[item['date']] = new_dict.get(item['date']) + item['created_count']
             else:
                 new_dict[item['date']] = item['created_count']
+        if weekly_tasks:
+            for task in weekly_tasks:
+                today = task['date']
+                weekday = today.weekday()
+                start_delta = timedelta(days=weekday)
+                start_of_week = today - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+                if start_of_week < from_date:
+                    start_of_week = from_date
+                if end_of_week > end_date:
+                    end_of_week = end_date
+                for i in range(end_of_week - start_of_week):
+                    week_day = start_of_week + timedelta(days=i)
+                    if new_dict.get(week_day):
+                        new_dict[week_day] += 1
+                    else:
+                        new_dict[week_day] = 1
+        if monthly_tasks:
+            for task in monthly_tasks:
+                today = task['date']
+                end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+                start_of_month = today + relativedelta(day=1)
+                if start_of_month < from_date:
+                    start_of_month = from_date
+                if end_of_month > end_date:
+                    end_of_month = end_date
+                for i in range(end_of_month - start_of_month):
+                    week_day = start_of_month + timedelta(days=i)
+                    if new_dict.get(week_day):
+                        new_dict[week_day] += 1
+                    else:
+                        new_dict[week_day] = 1
+
         return JsonResponse({
             "data": [{'date': date, 'created_count': count} for date, count in new_dict.items()]},
             status=200)

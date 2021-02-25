@@ -143,7 +143,7 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
                   'welcome_count',
                   'location_name',
                   'votes_formatted',
-                  'image',
+                  # 'image',
                   'active_members',
                   'total_members'
                   )

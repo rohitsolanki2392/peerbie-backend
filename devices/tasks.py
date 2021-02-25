@@ -29,7 +29,9 @@ from geo.geo_utils import find_distance_between_points
 
 from django.contrib.staticfiles import finders
 from email.mime.image import MIMEImage
-from generic.models import Comment
+from generic.models import Like, Share, Comment, Rating, Flag, Follow, \
+    Purchase, RSVP, Dislike, Reminder, Welcome
+from utils.helpers import get_privacy_filtered_results
 
 
 logger = logging.getLogger('celery.tasks.device_tasks')
@@ -224,6 +226,23 @@ def send_notifications(content):
                     user=member.user, network=network, content_uid=content.content_uid).first()
                 if content_notification_setting:
                     send_notification = False
+
+                if isinstance(content.content, (Like, Comment, Rating, Flag, Follow, Purchase,
+                                                RSVP, Dislike, Share, Reminder, Welcome)):
+                    rel_content = content.content.content
+                else:
+                    rel_content = content.content
+                try:
+                    queryset = rel_content._meta.managers[0].filter(pk=rel_content.pk)
+                    queryset = get_privacy_filtered_results(member, queryset, member.user)
+                    if not queryset.exists():
+                        send_notification = False
+                except Exception as e:
+                    print (e)
+                    logger = logging.getLogger('send_notifications')
+                    # print "Error while logging device information, UDID: %s" % udid
+                    logger.error("Error while filtering query", exc_info=e)
+                    pass
 
                 if send_notification:
 

@@ -291,10 +291,14 @@ class IssueDetailView(IssueViewBase):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            issues = Issue.objects.filter(uid=issue_uid)
-            if not issues.exists():
-                raise ErrorBadRequest()
-            issue = issues.annotate_for_user(self.user)[0]
+            queryset = Issue.objects.filter(uid=issue_uid).annotate_for_user(self.user)
+            issue = queryset.first()
+            if issue.network and Member.objects.filter(network=issue.network, user=self.user).exists():
+                member = Member.objects.filter(network=issue.network, user=self.user).first()
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            issue = queryset.first()
+            if not issue:
+                raise ErrorPermissions()
             serializer = IssueSerializer(instance=issue)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -512,6 +516,13 @@ class ProductDetailView(BaseView):
             product = get_object_or_404(Product, pk=product_uid)
             if product.network != network:
                 raise ErrorBadRequest()
+            queryset = Product.objects.filter(uid=product_uid)
+            if network and Member.objects.filter(network=network, user=self.user).exists():
+                member = Member.objects.filter(network=network, user=self.user).first()
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            product = queryset.first()
+            if not product:
+                raise ErrorPermissions()
             serializer = ProductSerializer(instance=product)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -640,7 +651,13 @@ class ProjectDetailView(BaseView):
             project = get_object_or_404(Project, pk=project_uid)
             if network != project.network:
                 raise ErrorBadRequest()
-            project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+            queryset = Project.objects.filter(uid=project_uid).annotate_for_user(self.user)
+            if network and Member.objects.filter(network=network, user=self.user).exists():
+                member = Member.objects.filter(network=network, user=self.user).first()
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            project = queryset.first()
+            if not project:
+                raise ErrorPermissions()
             serializer = ProjectSerializer(instance=project)
             return Response(serializer.data, status=status.HTTP_200_OK)
 

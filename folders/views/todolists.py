@@ -248,7 +248,13 @@ class ToDoListDetailView(BaseView):
         todolist = get_object_or_404(ToDoList, pk=todolist_uid)
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
-        todolist = ToDoList.objects.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
+        queryset = ToDoList.objects.filter(uid=todolist_uid).annotate_for_user(self.user)
+        if todolist.network and Member.objects.filter(network=todolist.network, user=self.user).exists():
+            member = Member.objects.filter(network=todolist.network, user=self.user).first()
+            queryset = get_privacy_filtered_results(member, queryset, self.user)
+        todolist = queryset.first()
+        if not todolist:
+            raise ErrorPermissions()
         serializer = FolderSerializer(instance=todolist)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -372,7 +378,6 @@ class ToDoListForUserListView(BaseView):
             queryset = queryset.filter(collaboration=collaboration)
         queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'network').distinct()
         queryset = queryset.annotate_for_user(self.user).with_post()
-
 
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 

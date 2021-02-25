@@ -126,6 +126,9 @@ class GetNotificationView(BaseView):
                         Q(custom_privacy__icontains=user.id))
                 queryset = queryset | member_qs
                 queryset = get_privacy_filtered_results(member, queryset, member.user)
+                if queryset.exists():
+                    serializer = InAppNotificationSerializer(instance=queryset[0], network=network, user=user)
+                    return Response(serializer.data, status=status.HTTP_200_OK)
 
             queryset = queryset.exclude(
                 inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value)
@@ -186,40 +189,10 @@ class GetFolderView(BaseView):
         if folder.user == member.user:
             serializer = FolderSerializer(instance=folder, network=network, user=member.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
-
-        if folder.collaboration:
-            if folder.custom_privacy and member.user.id not in folder.custom_privacy:
-                return Response({}, status=status.HTTP_200_OK)
-            if folder.network:
-                if folder.content_privacy:
-                    folders = Folder.objects.filter(uid=folder.uid)
-                    if member.content_privacy_conditions:
-                        folders = folders.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                                 member.content_privacy_conditions |
-                                                 Q(custom_privacy__icontains=member.user_id))
-
-                        if folder not in folders:
-                            return Response({}, status=status.HTTP_200_OK)
-                        else:
-                            serializer = FolderSerializer(instance=folder, network=network, user=member.user)
-                            return Response(serializer.data, status=status.HTTP_200_OK)
-                elif folder.channel:
-                    if ChannelMember.objects.filter(channel__network=network, member=member,
-                                                    state=ChannelMember.States.Active.value).exists():
-                        channel_uids = ChannelMember.objects.filter(
-                            channel__network=network,
-                            member=member,
-                            state=ChannelMember.States.Active.value).values_list(
-                            'channel_id', flat=True)
-                        queryset = Folder.objects.filter(uid=folder.uid)
-                        queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))
-                        if folder not in queryset:
-                            return Response({}, status=status.HTTP_200_OK)
-                        else:
-                            serializer = FolderSerializer(instance=folder, network=network, user=member.user)
-                            return Response(serializer.data, status=status.HTTP_200_OK)
-                else:
-                    serializer = FolderSerializer(instance=folder, network=network, user=member.user)
-                    return Response(serializer.data, status=status.HTTP_200_OK)
-
+        queryset = Folder.objects.filter(uid=folder_uid).annotate_for_user(member.user)
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        folder = queryset.first()
+        if folder:
+            serializer = FolderSerializer(instance=folder, network=network, user=member.user)
+            return Response(serializer.data, status=status.HTTP_200_OK)
         return Response({}, status=status.HTTP_200_OK)

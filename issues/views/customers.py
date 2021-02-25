@@ -403,9 +403,14 @@ class CustomerDetailView(CustomerListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = Customer.objects.filter(uid=customer_uid)
-            queryset = queryset.annotate_for_user(self.user)
+            queryset = Customer.objects.filter(uid=customer_uid).annotate_for_user(self.user)
             customer = queryset.first()
+            if customer.network and Member.objects.filter(network=customer.network, user=self.user).exists():
+                member = Member.objects.filter(network=customer.network, user=self.user).first()
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            customer = queryset.first()
+            if not customer:
+                raise ErrorPermissions()
             serializer = CustomerSerializer(instance=customer)
             return Response(serializer.data, status=status.HTTP_200_OK)
 

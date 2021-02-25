@@ -400,10 +400,14 @@ class PostDetailView(PostViewBase):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            posts = Post.objects.filter(uid=post_uid)
-            if not posts.exists():
-                raise ErrorBadRequest()
-            post = posts.annotate_for_user(self.user)[0]
+            queryset = Post.objects.filter(uid=post_uid).annotate_for_user(self.user)
+            post = queryset.first()
+            if post.network and Member.objects.filter(network=post.network, user=self.user).exists():
+                member = Member.objects.filter(network=post.network, user=self.user).first()
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            post = queryset.first()
+            if not post:
+                raise ErrorPermissions()
             serializer = PostSerializer(instance=post)
             return Response(serializer.data, status=status.HTTP_200_OK)
 

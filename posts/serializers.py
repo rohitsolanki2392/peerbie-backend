@@ -84,7 +84,7 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
     channel = serializers.SerializerMethodField()
     choices = ChoiceSerializer(many=True)
     mentioned_users = serializers.SerializerMethodField()
-    image = serializers.SerializerMethodField()
+    # image = serializers.SerializerMethodField()
     active_members = serializers.SerializerMethodField()
     total_members = serializers.SerializerMethodField()
     pinned_post = serializers.BooleanField(source='get_pinned_post')
@@ -205,11 +205,11 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
             return obj.rsvps.filter(attending=2).count()
         return 0
 
-    @cached
-    def get_image(self, obj):
-        if obj.upload_id:
-            return obj.upload.serialized_data
-        return None
+    # @cached
+    # def get_image(self, obj):
+    #     if obj.upload_id:
+    #         return obj.upload.serialized_data
+    #     return None
 
     @cached
     def get_votes_formatted(self, obj):

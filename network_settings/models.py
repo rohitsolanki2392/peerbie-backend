@@ -1364,7 +1364,7 @@ GROUP_ROLES = {
     'external': OrderedDict([
         ('company', {
             'model': 'Work',
-            'name': _('Company'),
+            'name': _('Organisation'),
             'field': 'company',
             'key': 'company',
             'type': 'text',

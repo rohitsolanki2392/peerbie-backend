@@ -209,7 +209,7 @@ class IssueForm(forms.Form):
         """
         data = self.cleaned_data
         address = None
-        street_1 = data.get('street1', None)
+        street_1 = data.get('street1', '')
         unit = data.get('unit', None)
         building_number = data.get('building_number', None)
         street_2 = data.get('street2', '')
@@ -230,8 +230,7 @@ class IssueForm(forms.Form):
         #         raise ErrorBadRequest('City Uid is required')
         if city_uid and not City.objects.filter(uid=city_uid).exists():
             raise ErrorBadRequest('Invalid City Uid passed')
-        else:
-            return issue
+
         try:
             city = City.objects.get(uid=city_uid) if city_uid else None
             address = Address()

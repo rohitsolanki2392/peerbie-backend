@@ -3121,9 +3121,15 @@ class ActiveMembersListView(BaseView):
                         % {'total_time': total_time}
                 for todo in ToDo.objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):
-                        todo.status = ToDo.Status.CLOSED.value
-                        todo.closed_date = datetime.now()
-                        todo.save()
+                        if todo.status != ToDo.Status.CLOSED.value:
+                            todo.status = ToDo.Status.CLOSED.value
+                            todo.closed_date = datetime.now()
+                            todo.save()
+                            slug = 'closed-todo'
+                            validate_assign_reward.delay(
+                                instance_id=todo.uid, instance_type='Issue', slug=slug,
+                                user_id=todo.user_id, network_id=network.uid)
+
                     else:
                         if not user_log.tasks_uids:
                             user_log.tasks_uids = []

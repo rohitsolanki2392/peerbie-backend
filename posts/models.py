@@ -634,9 +634,10 @@ class Post(CacheableMixin, GeoObject):
         response = {}
         if not self.attachments.exists():
             return response
-        if self.upload_id:
-            response['image'] = self.upload.serialized_data
-        elif self.photo_attachments:
+        # if self.upload_id:
+        #     response['image'] = self.upload.serialized_data
+        # el
+        if self.photo_attachments:
             response['gallery'] = self.photo_attachments
         elif self.url_attachments:
             response['url'] = self.url_attachments

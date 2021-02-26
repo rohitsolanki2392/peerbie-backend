@@ -539,6 +539,8 @@ class ToDoDetailView(ToDoListView):
         else:
             queryset = ToDo.objects.filter(uid=todo_uid).annotate_for_user(self.user)
             todo = queryset.first()
+            if not todo:
+                raise ErrorBadRequest()
             if todo.network and Member.objects.filter(network=todo.network, user=self.user).exists():
                 member = Member.objects.filter(network=todo.network, user=self.user).first()
                 queryset = get_privacy_filtered_results(member, queryset, self.user)

@@ -3282,6 +3282,7 @@ class UserItemsCountForDatesListView(BaseView):
         posts = Post.objects.filter(
             network=network, author=self.user,
             type__in=[Post.Types.MEETING.value, Post.Types.EVENT.value],
+            starts__date__range=[from_date, end_date],
             state=Post.States.ACTIVE.value).annotate(
             date=TruncDay('starts')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")

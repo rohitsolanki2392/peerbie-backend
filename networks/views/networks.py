@@ -3307,14 +3307,14 @@ class UserItemsCountForDatesListView(BaseView):
         dates = [i['date'].date() for i in daily_tasks]
         if weekly_tasks:
             for task in weekly_tasks:
-                today = task['date']
+                today = task['date'].date()
                 weekday = today.weekday()
                 start_delta = timedelta(days=weekday)
                 start_of_week = today - start_delta
                 end_of_week = start_of_week + timedelta(days=5)
-                if start_of_week.date() < from_date:
+                if start_of_week < from_date:
                     start_of_week = from_date
-                if end_of_week.date() > end_date:
+                if end_of_week > end_date:
                     end_of_week = end_date
                 for i in range((end_of_week - start_of_week).days):
                     week_day = start_of_week + timedelta(days=i)
@@ -3325,9 +3325,9 @@ class UserItemsCountForDatesListView(BaseView):
                 today = task['date'].date()
                 end_of_month = today + relativedelta(day=1, months=+1, days=-1)
                 start_of_month = today + relativedelta(day=1)
-                if start_of_month.date() < from_date:
+                if start_of_month < from_date:
                     start_of_month = from_date
-                if end_of_month.date() > end_date:
+                if end_of_month > end_date:
                     end_of_month = end_date
                 for i in range((end_of_month - start_of_month).days):
                     week_day = start_of_month + timedelta(days=i)
@@ -3338,9 +3338,9 @@ class UserItemsCountForDatesListView(BaseView):
                 today = post['date'].date()
                 end_of_month = today + relativedelta(day=1, months=+1, days=-1)
                 start_of_month = today + relativedelta(day=1)
-                if start_of_month.date() < from_date:
+                if start_of_month < from_date:
                     start_of_month = from_date
-                if end_of_month.date() > end_date:
+                if end_of_month > end_date:
                     end_of_month = end_date
                 for i in range((end_of_month - start_of_month).days):
                     week_day = start_of_month + timedelta(days=i)

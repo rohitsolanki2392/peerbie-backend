@@ -644,6 +644,14 @@ class Issue(models.Model, CacheableMixin):
                 self.channel = self.product.channel
             if not self.custom_privacy:
                 self.custom_privacy = self.product.custom_privacy
+        if self.folder:
+            if not self.channel:
+                self.channel = self.folder.channel
+            if not self.custom_privacy:
+                self.custom_privacy = self.folder.custom_privacy
+            if not self.content_privacy:
+                self.content_privacy = self.folder.content_privacy
+
         super().save(*args, **kwargs)
 
     # def delete(self, *args, **kwargs):

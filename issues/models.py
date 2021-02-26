@@ -435,7 +435,6 @@ class Issue(models.Model, CacheableMixin):
         return {}
 
     @property
-    @cached
     def post_uid(self):
         return self.folder.post_uid if self.folder_id else None
 

@@ -3287,13 +3287,13 @@ class UserItemsCountForDatesListView(BaseView):
             date=TruncDay('starts')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
         tmp_list = []
-        for task in tmp_list:
+        for task in daily_tasks:
             task['type'] = ['task']
             tmp_list.append(task)
         daily_tasks = tmp_list
-        for task in one_off_tasks:
-            task['type'] = ['task']
-            daily_tasks.append(task)
+        # for task in one_off_tasks:
+        #     task['type'] = ['task']
+        #     daily_tasks.append(task)
 
         extra_lists = []
         for dtask in daily_tasks:
@@ -3336,20 +3336,12 @@ class UserItemsCountForDatesListView(BaseView):
                         daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['task']})
         if posts:
             for post in posts:
-                today = post['date'].date()
-                end_of_month = today + relativedelta(day=1, months=+1, days=-1)
-                start_of_month = today + relativedelta(day=1)
-                if start_of_month < from_date:
-                    start_of_month = from_date
-                if end_of_month > end_date:
-                    end_of_month = end_date
-                for i in range((end_of_month - start_of_month).days):
-                    week_day = start_of_month + timedelta(days=i)
-                    if week_day not in dates:
-                        daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['post']})
-                    else:
-                        for i in daily_tasks:
-                            if i['date'] == week_day:
-                                i['type'].append('post')
+                week_day = post['date'].date()
+                if week_day not in dates:
+                    daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['post']})
+                else:
+                    for i in daily_tasks:
+                        if i['date'] == week_day:
+                            i['type'].append('post')
 
         return JsonResponse({"data": daily_tasks}, status=200)

@@ -8,7 +8,7 @@ from ..views.networks import (
     get_networks_for_type, get_network_referrals, get_engagements_for_network,
     get_user_details, get_user_membership_engagement_details, SubscriptionTemplateListViewBase,
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
-    UserStartDayTasks
+    UserStartDayTasks, UserItemsCountForDatesListView
 )
 # from offers.views.offers import OfferForNetworkListView
 from notifications.views.notifications import InAppNotificationsForNetworkListView
@@ -124,5 +124,7 @@ urlpatterns = [
          name='network-customer-deals'),
     path('<uuid:network_uid>/user_start_day_tasks/', UserStartDayTasks.as_view(),
          name='network-start-day'),
+    path('<uuid:network_uid>/user_items_count/', UserItemsCountForDatesListView.as_view(),
+         name='network-item-count'),
 
 ]

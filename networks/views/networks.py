@@ -3322,7 +3322,7 @@ class UserItemsCountForDatesListView(BaseView):
                         daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['task']})
         if monthly_tasks:
             for task in monthly_tasks:
-                today = task['date']
+                today = task['date'].date()
                 end_of_month = today + relativedelta(day=1, months=+1, days=-1)
                 start_of_month = today + relativedelta(day=1)
                 if start_of_month.date() < from_date:
@@ -3335,7 +3335,7 @@ class UserItemsCountForDatesListView(BaseView):
                         daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['task']})
         if posts:
             for post in posts:
-                today = post['date']
+                today = post['date'].date()
                 end_of_month = today + relativedelta(day=1, months=+1, days=-1)
                 start_of_month = today + relativedelta(day=1)
                 if start_of_month.date() < from_date:

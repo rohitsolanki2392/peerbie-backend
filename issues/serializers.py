@@ -81,9 +81,10 @@ class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        if obj.network_id and obj.mentioned_users.exists():
+        is_exists = obj.mentioned_users.exists()
+        if obj.network_id and is_exists:
             return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        elif obj.mentioned_users.exists():
+        elif is_exists:
             return UserSerializer(obj.mentioned_users.all(), many=True).data
         else:
             return None
@@ -140,9 +141,10 @@ class ToDoSerializer(serializers.ModelSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        if obj.network_id and obj.mentioned_users.exists():
+        is_exists = obj.mentioned_users.exists()
+        if obj.network_id and is_exists:
             return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        elif obj.mentioned_users.exists():
+        elif is_exists:
             return UserSerializer(obj.mentioned_users.all(), many=True).data
         else:
             return None

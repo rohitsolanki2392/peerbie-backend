@@ -204,7 +204,7 @@ class InAppNotifications(gismodels.Model):
         except:
             return None
 
-    @cached
+    # @cached
     def get_parent_type_uid(self, get_type='parent_uid'):
         parent_type = parent_uid = None
         if getattr(self.content, 'content', None) and self.content.content_type.model == 'issue':

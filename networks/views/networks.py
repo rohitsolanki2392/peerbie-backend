@@ -3342,7 +3342,7 @@ class UserItemsCountForDatesListView(BaseView):
                     start_of_month = from_date
                 if end_of_month.date() > end_date:
                     end_of_month = end_date
-                for i in range((end_of_month.date() - start_of_month).days):
+                for i in range((end_of_month - start_of_month).days):
                     week_day = start_of_month + timedelta(days=i)
                     if week_day not in dates:
                         daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['post']})

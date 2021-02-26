@@ -7,6 +7,8 @@ from functools import reduce
 import whois
 import requests
 import urllib
+import dateutil.parser as dparser
+
 from urllib.parse import urlparse
 
 # from django.db.models.functions import Cast
@@ -15,6 +17,8 @@ from rest_framework import generics
 from random import randint
 # from collections import OrderedDict
 from datetime import datetime, timedelta, date
+from django.db.models.functions.datetime import TruncDay
+from dateutil.relativedelta import relativedelta
 
 from django.core.cache import cache
 from django.utils import translation
@@ -3225,3 +3229,126 @@ class UserStartDayTasks(BaseView):
         queryset = ToDo.objects.filter(Q(network=network), Q(user=self.user) | Q(assignee=self.user))
         queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
         return self.paginate(queryset)
+
+
+class UserItemsCountForDatesListView(BaseView):
+
+    def get_dates(self, request):
+        """Get start date and end date from request."""
+        today = date.today()
+        end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+        start_of_month = today + relativedelta(day=1)
+
+        from_date = request.GET.get('from_date', None)
+        end_date = request.GET.get('end_date', None)
+        if from_date:
+            from_date = dparser.parse(from_date, fuzzy=True).date()
+        else:
+            from_date = start_of_month
+
+        if end_date:
+            end_date = dparser.parse(end_date, fuzzy=True).date()
+        else:
+            end_date = end_of_month
+        return from_date, end_date
+
+    def get(self, request, network_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        from_date, end_date = self.get_dates(request)
+
+        tasks = ToDo.objects.filter(user=self.user, status=Issue.Status.OPEN.value, network=network)
+        daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
+                                   created__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('created')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        one_off_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value,
+                                     one_off__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('one_off')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        monthly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.MONTHLY.value,
+                                     open_date__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('open_date')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        weekly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.WEEKLY.value,
+                                    open_date__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('open_date')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+
+        posts = Post.objects.filter(
+            network=network, author=self.user,
+            type__in=[Post.Types.MEETING.value, Post.Types.EVENT.value],
+            state=Post.States.ACTIVE.value).annotate(
+            date=TruncDay('starts')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        tmp_list = []
+        for task in tmp_list:
+            task['type'] = ['task']
+            tmp_list.append(task)
+        daily_tasks = tmp_list
+        for task in one_off_tasks:
+            task['type'] = ['task']
+            daily_tasks.append(task)
+
+        extra_lists = []
+        for dtask in daily_tasks:
+            for otask in one_off_tasks:
+                if otask['date'] == dtask['date']:
+                    dtask['created_count'] += otask['created_count']
+                else:
+                    extra_lists.append(
+                        {'date': otask['date'], 'created_count': otask['created_count'], 'type': ['task']})
+
+        daily_tasks.extend(extra_lists)
+        dates = [i['date'].date() for i in daily_tasks]
+        if weekly_tasks:
+            for task in weekly_tasks:
+                today = task['date']
+                weekday = today.weekday()
+                start_delta = timedelta(days=weekday)
+                start_of_week = today - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+                if start_of_week.date() < from_date:
+                    start_of_week = from_date
+                if end_of_week.date() > end_date:
+                    end_of_week = end_date
+                for i in range((end_of_week - start_of_week).days):
+                    week_day = start_of_week + timedelta(days=i)
+                    if week_day not in dates:
+                        daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['task']})
+        if monthly_tasks:
+            for task in monthly_tasks:
+                today = task['date']
+                end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+                start_of_month = today + relativedelta(day=1)
+                if start_of_month.date() < from_date:
+                    start_of_month = from_date
+                if end_of_month.date() > end_date:
+                    end_of_month = end_date
+                for i in range((end_of_month - start_of_month).days):
+                    week_day = start_of_month + timedelta(days=i)
+                    if week_day not in dates:
+                        daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['task']})
+        if posts:
+            for post in posts:
+                today = post['date']
+                end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+                start_of_month = today + relativedelta(day=1)
+                if start_of_month.date() < from_date:
+                    start_of_month = from_date
+                if end_of_month.date() > end_date:
+                    end_of_month = end_date
+                for i in range((end_of_month.date() - start_of_month).days):
+                    week_day = start_of_month + timedelta(days=i)
+                    if week_day not in dates:
+                        daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['post']})
+                    else:
+                        for i in daily_tasks:
+                            if i['date'] == week_day:
+                                i['type'].append('post')
+
+        return JsonResponse({"data": daily_tasks}, status=200)

@@ -856,7 +856,8 @@ class Member(models.Model, CacheableMixin):
         elif filter_by == 'Yearly':
             if year is None:
                 year = datetime.now().year
-            qs = list(MonthlyPoints.objects.filter(date__year=year).values('member').order_by('member').annotate(
+            qs = list(MonthlyPoints.objects.filter(date__year=year, network=self.network
+                                                   ).values('member').order_by('member').annotate(
                 points=Sum('monthly_points')).order_by('-points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1

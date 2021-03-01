@@ -208,15 +208,15 @@ class FolderForUserListView(FolderListView):
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
-        folders = Folder.objects.filter(issue_collection=False)
-        author_folders = Folder.objects.filter(user=user, issue_collection=False)
-        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        # folders = Folder.objects.filter(issue_collection=False)
+        queryset = Folder.objects.filter(user=user, issue_collection=False)
+        # queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        # queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
-        queryset = author_folders | queryset
+        # queryset = author_folders | queryset
         params = self.request.GET
 
-        channel_uid = params.get("channel", None)
+        # channel_uid = params.get("channel", None)
         network = params.get('network', None)
         collaboration = params.get('collaboration', None)
         if network:
@@ -226,13 +226,13 @@ class FolderForUserListView(FolderListView):
         if not network:
             raise ErrorBadRequest('network should be included')
         if network:
-            queryset = folders.filter(network=network)
-            queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
-                visible=True, collaboration=True)
-            member = Member.objects.filter(user=self.user, network=network).first()
-            if not member:
-                raise ErrorPermissions()
-            queryset = get_privacy_filtered_results(member, queryset, user, channel_uid)
+            queryset = queryset.filter(network=network)
+            # queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
+            #     visible=True, collaboration=True)
+            # member = Member.objects.filter(user=self.user, network=network).first()
+            # if not member:
+            #     raise ErrorPermissions()
+            # queryset = get_privacy_filtered_results(member, queryset, user, channel_uid)
 
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
@@ -297,7 +297,13 @@ class FolderDetailView(FolderListView):
         folder = get_object_or_404(Folder, pk=folder_uid)
         if not self.check_folder_credentials(folder):
             raise ErrorCredentials()
-        folder = Folder.objects.filter(uid=folder_uid).annotate_for_user(self.user)[0]
+        queryset = Folder.objects.filter(uid=folder_uid).annotate_for_user(self.user)
+        if folder.network and Member.objects.filter(network=folder.network, user=self.user).exists():
+            member = Member.objects.filter(network=folder.network, user=self.user).first()
+            queryset = get_privacy_filtered_results(member, queryset, self.user)
+        folder = queryset.first()
+        if not folder:
+            raise ErrorPermissions()
         serializer = FolderSerializer(instance=folder)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

@@ -30,7 +30,7 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from rest_framework.response import Response
 from rest_framework import status
 
-from ..models import Customer, Attachment
+from ..models import Customer, Attachment, Product
 from ..forms import IssueForm
 from ..serializers import CustomerSerializer
 
@@ -257,6 +257,29 @@ class CustomerListView(BaseView):
             if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
                 raise ErrorBadRequest('Invalid Network')
 
+            try:
+                products = self.data.getlist('products')
+            except:
+                products = self.data['products']
+            if isinstance(products, str):
+                products = products.split(',')
+            if len(products) == 1:
+                products = products[0].split(',')
+
+            # remove duplication without altering order
+            products = [x.strip() for i, x in enumerate(products) if x not in products[i + 1:]]
+            # If there's nothing to do, ignore
+            valid_products = []
+            for item in products:
+                item = item.strip()
+                if not Product.objects.filter(network=network, slug=item).exists():
+                    raise ErrorBadRequest('Invalid product %s in products' % item)
+                else:
+                    valid_products.append(Product.objects.filter(network=network, slug=item).first())
+
+            if products and not valid_products:
+                raise ErrorBadRequest('Invalid products')
+
             form = IssueForm(data)
 
             if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
@@ -300,8 +323,15 @@ class CustomerListView(BaseView):
 
                 if self.data.get('content_privacy', None):
                     customer.content_privacy = self.data.get('content_privacy')
+
+                if valid_products:
+                    first_product = valid_products.pop()
+                    customer.product = first_product
+
                 customer.share_url = generate_branch_io_share_url(customer)
                 customer.save()
+                multiple_customers = [customer]
+
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=customer.network)[0]
@@ -315,6 +345,39 @@ class CustomerListView(BaseView):
                             user = User.objects.get(username=mentioned_user)
                             if user not in customer.mentioned_users.all():
                                 customer.mentioned_users.add(user)
+                for product in valid_products:
+                    new_customer = customer
+                    new_customer.pk = None
+                    # new_customer.save()
+                    new_customer.product = product
+                    # new_customer.title = '[%s] - %s' % (new_customer.product.slug, title)
+                    new_customer.save()
+                    new_customer.share_url = generate_branch_io_share_url(customer)
+                    new_customer.save()
+                    attachment_type = data.get('attachment_type', None)
+                    if data.get('images', None):
+                        image_saved = True
+                        form.save_m2m(new_customer)
+
+                    if attachment_type:
+                        if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.PHOTO.value:
+                            if not image_saved:
+                                form.save_m2m(new_customer)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.URL.value:
+                            form.save_url(new_customer)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.LOCATION.value:
+                            form.save_location(new_customer)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.MEMBER.value:
+                            form.save_member(new_customer)
+                        else:
+                            form.save_attachment(customer, attachment_type)
+                    # Folder.fetch_and_assign_customer(new_customer, assign_folder=assign_folder)
+                    multiple_customers.append(new_customer)
+
                 customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
                 serializer = CustomerSerializer(instance=customer, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -340,9 +403,14 @@ class CustomerDetailView(CustomerListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = Customer.objects.filter(uid=customer_uid)
-            queryset = queryset.annotate_for_user(self.user)
+            queryset = Customer.objects.filter(uid=customer_uid).annotate_for_user(self.user)
             customer = queryset.first()
+            if customer.network and Member.objects.filter(network=customer.network, user=self.user).exists():
+                member = Member.objects.filter(network=customer.network, user=self.user).first()
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            customer = queryset.first()
+            if not customer:
+                raise ErrorPermissions()
             serializer = CustomerSerializer(instance=customer)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -504,4 +572,134 @@ class CustomerStautsListView(CustomerListView):
             resp.append({
                 'customerCount': 0, 'status': Customer.Status(k).name,
                 'slug': Customer.Status.to_slug(k)})
+        return JsonResponse({"data": resp}, status=200)
+
+
+class CustomerDealTypeListView(CustomerListView):
+
+    serializer_class = CustomerSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        else:
+            member = Member.objects.filter(network=network, user=self.user).first()
+
+        queryset = Customer.objects.filter(network=network)
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.values('deal_type').order_by('deal_type').annotate(todos=Count('uid'))
+        resp = []
+        states = Customer.DealTypes.as_values()
+        for i in queryset:
+            if i['deal_type'] in states:
+                states.remove(i['deal_type'])
+            resp.append({
+                        'customerCount': i['todos'], 'deal_type': Customer.DealTypes(i['deal_type']).name,
+                        'slug': Customer.DealTypes.to_slug(i['deal_type'])})
+        for k in states:
+            resp.append({
+                'customerCount': 0, 'deal_type': Customer.DealTypes(k).name,
+                'slug': Customer.DealTypes.to_slug(k)})
+        return JsonResponse({"data": resp}, status=200)
+
+
+class CustomersGroupedByStatusListView(CustomerListView):
+
+    serializer_class = CustomerSerializer
+
+    def get(self, request, network_uid, status):
+        network = get_object_or_404(Network, pk=network_uid)
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        else:
+            member = Member.objects.filter(network=network, user=self.user).first()
+
+        queryset = Customer.objects.filter(network=network)
+        base_queryset = get_privacy_filtered_results(member, queryset, self.user)
+
+        resp = []
+        if status == 'deal_type':
+            types = Customer.DealTypes
+            states = Customer.DealTypes.as_values()
+            queryset = base_queryset.values(status).order_by(status).annotate(todos=Count('uid'))
+
+        elif status == 'status':
+            types = Customer.Status
+            states = Customer.Status.as_values()
+            queryset = base_queryset.values(status).order_by(status).annotate(todos=Count('uid'))
+
+        elif status == 'priority':
+            types = Customer.PriorityType
+            states = Customer.PriorityType.as_values()
+            queryset = base_queryset.values(status).order_by(status).annotate(todos=Count('uid'))
+
+        elif status == 'sales_channel':
+            types = Customer.SalesChannels
+            states = Customer.SalesChannels.as_values()
+            queryset = base_queryset.values(status).order_by(status).annotate(todos=Count('uid'))
+
+        elif status == 'customer_type':
+            types = Customer.CustomerTypes
+            states = Customer.CustomerTypes.as_values()
+            queryset = base_queryset.values(status).order_by(status).annotate(todos=Count('uid'))
+
+        elif status == 'assignee':
+            queryset = base_queryset.values(
+                'assignee__username').order_by('assignee__username').annotate(todos=Count('uid'))
+            for i in queryset:
+                resp.append({
+                    'customerCount': i['todos'],
+                    'username': i['assignee__username'],
+                    'name': User.objects.get(
+                        username=i['assignee__username']).profile.get_full_name if i['assignee__username'] else None})
+            return JsonResponse({"data": resp}, status=200)
+        elif status == 'closed_time_frame':
+            filter_date = datetime.now() - timedelta(days=1)
+            today = date.today()
+            weekday = today.weekday()
+            start_delta = timedelta(days=weekday, weeks=1)
+            start_of_week = today - start_delta
+            end_of_week = start_of_week + timedelta(days=5)
+            end_of_month = today - timedelta(days=today.day)
+            start_of_month = end_of_month.replace(day=1)
+            resp.append({
+                'range': 'Today',
+                'customerCount': base_queryset.filter(closed_date__date=datetime.now().date()).count()
+            })
+            resp.append({
+                'range': 'Yesterday',
+                'customerCount': base_queryset.filter(closed_date__date=filter_date.date()).count()
+            })
+            resp.append({
+                'range': 'Last Week',
+                'customerCount': base_queryset.filter(
+                    closed_date__date__range=[start_of_week, end_of_week]).count()
+            })
+            resp.append({
+                'range': 'Last Month',
+                'customerCount': base_queryset.filter(
+                    closed_date__date__range=[start_of_month, end_of_month]).count()
+            })
+            resp.append({
+                'range': 'All Time',
+                'customerCount': base_queryset.filter(status=Customer.Status.CLOSED.value).count()})
+            return JsonResponse({"data": resp}, status=200)
+
+        elif status == 'product':
+            for i in queryset.values('product__slug').order_by('product__slug').annotate(todos=Count('uid')):
+                resp.append({
+                    'customerCount': i['todos'],
+                    'product': i['product__slug']})
+            return JsonResponse({"data": resp}, status=200)
+        for i in queryset:
+            if i[status] in states:
+                states.remove(i[status])
+            resp.append({
+                        'customerCount': i['todos'], status: types(i[status]).name,
+                        'slug': types.to_slug(i[status])})
+        for k in states:
+            resp.append({
+                'customerCount': 0, status: types(k).name,
+                'slug': types.to_slug(k)})
         return JsonResponse({"data": resp}, status=200)

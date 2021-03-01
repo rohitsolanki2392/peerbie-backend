@@ -220,31 +220,33 @@ class UserSerializer(serializers.ModelSerializer, BaseSerializer):
     #         full_name = full_name.replace(full_name[:8], '*' * 8)
     #     return full_name
 
+
+    @cached(timeout=30)
+    def has_memebrship(self, obj, network):
+        if self.network and Member.objects.filter(user=obj, network=network).exists():
+            member = Member.objects.filter(user=obj, network=network).values('formatted_role', 'uid', 'primary_role').first()
+            return member
+        return None
+
     # @cached
     def get_formatted_role(self, obj):
-        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).select_related(
-                'member_role', 'member_role__role', 'user', 'network', 'user__profile').only(
-                'member_role', 'member_role__role', 'user', 'network', 'user__profile').first()
-            if member:
-                return member.get_formatted_role
+        member = self.has_memebrship(obj, self.network)
+        if member:
+            return member['formatted_role']
         return None
 
     # @cached
     def get_member_id(self, obj):
-        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).values('uid').first()
+        member = self.has_memebrship(obj, self.network)
+        if member:
             return member['uid']
         return None
 
     # @cached
     def get_primary_role(self, obj):
-        if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).select_related(
-                'member_role', 'member_role__role', 'user', 'network', 'user__profile').only(
-                'member_role', 'member_role__role', 'user', 'user__profile', 'network').first()
-            if member:
-                return member.get_primary_role
+        member = self.has_memebrship(obj, self.network)
+        if member:
+            return member['primary_role']
         return None
 
 

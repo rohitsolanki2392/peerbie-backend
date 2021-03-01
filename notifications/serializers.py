@@ -88,11 +88,11 @@ class InAppNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_title(self, obj):
         return obj.generate_title
 
-    @cached
+    # @cached
     def get_parent_type(self, obj):
         return obj.get_parent_type_uid(get_type='parent_type')
 
-    @cached
+    # @cached
     def get_parent_uid(self, obj):
         return obj.get_parent_type_uid(get_type='parent_uid')
 

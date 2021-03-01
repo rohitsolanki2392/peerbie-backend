@@ -84,9 +84,10 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
     channel = serializers.SerializerMethodField()
     choices = ChoiceSerializer(many=True)
     mentioned_users = serializers.SerializerMethodField()
-    image = serializers.SerializerMethodField()
+    # image = serializers.SerializerMethodField()
     active_members = serializers.SerializerMethodField()
     total_members = serializers.SerializerMethodField()
+    pinned_post = serializers.BooleanField(source='get_pinned_post')
 
     class Meta:
         model = Post
@@ -142,7 +143,7 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
                   'welcome_count',
                   'location_name',
                   'votes_formatted',
-                  'image',
+                  # 'image',
                   'active_members',
                   'total_members'
                   )
@@ -204,11 +205,11 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
             return obj.rsvps.filter(attending=2).count()
         return 0
 
-    @cached
-    def get_image(self, obj):
-        if obj.upload_id:
-            return obj.upload.serialized_data
-        return None
+    # @cached
+    # def get_image(self, obj):
+    #     if obj.upload_id:
+    #         return obj.upload.serialized_data
+    #     return None
 
     @cached
     def get_votes_formatted(self, obj):
@@ -323,6 +324,11 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
         rel_like = getattr(obj, 'rel_like', None)
         if rel_like:
             like = obj.likes.exclude(uid=rel_like).select_related('user').only(
+                'user__username', 'user__first_name', 'user__last_name').first()
+            if like:
+                return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
+        else:
+            like = obj.likes.select_related('user').only(
                 'user__username', 'user__first_name', 'user__last_name').first()
             if like:
                 return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}

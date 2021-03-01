@@ -29,6 +29,8 @@ from uploads.models import Upload
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.db.models import Q
 
+from utils.cache.utils import cached
+
 
 error_log = logging.getLogger('commands')
 
@@ -155,6 +157,7 @@ class InAppNotifications(gismodels.Model):
         super(InAppNotifications, self).delete(*args, **kwargs)
 
     @property
+    @cached
     def collection_id(self):
         from folders.models import Folder, FolderContents, ToDoList
         from issues.models import Issue
@@ -173,6 +176,7 @@ class InAppNotifications(gismodels.Model):
         return None
 
     @property
+    @cached
     def post(self):
         from posts.models import Post
         if isinstance(self.content, Post):
@@ -182,6 +186,7 @@ class InAppNotifications(gismodels.Model):
         return None
 
     @property
+    @cached
     def get_common_title(self):
         if self.channel:
             return self.channel.name
@@ -199,8 +204,10 @@ class InAppNotifications(gismodels.Model):
         except:
             return None
 
+    # @cached
     def get_parent_type_uid(self, get_type='parent_uid'):
-        parent_type = parent_uid = None
+        parent_type = None
+        parent_uid = None
         if getattr(self.content, 'content', None) and self.content.content_type.model == 'issue':
             parent_type = 'Issue'
             parent_uid = str(self.content.content_uid)
@@ -222,14 +229,14 @@ class InAppNotifications(gismodels.Model):
         "return smplified user object"
         if self.user:
             try:
-                profile = Profile.objects.get(user=self.user)
-                author_info = profile.simplified_for_message
+                author_info = self.user.profile.simplified_for_message
             except:
                 author_info = self.serialize_user(self.user)
             return author_info
         return None
 
     @property
+    @cached
     def get_image(self):
         if self.content_type.name == 'location':
             return self.content.image
@@ -673,6 +680,7 @@ class InAppNotifications(gismodels.Model):
         return body
 
     @property
+    @cached
     def safe_body(self):
         body = self.generate_body()
         body = body.replace('<b>', '').replace('</b>', '')
@@ -685,6 +693,7 @@ class InAppNotifications(gismodels.Model):
         return decode_html(title)
 
     @property
+    @cached
     def safe_user_name(self):
         return self.user.profile.get_full_name
 
@@ -697,6 +706,7 @@ class InAppNotifications(gismodels.Model):
             raise ValidationError(_('ContentUid does not exist for the given content type.'))
 
     @property
+    @cached
     def get_network(self):
         from networks.models import Network
         network = getattr(self.content, 'network', None)
@@ -709,6 +719,7 @@ class InAppNotifications(gismodels.Model):
         return None
 
     @property
+    @cached
     def get_channel(self):
         from networks.models import Channel
         channel = getattr(self.content, 'channel', None)

@@ -7,6 +7,8 @@ from functools import reduce
 import whois
 import requests
 import urllib
+import dateutil.parser as dparser
+
 from urllib.parse import urlparse
 
 # from django.db.models.functions import Cast
@@ -15,6 +17,8 @@ from rest_framework import generics
 from random import randint
 # from collections import OrderedDict
 from datetime import datetime, timedelta, date
+from django.db.models.functions.datetime import TruncDay
+from dateutil.relativedelta import relativedelta
 
 from django.core.cache import cache
 from django.utils import translation
@@ -81,6 +85,7 @@ from notifications.serializers import UserNetworkNotificationSettingSerializer
 from generic.serializers import RequestSerializer
 from utils.views.branchio import generate_branch_io_share_url
 from utils.helpers import get_tokens_for_user, update_role_details
+from issues.serializers import ToDoSerializer
 
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, 'GOOGLE_API_KEY')
@@ -1523,13 +1528,13 @@ class PostCategoryListViewBase(BaseView):
         queryset = network.post_category.all()
 
         if Member.objects.filter(network=network, user=self.user).exists():
-            member = Member.objects.filter(network=network, user=self.user).first()
+            member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
         else:
             raise ErrorPermissions()
 
-        products = Product.objects.filter(network=network)
+        products = Product.objects.filter(network=network).select_related('user', 'network')
         products = get_privacy_filtered_results(member, products, self.user)
-        projects = Project.objects.filter(network=network)
+        projects = Project.objects.filter(network=network).select_related('user', 'network')
         projects = get_privacy_filtered_results(member, projects, self.user)
         projects = projects.annotate_for_user(self.user)
 
@@ -3119,16 +3124,31 @@ class ActiveMembersListView(BaseView):
                         _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
                         % {'total_time': total_time}
                 for todo in ToDo.objects.filter(uid__in=todos_uid):
+                    if self.data.get('end'):
+                        if todo.status != ToDo.Status.CLOSED.value:
+                            todo.status = ToDo.Status.CLOSED.value
+                            todo.closed_date = datetime.now()
+                            todo.save()
+                            slug = 'closed-todo'
+                            validate_assign_reward.delay(
+                                instance_id=todo.uid, instance_type='Issue', slug=slug,
+                                user_id=todo.user_id, network_id=network.uid)
+
+                    else:
+                        if not user_log.tasks_uids:
+                            user_log.tasks_uids = []
+                        user_log.tasks_uids.append(str(todo.uid))
+                        user_log.save()
                     comment_text += "\n • %s" % todo.title
                 comment = Comment(
                     text=comment_text, user=self.user, network=network,
                     content=post,
                     post=post)
                 member_id = member.uid if member else None
+                comment.save()
                 validate_assign_reward.delay(instance_id=comment.uid, instance_type='Comment',
                                              slug='start-end-day', member_id=member_id, user_id=self.user.id,
                                              network_id=network.uid)
-                comment.save()
 
             else:
                 raise ErrorBadRequest('Invalid todolist uid %s' % item)
@@ -3186,3 +3206,142 @@ class MemberRewardsView(BaseView):
             "objects": serializer_data
         }
         return Response(data)
+
+
+class UserStartDayTasks(BaseView):
+    """docstring for MemberRewardsView"""
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        if not Member.objects.filter(user=self.user, network=network).exists():
+            raise ErrorPermissions()
+        tasks_uids = []
+        for user_log in UserActivityLog.objects.filter(
+                network=network,
+                end_time__isnull=True, start_time__date=datetime.now().date(),
+                user=self.user):
+            if user_log.tasks_uids:
+                tasks_uids.extend(user_log.tasks_uids)
+        if not tasks_uids:
+            raise ErrorBadRequest('User has not started day')
+        queryset = ToDo.objects.filter(Q(network=network), Q(user=self.user) | Q(assignee=self.user))
+        queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
+        return self.paginate(queryset)
+
+
+class UserItemsCountForDatesListView(BaseView):
+
+    def get_dates(self, request):
+        """Get start date and end date from request."""
+        today = date.today()
+        end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+        start_of_month = today + relativedelta(day=1)
+
+        from_date = request.GET.get('from_date', None)
+        end_date = request.GET.get('end_date', None)
+        if from_date:
+            from_date = dparser.parse(from_date, fuzzy=True).date()
+        else:
+            from_date = start_of_month
+
+        if end_date:
+            end_date = dparser.parse(end_date, fuzzy=True).date()
+        else:
+            end_date = end_of_month
+        return from_date, end_date
+
+    def get(self, request, network_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        from_date, end_date = self.get_dates(request)
+
+        tasks = ToDo.objects.filter(user=self.user, status=Issue.Status.OPEN.value, network=network)
+        daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
+                                   created__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('created')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        one_off_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value,
+                                     one_off__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('one_off')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        monthly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.MONTHLY.value,
+                                     open_date__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('open_date')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        weekly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.WEEKLY.value,
+                                    open_date__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('open_date')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+
+        posts = Post.objects.filter(
+            network=network, author=self.user,
+            type__in=[Post.Types.MEETING.value, Post.Types.EVENT.value],
+            starts__date__range=[from_date, end_date],
+            state=Post.States.ACTIVE.value).annotate(
+            date=TruncDay('starts')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        tmp_list = []
+        for task in daily_tasks:
+            task['type'] = ['task']
+            tmp_list.append(task)
+        daily_tasks = tmp_list
+        # for task in one_off_tasks:
+        #     task['type'] = ['task']
+        #     daily_tasks.append(task)
+
+        extra_lists = []
+        for dtask in daily_tasks:
+            for otask in one_off_tasks:
+                if otask['date'] == dtask['date']:
+                    dtask['created_count'] += otask['created_count']
+                else:
+                    extra_lists.append(
+                        {'date': otask['date'], 'created_count': otask['created_count'], 'type': ['task']})
+
+        daily_tasks.extend(extra_lists)
+        dates = [i['date'].date() for i in daily_tasks]
+        if weekly_tasks:
+            for task in weekly_tasks:
+                today = task['date'].date()
+                weekday = today.weekday()
+                start_delta = timedelta(days=weekday)
+                start_of_week = today - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+                if start_of_week < from_date:
+                    start_of_week = from_date
+                if end_of_week > end_date:
+                    end_of_week = end_date
+                for i in range((end_of_week - start_of_week).days):
+                    week_day = start_of_week + timedelta(days=i)
+                    if week_day not in dates:
+                        daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['task']})
+        if monthly_tasks:
+            for task in monthly_tasks:
+                today = task['date'].date()
+                end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+                start_of_month = today + relativedelta(day=1)
+                if start_of_month < from_date:
+                    start_of_month = from_date
+                if end_of_month > end_date:
+                    end_of_month = end_date
+                for i in range((end_of_month - start_of_month).days):
+                    week_day = start_of_month + timedelta(days=i)
+                    if week_day not in dates:
+                        daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['task']})
+        if posts:
+            for post in posts:
+                week_day = post['date'].date()
+                if week_day not in dates:
+                    daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['post']})
+                else:
+                    for i in daily_tasks:
+                        if i['date'] == week_day:
+                            i['type'].append('post')
+
+        return JsonResponse({"data": daily_tasks}, status=200)

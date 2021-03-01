@@ -49,6 +49,14 @@ class FolderQuerySet(QuerySet):
             select_params=(user.pk, user.pk, user.pk, folder_ct.pk, user.pk))
 
 
+    def with_post(self):
+        return self.extra(select=SortedDict([
+                         ('last_post_created', 'select p.created from posts_post as p where \
+                            p.folder_id=folders_folder.uid order by created desc limit 1'),
+                         ('last_post_uid', 'select p1.uid from posts_post as p1 where \
+                            p1.folder_id=folders_folder.uid order by created desc limit 1')]))
+
+
 class BaseManager(models.Manager):
     def manager_only_method(self):
         return
@@ -208,19 +216,19 @@ class Folder(CacheableMixin, models.Model):
     @property
     @cached
     def total_members(self):
-        if self.post:
+        if self.get_last_post_created:
             return UserActivityLog.objects.filter(
-                post=self.post,
-                start_time__date=self.post.created.date(),
+                post__uid=self.post_uid,
+                start_time__date=self.get_last_post_created.date(),
                 network=self.network).count()
         return 0
 
     @property
     @cached
     def active_members(self):
-        if self.post:
+        if self.get_last_post_created:
             return UserActivityLog.objects.filter(
-                post=self.post, start_time__date=self.post.created.date(),
+                post__uid=self.post_uid, start_time__date=self.get_last_post_created.date(),
                 network=self.network,
                 end_time__isnull=True).count()
         return 0
@@ -228,7 +236,7 @@ class Folder(CacheableMixin, models.Model):
     @property
     @cached
     def get_user(self):
-        member = self.user.network_member.filter(network=self.network).first()
+        member = self.user.network_member.filter(network=self.network).values('primary_role', 'formatted_role').first()
         return {
             'images': [{
                 'sizes': self.user.profile.image.sizes,
@@ -240,15 +248,14 @@ class Folder(CacheableMixin, models.Model):
             'last_name': self.user.last_name,
             'user_id': self.user_id,
             'name': self.user.profile.get_full_name,
-            'primary_role': member.get_primary_role if member else None,
-            'formatted_role': member.get_formatted_role if member else None,
+            'primary_role': member['primary_role'] if member else None,
+            'formatted_role': member['formatted_role'] if member else None,
             'email': self.user.email,
 
         }
 
     def get_issue_with_status(self, status_type=Issue.Status.OPEN.value, obj_type='folder'):
 
-        post = Post.objects.filter(folder=self).order_by('-created').first()
         # if self.repeat_cycle == self.RepeatCycles.ONE_OFF.value:
         #     post = Post.objects.filter(folder=self, created__date=self.one_off.date()).first()
 
@@ -259,7 +266,7 @@ class Folder(CacheableMixin, models.Model):
         if status_type == Issue.Status.OPEN.value:
             return items.filter(status=Issue.Status.OPEN.value)
         if status_type == Issue.Status.CLOSED.value:
-            end = post.created if post else self.created
+            end = self.get_last_post_created if self.get_last_post_created else self.created
             if self.repeat_cycle == Folder.RepeatCycles.DAILY.value:
                 return items.filter(
                     status=Issue.Status.CLOSED.value, closed_date__date=end.date())
@@ -276,11 +283,27 @@ class Folder(CacheableMixin, models.Model):
 
     @property
     def post_uid(self):
-        return self.post.uid if self.post else None
+        try:
+            return self.last_post_uid
+        except:
+            if Post.objects.filter(folder=self).exists():
+                return Post.objects.filter(folder=self).order_by('-created').values('uid').first()['uid']
+        return None
 
     @property
+    @cached(timeout=10)
     def post(self):
-        return Post.objects.filter(folder=self).order_by('-created').first()
+        return Post.objects.filter(folder=self).order_by('-created').only('created', 'modified', 'uid', 'state').first()
+
+
+    @property
+    def get_last_post_created(self):
+        try:
+            return self.last_post_created
+        except:
+            if self.post:
+                return self.post.created
+        return None
 
     @property
     def issue_status(self):
@@ -291,7 +314,7 @@ class Folder(CacheableMixin, models.Model):
         product_slug = self.slug.split('-' + self.issue_status + '-')[0] if self.slug else None
         if product_slug:
             return Product.objects.filter(
-                slug=product_slug.lower(), network=self.network).first().name if Product.objects.filter(
+                slug=product_slug.lower(), network=self.network).values('name').first()['name'] if Product.objects.filter(
                 slug=product_slug.lower(), network=self.network).exists() else self.name
         return self.name
 
@@ -342,12 +365,13 @@ class Folder(CacheableMixin, models.Model):
         return folder
 
     @property
+    @cached(timeout=10)
     def last_content_image(self):
         from posts.models import Post, PostAttachment
         post_uids = self.attachments.filter(
             content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)
         last_post_attachment = PostAttachment.objects.filter(
-            type=PostAttachment.AttachmentTypes.PHOTO.value, post_id__in=post_uids).select_related('post').first()
+            type=PostAttachment.AttachmentTypes.PHOTO.value, post_id__in=post_uids).select_related('post').only('post').first()
         if last_post_attachment:
             return last_post_attachment.post.attachment_details
         return None

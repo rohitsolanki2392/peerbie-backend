@@ -89,6 +89,8 @@ class FCM(NotificationServiceBase):
             category = Post.Types.to_slug(content.content.type)
         elif 'like' in content.inappnotification_type.slug:
             category = 'like'
+        elif 'member-request' in content.inappnotification_type.slug:
+            category = content.inappnotification_type.slug
 
         payload = {
             'url': URL_SCHEMA % {'intent': intent, 'data': str(content.uid)},
@@ -177,7 +179,7 @@ class FCM(NotificationServiceBase):
             'username': data['username'],
             'image': data['profile_pic'],
             'category': 'message',
-            'badge': self.device.badge_count + 1,
+            'badge': self.device.badge_count + 1
         }
 
         # custom = {'dsp': {'nav': URL_SCHEMA % {'intent': intent}}}

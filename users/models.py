@@ -27,7 +27,7 @@ from django.conf import settings
 from utils.datastructures import CustomEnum
 # from uuidfield.fields import UUIDField
 
-# from cache.utils import cached
+from utils.cache.utils import cached
 # from cache.mixins import CacheableMixin
 # from taggit.managers import TaggableManager
 from uploads.models import Upload
@@ -258,10 +258,12 @@ class Work(models.Model):
     industry = models.CharField(max_length=250, null=True, blank=True)
 
     @property
+    @cached
     def department_name(self):
         return self.department.name if self.department else None
 
     @property
+    @cached
     def location_name(self):
         return self.location.name if self.location else None
 
@@ -305,6 +307,7 @@ class Education(models.Model):
     high_school_name = models.CharField(max_length=250, null=True, blank=True)
 
     @property
+    @cached
     def department_name(self):
         return self.department.name if self.department else None
 

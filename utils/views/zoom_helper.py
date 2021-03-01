@@ -117,6 +117,8 @@ class ZoomEventView(BaseView):
             if Post.objects.filter(meeting_id=data['payload']['object']['id']).exists():
                 post = Post.objects.filter(meeting_id=data['payload']['object']['id']).first()
                 network = post.network
+                if 'user_id' not in data.get('payload', {}):
+                    raise ErrorBadRequest('User id not in payload')
                 profile = Profile.objects.filter(zoom_user_id=data['payload']['user_id']).first()
                 user = profile.user if profile else None
                 if network and user:

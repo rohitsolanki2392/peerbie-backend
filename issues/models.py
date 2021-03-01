@@ -274,7 +274,7 @@ class Issue(models.Model, CacheableMixin):
     already_repeated = models.BooleanField(default=True)
 
     # For Customers
-    deal_size = models.IntegerField(null=True, blank=True)
+    deal_size = models.DecimalField(max_digits=10, decimal_places=2, default=0, null=True, blank=True)
     currency = models.ForeignKey('payments.Currency', on_delete=models.CASCADE, null=True, blank=True)
     sales_channel = models.IntegerField(default=SalesChannels.NONE.value, choices=SalesChannels.as_user_friendly())
     deal_type = models.IntegerField(default=DealTypes.NONE.value, choices=DealTypes.as_user_friendly())
@@ -319,8 +319,8 @@ class Issue(models.Model, CacheableMixin):
     @cached
     def assigned_user(self):
         from users.serializers import UserSerializer
-        if self.assignee:
-            return UserSerializer(instance=self.assignee, network=self.network).data
+        if self.assignee_id:
+            return UserSerializer.get_serialized_user(self.assignee, network=self.network)
         return None
 
     @property
@@ -328,6 +328,11 @@ class Issue(models.Model, CacheableMixin):
     def author(self):
         from users.serializers import UserSerializer
         return UserSerializer(instance=self.user, network=self.network).data
+
+    @property
+    @cached
+    def address_serialized_data(self):
+        return self.address.serialized_data if self.address else {}
 
     @property
     def get_channel(self):
@@ -430,7 +435,6 @@ class Issue(models.Model, CacheableMixin):
         return {}
 
     @property
-    @cached
     def post_uid(self):
         return self.folder.post_uid if self.folder_id else None
 
@@ -443,6 +447,21 @@ class Issue(models.Model, CacheableMixin):
     @cached
     def repeat_freequency_slug(self):
         return Issue.RepeatFreequency.to_slug(self.repeat_freequency) if self.repeat_freequency else None
+
+    @property
+    @cached
+    def sales_channel_slug(self):
+        return Issue.SalesChannels.to_slug(self.sales_channel) if self.sales_channel else None
+
+    @property
+    @cached
+    def deal_type_slug(self):
+        return Issue.DealTypes.to_slug(self.deal_type) if self.deal_type else None
+
+    @property
+    @cached
+    def customer_type_slug(self):
+        return Issue.CustomerTypes.to_slug(self.customer_type) if self.customer_type else None
 
     @property
     @cached
@@ -624,6 +643,14 @@ class Issue(models.Model, CacheableMixin):
                 self.channel = self.product.channel
             if not self.custom_privacy:
                 self.custom_privacy = self.product.custom_privacy
+        if self.folder:
+            if not self.channel:
+                self.channel = self.folder.channel
+            if not self.custom_privacy:
+                self.custom_privacy = self.folder.custom_privacy
+            if not self.content_privacy:
+                self.content_privacy = self.folder.content_privacy
+
         super().save(*args, **kwargs)
 
     # def delete(self, *args, **kwargs):

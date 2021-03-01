@@ -6,7 +6,7 @@ from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
-from django.core.exceptions import ValidationError
+# from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
 from django.contrib.gis.db.models.functions import GeometryDistance
 from django.contrib.contenttypes.models import ContentType
@@ -206,13 +206,13 @@ class PostListView(PostViewBase):
             if attachment_type:
                 if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
                         PostAttachment.AttachmentTypes.URL.value and not data.get('url'):
-                    raise ValidationError('url should be specified')
+                    raise ErrorBadRequest('url should be specified')
                 elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
                         PostAttachment.AttachmentTypes.LOCATION.value and not data.get('location'):
-                    raise ValidationError('location should be specified')
+                    raise ErrorBadRequest('location should be specified')
                 elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
                         PostAttachment.AttachmentTypes.MEMBER.value and not data.get('member'):
-                    raise ValidationError('member should be specified')
+                    raise ErrorBadRequest('member should be specified')
 
             form = PostForm(data)
             if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
@@ -400,10 +400,16 @@ class PostDetailView(PostViewBase):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            posts = Post.objects.filter(uid=post_uid)
-            if not posts.exists():
-                raise ErrorBadRequest()
-            post = posts.annotate_for_user(self.user)[0]
+            queryset = Post.objects.filter(uid=post_uid).annotate_for_user(self.user)
+            post = queryset.first()
+            if not post:
+                raise ErrorPermissions()
+            if post.network and Member.objects.filter(network=post.network, user=self.user).exists():
+                member = Member.objects.filter(network=post.network, user=self.user).first()
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            post = queryset.first()
+            if not post:
+                raise ErrorPermissions()
             serializer = PostSerializer(instance=post)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -613,6 +619,7 @@ class PostForUserListView(PostListView):
 
         # Fulltext filter
         params = self.request.GET
+        member = None
 
         content_type = params.get('contentType', None)
         content_uid = params.get('contentUid', None)
@@ -672,6 +679,8 @@ class PostForUserListView(PostListView):
             queryset = queryset.order_by('-modified')
         if user != self.user:
             queryset = queryset.filter(collection_post=False)
+            if member:
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
         # update_user_details = params.get('update_user_details', False)
         # if not update_user_details:
         #     update_last_seen.delay(str(user.profile.id), content_type='profile')
@@ -720,10 +729,13 @@ class PostForNetworkView(PostListView):
         role = params.get('role', None)
         near = params.get('near')
         channel_uid = params.get("channel", None)
-        network = get_object_or_404(Network.objects.only('uid', 'admin', 'pinned_post'), uid=network_uid)
+        network = get_object_or_404(
+            Network.objects.only('uid', 'admin', 'pinned_post', 'show_contents_from_period'), uid=network_uid)
         member = Member.objects.filter(
             user=self.user, network=network).select_related(
-            'network', 'user').only('user__id', 'network__uid', 'role_details', 'membership_level').first()
+            'network', 'user', 'member_role', 'member_role__role').only(
+            'user__id', 'network__uid', 'role_details', 'membership_level',
+            'posts_last_seen', 'state', 'member_role', 'member_role__role').first()
         if not member:
             raise ErrorPermissions()
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
@@ -757,7 +769,7 @@ class PostForNetworkView(PostListView):
 
         queryset = queryset | author_posts
 
-        if not queryset and filtered_query:
+        if not queryset.exists() and filtered_query:
             # Additional precautions not to skip out posts.
             filtered_query = False
             self.paginator.filtered_query = False
@@ -769,7 +781,8 @@ class PostForNetworkView(PostListView):
 
             queryset = queryset | author_posts
 
-        queryset = queryset.select_related('author', 'network', 'channel', 'folder', 'last_comment')
+        queryset = queryset.select_related(
+            'author', 'network', 'channel', 'folder', 'last_comment', 'author__profile__image')
 
         if owner:
             if owner == 'me':
@@ -834,7 +847,7 @@ class PostForNetworkView(PostListView):
             network = get_object_or_404(Network, uid=network_uid)
             if channel:
                 if not Channel.objects.filter(uid=channel).exists():
-                    raise ValidationError("'%s' is not a valid sub network" % channel)
+                    raise ErrorBadRequest("'%s' is not a valid sub network" % channel)
                 else:
                     channel = Channel.objects.get(uid=channel)
                     if not channel.network == network:

@@ -26,7 +26,7 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer(instance=obj.user, network=obj.network, user=obj.user).data
+        return UserSerializer.get_serialized_user(obj.user, network=obj.network, user=obj.user)
 
 
 class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -46,7 +46,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer(instance=obj.user, network=self.network, user=obj.user).data
+        return UserSerializer.get_serialized_user(obj.user, network=obj.network, user=obj.user)
 
     def get_open_count(self, obj):
         if getattr(obj, 'user_items'):
@@ -81,9 +81,10 @@ class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        if obj.network_id and obj.mentioned_users.exists():
+        is_exists = obj.mentioned_users.exists()
+        if obj.network_id and is_exists:
             return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        elif obj.mentioned_users.exists():
+        elif is_exists:
             return UserSerializer(obj.mentioned_users.all(), many=True).data
         else:
             return None
@@ -140,9 +141,10 @@ class ToDoSerializer(serializers.ModelSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        if obj.network_id and obj.mentioned_users.exists():
+        is_exists = obj.mentioned_users.exists()
+        if obj.network_id and is_exists:
             return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        elif obj.mentioned_users.exists():
+        elif is_exists:
             return UserSerializer(obj.mentioned_users.all(), many=True).data
         else:
             return None
@@ -150,8 +152,12 @@ class ToDoSerializer(serializers.ModelSerializer):
 
 class CustomerSerializer(BaseIssueSerializer):
 
-    status = serializers.CharField(source='status_label')
+    deal_type = serializers.CharField(source='deal_type_slug')
+    sales_channel = serializers.CharField(source='sales_channel_slug')
+    customer_type = serializers.CharField(source='customer_type_slug')
+    address = serializers.JSONField(source='address_serialized_data')
 
     class Meta:
         model = Customer
-        fields = BaseIssueSerializer.Meta.fields
+        fields = BaseIssueSerializer.Meta.fields + (
+            'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type', 'address')

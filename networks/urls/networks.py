@@ -7,7 +7,8 @@ from ..views.networks import (
     NetworkEngagementsReports, UserReports,
     get_networks_for_type, get_network_referrals, get_engagements_for_network,
     get_user_details, get_user_membership_engagement_details, SubscriptionTemplateListViewBase,
-    NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView
+    NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
+    UserStartDayTasks, UserItemsCountForDatesListView
 )
 # from offers.views.offers import OfferForNetworkListView
 from notifications.views.notifications import InAppNotificationsForNetworkListView
@@ -24,7 +25,7 @@ from folders.views.folders import IssueCollectionsListView, IssueCollectionsCont
 from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView
 from folders.views.todolists import ToDoListListView
 from reports.views.todoreports import ToDoReportView, TimeSheetReportView
-from issues.views.customers import CustomerListView, CustomerStautsListView
+from issues.views.customers import CustomerListView, CustomerStautsListView, CustomersGroupedByStatusListView
 
 app_name = 'networks'
 
@@ -118,6 +119,12 @@ urlpatterns = [
     path('<uuid:network_uid>/customers/', CustomerListView.as_view(),
          name='network-customers'),
     path('<uuid:network_uid>/grouped_status/', CustomerStautsListView.as_view(),
-         name='network-customers'),
+         name='network-customer-status'),
+    path('<uuid:network_uid>/grouped_by_filters/<str:status>/', CustomersGroupedByStatusListView.as_view(),
+         name='network-customer-deals'),
+    path('<uuid:network_uid>/user_start_day_tasks/', UserStartDayTasks.as_view(),
+         name='network-start-day'),
+    path('<uuid:network_uid>/user_items_count/', UserItemsCountForDatesListView.as_view(),
+         name='network-item-count'),
 
 ]

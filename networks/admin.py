@@ -120,7 +120,7 @@ class NetworkAdmin(admin.ModelAdmin):
     date_hierarchy = 'created'
     form = LocationForm
     list_filter = ['state', 'network_type', CountryFilter, 'verified', 'coverage', Created]
-    readonly_fields = ['created']
+    readonly_fields = ['created', 'networkcurrentplan']
     raw_id_fields = ['admin', 'app_logo', 'splash_page', 'contributor', 'city',
                      'geostate', 'logo', 'address', 'country', 'pinned_post']
 
@@ -138,7 +138,10 @@ class NetworkAdmin(admin.ModelAdmin):
                        'sub_category', 'reward_trigger']}),
         ('Details', {
             'fields': ['website', 'mission_statement',
-                       'coverage', 'about', 'validation_value', 'service', 'subscriptions', 'api_request_state']}),
+                       'coverage', 'about', 'validation_value', 'service',
+                       'networkcurrentplan',
+                       #'subscriptions',
+                       'api_request_state']}),
         ('Settings', {
             'fields': ['sharability', 'welcome', 'referability', 'add_member', 'points_earning', 'welcome_duration',
                        'account', 'availability_choices', 'volunteer_network', 'status_change_notification',
@@ -163,6 +166,13 @@ class NetworkAdmin(admin.ModelAdmin):
             'fields': ['timezone', 'reminder_settings', 'week_days']
         }),
     )
+
+    def networkcurrentplan(self, obj):
+        subs = obj.network_current_plan.all().first()
+        url = reverse('admin:payments_networkcurrentplan_change', args=(subs.uid if subs else None,))
+        return mark_safe("<a href='%s'>View network Subscription plan</a>" % url)
+
+    networkcurrentplan.allow_tags = True
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         if db_field.name == "department":

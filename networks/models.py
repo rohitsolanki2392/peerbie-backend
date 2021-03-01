@@ -332,12 +332,12 @@ class Network(GeoObject, CacheableMixin):
                                  user=user, network=self)
         msg.save()
 
-    def create_trial_subscription(self, subscription_template=None):
+    def create_trial_subscription(self, subscription_template=None, force=False):
         """Create a subscription plan for given network."""
         from network_settings.models import SubscriptionTemplate
-        from payments.models import UsersCurrentPlan
-        current_plan = UsersCurrentPlan.objects.filter(network=self).first()
-        if current_plan:
+        from payments.models import NetworkCurrentPlan
+        current_plan = NetworkCurrentPlan.objects.filter(network=self).first()
+        if current_plan and not force:
             print('Existing Subscription {0} for {1}'.format(current_plan.subscription_template.name, self.name))
             return False
         if not subscription_template:

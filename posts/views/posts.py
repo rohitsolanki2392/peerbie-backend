@@ -6,7 +6,7 @@ from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
-from django.core.exceptions import ValidationError
+# from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
 from django.contrib.gis.db.models.functions import GeometryDistance
 from django.contrib.contenttypes.models import ContentType
@@ -206,13 +206,13 @@ class PostListView(PostViewBase):
             if attachment_type:
                 if PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
                         PostAttachment.AttachmentTypes.URL.value and not data.get('url'):
-                    raise ValidationError('url should be specified')
+                    raise ErrorBadRequest('url should be specified')
                 elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
                         PostAttachment.AttachmentTypes.LOCATION.value and not data.get('location'):
-                    raise ValidationError('location should be specified')
+                    raise ErrorBadRequest('location should be specified')
                 elif PostAttachment.AttachmentTypes.from_slug(attachment_type) == \
                         PostAttachment.AttachmentTypes.MEMBER.value and not data.get('member'):
-                    raise ValidationError('member should be specified')
+                    raise ErrorBadRequest('member should be specified')
 
             form = PostForm(data)
             if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
@@ -847,7 +847,7 @@ class PostForNetworkView(PostListView):
             network = get_object_or_404(Network, uid=network_uid)
             if channel:
                 if not Channel.objects.filter(uid=channel).exists():
-                    raise ValidationError("'%s' is not a valid sub network" % channel)
+                    raise ErrorBadRequest("'%s' is not a valid sub network" % channel)
                 else:
                     channel = Channel.objects.get(uid=channel)
                     if not channel.network == network:

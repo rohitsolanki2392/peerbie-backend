@@ -3,7 +3,7 @@ from datetime import datetime
 from django.contrib import admin, messages
 
 # Register your models here.
-from payments.models import (Transaction, UsersCurrentPlan, RewardTrigger,
+from payments.models import (Transaction, NetworkCurrentPlan, RewardTrigger,
                              Reward, PointTotal, DailyPoints, WeeklyPoints)
 
 admin.site.register([Transaction, RewardTrigger])
@@ -34,7 +34,7 @@ class StatusFilter(admin.SimpleListFilter):
         return queryset
 
 
-class UsersCurrentPlanAdmin(admin.ModelAdmin):
+class NetworkPlanAdmin(admin.ModelAdmin):
     list_display = ['network', 'subscription_template', 'cancelled', 'get_network_type', 'status']
     search_fields = ['network__name']
     list_filter = ['renewable_date', 'subscription_template', StatusFilter]
@@ -60,9 +60,10 @@ class UsersCurrentPlanAdmin(admin.ModelAdmin):
         from network_settings.models import SubscriptionTemplate
         if 'subscription_template' in form.changed_data:
             subscription = obj.get_subscription()
+            parsed_subscription = obj.get_plan_if_multiple(subscription)
             subscription_period = SubscriptionTemplate.RenewalFreequencies.MONTHLY.to_slug(
                     SubscriptionTemplate.RenewalFreequencies.MONTHLY.value)
-            if subscription.get('plan', {}).get('interval') == 'year':
+            if parsed_subscription.get('interval') == 'year':
                 subscription_period = SubscriptionTemplate.RenewalFreequencies.YEARLY.to_slug(
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value)
             response = obj.change_subscription_plan(
@@ -78,6 +79,9 @@ class UsersCurrentPlanAdmin(admin.ModelAdmin):
             messages.info(request, response)
 
         super().save_model(request, obj, form, change)
+
+    def queryset(self, request):
+        return self.model.objects.exclude(subscription_type=NetworkCurrentPlan.SubscriptionTypes.INDIVIDUAL.value)
 
 
 class RewardsAdmin(admin.ModelAdmin):
@@ -100,9 +104,56 @@ class WeeklyPointsAdmin(admin.ModelAdmin):
     fields = ['user', 'weekly_points', 'date', 'starting_points']
 
 
+class UserPlanAdmin(admin.ModelAdmin):
+    list_display = ['network', 'subscription_template', 'cancelled', 'get_network_type', 'status']
+    search_fields = ['network__name']
+    list_filter = ['renewable_date', 'subscription_template', StatusFilter]
+    readonly_fields = ['termination_request_date', 'created', 'network', 'user']
+    fieldsets = (
+        ('Basic', {
+            'fields': ['created', 'network', 'user']
+        }),
+        ('Subscription Details', {
+            'fields': ['subscription_template', 'start_date', 'renewable_date',
+                       # 'trial_end'
+                       'subscription_created_date', 'number_of_seats',
+                       'termination_request_date', 'termination_date', 'cancelled', 'stripe_subscription_id']})
+    )
+
+    def get_network_type(self, obj):
+        return obj.network.get_network_type_display()
+
+    def by_status(self, obj):
+        return obj.status
+
+    def save_model(self, request, obj, form, change):
+        from network_settings.models import SubscriptionTemplate
+        if 'subscription_template' in form.changed_data:
+            subscription = obj.get_subscription()
+            parsed_subscription = obj.get_plan_if_multiple(subscription)
+            subscription_period = SubscriptionTemplate.RenewalFreequencies.MONTHLY.to_slug(
+                    SubscriptionTemplate.RenewalFreequencies.MONTHLY.value)
+            if parsed_subscription.get('interval') == 'year':
+                subscription_period = SubscriptionTemplate.RenewalFreequencies.YEARLY.to_slug(
+                    SubscriptionTemplate.RenewalFreequencies.YEARLY.value)
+            response = obj.change_subscription_plan(
+                subscription_template=obj.subscription_template,
+                subscription_period=subscription_period, payment_id=None)
+
+            messages.info(request, response)
+        if 'termination_date' in form.changed_data:
+            response = obj.extend_trial(obj.termination_date)
+            messages.info(request, response)
+        if 'renewable_date' in form.changed_data:
+            response = obj.extend_trial(obj.renewable_date)
+            messages.info(request, response)
+
+        super().save_model(request, obj, form, change)
+
+
 admin.site.register(Reward, RewardsAdmin)
 admin.site.register(PointTotal, TotalPointsAdmin)
 admin.site.register(DailyPoints, DailyPointsAdmin)
-admin.site.register(UsersCurrentPlan, UsersCurrentPlanAdmin)
-
+admin.site.register(NetworkCurrentPlan, NetworkPlanAdmin)
+# admin.site.register(UsersCurrentPlan, UserPlanAdmin)
 admin.site.register(WeeklyPoints, WeeklyPointsAdmin)

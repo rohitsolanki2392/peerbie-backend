@@ -4,7 +4,7 @@ from datetime import datetime
 from rest_framework import serializers
 
 from networks.serializers import NetworkBaseSerializer
-from payments.models import Transaction, UsersCurrentPlan, PointTotal
+from payments.models import Transaction, NetworkCurrentPlan, PointTotal
 from users.serializers import UserSerializer, ImageSerializer
 from api.serializers import BaseSerializer
 
@@ -50,7 +50,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
     cancel_at = serializers.SerializerMethodField()
 
     class Meta:
-        model = UsersCurrentPlan
+        model = NetworkCurrentPlan
         fields = ('uid', 'start_date', 'renewable_date', 'network', 'number_of_seats',
                   'subscription_plan', 'trial_end', 'cancel_at')
 
@@ -91,7 +91,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
     # state = serializers.CharField(source='get_state_display')
 
     class Meta:
-        model = UsersCurrentPlan
+        model = NetworkCurrentPlan
         fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network',
                   'subscription_plan', 'trial_end', 'invoice', 'cancelled', 'canceled_at', 'is_cancelled',
                   'payment_method', 'cancel_at', 'subscription_stripe_data', 'purchased_plan')

@@ -130,7 +130,7 @@ class ToDoListView(BaseView):
         else:
             queryset = ToDo.objects.filter(folder=todolist)
         queryset = self.filter_results(queryset).select_related(
-            'assignee', 'folder', 'user', 'user__profile', 'user__profile__image')
+            'assignee', 'folder', 'user', 'user__profile', 'user__profile__image', 'assignee__profile__image')
         queryset = queryset.annotate_for_user(self.user)
         # post = Post.objects.filter(
         #     author=todolist.user,

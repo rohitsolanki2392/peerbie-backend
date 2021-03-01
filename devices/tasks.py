@@ -306,6 +306,8 @@ def send_layer_notification(username, conversation_id, message_type, message):
         network = Network.objects.get(uid=network_id)
     else:
         network = None
+
+
     data = {'name': sender.profile.get_full_name,
             'username': sender.username,
             'conversation_id': conversation_id, 'network': network,

@@ -179,7 +179,7 @@ class FCM(NotificationServiceBase):
             'username': data['username'],
             'image': data['profile_pic'],
             'category': 'message',
-            'badge': self.device.badge_count + 1,
+            'badge': self.device.badge_count + 1
         }
 
         # custom = {'dsp': {'nav': URL_SCHEMA % {'intent': intent}}}

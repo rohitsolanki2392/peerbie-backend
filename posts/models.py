@@ -427,7 +427,7 @@ class Post(CacheableMixin, GeoObject):
             title += _('dashboard for this week ') + '%s %s-%s' % (_(calendar.month_name[d.month]), start.day, end.day)
         elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
             title += _('dashboard for this month %s') % _(calendar.month_name[d.month])
-        elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value:
+        elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value and folder.one_off:
             title += _('dashboard for %s') % "{0} {1}. {2} {3}".format(_(folder.one_off.strftime("%A")),
                                                                        _(folder.one_off.strftime("%d")),
                                                                        _(folder.one_off.strftime("%B")),

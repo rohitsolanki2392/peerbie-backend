@@ -160,4 +160,6 @@ class CustomerSerializer(BaseIssueSerializer):
     class Meta:
         model = Customer
         fields = BaseIssueSerializer.Meta.fields + (
-            'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type', 'address')
+            'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type', 'address',
+            'development_time', 'elapsed_time', 'number_of_opens',
+            'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number')

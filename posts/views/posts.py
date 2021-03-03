@@ -967,15 +967,25 @@ class UserPostCalenderView(BaseView):
             raise ErrorPermissions()
 
         params = self.request.GET
+        post_type = params.get('type', '')
         network = get_object_or_404(Network, uid=network_uid)
         member = Member.objects.filter(
             user=self.user, network=network).first()
         if not member:
             raise ErrorPermissions()
+        if post_type == 'event':
+            types = [Post.Types.EVENT.value]
+        elif post_type == 'meeting':
+            types = [Post.Types.MEETING.value]
+        else:
+            types = [Post.Types.MEETING.value, Post.Types.EVENT.value]
+        event_uids = RSVP.objects.filter(
+            network=network, user=self.user,
+            content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)
+
         queryset = Post.objects.filter(
-            network=network, author=self.user,
-            type__in=[Post.Types.MEETING.value, Post.Types.EVENT.value],
-            state=Post.States.ACTIVE.value)
+            network=network, author=self.user) | Post.objects.filter(uid__in=event_uids)
+        queryset = queryset.filter(type__in=types, state=Post.States.ACTIVE.value)
         if 'date' in params:
             event_date = dparser.parse(params.get('date'), fuzzy=True)
             queryset = queryset.filter(starts__date=event_date.date())

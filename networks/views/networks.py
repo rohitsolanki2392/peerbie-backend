@@ -67,7 +67,7 @@ from ..decorators import network_edit_required
 
 from geo.models import City, Country, Address, GeoDataSource
 from payments.models import Reward, RewardTrigger, Transaction  # , DailyPoints
-from generic.models import Request, Invite, RequestType, Like, Comment, Flag
+from generic.models import Request, Invite, RequestType, Like, Comment, Flag, RSVP
 # from events.models import Event
 # from offers.models import Offer
 from relationships.models import RelationshipStatus, Relationship
@@ -3278,8 +3278,14 @@ class UserItemsCountForDatesListView(BaseView):
                                     open_date__date__range=[from_date, end_date]).annotate(
             date=TruncDay('open_date')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
+        event_uids = RSVP.objects.filter(
+            network=network, user=self.user,
+            content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)
 
-        posts = Post.objects.filter(
+        queryset = Post.objects.filter(
+            network=network, author=self.user) | Post.objects.filter(uid__in=event_uids)
+
+        posts = queryset.filter(
             network=network, author=self.user,
             type__in=[Post.Types.MEETING.value, Post.Types.EVENT.value],
             starts__date__range=[from_date, end_date],

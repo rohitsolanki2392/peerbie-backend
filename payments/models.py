@@ -1184,7 +1184,8 @@ class NetworkCurrentPlan(models.Model):
 
         if parsed_subscription.get('canceled_at'):
             self.termination_request_date = datetime.fromtimestamp(parsed_subscription.get('canceled_at', 0))
-            self.termination_date = datetime.fromtimestamp(parsed_subscription.get('cancel_at', 0))
+            self.termination_date = datetime.fromtimestamp(
+                parsed_subscription.get('cancel_at', 0) or parsed_subscription.get('ended_at', 0))
             self.cancelled = parsed_subscription.get('cancel_at_period_end', False)
         self.save()
 

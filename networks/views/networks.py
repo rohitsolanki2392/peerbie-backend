@@ -288,6 +288,15 @@ class NetworkListView(generics.GenericAPIView):
                 user=member.user, collaboration=False, visible=False,
                 issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
             todolist.save()
+            todo_uids = ['78dddd27-58d6-410e-824d-7add58aa1cf7',
+                         'b92b9ac9-6911-44fd-a72b-cfe7a168b872',
+                         'c3755416-f8b0-4c02-89ae-a1b5cf8aa93c',
+                         'ac0032c6-81ef-495b-87a7-1d2e8608cc89']
+            for todo in ToDo.objects.filter(uid__in=todo_uids):
+                todo.pk = None
+                todo.save()
+                todo.folder = todolist
+                todo.save()
             member.todolist = todolist
             member.save()
             data = NetworkSerializer(instance=network, user=self.user).data
@@ -559,6 +568,17 @@ class UserMembershipListView(BaseView):
                         user=member.user, collaboration=False, visible=False,
                         issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
                     todolist.save()
+                    member.todolist = todolist
+                    member.save()
+                    todo_uids = ['78dddd27-58d6-410e-824d-7add58aa1cf7',
+                                 'b92b9ac9-6911-44fd-a72b-cfe7a168b872',
+                                 'c3755416-f8b0-4c02-89ae-a1b5cf8aa93c',
+                                 'ac0032c6-81ef-495b-87a7-1d2e8608cc89']
+                    for todo in ToDo.objects.filter(uid__in=todo_uids):
+                        todo.pk = None
+                        todo.save()
+                        todo.folder = todolist
+                        todo.save()
                     member.todolist = todolist
                     member.save()
 

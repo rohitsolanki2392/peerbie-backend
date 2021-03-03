@@ -321,6 +321,12 @@ class IssueDetailView(IssueViewBase):
             images = images[0].split('|')
             data.pop("images")
             data.setlist('images', images)
+        parent = data.get('customer', None)
+        if parent:
+            if not Customer.objects.filter(uid=parent).exists():
+                raise ErrorBadRequest('Invalid parent uid sent')
+            else:
+                parent = Customer.objects.filter(uid=parent).first()
 
         form = IssueForm(data, instance=issue)
         if form.is_valid():
@@ -330,6 +336,8 @@ class IssueDetailView(IssueViewBase):
             issue.custom_privacy = custom_privacy
             if not channel:
                 issue.channel = None
+            if parent:
+                issue.parent = parent
             issue.save()
 
             issue.tags.remove()

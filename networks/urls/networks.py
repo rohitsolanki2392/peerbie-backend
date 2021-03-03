@@ -15,7 +15,7 @@ from notifications.views.notifications import InAppNotificationsForNetworkListVi
 # from events.views.events import EventsForNetworkListView
 
 # from questions.views.questions import QuestionForNetworkListView
-from posts.views.posts import PostForNetworkView
+from posts.views.posts import PostForNetworkView, UserPostCalenderView
 from generic.views.flags import FlagForNetworkListView
 from generic.views.welcomes import WelcomeForNetworkListView
 from ..views.channels import ChannelListView
@@ -126,5 +126,7 @@ urlpatterns = [
          name='network-start-day'),
     path('<uuid:network_uid>/user_items_count/', UserItemsCountForDatesListView.as_view(),
          name='network-item-count'),
+    path('<uuid:network_uid>/user_events/', UserPostCalenderView.as_view(),
+         name='network-user-events'),
 
 ]

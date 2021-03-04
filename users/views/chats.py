@@ -25,7 +25,7 @@ class SendMessageNotification(BaseView):
         if conversation_id is None:
             raise ErrorBadRequest(_("`conversation` needs to be send"))
         try:
-            send_layer_notification.delay(username, conversation_id, message_type, message)
+            send_layer_notification(username, conversation_id, message_type, message)
         except Exception as e:
             print ("Error while sending message notifications %s" % e)
         return Response({'sucess': True}, status=status.HTTP_201_CREATED)

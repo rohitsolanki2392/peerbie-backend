@@ -307,7 +307,6 @@ def send_layer_notification(username, conversation_id, message_type, message):
     else:
         network = None
 
-
     data = {'name': sender.profile.get_full_name,
             'username': sender.username,
             'conversation_id': conversation_id, 'network': network,
@@ -326,7 +325,7 @@ def send_layer_notification(username, conversation_id, message_type, message):
         for device in user.devices.filter(
                 Q(os=Device.OperatingSystems.ANDROID.value) |
                 Q(os=Device.OperatingSystems.DESKTOP.value) |
-                Q(Q(os=Device.OperatingSystems.IOS.value), Q(network=network) | Q(network__isnull=True))):
+                Q(Q(os=Device.OperatingSystems.IOS.value), Q(network=network) | Q(network__isnull=True))).distinct():
             device.send_layer_notification(data)
 
 

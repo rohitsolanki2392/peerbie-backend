@@ -515,6 +515,10 @@ class ActiveTransactions(BaseView):
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
         network = get_object_or_404(Network, uid=network_uid)
+        status = current_plan.get_subscription().get('status')
+        if status == 'canceled':
+            raise ErrorBadRequest(_('Subscription is cancelled purchase a new plan'))
+
         if not (Member.objects.filter(
                 network_id=network_uid, type=Member.Types.Admin.value, user=self.user
         ).exists() or network.admin == self.user):
@@ -686,10 +690,15 @@ class SubscriptionViews(BaseView):
                 seats_count = int(seats_count)
             except ValueError:
                 seats_count = 1
-            current_plan = NetworkCurrentPlan.objects.filter(user=self.user, network=network,
-                                                             stripe_subscription_id__isnull=False
-                                                             ).first()
-            if current_plan:
+            current_plan = NetworkCurrentPlan.objects.filter(network=network).first()
+            active = False
+            try:
+                if current_plan and current_plan.get_subscription().get('status') != 'canceled':
+                    active = True
+            except Exception:
+                active = False
+
+            if current_plan and active:
                 actions, response = current_plan.manage_plan(seats_count, subscription_template,
                                                              subscription_period, payment_method_id)
                 if response:

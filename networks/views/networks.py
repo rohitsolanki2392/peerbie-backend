@@ -1795,7 +1795,7 @@ class NetworksSearchListView(BaseView):
 
         def check_valid(email):
             if (re.search(r'.+@.+\.+', email)):
-                return (re.findall(r'.+@(.+\..+)', email))[0]
+                return (re.findall(r'.+@(.+\..+)', email))[0] if re.findall(r'.+@(.+\..+)', email) else False
             else:
                 return False
 

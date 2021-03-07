@@ -37,8 +37,10 @@ class InAppNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
     common_title = serializers.CharField(source='get_common_title')
     post_uid = serializers.SerializerMethodField()
     state = serializers.SerializerMethodField()
-    user = UserSerializer()
-    channel = ChannelSerializer()
+    # user = UserSerializer(read_only=True)
+    # channel = ChannelSerializer(read_only=True)
+    user = serializers.SerializerMethodField()
+    channel = serializers.SerializerMethodField()
     type = serializers.SerializerMethodField()
     title = serializers.SerializerMethodField()
     body = serializers.SerializerMethodField()
@@ -72,6 +74,7 @@ class InAppNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_post_uid(self, obj):
         return getattr(obj.content, 'post_uid', None)
 
+    @cached
     def get_type(self, obj):
         return InAppNotificationType.Types.to_slug(obj.inappnotification_type.type)
 
@@ -90,11 +93,24 @@ class InAppNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
 
     # @cached
     def get_parent_type(self, obj):
-        return obj.get_parent_type_uid(get_type='parent_type')
+        return obj.get_parent_type
 
     # @cached
     def get_parent_uid(self, obj):
-        return obj.get_parent_type_uid(get_type='parent_uid')
+        return obj.get_parent_type_uid
+
+    @cached
+    def get_user(self, obj):
+        return UserSerializer.get_serialized_user(obj.user, user=obj.user)
+
+
+    def get_channel(self, obj):
+        if obj.channel_id:
+            return {
+            'uid':obj.channel.uid,
+            'name':obj.channel.name
+            }
+        return None
 
 
 class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer, BaseSerializer):

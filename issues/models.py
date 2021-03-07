@@ -425,18 +425,17 @@ class Issue(models.Model, CacheableMixin):
     @property
     @cached
     def folder_details(self):
-        if self.folder:
-            return {'uid': self.folder.uid, 'name': self.folder.name,
-                    'content_privacy': self.folder.content_privacy,
-                    'channel': {
-                        'name': self.folder.channel.name,
-                        'uid': self.folder.channel_id} if self.folder.channel else {},
-                    'custom_privacy': self.folder.formatted_custom_privacy}
+        if self.folder_id:
+            return self.folder.get_serialized_for_issue
         return {}
 
     @property
+    @cached
     def post_uid(self):
-        return self.folder.post_uid if self.folder_id else None
+        from folders.models import Folder
+        if self.folder_id:
+            return Folder.objects.filter(uid = self.folder_id).only('uid').first().post_uid
+        return None
 
     @property
     @cached

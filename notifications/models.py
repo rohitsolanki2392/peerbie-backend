@@ -170,9 +170,9 @@ class InAppNotifications(gismodels.Model):
         elif isinstance(self.content, Issue):
             folder_content = FolderContents.objects.filter(
                 content_uid=self.content_uid,
-                content_type=ContentType.objects.get_for_model(Issue)).first()
+                content_type=ContentType.objects.get_for_model(Issue)).values('folder_id').first()
             if folder_content:
-                return str(folder_content.folder_id)
+                return str(folder_content['folder_id'])
         return None
 
     @property
@@ -188,46 +188,52 @@ class InAppNotifications(gismodels.Model):
     @property
     @cached
     def get_common_title(self):
-        if self.channel:
+        if self.channel_id:
             return self.channel.name
-        elif self.network:
+        elif self.network_id:
             return self.network.name
         else:
             return 'Contacts'
 
     def get_content_property(self, property_name):
         try:
-            if self.content:
+            if self.content_uid:
                 if hasattr(self.content, property_name):
                     return str(getattr(self.content, property_name))
             return None
         except:
             return None
 
-    # @cached
-    def get_parent_type_uid(self, get_type='parent_uid'):
+    @property
+    @cached
+    def get_parent_type(self):
         parent_type = None
-        parent_uid = None
         if getattr(self.content, 'content', None) and self.content.content_type.model == 'issue':
             parent_type = 'Issue'
-            parent_uid = str(self.content.content_uid)
         elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
             parent_type = 'Post'
-            parent_uid = str(self.content.content_uid)
-        if get_type == 'parent_uid':
-            return parent_uid
         return parent_type
+
+    @property
+    @cached
+    def get_parent_type_uid(self):
+        parent_uid = None
+        if getattr(self.content, 'content', None) and self.content.content_type.model == 'issue':
+            parent_uid = str(self.content.content_uid)
+        elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
+            parent_uid = str(self.content.content_uid)
+        return parent_uid
 
     @property
     def safe_image(self):
         try:
-            return self.image.serialized_data if self.image else None
+            return self.image.serialized_data if self.image_id else None
         except:
             return None
 
     def safe_get_user(self):
         "return smplified user object"
-        if self.user:
+        if self.user_id:
             try:
                 author_info = self.user.profile.simplified_for_message
             except:
@@ -242,7 +248,7 @@ class InAppNotifications(gismodels.Model):
             return self.content.image
 
         if self.content_type.name == 'post':
-            if self.content.upload:
+            if self.content.upload_id:
                 return self.content.upload
             else:
                 return None
@@ -259,6 +265,7 @@ class InAppNotifications(gismodels.Model):
             except:
                 return None
 
+    @cached
     def get_follow_url(self, gen_obj=None):
         engine = inflect.engine()
         from networks.models import Member
@@ -289,9 +296,9 @@ class InAppNotifications(gismodels.Model):
         elif self.inappnotification_type.slug in ['post-comment', 'comment-mention', 'comment-reply']:
             follow_url = FOLLOW_URL % {'intent': 'posts', 'data': str(self.content.content_uid)}
         elif self.inappnotification_type.slug == 'new-follower':
-            if self.network and Member.objects.filter(network=self.network, user=self.user).exists():
-                membership = Member.objects.filter(network=self.network, user=self.user).first()
-                follow_url = FOLLOW_URL % {'intent': 'memberships', 'data': str(membership.uid)}
+            if self.network_id and Member.objects.filter(network=self.network, user=self.user).exists():
+                membership_uid = Member.objects.filter(network=self.network, user=self.user).values('uid').first()['uid']
+                follow_url = FOLLOW_URL % {'intent': 'memberships', 'data': str(membership_uid)}
             else:
                 follow_url = FOLLOW_URL % {'intent': engine.plural(str(self.content_type.model)),
                                            'data': str(self.content_uid)}
@@ -697,6 +704,7 @@ class InAppNotifications(gismodels.Model):
     def safe_user_name(self):
         return self.user.profile.get_full_name
 
+    @cached
     def get_safe_user_name(self, user):
         return user.profile.get_full_name
 

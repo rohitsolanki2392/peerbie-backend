@@ -16,16 +16,11 @@ class SendMessageNotification(BaseView):
         conversation_id = self.data.get('conversation', None)
         message_type = self.data.get('type', 'text')
         message = self.data.get('message', '')
-        # print "////////\n%s/////////////" % conversation_id
-        print ("--------------------------------------\n\n\n")
-        print (self.data.copy())
-        # print "message_type", message_type
-        # print "message", str(message)
-        print ("\n\n\n--------------------------------------")
+      
         if conversation_id is None:
             raise ErrorBadRequest(_("`conversation` needs to be send"))
         try:
-            send_layer_notification(username, conversation_id, message_type, message)
+            send_layer_notification.delay(username, conversation_id, message_type, message)
         except Exception as e:
             print ("Error while sending message notifications %s" % e)
         return Response({'sucess': True}, status=status.HTTP_201_CREATED)

@@ -364,7 +364,7 @@ def update_device_badge_count(data):
 
 @task
 def log_device(create_record, os, udid, token, user, email, city, network, location):
-    if not os:
+    if os is None:
         os = Device.OperatingSystems.DESKTOP.value
     if location:
         location = Point(location[0], location[1])

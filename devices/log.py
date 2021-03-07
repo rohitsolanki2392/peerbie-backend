@@ -97,7 +97,7 @@ class Logger(object):
             if regex.search(agent):
                 os = reos
         print ("////////////////", os)
-        if not os:
+        if os is None:
             from user_agents import parse
             agent = parse(agent)
             if agent.is_pc:

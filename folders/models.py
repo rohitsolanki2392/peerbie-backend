@@ -213,17 +213,15 @@ class Folder(CacheableMixin, models.Model):
     def muted(self):
         return getattr(self, 'rel_muted', None)
 
-
     @property
     @cached
     def get_serialized_for_issue(self):
-        return {'uid': self.folder.uid, 'name': self.folder.name,
-                    'content_privacy': self.folder.content_privacy,
-                    'channel': {
-                        'name': self.folder.channel.name,
-                        'uid': self.folder.channel_id} if self.folder.channel else {},
-                    'custom_privacy': self.folder.formatted_custom_privacy}
-    
+        return {'uid': self.uid, 'name': self.name,
+                'content_privacy': self.content_privacy,
+                'channel': {
+                    'name': self.channel.name,
+                    'uid': self.channel_id} if self.channel else {},
+                'custom_privacy': self.formatted_custom_privacy}
 
     @property
     @cached

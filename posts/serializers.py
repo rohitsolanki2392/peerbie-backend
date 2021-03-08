@@ -160,10 +160,7 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_channel(self, obj):
         if obj.channel_id:
-            return {
-                'uid': obj.channel.uid,
-                'name': obj.channel.name
-            }
+            obj.channel.simplified
         return None
 
     @cached

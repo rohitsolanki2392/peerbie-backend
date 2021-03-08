@@ -81,7 +81,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     # availableVoucherCount = serializers.SerializerMethodField()
     membershipCount = serializers.CharField(source='get_membership_count')
     # voucherCount = serializers.SerializerMethodField()
-    images = UploadSerializer(many=True)
+    images = UploadSerializer(many=True, read_only=True)
     country = CountrySerializer()
     # galleryCount = serializers.SerializerMethodField()
     currentLocation = UserAddressSerializer(source='current_location')
@@ -214,6 +214,7 @@ class UserSerializer(serializers.ModelSerializer, BaseSerializer):
 
         return UserSerializer(instance=obj, read_only=True).data
 
+
     # def get_name(self, obj):
     #     full_name = obj.get_full_name() or obj.username
     #     if full_name == obj.username:
@@ -260,3 +261,9 @@ class SimplifiedUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name', 'resource_uri']
+
+
+    @staticmethod
+    @cached
+    def get_serialized_user(obj):
+        return SimplifiedUserSerializer(instance=obj, read_only=True).data

@@ -135,7 +135,7 @@ class ToDoSerializer(serializers.ModelSerializer):
                   'status', 'closed_date', 'share_url', 'assigned_user',
                   'author', 'channel', 'priority', 'my_relations',
                   'last_comments', 'last_likes', 'product', 'likes_count',
-                  'repeat_cycle', 'assigned_user', 'one_off', 'related_content',
+                  'repeat_cycle', 'one_off', 'related_content',
                   'due_time', 'post_uid', 'folder_details', 'number_of_opens', 'estimated_time',
                   'repeat_freequency', 'project')
 

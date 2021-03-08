@@ -318,16 +318,16 @@ class Issue(models.Model, CacheableMixin):
     @property
     @cached
     def assigned_user(self):
-        from users.serializers import UserSerializer
+        from users.serializers import UserSerializer, SimplifiedUserSerializer
         if self.assignee_id:
-            return UserSerializer.get_serialized_user(self.assignee, network=self.network)
+            return SimplifiedUserSerializer.get_serialized_user(self.assignee)
         return None
 
     @property
     @cached
     def author(self):
-        from users.serializers import UserSerializer
-        return UserSerializer(instance=self.user, network=self.network).data
+        from users.serializers import UserSerializer, SimplifiedUserSerializer
+        return SimplifiedUserSerializer.get_serialized_user(self.user)
 
     @property
     @cached
@@ -336,7 +336,7 @@ class Issue(models.Model, CacheableMixin):
 
     @property
     def get_channel(self):
-        return {'uid': self.channel_id, 'name': self.channel.name} if self.channel_id else None
+        return self.channel.simplified if self.channel_id else None
 
     @property
     def attachment_type(self):
@@ -425,18 +425,17 @@ class Issue(models.Model, CacheableMixin):
     @property
     @cached
     def folder_details(self):
-        if self.folder:
-            return {'uid': self.folder.uid, 'name': self.folder.name,
-                    'content_privacy': self.folder.content_privacy,
-                    'channel': {
-                        'name': self.folder.channel.name,
-                        'uid': self.folder.channel_id} if self.folder.channel else {},
-                    'custom_privacy': self.folder.formatted_custom_privacy}
+        if self.folder_id:
+            return self.folder.get_serialized_for_issue
         return {}
 
     @property
+    @cached
     def post_uid(self):
-        return self.folder.post_uid if self.folder_id else None
+        from folders.models import Folder
+        if self.folder_id:
+            return Folder.objects.filter(uid = self.folder_id).only('uid').first().post_uid
+        return None
 
     @property
     @cached

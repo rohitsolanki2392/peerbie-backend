@@ -1021,6 +1021,15 @@ class NetworkCreateForm(forms.Form):
             network.roles.add(role)
             network.save()
 
+        if network.sub_type == float('5.0'):
+            service = Service.objects.get(slug='add-customer')
+            network.service.add(service)
+            network.points_earning = True
+            peerbie = Network.objects.get(uid='f1f72d60-33d7-448d-b3a0-8df514895727')
+            for reward_trigger in peerbie.reward_trigger.all():
+                network.reward_trigger.add(reward_trigger)
+            network.save()
+
         for cr in network.networkrole_set.all():
             for service in network.service.all():
                 cr.service.add(service)

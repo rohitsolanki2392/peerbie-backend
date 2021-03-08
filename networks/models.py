@@ -1030,6 +1030,15 @@ class Channel(models.Model, CacheableMixin):
     #     else:
     #         return None
 
+    @property
+    @cached
+    def simplified(self):
+        return {
+            'uid':self.uid,
+            'name':self.name,
+            'access':self.access
+            }
+
 
 class ChannelMemberQueryset(QuerySet):
 

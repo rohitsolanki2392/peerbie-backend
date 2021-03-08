@@ -94,13 +94,13 @@ class CommentSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        from users.serializers import UserSerializer
+        from users.serializers import SimplifiedUserSerializer
         network = obj.network
         if obj.mentioned_users.exists():
             # return UserSerializer(
             #     obj.mentioned_users.select_related('profile').prefetch_related(
             #         'profile__images').all(), network=network, many=True, read_only=True).data
-            return [UserSerializer.get_serialized_user(user, network=network) for user in obj.mentioned_users.select_related('profile').prefetch_related(
+            return [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.select_related('profile').prefetch_related(
                     'profile__images').all()]
         else:
             return None
@@ -233,6 +233,7 @@ class WelcomeSerializer(serializers.ModelSerializer, BaseSerializer):
         model = Welcome
         fields = ['uid', 'content_type', 'content_uid', 'user']
 
+    @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
         return UserSerializer.get_serialized_user(obj.user)

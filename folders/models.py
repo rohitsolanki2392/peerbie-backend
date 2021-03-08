@@ -213,17 +213,13 @@ class Folder(CacheableMixin, models.Model):
     def muted(self):
         return getattr(self, 'rel_muted', None)
 
-
     @property
     @cached
     def get_serialized_for_issue(self):
         return {'uid': self.uid, 'name': self.name,
                     'content_privacy': self.content_privacy,
-                    'channel': {
-                        'name': self.channel.name,
-                        'uid': self.channel_id} if self.channel_id else {},
+                    'channel': self.channel.simplified if self.channel_id else {},
                     'custom_privacy': self.formatted_custom_privacy}
-    
 
     @property
     @cached
@@ -248,23 +244,28 @@ class Folder(CacheableMixin, models.Model):
     @property
     @cached
     def get_user(self):
-        member = self.user.network_member.filter(network=self.network).values('primary_role', 'formatted_role').first()
-        return {
-            'images': [{
-                'sizes': self.user.profile.image.sizes,
-                'thumbnails': self.user.profile.image._gen_thumbnails(),
-                'uid': self.user.profile.image.uid,
-                'url': self.user.profile.image.url}] if self.user.profile.image else [],
-            'username': self.user.username,
-            'first_name': self.user.first_name,
-            'last_name': self.user.last_name,
-            'user_id': self.user_id,
-            'name': self.user.profile.get_full_name,
-            'primary_role': member['primary_role'] if member else None,
-            'formatted_role': member['formatted_role'] if member else None,
-            'email': self.user.email,
+        from users.serializers import UserSerializer
+        # member = self.user.network_member.filter(network=self.network).values('primary_role', 'formatted_role').first()
 
-        }
+
+        # return {
+        #     'images': [{
+        #         'sizes': self.user.profile.image.sizes,
+        #         'thumbnails': self.user.profile.image._gen_thumbnails(),
+        #         'uid': self.user.profile.image.uid,
+        #         'url': self.user.profile.image.url}] if self.user.profile.image else [],
+        #     'username': self.user.username,
+        #     'first_name': self.user.first_name,
+        #     'last_name': self.user.last_name,
+        #     'user_id': self.user_id,
+        #     'name': self.user.profile.get_full_name,
+        #     'primary_role': member['primary_role'] if member else None,
+        #     'formatted_role': member['formatted_role'] if member else None,
+        #     'email': self.user.email,
+
+        # }
+
+        return UserSerializer.get_serialized_user(self.user, network=self.network, user=self.user)
 
     def get_issue_with_status(self, status_type=Issue.Status.OPEN.value, obj_type='folder'):
 

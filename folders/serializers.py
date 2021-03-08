@@ -19,7 +19,7 @@ class FolderSerializer(serializers.ModelSerializer, BaseSerializer):
 
     one_off = serializers.CharField(source='get_one_off')
     user = serializers.JSONField(source='get_user')
-    channel = ChannelSerializer()
+    channel = serializers.SerializerMethodField()
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     repeat_cycle = serializers.CharField(source='get_repeat_cycle')
 
@@ -33,3 +33,9 @@ class FolderSerializer(serializers.ModelSerializer, BaseSerializer):
                   'user', 'channel', 'name', 'share_url', 'repeat_cycle', 'issue_status',
                   'muted', 'network', 'active_members', 'total_members', 'product_name',
                   'user_open_todos', 'user_total_todos', 'follow')
+
+
+    def get_channel(self, obj):
+        if obj.channel_id:
+            return obj.channel.simplified
+        return None

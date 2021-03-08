@@ -174,8 +174,8 @@ class InAppNotificationsListView(BaseView):
             inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         queryset = queryset | account_notifications
         queryset = self.filter_results(queryset)
-        queryset = queryset.filter(created__gte=(datetime.now()-timedelta(days=30)).date()).select_related('network', 'user',  
-            'user__profile', 'channel', 'channel__moderator', 'inappnotification_type')
+        queryset = queryset.filter(created__gte=(datetime.now()-timedelta(days=80)).date()).select_related('network', 'user',  
+            'user__profile', 'channel', 'inappnotification_type', 'content_type').prefetch_related('user__profile__images')
         queryset = queryset.distinct()
         queryset = queryset.exclude(user=self.user)
         queryset = queryset.exclude(user__isnull=True)

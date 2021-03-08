@@ -498,7 +498,9 @@ class ActiveTransactions(BaseView):
             raise ErrorPermissions()
         if not current_plan:
             raise Http404
-        if current_plan.user == self.user:
+        if current_plan.user == self.user or Member.objects.filter(
+                network_id=network_uid, type=Member.Types.Admin.value, user=self.user
+        ).exists():
             data = CurrentPlanSerializer(instance=current_plan).data
         else:
             data = CurrentPlanSerializerForNormalUser(instance=current_plan).data

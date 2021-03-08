@@ -120,7 +120,7 @@ class CommentSerializer(serializers.ModelSerializer, BaseSerializer):
         from users.serializers import UserSerializer
         network = self.network or obj.network
         return [{'uid': child.uid, 'text': child.text,
-                 'user': UserSerializer.get_serialized_user(child.user, network=network).data} for child in obj.comment_set.select_related(
+                 'user': UserSerializer.get_serialized_user(child.user, network=network)} for child in obj.comment_set.select_related(
                 'user', 'user__profile').prefetch_related('user__profile__images').only(
                 'uid', 'text', 'user', 'user__profile', 'user__profile__images')]
 

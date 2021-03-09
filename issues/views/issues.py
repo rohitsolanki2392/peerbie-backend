@@ -157,11 +157,22 @@ class IssueListView(IssueViewBase):
             if not valid_products:
                 raise ErrorBadRequest('Invalid products')
             form = IssueForm(data)
+            attachment_type = data.get('attachment_type', None)
 
             if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
                 raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
             if 'member' in data and not Member.objects.filter(uid=data.get('member')).exists():
                 raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get('member'))
+            if attachment_type:
+                if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                        Attachment.AttachmentTypes.URL.value and not data.get('url'):
+                    raise ErrorBadRequest('url should be specified')
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                        Attachment.AttachmentTypes.LOCATION.value and not data.get('location'):
+                    raise ErrorBadRequest('location should be specified')
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                        Attachment.AttachmentTypes.MEMBER.value and not data.get('member'):
+                    raise ErrorBadRequest('member should be specified')
             if form.is_valid():
                 issue = form.save()
                 issue.user = self.user
@@ -175,7 +186,6 @@ class IssueListView(IssueViewBase):
                     issue.parent = parent
                 issue.save()
                 image_saved = False
-                attachment_type = data.get('attachment_type', None)
                 if data.get('images', None):
                     image_saved = True
                     form.save_m2m(issue)

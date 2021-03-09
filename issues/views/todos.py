@@ -130,7 +130,8 @@ class ToDoListView(BaseView):
         else:
             queryset = ToDo.objects.filter(folder=todolist)
         queryset = self.filter_results(queryset).select_related(
-            'assignee', 'folder', 'user', 'user__profile','channel').prefetch_related('user__profile__image', 'assignee__profile__image')
+            'assignee', 'folder', 'user', 'user__profile', 'channel').prefetch_related(
+            'user__profile__image', 'assignee__profile__image')
         queryset = queryset.annotate_for_user(self.user)
         # post = Post.objects.filter(
         #     author=todolist.user,
@@ -376,11 +377,22 @@ class ToDoListView(BaseView):
                 raise ErrorBadRequest('Invalid Network')
 
             form = IssueForm(data)
+            attachment_type = data.get('attachment_type', None)
 
             if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
                 raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
             if 'member' in data and not Member.objects.filter(uid=data.get('member')).exists():
                 raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get('member'))
+            if attachment_type:
+                if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                        Attachment.AttachmentTypes.URL.value and not data.get('url'):
+                    raise ErrorBadRequest('url should be specified')
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                        Attachment.AttachmentTypes.LOCATION.value and not data.get('location'):
+                    raise ErrorBadRequest('location should be specified')
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                        Attachment.AttachmentTypes.MEMBER.value and not data.get('member'):
+                    raise ErrorBadRequest('member should be specified')
             if form.is_valid():
                 todo = form.save()
                 todo.user = self.user
@@ -412,7 +424,6 @@ class ToDoListView(BaseView):
                     todo.number_of_opens = data.get('number_of_opens')
                 todo.save()
                 image_saved = False
-                attachment_type = data.get('attachment_type', None)
                 if data.get('images', None):
                     image_saved = True
                     form.save_m2m(todo)

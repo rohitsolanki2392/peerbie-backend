@@ -337,6 +337,21 @@ class IssueDetailView(IssueViewBase):
                 raise ErrorBadRequest('Invalid parent uid sent')
             else:
                 parent = Customer.objects.filter(uid=parent).first()
+        attachment_type = self.data.get('attachment_type', None)
+        if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
+        if 'member' in data and not Member.objects.filter(uid=data.get('member')).exists():
+            raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get('member'))
+        if attachment_type:
+            if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                    Attachment.AttachmentTypes.URL.value and not data.get('url'):
+                raise ErrorBadRequest('url should be specified')
+            elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                    Attachment.AttachmentTypes.LOCATION.value and not data.get('location'):
+                raise ErrorBadRequest('location should be specified')
+            elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                    Attachment.AttachmentTypes.MEMBER.value and not data.get('member'):
+                raise ErrorBadRequest('member should be specified')
 
         form = IssueForm(data, instance=issue)
         if form.is_valid():

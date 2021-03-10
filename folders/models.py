@@ -247,7 +247,6 @@ class Folder(CacheableMixin, models.Model):
         from users.serializers import UserSerializer
         # member = self.user.network_member.filter(network=self.network).values('primary_role', 'formatted_role').first()
 
-
         # return {
         #     'images': [{
         #         'sizes': self.user.profile.image.sizes,
@@ -457,7 +456,7 @@ class FolderContents(models.Model):
 
     @property
     def post_uid(self):
-        return self.content.uid if self.content and isinstance(self.content, Post) else None
+        return self.content.uid if self.content_uid and isinstance(self.content, Post) else None
 
     @property
     @cached

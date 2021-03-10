@@ -205,7 +205,7 @@ class IssueListView(IssueViewBase):
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=issue.network)[0]
-                        if hashtag not in issue.tags.all():
+                        if hashtag not in issue.tags.exists():
                             issue.tags.add(hashtag)
 
                 if 'mentioned_users' in data:
@@ -213,7 +213,7 @@ class IssueListView(IssueViewBase):
                         mentioned_user = mentioned_user.strip()
                         if User.objects.filter(username=mentioned_user).exists():
                             user = User.objects.get(username=mentioned_user)
-                            if user not in issue.mentioned_users.all():
+                            if user not in issue.mentioned_users.exists():
                                 issue.mentioned_users.add(user)
                 issue.save()
                 multiple_issues = [issue]
@@ -344,14 +344,14 @@ class IssueDetailView(IssueViewBase):
             if 'hashtags' in data:
                 for hashtag in data['hashtags'].split(','):
                     hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=issue.network)[0]
-                    if hashtag not in issue.tags.all():
+                    if hashtag not in issue.tags.exists():
                         issue.tags.add(hashtag)
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):
                     mentioned_user = mentioned_user.strip()
                     if User.objects.filter(username=mentioned_user).exists():
                         user = User.objects.get(username=mentioned_user)
-                        if user not in issue.mentioned_users.all():
+                        if user not in issue.mentioned_users.exists():
                             issue.mentioned_users.add(user)
             if not project:
                 issue.project = None

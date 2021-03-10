@@ -40,7 +40,7 @@ class RatingSerializer(serializers.ModelSerializer, BaseSerializer):
 
 class CommentParentSerializer(serializers.ModelSerializer, BaseSerializer):
 
-    parent_username = serializers.CharField(source='user.profile.get_full_name')
+    parent_username = serializers.SerializerMethodField()
     content_type = serializers.SerializerMethodField()
     user = serializers.SerializerMethodField()
 
@@ -58,6 +58,9 @@ class CommentParentSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserSerializer.get_serialized_user(obj.user)
 
         # return UserSerializer(instance=obj.user).data
+
+    def get_parent_username(self, obj):
+        return self.get_user(self.user)['name']
 
 
 class CommentSerializer(serializers.ModelSerializer, BaseSerializer):

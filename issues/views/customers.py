@@ -335,7 +335,7 @@ class CustomerListView(BaseView):
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=customer.network)[0]
-                        if hashtag not in customer.tags.all():
+                        if hashtag not in customer.tags.exists():
                             customer.tags.add(hashtag)
 
                 if 'mentioned_users' in data:
@@ -343,7 +343,7 @@ class CustomerListView(BaseView):
                         mentioned_user = mentioned_user.strip()
                         if User.objects.filter(username=mentioned_user).exists():
                             user = User.objects.get(username=mentioned_user)
-                            if user not in customer.mentioned_users.all():
+                            if user not in customer.mentioned_users.exists():
                                 customer.mentioned_users.add(user)
                 for product in valid_products:
                     new_customer = customer

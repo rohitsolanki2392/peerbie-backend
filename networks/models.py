@@ -286,7 +286,7 @@ class Network(GeoObject, CacheableMixin):
     @property
     def safe_logo(self):
         """Retrieves the logo for this store, the account or None"""
-        if self.logo:
+        if self.logo_id:
             return self.logo.serialized_data
         else:
             return None
@@ -494,25 +494,26 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def serialized_data(self):
-        return {
-            'images': [{
-                'sizes': self.user.profile.image.sizes,
-                'thumbnails': self.user.profile.image._gen_thumbnails(),
-                'uid': self.user.profile.image.uid,
-                'url': self.user.profile.image.url}] if self.user.profile.image else [],
-            'username': self.user.username,
-            'first_name': self.user.first_name,
-            'last_name': self.user.last_name,
-            'user_id': self.user_id,
-            'name': self.user.profile.get_full_name,
+        summarized = SimplifiedUserSerializer.get_serialized_user(self.user)
+        # 'images': [{
+        #         'sizes': self.user.profile.image.sizes,
+        #         'thumbnails': self.user.profile.image._gen_thumbnails(),
+        #         'uid': self.user.profile.image.uid,
+        #         'url': self.user.profile.image.url}] if self.user.profile.image else [],
+        #     'username': self.user.username,
+        #     'first_name': self.user.first_name,
+        #     'last_name': self.user.last_name,
+        #     'user_id': self.user_id,
+        #     'name': self.user.profile.get_full_name,
+        summarized.update({
             'primary_role': self.get_primary_role,
             'formatted_role': self.get_formatted_role,
             'manager': True if Member.objects.filter(manager=self).exists() else False,
             'uid': self.uid,
             'availability_status': self.availability_status,
             'paid': self.paid
-
-        }
+        })
+        return summarized
 
     @property
     # @cached
@@ -525,11 +526,11 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def volunteer_network_name(self):
-        return self.volunteer_network.name if self.volunteer_network else None
+        return self.volunteer_network.name if self.volunteer_network_id else None
 
     @property
     def manager_name(self):
-        return get_user_full_name(self.manager.user) if self.manager else None
+        return get_user_full_name(self.manager.user) if self.manager_id else None
 
     @property
     def current_street(self):
@@ -586,13 +587,13 @@ class Member(models.Model, CacheableMixin):
     @property
     def title(self):
         from users.models import Work
-        return Work.objects.filter(network=self.network, user=self.user).first().title \
+        return Work.objects.filter(network=self.network, user=self.user).values('title').first()['title'] \
             if Work.objects.filter(network=self.network, user=self.user).exists() else None
 
     @property
     def company(self):
         from users.models import Work
-        return Work.objects.filter(network=self.network, user=self.user).first().company \
+        return Work.objects.filter(network=self.network, user=self.user).values('company').first()['company'] \
             if Work.objects.filter(network=self.network, user=self.user).exists() else None
 
     @property

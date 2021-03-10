@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from issues.models import Issue, Product, Project, Customer
-from users.serializers import UserSerializer
+from users.serializers import UserSerializer, SimplifiedUserSerializer
 # from generic.models import Like
 # from generic.serializers import CommentSerializer, LikeSerializer
 # from users.models import get_user_full_name
@@ -81,13 +81,18 @@ class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        is_exists = obj.mentioned_users.exists()
-        if obj.network_id and is_exists:
-            return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        elif is_exists:
-            return UserSerializer(obj.mentioned_users.all(), many=True).data
-        else:
-            return None
+        # is_exists = obj.mentioned_users.exists()
+        # if obj.network_id and is_exists:
+        #     return [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
+        #     # return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
+        # elif is_exists:
+        #     return UserSerializer(obj.mentioned_users.all(), many=True).data
+        # else:
+        #     return None
+        users = [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
+        if users:
+            return users
+        return None
 
     # def get_last_comments(self, obj):
     #     if obj.comments.exists():
@@ -141,13 +146,18 @@ class ToDoSerializer(serializers.ModelSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        is_exists = obj.mentioned_users.exists()
-        if obj.network_id and is_exists:
-            return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        elif is_exists:
-            return UserSerializer(obj.mentioned_users.all(), many=True).data
-        else:
-            return None
+        # is_exists = obj.mentioned_users.exists()
+        # if obj.network_id and is_exists:
+        #     return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
+        # elif is_exists:
+        #     return UserSerializer(obj.mentioned_users.all(), many=True).data
+        # else:
+        #     return None
+        users = [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
+        if users:
+            return users
+        return None
+
 
 
 class CustomerSerializer(BaseIssueSerializer):

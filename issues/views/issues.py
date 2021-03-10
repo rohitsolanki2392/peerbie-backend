@@ -369,7 +369,7 @@ class IssueDetailView(IssueViewBase):
             if 'hashtags' in data:
                 for hashtag in data['hashtags'].split(','):
                     hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=issue.network)[0]
-                    if hashtag not in issue.tags.all():
+                    if hashtag not in issue.tags.exists():
                         issue.tags.add(hashtag)
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):

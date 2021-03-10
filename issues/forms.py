@@ -409,6 +409,8 @@ class IssueForm(forms.Form):
 
         if self.cleaned_data.get('priority'):
             issue.priority = Issue.PriorityType.from_slug(self.cleaned_data['priority'])
+        else:
+            issue.priority = Issue.PriorityType.NONE.value
 
         if self.cleaned_data.get('currency'):
             issue.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))

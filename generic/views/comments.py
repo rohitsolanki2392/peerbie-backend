@@ -230,7 +230,7 @@ class CommentForUserListView(GenericForUserListView):
                 mentioned_user = mentioned_user.strip()
                 if User.objects.filter(username=mentioned_user).exists():
                     user = User.objects.get(username=mentioned_user)
-                    if user not in obj.mentioned_users.exists():
+                    if user not in obj.mentioned_users.all():
                         obj.mentioned_users.add(user)
         attachment_type = self.data.get('attachment_type', None)
         if attachment_type:
@@ -332,14 +332,14 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
             for hashtag in self.data['hashtags'].split(','):
                 hashtag = HashTag.objects.get_or_create(name=hashtag.strip(),
                                                         network=gen.content.network)[0]
-                if hashtag not in gen.tags.exists():
+                if hashtag not in gen.tags.all():
                     gen.tags.add(hashtag)
         if 'mentioned_users' in self.data:
             for mentioned_user in self.data.get('mentioned_users').split(','):
                 mentioned_user = mentioned_user.strip()
                 if User.objects.filter(username=mentioned_user).exists():
                     user = User.objects.get(username=mentioned_user)
-                    if user not in gen.mentioned_users.exists():
+                    if user not in gen.mentioned_users.all():
                         gen.mentioned_users.add(user)
 
         attachment_type = self.data.get('attachment_type', None)

@@ -461,7 +461,7 @@ class ToDoListView(BaseView):
                         mentioned_user = mentioned_user.strip()
                         if User.objects.filter(username=mentioned_user).exists():
                             user = User.objects.get(username=mentioned_user)
-                            if user not in todo.mentioned_users.exists():
+                            if user not in todo.mentioned_users.all():
                                 todo.mentioned_users.add(user)
 
                 multiple_todos = [todo]

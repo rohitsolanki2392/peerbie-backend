@@ -376,7 +376,7 @@ class IssueDetailView(IssueViewBase):
                     mentioned_user = mentioned_user.strip()
                     if User.objects.filter(username=mentioned_user).exists():
                         user = User.objects.get(username=mentioned_user)
-                        if user not in issue.mentioned_users.exists():
+                        if user not in issue.mentioned_users.all():
                             issue.mentioned_users.add(user)
             if not project:
                 issue.project = None

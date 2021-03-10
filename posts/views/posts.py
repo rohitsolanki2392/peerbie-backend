@@ -286,7 +286,7 @@ class PostListView(PostViewBase):
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
-                        if hashtag not in post.tags.exists():
+                        if hashtag not in post.tags.all():
                             post.tags.add(hashtag)
 
                 if 'mentioned_users' in data:
@@ -294,7 +294,7 @@ class PostListView(PostViewBase):
                         mentioned_user = mentioned_user.strip()
                         if User.objects.filter(username=mentioned_user).exists():
                             user = User.objects.get(username=mentioned_user)
-                            if user not in post.mentioned_users.exists():
+                            if user not in post.mentioned_users.all():
                                 post.mentioned_users.add(user)
                 post.save()
 

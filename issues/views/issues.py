@@ -437,6 +437,9 @@ class IssueDetailView(IssueViewBase):
                     form.save_member(issue)
                 else:
                     form.save_attachment(issue, attachment_type)
+            if not image_saved and not attachment_type:
+                Attachment.objects.filter(issue=issue).delete()
+
             assign_folder = True if not self.data.get('channel', None) \
                 or not self.data.get('channel', None) else False
             folder = Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)

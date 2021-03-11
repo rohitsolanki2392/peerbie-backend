@@ -93,7 +93,7 @@ class LocationSerializer(serializers.ModelSerializer, BaseSerializer):
         return obj.category.name if obj.category_id else None
 
     def get_checkin_count(self, obj):
-        network_id = self.network_id if self.network_id else None
+        network_id = self.network.uid if self.network else None
         return Checkin.summary_count_for_user(location=obj, network=network_id, user=self.user)
 
     def get_reviews(self, obj):

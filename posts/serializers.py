@@ -157,7 +157,7 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
             return obj.rsvps.count()
         return 0
 
-    @cached
+    # @cached
     def get_channel(self, obj):
         if obj.channel_id:
             obj.channel.simplified

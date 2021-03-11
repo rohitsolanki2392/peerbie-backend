@@ -494,6 +494,7 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def serialized_data(self):
+        from users.serializers import SimplifiedUserSerializer
         summarized = SimplifiedUserSerializer.get_serialized_user(self.user)
         # 'images': [{
         #         'sizes': self.user.profile.image.sizes,

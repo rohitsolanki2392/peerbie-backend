@@ -3,6 +3,8 @@ from datetime import datetime
 from django.contrib import admin, messages
 
 # Register your models here.
+from django.db.models import F
+
 from payments.models import (Transaction, NetworkCurrentPlan, RewardTrigger,
                              Reward, PointTotal, DailyPoints, WeeklyPoints)
 
@@ -18,7 +20,7 @@ class StatusFilter(admin.SimpleListFilter):
             ('Paid', 'Paid'),
             ('Cancelled', 'Cancelled'),
             ('On Trial', 'On Trial'),
-            # ('Expired', 'Expired'),
+            ('Expired', 'Expired'),
         )
 
     def queryset(self, request, queryset):
@@ -28,9 +30,11 @@ class StatusFilter(admin.SimpleListFilter):
         if value == 'Paid':
             return queryset.filter(termination_date__isnull=True)
         elif value == 'On Trial':
-            return queryset.exclude(trial_end__gte=today)
+            return queryset.filter(trial_end__gte=today, termination_request_date__isnull=True)
         elif value == 'Cancelled':
-            return queryset.exclude(termination_date__lte=today)
+            return queryset.filter(cancelled=True).exclude(termination_request_date__lte=F('start_date'))
+        elif value == 'Expired':
+            return queryset.filter(termination_date__lte=today)
         return queryset
 
 

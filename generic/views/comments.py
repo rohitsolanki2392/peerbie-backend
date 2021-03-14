@@ -128,11 +128,13 @@ class CommentForUserListView(GenericForUserListView):
 
         for id in images:
             upload = Upload.objects.filter(uid=id)
-            if upload.count() == 0:
+            if upload.count() == 1:
                 upload = Upload.objects.filter(uid=id)[0]
             else:
                 if upload.filter(owner=instance.user).exists():
                     upload = upload.filter(owner=instance.user)
+                if not upload:
+                    return
                 upload = upload[0]
             photo = CommentAttachment(comment=instance, upload=upload)
             photo.type = CommentAttachment.AttachmentTypes.PHOTO.value

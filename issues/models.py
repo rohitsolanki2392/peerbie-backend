@@ -318,7 +318,7 @@ class Issue(models.Model, CacheableMixin):
     @property
     @cached
     def assigned_user(self):
-        from users.serializers import UserSerializer, SimplifiedUserSerializer
+        from users.serializers import SimplifiedUserSerializer
         if self.assignee_id:
             return SimplifiedUserSerializer.get_serialized_user(self.assignee)
         return None
@@ -326,7 +326,7 @@ class Issue(models.Model, CacheableMixin):
     @property
     @cached
     def author(self):
-        from users.serializers import UserSerializer, SimplifiedUserSerializer
+        from users.serializers import SimplifiedUserSerializer
         return SimplifiedUserSerializer.get_serialized_user(self.user)
 
     @property
@@ -434,7 +434,7 @@ class Issue(models.Model, CacheableMixin):
     def post_uid(self):
         from folders.models import Folder
         if self.folder_id:
-            return Folder.objects.filter(uid = self.folder_id).only('uid').first().post_uid
+            return Folder.objects.filter(uid=self.folder_id).only('uid').first().post_uid
         return None
 
     @property
@@ -666,8 +666,8 @@ class Product(models.Model):
                            editable=False)
     created = models.DateTimeField(auto_now_add=True)
     user = models.ForeignKey(User, related_name='user_product', on_delete=models.CASCADE, null=True, blank=True)
-    name = models.CharField(max_length=100)
-    slug = models.SlugField(max_length=50)
+    name = models.CharField(max_length=150)
+    slug = models.SlugField(max_length=100)
     network = models.ForeignKey(
         Network, related_name='network_products', null=True, blank=True,
         on_delete=models.CASCADE)
@@ -728,8 +728,8 @@ class Project(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     user = models.ForeignKey(User, related_name='user_project', on_delete=models.CASCADE, null=True, blank=True)
 
-    name = models.CharField(max_length=100)
-    slug = models.SlugField(max_length=50)
+    name = models.CharField(max_length=150)
+    slug = models.SlugField(max_length=100)
     network = models.ForeignKey(
         Network, related_name='network_project', null=True, blank=True, on_delete=models.CASCADE)
 

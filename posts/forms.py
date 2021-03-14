@@ -383,6 +383,8 @@ class PostForm(forms.Form):
             else:
                 if upload.filter(owner=instance.author).exists():
                     upload = upload.filter(owner=instance.author)
+                if not upload:
+                    return
                 upload = upload[0]
             instance.upload = upload
             if not PostAttachment.objects.filter(post=instance, upload=upload).exists():
@@ -593,7 +595,7 @@ class PostChangeForm(PostForm):
 
         for id in images:
             upload = Upload.objects.filter(uid=id)
-            if upload.count() == 0:
+            if upload.count() == 1:
                 upload = Upload.objects.filter(uid=id)[0]
             else:
                 upload = upload[0]

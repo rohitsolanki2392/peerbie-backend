@@ -211,7 +211,7 @@ def send_notifications(content):
                             send_notification = False
                             continue
 
-                    if comment.mentioned_users.all() and member.user in comment.mentioned_users.all():
+                    if comment.mentioned_users.exists() and member.user in comment.mentioned_users.all():
                         send_notification = False
                     if comment.parent and member.user == comment.parent.user:
                         send_notification = False

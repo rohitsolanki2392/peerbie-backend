@@ -409,6 +409,8 @@ class IssueForm(forms.Form):
 
         if self.cleaned_data.get('priority'):
             issue.priority = Issue.PriorityType.from_slug(self.cleaned_data['priority'])
+        else:
+            issue.priority = Issue.PriorityType.NONE.value
 
         if self.cleaned_data.get('currency'):
             issue.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
@@ -443,11 +445,13 @@ class IssueForm(forms.Form):
 
         for id in images:
             upload = Upload.objects.filter(uid=id)
-            if upload.count() == 0:
+            if upload.count() == 1:
                 upload = Upload.objects.filter(uid=id)[0]
             else:
                 if upload.filter(owner=instance.user).exists():
                     upload = upload.filter(owner=instance.user)
+                if not upload:
+                    return
                 upload = upload[0]
             if not Attachment.objects.filter(issue=instance, upload=upload).exists():
                 photo = Attachment(issue=instance, upload=upload)
@@ -513,7 +517,7 @@ class IssueForm(forms.Form):
 
         for id in attachments:
             upload = Upload.objects.filter(uid=id)
-            if upload.count() == 0:
+            if upload.count() == 1:
                 upload = Upload.objects.filter(uid=id)[0]
             else:
                 if upload.filter(owner=instance.user).exists():

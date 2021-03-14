@@ -335,7 +335,7 @@ class CustomerListView(BaseView):
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=customer.network)[0]
-                        if hashtag not in customer.tags.all():
+                        if hashtag not in customer.tags.exists():
                             customer.tags.add(hashtag)
 
                 if 'mentioned_users' in data:
@@ -343,7 +343,7 @@ class CustomerListView(BaseView):
                         mentioned_user = mentioned_user.strip()
                         if User.objects.filter(username=mentioned_user).exists():
                             user = User.objects.get(username=mentioned_user)
-                            if user not in customer.mentioned_users.all():
+                            if user not in customer.mentioned_users.exists():
                                 customer.mentioned_users.add(user)
                 for product in valid_products:
                     new_customer = customer
@@ -424,6 +424,7 @@ class CustomerDetailView(CustomerListView):
         images = data.getlist('images', [])
         channel = data.get('channel', None)
         data['channel'] = channel
+        product = data.get('product')
 
         if len(images) == 1 and '|' in images[0]:
             images = images[0].split('|')
@@ -456,6 +457,8 @@ class CustomerDetailView(CustomerListView):
                             customer.mentioned_users.add(user)
             if 'number_of_opens' in data:
                 customer.number_of_opens = data.get('number_of_opens')
+            if product and Product.objects.filter(network=customer.network, slug=product).exists():
+                customer.product = Product.objects.filter(network=customer.network, slug=product).first()
             customer.save()
 
             image_saved = False

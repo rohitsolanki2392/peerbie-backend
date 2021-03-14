@@ -53,10 +53,10 @@ class CheckinSerializer(serializers.ModelSerializer, BaseSerializer):
         fields = "__all__"
 
     def get_user(self, obj):
-        return UserSerializer(instance=obj.user, network=obj.network).data
+        return UserSerializer.get_serialized_user(obj.user, network=obj.network)
 
     def get_location(self, obj):
-        return obj.location.serialized_data if obj.location else None
+        return obj.location.serialized_data if obj.location_id else None
 
 
 class LocationSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -90,7 +90,7 @@ class LocationSerializer(serializers.ModelSerializer, BaseSerializer):
     #     return obj.last_review(self.user)
 
     def get_category(self, obj):
-        return obj.category.name if obj.category else None
+        return obj.category.name if obj.category_id else None
 
     def get_checkin_count(self, obj):
         network_id = self.network.uid if self.network else None

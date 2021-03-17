@@ -97,7 +97,9 @@ class ToDoListView(BaseView):
 
             queryset = ToDo.objects.filter(folder=todolist)
 
-            projects = get_privacy_filtered_results(member, Project.objects.filter(network=network), self.user)
+            projects = get_privacy_filtered_results(
+                member, Project.objects.filter(network=network), self.user) | Project.objects.filter(
+                network=network, user=self.user)
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
             author_todos = queryset.filter(user=self.user)
 

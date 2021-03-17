@@ -392,6 +392,7 @@ class NetworkDetailView(BaseView):
 
                 result['membership'] = {'uid': str(member.uid), 'state': member.state,
                                         'memberType': member.member_type,
+                                        'userItems': member.user_items,
                                         'activity_notification_count': member.activity_notification_count
                                         }
                 result['membership']['start_day'] = UserActivityLog.objects.filter(

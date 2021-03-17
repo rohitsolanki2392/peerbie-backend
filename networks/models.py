@@ -752,6 +752,19 @@ class Member(models.Model, CacheableMixin):
 
     @property
     @cached
+    def user_items(self):
+        from issues.models import Issue
+        return {
+            'tasksExists': Issue.objects.filter(
+                type=Issue.Types.TODO.value, user=self.user, network=self.network).exists(),
+            'issuesExists': Issue.objects.filter(
+                type=Issue.Types.ISSUE.value, user=self.user, network=self.network).exists(),
+            'customerExists': Issue.objects.filter(
+                type=Issue.Types.CUSTOMER.value, user=self.user, network=self.network).exists(),
+        }
+
+    @property
+    @cached
     def content_privacy_conditions(self):
         values = []
         if self.role_details:
@@ -1036,10 +1049,10 @@ class Channel(models.Model, CacheableMixin):
     @cached
     def simplified(self):
         return {
-            'uid':self.uid,
-            'name':self.name,
-            'access':self.access
-            }
+            'uid': self.uid,
+            'name': self.name,
+            'access': self.access
+        }
 
 
 class ChannelMemberQueryset(QuerySet):

@@ -202,7 +202,8 @@ class MemberSerializer(serializers.ModelSerializer, BaseSerializer):
                   'todolist_id', 'state', 'user', 'my_todo_list_id',
                   'favorite_id', 'member_type', 'availability_status', 'verification_email',
                   'validated', 'visibility', 'joined', 'posts_last_seen',
-                  'validation_method', 'network', 'paid', 'manager', 'start_day', 'end_day', 'user'
+                  'validation_method', 'network', 'paid', 'manager', 'start_day', 'end_day', 'user',
+                  'user_items'
                   ]
 
     @cached

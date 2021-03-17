@@ -879,6 +879,10 @@ class NetworkCurrentPlan(models.Model):
                     subscription_template=self.subscription_template, force=True)
                 self.stripe_subscription_id = data.get('subscription').get('id')
                 self.save()
+
+        subscription = self.get_subscription()
+        parsed_subscription = self.get_plan_if_multiple(subscription)
+        self.update_from_stripe(subscription, parsed_subscription)
         return data
 
     def get_stripe_subscription_item_id(self):
@@ -1070,6 +1074,7 @@ class NetworkCurrentPlan(models.Model):
             'trial_end': subscription.get('trial_end', 0),
             'trial_start': subscription.get('trial_start', 0),
             'status': subscription.get('status'),
+            'cancel_at_period_end': subscription.get('cancel_at_period_end', False)
         }
 
         if subscription.get('canceled_at'):
@@ -1179,6 +1184,7 @@ class NetworkCurrentPlan(models.Model):
         self.start_date = datetime.fromtimestamp(parsed_subscription.get('current_period_start'))
         self.subscription_created_date = datetime.fromtimestamp(parsed_subscription.get('created'))
         self.renewable_date = datetime.fromtimestamp(parsed_subscription.get('current_period_end'))
+        self.cancelled = parsed_subscription.get('cancel_at_period_end', False)
         if parsed_subscription.get('active'):
             self.termination_request_date = None
 
@@ -1186,7 +1192,8 @@ class NetworkCurrentPlan(models.Model):
             self.termination_request_date = datetime.fromtimestamp(parsed_subscription.get('canceled_at', 0))
             self.termination_date = datetime.fromtimestamp(
                 parsed_subscription.get('cancel_at', 0) or parsed_subscription.get('ended_at', 0))
-            self.cancelled = parsed_subscription.get('cancel_at_period_end', False)
+        if not (parsed_subscription.get('cancel_at', 0) or parsed_subscription.get('ended_at', 0)):
+            self.termination_date = None
         self.save()
 
     def check_and_reactivate(self):

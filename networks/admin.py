@@ -23,6 +23,7 @@ from devices.models import OnDemandNotification
 from devices.tasks import send_ondemand_notification
 from posts.models import Post, PostAttachment, Category
 from posts.forms import PostForm
+from issues.models import ToDo
 from folders.models import Folder
 from geo.models import Timezone, Country, City
 from utils.views.branchio import generate_branch_io_share_url
@@ -140,7 +141,7 @@ class NetworkAdmin(admin.ModelAdmin):
             'fields': ['website', 'mission_statement',
                        'coverage', 'about', 'validation_value', 'service',
                        'networkcurrentplan',
-                       #'subscriptions',
+                       # 'subscriptions',
                        'api_request_state']}),
         ('Settings', {
             'fields': ['sharability', 'welcome', 'referability', 'add_member', 'points_earning', 'welcome_duration',
@@ -262,6 +263,15 @@ class NetworkAdmin(admin.ModelAdmin):
                     user=member.user, collaboration=False, visible=False,
                     issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
                 todolist.save()
+                todo_uids = ['78dddd27-58d6-410e-824d-7add58aa1cf7',
+                             'b92b9ac9-6911-44fd-a72b-cfe7a168b872',
+                             'c3755416-f8b0-4c02-89ae-a1b5cf8aa93c',
+                             'ac0032c6-81ef-495b-87a7-1d2e8608cc89']
+                for todo in ToDo.objects.filter(uid__in=todo_uids):
+                    todo.pk = None
+                    todo.save()
+                    todo.folder = todolist
+                    todo.save()
                 member.todolist = todolist
                 member.save()
                 network.create_trial_subscription()

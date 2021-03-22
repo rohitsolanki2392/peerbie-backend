@@ -751,7 +751,6 @@ class Member(models.Model, CacheableMixin):
         create_user_identity_in_mongo.delay(self.user_id, insert=False)
 
     @property
-    @cached
     def user_items(self):
         from issues.models import Issue
         return {

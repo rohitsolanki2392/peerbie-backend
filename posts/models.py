@@ -419,19 +419,23 @@ class Post(CacheableMixin, GeoObject):
         start = d - timedelta(days=d.weekday())
         end = start + timedelta(days=6)
         if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-            title += _('dashboard for %s') % "{0} {1}/{2}/{3}".format(_(d.strftime("%A")),
-                                                                      _(d.strftime("%d")),
-                                                                      _(d.strftime("%m")),
-                                                                      _(d.strftime("%Y")))
+            title += _('dashboard for %(day)s') % {
+                "day": "{0} {1}/{2}/{3}".format(
+                    (d.strftime("%A")), (d.strftime("%d")), (d.strftime("%m")),
+                    (d.strftime("%Y")))}
         elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
-            title += _('dashboard for this week ') + '%s %s-%s' % (_(calendar.month_name[d.month]), start.day, end.day)
+            title += _('dashboard for this week %(month)s %(start_day)s-%(end_day)s') % {
+                "month": _(calendar.month_name[d.month]),
+                "start_day": start.day, "end_day": end.day}
         elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
-            title += _('dashboard for this month %s') % _(calendar.month_name[d.month])
+            title += _('dashboard for this month %(month)s') % {"month": calendar.month_name[d.month]}
         elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value and folder.one_off:
-            title += _('dashboard for %s') % "{0} {1}. {2} {3}".format(_(folder.one_off.strftime("%A")),
-                                                                       _(folder.one_off.strftime("%d")),
-                                                                       _(folder.one_off.strftime("%B")),
-                                                                       _(folder.one_off.strftime("%Y")))
+            title += _('dashboard for %(one_off)s') % {
+                "one_off": "{0} {1}. {2} {3}".format(
+                    _(folder.one_off.strftime("%A")),
+                    _(folder.one_off.strftime("%d")),
+                    _(folder.one_off.strftime("%B")),
+                    _(folder.one_off.strftime("%Y")))}
             post.created = post.modified = folder.one_off
         post.title = title
         # if FolderContents.objects.filter(
@@ -505,7 +509,7 @@ class Post(CacheableMixin, GeoObject):
     @property
     @cached
     def author_basic(self):
-        from users.serializers import ImageSerializer, SimplifiedUserSerializer
+        from users.serializers import SimplifiedUserSerializer
         # return {'email': self.author.email,
         #         'first_name': self.author.first_name,
         #         'images': [ImageSerializer(instance=self.author.profile.image, read_only=True).data],

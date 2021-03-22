@@ -90,15 +90,15 @@ class LastSignInUserFilter(SimpleListFilter):
         if not self.value():
             return queryset
         if self.value() == 't':
-            return queryset.filter(user__last_login__gte=str(today), user__last_login__lt=str(tomorrow))
+            return queryset.filter(posts_last_seen__gte=str(today), posts_last_seen__lt=str(tomorrow))
         elif self.value() == 'lw':
-            return queryset.filter(user__last_login__gte=str(seven_days_ago), user__last_login__lt=str(tomorrow))
+            return queryset.filter(posts_last_seen__gte=str(seven_days_ago), posts_last_seen__lt=str(tomorrow))
         elif self.value() == 'lm':
-            return queryset.filter(user__last_login__gte=str(thirty_days_ago), user__last_login__lt=str(tomorrow))
+            return queryset.filter(posts_last_seen__gte=str(thirty_days_ago), posts_last_seen__lt=str(tomorrow))
         elif self.value() == 'l3m':
-            return queryset.filter(user__last_login__gte=str(ninety_days_ago), user__last_login__lt=str(tomorrow))
+            return queryset.filter(posts_last_seen__gte=str(ninety_days_ago), posts_last_seen__lt=str(tomorrow))
         elif self.value() == 'ly':
-            return queryset.filter(user__last_login__gte=str(year_ago), user__last_login__lt=str(tomorrow))
+            return queryset.filter(posts_last_seen__gte=str(year_ago), posts_last_seen__lt=str(tomorrow))
 
 
 class LastSignInAccountUserFilter(SimpleListFilter):

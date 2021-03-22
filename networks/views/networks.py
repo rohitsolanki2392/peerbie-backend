@@ -392,6 +392,7 @@ class NetworkDetailView(BaseView):
 
                 result['membership'] = {'uid': str(member.uid), 'state': member.state,
                                         'memberType': member.member_type,
+                                        'userItems': member.user_items,
                                         'activity_notification_count': member.activity_notification_count
                                         }
                 result['membership']['start_day'] = UserActivityLog.objects.filter(
@@ -3217,7 +3218,7 @@ class MemberRewardsView(BaseView):
             user=self.user
         )
         serializer_data = sorted(
-            serializer.data, key=lambda k: k['points'], reverse=True)
+            serializer.data, key=lambda k: k['current_rank'])
         data = {
             "count": len(serializer_data),
             "next": None,
@@ -3246,7 +3247,8 @@ class UserStartDayTasks(BaseView):
                 tasks_uids.extend(user_log.tasks_uids)
         if not tasks_uids:
             raise ErrorBadRequest('User has not started day')
-        queryset = ToDo.objects.filter(Q(network=network), Q(user=self.user) | Q(assignee=self.user))
+        queryset = ToDo.objects.filter(Q(network=network), Q(user=self.user)).filter(
+            Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
         return self.paginate(queryset)
 

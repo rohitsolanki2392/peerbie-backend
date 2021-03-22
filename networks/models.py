@@ -751,6 +751,18 @@ class Member(models.Model, CacheableMixin):
         create_user_identity_in_mongo.delay(self.user_id, insert=False)
 
     @property
+    def user_items(self):
+        from issues.models import Issue
+        return {
+            'tasksExists': Issue.objects.filter(
+                type=Issue.Types.TODO.value, user=self.user, network=self.network).exists(),
+            'issuesExists': Issue.objects.filter(
+                type=Issue.Types.ISSUE.value, user=self.user, network=self.network).exists(),
+            'customerExists': Issue.objects.filter(
+                type=Issue.Types.CUSTOMER.value, user=self.user, network=self.network).exists(),
+        }
+
+    @property
     @cached
     def content_privacy_conditions(self):
         values = []
@@ -1036,10 +1048,10 @@ class Channel(models.Model, CacheableMixin):
     @cached
     def simplified(self):
         return {
-            'uid':self.uid,
-            'name':self.name,
-            'access':self.access
-            }
+            'uid': self.uid,
+            'name': self.name,
+            'access': self.access
+        }
 
 
 class ChannelMemberQueryset(QuerySet):

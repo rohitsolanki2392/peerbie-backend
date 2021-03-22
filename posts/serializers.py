@@ -160,7 +160,7 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_channel(self, obj):
         if obj.channel_id:
-            obj.channel.simplified
+            return obj.channel.simplified
         return None
 
     @cached
@@ -208,7 +208,7 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
     #         return obj.upload.serialized_data
     #     return None
 
-    @cached
+    # @cached
     def get_votes_formatted(self, obj):
         if obj.type == Post.Types.QUESTION.value:
             votes = obj.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']

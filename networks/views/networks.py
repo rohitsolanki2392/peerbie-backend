@@ -3013,6 +3013,12 @@ class UsersForNetworkView(BaseView):
                 queryset = queryset.filter(uid__in=member_uids)
             else:
                 raise ErrorBadRequest(_("Please provide a valid channel"))
+        if request.GET.get('custom_privacy'):
+            custom_privacy = ast.literal_eval(request.GET['custom_privacy'].strip())
+            queryset = queryset.filter(user_id__in=custom_privacy)
+        if request.GET.get('content_privacy'):
+            content_privacy = ast.literal_eval(request.GET['content_privacy'].strip())
+            queryset = queryset.filter(role_details__contains=custom_privacy)
         return self.paginate(queryset)
 
 

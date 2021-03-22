@@ -1232,7 +1232,7 @@ msgstr "<b>%(user)s</b> yeni bir görev ekledi <b>%(todo)s</b>"
 
 #: notifications/models.py:665
 msgid "<b>%(user)s</b> updated %(todo)s"
-msgstr "<b>%(user)s</b> kaydetti <b>%(post)s</b>"
+msgstr "<b>%(user)s</b> kaydetti <b>%(todo)s</b>"
 
 #: notifications/models.py:671
 #, python-format

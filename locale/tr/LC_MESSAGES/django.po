@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2021-03-22 13:35+0000\n"
+"POT-Creation-Date: 2021-03-23 16:18+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -915,11 +915,11 @@ msgstr "Bir sorgu oluşturmalısınız."
 msgid "You must provide a email."
 msgstr "Bir e-posta girmelisiniz."
 
-#: networks/views/networks.py:3137
+#: networks/views/networks.py:3143
 msgid "Good Morning! My todays tasks are:"
 msgstr "Selamlar! Bugün aşağıdaki görevler üzerinde çalışacağım:"
 
-#: networks/views/networks.py:3145
+#: networks/views/networks.py:3151
 #, python-format
 msgid ""
 "Good Bye! I worked for %(total_time)s hours today and I have completed "
@@ -1231,6 +1231,7 @@ msgid "<b>%(user)s</b> added a new todo %(todo)s"
 msgstr "<b>%(user)s</b> yeni bir görev ekledi <b>%(todo)s</b>"
 
 #: notifications/models.py:665
+#, python-format
 msgid "<b>%(user)s</b> updated %(todo)s"
 msgstr "<b>%(user)s</b> kaydetti <b>%(todo)s</b>"
 
@@ -1372,18 +1373,21 @@ msgid "Click below to see task lists."
 msgstr "Görev listesini görmek için tabloya tıklayın."
 
 #: posts/models.py:422
-msgid "dashboard for %(day)s"
-msgstr " %(day)s paneli "
+msgid "%(title)s dashboard for %(day)s"
+msgstr "%(day)s %(title)s paneli"
 
 #: posts/models.py:427
+#, python-format
 msgid "dashboard for this week %(month)s %(start_day)s-%(end_day)s"
 msgstr "%(month)s %(start_day)s-%(end_day)s paneli"
 
 #: posts/models.py:431
+#, python-format
 msgid "dashboard for this month %(month)s"
 msgstr "%(month)s paneli"
 
 #: posts/models.py:433
+#, python-format
 msgid "dashboard for %(one_off)s"
 msgstr "%(one_off)s paneli"
 

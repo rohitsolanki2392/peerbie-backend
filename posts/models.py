@@ -419,10 +419,10 @@ class Post(CacheableMixin, GeoObject):
         start = d - timedelta(days=d.weekday())
         end = start + timedelta(days=6)
         if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-            title += _('dashboard for %(day)s') % {
-                "day": "{0} {1}/{2}/{3}".format(
-                    (d.strftime("%A")), (d.strftime("%d")), (d.strftime("%m")),
-                    (d.strftime("%Y")))}
+            title = _('%(title)s dashboard for %(day)s') % {
+                "title": title, "day": "{0} {1} {2}".format(
+                    d.strftime("%d"),
+                    _(calendar.month_name[d.month]), _(d.strftime("%A")))}
         elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
             title += _('dashboard for this week %(month)s %(start_day)s-%(end_day)s') % {
                 "month": _(calendar.month_name[d.month]),

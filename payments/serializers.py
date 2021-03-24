@@ -56,7 +56,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
                   'subscription_plan', 'trial_end', 'cancel_at', 'purchased_plan')
 
     def get_network(self, obj):
-        if obj.network:
+        if obj.network_id:
             return NetworkBaseSerializer(instance=obj.network).data
         return None
 
@@ -105,7 +105,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserSerializer(instance=obj.user, context={'network': obj.network}).data
 
     def get_network(self, obj):
-        if obj.network:
+        if obj.network_id:
             return NetworkBaseSerializer(instance=obj.network).data
         return None
 

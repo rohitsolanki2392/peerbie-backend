@@ -188,6 +188,7 @@ class ImageSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(BaseModelSerializer):
+
     @cached
     def _summarized(self, obj):
         data = self._simplified(obj)
@@ -211,7 +212,7 @@ class UserSerializer(BaseModelSerializer):
             'userId': obj.id,
             'name': obj.profile.get_full_name,
             'email': obj.email,
-            'resource_uri': obj.profile.get_api_uri
+            # 'resource_uri': obj.profile.get_api_uri()
         }
 
     @property
@@ -219,11 +220,11 @@ class UserSerializer(BaseModelSerializer):
         if self.property_type == 'simplified':
             if self.many:
                 return [self._simplified(obj) for obj in self.instance]
-            return self._simplified
+            return self._simplified(self.instance)
         else:
             if self.many:
                 return [self._summarized(obj) for obj in self.instance]
-            return self._summarized
+            return self._summarized(self.instance)
 
 
 #

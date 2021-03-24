@@ -507,30 +507,15 @@ class Post(CacheableMixin, GeoObject):
         return str(self.uid)
 
     @property
-    @cached
+    ## @cached
     def author_basic(self):
-        from users.serializers import SimplifiedUserSerializer
-        # return {'email': self.author.email,
-        #         'first_name': self.author.first_name,
-        #         'images': [ImageSerializer(instance=self.author.profile.image, read_only=True).data],
-        #         'last_name': self.author.last_name,
-        #         'name': self.author.profile.get_full_name,
-        #         'user_id': self.author_id,
-        #         'username': self.author.username
-        #         }
-        return SimplifiedUserSerializer.get_serialized_user(self.author)
+        from users.serializers import UserSerializer
+        return UserSerializer(self.author, network=self.network, user=self.author, property='simplified').data
 
     @property
-    @cached
+    ## @cached
     def get_author(self):
         from users.serializers import UserSerializer
-        # summarized = self.author_basic
-        # member = self.author.network_member.filter(network=self.network).first()
-        # if member:
-        #     summarized['formatted_role'] = member.get_formatted_role
-        #     summarized['member_id'] = member.uid
-        #     summarized['primary_role'] = member.get_primary_role
-
         return UserSerializer(self.author, network=self.network, user=self.author).data
 
     @property
@@ -679,7 +664,7 @@ class Post(CacheableMixin, GeoObject):
 
     @property
     def get_pinned_post(self):
-        return True if self.network and self.network.pinned_post == self else False
+        return True if self.network and self.network.pinned_post_id == self.uid else False
 
     # def get_cache_associated_values(self):
     #     return [self.state, self.category, self.title, self.body]

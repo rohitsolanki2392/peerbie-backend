@@ -300,7 +300,7 @@ class PostListView(PostViewBase):
 
                 choices = self.data.get('choices', None)
                 if choices:
-                    for items in choices.split('|'):
+                    for items in choices.split('|'):    
                         choice_dict = {}
                         for choice in items.split('<#>'):
                             if choice.split(':')[0].strip().startswith('choice'):
@@ -741,12 +741,12 @@ class PostForNetworkView(PostListView):
         if not member:
             raise ErrorPermissions()
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
-        posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
+        posts_from = datetime.now() - timedelta(days=40)
         limit = params.get('limit')
         offset = params.get('offset')
 
-        if member.posts_last_seen:
-            posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen
+        # if member.posts_last_seen:
+        #     posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen
 
         if not any(name in params for name in filter_keys):
             filtered_query = True

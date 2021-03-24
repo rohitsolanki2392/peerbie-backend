@@ -2556,6 +2556,11 @@ class SubscriptionTemplate(models.Model):
     external_purchase_link = models.URLField(max_length=255, blank=True, null=True)
     stripe_price_id = models.CharField(max_length=240, null=True, blank=True)
 
+    points_ladder = models.BooleanField(default=False)
+    reports = models.BooleanField(default=False)
+    customer_management = models.BooleanField(default=False)
+    admin_panel = models.BooleanField(default=False)
+
     def __str__(self):
         return self.name
 

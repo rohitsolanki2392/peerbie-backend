@@ -242,21 +242,21 @@ class NetworkListView(generics.GenericAPIView):
         # search_sub_type = False
 
         sub_type_resp = {}
-        if type_resp is None:
-            channel_type = network_type.upper()
-            # search_sub_type = True
-            for item in CONFIGURATIONS:
-                for k, j in CONFIGURATIONS[item].items():
-                    if k == 'sub_type':
-                        for sub_type in j:
-                            if sub_type == channel_type:
-                                network_type = item
-                                sub_type_resp = j[sub_type]
-                                type_resp = CONFIGURATIONS[item]
+        # if type_resp is None:
+        sub_type = data.get('sub_type')
+        channel_type = sub_type.upper()
+        if network_type and sub_type:
+            for k, j in CONFIGURATIONS[network_type].items():
+                if k == 'sub_type':
+                    for sub_type in j:
+                        if sub_type == channel_type:
+                            sub_type_resp = j[sub_type]
 
         data['networkType'] = type_resp['value']
         if sub_type_resp:
             data['subType'] = sub_type_resp['value']
+        else:
+            data['subType'] = '5.0'
         data['verify'] = True if data.get('verify') and data['verify'] in ['True', 'true', 1, '1'] else False
         form = NetworkCreateForm(data)
 
@@ -3013,6 +3013,12 @@ class UsersForNetworkView(BaseView):
                 queryset = queryset.filter(uid__in=member_uids)
             else:
                 raise ErrorBadRequest(_("Please provide a valid channel"))
+        if request.GET.get('custom_privacy'):
+            custom_privacy = ast.literal_eval(request.GET['custom_privacy'].strip())
+            queryset = queryset.filter(user_id__in=custom_privacy)
+        if request.GET.get('content_privacy'):
+            content_privacy = ast.literal_eval(request.GET['content_privacy'].strip())
+            queryset = queryset.filter(role_details__contains=content_privacy)
         return self.paginate(queryset)
 
 

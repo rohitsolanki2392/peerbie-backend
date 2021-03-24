@@ -100,9 +100,9 @@ def send_notifications(content):
             user = content.content.to_user
         else:
             user = content.user
-        if UserNotification.objects.filter(user=user, mute=True).exclude(
-                notification_method__icontains='phone').exists():
-            phone_notifications = False
+        # if UserNotification.objects.filter(user=user, mute=True).exclude(
+        #         notification_method__icontains='phone').exists():
+        #     phone_notifications = False
         if content.inappnotification_type.slug == 'new-channel-member-request':
             user = content.channel.moderator
         if content.inappnotification_type.slug == 'new-member-request':

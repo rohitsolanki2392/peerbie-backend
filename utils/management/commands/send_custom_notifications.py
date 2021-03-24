@@ -35,6 +35,7 @@ class Command(BaseCommand):
                             user=user, created__date=profile.local_time.date(),
                             network=member.network).exists():
                         msg = InAppNotifications(
+                            custom_privacy=[user.id],
                             inappnotification_type=inappnotification_type, content=member,
                             user=user, network=member.network)
                         msg.save()
@@ -49,6 +50,7 @@ class Command(BaseCommand):
                             user=user, created__date=profile.local_time.date(),
                             network=member.network).exists():
                         msg = InAppNotifications(
+                            custom_privacy=[user.id],
                             inappnotification_type=inappnotification_type, content=member, user=user,
                             network=member.network)
                         msg.save()
@@ -75,6 +77,7 @@ class Command(BaseCommand):
                             user=user, created__date=profile.local_time.date(),
                             network=member.network).exists():
                         msg = InAppNotifications(
+                            custom_privacy=[user.id],
                             inappnotification_type=inappnotification_type, content=member, user=user,
                             network=member.network)
                         msg.save()
@@ -100,6 +103,7 @@ class Command(BaseCommand):
                                 user=user, created__date=profile.local_time.date(),
                                 network=member.network).exists():
                             msg = InAppNotifications(
+                                custom_privacy=[user.id],
                                 inappnotification_type=inappnotification_type, content=member, user=user,
                                 network=member.network)
                             msg.save()
@@ -112,6 +116,7 @@ class Command(BaseCommand):
                                 user=user, created__date=profile.local_time.date(),
                                 network=member.network).exists():
                             msg = InAppNotifications(
+                                custom_privacy=[user.id],
                                 inappnotification_type=inappnotification_type, content=member, user=user,
                                 network=member.network)
                             msg.save()

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2021-02-25 13:55+0000\n"
+"POT-Creation-Date: 2021-03-23 16:18+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -66,7 +66,7 @@ msgstr "Bu eylem için izniniz yok"
 msgid "There is no user with  given username on the network"
 msgstr "Girilen kullanıcı adıyla bir kullanıcı yok"
 
-#: folders/forms.py:105 issues/forms.py:376 posts/forms.py:304
+#: folders/forms.py:105 issues/forms.py:375 posts/forms.py:304
 msgid "Invalid Network"
 msgstr "Geçersiz istek"
 
@@ -160,7 +160,7 @@ msgstr "Kapalı İşyeri"
 msgid "Inappropriate Image"
 msgstr "uygunsuz foto"
 
-#: generic/models.py:637 payments/views/stripe_payments.py:554
+#: generic/models.py:637 payments/views/stripe_payments.py:565
 msgid "Incorrect Post"
 msgstr "Hatalı Bildirim"
 
@@ -266,21 +266,21 @@ msgid "%(user)s and %(count)s others welcomed"
 msgstr "%(user)s ve diğer %(count)s kişi hoşgeldin dedi"
 
 #: generic/views/comments.py:105 generic/views/comments.py:107
-#: issues/forms.py:354 issues/forms.py:356 posts/forms.py:268
+#: issues/forms.py:353 issues/forms.py:355 posts/forms.py:268
 #, python-format
 msgid "'%s' is not a valid url"
 msgstr "%s' geçerli bir URL değildir"
 
-#: generic/views/comments.py:160 issues/views/customers.py:286
-#: issues/views/issues.py:162 issues/views/todos.py:381
-#: posts/views/posts.py:219
+#: generic/views/comments.py:162 issues/views/customers.py:286
+#: issues/views/issues.py:163 issues/views/issues.py:342
+#: issues/views/todos.py:361 issues/views/todos.py:575 posts/views/posts.py:221
 #, python-format
 msgid "'%s' is not a valid location"
 msgstr "'%s' geçerli bir konum değil"
 
-#: generic/views/comments.py:179 issues/views/customers.py:288
-#: issues/views/issues.py:164 issues/views/todos.py:383
-#: posts/views/posts.py:221
+#: generic/views/comments.py:181 issues/views/customers.py:288
+#: issues/views/issues.py:165 issues/views/issues.py:344
+#: issues/views/todos.py:363 issues/views/todos.py:577 posts/views/posts.py:223
 #, python-format
 msgid "'%s' is not a valid member uid"
 msgstr "'%s' geçerli bir üye numarası değildir"
@@ -314,24 +314,22 @@ msgstr "Bu kaynak için istekde bulunamazsınız"
 
 #: geo/views.py:75 geo/views.py:150 geo/views.py:162 geo/views.py:475
 #: networks/views/locations.py:62 networks/views/locations.py:119
-#: networks/views/locations.py:251 networks/views/networks.py:330
+#: networks/views/locations.py:251 networks/views/networks.py:343
 #: notifications/views/notifications.py:119
-#: notifications/views/notifications.py:208 posts/views/posts.py:141
-#: posts/views/posts.py:671 posts/views/posts.py:818
+#: notifications/views/notifications.py:208 posts/views/posts.py:143
+#: posts/views/posts.py:675 posts/views/posts.py:822
 msgid "Invalid near parameter"
 msgstr "Yakınındakiler aranırken bir hata oluştu"
 
-#: issues/forms.py:327
-#, fuzzy
-#| msgid "Invalid City"
+#: issues/forms.py:326
 msgid "Invalid Currency"
 msgstr "Geçersiz istek"
 
-#: issues/forms.py:365 posts/forms.py:293 posts/forms.py:570
+#: issues/forms.py:364 posts/forms.py:293 posts/forms.py:572
 msgid "Invalid Subnetwork"
 msgstr "Geçersiz istek"
 
-#: issues/forms.py:389
+#: issues/forms.py:388
 msgid "Invalid Assigned User"
 msgstr "Geçersiz SMS Kodu."
 
@@ -562,35 +560,35 @@ msgstr "%(user)s burada check-in yaptı"
 msgid "%(user)s and %(count)s others checked in here"
 msgstr "%(user)s, %(count)s ve diğerleri burada check-in yaptılar"
 
-#: network_settings/models.py:2932
+#: network_settings/models.py:3121
 msgid "No active plan"
 msgstr "Aktif plan gerekli"
 
-#: network_settings/models.py:2939
+#: network_settings/models.py:3128
 msgid "No account associated "
 msgstr "Ilgili bir hesap bulunamadı"
 
-#: network_settings/models.py:2945
+#: network_settings/models.py:3134
 msgid "The specified plan does not exist"
 msgstr "Belirtilen hesap bulunamadı"
 
-#: network_settings/models.py:2953
+#: network_settings/models.py:3142
 #, python-format
 msgid ""
 "Insufficient activation credits for %(account)s account. Contact %(name)s"
 msgstr ""
 
-#: network_settings/models.py:2956
+#: network_settings/models.py:3145
 msgid "Insufficient activation credits. Upgrade your plan."
 msgstr "Yetersiz aktivasyon kredileri. Planınızı yükseltiniz."
 
-#: networks/admin.py:245 networks/views/networks.py:277
-#: networks/views/networks.py:548
+#: networks/admin.py:256 networks/views/networks.py:281
+#: networks/views/networks.py:562
 msgid "My Favorites"
 msgstr "Favorilerim"
 
-#: networks/admin.py:250 networks/views/networks.py:282
-#: networks/views/networks.py:553
+#: networks/admin.py:261 networks/views/networks.py:286
+#: networks/views/networks.py:567
 msgid "My Todo List"
 msgstr "Kişisel Yapılacaklar"
 
@@ -688,17 +686,17 @@ msgstr "Harici"
 msgid "Trendy Locations"
 msgstr "İşyeri Konumu"
 
-#: networks/forms.py:1129
+#: networks/forms.py:1138
 #, python-format
 msgid "'%s' is not a valid category"
 msgstr "%s' geçerli bir kategori değil"
 
-#: networks/forms.py:1296
+#: networks/forms.py:1305
 #, python-format
 msgid "Location '%s' does not exist"
 msgstr "%s konumu mevcut değil"
 
-#: networks/forms.py:1447 networks/forms.py:1457 posts/forms.py:699
+#: networks/forms.py:1456 networks/forms.py:1466 posts/forms.py:701
 #: users/forms.py:478 users/forms.py:488 users/forms.py:498
 msgid "Invalid choice"
 msgstr "Geçersiz istek"
@@ -743,7 +741,7 @@ msgid "Custom Location"
 msgstr "İşyeri Konumu"
 
 #: networks/templates/membership_verification.html:114
-#: networks/views/networks.py:1707
+#: networks/views/networks.py:1732
 msgid "Membership, email verification"
 msgstr "PeerBie üyelik e-mesaj doğrulaması"
 
@@ -776,152 +774,152 @@ msgstr ""
 msgid "This location is already saved by user"
 msgstr "Burası zaten başka bir kullanıcı tarafından kullanılıyor"
 
-#: networks/views/networks.py:494 networks/views/networks.py:914
+#: networks/views/networks.py:508 networks/views/networks.py:939
 #, python-format
 msgid "Bad slug for role %s"
 msgstr "Görev '%s' için kötü tanım"
 
-#: networks/views/networks.py:509 payments/views/stripe_payments.py:494
-#: payments/views/stripe_payments.py:515 payments/views/stripe_payments.py:732
+#: networks/views/networks.py:523 payments/views/stripe_payments.py:494
+#: payments/views/stripe_payments.py:517 payments/views/stripe_payments.py:762
 msgid "Network is required"
 msgstr "Şehir alanı gereklidir."
 
-#: networks/views/networks.py:893
+#: networks/views/networks.py:918
 msgid "Invalid smsCode."
 msgstr "Geçersiz SMS Kodu."
 
-#: networks/views/networks.py:895
+#: networks/views/networks.py:920
 msgid "smsCode expired. Please request for a new code."
 msgstr "SMS kodunun süresi dolmuştur. Yeniden istek yapınız"
 
-#: networks/views/networks.py:899
+#: networks/views/networks.py:924
 msgid "Member ID already used for another account."
 msgstr "Üye kimliği zaten başka bir hesap için kullanıldı."
 
-#: networks/views/networks.py:1225
+#: networks/views/networks.py:1250
 #, python-format
 msgid "Invalid filter %s"
 msgstr "Geçersiz istek %s"
 
-#: networks/views/networks.py:1235
+#: networks/views/networks.py:1260
 msgid "Please provide an integer for lastLogin"
 msgstr "Lütfen son giriş için bir tam sayı girin."
 
-#: networks/views/networks.py:1249 networks/views/networks.py:2990
+#: networks/views/networks.py:1274 networks/views/networks.py:3015
 msgid "Please provide a valid channel"
 msgstr "Lütfen geçerli bir e-posta adresi girin."
 
-#: networks/views/networks.py:1272
+#: networks/views/networks.py:1297
 msgid "User has no city to sort this filter"
 msgstr "Kullanıcının bu filtreyi sıralayacak bir şehri yok"
 
-#: networks/views/networks.py:1589
+#: networks/views/networks.py:1614
 msgid "Sorry, Invalid request"
 msgstr "Geçersiz istek"
 
-#: networks/views/networks.py:1616
+#: networks/views/networks.py:1641
 msgid "Sorry, Invalid request."
 msgstr "Geçersiz istek"
 
-#: networks/views/networks.py:1628
+#: networks/views/networks.py:1653
 msgid "Your request has been successfully processed"
 msgstr "Talebiniz başarıyla işlendi"
 
-#: networks/views/networks.py:1670
+#: networks/views/networks.py:1695
 msgid "Member has no proper Role associiated with"
 msgstr "Üyenin 'ile ilişkili uygun bir Görevi yok"
 
-#: networks/views/networks.py:1675
+#: networks/views/networks.py:1700
 msgid "Please email in request"
 msgstr ""
 
-#: networks/views/networks.py:1680
+#: networks/views/networks.py:1705
 msgid ""
 "This email is already associated with another user. Please try another email."
 msgstr ""
 "Bu e-mesaj adresi başkası tarafından kullanılmaktadır. Lütfen farklı bir "
 "adres kullanın."
 
-#: networks/views/networks.py:1682
+#: networks/views/networks.py:1707
 msgid "Please provide a valid email adddress. (validation failed)"
 msgstr "Lütfen geçerli bir e-posta adresi girin."
 
-#: networks/views/networks.py:1692
+#: networks/views/networks.py:1717
 msgid "Provided email doesn't match with network validation value."
 msgstr ""
 
-#: networks/views/networks.py:1708
+#: networks/views/networks.py:1733
 #, python-format
 msgid "Hi %(fullname)s "
 msgstr "Merhaba %(fullname)s "
 
-#: networks/views/networks.py:1709
+#: networks/views/networks.py:1734
 #, python-format
 msgid "Welcome to %(network_name)s"
 msgstr "Hoşgeldin %(network_name)s ! "
 
-#: networks/views/networks.py:1711
+#: networks/views/networks.py:1736
 #, python-format
 msgid "We received your request to join the network %(network_name)s "
 msgstr "%(network_name)s ağına katılma isteğinizi aldık"
 
-#: networks/views/networks.py:1713
+#: networks/views/networks.py:1738
 msgid "Please confirm your email address by clicking on the button below"
 msgstr ""
 "Lütfen aşağıdaki doğrulama butonuna basarak e-mesaj adresinizi doğrulayın"
 
-#: networks/views/networks.py:1714
+#: networks/views/networks.py:1739
 msgid "Click here to confirm"
 msgstr "Buradan doğrula"
 
-#: networks/views/networks.py:1715
+#: networks/views/networks.py:1740
 msgid "- Thanks"
 msgstr "- Sevgiler"
 
-#: networks/views/networks.py:1716
+#: networks/views/networks.py:1741
 msgid "By the way if you're wondering where you can find more of this"
 msgstr "PeerBie ile ilgili daha fazla bilgi edinmek için"
 
-#: networks/views/networks.py:1717
+#: networks/views/networks.py:1742
 #, python-format
 msgid "visit %(peerbie_url)s "
 msgstr "bizi %(peerbie_url)s ziyaret edin "
 
-#: networks/views/networks.py:1720
+#: networks/views/networks.py:1745
 #, python-format
 msgid "Sent by Peerbie app %(email)s "
 msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 
-#: networks/views/networks.py:1735 users/views/registrations.py:211
+#: networks/views/networks.py:1760 users/views/registrations.py:211
 #, python-format
 msgid "Verification code is  %s for your signup request on PeerBie"
 msgstr "PeerBie’daki kayıt isteğiniz için doğrulama kodu : %s "
 
-#: networks/views/networks.py:1746 users/forms.py:63
+#: networks/views/networks.py:1771 users/forms.py:63
 msgid "You need to provide a valid phone number."
 msgstr "Geçerli bir telefon numarası belirtmelisiniz."
 
-#: networks/views/networks.py:1817
+#: networks/views/networks.py:1842
 msgid "User must have a country enabled"
 msgstr "Kullanıcının etkinleştirilmiş bir ülkesi olmalıdır"
 
-#: networks/views/networks.py:1822
+#: networks/views/networks.py:1847
 msgid "Please specify a network type."
 msgstr "Lütfen bir ağ tipi belirtin"
 
-#: networks/views/networks.py:1824
+#: networks/views/networks.py:1849
 msgid "You must provide a query."
 msgstr "Bir sorgu oluşturmalısınız."
 
-#: networks/views/networks.py:1866
+#: networks/views/networks.py:1891
 msgid "You must provide a email."
 msgstr "Bir e-posta girmelisiniz."
 
-#: networks/views/networks.py:3112
+#: networks/views/networks.py:3143
 msgid "Good Morning! My todays tasks are:"
 msgstr "Selamlar! Bugün aşağıdaki görevler üzerinde çalışacağım:"
 
-#: networks/views/networks.py:3120
+#: networks/views/networks.py:3151
 #, python-format
 msgid ""
 "Good Bye! I worked for %(total_time)s hours today and I have completed "
@@ -930,206 +928,206 @@ msgstr ""
 "Hoşçakalın! Bugün %(total_time)s saat çalıştım. Ve aşağıdaki görevleri "
 "bitirdim:"
 
-#: notifications/models.py:374 utils/datastructures/__init__.py:142
+#: notifications/models.py:382 utils/datastructures/__init__.py:142
 msgid "Contacts"
 msgstr "Rehber"
 
-#: notifications/models.py:384
+#: notifications/models.py:392
 #, python-format
 msgid "Your %(credit)s are expiring soon. Please use it."
 msgstr "%(credit)s'niniz yakında sona erecek. Lütfen kullanın."
 
-#: notifications/models.py:394
+#: notifications/models.py:402
 #, python-format
 msgid "<b>%(user)s</b> recommended: <b>%(post)s<b> %(body)s"
 msgstr "<b>%(user)s</b> öneride bulundu: <b>%(post)s<b> %(body)s"
 
-#: notifications/models.py:397
+#: notifications/models.py:405
 #, python-format
 msgid "<b>%(user)s</b> posted: <b>%(post)s<b> %(body)s"
 msgstr "<b>%(user)s</b> yayınladı: <b>%(post)s<b> %(body)s"
 
-#: notifications/models.py:401 notifications/models.py:462
+#: notifications/models.py:409 notifications/models.py:470
 #, python-format
 msgid "<b>%(user)s</b> saved <b>%(post)s</b>"
 msgstr "<b>%(user)s</b> kaydetti <b>%(post)s</b>"
 
-#: notifications/models.py:405
+#: notifications/models.py:413
 #, python-format
 msgid "<b>%(user)s</b> flagged your post <b>%(post)s</b>"
 msgstr "<b>%(user)s</b> sizin gönderinizi işaretledi <b>%(post)s</b>"
 
-#: notifications/models.py:415
+#: notifications/models.py:423
 #, python-format
 msgid "<b>%(user)s</b> made a comment: (%(post)s) <b>%(comment)s</b>"
 msgstr "<b>%(user)s</b> yorum yaptı: (%(post)s) <b>%(comment)s</b>"
 
-#: notifications/models.py:422
+#: notifications/models.py:430
 #, python-format
 msgid "<b>%(user)s</b> liked a comment: \"%(comment)s\""
 msgstr "<b>%(user)s</b> yorumu beğendi: \"%(comment)s\""
 
-#: notifications/models.py:426
+#: notifications/models.py:434
 #, python-format
 msgid "<b>%(user)s</b> liked a post: <b>%(post)s</b>"
 msgstr "<b>%(user)s</b> beğendi: <b>%(post)s</b>"
 
-#: notifications/models.py:430
+#: notifications/models.py:438
 #, python-format
 msgid "New Question: <b>%(question)s</b>"
 msgstr "Yeni Soru: <b>%(question)s</b>"
 
-#: notifications/models.py:434
+#: notifications/models.py:442
 #, python-format
 msgid "<b>%(user)s</b> replied to <b>%(question)s</b>"
 msgstr "<b>%(user)s</b> yanıtladı <b>%(question)s</b>"
 
-#: notifications/models.py:438
+#: notifications/models.py:446
 #, python-format
 msgid "<b>%(user)s</b> saved <b>%(question)s</b>"
 msgstr "<b>%(user)s</b> kaydetti <b>%(question)s</b>"
 
-#: notifications/models.py:442
+#: notifications/models.py:450
 #, python-format
 msgid "<b>%(user)s</b> flagged <b>%(question)s</b>"
 msgstr "<b>%(user)s</b> işaretledi <b>%(question)s</b>"
 
-#: notifications/models.py:446
+#: notifications/models.py:454
 #, python-format
 msgid "<b>%(user)s</b> commented on <b>%(question)s</b>"
 msgstr "<b>%(user)s</b> yorum bıraktı <b>%(question)s</b>"
 
-#: notifications/models.py:450
+#: notifications/models.py:458
 #, python-format
 msgid "<b>%(user)s</b> liked the comment \"%(comment)s\""
 msgstr "<b>%(user)s</b> yorumu beğendi \"%(comment)s\""
 
-#: notifications/models.py:454
+#: notifications/models.py:462
 #, python-format
 msgid "<b>%(user)s</b> liked <b>%(question)s</b>"
 msgstr "<b>%(user)s</b> beğendi <b>%(question)s</b>"
 
-#: notifications/models.py:458
+#: notifications/models.py:466
 #, python-format
 msgid "<b>%(user)s</b> asked a question: <b>%(question)s</b>"
 msgstr "<b>%(user)s</b> soru sordu: <b>%(question)s</b>"
 
-#: notifications/models.py:466
+#: notifications/models.py:474
 #, python-format
 msgid "<b>%(user)s</b> posted %(attachment)s <b>%(post)s</b>"
 msgstr "<b>%(user)s</b> yayınladı %(attachment)s<b>%(post)s</b>"
 
-#: notifications/models.py:471
+#: notifications/models.py:479
 #, python-format
 msgid "<b>%(user)s</b> flagged <b>%(flag)s</b>"
 msgstr "<b>%(user)s</b> işaretledi <b>%(flag)s</b>"
 
-#: notifications/models.py:475
+#: notifications/models.py:483
 #, python-format
 msgid "<b>%(user)s</b> liked <b>%(comment)s</b>"
 msgstr "<b>%(user)s</b> beğendi <b>%(comment)s</b>"
 
-#: notifications/models.py:479
+#: notifications/models.py:487
 #, python-format
 msgid "<b>%(user)s</b> is inviting you to an event: <b>%(event)s</b>"
 msgstr "<b>%(user)s</b> sizi etkinliğe davet ediyor: <b>%(event)s</b>"
 
-#: notifications/models.py:483
+#: notifications/models.py:491
 #, python-format
 msgid "<b>%(user)s</b> is attending an event: <b>%(event)s</b>"
 msgstr "<b>%(user)s</b> etkinliğe katılıyor: <b>%(event)s</b>"
 
-#: notifications/models.py:487
+#: notifications/models.py:495
 #, python-format
 msgid "<b>%(user)s</b> joined. Welcome him!"
 msgstr "<b>%(user)s</b> katıldı. Ona hoşgeldin de :)"
 
-#: notifications/models.py:490
+#: notifications/models.py:498
 #, python-format
 msgid "You are approved to %(channel)s channel. Click here to get started!"
 msgstr "%(channel)s kanalına kabul edildiniz. Haydi tıkla ve başla!"
 
-#: notifications/models.py:494
+#: notifications/models.py:502
 #, python-format
 msgid "You are added to %(channel)s channel by <b>%(admin)s</b>"
 msgstr "<b>%(admin)s</b> sizi %(channel)s kanalına ekledi"
 
-#: notifications/models.py:499 notifications/models.py:502
+#: notifications/models.py:507 notifications/models.py:510
 #, python-format
 msgid "<b>%(user)s</b> terminated from <b>%(network)s</b>"
 msgstr "<b>%(user)s</b> tarafından sonlandırıldı <b>%(network)s</b>"
 
-#: notifications/models.py:507 notifications/models.py:509
+#: notifications/models.py:515 notifications/models.py:517
 #, python-format
 msgid "<b>%(network)s</b> requested"
 msgstr "<b>%(network)s</b> talep edildi"
 
-#: notifications/models.py:513 notifications/models.py:515
+#: notifications/models.py:521 notifications/models.py:523
 #, python-format
 msgid "<b>%(network)s</b> is activated."
 msgstr "<b>%(network)s</b> aktif hale getirildi."
 
-#: notifications/models.py:518
+#: notifications/models.py:526
 #, python-format
 msgid "New item for sale: <b>%(offer)s</b>"
 msgstr "Şimdi satılığa çıktı: <b>%(offer)s</b>"
 
-#: notifications/models.py:526
+#: notifications/models.py:534
 #, python-format
 msgid "<b>%(user)s</b> is giving away stuff: <b>%(offer)s</b>"
 msgstr "<b>%(user)s</b> bedavaya veriyor: <b>%(offer)s</b>"
 
-#: notifications/models.py:533
+#: notifications/models.py:541
 #, python-format
 msgid "<b>%(user)s</b> started following you"
 msgstr "<b>%(user)s</b> sizi takip etmeye başladı"
 
-#: notifications/models.py:536
+#: notifications/models.py:544
 #, python-format
 msgid "<b>%(offer)s</b> you saved is sold"
 msgstr "Favorilerine eklediğin '<b>%(offer)s</b>  satıldı"
 
-#: notifications/models.py:540
+#: notifications/models.py:548
 #, python-format
 msgid "<b>%(offer)s</b> has been removed"
 msgstr "<b>%(offer)s</b>  kaldırıldı"
 
-#: notifications/models.py:544
+#: notifications/models.py:552
 #, python-format
 msgid "<b>%(user)s</b> updated the event: <b>%(event)s</b>"
 msgstr "<b>%(user)s</b> etkinliği güncelledi: <b>%(event)s</b>"
 
-#: notifications/models.py:549
+#: notifications/models.py:557
 #, python-format
 msgid "<b>%(user)s</b> invited you to join <b>%(network)s</b>"
 msgstr "<b>%(user)s</b> seni <b>%(network)s</b> katılmaya davet etti"
 
-#: notifications/models.py:554
+#: notifications/models.py:562
 #, python-format
 msgid "Your invitee <b>%(user)s</b> joined <b>%(network)s</b>"
 msgstr "Davetinize <b>%(user)s</b> katıldı <b>%(network)s</b>"
 
-#: notifications/models.py:562
+#: notifications/models.py:570
 #, python-format
 msgid "<b> %(user)s </b> requested <b> %(network)s </b>"
 msgstr "<b>%(user)s</b> talep etti <b>%(network)s</b>"
 
-#: notifications/models.py:567 notifications/models.py:569
+#: notifications/models.py:575 notifications/models.py:577
 #, python-format
 msgid "<b> %(network)s </b> is activated, please follow the join link."
 msgstr "<b>%(network)s</b> etkinleştirilmiş lütfen bağlantıyı takip edin."
 
-#: notifications/models.py:574 notifications/models.py:577
+#: notifications/models.py:582 notifications/models.py:585
 #, python-format
 msgid "<b>%(user)s</b> joined <b>%(network)s</b>"
 msgstr "<b>%(user)s</b> katıldı <b>%(network)s</b>"
 
-#: notifications/models.py:582 notifications/models.py:584
+#: notifications/models.py:590 notifications/models.py:592
 #, python-format
 msgid "Your membership is terminated from <b> %(network)s</b>"
 msgstr "Üyeliğiniz <b>%(network)s</b> tarafından feshedildi"
 
-#: notifications/models.py:588 notifications/models.py:591
+#: notifications/models.py:596 notifications/models.py:599
 #, python-format
 msgid ""
 "<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request"
@@ -1137,138 +1135,137 @@ msgstr ""
 "<b>%(user)s</b> <b>%(network)s</b>'a katılmak istiyor. Lütfen isteği "
 "etkinleştirin"
 
-#: notifications/models.py:595
+#: notifications/models.py:603
 #, python-format
 msgid "You earned %(reward)s because <b>%(reason)s</b>"
 msgstr "%(reward)s kazandınız çünkü <b>%(reason)s</b>"
 
-#: notifications/models.py:599
+#: notifications/models.py:607
 #, python-format
 msgid "<b>%(user)s</b> flagged <b>%(event)s</b>"
 msgstr "<b>%(user)s</b> işaretledi <b>%(event)s</b>"
 
-#: notifications/models.py:602
+#: notifications/models.py:610
 #, python-format
 msgid "<b>%(user)s</b> checked in to <b>%(location)s</b>"
 msgstr "<b>%(user)s</b> check-in yaptı <b>%(location)s</b>"
 
-#: notifications/models.py:607
+#: notifications/models.py:615
 #, python-format
 msgid "<b>%(user)s</b> liked <b>%(post)s</b>"
 msgstr "<b>%(user)s</b> beğendi <b>%(post)s</b>"
 
-#: notifications/models.py:610 notifications/models.py:660
+#: notifications/models.py:618 notifications/models.py:668
 #, python-format
 msgid "<b>%(user)s</b> wants to collaborate with you for %(folder)s"
 msgstr "<b>%(user)s</b> sizden %(folder)s için yardım istiyor"
 
-#: notifications/models.py:613
+#: notifications/models.py:621
 #, python-format
 msgid "<b>%(user)s</b> wants to share collection %(folder)s"
 msgstr "<b>%(user)s</b> sizle %(folder)s koleksiyonunu paylaşmak istiyor"
 
-#: notifications/models.py:616
+#: notifications/models.py:624
 #, python-format
 msgid "<b>%(user)s</b> added to collection: (%(folder)s) <b>%(post)s</b>"
 msgstr "<b>%(user)s</b> koleksiyona ekledi: (%(folder)s) <b>%(post)s</b>"
 
-#: notifications/models.py:620
+#: notifications/models.py:628
 #, python-format
 msgid "<b>%(user)s</b> removed from collection: (%(folder)s)"
 msgstr "<b>%(user)s</b> koleksiyondan çıkardı: (%(folder)s)"
 
-#: notifications/models.py:623
+#: notifications/models.py:631
 #, python-format
 msgid "%(user)s welcomed you to %(network)s"
 msgstr "%(user)s size hoşgeldin dedi %(network)s"
 
-#: notifications/models.py:626
+#: notifications/models.py:634
 #, python-format
 msgid "<b>%(user)s</b> mentioned about you: <b>%(comment)s</b>"
 msgstr "<b>%(user)s</b> sizden bahsetti: <b>%(comment)s</b>"
 
-#: notifications/models.py:629
+#: notifications/models.py:637
 #, python-format
 msgid "<b>%(user)s</b> replied to your post: <b>%(comment)s</b>."
 msgstr "<b>%(user)s</b> gönderinize cevap yazdı: <b>%(comment)s</b>"
 
-#: notifications/models.py:638
+#: notifications/models.py:646
 #, python-format
 msgid "New Issue Created %(post)s"
 msgstr "Yeni Hata Oluşturuldu %(post)s"
 
-#: notifications/models.py:640
+#: notifications/models.py:648
 #, python-format
 msgid "Issue Fixed %(post)s"
 msgstr "Hata Çözüldü %(post)s"
 
-#: notifications/models.py:642
+#: notifications/models.py:650
 #, python-format
 msgid "Issue Closed %(post)s"
 msgstr "Çözüm Kabul Edildi %(post)s"
 
-#: notifications/models.py:644
+#: notifications/models.py:652
 #, python-format
 msgid "Feature Pooled %(post)s"
 msgstr "Havuza Alındı %(post)s"
 
-#: notifications/models.py:646
+#: notifications/models.py:654
 #, python-format
 msgid "Feature Released %(post)s"
 msgstr "Çözüm Yayınlandı %(post)s"
 
-#: notifications/models.py:648
+#: notifications/models.py:656
 #, python-format
 msgid "Work Got Started %(post)s"
 msgstr "Çalışma Başladı %(post)s"
 
-#: notifications/models.py:652
+#: notifications/models.py:660
 #, python-format
 msgid "Reminder about %(title)s"
 msgstr "Anımsatıcı %(title)s"
 
-#: notifications/models.py:654
+#: notifications/models.py:662
 #, python-format
 msgid "<b>%(user)s</b> added a new todo %(todo)s"
 msgstr "<b>%(user)s</b> yeni bir görev ekledi <b>%(todo)s</b>"
 
-#: notifications/models.py:657
-#, fuzzy, python-format
-#| msgid "<b>%(user)s</b> updated %(todo)s"
+#: notifications/models.py:665
+#, python-format
 msgid "<b>%(user)s</b> updated %(todo)s"
-msgstr "<b>%(user)s</b> kaydetti <b>%(post)s</b>"
+msgstr "<b>%(user)s</b> kaydetti <b>%(todo)s</b>"
 
-#: notifications/models.py:663
+#: notifications/models.py:671
 #, python-format
 msgid "<b>%(user)s</b> assigned you a task %(task)s"
-msgstr "<b>%(user)s</b> sizin gönderinizi işaretledi <b>%(task)s</b>"
+msgstr "<b>%(user)s</b> size yeni bir görev ekledi <b>%(task)s</b>"
 
-#: notifications/models.py:666
+#: notifications/models.py:674
 msgid "Have you forgotten to take \"Start-Day\" action?"
 msgstr "Güne başla komutunu unuttunuz mu?"
 
-#: notifications/models.py:668
+#: notifications/models.py:676
 msgid "It's time to add some to-do tasks and get productive!"
 msgstr "To-Do görevleri ekleyip, verimli olma zamanı!"
 
-#: notifications/models.py:670
+#: notifications/models.py:678
 msgid "Have you forgotten to take \"End-Day\" action?"
 msgstr "Günü bitir komutunu unuttunuz mu?"
 
-#: notifications/models.py:672
+#: notifications/models.py:680
 msgid "You have pending tasks to complete today"
 msgstr "Bitirmeniz gereken görevleriniz var"
 
-#: notifications/models.py:674
+#: notifications/models.py:682
 msgid "Good Job! You've achieved plenty today :)"
 msgstr "Güzel, verimli bir gün geçirdiniz :)"
 
-#: notifications/models.py:676
+#: notifications/models.py:684
 #, python-format
 msgid "<b>%(user)s</b> changed his availability to %(status)s"
 msgstr "<b>%(user)s</b> durumunu güncelledi: <b>%(status)s</b>"
 
-#: notifications/models.py:705
+#: notifications/models.py:714
 msgid "ContentUid does not exist for the given content type."
 msgstr "Bu içerik tipi için UID bulunamamıştır"
 
@@ -1277,21 +1274,23 @@ msgstr "Bu içerik tipi için UID bulunamamıştır"
 msgid "Invalid content_type %(type)s and content_uid %(uid)s"
 msgstr "Geçersiz içerik tipi %(type)s içerik UID si eşleşiyor %(uid)s"
 
-#: payments/models.py:1149
+#: payments/models.py:1290
 msgid "Total Seats must be higher than zero"
 msgstr ""
 
 #: payments/views/stripe_payments.py:492
-#, fuzzy
-#| msgid "Invalid network uid"
 msgid "Invalid network passed"
 msgstr "Geçersiz istek"
 
-#: payments/views/stripe_payments.py:531
+#: payments/views/stripe_payments.py:522
+msgid "Subscription is cancelled purchase a new plan"
+msgstr ""
+
+#: payments/views/stripe_payments.py:542
 msgid "Cant Pass action with other params"
 msgstr ""
 
-#: payments/views/stripe_payments.py:541
+#: payments/views/stripe_payments.py:552
 msgid "No active subscriptions to cancel"
 msgstr ""
 
@@ -1307,31 +1306,31 @@ msgstr "Türkçe"
 msgid "Hindi"
 msgstr ""
 
-#: posts/forms.py:68 posts/models.py:656 utils/views/support.py:152
+#: posts/forms.py:68 posts/models.py:666 utils/views/support.py:152
 msgid "None"
 msgstr "Belirtilmemiş"
 
-#: posts/forms.py:68 posts/models.py:658 utils/views/support.py:67
+#: posts/forms.py:68 posts/models.py:668 utils/views/support.py:67
 #: utils/views/support.py:153
 msgid "New"
 msgstr "Yeni - Hiç Kullanılmamış"
 
-#: posts/forms.py:68 posts/models.py:660 utils/views/support.py:68
+#: posts/forms.py:68 posts/models.py:670 utils/views/support.py:68
 #: utils/views/support.py:154
 msgid "Used"
 msgstr "Kullanılmış - Az Yıpranmış"
 
-#: posts/forms.py:69 posts/models.py:662 utils/views/support.py:69
+#: posts/forms.py:69 posts/models.py:672 utils/views/support.py:69
 #: utils/views/support.py:155
 msgid "Needs Fixing"
 msgstr "Tamir istiyor"
 
-#: posts/forms.py:70 posts/models.py:664 utils/views/support.py:70
+#: posts/forms.py:70 posts/models.py:674 utils/views/support.py:70
 #: utils/views/support.py:156
 msgid "Open Box"
 msgstr "Açık Kutu"
 
-#: posts/forms.py:71 posts/models.py:666 utils/views/support.py:71
+#: posts/forms.py:71 posts/models.py:676 utils/views/support.py:71
 #: utils/views/support.py:157
 msgid "Refurbished"
 msgstr "Yenilenmiş"
@@ -1341,7 +1340,7 @@ msgstr "Yenilenmiş"
 msgid "'%s' is not a valid state"
 msgstr "%s geçerli bir mevki değil"
 
-#: posts/forms.py:281 posts/forms.py:528
+#: posts/forms.py:281 posts/forms.py:530
 msgid "Invalid Category"
 msgstr "Geçersiz kategori"
 
@@ -1371,54 +1370,59 @@ msgstr "%(user)s sizle %(folder)s koleksiyonunu paylaşmak istiyor"
 
 #: posts/models.py:410
 msgid "Click below to see task lists."
-msgstr "Aşağıdaki görsele tıklayarak görevler listesine gidin"
+msgstr "Görev listesini görmek için tabloya tıklayın."
 
-#: posts/models.py:422 posts/models.py:431
-#, python-format
-msgid "dashboard for %s"
-msgstr "paneli %s"
+#: posts/models.py:422
+msgid "%(title)s dashboard for %(day)s"
+msgstr "%(day)s %(title)s paneli"
 
 #: posts/models.py:427
-msgid "dashboard for this week "
-msgstr "paneli"
-
-#: posts/models.py:429
 #, python-format
-msgid "dashboard for this month %s"
-msgstr "paneli %s"
+msgid "dashboard for this week %(month)s %(start_day)s-%(end_day)s"
+msgstr "%(month)s %(start_day)s-%(end_day)s paneli"
 
-#: posts/serializers.py:219
+#: posts/models.py:431
+#, python-format
+msgid "dashboard for this month %(month)s"
+msgstr "%(month)s paneli"
+
+#: posts/models.py:433
+#, python-format
+msgid "dashboard for %(one_off)s"
+msgstr "%(one_off)s paneli"
+
+#: posts/serializers.py:216
 #, python-format
 msgid "%s Vote"
 msgstr "%s Oy"
 
-#: posts/serializers.py:221
+#: posts/serializers.py:218
 #, python-format
 msgid "%s Votes"
 msgstr "%s Oy"
 
-#: posts/serializers.py:230 posts/serializers.py:236 posts/serializers.py:244
-#: posts/serializers.py:250
+#: posts/serializers.py:227 posts/serializers.py:233 posts/serializers.py:241
+#: posts/serializers.py:247
 #, python-format
 msgid " - Open to %s"
 msgstr " - %s'için"
 
-#: posts/serializers.py:252
+#: posts/serializers.py:249
 #, python-format
 msgid "%(vote)s Votes - Open to %(channel)s"
 msgstr "%(vote)s Oy - %(channel)s için"
 
-#: posts/serializers.py:256
+#: posts/serializers.py:253
 #, python-format
 msgid "%s Votes - Open to you"
 msgstr "%s Oy - Sadece sana açık"
 
-#: posts/serializers.py:258
+#: posts/serializers.py:255
 #, python-format
 msgid "%s Votes - Open to everyone"
 msgstr "%s Oy - Herkese açık"
 
-#: posts/views/posts.py:627
+#: posts/views/posts.py:631
 msgid "contentUid is required"
 msgstr "içerik UID gerekmektedir"
 
@@ -1827,7 +1831,7 @@ msgstr "Parola"
 msgid "Welcome to %(network)s!"
 msgstr "%(network)s ağına hoşgeldiniz!"
 
-#: users/views/chats.py:26
+#: users/views/chats.py:21
 msgid "`conversation` needs to be send"
 msgstr "'sohbet' gönderilmeli"
 
@@ -1953,8 +1957,6 @@ msgid "Day"
 msgstr "Gün"
 
 #: utils/helpers.py:226
-#, fuzzy
-#| msgid "Invalid Request, network doesn't have city with it."
 msgid ""
 "Invalid Request,                                                         "
 "network doesn't have city with it."
@@ -2024,6 +2026,9 @@ msgstr "2 gün önce"
 #: utils/views/support.py:202
 msgid "One Week Before"
 msgstr "1 hafta önce"
+
+#~ msgid "dashboard for this week "
+#~ msgstr "paneli "
 
 #~ msgid "Invalid value %s for education"
 #~ msgstr "`%s` eğitim için geçersiz bir değer"

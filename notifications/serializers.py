@@ -101,7 +101,7 @@ class InAppNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer.get_serialized_user(obj.user, user=obj.user)
+        return UserSerializer(obj.user, user=obj.user).data
 
     def get_channel(self, obj):
         if obj.channel_id:

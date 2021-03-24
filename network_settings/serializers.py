@@ -53,7 +53,7 @@ class CheckinSerializer(serializers.ModelSerializer, BaseSerializer):
         fields = "__all__"
 
     def get_user(self, obj):
-        return UserSerializer.get_serialized_user(obj.user, network=obj.network)
+        return UserSerializer(obj.user, network=obj.network).data
 
     def get_location(self, obj):
         return obj.location.serialized_data if obj.location_id else None

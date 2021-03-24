@@ -531,7 +531,7 @@ class Post(CacheableMixin, GeoObject):
         #     summarized['member_id'] = member.uid
         #     summarized['primary_role'] = member.get_primary_role
 
-        return UserSerializer.get_serialized_user(self.author, network=self.network, user=self.author)
+        return UserSerializer(self.author, network=self.network, user=self.author).data
 
     @property
     @cached

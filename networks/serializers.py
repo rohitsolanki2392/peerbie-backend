@@ -208,7 +208,7 @@ class MemberSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer.get_serialized_user(obj.user)
+        return UserSerializer(obj.user).data
 
     @cached
     def get_member_role(self, obj):
@@ -306,7 +306,7 @@ class ChannelMemberSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer.get_serialized_user(obj.member.user, network=obj.member.network, user=obj.member.user)
+        return UserSerializer(obj.member.user, network=obj.member.network, user=obj.member.user).data
 
 
 class ChannelSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -340,6 +340,6 @@ class ChannelSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_moderator(self, obj):
-        return UserSerializer.get_serialized_user(obj.moderator, network=obj.network, user=obj.moderator)
+        return UserSerializer(obj.moderator, network=obj.network, user=obj.moderator).data
 
         # return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data

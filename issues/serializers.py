@@ -26,7 +26,7 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer.get_serialized_user(obj.user, network=obj.network, user=obj.user)
+        return UserSerializer(obj.user, network=obj.network, user=obj.user).data
 
 
 class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -46,7 +46,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer.get_serialized_user(obj.user, network=obj.network, user=obj.user)
+        return UserSerializer(obj.user, network=obj.network, user=obj.user).data
 
     def get_open_count(self, obj):
         if getattr(obj, 'user_items'):

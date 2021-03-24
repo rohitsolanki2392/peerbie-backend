@@ -264,7 +264,7 @@ class Folder(CacheableMixin, models.Model):
 
         # }
 
-        return UserSerializer.get_serialized_user(self.user, network=self.network, user=self.user)
+        return UserSerializer(self.user, network=self.network, user=self.user).data
 
     def get_issue_with_status(self, status_type=Issue.Status.OPEN.value, obj_type='folder'):
 

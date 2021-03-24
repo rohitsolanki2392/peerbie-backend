@@ -57,7 +57,7 @@ class CommentParentSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer.get_serialized_user(obj.user)
+        return UserSerializer(obj.user).data
 
         # return UserSerializer(instance=obj.user).data
 
@@ -125,7 +125,7 @@ class CommentSerializer(serializers.ModelSerializer, BaseSerializer):
         from users.serializers import UserSerializer
         network = self.network or obj.network
         return [{'uid': child.uid, 'text': child.text,
-                 'user': UserSerializer.get_serialized_user(child.user, network=network)} for child in obj.comment_set.select_related(
+                 'user': UserSerializer(child.user, network=network).data} for child in obj.comment_set.select_related(
                 'user', 'user__profile').prefetch_related('user__profile__images').only(
                 'uid', 'text', 'user', 'user__profile', 'user__profile__images')]
 
@@ -133,7 +133,7 @@ class CommentSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = obj.network
-        return UserSerializer.get_serialized_user(obj.user, network=network)
+        return UserSerializer(obj.user, network=network).data
 
         # return UserSerializer(instance=obj.user, network=network, read_only=True).data
 
@@ -177,7 +177,7 @@ class RSVPSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = obj.post.network if getattr(obj, 'post', None) else getattr(obj.content, 'network', None)
-        return UserSerializer.get_serialized_user(obj.user, network=network, user=obj.user)
+        return UserSerializer(obj.user, network=network, user=obj.user).data
 
 
 class LikeSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -193,7 +193,7 @@ class LikeSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = obj.post.network if getattr(obj, 'post', None) else getattr(obj.content, 'network', None)
-        return UserSerializer.get_serialized_user(obj.user, network=network, user=obj.user)
+        return UserSerializer(obj.user, network=network, user=obj.user).data
 
 
 class ShareSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -241,7 +241,7 @@ class WelcomeSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer.get_serialized_user(obj.user)
+        return UserSerializer(obj.user).data
 
 
 

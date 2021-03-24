@@ -20,6 +20,6 @@ urlpatterns = [
 
     # path('networks_list/', views.PaymentHome.as_view(), name='payment_home'),
     # path('<uuid:network_uid>/', views.SelectPlanView.as_view(), name='select_plan'),
-    # path('webhook/', views.webhook, name='webhook'),  # new
+    path('webhook/', views.webhook, name='webhook'),  # new
 
 ]

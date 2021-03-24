@@ -471,6 +471,9 @@ class SubscriptionTemplateAdmin(admin.ModelAdmin):
         ('Business', {
             'fields': ('fee_type', 'support', 'support_fee', 'network_type', 'network_sub_type', 'network'),
         }),
+        # ('Features', {
+        #     'fields': ('points_ladder', 'reports', 'customer_management', 'admin_panel'),
+        # }),
     )
 
 

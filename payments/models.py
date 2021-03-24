@@ -1185,8 +1185,12 @@ class NetworkCurrentPlan(models.Model):
         self.subscription_created_date = datetime.fromtimestamp(parsed_subscription.get('created'))
         self.renewable_date = datetime.fromtimestamp(parsed_subscription.get('current_period_end'))
         self.cancelled = parsed_subscription.get('cancel_at_period_end', False)
+        # self.network.points_earning = self.subscription_template.points_ladder
         if parsed_subscription.get('active'):
             self.termination_request_date = None
+        # else:
+        #     self.network.points_earning = False
+        # self.network.save()
 
         if parsed_subscription.get('canceled_at'):
             self.termination_request_date = datetime.fromtimestamp(parsed_subscription.get('canceled_at', 0))

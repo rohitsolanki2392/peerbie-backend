@@ -416,36 +416,13 @@ class PaymentValidateView(BaseView):
 
 @csrf_exempt
 def webhook(request):
-    payload = request.get_data()
-    sig_header = request.headers.get('STRIPE_SIGNATURE') or request.META['HTTP_STRIPE_SIGNATURE']
-    status = stripe.checkout.Session.retrieve(sig_header)
-
-    intent = stripe.PaymentIntent.retrieve(status['payment_intent'])
-    event = None
-
-    try:
-        event = stripe.Webhook.construct_event(
-            payload, sig_header, endpoint_secret
-        )
-    except ValueError as e:
-        # invalid payload
-        return "Invalid payload", 400
-    except stripe.error.SignatureVerificationError as e:
-        # invalid signature
-        print(e)
-        return "Invalid signature", 400
-
-    event_dict = event.to_dict()
-    if event_dict['type'] == "payment_intent.succeeded":
-        intent = event_dict['data']['object']
-        print("Succeeded: ", intent['id'])
-        # Fulfill the customer's purchase
-    elif event_dict['type'] == "payment_intent.payment_failed":
-        intent = event_dict['data']['object']
-        error_message = intent['last_payment_error']['message'] if intent.get('last_payment_error') else None
-        print("Failed: ", intent['id'], error_message)
-        # Notify the customer that payment failed
-
+    data = json.loads(request.body)
+    print(data)
+    subscription_id = data.get('data', {}).get('object', {}).get('id', '')
+    plan = NetworkCurrentPlan.objects.filter(stripe_subscription_id=subscription_id).first()
+    if plan:
+        print(plan)
+        plan.get_subscription()
     return HttpResponse(status=200)
 
 
@@ -556,7 +533,7 @@ class ActiveTransactions(BaseView):
             if not response.data:
                 response.data = {}
             response.data.update({'actions': actions})
-            updated_plan = get_object_or_404(NetworkCurrentPlan, user=self.user, network_id=network_uid)
+            updated_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
             response.data.update({
                 'subscription_stripe_data': updated_plan.get_subscription_summarized(),
                 'invoice': updated_plan.get_invoice(),
@@ -619,6 +596,10 @@ class SubscriptionViews(BaseView):
 
         # response_type = request.POST.get('response_type')
         subscription_msg = ''
+        if not (Member.objects.filter(
+                network_id=network_uid, type=Member.Types.Admin.value, user=self.user
+        ).exists() or network.admin == self.user):
+            raise ErrorPermissions()
         stripe_price_id = ''
         if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
@@ -725,7 +706,7 @@ class SubscriptionViews(BaseView):
                     'seats_params': seats_params,
                     'transaction_id': response.get('transaction_id'),
                 }
-                current_plan = NetworkCurrentPlan.objects.filter(user=self.user, network=network,
+                current_plan = NetworkCurrentPlan.objects.filter(network=network,
                                                                  stripe_subscription_id__isnull=False
                                                                  ).first()
                 if current_plan:

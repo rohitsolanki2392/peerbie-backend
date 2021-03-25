@@ -61,6 +61,8 @@ class CommentParentSerializer(BaseModelSerializer):
 
     @property
     def data(self):
+        if not self.instance:
+            return BaseSerializer().data
         if self.property_type == 'simplified':
             if self.many:
                 return [self._simplified(obj) for obj in self.instance]
@@ -119,22 +121,26 @@ class CommentSerializer(BaseModelSerializer):
 
     @cached
     def _simplified(self, obj):
-        return { 'uid': obj.uid, 
-            'text': obj.text,
-            'parent': self.get_parent(obj), 
-            'mentioned_users': self.get_mentioned_users(obj), 
-            'content_type': obj.content_type.model if obj.content_type_id else None,
-            'content_uid':obj.content_uid ,
-            'created': obj.created, 
-            'hashtags':self.get_tags(obj),
-            'attachment_details':obj.attachment_details, 
-            'like_count': obj.likes.count(), 
-            'children_count': obj.children.count(),
-            'children':self.get_children(obj), 
-            'user': self.get_user(obj)}
+        return {'uid': obj.uid,
+                'text': obj.text,
+                'parent': self.get_parent(obj),
+                'mentioned_users': self.get_mentioned_users(obj),
+                'content_type': obj.content_type.model if obj.content_type_id else None,
+                'content_uid': obj.content_uid,
+                'created': obj.created,
+                'hashtags': self.get_tags(obj),
+                'attachment_details': obj.attachment_details,
+                'like_count': obj.likes.count(),
+                'children_count': obj.children.count(),
+                'children': self.get_children(obj),
+                'user': self.get_user(obj)
+                }
 
     @property
     def data(self):
+        if not self.instance:
+            return BaseSerializer().data
+
         if self.property_type == 'simplified':
             if self.many:
                 return [self._simplified(obj) for obj in self.instance]
@@ -144,7 +150,6 @@ class CommentSerializer(BaseModelSerializer):
                 return [self._summarized(obj) for obj in self.instance]
             return self._summarized(self.instance)
 
-
     @cached
     def get_parent(self, obj):
         if obj.parent_id:
@@ -152,7 +157,6 @@ class CommentSerializer(BaseModelSerializer):
             # data['parent'] = True
             return data
         return None
-
 
     @cached
     def get_mentioned_users(self, obj):
@@ -164,11 +168,9 @@ class CommentSerializer(BaseModelSerializer):
         else:
             return None
 
-
     @cached
     def get_tags(self, obj):
         return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid', 'name')]
-
 
     @cached
     def get_children(self, obj):
@@ -184,7 +186,6 @@ class CommentSerializer(BaseModelSerializer):
         from users.serializers import UserSerializer
         network = obj.network
         return UserSerializer(obj.user, network=network).data
-
 
     def get_my_relations(self, obj):
         return obj.my_relations(self.user) if self.user else None

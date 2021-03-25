@@ -57,7 +57,7 @@ class VoteSerializer(serializers.ModelSerializer, BaseSerializer):
 class PostSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
-        data = self.cachable_data(obj)
+        data = self.cacheable_data(obj)
 
         data.update({
               'comment_count': obj.comments.count(),
@@ -73,56 +73,56 @@ class PostSerializer(BaseModelSerializer):
 
         return data
 
-
     @cached
-    def cachable_data(self, obj):
+    def cacheable_data(self, obj):
         from users.serializers import UserSerializer
         return {'uid': obj.uid,
-                  'author':obj.get_author ,
-                  'network': obj.network_id,
-                  'body': obj.body,
-                  'commentable': obj.commentable,
-                  'condition':Post.ConditionType.to_slug(obj.condition),
-                  'created': obj.created,
-                  'custom_privacy':obj.custom_privacy,
-                  'duration': obj.duration,
-                  'ends':obj.ends,
-                  'join_url':obj.join_url,
-                  'meeting_id':obj.meeting_id,
-                  'meeting_password':obj.meeting_password,
-                  'meeting_status':obj.meeting_status,
-                  'mentioned_users': UserSerializer(obj.mentioned_users.select_related('profile'
-                    ).prefetch_related('profile__images').all(), many=True, property='simplified').data,
-                  'pinned_post':obj.get_pinned_post,
-                  'rating':obj.rating,
-                  # # 'recurrence',
-                  'share_url':obj.share_url,
-                  'shareable':obj.shareable,
-                  'show_results':obj.show_results,
-                  'start_url':obj.start_url,
-                  'starts':obj.starts,
-                  'state':obj.state,
-                  'title':obj.title,
-                  'hashtags': self.get_hashtags(obj),
-                  'new_post':self.check_new_post(obj),
-                  'price': self.get_price(obj),
-                  'channel': obj.channel.simplified if obj.channel_id else None,
-                  'privacy': self.get_privacy(obj),
-                  'likes_count': self.get_likes_count(obj),
-                  'attachment_details':obj.attachment_details,
-                  'content_privacy': obj.content_privacy,
-                  'type':obj.category.slug,
-                  'post_type': self.get_post_type(obj),
-                  'todolist': self.get_todolist(obj),
-                  'choices': self.get_choices(obj),
+                'author': obj.get_author,
+                'network': obj.network_id,
+                'body': obj.body,
+                'commentable': obj.commentable,
+                'condition': Post.ConditionType.to_slug(obj.condition),
+                'created': obj.created,
+                'custom_privacy': obj.custom_privacy,
+                'duration': obj.duration,
+                'ends': obj.ends,
+                'join_url': obj.join_url,
+                'meeting_id': obj.meeting_id,
+                'meeting_password': obj.meeting_password,
+                'meeting_status': obj.meeting_status,
+                'mentioned_users': UserSerializer(obj.mentioned_users.select_related('profile'
+                                                                                     ).prefetch_related(
+                    'profile__images').all(), many=True, property='simplified').data,
+                'pinned_post': obj.get_pinned_post,
+                'rating': obj.rating,
+                # # 'recurrence',
+                'share_url': obj.share_url,
+                'shareable': obj.shareable,
+                'show_results': obj.show_results,
+                'start_url': obj.start_url,
+                'starts': obj.starts,
+                'state': obj.state,
+                'title': obj.title,
+                'hashtags': self.get_hashtags(obj),
+                'new_post': self.check_new_post(obj),
+                'price': self.get_price(obj),
+                'channel': obj.channel.simplified if obj.channel_id else None,
+                'privacy': self.get_privacy(obj),
+                'likes_count': self.get_likes_count(obj),
+                'attachment_details': obj.attachment_details,
+                'content_privacy': obj.content_privacy,
+                'type': obj.category.slug,
+                'post_type': self.get_post_type(obj),
+                'todolist': self.get_todolist(obj),
+                'choices': self.get_choices(obj),
 
-                  # # # needs optimisation
-                  'location_name': self.get_location_name(obj),
-                  'votes_formatted': self.get_votes_formatted(obj),
-                  # 'image',
-                  'active_members': self.get_active_members(obj),
-                  'total_members': self.get_total_members(obj)
-                  }        
+                # # # needs optimisation
+                'location_name': self.get_location_name(obj),
+                'votes_formatted': self.get_votes_formatted(obj),
+                # 'image',
+                'active_members': self.get_active_members(obj),
+                'total_members': self.get_total_members(obj)
+                }
 
     @cached
     def _simplified(self, obj):
@@ -141,6 +141,8 @@ class PostSerializer(BaseModelSerializer):
 
     @property
     def data(self):
+        if not self.instance:
+            return BaseSerializer().data
         if self.property_type == 'simplified':
             if self.many:
                 return [self._simplified(obj) for obj in self.instance]
@@ -149,7 +151,6 @@ class PostSerializer(BaseModelSerializer):
             if self.many:
                 return [self._summarized(obj) for obj in self.instance]
             return self._summarized(self.instance)
-
 
     def get_privacy(self, obj):
         return formatted_privacy_settings(obj)
@@ -202,7 +203,6 @@ class PostSerializer(BaseModelSerializer):
             return obj.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
         return 0
 
-
     def get_likes_count(self, obj):
         rel_like = getattr(obj, 'rel_like', None)
         if rel_like:
@@ -221,11 +221,6 @@ class PostSerializer(BaseModelSerializer):
         if obj.type == Post.Types.EVENT.value:
             return obj.rsvps.count()
         return 0
-
-    # @cached
-    def get_rsvp_maybe_count(self, obj):
-        if obj.type == Post.Types.EVENT.value:
-            return
 
     # @cached
     def get_rsvp_no_count(self, obj):
@@ -248,16 +243,14 @@ class PostSerializer(BaseModelSerializer):
     @cached
     def get_last_comments(self, obj):
         if obj.last_comment_id:
-            return CommentSerializer(instance=obj.last_comment, read_only=True).data
+            return CommentSerializer(instance=obj.last_comment).data
         return None
 
     def get_post_type(self, obj):
         return obj.Types.to_slug(obj.type)
 
-
     @cached
     def get_todolist(self, obj):
-        summarized = {}
         if obj.folder_id:
             todo_uids = FolderContents.objects.filter(
                 folder_id=obj.folder,
@@ -269,7 +262,7 @@ class PostSerializer(BaseModelSerializer):
                 'name': obj.folder.name,
                 'uid': obj.folder_id,
                 'openTodos': todos.filter(status=Issue.Status.OPEN.value).count(),
-                'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
+                # 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
                 'one_off': obj.folder.one_off if obj.folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value else None
             }
             if obj.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
@@ -284,6 +277,8 @@ class PostSerializer(BaseModelSerializer):
                 end = obj.created + timedelta(days=30)
                 summarized['closedTodos'] = todos.filter(
                     status=Issue.Status.CLOSED.value, closed_date__date__range=[obj.created.date(), end.date()]).count()
+            else:
+                summarized['closedTodos'] = todos.filter(status=Issue.Status.CLOSED.value).count()
             summarized['totalCount'] = summarized['closedTodos'] + \
                 summarized['openTodos']
             return summarized
@@ -294,7 +289,6 @@ class PostSerializer(BaseModelSerializer):
         if obj.type == Post.Types.QUESTION.value:
             return ChoiceSerializer(obj.choices.all(), many=True)
         return None
-
 
     @cached
     def get_location_name(self, obj):
@@ -307,7 +301,6 @@ class PostSerializer(BaseModelSerializer):
                 type=PostAttachment.AttachmentTypes.LOCATION.value,
                 location__isnull=False).values('location__name').first()['location__name']
         return None
-
 
     @cached
     def get_votes_formatted(self, obj):
@@ -357,13 +350,11 @@ class PostSerializer(BaseModelSerializer):
             return formatted_value
         return None
 
-
     @cached
     def get_active_members(self, obj):
         return UserActivityLog.objects.filter(
             post=obj, start_time__date=obj.created.date(),
             network=obj.network, end_time__isnull=True).count()
-
 
     @cached
     def get_total_members(self, obj):

@@ -1,14 +1,14 @@
 from rest_framework import serializers
 
 from issues.models import Issue, Product, Project, Customer
-from users.serializers import UserSerializer, SimplifiedUserSerializer
+from users.serializers import UserSerializer
 # from generic.models import Like
 # from generic.serializers import CommentSerializer, LikeSerializer
 # from users.models import get_user_full_name
 # from posts.models import Post
 # from posts.serializers import ChoiceSerializer
 from utils.cache.utils import cached
-from api.serializers import BaseSerializer
+from api.serializers import BaseSerializer, BaseModelSerializer
 
 
 class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -89,7 +89,7 @@ class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
         #     return UserSerializer(obj.mentioned_users.all(), many=True).data
         # else:
         #     return None
-        users = [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
+        users = UserSerializer(obj.mentioned_users.all(), property='simplified').data
         if users:
             return users
         return None
@@ -153,11 +153,10 @@ class ToDoSerializer(serializers.ModelSerializer):
         #     return UserSerializer(obj.mentioned_users.all(), many=True).data
         # else:
         #     return None
-        users = [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
+        users = UserSerializer.get_serialized_user(obj.mentioned_users.all(), property='simplified').data
         if users:
             return users
         return None
-
 
 
 class CustomerSerializer(BaseIssueSerializer):

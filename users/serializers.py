@@ -181,10 +181,39 @@ class TagSerializer(serializers.ModelSerializer):
         fields = "__all__"
 
 
-class ImageSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Upload
-        fields = ['sizes', 'thumbnails', 'uid', 'url']
+# class ImageSerializer(serializers.ModelSerializer):
+#     class Meta:
+#         model = Upload
+#         fields = ['sizes', 'thumbnails', 'uid', 'url']
+
+
+class ImageSerializer(BaseModelSerializer):
+
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
+
+    @cached
+    def _simplified(self, obj):
+        return {
+            'sizes': obj.sizes,
+            'thumbnails': obj.thumbnails,
+            'uid': obj.uid,
+            'url': obj.url,
+        }
+
+    @property
+    def data(self):
+        if not self.instance:
+            return BaseSerializer().data
+        if self.property_type == 'simplified':
+            if self.many:
+                return [self._simplified(obj) for obj in self.instance]
+            return self._simplified(self.instance)
+        else:
+            if self.many:
+                return [self._summarized(obj) for obj in self.instance]
+            return self._summarized(self.instance)
 
 
 class UserSerializer(BaseModelSerializer):
@@ -208,7 +237,7 @@ class UserSerializer(BaseModelSerializer):
             'username': obj.username,
             'first_name': obj.first_name,
             'last_name': obj.last_name,
-            'images': ImageSerializer(obj.profile.images, many=True, read_only=True).data,
+            'images': ImageSerializer(obj.profile.images.all(), many=True).data,
             'userId': obj.id,
             'name': obj.profile.get_full_name,
             'email': obj.email,
@@ -217,6 +246,8 @@ class UserSerializer(BaseModelSerializer):
 
     @property
     def data(self):
+        if not self.instance:
+            return BaseSerializer().data
         if self.property_type == 'simplified':
             if self.many:
                 return [self._simplified(obj) for obj in self.instance]
@@ -292,19 +323,19 @@ class UserSerializer(BaseModelSerializer):
 #         return None
 
 
-class SimplifiedUserSerializer(serializers.ModelSerializer):
-    images = ImageSerializer(source='profile.images', many=True, read_only=True)
-    userId = serializers.CharField(source='id', read_only=True)
-    name = serializers.CharField(source='profile.get_full_name', read_only=True)
-    resource_uri = serializers.CharField(source='profile.get_api_uri', read_only=True)
-    # name = serializers.SerializerMethodField()
-
-    class Meta:
-        model = User
-        fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name', 'resource_uri']
-
-
-    @staticmethod
-    @cached
-    def get_serialized_user(obj):
-        return SimplifiedUserSerializer(instance=obj, read_only=True).data
+# class SimplifiedUserSerializer(serializers.ModelSerializer):
+#     images = ImageSerializer(source='profile.images', many=True, read_only=True)
+#     userId = serializers.CharField(source='id', read_only=True)
+#     name = serializers.CharField(source='profile.get_full_name', read_only=True)
+#     resource_uri = serializers.CharField(source='profile.get_api_uri', read_only=True)
+#     # name = serializers.SerializerMethodField()
+#
+#     class Meta:
+#         model = User
+#         fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name', 'resource_uri']
+#
+#
+#     @staticmethod
+#     @cached
+#     def get_serialized_user(obj):
+#         return SimplifiedUserSerializer(instance=obj, read_only=True).data

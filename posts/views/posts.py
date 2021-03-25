@@ -813,7 +813,7 @@ class PostForNetworkView(PostListView):
             if key in params:
                 search_pattern = '"%s": "%s"' % (key, params[key])
                 queryset = queryset.filter(content_privacy__icontains=search_pattern)
-        queryset = self.filter_results(queryset)
+        queryset = self.filter_results(queryset)#.with_pinned_post(network_uid)
 
         if near:
             try:

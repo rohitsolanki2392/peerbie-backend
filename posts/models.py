@@ -131,6 +131,12 @@ class PostQuerySet(QuerySet):
             Q(author__username__icontains=string) | Q(author__first_name__icontains=string) |
             Q(author__last_name__icontains=string))
 
+    def with_pinned_post(self, network_id):
+        return self.extra(select=SortedDict([
+            ('pinned', 'select case when networks_network.pinned_post_id is not null and \
+                             networks_network.pinned_post_id = posts_post.uid then 1 else 0 end \
+                             as pinned from networks_network where networks_network.uid=%s and networks_network.pinned_post_id is not null limit 1'),
+        ]), select_params=(network_id,))
     #     bits = generate_tsquery(string)
 
     #     string = '%' + string + '%'

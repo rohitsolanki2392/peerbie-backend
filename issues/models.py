@@ -316,18 +316,18 @@ class Issue(models.Model, CacheableMixin):
         return self.Types.to_slug(self.type)
 
     @property
-    @cached
+    # @cached
     def assigned_user(self):
-        from users.serializers import SimplifiedUserSerializer
+        from users.serializers import UserSerializer
         if self.assignee_id:
-            return SimplifiedUserSerializer.get_serialized_user(self.assignee)
+            return UserSerializer(self.assignee, property='simplified').data
         return None
 
     @property
-    @cached
+    # @cached
     def author(self):
-        from users.serializers import SimplifiedUserSerializer
-        return SimplifiedUserSerializer.get_serialized_user(self.user)
+        from users.serializers import UserSerializer
+        return UserSerializer(self.assignee, property='simplified').data
 
     @property
     @cached

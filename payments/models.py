@@ -860,6 +860,7 @@ class NetworkCurrentPlan(models.Model):
             return subscription
 
     def extend_trial(self, trial_expiry_date):
+        data = {}
         try:
             response = stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
 
@@ -874,6 +875,7 @@ class NetworkCurrentPlan(models.Model):
                 subs_expired = True
             elif 'No such subscription' in e.json_body.get('error', {}).get('message', ''):
                 subs_expired = True
+            data = {'error': e.json_body}
             if subs_expired:
                 data = self.network.create_trial_subscription(
                     subscription_template=self.subscription_template, force=True)
@@ -1142,7 +1144,7 @@ class NetworkCurrentPlan(models.Model):
                                                  user=self.user,
                                                  state=state,
                                                  subscription_template=self.subscription_template,
-                                                 network=member.network,
+                                                 network=self.network,
                                                  start_date=datetime.fromtimestamp(start_date),
                                                  renewable_date=datetime.fromtimestamp(renewable_date),
                                                  stripe_response_details=json.dumps(transaction_data),

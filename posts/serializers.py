@@ -399,6 +399,7 @@ class PostSerializer(serializers.ModelSerializer, BaseSerializer):
         from users.serializers import UserSerializer, SimplifiedUserSerializer
         return [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.select_related('profile').prefetch_related(
                     'profile__images').all()]
+        
         # return UserSerializer(
         #     obj.mentioned_users.all().select_related('profile').prefetch_related('profile__images'),
         #     many=True, network=obj.network or obj.network, read_only=True).data

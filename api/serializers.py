@@ -31,7 +31,16 @@ class BaseModelSerializer:
 
     @property
     def data(self):
-        pass
+        if not self.instance:
+            return BaseSerializer().data
+        if self.property_type == 'simplified':
+            if self.many:
+                return [self._simplified(obj) for obj in self.instance]
+            return self._simplified(self.instance)
+        else:
+            if self.many:
+                return [self._summarized(obj) for obj in self.instance]
+            return self._summarized(self.instance)
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)

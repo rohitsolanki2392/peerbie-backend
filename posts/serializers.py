@@ -30,19 +30,41 @@ class CategorySerializer(serializers.ModelSerializer, BaseSerializer):
         fields = ('serviceCategory', 'name', 'slug')
 
 
-class ChoiceSerializer(serializers.ModelSerializer, BaseSerializer):
+class ChoiceSerializer(BaseModelSerializer):
 
-    percentage = serializers.SerializerMethodField()
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
 
-    class Meta:
-        model = Choice
-        fields = ['uid', 'choice', 'votes', 'order', 'percentage']
+    @cached
+    def _simplified(self, obj):
+        return {'uid': obj.uid,
+                'choice': obj.choice,
+                'votes': obj.votes,
+                'order': obj.order,
+                'percentage': self.get_percentage(obj)
+                }
 
     def get_percentage(self, obj):
         if obj.votes:
             sum_of_votes = obj.post.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
             return (float(obj.votes) / float(sum_of_votes)) * 100
         return 0
+
+
+# class ChoiceSerializer(serializers.ModelSerializer, BaseSerializer):
+#
+#     percentage = serializers.SerializerMethodField()
+#
+#     class Meta:
+#         model = Choice
+#         fields = ['uid', 'choice', 'votes', 'order', 'percentage']
+#
+#     def get_percentage(self, obj):
+#         if obj.votes:
+#             sum_of_votes = obj.post.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
+#             return (float(obj.votes) / float(sum_of_votes)) * 100
+#         return 0
 
 
 class VoteSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -52,6 +74,22 @@ class VoteSerializer(serializers.ModelSerializer, BaseSerializer):
     class Meta:
         model = Vote
         fields = "__all__"
+
+
+class VoteSerializer(BaseModelSerializer):
+
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
+
+    @cached
+    def _simplified(self, obj):
+        return {'uid': obj.uid,
+                'user': obj.user_id,
+                'created': obj.created,
+                'order': obj.order,
+                'choice': ChoiceSerializer(obj).data
+                }
 
 
 class PostSerializer(BaseModelSerializer):
@@ -138,19 +176,6 @@ class PostSerializer(BaseModelSerializer):
             'content_privacy': obj.content_privacy,
             'created': obj.created
         }
-
-    @property
-    def data(self):
-        if not self.instance:
-            return BaseSerializer().data
-        if self.property_type == 'simplified':
-            if self.many:
-                return [self._simplified(obj) for obj in self.instance]
-            return self._simplified(self.instance)
-        else:
-            if self.many:
-                return [self._summarized(obj) for obj in self.instance]
-            return self._summarized(self.instance)
 
     def get_privacy(self, obj):
         return formatted_privacy_settings(obj)

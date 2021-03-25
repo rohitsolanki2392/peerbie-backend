@@ -202,19 +202,6 @@ class ImageSerializer(BaseModelSerializer):
             'url': obj.url,
         }
 
-    @property
-    def data(self):
-        if not self.instance:
-            return BaseSerializer().data
-        if self.property_type == 'simplified':
-            if self.many:
-                return [self._simplified(obj) for obj in self.instance]
-            return self._simplified(self.instance)
-        else:
-            if self.many:
-                return [self._summarized(obj) for obj in self.instance]
-            return self._summarized(self.instance)
-
 
 class UserSerializer(BaseModelSerializer):
 
@@ -243,20 +230,6 @@ class UserSerializer(BaseModelSerializer):
             'email': obj.email,
             # 'resource_uri': obj.profile.get_api_uri()
         }
-
-    @property
-    def data(self):
-        if not self.instance:
-            return BaseSerializer().data
-        if self.property_type == 'simplified':
-            if self.many:
-                return [self._simplified(obj) for obj in self.instance]
-            return self._simplified(self.instance)
-        else:
-            if self.many:
-                return [self._summarized(obj) for obj in self.instance]
-            return self._summarized(self.instance)
-
 
 #
 # class UserSerializer(serializers.ModelSerializer, BaseSerializer):

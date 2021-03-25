@@ -1139,7 +1139,7 @@ class NetworkCurrentPlan(models.Model):
                                                  amount=total_amount * seats,
                                                  currency=Currency.objects.filter(symbol__iexact=currency).first(),
                                                  processed=datetime.now(), number_of_seats=seats,
-                                                 user=member.user,
+                                                 user=self.user,
                                                  state=state,
                                                  subscription_template=self.subscription_template,
                                                  network=member.network,

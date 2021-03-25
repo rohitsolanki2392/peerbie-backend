@@ -81,18 +81,15 @@ class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        # is_exists = obj.mentioned_users.exists()
-        # if obj.network_id and is_exists:
-        #     return [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
-        #     # return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        # elif is_exists:
-        #     return UserSerializer(obj.mentioned_users.all(), many=True).data
-        # else:
-        #     return None
-        users = [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
-        if users:
-            return users
-        return None
+        is_exists = obj.mentioned_users.exists()
+        if is_exists:
+            return SimplifiedUserSerializer(obj.mentioned_users.all(), many=True).data
+        else:
+            return None
+        # users = [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
+        # if users:
+        #     return users
+        # return None
 
     # def get_last_comments(self, obj):
     #     if obj.comments.exists():
@@ -146,17 +143,15 @@ class ToDoSerializer(serializers.ModelSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        # is_exists = obj.mentioned_users.exists()
-        # if obj.network_id and is_exists:
-        #     return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        # elif is_exists:
-        #     return UserSerializer(obj.mentioned_users.all(), many=True).data
-        # else:
-        #     return None
-        users = [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
-        if users:
-            return users
-        return None
+        is_exists = obj.mentioned_users.exists()
+        if is_exists:
+            return SimplifiedUserSerializer(obj.mentioned_users.all(), many=True).data
+        else:
+            return None
+        # users = [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
+        # if users:
+        #     return users
+        # return None
 
 
 

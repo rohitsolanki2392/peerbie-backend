@@ -102,11 +102,11 @@ class CommentSerializer(serializers.ModelSerializer, BaseSerializer):
         from users.serializers import SimplifiedUserSerializer
         network = obj.network
         if obj.mentioned_users.exists():
-            # return UserSerializer(
-            #     obj.mentioned_users.select_related('profile').prefetch_related(
-            #         'profile__images').all(), network=network, many=True, read_only=True).data
-            return [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.select_related('profile').prefetch_related(
-                    'profile__images').all()]
+            return SimplifiedUserSerializer(
+                    obj.mentioned_users.select_related('profile').prefetch_related(
+                        'profile__images').all(), many=True, read_only=True).data
+            # return [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.select_related('profile').prefetch_related(
+            #         'profile__images').all()]
         else:
             return None
 

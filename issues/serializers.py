@@ -81,15 +81,7 @@ class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        # is_exists = obj.mentioned_users.exists()
-        # if obj.network_id and is_exists:
-        #     return [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.all()]
-        #     # return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        # elif is_exists:
-        #     return UserSerializer(obj.mentioned_users.all(), many=True).data
-        # else:
-        #     return None
-        users = UserSerializer(obj.mentioned_users.all(), property='simplified').data
+        users = UserSerializer(obj.mentioned_users.all(), many=True, property='simplified').data
         if users:
             return users
         return None
@@ -115,48 +107,85 @@ class IssueSerializer(BaseIssueSerializer):
             'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number', 'customer')
 
 
-class ToDoSerializer(serializers.ModelSerializer):
+class ToDoSerializer(BaseModelSerializer):
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        data.update({'my_relations': obj.my_relations})
+        return data
 
-    repeat_cycle = serializers.CharField(source='repeat_cycle_slug')
-    repeat_freequency = serializers.CharField(source='repeat_freequency_slug')
-    description = serializers.CharField(source='get_description')
-    comment_count = serializers.CharField(source='comments.count')
-    mentioned_users = serializers.SerializerMethodField()
-    channel = serializers.JSONField(source='get_channel')
-    # last_comments = serializers.SerializerMethodField()
-    # last_likes = serializers.SerializerMethodField()
-    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
-    type = serializers.CharField(source='type_label')
-    status = serializers.CharField(source='status_label')
-    priority = serializers.CharField(source='priority_label')
-    project = serializers.JSONField(source='get_project')
-    product = serializers.JSONField(source='get_product')
-
-    class Meta:
-        model = Issue
-        fields = ('uid', 'description', 'title', 'created', 'privacy',
-                  'comment_count', 'content_privacy', 'custom_privacy',
-                  'mentioned_users', 'hashtags', 'type', 'attachment_details',
-                  'status', 'closed_date', 'share_url', 'assigned_user',
-                  'author', 'channel', 'priority', 'my_relations',
-                  'last_comments', 'last_likes', 'product', 'likes_count',
-                  'repeat_cycle', 'one_off', 'related_content',
-                  'due_time', 'post_uid', 'folder_details', 'number_of_opens', 'estimated_time',
-                  'repeat_freequency', 'project')
+    @cached
+    def _simplified(self, obj):
+        return {'uid': obj.uid,
+                'description': obj.get_description, 'title': obj.title,
+                'created': obj.created,
+                'privacy': obj.privacy,
+                'comment_count': obj.comments.count(),
+                'content_privacy': obj.content_privacy,
+                'custom_privacy': obj.formatted_custom_privacy,
+                'mentioned_users': self.get_mentioned_users(obj),
+                'hashtags': obj.hashtags,
+                'type': obj.type_label, 'attachment_details': obj.attachment_details,
+                'status': obj.status_label, 'closed_date': obj.closed_date, 'share_url': obj.share_url,
+                'assigned_user': obj.assigned_user,
+                'author': obj.author, 'channel': obj.get_channel, 'priority': obj.priority_label,
+                'last_comments': obj.last_comments, 'last_likes': obj.last_likes, 'product': obj.get_product,
+                'likes_count': obj.likes_count,
+                'repeat_cycle': obj.repeat_cycle_slug, 'one_off': obj.one_off, 'related_content': obj.related_content,
+                'due_time': obj.due_time,
+                'post_uid': obj.post_uid, 'folder_details': obj.folder_details,
+                'number_of_opens': obj.number_of_opens, 'estimated_time': obj.estimated_time,
+                'repeat_freequency': obj.repeat_freequency_slug, 'project': obj.get_project}
 
     @cached
     def get_mentioned_users(self, obj):
-        # is_exists = obj.mentioned_users.exists()
-        # if obj.network_id and is_exists:
-        #     return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-        # elif is_exists:
-        #     return UserSerializer(obj.mentioned_users.all(), many=True).data
-        # else:
-        #     return None
-        users = UserSerializer.get_serialized_user(obj.mentioned_users.all(), property='simplified').data
+        users = UserSerializer(obj.mentioned_users.all(), many=True, property='simplified').data
         if users:
             return users
         return None
+
+#
+# class ToDoSerializer(serializers.ModelSerializer):
+#
+#     repeat_cycle = serializers.CharField(source='repeat_cycle_slug')
+#     repeat_freequency = serializers.CharField(source='repeat_freequency_slug')
+#     description = serializers.CharField(source='get_description')
+#     comment_count = serializers.CharField(source='comments.count')
+#     mentioned_users = serializers.SerializerMethodField()
+#     channel = serializers.JSONField(source='get_channel')
+#     # last_comments = serializers.SerializerMethodField()
+#     # last_likes = serializers.SerializerMethodField()
+#     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+#     type = serializers.CharField(source='type_label')
+#     status = serializers.CharField(source='status_label')
+#     priority = serializers.CharField(source='priority_label')
+#     project = serializers.JSONField(source='get_project')
+#     product = serializers.JSONField(source='get_product')
+#
+#     class Meta:
+#         model = Issue
+#         fields = ('uid', 'description', 'title', 'created', 'privacy',
+#                   'comment_count', 'content_privacy', 'custom_privacy',
+#                   'mentioned_users', 'hashtags', 'type', 'attachment_details',
+#                   'status', 'closed_date', 'share_url', 'assigned_user',
+#                   'author', 'channel', 'priority', 'my_relations',
+#                   'last_comments', 'last_likes', 'product', 'likes_count',
+#                   'repeat_cycle', 'one_off', 'related_content',
+#                   'due_time', 'post_uid', 'folder_details', 'number_of_opens', 'estimated_time',
+#                   'repeat_freequency', 'project')
+#
+#     @cached
+#     def get_mentioned_users(self, obj):
+#         # is_exists = obj.mentioned_users.exists()
+#         # if obj.network_id and is_exists:
+#         #     return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
+#         # elif is_exists:
+#         #     return UserSerializer(obj.mentioned_users.all(), many=True).data
+#         # else:
+#         #     return None
+#         users = UserSerializer(obj.mentioned_users.all(), property='simplified').data
+#         if users:
+#             return users
+#         return None
 
 
 class CustomerSerializer(BaseIssueSerializer):

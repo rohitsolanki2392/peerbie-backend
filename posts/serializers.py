@@ -209,7 +209,6 @@ class PostSerializer(BaseModelSerializer):
                 return {'count': Welcome.for_content(member).count()}
         return None      
 
-
     def get_my_relations(self, obj):
         return {
             'rsvp': getattr(obj, 'rel_rsvp', None),

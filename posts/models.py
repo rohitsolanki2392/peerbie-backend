@@ -453,7 +453,7 @@ class Post(CacheableMixin, GeoObject):
         #     if folder.channel:
         #         body = folder.channel.name + ' has'
         #     else:
-        #         body = 'Team has'
+        #         body = 'Team has'kk
 
         #     if today_item_count > 0:
         #         body += '%s items to complete today,' % today_item_count

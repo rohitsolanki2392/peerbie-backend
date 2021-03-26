@@ -81,8 +81,8 @@ class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        users = UserSerializer(obj.mentioned_users.all(), many=True, property='simplified').data
-        if users:
+        if obj.mentioned_users.exists():
+            users = UserSerializer(obj.mentioned_users.all(), many=True, property='simplified').data
             return users
         return None
 
@@ -138,8 +138,8 @@ class ToDoSerializer(BaseModelSerializer):
 
     @cached
     def get_mentioned_users(self, obj):
-        users = UserSerializer(obj.mentioned_users.all(), many=True, property='simplified').data
-        if users:
+        if obj.mentioned_users.exists():
+            users = UserSerializer(obj.mentioned_users.all(), many=True, property='simplified').data
             return users
         return None
 

@@ -59,19 +59,6 @@ class CommentParentSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return {}
 
-    @property
-    def data(self):
-        if not self.instance:
-            return BaseSerializer().data
-        if self.property_type == 'simplified':
-            if self.many:
-                return [self._simplified(obj) for obj in self.instance]
-            return self._simplified(self.instance)
-        else:
-            if self.many:
-                return [self._summarized(obj) for obj in self.instance]
-            return self._summarized(self.instance)
-
     def get_content_type(self, obj):
         return obj.content_type.model if obj.content_type else None
 
@@ -135,20 +122,6 @@ class CommentSerializer(BaseModelSerializer):
                 'children': self.get_children(obj),
                 'user': self.get_user(obj)
                 }
-
-    @property
-    def data(self):
-        if not self.instance:
-            return BaseSerializer().data
-
-        if self.property_type == 'simplified':
-            if self.many:
-                return [self._simplified(obj) for obj in self.instance]
-            return self._simplified(self.instance)
-        else:
-            if self.many:
-                return [self._summarized(obj) for obj in self.instance]
-            return self._summarized(self.instance)
 
     @cached
     def get_parent(self, obj):

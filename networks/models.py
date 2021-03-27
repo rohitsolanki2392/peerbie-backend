@@ -828,8 +828,12 @@ class Member(models.Model, CacheableMixin):
 
     def get_current_rank(self, filter_by=None, year=None):
         from payments.models import PointTotal, DailyPoints, MonthlyPoints, WeeklyPoints
+        members = Member.objects.filter(
+            network=self.network, state=Member.States.Active.value).exclude(
+            member_role__role__slug='external').values_list('uid', flat=True)
         if filter_by == 'All Time':
-            qs = list(PointTotal.objects.filter(network=self.network).order_by(
+            qs = list(PointTotal.objects.filter(network=self.network,
+                                                member__uid__in=members).order_by(
                 '-total').values_list('user__username', flat=True))
             try:
                 return list(qs).index(self.user.username) + 1
@@ -837,7 +841,8 @@ class Member(models.Model, CacheableMixin):
                 return len(qs) + 1
         elif filter_by == 'Daily':
             today = date.today()
-            qs = list(DailyPoints.objects.filter(date=today, network=self.network).order_by(
+            qs = list(DailyPoints.objects.filter(date=today, network=self.network,
+                                                 member__uid__in=members).order_by(
                 '-daily_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
@@ -845,7 +850,8 @@ class Member(models.Model, CacheableMixin):
                 return len(qs) + 1
         elif filter_by == 'Yesterday':
             yesterday = date.today() - timedelta(days=1)
-            qs = list(DailyPoints.objects.filter(date=yesterday, network=self.network).order_by(
+            qs = list(DailyPoints.objects.filter(date=yesterday, network=self.network,
+                                                 member__uid__in=members).order_by(
                 '-daily_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
@@ -853,7 +859,8 @@ class Member(models.Model, CacheableMixin):
                 return len(qs) + 1
         elif filter_by == 'Weekly':
             week_date = WeeklyPoints.get_week_starting_day()
-            qs = list(WeeklyPoints.objects.filter(date=week_date, network=self.network).order_by(
+            qs = list(WeeklyPoints.objects.filter(date=week_date, network=self.network,
+                                                  member__uid__in=members).order_by(
                 '-weekly_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
@@ -861,7 +868,8 @@ class Member(models.Model, CacheableMixin):
                 return len(qs) + 1
         elif filter_by == 'Monthly':
             month_date = MonthlyPoints.get_month_starting_day()
-            qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network).order_by(
+            qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network,
+                                                   member__uid__in=members).order_by(
                 '-monthly_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
@@ -870,7 +878,8 @@ class Member(models.Model, CacheableMixin):
         elif filter_by == 'Yearly':
             if year is None:
                 year = datetime.now().year
-            qs = list(MonthlyPoints.objects.filter(date__year=year, network=self.network
+            qs = list(MonthlyPoints.objects.filter(date__year=year, network=self.network,
+                                                   member__uid__in=members
                                                    ).values('member').order_by('member').annotate(
                 points=Sum('monthly_points')).order_by('-points').values_list('member__uid', flat=True))
             try:
@@ -880,35 +889,44 @@ class Member(models.Model, CacheableMixin):
 
     def get_previous_rank(self, filter_by=None, year=None):
         from payments.models import DailyPoints, MonthlyPoints, WeeklyPoints
+        members = Member.objects.filter(
+            network=self.network, state=Member.States.Active.value).exclude(
+            member_role__role__slug='external').values_list('uid', flat=True)
+        today = date.today()
         if filter_by == 'All Time':
             return 1
         elif filter_by == 'Daily':
-            today = date.today()
-            qs = list(DailyPoints.objects.filter(date=today, network=self.network).order_by(
+            previous_day = today - timedelta(days=1)
+            qs = list(DailyPoints.objects.filter(date=previous_day, network=self.network,
+                                                 member__uid__in=members).order_by(
                 '-starting_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
         elif filter_by == 'Yesterday':
-            yesterday = date.today() - timedelta(days=1)
-            qs = list(DailyPoints.objects.filter(date=yesterday, network=self.network).order_by(
+            day_before_yesterday = today - timedelta(days=2)
+            qs = list(DailyPoints.objects.filter(date=day_before_yesterday, network=self.network,
+                                                 member__uid__in=members).order_by(
                 '-starting_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
         elif filter_by == 'Weekly':
-            week_date = WeeklyPoints.get_week_starting_day()
-            qs = list(WeeklyPoints.objects.filter(date=week_date, network=self.network).order_by(
+            last_week_day = today - timedelta(days=7)
+            previous_week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
+            qs = list(WeeklyPoints.objects.filter(date=previous_week_date, network=self.network, member__uid__in=members).order_by(
                 '-starting_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
         elif filter_by == 'Monthly':
-            month_date = MonthlyPoints.get_month_starting_day()
-            qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network).order_by(
+            last_month = date(day=1, month=today.month, year=today.year) - timedelta(days=1)
+            month_date = MonthlyPoints.get_month_starting_day(today=last_month)
+            qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network,
+                                                   member__uid__in=members).order_by(
                 '-starting_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
@@ -917,7 +935,9 @@ class Member(models.Model, CacheableMixin):
         elif filter_by == 'Yearly':
             if year is None:
                 year = datetime.now().year
-            qs = list(MonthlyPoints.objects.filter(date__year=year).values('member').order_by('member').annotate(
+            last_year = int(year) - 1
+            qs = list(MonthlyPoints.objects.filter(date__year=last_year,
+                                                   member__uid__in=members).values('member').order_by('member').annotate(
                 points=Sum('starting_points')).order_by('-points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1

@@ -1,10 +1,15 @@
 
 import datetime
 import json
+import decimal
+import uuid
+
+
 from abc import ABC, abstractmethod
+from django.db.models.query import QuerySet
+
 from rest_framework import serializers
 from rest_framework.fields import DateTimeField
-from uuid import UUID
 
 
 class BaseSerializer(serializers.Serializer):
@@ -21,9 +26,16 @@ class JSONEncoder(json.JSONEncoder):
         if isinstance(obj, (datetime.datetime, datetime.date, datetime.time)):
             return DateTimeField().to_representation(obj)
         elif isinstance(obj, datetime.timedelta):
-            return DateTimeField().to_representation((datetime.datetime.min + obj).time())
-        if isinstance(obj, UUID):
-            return '{}'.format(obj)
+            return str(obj.total_seconds())
+        elif isinstance(obj, decimal.Decimal):
+            return float(obj)
+        elif isinstance(obj, uuid.UUID):
+            return str(obj)
+        elif isinstance(obj, QuerySet):
+            return tuple(obj)
+        elif isinstance(obj, bytes):
+            # Best-effort for binary blobs. See #4187.
+            return obj.decode()
         return super(JSONEncoder, self).default(obj)
 
 encoder = JSONEncoder()
@@ -70,6 +82,8 @@ class BaseModelSerializer(ABC):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
         self.many = kwargs.pop('many', False)
+        self.point = kwargs.pop('point', None)
+
         self.property_type = kwargs.pop('property', 'summarized')
         if len(args):
             self.instance = args[0]

@@ -55,29 +55,41 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
         return 0
 
 
-class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
+class BaseIssueSerializer(BaseModelSerializer):
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        data.update({'my_relations': obj.my_relations})
+        return data
 
-    description = serializers.CharField(source='get_description')
-    comment_count = serializers.CharField(source='comments.count')
-    mentioned_users = serializers.SerializerMethodField()
-    channel = serializers.JSONField(source='get_channel')
-    # last_comments = serializers.SerializerMethodField()
-    # last_likes = serializers.SerializerMethodField()
-    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
-    type = serializers.CharField(source='type_label')
-    status = serializers.CharField(source='status_label')
-    priority = serializers.CharField(source='priority_label')
-    project = serializers.JSONField(source='get_project')
-    product = serializers.JSONField(source='get_product')
+    @cached
+    def _simplified(self, obj):
+        return {
+            'uid': obj.uid,
+            'description': obj.get_description,
+            'title': obj.title,
+            'created': obj.created,
+            'privacy': obj.privacy,
+            'comment_count': obj.comments.count(),
+            'content_privacy': obj.content_privacy,
+            'custom_privacy': obj.formatted_custom_privacy,
+            'mentioned_users': self.get_mentioned_users(obj),
+            'hashtags': obj.hashtags,
+            'type': obj.type_label,
+            'attachment_details': obj.attachment_details,
+            'status': obj.status_label,
+            'closed_date': obj.closed_date,
+            'share_url': obj.share_url,
+            'assigned_user': obj.assigned_user,
+            'author': obj.author,
+            'channel': obj.get_channel,
+            'priority': obj.priority_label,
+            'last_comments': obj.last_comments,
+            'last_likes': obj.last_likes,
+            'product': obj.get_product,
+            'likes_count': obj.likes_count,
+            'project': obj.get_project
+        }
 
-    class Meta:
-        model = Issue
-        fields = ('uid', 'description', 'title', 'created', 'privacy',
-                  'comment_count', 'content_privacy', 'custom_privacy',
-                  'mentioned_users', 'hashtags', 'type', 'attachment_details',
-                  'status', 'closed_date', 'share_url', 'assigned_user',
-                  'author', 'channel', 'priority', 'my_relations',
-                  'last_comments', 'last_likes', 'product', 'likes_count', 'project')
 
     @cached
     def get_mentioned_users(self, obj):
@@ -86,25 +98,72 @@ class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
             return users
         return None
 
-    # def get_last_comments(self, obj):
-    #     if obj.comments.exists():
-    #         comment = obj.comments.select_related('user').first()  # Comment.summary_for_user(self, user)
-    #         return CommentSerializer(instance=comment, network=obj.network).data
-    #     return None
+# class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
 
-    # def get_last_likes(self, obj):
-    #     like = obj.likes.select_related('user').first()
-    #     if like:
-    #         return [LikeSerializer(instance=like).data]
-    #     return None
+#     description = serializers.CharField(source='get_description')
+#     comment_count = serializers.CharField(source='comments.count')
+#     mentioned_users = serializers.SerializerMethodField()
+#     channel = serializers.JSONField(source='get_channel')
+#     # last_comments = serializers.SerializerMethodField()
+#     # last_likes = serializers.SerializerMethodField()
+#     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+#     type = serializers.CharField(source='type_label')
+#     status = serializers.CharField(source='status_label')
+#     priority = serializers.CharField(source='priority_label')
+#     project = serializers.JSONField(source='get_project')
+#     product = serializers.JSONField(source='get_product')
+
+#     class Meta:
+#         model = Issue
+#         fields = ('uid', 'description', 'title', 'created', 'privacy',
+#                   'comment_count', 'content_privacy', 'custom_privacy',
+#                   'mentioned_users', 'hashtags', 'type', 'attachment_details',
+#                   'status', 'closed_date', 'share_url', 'assigned_user',
+#                   'author', 'channel', 'priority', 'my_relations',
+#                   'last_comments', 'last_likes', 'product', 'likes_count', 'project')
+
+#     @cached
+#     def get_mentioned_users(self, obj):
+#         if obj.mentioned_users.exists():
+#             users = UserSerializer(obj.mentioned_users.all(), many=True, property='simplified').data
+#             return users
+#         return None
+
+#     # def get_last_comments(self, obj):
+#     #     if obj.comments.exists():
+#     #         comment = obj.comments.select_related('user').first()  # Comment.summary_for_user(self, user)
+#     #         return CommentSerializer(instance=comment, network=obj.network).data
+#     #     return None
+
+#     # def get_last_likes(self, obj):
+#     #     like = obj.likes.select_related('user').first()
+#     #     if like:
+#     #         return [LikeSerializer(instance=like).data]
+#     #     return None
 
 
 class IssueSerializer(BaseIssueSerializer):
 
-    class Meta(BaseIssueSerializer.Meta):
-        fields = BaseIssueSerializer.Meta.fields + (
-            'development_time', 'elapsed_time', 'number_of_opens',
-            'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number', 'customer')
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        data.update({
+            'my_relations': obj.my_relations,
+            'development_time': obj.development_time,
+            'elapsed_time': obj.elapsed_time,
+            'number_of_opens': obj.number_of_opens,
+            'estimate': obj.estimate,
+            'open_date': obj.open_date,
+            'in_progress_date': obj.in_progress_date,
+            'fix_date': obj.fix_date,
+            'version_number': obj.version_number,
+            'customer': obj.customer
+            })
+        return data
+
+    # class Meta(BaseIssueSerializer.Meta):
+    #     fields = BaseIssueSerializer.Meta.fields + (
+    #         'development_time', 'elapsed_time', 'number_of_opens',
+    #         'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number', 'customer')
 
 
 class ToDoSerializer(BaseModelSerializer):
@@ -188,16 +247,43 @@ class ToDoSerializer(BaseModelSerializer):
 #         return None
 
 
+
 class CustomerSerializer(BaseIssueSerializer):
 
-    deal_type = serializers.CharField(source='deal_type_slug')
-    sales_channel = serializers.CharField(source='sales_channel_slug')
-    customer_type = serializers.CharField(source='customer_type_slug')
-    address = serializers.JSONField(source='address_serialized_data')
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        data.update({
+            'my_relations': obj.my_relations,
+            'deal_size': obj.deal_size,
+            'currency': obj.currency_id,
+            'deal_type': obj.deal_type_slug,
+            'sales_channel': obj.sales_channel_slug,
+            'customer_type': obj.customer_type_slug,
+            'address': obj.address_serialized_data,
+            'development_time': obj.development_time,
+            'elapsed_time': obj.elapsed_time,
+            'number_of_opens': obj.number_of_opens,
+            'estimate': obj.estimate,
+            'open_date': obj.open_date,
+            'in_progress_date': obj.in_progress_date,
+            'fix_date': obj.fix_date,
+            'version_number': obj.version_number
+            })
+        return data
 
-    class Meta:
-        model = Customer
-        fields = BaseIssueSerializer.Meta.fields + (
-            'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type', 'address',
-            'development_time', 'elapsed_time', 'number_of_opens',
-            'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number')
+
+
+# class CustomerSerializer(BaseIssueSerializer):
+
+#     deal_type = serializers.CharField(source='deal_type_slug')
+#     sales_channel = serializers.CharField(source='sales_channel_slug')
+#     customer_type = serializers.CharField(source='customer_type_slug')
+#     address = serializers.JSONField(source='address_serialized_data')
+
+#     class Meta:
+#         model = Customer
+#         fields = BaseIssueSerializer.Meta.fields + (
+#             'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type', 'address',
+#             'development_time', 'elapsed_time', 'number_of_opens',
+#             'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number')
+

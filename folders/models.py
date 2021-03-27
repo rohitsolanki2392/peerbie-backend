@@ -153,7 +153,7 @@ class Folder(CacheableMixin, models.Model):
         else:
             obj_type = "folder"
         if getattr(self, 'user_items', None):
-            queryset = self.get_issue_with_status(self.Status.OPEN.value, obj_type)
+            queryset = self.get_issue_with_status(Issue.Status.OPEN.value, obj_type)
             return queryset.filter(uid__in=self.user_items.split(', ')).count()
         return 0
 

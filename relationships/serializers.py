@@ -62,8 +62,8 @@ class RelationshipSerializer(serializers.ModelSerializer):
                 }
 
     def get_user(self, obj):
-        from users.serializers import SimplifiedUserSerializer
-        return SimplifiedUserSerializer(instance=self.user).data
+        from users.serializers import UserSerializer
+        return UserSerializer(instance=self.user, property='simplified').data
 
     def get_favorite_id(self, obj):
         if self.member:

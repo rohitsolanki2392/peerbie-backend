@@ -12,7 +12,7 @@ from users.serializers import UserSerializer, ImageSerializer
 from uploads.serializers import UploadSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
 from utils.cache.utils import cached
-from api.serializers import BaseSerializer
+from api.serializers import BaseSerializer, BaseModelSerializer
 
 
 class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -206,9 +206,8 @@ class MemberSerializer(serializers.ModelSerializer, BaseSerializer):
                   'user_items'
                   ]
 
-    @cached
     def get_user(self, obj):
-        return UserSerializer.get_serialized_user(obj.user)
+        return UserSerializer(obj.user).data
 
     @cached
     def get_member_role(self, obj):
@@ -236,30 +235,50 @@ class MemberSerializer(serializers.ModelSerializer, BaseSerializer):
             end_time__date=date.today()).exists()
 
 
-class MemberBaseSerializer(serializers.ModelSerializer, BaseSerializer):
-    images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
-    username = serializers.CharField(source='user.username')
-    first_name = serializers.CharField(source='user.first_name')
-    last_name = serializers.CharField(source='user.last_name')
-    user_id = serializers.CharField(source='user.id')
-    name = serializers.CharField(source='user.profile.get_full_name', read_only=True)
-    primary_role = serializers.CharField(source='get_primary_role')
-    formatted_role = serializers.CharField(source='get_formatted_role')
-    manager = serializers.SerializerMethodField()
+class MemberBaseSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Member
-        fields = ('username', 'uid', 'first_name', 'last_name', 'user_id', 'formatted_role',
-                  'images', 'name', 'primary_role', 'formatted_role', 'availability_status', 'paid',
-                  'manager')
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(MemberBaseSerializer, self).__init__(*args, **kwargs)
+    @cached
+    def _simplified(self, obj):
+        data = UserSerializer(obj.user, property='simplified').data
+        data.update({
+            'primary_role': obj.get_primary_role,
+            'formatted_role': obj.get_formatted_role,
+            'manager': True if Member.objects.filter(manager=obj).exists() else False,
+            'uid': obj.uid,
+            'availability_status': obj.availability_status,
+            'paid': obj.paid
+        })
+        return data
 
-    def get_manager(self, obj):
-        return True if Member.objects.filter(manager=obj).exists() else False
+
+# class MemberBaseSerializer(serializers.ModelSerializer, BaseSerializer):
+#     images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
+#     username = serializers.CharField(source='user.username')
+#     first_name = serializers.CharField(source='user.first_name')
+#     last_name = serializers.CharField(source='user.last_name')
+#     user_id = serializers.CharField(source='user.id')
+#     name = serializers.CharField(source='user.profile.get_full_name', read_only=True)
+#     primary_role = serializers.CharField(source='get_primary_role')
+#     formatted_role = serializers.CharField(source='get_formatted_role')
+#     manager = serializers.SerializerMethodField()
+#
+#     class Meta:
+#         model = Member
+#         fields = ('username', 'uid', 'first_name', 'last_name', 'user_id', 'formatted_role',
+#                   'images', 'name', 'primary_role', 'formatted_role', 'availability_status', 'paid',
+#                   'manager')
+#
+#     def __init__(self, *args, **kwargs):
+#         self.network = kwargs.pop('network', None)
+#         self.user = kwargs.pop('user', None)
+#         super(MemberBaseSerializer, self).__init__(*args, **kwargs)
+#
+#     def get_manager(self, obj):
+#         return True if Member.objects.filter(manager=obj).exists() else False
 
 
 class ChannelMemberSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -306,7 +325,7 @@ class ChannelMemberSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer.get_serialized_user(obj.member.user, network=obj.member.network, user=obj.member.user)
+        return UserSerializer(obj.member.user, network=obj.member.network, user=obj.member.user).data
 
 
 class ChannelSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -340,6 +359,6 @@ class ChannelSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_moderator(self, obj):
-        return UserSerializer.get_serialized_user(obj.moderator, network=obj.network, user=obj.moderator)
+        return UserSerializer(obj.moderator, network=obj.network, user=obj.moderator).data
 
         # return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data

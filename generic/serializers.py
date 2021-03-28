@@ -11,7 +11,8 @@ from network_settings.models import Location
 from networks.models import Member, Network
 from uploads.models import Upload
 from utils.cache.utils import cached
-from api.serializers import BaseSerializer
+from api.serializers import BaseSerializer, BaseModelSerializer
+from users.models import get_user_full_name
 
 
 class GenericBaseSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -38,18 +39,25 @@ class RatingSerializer(serializers.ModelSerializer, BaseSerializer):
     network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.only('uid').all(), required=False)
 
 
-class CommentParentSerializer(serializers.ModelSerializer, BaseSerializer):
 
-    #parent_username = serializers.SerializerMethodField()
-    parent_username = serializers.CharField(source='user.profile.get_full_name')
+class CommentParentSerializer(BaseModelSerializer):
 
-    content_type = serializers.SerializerMethodField()
-    user = serializers.SerializerMethodField()
+    @cached
+    def _summarized(self, obj):
+        return {
+            'parent_username': get_user_full_name(obj.user), 
+            'content_type': self.get_content_type(obj), 
+            'content_uid': obj.content_uid,
+            'uid': obj.uid, 
+            'text':obj.text, 
+            'user': self.get_user(obj), 
+            'created': obj.created, 
+            'attachment_details': obj.attachment_details
+            }
 
-    class Meta:
-        model = Comment
-        fields = ('parent_username', 'content_type', 'content_uid',
-                  'uid', 'text', 'user', 'created', 'attachment_details')
+    @cached
+    def _simplified(self, obj):
+        return {}
 
     def get_content_type(self, obj):
         return obj.content_type.model if obj.content_type else None
@@ -57,56 +65,79 @@ class CommentParentSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer.get_serialized_user(obj.user)
-
-        # return UserSerializer(instance=obj.user).data
-
-    # def get_parent_username(self, obj):
-    #     return self.get_user(self.user)['name']
+        return UserSerializer(obj.user).data
 
 
-class CommentSerializer(serializers.ModelSerializer, BaseSerializer):
+# class CommentParentSerializer(serializers.ModelSerializer, BaseSerializer):
 
-    parent = serializers.SerializerMethodField()
-    mentioned_users = serializers.SerializerMethodField()
-    content_type = serializers.SerializerMethodField()
-    hashtags = serializers.SerializerMethodField(method_name='get_tags')
-    like_count = serializers.SerializerMethodField()
-    user = serializers.SerializerMethodField()
-    children_count = serializers.SerializerMethodField()
-    children = serializers.SerializerMethodField()
-    my_relations = serializers.SerializerMethodField(read_only=True)
+#     #parent_username = serializers.SerializerMethodField()
+#     parent_username = serializers.CharField(source='user.profile.get_full_name')
 
-    class Meta:
-        model = Comment
-        fields = ('uid', 'text', 'parent', 'mentioned_users', 'content_type', 'content_uid',
-                  'created', 'hashtags', 'attachment_details', 'like_count', 'children_count',
-                  'children', 'user', 'my_relations')
+#     content_type = serializers.SerializerMethodField()
+#     user = serializers.SerializerMethodField()
 
-    def get_my_relations(self, obj):
-        return obj.my_relations(self.user) if self.user else None
+#     class Meta:
+#         model = Comment
+#         fields = ('parent_username', 'content_type', 'content_uid',
+#                   'uid', 'text', 'user', 'created', 'attachment_details')
+
+#     def get_content_type(self, obj):
+#         return obj.content_type.model if obj.content_type else None
+
+#     @cached
+#     def get_user(self, obj):
+#         from users.serializers import UserSerializer
+#         return UserSerializer(obj.user).data
+
+#         # return UserSerializer(instance=obj.user).data
+
+#     # def get_parent_username(self, obj):
+#     #     return self.get_user(self.user)['name']
+
+
+class CommentSerializer(BaseModelSerializer):
+
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+
+        data.update({
+            'my_relations': self.get_my_relations(obj)
+            })
+
+        return data
+
+    @cached
+    def _simplified(self, obj):
+        return {'uid': obj.uid,
+                'text': obj.text,
+                'parent': self.get_parent(obj),
+                'mentioned_users': self.get_mentioned_users(obj),
+                'content_type': obj.content_type.model if obj.content_type_id else None,
+                'content_uid': obj.content_uid,
+                'created': obj.created,
+                'hashtags': self.get_tags(obj),
+                'attachment_details': obj.attachment_details,
+                'like_count': obj.likes.count(),
+                'children_count': obj.children.count(),
+                'children': self.get_children(obj),
+                'user': self.get_user(obj)
+                }
 
     @cached
     def get_parent(self, obj):
         if obj.parent_id:
-            data = CommentParentSerializer(instance=obj.parent, read_only=True).data
+            data = CommentParentSerializer(instance=obj.parent).data
             # data['parent'] = True
             return data
         return None
 
-    def get_content_type(self, obj):
-        return obj.content_type.model if obj.content_type_id else None
-
     @cached
     def get_mentioned_users(self, obj):
-        from users.serializers import SimplifiedUserSerializer
-        network = obj.network
+        from users.serializers import UserSerializer
         if obj.mentioned_users.exists():
-            return SimplifiedUserSerializer(
-                    obj.mentioned_users.select_related('profile').prefetch_related(
-                        'profile__images').all(), many=True, read_only=True).data
-            # return [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.select_related('profile').prefetch_related(
-            #         'profile__images').all()]
+            return UserSerializer(
+                obj.mentioned_users.select_related('profile').prefetch_related(
+                    'profile__images').all(), network=obj.network, many=True, property='simplified').data
         else:
             return None
 
@@ -114,18 +145,12 @@ class CommentSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_tags(self, obj):
         return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid', 'name')]
 
-    def get_like_count(self, obj):
-        return obj.likes.count()
-
-    def get_children_count(self, obj):
-        return obj.children.count()
-
     @cached
     def get_children(self, obj):
         from users.serializers import UserSerializer
         network = self.network or obj.network
         return [{'uid': child.uid, 'text': child.text,
-                 'user': UserSerializer.get_serialized_user(child.user, network=network)} for child in obj.comment_set.select_related(
+                 'user': UserSerializer(child.user, network=network).data} for child in obj.comment_set.select_related(
                 'user', 'user__profile').prefetch_related('user__profile__images').only(
                 'uid', 'text', 'user', 'user__profile', 'user__profile__images')]
 
@@ -133,9 +158,83 @@ class CommentSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = obj.network
-        return UserSerializer.get_serialized_user(obj.user, network=network)
+        return UserSerializer(obj.user, network=network).data
 
-        # return UserSerializer(instance=obj.user, network=network, read_only=True).data
+    def get_my_relations(self, obj):
+        return obj.my_relations(self.user) if self.user else None
+
+
+# class CommentSerializer(serializers.ModelSerializer, BaseSerializer):
+
+#     parent = serializers.SerializerMethodField()
+#     mentioned_users = serializers.SerializerMethodField()
+#     content_type = serializers.SerializerMethodField()
+#     hashtags = serializers.SerializerMethodField(method_name='get_tags')
+#     like_count = serializers.SerializerMethodField()
+#     user = serializers.SerializerMethodField()
+#     children_count = serializers.SerializerMethodField()
+#     children = serializers.SerializerMethodField()
+#     my_relations = serializers.SerializerMethodField(read_only=True)
+
+#     class Meta:
+#         model = Comment
+#         fields = ('uid', 'text', 'parent', 'mentioned_users', 'content_type', 'content_uid',
+#                   'created', 'hashtags', 'attachment_details', 'like_count', 'children_count',
+#                   'children', 'user', 'my_relations')
+
+#     def get_my_relations(self, obj):
+#         return obj.my_relations(self.user) if self.user else None
+
+#     @cached
+#     def get_parent(self, obj):
+#         if obj.parent_id:
+#             data = CommentParentSerializer(instance=obj.parent, read_only=True).data
+#             # data['parent'] = True
+#             return data
+#         return None
+
+#     def get_content_type(self, obj):
+#         return obj.content_type.model if obj.content_type_id else None
+
+#     @cached
+#     def get_mentioned_users(self, obj):
+#         from users.serializers import SimplifiedUserSerializer
+#         network = obj.network
+#         if obj.mentioned_users.exists():
+#             # return UserSerializer(
+#             #     obj.mentioned_users.select_related('profile').prefetch_related(
+#             #         'profile__images').all(), network=network, many=True, read_only=True).data
+#             return [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.select_related('profile').prefetch_related(
+#                     'profile__images').all()]
+#         else:
+#             return None
+
+#     @cached
+#     def get_tags(self, obj):
+#         return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid', 'name')]
+
+#     def get_like_count(self, obj):
+#         return obj.likes.count()
+
+#     def get_children_count(self, obj):
+#         return obj.children.count()
+
+#     @cached
+#     def get_children(self, obj):
+#         from users.serializers import UserSerializer
+#         network = self.network or obj.network
+#         return [{'uid': child.uid, 'text': child.text,
+#                  'user': UserSerializer(child.user, network=network).data} for child in obj.comment_set.select_related(
+#                 'user', 'user__profile').prefetch_related('user__profile__images').only(
+#                 'uid', 'text', 'user', 'user__profile', 'user__profile__images')]
+
+#     @cached
+#     def get_user(self, obj):
+#         from users.serializers import UserSerializer
+#         network = obj.network
+#         return UserSerializer(obj.user, network=network).data
+
+#         # return UserSerializer(instance=obj.user, network=network, read_only=True).data
 
 
 class FlagSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -177,7 +276,7 @@ class RSVPSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = obj.post.network if getattr(obj, 'post', None) else getattr(obj.content, 'network', None)
-        return UserSerializer.get_serialized_user(obj.user, network=network, user=obj.user)
+        return UserSerializer(obj.user, network=network, user=obj.user).data
 
 
 class LikeSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -193,7 +292,7 @@ class LikeSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = obj.post.network if getattr(obj, 'post', None) else getattr(obj.content, 'network', None)
-        return UserSerializer.get_serialized_user(obj.user, network=network, user=obj.user)
+        return UserSerializer(obj.user, network=network, user=obj.user).data
 
 
 class ShareSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -241,7 +340,7 @@ class WelcomeSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer.get_serialized_user(obj.user)
+        return UserSerializer(obj.user).data
 
 
 

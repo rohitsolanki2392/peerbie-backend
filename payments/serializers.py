@@ -6,7 +6,9 @@ from rest_framework import serializers
 from networks.serializers import NetworkBaseSerializer
 from payments.models import Transaction, NetworkCurrentPlan, PointTotal
 from users.serializers import UserSerializer, ImageSerializer
-from api.serializers import BaseSerializer
+from api.serializers import BaseSerializer, BaseModelSerializer
+from utils.cache.utils import cached
+from networks.models import Member
 
 
 class TransactionSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -56,7 +58,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
                   'subscription_plan', 'trial_end', 'cancel_at', 'purchased_plan')
 
     def get_network(self, obj):
-        if obj.network:
+        if obj.network_id:
             return NetworkBaseSerializer(instance=obj.network).data
         return None
 
@@ -78,6 +80,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
 
     def get_purchased_plan(self, obj):
         return obj.subscription_created_date != obj.termination_request_date
+
 
 class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
     user = serializers.SerializerMethodField()
@@ -105,7 +108,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserSerializer(instance=obj.user, context={'network': obj.network}).data
 
     def get_network(self, obj):
-        if obj.network:
+        if obj.network_id:
             return NetworkBaseSerializer(instance=obj.network).data
         return None
 
@@ -153,19 +156,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         return obj.subscription_created_date != obj.termination_request_date
 
 
-class NetworkRewardSerializer(serializers.ModelSerializer, BaseSerializer):
-    points = serializers.SerializerMethodField()
-    images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
-    username = serializers.CharField(source='user.username')
-    first_name = serializers.CharField(source='user.first_name')
-    last_name = serializers.CharField(source='user.last_name')
-    user_id = serializers.CharField(source='user.id')
-    name = serializers.CharField(source='user.profile.get_full_name', read_only=True)
-    primary_role = serializers.CharField(source='get_primary_role')
-    formatted_role = serializers.CharField(source='get_formatted_role')
-    starting_point = serializers.SerializerMethodField()
-    current_rank = serializers.SerializerMethodField()
-    previous_rank = serializers.SerializerMethodField()
+class NetworkRewardSerializer(BaseModelSerializer):
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -175,14 +166,25 @@ class NetworkRewardSerializer(serializers.ModelSerializer, BaseSerializer):
         self.year = request_data.get('year', None)
         super(NetworkRewardSerializer, self).__init__(*args, **kwargs)
 
-    class Meta:
-        from networks.models import Member
-        """Defining serializer meta data."""
-        model = Member
-        fields = ['points', 'username', 'first_name', 'last_name', 'user_id', 'formatted_role',
-                  'starting_point', 'name', 'primary_role', 'formatted_role', 'images',
-                  'current_rank', 'previous_rank'
-                  ]
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        data.update({
+            'points': self.get_points(obj),
+            'starting_point': self.get_starting_point(obj),
+            'current_rank': self.get_current_rank(obj),
+            'previous_rank': self.get_previous_rank(obj)
+        })
+        return data
+
+    @cached
+    def _simplified(self, obj):
+        data = UserSerializer(obj.user, property='simplified').data
+        data.update({
+            'primary_role': obj.get_primary_role,
+            'formatted_role': obj.get_formatted_role,
+            'uid': obj.uid
+        })
+        return data
 
     def get_points(self, obj):
         starting_point, points = obj.get_points(self.filter_by, self.year)
@@ -197,3 +199,49 @@ class NetworkRewardSerializer(serializers.ModelSerializer, BaseSerializer):
 
     def get_previous_rank(self, obj):
         return obj.get_previous_rank(self.filter_by, self.year)
+
+
+# class NetworkRewardSerializer(serializers.ModelSerializer, BaseSerializer):
+#     points = serializers.SerializerMethodField()
+#     images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
+#     username = serializers.CharField(source='user.username')
+#     first_name = serializers.CharField(source='user.first_name')
+#     last_name = serializers.CharField(source='user.last_name')
+#     user_id = serializers.CharField(source='user.id')
+#     name = serializers.CharField(source='user.profile.get_full_name', read_only=True)
+#     primary_role = serializers.CharField(source='get_primary_role')
+#     formatted_role = serializers.CharField(source='get_formatted_role')
+#     starting_point = serializers.SerializerMethodField()
+#     current_rank = serializers.SerializerMethodField()
+#     previous_rank = serializers.SerializerMethodField()
+#
+#     def __init__(self, *args, **kwargs):
+#         self.network = kwargs.pop('network', None)
+#         self.user = kwargs.pop('user', None)
+#         request_data = kwargs.pop('request_data', {})
+#         self.filter_by = request_data.get('filter_by', 'Daily')
+#         self.year = request_data.get('year', None)
+#         super(NetworkRewardSerializer, self).__init__(*args, **kwargs)
+#
+#     class Meta:
+#         from networks.models import Member
+#         """Defining serializer meta data."""
+#         model = Member
+#         fields = ['points', 'username', 'first_name', 'last_name', 'user_id', 'formatted_role',
+#                   'starting_point', 'name', 'primary_role', 'formatted_role', 'images',
+#                   'current_rank', 'previous_rank'
+#                   ]
+#
+#     def get_points(self, obj):
+#         starting_point, points = obj.get_points(self.filter_by, self.year)
+#         return points
+#
+#     def get_starting_point(self, obj):
+#         starting_point, points = obj.get_points(self.filter_by, self.year)
+#         return starting_point
+#
+#     def get_current_rank(self, obj):
+#         return obj.get_current_rank(self.filter_by, self.year)
+#
+#     def get_previous_rank(self, obj):
+#         return obj.get_previous_rank(self.filter_by, self.year)

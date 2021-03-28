@@ -3215,7 +3215,7 @@ class MemberRewardsView(BaseView):
 
         queryset = Member.objects.filter(
             network=network, state=Member.States.Active.value).exclude(
-            member_role__role__slug='external')
+            member_role__role__slug='external').select_related('user', 'user__profile')
         # return self.paginate(queryset)
 
         serializer = NetworkRewardSerializer(

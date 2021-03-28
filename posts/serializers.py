@@ -311,7 +311,7 @@ class PostSerializer(BaseModelSerializer):
     @cached
     def get_choices(self, obj):
         if obj.type == Post.Types.QUESTION.value:
-            return ChoiceSerializer(obj.choices.all(), many=True)
+            return ChoiceSerializer(obj.choices.all(), many=True).data
         return None
 
     @cached

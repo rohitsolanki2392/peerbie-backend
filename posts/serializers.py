@@ -67,13 +67,13 @@ class ChoiceSerializer(BaseModelSerializer):
 #         return 0
 
 
-class VoteSerializer(serializers.ModelSerializer, BaseSerializer):
+# class VoteSerializer(serializers.ModelSerializer, BaseSerializer):
 
-    choice = ChoiceSerializer()
+#     choice = ChoiceSerializer()
 
-    class Meta:
-        model = Vote
-        fields = "__all__"
+#     class Meta:
+#         model = Vote
+#         fields = "__all__"
 
 
 class VoteSerializer(BaseModelSerializer):

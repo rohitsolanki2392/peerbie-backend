@@ -121,7 +121,7 @@ class PostSerializer(BaseModelSerializer):
                 'commentable': obj.commentable,
                 'condition': Post.ConditionType.to_slug(obj.condition),
                 'created': obj.created,
-                'custom_privacy': obj.custom_privacy,
+                'custom_privacy': obj.formatted_custom_privacy,
                 'duration': obj.duration,
                 'ends': obj.ends,
                 'join_url': obj.join_url,
@@ -172,7 +172,7 @@ class PostSerializer(BaseModelSerializer):
             'share_url': obj.share_url,
             'title': obj.title,
             'body': obj.body,
-            'custom_privacy': obj.custom_privacy,
+            'custom_privacy': obj.formatted_custom_privacy,
             'content_privacy': obj.content_privacy,
             'created': obj.created
         }

@@ -243,7 +243,7 @@ class NetworkListView(generics.GenericAPIView):
 
         sub_type_resp = {}
         # if type_resp is None:
-        sub_type = data.get('sub_type')
+        sub_type = data.get('sub_type', '')
         channel_type = sub_type.upper()
         if network_type and sub_type:
             for k, j in CONFIGURATIONS[network_type].items():

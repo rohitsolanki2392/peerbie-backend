@@ -87,7 +87,6 @@ class VoteSerializer(BaseModelSerializer):
         return {'uid': obj.uid,
                 'user': obj.user_id,
                 'created': obj.created,
-                'order': obj.order,
                 'choice': ChoiceSerializer(obj.choice).data
                 }
 

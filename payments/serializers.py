@@ -26,7 +26,7 @@ class TransactionSerializer(serializers.ModelSerializer, BaseSerializer):
                   'subscription_stripe_data', 'action')
 
     def get_user(self, obj):
-        return UserSerializer(instance=obj.user, context={'network': obj.network}).data
+        return UserSerializer(instance=obj.user, network=obj.network, context={'network': obj.network}).data
 
     def get_network(self, obj):
         if obj.network:

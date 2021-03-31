@@ -105,7 +105,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
                   'payment_method', 'cancel_at', 'subscription_stripe_data', 'purchased_plan')
 
     def get_user(self, obj):
-        return UserSerializer(instance=obj.user, context={'network': obj.network}).data
+        return UserSerializer(instance=obj.user, network=obj.network, context={'network': obj.network}).data
 
     def get_network(self, obj):
         if obj.network_id:

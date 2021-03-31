@@ -45,7 +45,8 @@ class AuthTokenRefreshSerializer(TokenRefreshSerializer):
 
 class UserAddressSerializer(serializers.ModelSerializer):
 
-    address = AddressSerializer()
+    # address = AddressSerializer()
+    address = serializers.SerializerMethodField()
 
     class Meta:
         """Defining serializer meta data."""
@@ -57,6 +58,9 @@ class UserAddressSerializer(serializers.ModelSerializer):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
         super(UserAddressSerializer, self).__init__(*args, **kwargs)
+
+    def get_address(self, obj):
+        return AddressSerializer(obj.address).data if obj.address_id else None
 
 
 class ProfileSerializer(serializers.ModelSerializer):
@@ -81,8 +85,12 @@ class ProfileSerializer(serializers.ModelSerializer):
     # availableVoucherCount = serializers.SerializerMethodField()
     membershipCount = serializers.CharField(source='get_membership_count')
     # voucherCount = serializers.SerializerMethodField()
-    images = UploadSerializer(many=True, read_only=True)
-    country = CountrySerializer()
+    # images = UploadSerializer(many=True, read_only=True)
+    images = serializers.SerializerMethodField(method_name='get_images')
+
+    country = serializers.SerializerMethodField(method_name='get_country')
+
+    # country = CountrySerializer()
     # galleryCount = serializers.SerializerMethodField()
     currentLocation = UserAddressSerializer(source='current_location')
     hometownLocation = UserAddressSerializer(source='hometown_location')
@@ -110,6 +118,12 @@ class ProfileSerializer(serializers.ModelSerializer):
                    'zoom_token', 'zoom_user_id', 'zoom_acc_id', 'user', 'contact', 'image',
                    'city', 'startup_type', 'language',
                    'current_location', 'hometown_location')
+
+    def get_images(self, obj):
+        return UploadSerializer(obj.images.all(), many=True).data if obj.images.exists() else None
+
+    def get_country(self, obj):
+        return CountrySerializer(obj.country).data if obj.country_id else None
 
     def get_name(self, obj):
         return obj.get_full_name

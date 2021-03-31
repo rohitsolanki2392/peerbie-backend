@@ -238,7 +238,7 @@ class UserMuteView(BaseView):
     def get(self, request, username, format=None):
         """Get the user's details"""
         user = get_object_or_404(User.objects.only('id'), username=username)
-        queryset = UserNotification.objects.filter(user=user)
+        queryset = UserNotification.objects.filter(user=user).select_related('user', 'user__profile')
 
         return self.paginate(queryset)
 

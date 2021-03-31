@@ -20,7 +20,8 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
     android_app_url = serializers.CharField(source='and_app_url')
     android_app_id = serializers.CharField(source='and_app_id')
     android_package_name = serializers.CharField(source='and_package_name')
-    logo = UploadSerializer()
+    # logo = UploadSerializer()
+    logo = serializers.SerializerMethodField()
     muted = serializers.SerializerMethodField()
     active_members_count = serializers.SerializerMethodField()
     pending_membership_count = serializers.SerializerMethodField()
@@ -47,6 +48,9 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
     def __init__(self, *args, **kwargs):
         # self.user = kwargs.pop('user', None)
         super(NetworkSerializer, self).__init__(*args, **kwargs)
+
+    def get_logo(self, obj):
+        return UploadSerializer(obj.logo).data if obj.logo_id else None
 
     def get_muted(self, obj):
         return UserNetworkNotificationSetting.objects.filter(
@@ -86,7 +90,8 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
 class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
 
     android_app_url = serializers.CharField(source='and_app_url')
-    logo = UploadSerializer()
+    # logo = UploadSerializer()
+    logo = serializers.SerializerMethodField()
     name = serializers.CharField(source='formatted_name')
     invite_only = serializers.SerializerMethodField()
     admin_username = serializers.CharField(source='admin.username')
@@ -106,6 +111,9 @@ class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
 
     def __init__(self, *args, **kwargs):
         super(NetworkBaseSerializer, self).__init__(*args, **kwargs)
+
+    def get_logo(self, obj):
+        return UploadSerializer(obj.logo).data if obj.logo_id else None
 
     def get_invite_only(self, obj):
         return obj.api_request_state == obj.ApiRequestStates.Invite_Only.value
@@ -129,30 +137,34 @@ class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
         return roles
 
 
-class MemberListSerializer(serializers.ModelSerializer, BaseSerializer):
+class MemberListSerializer(BaseModelSerializer):
 
-    favorite_id = serializers.CharField(source='folder_id')
-    role_slug = serializers.SerializerMethodField()
-    # member_type = serializers.CharField(source='get_type_display')
-    role = serializers.SerializerMethodField()
-    my_todo_list_id = serializers.CharField(source='todolist_id')
-    validation_method = serializers.SerializerMethodField()
-    network = NetworkBaseSerializer()
-    manager = serializers.SerializerMethodField()
-    start_day = serializers.SerializerMethodField()
-    end_day = serializers.SerializerMethodField()
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        data.update({'state': obj.state})
+        return data
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(MemberListSerializer, self).__init__(*args, **kwargs)
-
-    class Meta:
-        model = Member
-        fields = ('favorite_id', 'bio_line', 'uid', 'activity_notification_count',
-                  'role_slug', 'member_type', 'visibility', 'state', 'role',
-                  'my_todo_list_id', 'account_notification_count', 'availability_status',
-                  'validation_method', 'network', 'paid', 'manager', 'start_day', 'end_day')
+    @cached
+    def _simplified(self, obj):
+        return {
+            'uid': obj.uid,
+            'my_todo_list_id': obj.todolist_id,
+            'role_slug': self.get_role_slug(obj),
+            'favorite_id': obj.folder_id,
+            'validation_method': self.get_validation_method(obj),
+            'manager': self.get_manager(obj),
+            'network': NetworkBaseSerializer(obj.network).data,
+            'start_day': self.get_start_day(obj),
+            'end_day': self.get_end_day(obj),
+            'bio_line': obj.bio_line,
+            'role': self.get_role(obj),
+            'member_type': obj.member_type,
+            'availability_status': obj.availability_status,
+            'visibility': obj.visibility,
+            'joined': obj.joined, 'paid': obj.paid,
+            'activity_notification_count': obj.activity_notification_count,
+            'account_notification_count': obj.account_notification_count
+        }
 
     def get_role_slug(self, obj):
         return obj.member_role.role.slug if (obj.member_role and obj.member_role.role) else None
@@ -177,47 +189,97 @@ class MemberListSerializer(serializers.ModelSerializer, BaseSerializer):
             end_time__date=date.today()).exists()
 
 
-class MemberSerializer(serializers.ModelSerializer, BaseSerializer):
+# class MemberListSerializer(serializers.ModelSerializer, BaseSerializer):
+#
+#     favorite_id = serializers.CharField(source='folder_id')
+#     role_slug = serializers.SerializerMethodField()
+#     # member_type = serializers.CharField(source='get_type_display')
+#     role = serializers.SerializerMethodField()
+#     my_todo_list_id = serializers.CharField(source='todolist_id')
+#     validation_method = serializers.SerializerMethodField()
+#     network = NetworkBaseSerializer()
+#     manager = serializers.SerializerMethodField()
+#     start_day = serializers.SerializerMethodField()
+#     end_day = serializers.SerializerMethodField()
+#
+#     def __init__(self, *args, **kwargs):
+#         self.network = kwargs.pop('network', None)
+#         self.user = kwargs.pop('user', None)
+#         super(MemberListSerializer, self).__init__(*args, **kwargs)
+#
+#     class Meta:
+#         model = Member
+#         fields = ('favorite_id', 'bio_line', 'uid', 'activity_notification_count',
+#                   'role_slug', 'member_type', 'visibility', 'state', 'role',
+#                   'my_todo_list_id', 'account_notification_count', 'availability_status',
+#                   'validation_method', 'network', 'paid', 'manager', 'start_day', 'end_day')
+#
+#     def get_role_slug(self, obj):
+#         return obj.member_role.role.slug if (obj.member_role and obj.member_role.role) else None
+#
+#     def get_role(self, obj):
+#         return obj.role.name if obj.role else None
+#
+#     def get_validation_method(self, obj):
+#         return obj.role.validation_method if obj.role else None
+#
+#     def get_manager(self, obj):
+#         return True if Member.objects.filter(manager=obj).exists() else False
+#
+#     def get_start_day(self, obj):
+#         return UserActivityLog.objects.filter(
+#             user=obj.user, network=obj.network,
+#             start_time__date=date.today()).exists()
+#
+#     def get_end_day(self, obj):
+#         return UserActivityLog.objects.filter(
+#             user=obj.user, network=obj.network,
+#             end_time__date=date.today()).exists()
 
-    user = serializers.SerializerMethodField()
-    # availabilityStatusChoices = serializers.SerializerMethodField(method_name='availability_status_choices')
-    my_todo_list_id = serializers.CharField(source='todolist_id')
-    member_role = serializers.SerializerMethodField(method_name='get_member_role')
-    favorite_id = serializers.CharField(source='folder_id')
-    # member_type = serializers.CharField(source='get_type_display')
-    validation_method = serializers.SerializerMethodField()
-    network = NetworkBaseSerializer()
-    manager = serializers.SerializerMethodField()
-    start_day = serializers.SerializerMethodField()
-    end_day = serializers.SerializerMethodField()
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(MemberSerializer, self).__init__(*args, **kwargs)
+class MemberSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Member
-        fields = ['uid', 'bio_line', 'formatted_role', 'member_role', 'my_relations',
-                  'todolist_id', 'state', 'user', 'my_todo_list_id',
-                  'favorite_id', 'member_type', 'availability_status', 'verification_email',
-                  'validated', 'visibility', 'joined', 'posts_last_seen',
-                  'validation_method', 'network', 'paid', 'manager', 'start_day', 'end_day', 'user',
-                  'user_items'
-                  ]
-
-    def get_user(self, obj):
-        return UserSerializer(obj.user).data
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        data.update({'posts_last_seen': obj.posts_last_seen,
+                     'my_relations': obj.my_relations,
+                     'state': obj.state, 'validated': obj.validated})
+        return data
 
     @cached
-    def get_member_role(self, obj):
+    def _simplified(self, obj):
+        return {
+            'uid': obj.uid,
+            'my_todo_list_id': obj.todolist_id,
+            'user': self.get_user(obj),
+            'member_role': self.member_role(obj),
+            'favorite_id': obj.folder_id,
+            'validation_method': self.get_validation_method(obj),
+            'manager': self.get_manager(obj),
+            'network': NetworkBaseSerializer(obj.network).data,
+            'start_day': self.get_start_day(obj),
+            'end_day': self.get_end_day(obj),
+            'bio_line': obj.bio_line,
+            'formatted_role': obj.formatted_role,
+            'todolist_id': obj.todolist_id,
+            'member_type': obj.member_type,
+            'availability_status': obj.availability_status,
+            'verification_email': obj.verification_email,
+            'visibility': obj.visibility,
+            'joined': obj.joined, 'paid': obj.paid,
+            'user_items': obj.user_items
+        }
+
+    def get_user(self, obj):
+        return UserSerializer(obj.user).data if obj.user_id else None
+
+    def member_role(self, obj):
         data = {}
         if obj.member_role:
             data = obj.member_role.role.summarized_for_user(obj.user, obj)
         data['info'] = obj.role_details
         return data
 
-    @cached
     def get_validation_method(self, obj):
         return obj.role.validation_method if obj.role else None
 
@@ -233,6 +295,64 @@ class MemberSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserActivityLog.objects.filter(
             user=obj.user, network=obj.network,
             end_time__date=date.today()).exists()
+
+
+# class MemberSerializer(serializers.ModelSerializer, BaseSerializer):
+#
+#     user = serializers.SerializerMethodField()
+#     # availabilityStatusChoices = serializers.SerializerMethodField(method_name='availability_status_choices')
+#     my_todo_list_id = serializers.CharField(source='todolist_id')
+#     member_role = serializers.SerializerMethodField(method_name='get_member_role')
+#     favorite_id = serializers.CharField(source='folder_id')
+#     # member_type = serializers.CharField(source='get_type_display')
+#     validation_method = serializers.SerializerMethodField()
+#     network = NetworkBaseSerializer()
+#     manager = serializers.SerializerMethodField()
+#     start_day = serializers.SerializerMethodField()
+#     end_day = serializers.SerializerMethodField()
+#
+#     def __init__(self, *args, **kwargs):
+#         self.network = kwargs.pop('network', None)
+#         self.user = kwargs.pop('user', None)
+#         super(MemberSerializer, self).__init__(*args, **kwargs)
+#
+#     class Meta:
+#         model = Member
+#         fields = ['uid', 'bio_line', 'formatted_role', 'member_role', 'my_relations',
+#                   'todolist_id', 'state', 'user', 'my_todo_list_id',
+#                   'favorite_id', 'member_type', 'availability_status', 'verification_email',
+#                   'validated', 'visibility', 'joined', 'posts_last_seen',
+#                   'validation_method', 'network', 'paid', 'manager', 'start_day', 'end_day', 'user',
+#                   'user_items'
+#                   ]
+#
+#     def get_user(self, obj):
+#         return UserSerializer(obj.user).data
+#
+#     @cached
+#     def get_member_role(self, obj):
+#         data = {}
+#         if obj.member_role:
+#             data = obj.member_role.role.summarized_for_user(obj.user, obj)
+#         data['info'] = obj.role_details
+#         return data
+#
+#     @cached
+#     def get_validation_method(self, obj):
+#         return obj.role.validation_method if obj.role else None
+#
+#     def get_manager(self, obj):
+#         return True if Member.objects.filter(manager=obj).exists() else False
+#
+#     def get_start_day(self, obj):
+#         return UserActivityLog.objects.filter(
+#             user=obj.user, network=obj.network,
+#             start_time__date=date.today()).exists()
+#
+#     def get_end_day(self, obj):
+#         return UserActivityLog.objects.filter(
+#             user=obj.user, network=obj.network,
+#             end_time__date=date.today()).exists()
 
 
 class MemberBaseSerializer(BaseModelSerializer):
@@ -328,26 +448,32 @@ class ChannelMemberSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserSerializer(obj.member.user, network=obj.member.network, user=obj.member.user).data
 
 
-class ChannelSerializer(serializers.ModelSerializer, BaseSerializer):
+class ChannelSerializer(BaseModelSerializer):
 
-    membership = serializers.SerializerMethodField(method_name='get_memberships')
-    moderator = serializers.SerializerMethodField(method_name='get_moderator')
-    network = serializers.CharField(source='network.name')
-    network_uid = serializers.CharField(source='network.uid')
-    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
-    muted = serializers.SerializerMethodField()
-    logo = UploadSerializer()
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        data.update({'membership': self.get_memberships(obj), 'muted': self.get_muted(obj)})
+        return data
 
-    class Meta:
-        model = Channel
-        fields = ['access', 'network', 'network_uid', 'content_privacy', 'custom_privacy',
-                  'description', 'logo', 'member_count', 'moderator', 'name',
-                  'post_count', 'request_count', 'share_url', 'uid', 'user_ids',
-                  'membership', 'muted'
+    @cached
+    def _simplified(self, obj):
+        return {
+            'access': obj.access,
+            'network': obj.network.name,
+            'network_uid': obj.network.uid,
+            'uid': obj.uid,
+            'content_privacy': obj.content_privacy,
+            'custom_privacy': obj.formatted_custom_privacy,
+            'description': obj.description,
+            'logo': self.get_logo(obj),
+            'moderator': self.get_moderator(obj),
+            'name': obj.name,
+            'post_count': obj.post_count,
+            'request_count': obj.request_count,
+            'share_url': obj.share_url,
+            'user_ids': obj.user_ids
+        }
 
-                  ]
-
-    # @cached
     def get_memberships(self, obj):
         if getattr(obj, 'channel_member_id', None):
             membership = ChannelMember.objects.get(uid=obj.channel_member_id)
@@ -357,8 +483,43 @@ class ChannelSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_muted(self, obj):
         return getattr(obj, 'rel_muted', None)
 
-    @cached
     def get_moderator(self, obj):
         return UserSerializer(obj.moderator, network=obj.network, user=obj.moderator).data
 
-        # return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data
+    def get_logo(self, obj):
+        return UploadSerializer(obj.logo).data if obj.logo_id else None
+
+# class ChannelSerializer(serializers.ModelSerializer, BaseSerializer):
+#
+#     membership = serializers.SerializerMethodField(method_name='get_memberships')
+#     moderator = serializers.SerializerMethodField(method_name='get_moderator')
+#     network = serializers.CharField(source='network.name')
+#     network_uid = serializers.CharField(source='network.uid')
+#     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
+#     muted = serializers.SerializerMethodField()
+#     logo = UploadSerializer()
+#
+#     class Meta:
+#         model = Channel
+#         fields = ['access', 'network', 'network_uid', 'content_privacy', 'custom_privacy',
+#                   'description', 'logo', 'member_count', 'moderator', 'name',
+#                   'post_count', 'request_count', 'share_url', 'uid', 'user_ids',
+#                   'membership', 'muted'
+#
+#                   ]
+#
+#     # @cached
+#     def get_memberships(self, obj):
+#         if getattr(obj, 'channel_member_id', None):
+#             membership = ChannelMember.objects.get(uid=obj.channel_member_id)
+#             return ChannelMemberSerializer(instance=membership).data if membership else {}
+#         return {}
+#
+#     def get_muted(self, obj):
+#         return getattr(obj, 'rel_muted', None)
+#
+#     @cached
+#     def get_moderator(self, obj):
+#         return UserSerializer(obj.moderator, network=obj.network, user=obj.moderator).data
+#
+#         # return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data

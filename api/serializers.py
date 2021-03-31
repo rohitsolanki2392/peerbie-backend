@@ -10,6 +10,8 @@ from django.db.models.query import QuerySet
 
 from rest_framework import serializers
 from rest_framework.fields import DateTimeField
+from django.utils.functional import Promise
+from django.contrib.gis.geos import Point
 
 
 class BaseSerializer(serializers.Serializer):
@@ -23,7 +25,9 @@ class BaseSerializer(serializers.Serializer):
 class JSONEncoder(json.JSONEncoder):
 
     def default(self, obj):
-        if isinstance(obj, (datetime.datetime, datetime.date, datetime.time)):
+        if isinstance(obj, Promise):
+            return force_str(obj)
+        elif isinstance(obj, (datetime.datetime, datetime.date, datetime.time)):
             return DateTimeField().to_representation(obj)
         elif isinstance(obj, datetime.timedelta):
             return str(obj.total_seconds())
@@ -36,6 +40,8 @@ class JSONEncoder(json.JSONEncoder):
         elif isinstance(obj, bytes):
             # Best-effort for binary blobs. See #4187.
             return obj.decode()
+        elif isinstance(obj, Point):
+        	return str(obj)
         return super(JSONEncoder, self).default(obj)
 
 encoder = JSONEncoder()
@@ -83,6 +89,7 @@ class BaseModelSerializer(ABC):
         self.user = kwargs.pop('user', None)
         self.many = kwargs.pop('many', False)
         self.point = kwargs.pop('point', None)
+        self.member = kwargs.pop('member', None)
 
         self.property_type = kwargs.pop('property', 'summarized')
         if len(args):

@@ -1395,7 +1395,7 @@ class MembershipListView(BaseView):
             queryset = queryset.exclude(member_role__role__slug='external')
 
         # queryset = queryset.exclude(user=self.user)
-        queryset = queryset.select_related()
+        queryset = queryset.select_related('user')
         queryset = self.filter_results(queryset)
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)

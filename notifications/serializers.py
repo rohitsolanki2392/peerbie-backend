@@ -30,7 +30,6 @@ class UserNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
         return get_user_full_name(obj.muted_user) if obj.muted_user else None
 
 
-
 class InAppNotificationSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):

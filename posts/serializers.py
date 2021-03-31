@@ -19,15 +19,29 @@ from networks.models import UserActivityLog
 from api.serializers import BaseSerializer, BaseModelSerializer
 
 
-class CategorySerializer(serializers.ModelSerializer, BaseSerializer):
 
-    serviceCategory = serializers.BooleanField(source='service_category')
+class CategorySerializer(BaseModelSerializer):
 
-    class Meta:
-        """Defining serializer meta data."""
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
 
-        model = Category
-        fields = ('serviceCategory', 'name', 'slug')
+    @cached
+    def _simplified(self, obj):
+        return {'serviceCategory': obj.service_category,
+                'name': obj.name,
+                'slug': obj.slug,
+                }
+                
+# class CategorySerializer(serializers.ModelSerializer, BaseSerializer):
+
+#     serviceCategory = serializers.BooleanField(source='service_category')
+
+#     class Meta:
+#         """Defining serializer meta data."""
+
+#         model = Category
+#         fields = ('serviceCategory', 'name', 'slug')
 
 
 class ChoiceSerializer(BaseModelSerializer):

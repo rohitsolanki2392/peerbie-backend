@@ -254,7 +254,7 @@ class InAppNotificationsForNetworkListView(BaseView):
         query = params.get('query', '')
         if query:
             queryset = queryset.fulltext(query)
-        return queryset.distinct()
+        return queryset.distinct().select_related('user', 'user__profile', 'channel')
 
     def check_network_ownership(self, network):
         if self.user == network.admin:

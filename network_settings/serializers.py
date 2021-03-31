@@ -9,7 +9,8 @@ from networks.models import Member
 from uploads.serializers import UploadSerializer
 from geo.serializers import AddressSerializer
 from users.serializers import UserSerializer
-from api.serializers import BaseSerializer
+from api.serializers import BaseSerializer, BaseModelSerializer
+from utils.cache.utils import cached
 
 
 class RoleSerializer(serializers.ModelSerializer):
@@ -44,13 +45,24 @@ class SubscriptionTemplateSerializer(serializers.ModelSerializer, BaseSerializer
         fields = "__all__"
 
 
-class CheckinSerializer(serializers.ModelSerializer, BaseSerializer):
-    user = serializers.SerializerMethodField()
-    location = serializers.SerializerMethodField()
+class CheckinSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Checkin
-        fields = "__all__"
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
+
+    @cached
+    def _simplified(self, obj):
+        return {
+            'uid': obj.uid,
+            'location': self.get_location(obj),
+            'user': self.get_user(obj),
+            'rating': self.rating,
+            'body': self.body,
+            'checkInDate': self.checkin_date,
+            'checkOutDate': self.checkout_date,
+            'network': obj.network_id
+        }
 
     def get_user(self, obj):
         return UserSerializer(obj.user, network=obj.network).data
@@ -59,14 +71,31 @@ class CheckinSerializer(serializers.ModelSerializer, BaseSerializer):
         return obj.location.serialized_data if obj.location_id else None
 
 
+# class CheckinSerializer(serializers.ModelSerializer, BaseSerializer):
+#     user = serializers.SerializerMethodField()
+#     location = serializers.SerializerMethodField()
+#
+#     class Meta:
+#         model = Checkin
+#         fields = "__all__"
+#
+#     def get_user(self, obj):
+#         return UserSerializer(obj.user, network=obj.network).data
+#
+#     def get_location(self, obj):
+#         return obj.location.serialized_data if obj.location_id else None
+
+
 class LocationSerializer(serializers.ModelSerializer, BaseSerializer):
 
     point = serializers.SerializerMethodField()
     reviews = serializers.SerializerMethodField()
     distance = serializers.SerializerMethodField()
     category = serializers.SerializerMethodField()
-    image = UploadSerializer()
-    address = AddressSerializer()
+    # image = UploadSerializer()
+    image = serializers.SerializerMethodField()
+    # address = AddressSerializer()
+    address = serializers.SerializerMethodField()
     checkin_count = serializers.SerializerMethodField()
     # last_review = serializers.SerializerMethodField()
 
@@ -81,6 +110,12 @@ class LocationSerializer(serializers.ModelSerializer, BaseSerializer):
         fields = ['uid', 'created', 'venue_id', 'source', 'category', 'name', 'address',
                   'image', 'rating', 'website', 'phone', 'point', 'reviews', 'distance',
                   'average_rating', 'user_ratings_count', 'checkin_count']
+
+    def get_image(self, obj):
+        return UploadSerializer(obj.image).data if obj.image_id else None
+
+    def get_address(self, obj):
+        return AddressSerializer(obj.address).data
 
     def get_point(self, obj):
         return {'latitude': obj.point.y if obj.point else None,

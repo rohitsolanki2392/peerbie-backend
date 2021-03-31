@@ -1027,20 +1027,20 @@ class Channel(models.Model, CacheableMixin):
         return Post.objects.filter(channel=self).count()
 
     @property
-    @cached
+    # @cached
     def request_count(self):
         return ChannelMember.objects.filter(
             channel=self,
             state=ChannelMember.States.Requested.value).count()
 
     @property
-    @cached
+    # @cached
     def user_ids(self):
         return self.channel_member.filter(
             state=ChannelMember.States.Active.value).values_list('member__user__username', flat=True)
 
     @property
-    @cached
+    # @cached
     def formatted_custom_privacy(self):
         if self.custom_privacy and self.custom_privacy != []:
             return [{'id': user.id, 'name': get_user_full_name(user)} for user in

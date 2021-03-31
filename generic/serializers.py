@@ -39,7 +39,6 @@ class RatingSerializer(serializers.ModelSerializer, BaseSerializer):
     network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.only('uid').all(), required=False)
 
 
-
 class CommentParentSerializer(BaseModelSerializer):
 
     @cached
@@ -65,7 +64,7 @@ class CommentParentSerializer(BaseModelSerializer):
     @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(obj.user).data
+        return UserSerializer(obj.user, network=obj.network).data
 
 
 # class CommentParentSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -340,8 +339,7 @@ class WelcomeSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
-        return UserSerializer(obj.user).data
-
+        return UserSerializer(obj.user, network=self.network).data
 
 
 class InviteSerializer(serializers.ModelSerializer, BaseSerializer):

@@ -103,7 +103,7 @@ class InAppNotificationSerializer(BaseModelSerializer):
         return obj.get_parent_type_uid
 
     def get_user(self, obj):
-        return UserSerializer(obj.user, user=obj.user).data
+        return UserSerializer(obj.user, network=obj.network, user=obj.user).data
 
     def get_channel(self, obj):
         if obj.channel_id:

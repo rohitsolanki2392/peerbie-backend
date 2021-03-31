@@ -271,7 +271,7 @@ class MemberSerializer(BaseModelSerializer):
         }
 
     def get_user(self, obj):
-        return UserSerializer(obj.user).data if obj.user_id else None
+        return UserSerializer(obj.user, network=obj.network).data if obj.user_id else None
 
     def member_role(self, obj):
         data = {}

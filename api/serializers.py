@@ -25,9 +25,7 @@ class BaseSerializer(serializers.Serializer):
 class JSONEncoder(json.JSONEncoder):
 
     def default(self, obj):
-        if isinstance(obj, Promise):
-            return force_str(obj)
-        elif isinstance(obj, (datetime.datetime, datetime.date, datetime.time)):
+        if isinstance(obj, (datetime.datetime, datetime.date, datetime.time)):
             return DateTimeField().to_representation(obj)
         elif isinstance(obj, datetime.timedelta):
             return str(obj.total_seconds())

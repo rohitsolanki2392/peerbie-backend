@@ -205,7 +205,7 @@ class ImageSerializer(BaseModelSerializer):
 
 class UserSerializer(BaseModelSerializer):
 
-    @cached
+    # @cached
     def _summarized(self, obj):
         data = self._simplified(obj)
 

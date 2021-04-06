@@ -579,12 +579,7 @@ class NetworksSearchListView(BaseView):
         if not qs.exists():
             if country.get_network_permission(network_type) == Country.NetworkPermissions.Disabled.value:
                 return Response(result)
-            # if country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled.value:
-            #     verified = True
-            # elif country.get_network_permission(network_type) == Country.NetworkPermissions.Restricted.value:
-            #     verified = False
             if not search_sub_type and type_resp['target'] == 'CompanySearch':
-                # address = city = state = None
                 domain_details = None
                 if not query:
                     raise ErrorBadRequest(_('You must provide a email.'))
@@ -594,172 +589,17 @@ class NetworksSearchListView(BaseView):
                     domain = query
                     if not len(query.split('.')) >= 1:
                         domain = domain + '.com'
-                try:
-                    domain_details = whois.whois(domain)
-                except:
-                    result['search_query'] = search_query
-                    result['domain_details'] = domain_details
-                    return Response(result)
-                    # if domain_details:
-
-                    # content_country = domain_details.get('country', None)
-                    # if content_country:
-                    #     try:
-                    #         content_country = Country.objects.get(code=content_country)
-                    #     except:
-                    #         content_country = None
-                    # if content_country:
-                    #     state = State.objects.filter(
-                    #         country=content_country, name=domain_details.get('state', None)).first()
-                    #     if state:
-                    #         city = City.objects.filter(
-                    #             state=state, country=content_country, name=domain_details.get('city', None)).first()
-                    #         address = domain_details.get('address', None)
-                    #         zipcode = domain_details.get('zipcode', None)
-                    #         zipcode = Postcode.objects.filter(code=zipcode, country=content_country).first()
-                    #         if city and address and zipcode:
-                    #             address = Address(street1=address, city=city, postcode=zipcode.code)
-                    #             address.source = GeoDataSource.objects.get(code='geonames')
-                    #             address.save()
-                    #         else:
-                    #             address = None
-
-                    # name = domain_details.get('org', None)
-                    # name = name if name not in ['N/A', None] else domain_details.get('domain_name', domain)
-                    # if isinstance(name, list):
-                    #     name = name[0]
-                    # name = name.split('.')[0] if name else None
-                    # if name:
-                    #     form = NetworkCreateForm({'admin': self.user.id,
-                    #                               'networkType': CONFIGURATIONS[network_type]['value'],
-                    #                               'name': name,
-                    #                               'state': 1,
-                    #                               'verify': 'on' if verified else 'off'})
-
-                    #     if form.is_valid():
-                    #         network = form.save()
-                    #         network.network_type = int(network.network_type)
-                    #         network.validation_value = 'http://' + domain.lower()
-                    #         # network.country = content_country
-                    #         # network.address = address if address else None
-                    #         # network.city = city if city else None
-                    #         if not network.name_en and network.name_tr:
-                    #             network.name = network.name_tr
-                    #         network.verified = verified
-
-                    #         try:
-                    #             image_url = 'http://logo.clearbit.com/:%s' % network.validation_value
-                    #             image = Upload.create_from_url(image_url, self.user)
-                    #             network.logo = image
-                    #         except:
-                    #             pass
-                    #         network.save()
-                    #         network.share_url = generate_branch_io_share_url(network)
-                    #         network.save()
-                    #         form.save_m2m_relations(network)
-                    #         if verified:
-                    #             if self.user.is_authenticated:
-                    #                 resp = NetworkSerializer(
-                    #                     instance=network, user=self.user).data
-                    #                 result['objects'] = [resp]
-                    #         else:
-                    #             content_request = Request.objects.filter(
-                    #                 content_type=ContentType.objects.get_for_model(network),
-                    #                 content_uid=network.pk, state=Request.States.ACTIVE.value).first()
-                    #             if not content_request:
-                    #                 content_request = Request.create(network, request_type)
-                    #                 inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
-                    #                 network.create_inappnotifications(inappnotification_type, user=self.user)
-                    #                 result['requests'] = RequestSerializer(
-                    #                     instance=content_request, network=self.network,
-                    #                     user=self.user, many=True).data if content_request else {}
+                domain_details = whois.whois(domain)
+                result['search_query'] = search_query
+                result['domain_details'] = domain_details
 
             elif not search_sub_type and type_resp['target'] == 'GoogleSearch':
                 url = "https://maps.googleapis.com/maps/api/place/textsearch/json?query=%s&key=%s&types=school" %\
                     (query, api_key)
                 resp = requests.get(url).json()
                 if 'results' in resp and len(resp['results']):
-                    # city = None
-                    # address = None
                     resp = resp['results'][0]
                     result['search_results'] = resp
-                    # try:
-                    #     lat = resp['geometry']['location']['lat']
-                    #     lon = resp['geometry']['location']['lng']
-                    # except:
-                    #     lat, lon = 0, 0
-                    # if lat and lon:
-                    #     point = Point(lon, lat)
-                    #     if City.objects.filter(point__contains=point).exists():
-                    #         city = City.objects.filter(point__contains=point).first()
-
-                    # formatted_address = resp['formatted_address']
-                    # content_country = formatted_address.split(',')[-1].strip()
-                    # content_country = Country.objects.filter(name=content_country).first()
-                    # if city:
-                    #     street1 = formatted_address.split(',')[0].strip()
-                    #     street2 = formatted_address.split(',')[1].strip()
-                    #     address = Address(street1=street1, street2=street2, city=city)
-                    #     address.source = GeoDataSource.objects.get(code='geonames')
-                    #     address.save()
-                    # if Network.objects.filter(name=resp['name'],
-                    #                           network_type=CONFIGURATIONS[network_type]['value']).exists():
-                    #     network = Network.objects.filter(
-                    #         name=resp['name'], network_type=CONFIGURATIONS[network_type]['value']).first()
-                    #     verified = network.verified
-                    # else:
-                    #     form = NetworkCreateForm({'admin': self.user.id,
-                    #                               'networkType': CONFIGURATIONS[network_type]['value'],
-                    #                               'name': resp['name'],
-                    #                               'state': 1,
-                    #                               'verify': 'on' if verified else 'off'})
-
-                    #     if form.is_valid():
-                    #         network = form.save()
-                    #         network.network_type = int(network.network_type)
-                    #         network.validation_value = str(resp['id']).lower()
-                    #         network.country = content_country
-                    #         network.address = address if address else None
-                    #         network.city = city if city else None
-                    #         network.point = point
-                    #         network.verified = verified
-                    #         if 'photos' in resp:
-                    #             photo_reference = resp['photos'][0]['photo_reference']
-                    #             url = "https://maps.googleapis.com/maps/api/place/photo?"
-                    #             params = {
-                    #                 'photoreference': photo_reference,
-                    #                 'sensor': 'false',
-                    #                 'maxheight': 1600,
-                    #                 'maxwidth': 1600,
-                    #                 'key': api_key
-                    #             }
-                    #             url = url + urllib.urlencode(params)
-                    #         try:
-                    #             image_url = 'http://logo.clearbit.com/:%s' % network.validation_value
-                    #             image = Upload.create_from_url(image_url, self.user)
-                    #             network.logo = image
-                    #         except:
-                    #             pass
-                    #         if not network.name_en and network.name_tr:
-                    #             network.name = network.name_tr
-                    #         network.save()
-                    #         network.share_url = generate_branch_io_share_url(network)
-                    #         network.save()
-                    #         form.save_m2m_relations(network)
-                    # if verified:
-                    #     if self.user.is_authenticated:
-                    #         result['objects'] = [NetworkSerializer(instance=network).data]
-                    # else:
-                    #     content_request = Request.objects.filter(
-                    #         content_type=ContentType.objects.get_for_model(network),
-                    #         content_uid=network.pk, state=Request.States.ACTIVE.value).first()
-                    #     if not content_request:
-                    #         content_request = Request.create(network, request_type)
-                    #         inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
-                    #         network.create_inappnotifications(inappnotification_type, user=self.user)
-                    #     result['requests'] = RequestSerializer(
-                    #         instance=content_request, network=self.network,
-                    #         user=self.user, many=True).data if content_request else {}
             else:
                 if sub_type_resp.get('target'):
                     content_type = ContentType.objects.get(model=sub_type_resp.get('target').lower())
@@ -776,47 +616,6 @@ class NetworksSearchListView(BaseView):
                     content = content_types[0]
                     if isinstance(content, Network) and content.verified:
                         result['objects'] = [NetworkSerializer(instance=network).data]
-                    # elif content.verified and\
-                    #         country.get_network_permission(network_type) == Country.NetworkPermissions.Enabled.value:
-                    #     if getattr(content, 'name', None):
-                    #         name = content.name
-                    #     elif getattr(content, 'website', None):
-                    #         name = content.website
-                    #     else:
-                    #         name = query
-                    #     form = NetworkCreateForm({'admin': self.user.id,
-                    #                              'networkType': CONFIGURATIONS[network_type]['value'],
-                    #                               'name': name,
-                    #                               'state': 1,
-                    #                               'verify': 'on'})
-                    #     if form.is_valid():
-                    #         network = form.save()
-                    #         network.network_type = int(network.network_type)
-                    #         network.validation_value = getattr(content, 'website', None)
-                    #         network.country = content.country or country
-                    #         network.logo = getattr(content, 'image', None) or getattr(content, 'logo', None)
-                    #         if isinstance(content, City):
-                    #             network.city = content
-                    #             network.geostate = content.state
-                    #         network.save()
-                    #         network.share_url = generate_branch_io_share_url(network)
-                    #         network.save()
-                    #         if not network.name_en and network.name_tr:
-                    #             network.name = network.name_tr
-                    #         form.save_m2m_relations(network)
-                    #         if self.user.is_authenticated:
-                    #             result['objects'] = [NetworkSerializer(instance=network).data]
-                    # else:
-                    #     if country.get_network_permission(network_type) in [
-                    #             Country.NetworkPermissions.Restricted.value, Country.NetworkPermissions.Enabled.value]:
-                    #         content_request = Request.objects.filter(
-                    #             content_type=ContentType.objects.get_for_model(content),
-                    #             content_uid=content.pk, state=Request.States.ACTIVE.value).first()
-                    #         if not content_request:
-                    #             content_request = Request.create(content, request_type)
-                    #             if isinstance(content, Network):
-                    #                 inappnotification_type = InAppNotificationType.objects.get(slug='network-request')
-                    #                 content.create_inappnotifications(inappnotification_type, user=self.user)
                 else:
                     if target != 'City' and country.get_network_permission(network_type) in [
                             Country.NetworkPermissions.Restricted.value, Country.NetworkPermissions.Enabled.value]:

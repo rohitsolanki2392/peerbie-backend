@@ -1,4 +1,4 @@
-import string
+# import string
 import copy
 import requests
 from django.conf import settings
@@ -21,7 +21,7 @@ from network_settings.models import Contributor, Role, GROUP_ROLES,\
 from api.exceptions import ErrorBadRequest
 from uploads.models import Upload
 from uploads.fields import MultipleUploadField
-from geo.models import City, State, Country, Address, Postcode, GeoDataSource
+from geo.models import City, State, Country, Address, GeoDataSource
 from posts.models import Category as PostCategory
 
 DATA_SOURCE = GeoDataSource.from_code('geonames')
@@ -31,65 +31,46 @@ MULTIPLE_ACCOUNT_ENABLED_EMAILS = getattr(settings, 'MULTIPLE_ACCOUNT_ENABLED_EM
 class NetworkForm(forms.Form):
 
     name = forms.CharField(max_length=120, required=False, initial='')
-    shortName = forms.CharField(max_length=15, required=False, initial='')
-    latitude = forms.FloatField(min_value=-90.0, max_value=90.0, required=False)
-    longitude = forms.FloatField(min_value=-180.0, max_value=180.0, required=False)
-    verified = forms.BooleanField(required=False, initial=False)
-    website = forms.URLField(required=False)
+    short_name = forms.CharField(max_length=15, required=False, initial='')
     logo = MultipleUploadField(max_uids=1, required=False)
-    infoImage = MultipleUploadField(max_uids=1, required=False)
-    missionStatement = forms.CharField(widget=forms.Textarea, required=False)
-    about = forms.CharField(max_length=150, required=False, initial='')
-    coverage = forms.IntegerField(initial=0, required=False)
-    city = forms.CharField(max_length=32, required=False, initial='')
-    geostate = forms.CharField(max_length=32, required=False, initial='')
-    networkTypeOther = forms.CharField(max_length=60, required=False, initial='')
-    addressStreet1 = forms.CharField(max_length=100, required=False)
-    addressStreet2 = forms.CharField(max_length=100, required=False)
-    addressCity = forms.CharField(max_length=100, required=False)
-    addressState = forms.CharField(max_length=100, required=False)
-    addressZip = forms.CharField(max_length=100, required=False)
-    networkType = forms.ChoiceField(
-        choices=[(settings.CONFIGURATIONS[i]['value'], i.title())for i in settings.CONFIGURATIONS.keys()],
-        initial=0,
+    validation_value = forms.CharField(max_length=250, required=False)
+    coverage = forms.ChoiceField(
+        choices=Network.CoverageTypes.as_user_friendly(),
+        initial=Network.CoverageTypes.Local.value,
         required=False
     )
-    state = forms.ChoiceField(
-        choices=Network.States.as_user_friendly(),
-        initial=Network.States.Draft.value,
-        required=False
-    )
-
-    apiRequestState = forms.ChoiceField(
+    api_request_state = forms.ChoiceField(
         choices=Network.ApiRequestStates.as_user_friendly(),
         initial=Network.ApiRequestStates.Open.value,
         required=False
     )
-
-    email = forms.EmailField(widget=forms.TextInput(attrs=dict(maxlength=75)),
-                             label=_("E-mail"), required=False)
-    firstName = forms.CharField(required=False, max_length=30)
-    lastName = forms.CharField(required=False, max_length=30)
+    sharability = forms.BooleanField(required=False, initial=False)
+    welcome = forms.BooleanField(required=False, initial=False)
+    timezone = forms.CharField(max_length=50, required=False, initial='')
+    reminder_settings = forms.CharField(widget=forms.Textarea, required=False)
+    website = forms.URLField(required=False)
+    latitude = forms.FloatField(min_value=-90.0, max_value=90.0, required=False)
+    longitude = forms.FloatField(min_value=-180.0, max_value=180.0, required=False)
+    about = forms.CharField(max_length=150, required=False, initial='')
+    title = forms.CharField(max_length=100, required=False)
+    static_locations = forms.BooleanField(required=False, initial=False)
+    list_locations = forms.BooleanField(required=False, initial=False)
 
     FIELD_NAME_MAP = {
         'name': 'name',
-        'verified': 'verified',
-        'website': 'website',
-        'mission_statement': 'missionStatement',
-        'about': 'about',
-        'network_type': 'networkType',
-        'network_type_other': 'networkTypeOther',
-        'state': 'state',
+        'short_name': 'short_name',
+        'validation_value': 'validation_value',
         'coverage': 'coverage',
-        'city': 'city',
-        'geostate': 'geostate',
-        'first_name': 'firstName',
-        'last_name': 'lastName',
-        'email': 'email',
-        # 'api_request_state': 'apiRequestState',
-        # 'aggregates': 'aggregates',
-        'send_weekly_report': 'sendWeeklyReport',
-        # 'info_image': 'infoImage'
+        'api_request_state': 'api_request_state',
+        'sharability': 'sharability',
+        'welcome': 'welcome',
+        'timezone': 'timezone',
+        'reminder_settings': 'reminder_settings',
+        'website': 'website',
+        'about': 'about',
+        'title': 'title',
+        'static_locations': 'static_locations',
+        'list_locations': 'list_locations'
     }
 
     def _load_initial(self):
@@ -137,56 +118,56 @@ class NetworkForm(forms.Form):
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
 
-    def parse_address(self, network):
-        """
-        Creates an Address instance and attach address to the network.
-        """
-        data = self.cleaned_data
-        address = None
-        street_1 = data.get('addressStreet1') if data.get('addressStreet1') else data.get('addressstreet1', None)
-        street_2 = data.get('addressStreet2') if data.get('addressStreet2') else data.get('addressstreet2', '')
-        city_name = data.get('addressCity') if data.get('addressCity') else data.get('addresscity', None)
-        state_name = data.get('addressState') if data.get('addressState') else data.get('addressstate', None)
-        zipcode = data.get('addressZip') if data.get('addressZip') else data.get('addresszip', None)
-        country = Country.objects.get(code='US')
-        try:
-            if street_1 or street_2 or city_name or state_name or zipcode:
-                if not street_1:
-                    raise forms.ValidationError(_('Address Line 1 is required'))
-                if not city_name:
-                    raise forms.ValidationError(_('City is required'))
-                if not state_name:
-                    raise forms.ValidationError(_('State is required'))
-                if not zipcode:
-                    raise forms.ValidationError(_('ZipCode is required'))
-            else:
-                return network
-            try:
-                state = self.get_state(state_name)
-            except:
-                raise forms.ValidationError(_('Invalid State.'))
-            try:
-                city = self.get_city(city_name, state)
-            except:
-                raise forms.ValidationError(_('Invalid City.'))
-            if not Postcode.objects.filter(code=zipcode, country=country).exists():
-                raise forms.ValidationError(_('Invalid ZipCode : %s') % zipcode)
+    # def parse_address(self, network):
+    #     """
+    #     Creates an Address instance and attach address to the network.
+    #     """
+    #     data = self.cleaned_data
+    #     address = None
+    #     street_1 = data.get('addressStreet1') if data.get('addressStreet1') else data.get('addressstreet1', None)
+    #     street_2 = data.get('addressStreet2') if data.get('addressStreet2') else data.get('addressstreet2', '')
+    #     city_name = data.get('addressCity') if data.get('addressCity') else data.get('addresscity', None)
+    #     state_name = data.get('addressState') if data.get('addressState') else data.get('addressstate', None)
+    #     zipcode = data.get('addressZip') if data.get('addressZip') else data.get('addresszip', None)
+    #     country = Country.objects.get(code='US')
+    #     try:
+    #         if street_1 or street_2 or city_name or state_name or zipcode:
+    #             if not street_1:
+    #                 raise forms.ValidationError(_('Address Line 1 is required'))
+    #             if not city_name:
+    #                 raise forms.ValidationError(_('City is required'))
+    #             if not state_name:
+    #                 raise forms.ValidationError(_('State is required'))
+    #             if not zipcode:
+    #                 raise forms.ValidationError(_('ZipCode is required'))
+    #         else:
+    #             return network
+    #         try:
+    #             state = self.get_state(state_name)
+    #         except:
+    #             raise forms.ValidationError(_('Invalid State.'))
+    #         try:
+    #             city = self.get_city(city_name, state)
+    #         except:
+    #             raise forms.ValidationError(_('Invalid City.'))
+    #         if not Postcode.objects.filter(code=zipcode, country=country).exists():
+    #             raise forms.ValidationError(_('Invalid ZipCode : %s') % zipcode)
 
-            if Address.objects.filter(street1=street_1, street2=street_2, city=city, postcode=zipcode).exists():
-                address = Address.objects.filter(street1=street_1, street2=street_2, city=city, postcode=zipcode)[0]
-            else:
-                address = Address()
-                address.street1 = string.capwords(street_1)
-                address.street2 = string.capwords(street_2)
-                address.city = city
-                address.postcode = zipcode
-                address.source = DATA_SOURCE
-                address.save()
+    #         if Address.objects.filter(street1=street_1, street2=street_2, city=city, postcode=zipcode).exists():
+    #             address = Address.objects.filter(street1=street_1, street2=street_2, city=city, postcode=zipcode)[0]
+    #         else:
+    #             address = Address()
+    #             address.street1 = string.capwords(street_1)
+    #             address.street2 = string.capwords(street_2)
+    #             address.city = city
+    #             address.postcode = zipcode
+    #             address.source = DATA_SOURCE
+    #             address.save()
 
-        except Exception as exc:
-            raise ErrorBadRequest(exc.message)
-        network.address = address
-        return network
+    #     except Exception as exc:
+    #         raise ErrorBadRequest(exc.message)
+    #     network.address = address
+    #     return network
 
     def set_network_point(self, network):
         latitude = self.cleaned_data.get('latitude', None)
@@ -227,89 +208,83 @@ class NetworkForm(forms.Form):
                 value = self.fields[cleaned_name].initial
                 setattr(network, field_name, value)
 
-    def update_admin(self, network):
+    # def update_admin(self, network):
 
-        if 'firstName' in self.cleaned_data:
-            first_name = self.cleaned_data['firstName']
-            network.admin.first_name = first_name
-        if 'lastName' in self.cleaned_data:
-            last_name = self.cleaned_data['lastName']
-            network.admin.last_name = last_name
-        email = network.admin.email
-        if 'email' in self.cleaned_data:
-            email = self.cleaned_data['email']
+    #     if 'firstName' in self.cleaned_data:
+    #         first_name = self.cleaned_data['firstName']
+    #         network.admin.first_name = first_name
+    #     if 'lastName' in self.cleaned_data:
+    #         last_name = self.cleaned_data['lastName']
+    #         network.admin.last_name = last_name
+    #     email = network.admin.email
+    #     if 'email' in self.cleaned_data:
+    #         email = self.cleaned_data['email']
 
-        multiple_account_enabled = email in MULTIPLE_ACCOUNT_ENABLED_EMAILS
-        if not network.admin.email == email and not multiple_account_enabled and Network.objects.filter(
-                admin__email=email).exists():
-            raise ErrorBadRequest(_("Email Address has already registered with another Network."))
-        network.admin.email = email
-        network.admin.save()
+    #     multiple_account_enabled = email in MULTIPLE_ACCOUNT_ENABLED_EMAILS
+    #     if not network.admin.email == email and not multiple_account_enabled and Network.objects.filter(
+    #             admin__email=email).exists():
+    #         raise ErrorBadRequest(_("Email Address has already registered with another Network."))
+    #     network.admin.email = email
+    #     network.admin.save()
 
-    def get_city(self, city_name, state):
-        city = None
-        if City.objects.filter(name__iexact=city_name,
-                               state=state, point__isnull=False,
-                               verified=True, timezone__offset__isnull=False).exists():
-            city = City.objects.filter(name__iexact=city_name, state=state,
-                                       point__isnull=False, verified=True, timezone__offset__isnull=False)[0]
-        else:
-            raise ErrorBadRequest(_("Invalid City"))
-        return city
+    # def get_city(self, city_name, state):
+    #     city = None
+    #     if City.objects.filter(name__iexact=city_name,
+    #                            state=state, point__isnull=False,
+    #                            verified=True, timezone__offset__isnull=False).exists():
+    #         city = City.objects.filter(name__iexact=city_name, state=state,
+    #                                    point__isnull=False, verified=True, timezone__offset__isnull=False)[0]
+    #     else:
+    #         raise ErrorBadRequest(_("Invalid City"))
+    #     return city
 
-    def get_state(self, state_name):
-        state = None
-        if State.objects.filter(name__iexact=state_name).exists():
-            state = State.objects.filter(name__iexact=state_name)[0]
-        elif State.objects.filter(code='US.' + state_name.strip()).exists():
-            state = State.objects.get(code='US.' + state_name.strip())
-        else:
-            raise ErrorBadRequest(_("Invalid State"))
-        return state
+    # def get_state(self, state_name):
+    #     state = None
+    #     if State.objects.filter(name__iexact=state_name).exists():
+    #         state = State.objects.filter(name__iexact=state_name)[0]
+    #     elif State.objects.filter(code='US.' + state_name.strip()).exists():
+    #         state = State.objects.get(code='US.' + state_name.strip())
+    #     else:
+    #         raise ErrorBadRequest(_("Invalid State"))
+    #     return state
 
-    def set_city_state(self, network):
+    # def set_city_state(self, network):
 
-        city_name = None
-        state_name = None
-        coverage = None
-        if 'city' in self.cleaned_data:
-            city_name = self.cleaned_data['city']
-        if 'geostate' in self.cleaned_data:
-            state_name = self.cleaned_data['geostate']
-        if 'coverage' in self.cleaned_data:
-            coverage = self.cleaned_data['coverage']
-        if (coverage == 0):
-            if not city_name and not state_name:
-                raise ErrorBadRequest(_("City and State are required"))
-            elif not city_name:
-                raise ErrorBadRequest(_("City is required"))
-            elif not state_name:
-                raise ErrorBadRequest(_("State is required"))
+    #     city_name = None
+    #     state_name = None
+    #     coverage = None
+    #     if 'city' in self.cleaned_data:
+    #         city_name = self.cleaned_data['city']
+    #     if 'geostate' in self.cleaned_data:
+    #         state_name = self.cleaned_data['geostate']
+    #     if 'coverage' in self.cleaned_data:
+    #         coverage = self.cleaned_data['coverage']
+    #     if (coverage == 0):
+    #         if not city_name and not state_name:
+    #             raise ErrorBadRequest(_("City and State are required"))
+    #         elif not city_name:
+    #             raise ErrorBadRequest(_("City is required"))
+    #         elif not state_name:
+    #             raise ErrorBadRequest(_("State is required"))
 
-        if (coverage == 1):
-            if not state_name:
-                raise ErrorBadRequest(_("State is required"))
+    #     if (coverage == 1):
+    #         if not state_name:
+    #             raise ErrorBadRequest(_("State is required"))
 
-        if state_name:
-            network.geostate = self.get_state(state_name)
-        if city_name:
-            network.city = self.get_city(city_name, network.geostate)
-        return network
+    #     if state_name:
+    #         network.geostate = self.get_state(state_name)
+    #     if city_name:
+    #         network.city = self.get_city(city_name, network.geostate)
+    #     return network
 
     def save(self):
         # If there's a previous instance, reuse that
         if self.instance is not None:
             network = self.instance
-            self.update_admin(network)
-            self.set_city_state(network)
         else:
             # Set sensible defaults if this is a newly created network
             network = Network()
 
-        # Save values to the network
-        self.parse_address(network)
-        self.copy_values(network)
-        self.set_network_point(network)
         return network
 
     def save_m2m(self, instance):
@@ -334,9 +309,6 @@ class NetworkForm(forms.Form):
             parent = get_object_or_404(Network, pk=instance.uid)
             parent.logo = upload
             parent.save()
-        # info_image = Upload.objects.filter(uid=info_image_id, owner__username=self.data['username'])
-        # parent.info_image = info_image.first()
-        # parent.save()
 
 
 class NetworkMemberForm(forms.Form):

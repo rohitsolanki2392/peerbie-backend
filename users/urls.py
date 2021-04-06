@@ -19,7 +19,7 @@ from generic.views.welcomes import WelcomeForContactListView
 from generic.views.invites import InvitesListView
 from users.views.chats import SendMessageNotification
 
-from networks.views.networks import UserMembershipListView, UserMembershipDetailView
+from networks.views.members import UserMembershipListView, UserMembershipDetailView
 
 # from questions.views.questions import QuestionForUserListView
 from posts.views.posts import PostForUserListView

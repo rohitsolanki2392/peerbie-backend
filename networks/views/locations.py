@@ -68,12 +68,20 @@ class LocationListView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
+        network = self.data.get('network', None)
+        if network:
+            try:
+                network = Network.objects.filter(uid=network).first()
+            except:
+                raise ErrorBadRequest('Invalid Network')
         form = LocationForm(self.data)
         if form.is_valid():
             location = form.save()
             location.save()
             form.save_m2m(location, user=self.user)
             location.delete_from_cache()
+            if network:
+                network.locations.add(location)
             serializer = LocationSerializer(instance=location, network=self.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:

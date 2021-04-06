@@ -670,7 +670,7 @@ class ToDoDetailView(ToDoListView):
             # Folder.fetch_and_assign_todo(todo)
             inappnotification_type = InAppNotificationType.objects.get(slug='todo')
 
-            if todolist and todolist.visible:
+            if todolist and todolist.visible and todo.status == ToDo.Status.CLOSED.value:
                 todo.create_inappnotifications(self.user, inappnotification_type)
 
             todo.delete_from_cache()

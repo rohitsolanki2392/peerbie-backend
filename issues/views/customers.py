@@ -335,7 +335,7 @@ class CustomerListView(BaseView):
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
                         hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=customer.network)[0]
-                        if hashtag not in customer.tags.exists():
+                        if hashtag not in customer.tags.all():
                             customer.tags.add(hashtag)
 
                 if 'mentioned_users' in data:

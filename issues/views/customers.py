@@ -67,26 +67,26 @@ class CustomerListView(BaseView):
         else:
             member = Member.objects.filter(network=network, user=self.user).first()
 
-        contents_from = datetime.now() - timedelta(days=network.show_contents_from_period)
-        if member.posts_last_seen:
-            contents_from = contents_from if contents_from < member.posts_last_seen else member.posts_last_seen
+        # contents_from = datetime.now() - timedelta(days=network.show_contents_from_period)
+        # if member.posts_last_seen:
+        #     contents_from = contents_from if contents_from < member.posts_last_seen else member.posts_last_seen
 
-        limit = params.get('limit')
-        offset = params.get('offset')
+        # limit = params.get('limit')
+        # offset = params.get('offset')
 
-        if not any(name in params for name in filter_keys):
-            filtered_query = True
-            self.paginator.filtered_query = True
-            queryset = Customer.objects.filter(network=network, modified__gte=contents_from)
-        else:
-            filtered_query = False
-            self.paginator.filtered_query = False
-            queryset = Customer.objects.filter(network=network)
+        # if not any(name in params for name in filter_keys):
+        #     filtered_query = True
+        #     self.paginator.filtered_query = True
+        #     queryset = Customer.objects.filter(network=network, modified__gte=contents_from)
+        # else:
+        #     filtered_query = False
+        #     self.paginator.filtered_query = False
+        queryset = Customer.objects.filter(network=network)
 
-        if limit and offset and int(limit) + int(offset) >= queryset.count() and \
-                filtered_query or not queryset:
-            self.paginator.filtered_query = False
-            queryset = Customer.objects.filter(network=network, modified__lte=contents_from)
+        # if limit and offset and int(limit) + int(offset) >= queryset.count() and \
+        #         filtered_query or not queryset:
+        #     self.paginator.filtered_query = False
+        #     queryset = Customer.objects.filter(network=network, modified__lte=contents_from)
         queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = self.filter_results(queryset)
         queryset = queryset.annotate_for_user(self.user)

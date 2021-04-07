@@ -1,8 +1,7 @@
 from django.urls import path
 from ..views.networks import (
-    NetworkListView, NetworkDetailView, MembershipListView,
-    MembershipDetailView,
-    GalleryForNetworkListView, DepartmentListViewBase, PostCategoryListViewBase, NetworksSearchListView,
+    NetworkListView, NetworkDetailView,
+    GalleryForNetworkListView, PostCategoryListViewBase, NetworksSearchListView,
     NetworksReportView, get_network_report, get_user_network_engagement_report, NetworkReferalReports,
     NetworkEngagementsReports, UserReports,
     get_networks_for_type, get_network_referrals, get_engagements_for_network,
@@ -10,6 +9,7 @@ from ..views.networks import (
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
     UserStartDayTasks, UserItemsCountForDatesListView
 )
+from ..views.members import MembershipListView, MembershipDetailView
 # from offers.views.offers import OfferForNetworkListView
 from notifications.views.notifications import InAppNotificationsForNetworkListView
 # from events.views.events import EventsForNetworkListView
@@ -25,7 +25,10 @@ from folders.views.folders import IssueCollectionsListView, IssueCollectionsCont
 from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView
 from folders.views.todolists import ToDoListListView
 from reports.views.todoreports import ToDoReportView, TimeSheetReportView
-from issues.views.customers import CustomerListView, CustomerStautsListView, CustomersGroupedByStatusListView
+from issues.views.customers import CustomerListView, CustomerStautsListView, \
+    CustomersGroupedByStatusListView
+from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
+from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView
 
 app_name = 'networks'
 
@@ -80,7 +83,7 @@ urlpatterns = [
     # images
     path('<uuid:uid>/gallery/', GalleryForNetworkListView.as_view(),
          name='network-gallery-root'),
-    path('<uuid:network_uid>/departments/', DepartmentListViewBase.as_view(), name='networks-departments'),
+    path('<uuid:network_uid>/departments/', DepartmentListView.as_view(), name='networks-departments'),
     path('<uuid:network_uid>/postcategories/', PostCategoryListViewBase.as_view(), name='networks-postcategories'),
     path('<uuid:content_pk>/welcome/', WelcomeForNetworkListView.as_view(), name='network-welcome-root'),
     path('<uuid:network_uid>/users/', UsersForNetworkView.as_view(),
@@ -128,5 +131,13 @@ urlpatterns = [
          name='network-item-count'),
     path('<uuid:network_uid>/user_events/', UserPostCalenderView.as_view(),
          name='network-user-events'),
+    path('<uuid:network_uid>/reward_triggers/', RewardTriggerListViewBase.as_view(),
+         name='network-reward-triggers'),
+    path('<uuid:network_uid>/reward_triggers/<uuid:reward_uid>/', RewardTriggerDetailView.as_view(),
+         name='network-reward-triggers'),
+    path('<uuid:network_uid>/services/<slug:slug>/', NetworkServiceView.as_view(),
+         name='network-services'),
+    path('<uuid:network_uid>/roles/<slug:slug>/', NetworkRoleView.as_view(),
+         name='network-roles'),
 
 ]

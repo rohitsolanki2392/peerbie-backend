@@ -11,7 +11,7 @@ from generic.views.likes import LikeForCommentListView
 from generic.views.invites import InviteDetailView
 from utils.views.webhooks import AppRedirectView
 from networks.views.roles import RoleDetailView
-from networks.views.networks import MembershipVerification, MembershipReVerification,\
+from networks.views.members import MembershipVerification, MembershipReVerification,\
     MembershipDetailView
 from generic.views.welcomes import WelcomeForMemberListView
 # from users.views.contacts import ContactsDetailView

@@ -58,7 +58,7 @@ class IssueForm(forms.Form):
     priority = forms.ChoiceField(
         choices=Issue.PriorityType.as_user_friendly_slugs(),
         required=False,
-        initial=Issue.PriorityType.NONE.value,
+        initial=Issue.PriorityType.P1.value,
     )
     estimate = forms.IntegerField(required=False, initial=0)
     # elapsedTime = forms.IntegerField(required=False, initial=0)

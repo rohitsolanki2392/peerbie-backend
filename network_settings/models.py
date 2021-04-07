@@ -770,7 +770,7 @@ GROUP_ROLES = {
             'type': 'year',
             'filterable': False,
             'visible': True,
-            'mandatory': True,
+            'mandatory': False,
             'value': None,
             'simple': True,
             'CP': False,
@@ -2851,9 +2851,8 @@ class SubscriptionTemplate(models.Model):
                 'amount': amount,
                 'seats': number_of_seats,
                 'transaction_id': transaction.uid,
-                'trial_end': (datetime.fromtimestamp(parsed_subscription.get('trial_end',
-                                                                      datetime.today().toordinal())) -
-                              datetime.now()).days,
+                'trial_end': (datetime.fromtimestamp(parsed_subscription.get(
+                    'trial_end', datetime.today().toordinal())) - datetime.now()).days,
                 'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start', 0))
             }
         except Exception as e:
@@ -2975,9 +2974,8 @@ class SubscriptionTemplate(models.Model):
                 'amount': amount,
                 'seats': number_of_seats,
                 'transaction_id': transaction.uid,
-                'trial_end': (datetime.fromtimestamp(parsed_subscription.get('trial_end',
-                                                                      datetime.today().toordinal())) -
-                              datetime.now()).days,
+                'trial_end': (datetime.fromtimestamp(parsed_subscription.get(
+                    'trial_end', datetime.today().toordinal())) - datetime.now()).days,
                 'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start', 0))
             }
         except Exception as e:

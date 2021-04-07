@@ -76,10 +76,7 @@ def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
     device_user = User.objects.get(id=user_id)
     ondemand_notification = OnDemandNotification.objects.get(uid=ondemand_noti_uid)
     count = 0
-    for device in device_user.devices.filter(
-            Q(os=Device.OperatingSystems.ANDROID.value) |
-            Q(os=Device.OperatingSystems.DESKTOP.value) |
-            Q(Q(os=Device.OperatingSystems.IOS.value), Q(network_id=network) | Q(network__isnull=True))):
+    for device in device_user.devices.filter(Q(network_id=network) | Q(network__isnull=True)):
         logger.info('Sending ondemand notification to device:%s', str(device))
 
         # send notification to the device selected by admin
@@ -131,19 +128,13 @@ def send_notifications(content):
                 send_notification = False
                 return False
         if send_notification and phone_notifications:
-            for device in user.devices.filter(
-                Q(os=Device.OperatingSystems.ANDROID.value) |
-                Q(os=Device.OperatingSystems.DESKTOP.value) |
-                    Q(Q(os=Device.OperatingSystems.IOS.value), Q(network=network) | Q(network__isnull=True))):
+            for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)):
                 device.send_notification(content)
 
         if content.inappnotification_type.slug == 'comment-mention':
             for user in content.content.mentioned_users.all():
                 if send_notification and phone_notifications:
-                    for device in user.devices.filter(
-                            Q(os=Device.OperatingSystems.ANDROID.value) |
-                            Q(os=Device.OperatingSystems.DESKTOP.value) |
-                            Q(Q(os=Device.OperatingSystems.IOS.value), Q(network=network) | Q(network__isnull=True))):
+                    for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)):
                         device.send_notification(content)
         if content.inappnotification_type.slug == 'classified-sold'\
                 or content.inappnotification_type.slug == 'classfied-removed':
@@ -151,10 +142,7 @@ def send_notifications(content):
                     content_type=ContentType.objects.get_for_model(Post), content_uid=content.content_uid):
                 user = f.user
                 if send_notification and phone_notifications:
-                    for device in user.devices.filter(
-                            Q(os=Device.OperatingSystems.ANDROID.value) |
-                            Q(os=Device.OperatingSystems.DESKTOP.value) |
-                            Q(Q(os=Device.OperatingSystems.IOS.value), Q(network=network) | Q(network__isnull=True))):
+                    for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)):
                         device.send_notification(content)
     else:
         if network:
@@ -246,10 +234,7 @@ def send_notifications(content):
 
                 if send_notification:
 
-                    for device in member.user.devices.filter(
-                            Q(os=Device.OperatingSystems.ANDROID.value) |
-                            Q(os=Device.OperatingSystems.DESKTOP.value) |
-                            Q(Q(os=Device.OperatingSystems.IOS.value), Q(network=network) | Q(network__isnull=True))):
+                    for device in member.user.devices.filter(Q(network=network) | Q(network__isnull=True)):
                         device.send_notification(content)
         else:
             for contact in content.user.contactinformation_set.all():
@@ -266,10 +251,7 @@ def send_notifications(content):
                 #         user=contact.user, content_uid=content.uid, mute=True).exists():
                 #     continue
                 if contact.user:
-                    for device in contact.user.devices.filter(
-                            Q(os=Device.OperatingSystems.ANDROID.value) |
-                            Q(os=Device.OperatingSystems.DESKTOP.value) |
-                            Q(Q(os=Device.OperatingSystems.IOS.value), Q(network=network) | Q(network__isnull=True))):
+                    for device in contact.user.devices.filter(Q(network=network) | Q(network__isnull=True)):
                         device.send_notification(content)
     return
 
@@ -278,10 +260,7 @@ def send_notifications(content):
 def send_reminders(content):
     content = InAppNotifications.objects.get(uid=content)
     user = content.user
-    for device in user.devices.filter(
-            Q(os=Device.OperatingSystems.ANDROID.value) |
-            Q(os=Device.OperatingSystems.DESKTOP.value) |
-            Q(Q(os=Device.OperatingSystems.IOS.value), Q(network=content.network) | Q(network__isnull=True))):
+    for device in user.devices.filter(Q(network=content.network) | Q(network__isnull=True)):
         device.send_notification(content)
 
 
@@ -322,10 +301,7 @@ def send_layer_notification(username, conversation_id, message_type, message):
             if user_mute_setting and user_mute_setting.is_muted:
                 continue
 
-        for device in user.devices.filter(
-                Q(os=Device.OperatingSystems.ANDROID.value) |
-                Q(os=Device.OperatingSystems.DESKTOP.value) |
-                Q(Q(os=Device.OperatingSystems.IOS.value), Q(network=network) | Q(network__isnull=True))).distinct():
+        for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)).distinct():
             device.send_layer_notification(data)
 
 

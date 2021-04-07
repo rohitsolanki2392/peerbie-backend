@@ -4,11 +4,11 @@ from datetime import datetime
 from rest_framework import serializers
 
 from networks.serializers import NetworkBaseSerializer
-from payments.models import Transaction, NetworkCurrentPlan, PointTotal
-from users.serializers import UserSerializer, ImageSerializer
+from payments.models import Transaction, NetworkCurrentPlan, RewardTrigger
+from users.serializers import UserSerializer
 from api.serializers import BaseSerializer, BaseModelSerializer
 from utils.cache.utils import cached
-from networks.models import Member
+# from networks.models import Member
 
 
 class TransactionSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -245,3 +245,10 @@ class NetworkRewardSerializer(BaseModelSerializer):
 #
 #     def get_previous_rank(self, obj):
 #         return obj.get_previous_rank(self.filter_by, self.year)
+
+
+class RewardTriggerSerializer(serializers.ModelSerializer, BaseSerializer):
+
+    class Meta:
+        model = RewardTrigger
+        fields = "__all__"

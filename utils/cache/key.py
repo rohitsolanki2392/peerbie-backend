@@ -29,11 +29,11 @@ class Key(object):
 
         ref_obj = None
         # Fix for serializer caching
-        if not isinstance(obj, Model) and args and len(args) and isinstance(args[0], Model):
-            try:
-                ref_obj = obj.network
-            except:
-                pass
+        if not isinstance(obj, Model) and len(args) and isinstance(args[0], Model):
+            # try:
+            #     ref_obj = obj.network or args[0].network
+            # except:
+            #     pass
             obj = args[0]
 
         # Make sure we don't step into nonsense land

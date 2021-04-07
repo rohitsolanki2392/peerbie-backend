@@ -24,6 +24,17 @@ from reports.models import TodoReport
 from networks.models import UserActivityLog
 
 
+
+def convert(seconds):
+	seconds = seconds % (24 * 3600)
+	hour = seconds // 3600
+	seconds %= 3600
+	minutes = seconds // 60
+	seconds %= 60
+	
+	return "%d:%02d:%02d" % (hour, minutes, seconds)
+	
+
 def nth_week_start_end	(the_date, nth_week, week_day):
     temp = the_date.replace(day=1)
     adj = (week_day - temp.weekday()) % 7
@@ -245,7 +256,7 @@ class TimeSheetReportView(BaseView):
 					f = False
 					for d in data:
 						if (d['year'] == current_date.year) and (d['p'] == current_date.month):
-							avg_duration.append(round(((d['duration1'].seconds)/60)/60, 2))
+							avg_duration.append(round(convert(d['duration1'].seconds), 2))
 							f = True
 							break
 					if not f:
@@ -266,7 +277,7 @@ class TimeSheetReportView(BaseView):
 					f = False
 					for d in data:
 						if (d['year'] == current_date.year) and (d['p'] == current_date.isocalendar()[1]):
-							avg_duration.append(round(((d['duration1'].seconds)/60)/60, 2))
+							avg_duration.append(round(convert(d['duration1'].seconds), 2))
 							f = True
 							break
 					if not f:
@@ -285,7 +296,7 @@ class TimeSheetReportView(BaseView):
 					f = False
 					for d in data:
 						if d['end_time__date'] == current_date:
-							avg_duration.append(round(((d['duration1'].seconds)/60)/60, 2))
+							avg_duration.append(round(convert(d['duration1'].seconds), 2))
 							f = True
 							break
 					if not f:

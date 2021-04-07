@@ -42,7 +42,9 @@ class JSONEncoder(json.JSONEncoder):
         	return str(obj)
         return super(JSONEncoder, self).default(obj)
 
+
 encoder = JSONEncoder()
+
 
 class BaseModelSerializer(ABC):
     """
@@ -53,6 +55,16 @@ class BaseModelSerializer(ABC):
     property -> "summarized" or "simplified"
     :return
     A dict based on property specified
+
+    If you are creating multiple subclasses for a single instance then make sure to
+    provide version number for cache
+
+    Eg:
+
+
+    @cached(version=)
+    def _simplified(self):
+        pass
     """
 
     @abstractmethod

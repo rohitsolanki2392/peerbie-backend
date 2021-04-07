@@ -54,7 +54,7 @@ def exists(obj):
 #
 
 
-def cached(func=None, timeout=300):
+def cached(func=None, timeout=300, version=1):
     """
     Decorates a method or property in a model to automatically perform caching
     of the results.
@@ -67,7 +67,7 @@ def cached(func=None, timeout=300):
     def decorated(func):
         def wrapped(self, *args, **kwargs):
             # Generate the key
-            key = Key(self, args, suffix=func.__name__)
+            key = Key(self, args, suffix=func.__name__, version=version)
 
             # Cache the result if not already there
             value = key.get()

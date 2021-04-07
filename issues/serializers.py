@@ -247,7 +247,6 @@ class ToDoSerializer(BaseModelSerializer):
 #         return None
 
 
-
 class CustomerSerializer(BaseIssueSerializer):
 
     def _summarized(self, obj):
@@ -270,7 +269,6 @@ class CustomerSerializer(BaseIssueSerializer):
             'version_number': obj.version_number
             })
         return data
-
 
 
 # class CustomerSerializer(BaseIssueSerializer):

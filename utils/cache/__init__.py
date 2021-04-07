@@ -1,11 +1,14 @@
 import logging
 from .key import Key
+from django.conf import settings
 
 logger = logging.getLogger('caching')
 
 #
 # High level functionality
 #
+
+VERSIONS = settings.SERIALIZER_VERSIONS
 
 
 def set(obj, value, suffix='', timeout=300):
@@ -35,7 +38,8 @@ def delete(*args):
     # Delete the objects
     for obj in to_delete:
         try:
-            Key(obj, args).delete(everything=True)
+            for v in VERSIONS:
+                Key(obj, args, version=v).delete(everything=True)
         except Exception as e:
             logger.debug(e)
             logger.debug("Error while removing '%s' from the cache", str(obj))
@@ -53,7 +57,7 @@ def exists(obj):
 #
 
 
-def cached(func=None, timeout=300):
+def cached(func=None, timeout=300, version=1):
     """
     Decorates a method or property in a model to automatically perform caching
     of the results.
@@ -66,7 +70,7 @@ def cached(func=None, timeout=300):
     def decorated(func):
         def wrapped(self, *args, **kwargs):
             # Generate the key
-            key = Key(self, suffix=func.__name__)
+            key = Key(self, suffix=func.__name__, version=version)
 
             # Cache the result if not already there
             value = key.get()

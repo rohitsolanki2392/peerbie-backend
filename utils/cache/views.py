@@ -13,6 +13,7 @@ from utils.cache import delete, exists
 
 INTERNAL_IPS = getattr(settings, 'INTERNAL_IPS', [])
 
+
 class CacheInvalidationView(BaseView):
     allowed_methods = ['delete', 'head']
 

@@ -2,6 +2,8 @@ import logging
 
 from django.db.models import Model
 from django.core.cache import cache
+from django.conf import settings
+
 
 logger = logging.getLogger('caching')
 
@@ -11,32 +13,40 @@ logger = logging.getLogger('caching')
 
 SUFFIX_KEY = '#' # This is used to store all known suffixes for an object
 
-#
-# Key generation
-#
+VERSIONS = settings.SERIALIZER_VERSIONS
+
+
 class Key(object):
     """A simple class that wraps key generation"""
-    def __init__(self, obj, args, suffix=''):
+    def __init__(self, obj, args, suffix='', version=1):
         """
         Given a Django model generates a suitable cache key for it in the form
         "app_label:model_name:pk".
         """
+
+        if version not in VERSIONS:
+            raise ValueError("Invalid version")
+
         ref_obj = None
         # Fix for serializer caching
         if not isinstance(obj, Model) and args and len(args) and isinstance(args[0], Model):
+            try:
+                ref_obj = obj.network
+            except:
+                pass
             obj = args[0]
-
-            if len(args) > 1 and isinstance(args[1], Model) and args[1].__class__.__name__ == 'Network':
-                ref_obj = args[1]
 
         # Make sure we don't step into nonsense land
         if not isinstance(obj, Model):
             raise TypeError("`obj` must be an instance of a Django model")
 
-        self._base = "%s:%s:%s" % (obj._meta.app_label, obj._meta.object_name, obj.pk)
+        self._base = "%s:%s:%s:%s" % (version, obj._meta.app_label, obj._meta.object_name, obj.pk)
 
         if ref_obj:
-            self._base = "%s-%s" %(self._base, ref_obj.pk)
+            self._base = "%s:%s" %(self._base, ref_obj.pk)
+
+        # if org_obj:
+        #     self._base = "%s:%s" % (org_obj.__class__.__name__, self._base)
 
         self._suffix = suffix
         self._suffix_key = "%s:%s" % (self._base, SUFFIX_KEY)

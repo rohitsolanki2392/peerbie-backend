@@ -246,7 +246,7 @@ class MemberSerializer(BaseModelSerializer):
                      'state': obj.state, 'validated': obj.validated})
         return data
 
-    @cached
+    @cached(version=2)
     def _simplified(self, obj):
         return {
             'uid': obj.uid,
@@ -361,7 +361,7 @@ class MemberBaseSerializer(BaseModelSerializer):
         data = self._simplified(obj)
         return data
 
-    @cached
+    @cached(version=3)
     def _simplified(self, obj):
         data = UserSerializer(obj.user, property='simplified').data
         data.update({

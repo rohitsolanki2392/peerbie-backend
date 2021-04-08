@@ -176,7 +176,7 @@ class NetworkRewardSerializer(BaseModelSerializer):
         })
         return data
 
-    @cached
+    @cached(version=4)
     def _simplified(self, obj):
         data = UserSerializer(obj.user, property='simplified').data
         data.update({

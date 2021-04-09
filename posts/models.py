@@ -753,7 +753,7 @@ class Post(CacheableMixin, GeoObject):
                 'uid': str(self.folder_id),
                 'openTodos': todos.filter(status=ToDo.Status.OPEN.value).count(),
                 # 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
-                'one_off': self.folder.one_off \
+                'one_off': str(self.folder.one_off) \
                 if self.folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value else None
             }
             if self.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:

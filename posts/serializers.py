@@ -111,26 +111,36 @@ class PostSerializer(BaseModelSerializer):
         data = obj.summarized
 
         data.update({
+            'my_relations': self.get_my_relations(obj),
+            'new_post': self.check_new_post(obj),
+        })
+
+        data.update(self.get_members_info(obj))
+        data.update(self.generic_info(obj))
+        return data
+
+    @cached(timeout=600)
+    def generic_info(self, obj):
+        return {
             'comment_count': obj.comments.count(),
             'welcome_count': self.get_welcome_count(obj),
-            'my_relations': self.get_my_relations(obj),
             'total_vote_count': self.get_total_vote_count(obj),
             'rsvp_count': self.get_rsvp_count(obj),
             'rsvp_maybe_count': self.get_rsvp_maybe_count(obj),
             'rsvp_no_count': self.get_rsvp_no_count(obj),
             'rsvp_yes_count': self.get_rsvp_yes_count(obj),
-            'new_post': self.check_new_post(obj),
             'votes_formatted': self.get_votes_formatted(obj),
-            # Trouble makers
-            'active_members': self.get_active_members(obj),
-            'total_members': self.get_total_members(obj),
             'last_comments': self.get_last_comments(obj),
             'likes_count': self.get_likes_count(obj),
-            'choices': self.get_choices(obj),
+            'choices': self.get_choices(obj)
+        }
 
-        })
-
-        return data
+    @cached(timeout=43200)
+    def get_members_info(self, obj):
+        return {
+            'active_members': self.get_active_members(obj),
+            'total_members': self.get_total_members(obj)
+        }
 
     @cached
     def _simplified(self, obj):

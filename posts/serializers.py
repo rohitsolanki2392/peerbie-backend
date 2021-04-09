@@ -94,72 +94,29 @@ class VoteSerializer(BaseModelSerializer):
 class PostSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
-        data = self.cacheable_data(obj)
+        data = obj.summarized
 
         data.update({
-              'comment_count': obj.comments.count(),
-              'welcome_count': self.get_welcome_count(obj),
-              'my_relations': self.get_my_relations(obj),
-              'total_vote_count': self.get_total_vote_count(obj),
-              'rsvp_count': self.get_rsvp_count(obj),
-              'rsvp_maybe_count':self.get_rsvp_maybe_count(obj),
-              'rsvp_no_count': self.get_rsvp_no_count(obj),
-              'rsvp_yes_count': self.get_rsvp_yes_count(obj),
-              'last_comments': self.get_last_comments(obj),
-            })
+            'comment_count': obj.comments.count(),
+            'welcome_count': self.get_welcome_count(obj),
+            'my_relations': self.get_my_relations(obj),
+            'total_vote_count': self.get_total_vote_count(obj),
+            'rsvp_count': self.get_rsvp_count(obj),
+            'rsvp_maybe_count': self.get_rsvp_maybe_count(obj),
+            'rsvp_no_count': self.get_rsvp_no_count(obj),
+            'rsvp_yes_count': self.get_rsvp_yes_count(obj),
+            'new_post': self.check_new_post(obj),
+            'votes_formatted': self.get_votes_formatted(obj),
+            # Trouble makers
+            'active_members': self.get_active_members(obj),
+            'total_members': self.get_total_members(obj),
+            'last_comments': self.get_last_comments(obj),
+            'likes_count': self.get_likes_count(obj),
+            'choices': self.get_choices(obj),
+
+        })
 
         return data
-
-    @cached
-    def cacheable_data(self, obj):
-        from users.serializers import UserSerializer
-        return {'uid': obj.uid,
-                'author': obj.get_author,
-                'network': obj.network_id,
-                'body': obj.body,
-                'commentable': obj.commentable,
-                'condition': Post.ConditionType.to_slug(obj.condition),
-                'created': obj.created,
-                'custom_privacy': obj.formatted_custom_privacy,
-                'duration': obj.duration,
-                'ends': obj.ends,
-                'join_url': obj.join_url,
-                'meeting_id': obj.meeting_id,
-                'meeting_password': obj.meeting_password,
-                'meeting_status': obj.meeting_status,
-                'mentioned_users': UserSerializer(obj.mentioned_users.select_related('profile'
-                                                                                     ).prefetch_related(
-                    'profile__images').all(), many=True, property='simplified').data,
-                'pinned_post': obj.get_pinned_post,
-                'rating': obj.rating,
-                # # 'recurrence',
-                'share_url': obj.share_url,
-                'shareable': obj.shareable,
-                'show_results': obj.show_results,
-                'start_url': obj.start_url,
-                'starts': obj.starts,
-                'state': obj.state,
-                'title': obj.title,
-                'hashtags': self.get_hashtags(obj),
-                'new_post': self.check_new_post(obj),
-                'price': self.get_price(obj),
-                'channel': obj.channel.simplified if obj.channel_id else None,
-                'privacy': self.get_privacy(obj),
-                'likes_count': self.get_likes_count(obj),
-                'attachment_details': obj.attachment_details,
-                'content_privacy': obj.content_privacy,
-                'type': obj.category.slug,
-                'post_type': self.get_post_type(obj),
-                'todolist': self.get_todolist(obj),
-                'choices': self.get_choices(obj),
-
-                # # # needs optimisation
-                'location_name': self.get_location_name(obj),
-                'votes_formatted': self.get_votes_formatted(obj),
-                # 'image',
-                'active_members': self.get_active_members(obj),
-                'total_members': self.get_total_members(obj)
-                }
 
     @cached
     def _simplified(self, obj):
@@ -176,21 +133,21 @@ class PostSerializer(BaseModelSerializer):
             'created': obj.created
         }
 
-    def get_privacy(self, obj):
-        return formatted_privacy_settings(obj)
+    # def get_privacy(self, obj):
+    #     return formatted_privacy_settings(obj)
 
-    def get_hashtags(self, obj):
-        from hashtags.serializers import HashTagSerializer
-        return HashTagSerializer(obj.tags.all(), many=True, read_only=True).data
+    # def get_hashtags(self, obj):
+    #     from hashtags.serializers import HashTagSerializer
+    #     return HashTagSerializer(obj.tags.all(), many=True, read_only=True).data
 
     def check_new_post(self, obj):
-        return True if getattr(obj, 'posts_last_seen', False) else False    
-          
-    def get_price(self, obj):
-        return {
-            'sellPrice': float(obj.price_high) if obj.price_high else 0,
-            'fixed': obj.fixed_price
-        }  
+        return True if getattr(obj, 'posts_last_seen', False) else False
+
+    # def get_price(self, obj):
+    #     return {
+    #         'sellPrice': float(obj.price_high) if obj.price_high else 0,
+    #         'fixed': obj.fixed_price
+    #     }
 
     def get_welcome_count(self, obj):
         if obj.welcome_post:
@@ -206,7 +163,7 @@ class PostSerializer(BaseModelSerializer):
                     if welcome:
                         return {'user': get_user_full_name(welcome.user), 'count': Welcome.for_content(member).count()}
                 return {'count': Welcome.for_content(member).count()}
-        return None      
+        return None
 
     def get_my_relations(self, obj):
         return {
@@ -227,6 +184,8 @@ class PostSerializer(BaseModelSerializer):
         return 0
 
     def get_likes_count(self, obj):
+        if not obj.likes.count():
+            return {'count': 0}
         rel_like = getattr(obj, 'rel_like', None)
         if rel_like:
             like = obj.likes.exclude(uid=rel_like).select_related('user').only(
@@ -272,58 +231,58 @@ class PostSerializer(BaseModelSerializer):
     def get_post_type(self, obj):
         return obj.Types.to_slug(obj.type)
 
-    @cached
-    def get_todolist(self, obj):
-        if obj.folder_id:
-            todo_uids = FolderContents.objects.filter(
-                folder_id=obj.folder,
-                content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-            todos = ToDo.objects.filter(uid__in=todo_uids)
-            summarized = {
-                'repeat_cycle': Folder.RepeatCycles.to_slug(obj.folder.repeat_cycle)
-                if obj.folder.repeat_cycle else None,
-                'name': obj.folder.name,
-                'uid': obj.folder_id,
-                'openTodos': todos.filter(status=Issue.Status.OPEN.value).count(),
-                # 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
-                'one_off': obj.folder.one_off if obj.folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value else None
-            }
-            if obj.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-                end = obj.created
-                summarized['closedTodos'] = todos.filter(
-                    status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
-            elif obj.folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
-                end = obj.created + timedelta(days=5)
-                summarized['closedTodos'] = todos.filter(
-                    status=Issue.Status.CLOSED.value, closed_date__date__range=[obj.created.date(), end.date()]).count()
-            elif obj.folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
-                end = obj.created + timedelta(days=30)
-                summarized['closedTodos'] = todos.filter(
-                    status=Issue.Status.CLOSED.value, closed_date__date__range=[obj.created.date(), end.date()]).count()
-            else:
-                summarized['closedTodos'] = todos.filter(status=Issue.Status.CLOSED.value).count()
-            summarized['totalCount'] = summarized['closedTodos'] + \
-                summarized['openTodos']
-            return summarized
-        return None
+    # @cached
+    # def get_todolist(self, obj):
+    #     if obj.folder_id:
+    #         todo_uids = FolderContents.objects.filter(
+    #             folder_id=obj.folder,
+    #             content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+    #         todos = ToDo.objects.filter(uid__in=todo_uids)
+    #         summarized = {
+    #             'repeat_cycle': Folder.RepeatCycles.to_slug(obj.folder.repeat_cycle)
+    #             if obj.folder.repeat_cycle else None,
+    #             'name': obj.folder.name,
+    #             'uid': obj.folder_id,
+    #             'openTodos': todos.filter(status=Issue.Status.OPEN.value).count(),
+    #             # 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
+    #             'one_off': obj.folder.one_off if obj.folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value else None
+    #         }
+    #         if obj.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
+    #             end = obj.created
+    #             summarized['closedTodos'] = todos.filter(
+    #                 status=Issue.Status.CLOSED.value, closed_date__date=end.date()).count()
+    #         elif obj.folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
+    #             end = obj.created + timedelta(days=5)
+    #             summarized['closedTodos'] = todos.filter(
+    #                 status=Issue.Status.CLOSED.value, closed_date__date__range=[obj.created.date(), end.date()]).count()
+    #         elif obj.folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
+    #             end = obj.created + timedelta(days=30)
+    #             summarized['closedTodos'] = todos.filter(
+    #                 status=Issue.Status.CLOSED.value, closed_date__date__range=[obj.created.date(), end.date()]).count()
+    #         else:
+    #             summarized['closedTodos'] = todos.filter(status=Issue.Status.CLOSED.value).count()
+    #         summarized['totalCount'] = summarized['closedTodos'] + \
+    #             summarized['openTodos']
+    #         return summarized
+    #     return None
 
     @cached
     def get_choices(self, obj):
-        if obj.type == Post.Types.QUESTION.value:
+        if obj.choices.exists():
             return ChoiceSerializer(obj.choices.all(), many=True).data
         return None
 
-    @cached
-    def get_location_name(self, obj):
-        if obj.city_id:
-            return obj.city.name
-        if obj.venue_name:
-            return obj.venue_name
-        if obj.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
-            return obj.attachments.filter(
-                type=PostAttachment.AttachmentTypes.LOCATION.value,
-                location__isnull=False).values('location__name').first()['location__name']
-        return None
+    # @cached
+    # def get_location_name(self, obj):
+    #     if obj.city_id:
+    #         return obj.city.name
+    #     if obj.venue_name:
+    #         return obj.venue_name
+    #     if obj.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
+    #         return obj.attachments.filter(
+    #             type=PostAttachment.AttachmentTypes.LOCATION.value,
+    #             location__isnull=False).values('location__name').first()['location__name']
+    #     return None
 
     @cached
     def get_votes_formatted(self, obj):
@@ -375,12 +334,16 @@ class PostSerializer(BaseModelSerializer):
 
     @cached
     def get_active_members(self, obj):
+        if not UserActivityLog.objects.filter(post=obj).exists():
+            return 0
         return UserActivityLog.objects.filter(
             post=obj, start_time__date=obj.created.date(),
             network=obj.network, end_time__isnull=True).count()
 
     @cached
     def get_total_members(self, obj):
+        if not UserActivityLog.objects.filter(post=obj).exists():
+            return 0
         return UserActivityLog.objects.filter(
             post=obj, start_time__date=obj.created.date(), network=obj.network).count()
 

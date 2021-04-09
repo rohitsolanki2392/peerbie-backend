@@ -1069,7 +1069,7 @@ class Channel(models.Model, CacheableMixin):
     @cached
     def simplified(self):
         return {
-            'uid': self.uid,
+            'uid': str(self.uid),
             'name': self.name,
             'access': self.access
         }

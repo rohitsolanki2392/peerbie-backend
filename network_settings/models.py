@@ -2184,20 +2184,20 @@ class Location(CacheableMixin, GeoObject):
             'image': self.image.serialized_data if self.image else None,
             'checkin_count': Checkin.summary_count_for_user(
                 location=self, network=None, user=None),
-            'uid': self.uid,
-            'created': self.created,
+            'uid': str(self.uid),
+            'created': str(self.created),
             'venue_id': self.venue_id,
             'source': self.source,
             'name': self.name,
-            'rating': self.rating,
+            'rating': str(self.rating),
             'website': self.website,
             'phone': self.phone,
-            'average_rating': self.average_rating,
-            'user_ratings_count': self.user_ratings_count,
+            'average_rating': str(self.average_rating),
+            'user_ratings_count': str(self.user_ratings_count),
             'address': {
-                'uid': self.address_id,
+                'uid': str(self.address_id),
                 'building_number': self.address.building_number,
-                'city_uid': self.address.city_id,
+                'city_uid': str(self.address.city_id),
                 'state': self.address.city.state.name if self.address.city else None,
                 'city': self.address.city.name,
                 'point': None,
@@ -2209,8 +2209,6 @@ class Location(CacheableMixin, GeoObject):
                 'contact_number': self.address.contact_number,
                 'email': self.address.email,
                 'source': self.address.source_id} if self.address else None
-
-
         }
 
     # @models.permalink

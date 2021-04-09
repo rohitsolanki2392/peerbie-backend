@@ -29,6 +29,7 @@ from utils.cache.mixins import CacheableMixin
 from utils.cache.utils import cached
 # from geo.models import Timezone
 from users.models import get_user_full_name
+from utils.datastructures import formatted_privacy_settings
 
 
 # from users.models import ContactInformation
@@ -135,7 +136,8 @@ class PostQuerySet(QuerySet):
         return self.extra(select=SortedDict([
             ('pinned', 'select case when networks_network.pinned_post_id is not null and \
                              networks_network.pinned_post_id = posts_post.uid then 1 else 0 end \
-                             as pinned from networks_network where networks_network.uid=%s and networks_network.pinned_post_id is not null limit 1'),
+                             as pinned from networks_network where networks_network.uid=%s and \
+                             networks_network.pinned_post_id is not null limit 1'),
         ]), select_params=(network_id,))
     #     bits = generate_tsquery(string)
 
@@ -290,6 +292,8 @@ class Post(CacheableMixin, GeoObject):
     last_comment = models.ForeignKey(
         'generic.Comment',
         related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
+    summarized = JSONField(null=True, blank=True)
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
 
     @property
     @cached
@@ -331,6 +335,8 @@ class Post(CacheableMixin, GeoObject):
             except:
                 pass
             post.save()
+            post.summarized = post.get_serialized_data
+            post.save()
             attachment = PostAttachment(post=post)
             attachment.member = member
             attachment.type = PostAttachment.AttachmentTypes.MEMBER.value
@@ -356,6 +362,8 @@ class Post(CacheableMixin, GeoObject):
                    content_privacy=channel.content_privacy,
                    custom_privacy=channel.custom_privacy,
                    category=Category.objects.get(slug='announcements'))
+        post.save()
+        post.summarized = post.get_serialized_data
         post.save()
         if channel.logo:
             attachment = PostAttachment(post=post,
@@ -386,6 +394,8 @@ class Post(CacheableMixin, GeoObject):
             title = _('%(user)s wants to share collection %(folder)s') % {
                 'user': folder.user.profile.get_full_name, 'folder': folder.name}
         post.title = title
+        post.save()
+        post.summarized = post.get_serialized_data
         post.save()
         attachment = FolderContents(folder=folder, content=post, user=folder.user)
         attachment.content_privacy = post.content_privacy
@@ -471,6 +481,8 @@ class Post(CacheableMixin, GeoObject):
         #         post.body = body
 
         post.save()
+        post.summarized = post.get_serialized_data
+        post.save()
         attachment = FolderContents(folder=folder, content=post, user=folder.user)
         attachment.content_privacy = post.content_privacy
         attachment.custom_privacy = post.custom_privacy
@@ -513,24 +525,24 @@ class Post(CacheableMixin, GeoObject):
         return str(self.uid)
 
     @property
-    ## @cached
+    # @cached
     def author_basic(self):
         from users.serializers import UserSerializer
         return UserSerializer(self.author, network=self.network, user=self.author, property='simplified').data
 
     @property
-    ## @cached
+    # @cached
     def get_author(self):
         from users.serializers import UserSerializer
         return UserSerializer(self.author, network=self.network, user=self.author).data
 
-    @property
-    @cached
-    def member_id(self):
-        return self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.MEMBER.value).values('member_id').first()['member_id'] \
-            if self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
+    # @property
+    # @cached
+    # def member_id(self):
+    #     return self.attachments.filter(
+    #         type=PostAttachment.AttachmentTypes.MEMBER.value).values('member_id').first()['member_id'] \
+    #         if self.attachments.filter(
+    #         type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
     # @cached
@@ -723,6 +735,103 @@ class Post(CacheableMixin, GeoObject):
         InAppNotifications.objects.filter(
             content_type=ContentType.objects.get_for_model(self), content_uid=self.pk).delete()
         super(Post, self).delete(*args, **kwargs)
+
+    @property
+    def get_hashtags(self):
+        return [{'uid': str(tag.uid), 'name': tag.name, 'network': str(tag.network_id)} for tag in self.tags.all()]
+
+    @property
+    def get_todolist(self):
+        from folders.models import Folder
+        from issues.models import ToDo
+        if self.folder_id:
+            todos = ToDo.objects.filter(folder=self.folder)
+            summarized = {
+                'repeat_cycle': Folder.RepeatCycles.to_slug(self.folder.repeat_cycle)
+                if self.folder.repeat_cycle else None,
+                'name': self.folder.name,
+                'uid': str(self.folder_id),
+                'openTodos': todos.filter(status=ToDo.Status.OPEN.value).count(),
+                # 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
+                'one_off': self.folder.one_off \
+                if self.folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value else None
+            }
+            if self.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
+                end = self.created
+                summarized['closedTodos'] = todos.filter(
+                    status=ToDo.Status.CLOSED.value, closed_date__date=end.date()).count()
+            elif self.folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
+                end = self.created + timedelta(days=5)
+                summarized['closedTodos'] = todos.filter(
+                    status=ToDo.Status.CLOSED.value, closed_date__date__range=[self.created.date(), end.date()]).count()
+            elif self.folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
+                end = self.created + timedelta(days=30)
+                summarized['closedTodos'] = todos.filter(
+                    status=ToDo.Status.CLOSED.value, closed_date__date__range=[self.created.date(), end.date()]).count()
+            else:
+                summarized['closedTodos'] = todos.filter(status=ToDo.Status.CLOSED.value).count()
+            summarized['totalCount'] = summarized['closedTodos'] + \
+                summarized['openTodos']
+            return summarized
+        return None
+
+    @property
+    def get_location_name(self):
+        if self.city_id:
+            return self.city.name
+        if self.venue_name:
+            return self.venue_name
+        if self.attachments.filter(type=PostAttachment.AttachmentTypes.LOCATION.value, location__isnull=False).exists():
+            return self.attachments.filter(
+                type=PostAttachment.AttachmentTypes.LOCATION.value,
+                location__isnull=False).values('location__name').first()['location__name']
+        return None
+
+    @property
+    def get_serialized_data(self):
+        from users.serializers import UserSerializer
+
+        data = {
+            'uid': str(self.uid),
+            'author': self.get_author,
+            'network': str(self.network_id),
+            'body': self.body,
+            'commentable': self.commentable,
+            'condition': Post.ConditionType.to_slug(self.condition),
+            'created': str(self.created),
+            'custom_privacy': self.formatted_custom_privacy,
+            'duration': str(self.duration),
+            'ends': str(self.ends),
+            'join_url': self.join_url,
+            'meeting_id': self.meeting_id,
+            'meeting_password': self.meeting_password,
+            'meeting_status': self.meeting_status,
+            'mentioned_users': UserSerializer(
+                self.mentioned_users.select_related('profile').prefetch_related(
+                    'profile__images').all(), many=True, property='simplified').data,
+            'pinned_post': self.get_pinned_post,
+            'rating': self.rating,
+            'share_url': self.share_url,
+            'shareable': self.shareable,
+            'show_results': self.show_results,
+            'start_url': self.start_url,
+            'starts': str(self.starts),
+            'state': self.state,
+            'title': self.title,
+            'hashtags': self.get_hashtags,
+            'price': {
+                'sellPrice': float(self.price_high) if self.price_high else 0,
+                'fixed': self.fixed_price},
+            'channel': self.channel.simplified if self.channel_id else None,
+            'privacy': formatted_privacy_settings(self),
+            'attachment_details': self.attachment_details,
+            'content_privacy': self.content_privacy,
+            'type': self.category.slug,
+            'post_type': self.Types.to_slug(self.type),
+            'todolist': self.get_todolist,
+            'location_name': self.get_location_name,
+        }
+        return data
 
 
 class PostAttachment(models.Model):

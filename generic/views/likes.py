@@ -44,6 +44,7 @@ class LikeForUserListView(GenericForUserListView):
                 slug = 'offer-like'
             if inappnotification_type:
                 obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+            obj.content.delete_from_cache()
             # if obj.content.network and RewardTrigger.objects.filter(
             #         slug='post-like', context=RewardTrigger.Contexts.NETWORK.value,
             #         context_uid=str(obj.content.network.uid)).exists():

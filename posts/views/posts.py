@@ -790,7 +790,10 @@ class PostForNetworkView(PostListView):
         #     queryset = queryset | author_posts
 
         queryset = queryset.select_related(
-            'author', 'network', 'channel', 'folder', 'last_comment', 'author__profile__image')
+            'network', 'channel', 'folder', 'last_comment')
+
+        # queryset = queryset.select_related(
+        #     'author', 'network', 'channel', 'folder', 'last_comment', 'author__profile__image')
 
         if owner:
             if owner == 'me':

@@ -84,7 +84,7 @@ class Upload(models.Model):
             'thumbnails': self._gen_thumbnails(),
             'sizes': self.sizes,
             'name': self.name,
-            'created': self.created
+            'created': str(self.created)
         }
 
     @property

@@ -511,7 +511,7 @@ class Member(models.Model, CacheableMixin):
             'primary_role': self.get_primary_role,
             'formatted_role': self.get_formatted_role,
             'manager': True if Member.objects.filter(manager=self).exists() else False,
-            'uid': self.uid,
+            'uid': str(self.uid),
             'availability_status': self.availability_status,
             'paid': self.paid
         })

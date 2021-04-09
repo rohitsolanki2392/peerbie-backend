@@ -77,7 +77,7 @@ class Upload(models.Model):
     @cached
     def serialized_data(self):
         return {
-            'uid': self.uid,
+            'uid': str(self.uid),
             'url': self.url,
             'owner': self.owner.username,
             'type': self.content_type,

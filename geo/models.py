@@ -371,9 +371,9 @@ class Address(SourcedGeoObject):
     @property
     def serialized_data(self):
         return {
-            'uid': self.uid,
+            'uid': str(self.uid),
             'building_number': self.building_number,
-            'city_uid': self.city_id,
+            'city_uid': str(self.city_id),
             'state': self.state_name,
             'city': self.city.name if self.city else None,
             'point': None,

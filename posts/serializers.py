@@ -107,7 +107,7 @@ class VoteSerializer(BaseModelSerializer):
 class PostSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
-        data = obj.summarized
+        data = self.get_basic_cached_data(obj)
 
         data.update({
             'my_relations': self.get_my_relations(obj),
@@ -125,6 +125,10 @@ class PostSerializer(BaseModelSerializer):
             'votes_formatted': self.get_votes_formatted(obj),
             'likes_count': self.get_likes_count(obj),
         }
+
+    @cached
+    def get_basic_cached_data(self, obj):
+        return obj.summarized
 
     @cached
     def _simplified(self, obj):

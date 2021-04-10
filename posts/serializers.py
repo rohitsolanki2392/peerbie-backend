@@ -107,12 +107,11 @@ class VoteSerializer(BaseModelSerializer):
 class PostSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
-        data = self.get_basic_cached_data(obj)
 
-        data.update({
+        data = {
             'my_relations': self.get_my_relations(obj),
             'new_post': self.check_new_post(obj),
-        })
+        }
 
         # data.update(self.get_members_info(obj))
         data.update(self.generic_info(obj))
@@ -120,15 +119,11 @@ class PostSerializer(BaseModelSerializer):
 
     @cached(timeout=600)
     def generic_info(self, obj):
-        return {
-            'welcome_count': self.get_welcome_count(obj),
-            'votes_formatted': self.get_votes_formatted(obj),
-            'likes_count': self.get_likes_count(obj),
-        }
-
-    @cached
-    def get_basic_cached_data(self, obj):
-        return obj.summarized
+        data = obj.summarized
+        data['welcome_count'] = self.get_welcome_count(obj)
+        data['votes_formatted'] = self.get_votes_formatted(obj)
+        data['likes_count'] = self.get_likes_count(obj)
+        return data
 
     @cached
     def _simplified(self, obj):

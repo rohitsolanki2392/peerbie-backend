@@ -108,11 +108,10 @@ class PostSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
 
-        # data = {
-        #     'my_relations': self.get_my_relations(obj),
-        #     'new_post': self.check_new_post(obj),
-        # }
-        data = {}
+        data = {
+            'my_relations': self.get_my_relations(obj),
+            'new_post': self.check_new_post(obj),
+        }
 
         # data.update(self.get_members_info(obj))
         data.update(self.generic_info(obj))

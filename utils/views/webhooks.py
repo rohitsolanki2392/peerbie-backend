@@ -87,7 +87,7 @@ class GetPostView(BaseView):
             post = posts[0]
             if not post.summarized:
                 post.summarized = post.get_serialized_data
-                post.save()
+                # post.save()
             serializer = PostSerializer(instance=post, network=member.network, user=member.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 

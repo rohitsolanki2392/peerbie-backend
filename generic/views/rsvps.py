@@ -107,6 +107,15 @@ class RSVPForUserListView(GenericForUserListView):
 
         attending = self.data.get('attending', 0)
         network = obj.content.network
+        post = Post.objects.get(uid=obj.content_uid)
+        summarized = post.summarized
+        summarized['rsvp_count'] = post.rsvps.count()
+        summarized['rsvp_maybe_count'] = post.rsvps.filter(attending=2).count()
+        summarized['rsvp_no_count'] = post.rsvps.filter(attending=0).count()
+        summarized['rsvp_yes_count'] = post.rsvps.filter(attending=1).count()
+        post.summarized = summarized
+        post.save()
+        post.delete_from_cache()
         if network and network.points_earning and int(attending) == 1:
             member = Member.objects.filter(network=network, user=self.user).first()
             if RewardTrigger.objects.filter(
@@ -162,6 +171,15 @@ class RSVPForPostListView(GenericForContentListView):
     def create_hook(self, obj):
         "Log a like on an offer"
 
+        post = Post.objects.get(uid=obj.content_uid)
+        summarized = post.summarized
+        summarized['rsvp_count'] = post.rsvps.count()
+        summarized['rsvp_maybe_count'] = post.rsvps.filter(attending=2).count()
+        summarized['rsvp_no_count'] = post.rsvps.filter(attending=0).count()
+        summarized['rsvp_yes_count'] = post.rsvps.filter(attending=1).count()
+        post.summarized = summarized
+        post.save()
+        post.delete_from_cache()
         inappnotification_type = InAppNotificationType.objects.get(slug='event-attendance')
         obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
 

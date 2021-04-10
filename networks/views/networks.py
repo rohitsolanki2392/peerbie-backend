@@ -1673,7 +1673,13 @@ class ActiveMembersListView(BaseView):
                     post=post)
                 member_id = member.uid if member else None
                 comment.save()
-                post.delete_from_cache()
+                post.summarized['active_members'] = UserActivityLog.objects.filter(
+                    post=post, start_time__date=post.created.date(),
+                    network=network, end_time__isnull=True).count()
+                post.summarized['total_members'] = UserActivityLog.objects.filter(
+                    post=post, start_time__date=post.created.date(), network=network).count()
+                post.save()
+
                 validate_assign_reward.delay(instance_id=comment.uid, instance_type='Comment',
                                              slug='start-end-day', member_id=member_id, user_id=self.user.id,
                                              network_id=network.uid)

@@ -56,6 +56,9 @@ class ChoiceForPostListView(BaseView):
             choice.post = post
             choice.save()
             serializer = ChoiceSerializer(instance=choice)
+            post = Post.objects.get(uid=post_uid)
+            post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
+            post.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)

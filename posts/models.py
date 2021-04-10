@@ -15,10 +15,11 @@ from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
-from django.db.models import QuerySet
+from django.db.models import QuerySet, Sum
 from uploads.models import Upload
 from django.contrib.gis.db import models as gismodels
 from django.db.models.signals import post_save, post_delete
+
 # from api.interfaces import ISerializable
 from networks.models import Channel, Network
 # from cache.mixins import CacheableMixin
@@ -790,7 +791,8 @@ class Post(CacheableMixin, GeoObject):
     @property
     def get_serialized_data(self):
         from users.serializers import UserSerializer
-
+        from generic.serializers import CommentSerializer
+        from posts.serializers import ChoiceSerializer
         data = {
             'uid': str(self.uid),
             'author': self.get_author,
@@ -830,7 +832,21 @@ class Post(CacheableMixin, GeoObject):
             'post_type': self.Types.to_slug(self.type),
             'todolist': self.get_todolist,
             'location_name': self.get_location_name,
+            'last_comments': None,
+            'comment_count': self.comments.count(),
+            'active_members': 0,
+            'total_members': 0,
+            'total_vote_count': self.choices.aggregate(sum_votes=Sum('votes'))['sum_votes'],
+            'choices': ChoiceSerializer(self.choices.all(), many=True).data,
+            'rsvp_count': self.rsvps.count(),
+            'rsvp_maybe_count': self.rsvps.filter(attending=2).count(),
+            'rsvp_no_count': self.rsvps.filter(attending=0).count(),
+            'rsvp_yes_count': self.rsvps.filter(attending=1).count(),
+
         }
+        if self.last_comment:
+
+            data['last_comments'] = CommentSerializer(instance=self.last_comment).data
         return data
 
 
@@ -1092,12 +1108,18 @@ def increment_vote(sender, instance, created, raw, **kwargs):
     if created and not raw and instance.choice:
         instance.choice.votes = instance.choice.votes + 1
         instance.choice.save()
+        instance.summarized['total_vote_count'] = instance.choices.aggregate(
+            sum_votes=Sum('votes'))['sum_votes']
+        instance.save()
 
 
 def decrement_vote(sender, instance, using, **kwargs):
     if instance.choice and instance.choice.votes:
         instance.choice.votes = instance.choice.votes - 1
         instance.choice.save()
+        instance.summarized['total_vote_count'] = instance.choices.aggregate(
+            sum_votes=Sum('votes'))['sum_votes']
+        instance.save()
 
 post_save.connect(increment_vote, sender=Vote, dispatch_uid='increment_vote')
 post_delete.connect(decrement_vote, sender=Vote, dispatch_uid="decrement_vote_signal")

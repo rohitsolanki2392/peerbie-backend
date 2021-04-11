@@ -42,8 +42,8 @@ class Key(object):
 
         self._base = "%s:%s:%s:%s" % (version, obj._meta.app_label, obj._meta.object_name, obj.pk)
 
-        if ref_obj:
-            self._base = "%s:%s" %(self._base, ref_obj.pk)
+        # if ref_obj:
+        #     self._base = "%s:%s" %(self._base, ref_obj.pk)
 
         # if org_obj:
         #     self._base = "%s:%s" % (org_obj.__class__.__name__, self._base)

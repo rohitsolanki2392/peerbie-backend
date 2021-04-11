@@ -290,11 +290,11 @@ class Post(CacheableMixin, GeoObject):
     meeting_status = models.IntegerField(default=1, choices=MeetingStatus.as_user_friendly())
 
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
-    # last_comment = models.ForeignKey(
-    #     'generic.Comment',
-    #     related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
+    last_comment = models.ForeignKey(
+        'generic.Comment',
+        related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
     summarized = JSONField(null=True, blank=True)
-    # member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
 
     @property
     @cached
@@ -791,7 +791,7 @@ class Post(CacheableMixin, GeoObject):
     @property
     def get_serialized_data(self):
         from users.serializers import UserSerializer
-        # from generic.serializers import CommentSerializer
+        from generic.serializers import CommentSerializer
         from posts.serializers import ChoiceSerializer
         data = {
             'uid': str(self.uid),
@@ -844,9 +844,9 @@ class Post(CacheableMixin, GeoObject):
             'rsvp_yes_count': self.rsvps.filter(attending=1).count(),
 
         }
-        # if self.last_comment:
+        if self.last_comment:
 
-        #     data['last_comments'] = CommentSerializer(instance=self.last_comment).data
+            data['last_comments'] = CommentSerializer(instance=self.last_comment).data
         return data
 
 

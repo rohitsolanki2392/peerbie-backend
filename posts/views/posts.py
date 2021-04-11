@@ -789,8 +789,8 @@ class PostForNetworkView(PostListView):
 
         #     queryset = queryset | author_posts
 
-        # queryset = queryset.select_related(
-        #     'network', 'channel', 'folder')
+        queryset = queryset.select_related(
+            'network', 'channel', 'folder', 'last_comment')
 
         # queryset = queryset.select_related(
         #     'author', 'network', 'channel', 'folder', 'last_comment', 'author__profile__image')
@@ -838,12 +838,13 @@ class PostForNetworkView(PostListView):
             queryset = queryset.annotate_for_user(self.user)
             queryset = queryset.order_by('-pinned', '-modified')
             # if not/ any(name in params for name in filter_keys) and network.pinned_post:
-            # if network.pinned_post_id and queryset.filter(uid=network.pinned_post_id).exists():
-            #     queryset = list(chain(Post.objects.filter(
-            #         uid=network.pinned_post_id).select_related(
-            #         'author', 'author__profile', 'network',
-            #         'channel', 'folder').annotate_for_user(self.user), queryset.exclude(
-            #         uid=network.pinned_post_id)))
+            if network.pinned_post_id and queryset.filter(uid=network.pinned_post_id).exists():
+                queryset = list(chain(Post.objects.filter(
+                    uid=network.pinned_post_id).select_related(
+                    'author', 'author__profile', 'network',
+                    'last_comment', 'last_comment__user', 'last_comment__user__profile',
+                    'channel', 'folder').annotate_for_user(self.user), queryset.exclude(
+                    uid=network.pinned_post_id)))
         update_user_details = params.get('update_user_details', False)
         if not update_user_details:
             update_last_seen.delay(str(member.uid), content_type='member')

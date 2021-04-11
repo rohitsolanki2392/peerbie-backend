@@ -747,7 +747,7 @@ class PostForNetworkView(PostListView):
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
         posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
         limit = params.get('limit')
-        offset = params.get('offset')
+        offset = params.get('offset', 0)
 
         # queryset = Post.current_posts.filter(network=network, collection_post=False)
 

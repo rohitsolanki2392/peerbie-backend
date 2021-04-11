@@ -37,7 +37,12 @@ class Pagination(LimitOffsetPagination):
         Determine an object count, supporting either querysets or regular lists.
         """
         try:
-            return queryset.only('pk').order_by().count()
+            d = datetime.now()
+            print(' start of count--', d)
+            count = queryset.count()
+            print(' start of count--', datetime.now() - d)
+
+            return count
         except (AttributeError, TypeError):
             return len(queryset)
 

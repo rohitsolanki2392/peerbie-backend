@@ -746,9 +746,8 @@ class PostForNetworkView(PostListView):
             raise ErrorPermissions()
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
 
-        queryset = Post.current_posts.filter(
-                network=network, collection_post=False)
-        
+        queryset = Post.current_posts.filter(network=network, collection_post=False)
+
         # posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
         # limit = params.get('limit')
         # offset = params.get('offset', 0)
@@ -826,8 +825,8 @@ class PostForNetworkView(PostListView):
             if key in params:
                 search_pattern = '"%s": "%s"' % (key, params[key])
                 queryset = queryset.filter(content_privacy__icontains=search_pattern)
-        if offset == 0 and network.pinned_post_id and network.pinned_post not in queryset:
-            queryset = Post.objects.filter(uid=network.pinned_post_id) | queryset
+        # if offset == 0 and network.pinned_post_id and network.pinned_post not in queryset:
+        #     queryset = Post.objects.filter(uid=network.pinned_post_id) | queryset
         queryset = self.filter_results(queryset).with_pinned_post(network_uid)
 
         if near:

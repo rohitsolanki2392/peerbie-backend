@@ -117,7 +117,7 @@ class PostSerializer(BaseModelSerializer):
         data.update(self.generic_info(obj))
         return data
 
-    # @cached(timeout=600)
+    @cached(timeout=600)
     def generic_info(self, obj):
         data = obj.summarized
         data['welcome_count'] = self.get_welcome_count(obj)
@@ -125,7 +125,7 @@ class PostSerializer(BaseModelSerializer):
         data['likes_count'] = self.get_likes_count(obj)
         return data
 
-    # @cached
+    @cached
     def _simplified(self, obj):
         return {
             'uid': obj.uid,
@@ -188,7 +188,7 @@ class PostSerializer(BaseModelSerializer):
                 return {'user': get_user_full_name(like.user), 'count': obj.likes.count()}
         return {'count': obj.likes.count()}
 
-    # @cached
+    @cached
     def get_votes_formatted(self, obj):
         if obj.type == Post.Types.QUESTION.value:
             votes = obj.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']

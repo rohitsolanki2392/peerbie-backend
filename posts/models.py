@@ -247,7 +247,7 @@ class Post(CacheableMixin, GeoObject):
     channel = models.ForeignKey(Channel, related_name='posts_channel', null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(Network, related_name='posts_network', null=True, blank=True, on_delete=models.CASCADE)
 
-    # role_details = JSONField(null=True, blank=True)
+    role_details = JSONField(null=True, blank=True)
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
 

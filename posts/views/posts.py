@@ -746,7 +746,12 @@ class PostForNetworkView(PostListView):
             raise ErrorPermissions()
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
 
-        # queryset = Post.current_posts.filter(network=network, collection_post=False)
+        queryset = Post.current_posts.filter(network=network, collection_post=False)
+        queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
+        author_posts = queryset.filter(author=self.user)
+
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        base_queryset = queryset | author_posts
 
         posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
         limit = params.get('limit')
@@ -758,37 +763,28 @@ class PostForNetworkView(PostListView):
         if not any(name in params for name in filter_keys):
             filtered_query = True
             self.paginator.filtered_query = True
-            queryset = Post.current_posts.filter(
-                network=network, collection_post=False, modified__gte=posts_from)
+            queryset = base_queryset.filter(modified__gte=posts_from)
         else:
             filtered_query = False
             self.paginator.filtered_query = False
-            queryset = Post.current_posts.filter(
-                network=network, collection_post=False)
+            queryset = base_queryset
 
         if limit and offset and int(limit) + int(offset) >= queryset.count() and filtered_query:
             self.paginator.filtered_query = False
-            queryset = Post.current_posts.filter(
-                network=network, collection_post=False, modified__lte=posts_from)
+            queryset = base_queryset.filter(modified__lte=posts_from)
 
-        queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
-        author_posts = queryset.filter(author=self.user)
+        # queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
+        # author_posts = queryset.filter(author=self.user)
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
 
-        queryset = queryset | author_posts
+        # queryset = queryset | author_posts
 
         if not queryset.exists() and filtered_query:
             # Additional precautions not to skip out posts.
             filtered_query = False
             self.paginator.filtered_query = False
-            queryset = Post.current_posts.filter(network=network, collection_post=False)
-            queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
-            author_posts = queryset.filter(author=self.user)
-
-            queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
-
-            queryset = queryset | author_posts
+            queryset = base_queryset
 
         queryset = queryset.select_related(
             'network', 'channel', 'folder')

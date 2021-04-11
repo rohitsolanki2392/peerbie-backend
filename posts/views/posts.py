@@ -790,7 +790,7 @@ class PostForNetworkView(PostListView):
         #     queryset = queryset | author_posts
 
         queryset = queryset.select_related(
-            'network', 'channel', 'folder', 'last_comment')
+            'network', 'channel', 'folder')
 
         # queryset = queryset.select_related(
         #     'author', 'network', 'channel', 'folder', 'last_comment', 'author__profile__image')
@@ -842,7 +842,6 @@ class PostForNetworkView(PostListView):
                 queryset = list(chain(Post.objects.filter(
                     uid=network.pinned_post_id).select_related(
                     'author', 'author__profile', 'network',
-                    'last_comment', 'last_comment__user', 'last_comment__user__profile',
                     'channel', 'folder').annotate_for_user(self.user), queryset.exclude(
                     uid=network.pinned_post_id)))
         update_user_details = params.get('update_user_details', False)

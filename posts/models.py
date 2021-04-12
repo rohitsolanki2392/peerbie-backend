@@ -1108,18 +1108,20 @@ def increment_vote(sender, instance, created, raw, **kwargs):
     if created and not raw and instance.choice:
         instance.choice.votes = instance.choice.votes + 1
         instance.choice.save()
-        instance.summarized['total_vote_count'] = instance.choices.aggregate(
+        post = instance.choice.post
+        post.summarized['total_vote_count'] = post.choices.aggregate(
             sum_votes=Sum('votes'))['sum_votes']
-        instance.save()
+        post.save()
 
 
 def decrement_vote(sender, instance, using, **kwargs):
     if instance.choice and instance.choice.votes:
         instance.choice.votes = instance.choice.votes - 1
         instance.choice.save()
-        instance.summarized['total_vote_count'] = instance.choices.aggregate(
+        post = instance.choice.post
+        post.summarized['total_vote_count'] = post.choices.aggregate(
             sum_votes=Sum('votes'))['sum_votes']
-        instance.save()
+        post.save()
 
 post_save.connect(increment_vote, sender=Vote, dispatch_uid='increment_vote')
 post_delete.connect(decrement_vote, sender=Vote, dispatch_uid="decrement_vote_signal")

@@ -1,91 +1,97 @@
 import ast
-from collections import OrderedDict
+# from collections import OrderedDict
+
+from django.core.paginator import Paginator
+from django.utils.functional import cached_property
 
 from rest_framework.response import Response
-
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.pagination import LimitOffsetPagination, _positive_int
+from rest_framework.pagination import LimitOffsetPagination  # , _positive_int
 
 from networks.models import Network, Member
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from devices.log import Logger
 # from devices.models import Device
-from rest_framework.utils.urls import replace_query_param
+# from rest_framework.utils.urls import replace_query_param
 from api.serializers import BaseSerializer
 from datetime import datetime
 from django.contrib.auth.models import User
 
 
+class FasterDjangoPaginator(Paginator):
+    @cached_property
+    def count(self):
+        # only select 'id' for counting, much cheaper
+        return self.object_list.values('id').count()
+
+
 class Pagination(LimitOffsetPagination):
     """Override Pagination to add additional fields."""
 
-    filtered_query = False
+    django_paginator_class = FasterDjangoPaginator
+    # filtered_query = False
 
-    def get_paginated_response(self, data):
-        """Modify paginated respnse."""
-        return Response(OrderedDict([
-            ('count', self.count),
-            ('next', self.get_next_link()),
-            ('previous', self.get_previous_link()),
-            ('offset', self.offset),
-            ('objects', data)
-        ]))
+    # def get_paginated_response(self, data):
+    #     """Modify paginated respnse."""
+    #     return Response(OrderedDict([
+    #         # ('count', self.count),
+    #         ('next', self.get_next_link()),
+    #         ('previous', self.get_previous_link()),
+    #         # ('offset', self.offset),
+    #         ('objects', data)
+    #     ]))
 
-    def get_count(self, queryset):
-        """
-        Determine an object count, supporting either querysets or regular lists.
-        """
-        try:
-            d = datetime.now()
-            print(' start of count--', d)
-            count = queryset.count()
-            print(' start of count--', datetime.now() - d)
+    # @cached_property
+    # def get_count(self, queryset):
+    #     """
+    #     Determine an object count, supporting either querysets or regular lists.
+    #     """
+    #     try:
+    #         return queryset.count()
+    #     except (AttributeError, TypeError):
+    #         return len(queryset)
 
-            return count
-        except (AttributeError, TypeError):
-            return len(queryset)
+    # def get_next_link(self):
+    #     if self.offset + self.limit >= self.count and not self.filtered_query:
+    #         return None
 
-    def get_next_link(self):
-        if self.offset + self.limit >= self.count and not self.filtered_query:
-            return None
+    #     url = self.request.build_absolute_uri()
+    #     url = replace_query_param(url, self.limit_query_param, self.limit)
 
-        url = self.request.build_absolute_uri()
-        url = replace_query_param(url, self.limit_query_param, self.limit)
+    #     offset = self.offset + self.limit
+    #     return replace_query_param(url, self.offset_query_param, offset)
 
-        offset = self.offset + self.limit
-        return replace_query_param(url, self.offset_query_param, offset)
+    # def get_limit(self, request):
+    #     """Test."""
+    #     if request._request.method == 'POST':
+    #         if request.data.get('pagination'):
+    #             pagination = request.data.get('pagination')
+    #             return _positive_int(pagination.get('limit'))
+    #     if self.limit_query_param:
+    #         try:
+    #             return _positive_int(
+    #                 request.query_params[self.limit_query_param],
+    #                 strict=True,
+    #                 cutoff=self.max_limit
+    #             )
+    #         except (KeyError, ValueError):
+    #             pass
 
-    def get_limit(self, request):
-        """Test."""
-        if request._request.method == 'POST':
-            if request.data.get('pagination'):
-                pagination = request.data.get('pagination')
-                return _positive_int(pagination.get('limit'))
-        if self.limit_query_param:
-            try:
-                return _positive_int(
-                    request.query_params[self.limit_query_param],
-                    strict=True,
-                    cutoff=self.max_limit
-                )
-            except (KeyError, ValueError):
-                pass
+    #     return self.default_limit
 
-        return self.default_limit
-
-    def get_offset(self, request):
-        """Test."""
-        if request._request.method == 'POST':
-            if request.data.get('pagination'):
-                pagination = request.data.get('pagination')
-                return _positive_int(pagination.get('offset'))
-        try:
-            return _positive_int(
-                request.query_params[self.offset_query_param],
-            )
-        except (KeyError, ValueError):
-            return 0
+    # def get_offset(self, request):
+    #     """Test."""
+    #     if request._request.method == 'POST':
+    #         if request.data.get('pagination'):
+    #             pagination = request.data.get('pagination')
+    #             return _positive_int(pagination.get('offset'))
+    #     try:
+    #         return _positive_int(
+    #             request.query_params[self.offset_query_param],
+    #         )
+    #     except (KeyError, ValueError):
+    #         return 0
 
 
 class BaseView(generics.GenericAPIView):

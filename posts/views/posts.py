@@ -751,40 +751,40 @@ class PostForNetworkView(PostListView):
         author_posts = queryset.filter(author=self.user)
 
         queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
-        base_queryset = queryset | author_posts
+        queryset = queryset | author_posts
 
-        posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
-        limit = params.get('limit')
-        offset = params.get('offset', 0)
+        # posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
+        # limit = params.get('limit')
+        # offset = params.get('offset', 0)
 
-        if member.posts_last_seen:
-            posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen
+        # if member.posts_last_seen:
+        #     posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen
 
-        if not any(name in params for name in filter_keys):
-            filtered_query = True
-            self.paginator.filtered_query = True
-            queryset = base_queryset.filter(modified__gte=posts_from)
-        else:
-            filtered_query = False
-            self.paginator.filtered_query = False
-            queryset = base_queryset
+        # if not any(name in params for name in filter_keys):
+        #     filtered_query = True
+        #     self.paginator.filtered_query = True
+        #     queryset = base_queryset.filter(modified__gte=posts_from)
+        # else:
+        #     filtered_query = False
+        #     self.paginator.filtered_query = False
+        #     queryset = base_queryset
 
-        if limit and offset and int(limit) + int(offset) >= queryset.count() and filtered_query:
-            self.paginator.filtered_query = False
-            queryset = base_queryset.filter(modified__lte=posts_from)
+        # if limit and offset and int(limit) + int(offset) >= queryset.count() and filtered_query:
+        #     self.paginator.filtered_query = False
+        #     queryset = base_queryset.filter(modified__lte=posts_from)
 
-        # queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
-        # author_posts = queryset.filter(author=self.user)
+        # # queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
+        # # author_posts = queryset.filter(author=self.user)
 
-        # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        # # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
 
-        # queryset = queryset | author_posts
+        # # queryset = queryset | author_posts
 
-        if not queryset.exists() and filtered_query:
-            # Additional precautions not to skip out posts.
-            filtered_query = False
-            self.paginator.filtered_query = False
-            queryset = base_queryset
+        # if not queryset.exists() and filtered_query:
+        #     # Additional precautions not to skip out posts.
+        #     filtered_query = False
+        #     self.paginator.filtered_query = False
+        #     queryset = base_queryset
 
         queryset = queryset.select_related(
             'network', 'channel', 'folder')
@@ -819,8 +819,8 @@ class PostForNetworkView(PostListView):
             if key in params:
                 search_pattern = '"%s": "%s"' % (key, params[key])
                 queryset = queryset.filter(content_privacy__icontains=search_pattern)
-        if offset == 0 and network.pinned_post_id and network.pinned_post not in queryset:
-            queryset = Post.objects.filter(uid=network.pinned_post_id) | queryset
+        # if offset == 0 and network.pinned_post_id and network.pinned_post not in queryset:
+        #     queryset = Post.objects.filter(uid=network.pinned_post_id) | queryset
         queryset = self.filter_results(queryset).with_pinned_post(network_uid)
 
         if near:

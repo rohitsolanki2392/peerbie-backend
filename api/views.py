@@ -62,7 +62,7 @@ class Pagination(LimitOffsetPagination):
         ]))
 
     def paginate_queryset(self, queryset, *args, **kwargs):
-        if hasattr(queryset, 'count'):
+        if hasattr(queryset, 'count') and not isinstance(queryset, list):
             queryset = cached_count_queryset(queryset)
         return super().paginate_queryset(queryset, *args, **kwargs)
 

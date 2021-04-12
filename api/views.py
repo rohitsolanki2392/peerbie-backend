@@ -1,5 +1,5 @@
 import ast
-# from collections import OrderedDict
+from collections import OrderedDict
 
 from django.core.paginator import Paginator
 from django.utils.functional import cached_property
@@ -29,18 +29,18 @@ class FasterDjangoPaginator(Paginator):
 class Pagination(LimitOffsetPagination):
     """Override Pagination to add additional fields."""
 
-    django_paginator_class = FasterDjangoPaginator
+    # django_paginator_class = FasterDjangoPaginator
     # filtered_query = False
 
-    # def get_paginated_response(self, data):
-    #     """Modify paginated respnse."""
-    #     return Response(OrderedDict([
-    #         # ('count', self.count),
-    #         ('next', self.get_next_link()),
-    #         ('previous', self.get_previous_link()),
-    #         # ('offset', self.offset),
-    #         ('objects', data)
-    #     ]))
+    def get_paginated_response(self, data):
+        """Modify paginated respnse."""
+        return Response(OrderedDict([
+            ('count', 0),
+            ('next', self.get_next_link()),
+            ('previous', self.get_previous_link()),
+            ('offset', self.offset),
+            ('objects', data)
+        ]))
 
     # @cached_property
     # def get_count(self, queryset):

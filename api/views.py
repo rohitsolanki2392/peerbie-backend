@@ -7,7 +7,7 @@ from django.utils.functional import cached_property
 from rest_framework.response import Response
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.pagination import LimitOffsetPagination  # , _positive_int
+from rest_framework.pagination import PageNumberPagination  # , _positive_int
 
 from networks.models import Network, Member
 from api.exceptions import ErrorPermissions, ErrorBadRequest
@@ -23,10 +23,10 @@ class FasterDjangoPaginator(Paginator):
     @cached_property
     def count(self):
         # only select 'id' for counting, much cheaper
-        return self.object_list.values('id').count()
+        return self.object_list.values('pk').count()
 
 
-class Pagination(LimitOffsetPagination):
+class Pagination(PageNumberPagination):
     """Override Pagination to add additional fields."""
 
     django_paginator_class = FasterDjangoPaginator

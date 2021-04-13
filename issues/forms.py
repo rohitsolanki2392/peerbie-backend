@@ -228,8 +228,11 @@ class IssueForm(forms.Form):
         #         raise ErrorBadRequest('City is required')
         #     if not city_uid:
         #         raise ErrorBadRequest('City Uid is required')
-        if city_uid and not City.objects.filter(uid=city_uid).exists():
-            raise ErrorBadRequest('Invalid City Uid passed')
+        if city_uid:
+            try:
+                City.objects.filter(uid=city_uid).exists()
+            except:
+                raise ErrorBadRequest('Invalid City Uid passed')
 
         try:
             city = City.objects.get(uid=city_uid) if city_uid else None

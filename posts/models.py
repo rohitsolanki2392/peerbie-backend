@@ -18,7 +18,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import QuerySet, Sum
 from uploads.models import Upload
 from django.contrib.gis.db import models as gismodels
-from django.db.models.signals import post_save, post_delete
+from django.db.models.signals import post_save, post_delete, pre_delete
 
 # from api.interfaces import ISerializable
 from networks.models import Channel, Network
@@ -1127,7 +1127,7 @@ post_save.connect(increment_vote, sender=Vote, dispatch_uid='increment_vote')
 post_delete.connect(decrement_vote, sender=Vote, dispatch_uid="decrement_vote_signal")
 
 
-@receiver(post_delete, sender=Post, dispatch_uid='post_delete_signal')
+@receiver(pre_delete, sender=Post, dispatch_uid='post_delete_signal')
 def remove_reward_for_post(sender, instance, using, **kwargs):
     from payments.models import Reward
     Reward.remove_reward(instance.uid, Post)

@@ -18,7 +18,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import QuerySet, Sum
 from uploads.models import Upload
 from django.contrib.gis.db import models as gismodels
-from django.db.models.signals import post_save, post_delete, pre_delete
+from django.db.models.signals import post_save, post_delete
 
 # from api.interfaces import ISerializable
 from networks.models import Channel, Network
@@ -294,7 +294,7 @@ class Post(CacheableMixin, GeoObject):
         'generic.Comment',
         related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
     summarized = JSONField(null=True, blank=True)
-    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL)
 
     @property
     @cached
@@ -1127,7 +1127,7 @@ post_save.connect(increment_vote, sender=Vote, dispatch_uid='increment_vote')
 post_delete.connect(decrement_vote, sender=Vote, dispatch_uid="decrement_vote_signal")
 
 
-@receiver(pre_delete, sender=Post, dispatch_uid='post_delete_signal')
+@receiver(post_delete, sender=Post, dispatch_uid='post_delete_signal')
 def remove_reward_for_post(sender, instance, using, **kwargs):
     from payments.models import Reward
     Reward.remove_reward(instance.uid, Post)

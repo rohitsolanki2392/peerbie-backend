@@ -371,16 +371,16 @@ class CommentForPostListView(GenericForContentListView):
     __content_class__ = Post
     serializer_class = CommentSerializer
 
-    def paginate(self, queryset):
-        """Paginator for all views."""
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.serializer_class(page, many=True, user=self.user)
-            d = serializer.data
-            return self.get_paginated_response(d)
-        else:
-            serializer = self.serializer_class(queryset, many=True, user=self.user)
-        return Response(serializer.data)
+    # def paginate(self, queryset):
+    #     """Paginator for all views."""
+    #     page = self.paginate_queryset(queryset)
+    #     if page is not None:
+    #         serializer = self.serializer_class(page, many=True, user=self.user)
+    #         d = serializer.data
+    #         return self.get_paginated_response(d)
+    #     else:
+    #         serializer = self.serializer_class(queryset, many=True, user=self.user)
+    #     return Response(serializer.data)
 
     def get(self, request, content_pk):
         # filter the queryset by content instance

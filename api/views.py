@@ -54,7 +54,7 @@ class Pagination(LimitOffsetPagination):
     def get_paginated_response(self, data):
         """Modify paginated respnse."""
         return Response(OrderedDict([
-            ('count', 0),
+            ('count', self.count),
             ('next', self.get_next_link()),
             ('previous', self.get_previous_link()),
             ('offset', self.offset),
@@ -67,14 +67,14 @@ class Pagination(LimitOffsetPagination):
         return super().paginate_queryset(queryset, *args, **kwargs)
 
     # @cached_property
-    # def get_count(self, queryset):
-    #     """
-    #     Determine an object count, supporting either querysets or regular lists.
-    #     """
-    #     try:
-    #         return queryset.count()
-    #     except (AttributeError, TypeError):
-    #         return len(queryset)
+    def get_count(self, queryset):
+        """
+        Determine an object count, supporting either querysets or regular lists.
+        """
+        try:
+            return queryset.count()
+        except (AttributeError, TypeError):
+            return len(queryset)
 
     # def get_next_link(self):
     #     if self.offset + self.limit >= self.count and not self.filtered_query:

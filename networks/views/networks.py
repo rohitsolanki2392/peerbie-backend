@@ -63,6 +63,7 @@ from ..decorators import network_edit_required
 from geo.models import City, Country
 #  Address, GeoDataSource
 from generic.models import Request, Invite, RequestType, Like, Comment, RSVP
+from generic.serializers import CommentSerializer
 # from events.models import Event
 # from offers.models import Offer
 
@@ -1678,6 +1679,8 @@ class ActiveMembersListView(BaseView):
                     network=network, end_time__isnull=True).count()
                 post.summarized['total_members'] = UserActivityLog.objects.filter(
                     post=post, start_time__date=post.created.date(), network=network).count()
+                post.summarized['last_comments'] = CommentSerializer(instance=comment).data
+                post.summarized['comment_count'] = post.comments.count()
                 post.save()
 
                 validate_assign_reward.delay(instance_id=comment.uid, instance_type='Comment',

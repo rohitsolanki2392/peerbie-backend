@@ -1,0 +1,76 @@
+{% extends "registration/base.html" %}
+{% load i18n %}
+
+{% block extra_css %}
+<style>
+
+
+</style>
+{% endblock %}
+
+{% block extra_js %}
+{% endblock %}
+{% block content %}
+
+
+        <!-- unsubscribe Form -->
+            <form method="post">
+				{% csrf_token %}
+                <div class="row">
+
+                    <div class="input-group col-lg-12 mb-4">
+					    <p>Bildirim almak istemiyorsanız buraya tıklayın abonelikten çık</p>
+                    </div>
+
+					<!-- Email Address -->
+                    <div class="input-group col-lg-12 mb-4">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text bg-white px-4 border-md border-right-0">
+                                <i class="fa fa-envelope text-muted"></i>
+                            </span>
+                        </div>
+                        <input id="email" type="email" name="email" value="{{email}}" placeholder="Email Address" class="form-control bg-white border-left-0 border-md"
+                        readonly>
+                    </div>
+
+
+                    <!-- Submit Button -->
+                    <div class="form-group col-lg-12 mx-auto mb-0">
+                        <button type="submit" class="btn btn-primary btn-block py-2" style="background:#ea424c">
+                            <span class="font-weight-bold">{% trans 'Abonelikten çık' %}</span>
+                        </button>
+                    </div>
+					<div class="form-group col-lg-12 mx-auto mb-0 h-100">
+						<br>
+					</div>
+                    <div class="form-group col-lg-12 mx-auto mb-0">
+                        {% if messages %}
+                        <ul class="messages">
+                            {% for message in messages %}
+                            <div class="alert alert-success">
+									<strong >{{ message|escape }}</strong>
+								</div>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+					{% if form.errors %}
+						{% for field in form %}
+							{% for error in field.errors %}
+								<div class="alert alert-danger">
+									<strong>{{ error|escape }}</strong>
+								</div>
+							{% endfor %}
+						{% endfor %}
+						{% for error in form.non_field_errors %}
+							<div class="alert alert-danger">
+								<strong>{{ error|escape }}</strong>
+							</div>
+						{% endfor %}
+					{% endif %}
+					</div>
+                </div>
+            </form>
+
+
+
+{% endblock %}

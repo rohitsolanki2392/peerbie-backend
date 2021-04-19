@@ -2,6 +2,7 @@ from datetime import datetime
 from uuid import uuid4
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import login as auth_login
 from django.contrib.auth.models import User
 from django.contrib.auth.models import update_last_login
@@ -921,8 +922,21 @@ class PeerBiePasswordResetConfirmView(PasswordContextMixin, FormView):
 
 
 class UnsubscribeView(TemplateView):
+    template_name = 'registration/unsubscribe_form.html'
 
-    def get(self, request, *args, **kwargs):
-        email_id = request.GET.get('email')
-        unsubscribe_email.delay(email_id)
-        return HttpResponse('Abonelik iptali Başarılı')
+    def get_context_data(self, **kwargs):
+        context = super(UnsubscribeView, self).get_context_data(**kwargs)
+        context.update({
+            'email': self.request.GET.get('email_id', '') or self.request.GET.get('email', '')
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        email = request.POST.get('email')
+        users = User.objects.filter(email=email)
+        for user in users:
+            if user and user.profile:
+                user.profile.unsubscribe_mails = True
+                user.profile.save()
+        messages.success(request, 'Abonelik iptali Başarılı')
+        return self.get(request, *args, **kwargs)

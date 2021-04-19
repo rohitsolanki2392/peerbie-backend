@@ -978,6 +978,8 @@ class NetworkCreateForm(forms.Form):
             network.list_locations = True
             network.save()
 
+        if network.sub_type:
+            network.department.set(Department.objects.filter(network_type__icontains=network.get_sub_type))
         if network.sub_type == float('5.7'):
             network.department.set(Department.objects.filter(network_type__icontains='MUNCIPALITY'))
         if network.sub_type == float('5.2'):

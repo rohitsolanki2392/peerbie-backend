@@ -196,7 +196,7 @@ class NetworkListView(generics.GenericAPIView):
             raise ErrorBadRequest('type needs to be specified')
         user_credentials = {}
         name = data.get('name')
-        if Network.objects.filter(name=name).exists():
+        if Network.objects.filter(Q(name=name) | Q(name_tr=name)).exists():
             raise ErrorBadRequest('Network with name %s exists' % name)
 
         if data.get('phone_number'):

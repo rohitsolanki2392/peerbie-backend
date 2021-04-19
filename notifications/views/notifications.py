@@ -132,7 +132,8 @@ class InAppNotificationsListView(BaseView):
             update_last_seen.delay(str(profile.id), content_type='profile_last_seen')
 
         if params.get('contentType') and params.get('contentType') == 'contacts':
-            queryset = InAppNotifications.objects.filter(network__isnull=True)
+            queryset = InAppNotifications.objects.filter(
+                network__isnull=True, created__gte=datetime.now() - timedelta(days=30))
             user_ids = ContactInformation.objects.filter(
                 imported_users=self.user, user_contact__isnull=False).values_list('user_contact__user_id', flat=True)
             user_ids = [id for id in user_ids]
@@ -149,7 +150,7 @@ class InAppNotificationsListView(BaseView):
                 user_id__in=user_ids, inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         else:
             # Get the messages associated with the user
-            queryset = self.user.messages.all()
+            queryset = self.user.messages.filter(created__gte=datetime.now() - timedelta(days=30))
             for member in Member.objects.filter(
                     state=Member.States.Active.value, user=self.user).select_related('membership_level'):
                 member_qs = InAppNotifications.objects.filter(network__uid=member.network_id, channel__isnull=True)
@@ -174,8 +175,9 @@ class InAppNotificationsListView(BaseView):
             inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         queryset = queryset | account_notifications
         queryset = self.filter_results(queryset)
-        queryset = queryset.filter(created__gte=(datetime.now()-timedelta(days=80)).date()).select_related('network', 'user',  
-            'user__profile', 'channel', 'inappnotification_type', 'content_type').prefetch_related('user__profile__images')
+        queryset = queryset.filter(created__gte=(datetime.now() - timedelta(days=80)).date()).select_related(
+            'network', 'user', 'user__profile', 'channel', 'inappnotification_type', 'content_type').prefetch_related(
+            'user__profile__images')
         queryset = queryset.distinct()
         queryset = queryset.exclude(user=self.user)
         queryset = queryset.exclude(user__isnull=True)

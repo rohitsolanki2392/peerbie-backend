@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2021-04-06 15:49+0000\n"
+"POT-Creation-Date: 2021-04-19 15:05+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -66,7 +66,7 @@ msgstr "Bu eylem için izniniz yok"
 msgid "There is no user with  given username on the network"
 msgstr "Girilen kullanıcı adıyla bir kullanıcı yok"
 
-#: folders/forms.py:105 issues/forms.py:375 posts/forms.py:304
+#: folders/forms.py:105 issues/forms.py:378 posts/forms.py:304
 msgid "Invalid Network"
 msgstr "Geçersiz istek"
 
@@ -266,7 +266,7 @@ msgid "%(user)s and %(count)s others welcomed"
 msgstr "%(user)s ve diğer %(count)s kişi hoşgeldin dedi"
 
 #: generic/views/comments.py:105 generic/views/comments.py:107
-#: issues/forms.py:353 issues/forms.py:355 posts/forms.py:268
+#: issues/forms.py:356 issues/forms.py:358 posts/forms.py:268
 #, python-format
 msgid "'%s' is not a valid url"
 msgstr "%s' geçerli bir URL değildir"
@@ -314,22 +314,22 @@ msgstr "Bu kaynak için istekde bulunamazsınız"
 
 #: geo/views.py:75 geo/views.py:150 geo/views.py:162 geo/views.py:475
 #: networks/views/locations.py:62 networks/views/locations.py:127
-#: networks/views/locations.py:259 networks/views/networks.py:341
+#: networks/views/locations.py:259 networks/views/networks.py:342
 #: notifications/views/notifications.py:119
 #: notifications/views/notifications.py:208 posts/views/posts.py:143
-#: posts/views/posts.py:675 posts/views/posts.py:822
+#: posts/views/posts.py:679 posts/views/posts.py:830
 msgid "Invalid near parameter"
 msgstr "Yakınındakiler aranırken bir hata oluştu"
 
-#: issues/forms.py:326
+#: issues/forms.py:329
 msgid "Invalid Currency"
 msgstr "Geçersiz istek"
 
-#: issues/forms.py:364 posts/forms.py:293 posts/forms.py:572
+#: issues/forms.py:367 posts/forms.py:293 posts/forms.py:572
 msgid "Invalid Subnetwork"
 msgstr "Geçersiz istek"
 
-#: issues/forms.py:388
+#: issues/forms.py:391
 msgid "Invalid Assigned User"
 msgstr "Geçersiz SMS Kodu."
 
@@ -535,60 +535,60 @@ msgstr "Erkek"
 msgid "Female"
 msgstr "Kız"
 
-#: network_settings/models.py:2400 network_settings/models.py:2406
-#: network_settings/models.py:2412
+#: network_settings/models.py:2398 network_settings/models.py:2404
+#: network_settings/models.py:2410
 msgid "You have checked in here"
 msgstr "Burada check-in yaptınız"
 
-#: network_settings/models.py:2403
+#: network_settings/models.py:2401
 #, python-format
 msgid "You and %(user)s checked in here"
 msgstr "Siz ve %(user)s burada check-in yaptınız"
 
-#: network_settings/models.py:2409
+#: network_settings/models.py:2407
 #, python-format
 msgid "You, %(user)s and %(count)s others checked in here"
 msgstr "Siz, %(user)s, %(count)s ve diğerleri burada check-in yaptı"
 
-#: network_settings/models.py:2416 network_settings/models.py:2424
+#: network_settings/models.py:2414 network_settings/models.py:2422
 #, python-format
 msgid "%(user)s checked in here"
 msgstr "%(user)s burada check-in yaptı"
 
-#: network_settings/models.py:2419 network_settings/models.py:2427
+#: network_settings/models.py:2417 network_settings/models.py:2425
 #, python-format
 msgid "%(user)s and %(count)s others checked in here"
 msgstr "%(user)s, %(count)s ve diğerleri burada check-in yaptılar"
 
-#: network_settings/models.py:3124
+#: network_settings/models.py:3122
 msgid "No active plan"
 msgstr "Aktif plan gerekli"
 
-#: network_settings/models.py:3131
+#: network_settings/models.py:3129
 msgid "No account associated "
 msgstr "Ilgili bir hesap bulunamadı"
 
-#: network_settings/models.py:3137
+#: network_settings/models.py:3135
 msgid "The specified plan does not exist"
 msgstr "Belirtilen hesap bulunamadı"
 
-#: network_settings/models.py:3145
+#: network_settings/models.py:3143
 #, python-format
 msgid ""
 "Insufficient activation credits for %(account)s account. Contact %(name)s"
 msgstr ""
 
-#: network_settings/models.py:3148
+#: network_settings/models.py:3146
 msgid "Insufficient activation credits. Upgrade your plan."
 msgstr "Yetersiz aktivasyon kredileri. Planınızı yükseltiniz."
 
 #: networks/admin.py:256 networks/views/members.py:521
-#: networks/views/networks.py:279
+#: networks/views/networks.py:280
 msgid "My Favorites"
 msgstr "Favorilerim"
 
 #: networks/admin.py:261 networks/views/members.py:526
-#: networks/views/networks.py:284
+#: networks/views/networks.py:285
 msgid "My Todo List"
 msgstr "Kişisel Yapılacaklar"
 
@@ -645,17 +645,17 @@ msgstr "Harici"
 msgid "Trendy Locations"
 msgstr "İşyeri Konumu"
 
-#: networks/forms.py:1110
+#: networks/forms.py:1112
 #, python-format
 msgid "'%s' is not a valid category"
 msgstr "%s' geçerli bir kategori değil"
 
-#: networks/forms.py:1277
+#: networks/forms.py:1279
 #, python-format
 msgid "Location '%s' does not exist"
 msgstr "%s konumu mevcut değil"
 
-#: networks/forms.py:1428 networks/forms.py:1438 posts/forms.py:701
+#: networks/forms.py:1430 networks/forms.py:1440 posts/forms.py:701
 #: users/forms.py:478 users/forms.py:488 users/forms.py:498
 msgid "Invalid choice"
 msgstr "Geçersiz istek"
@@ -742,7 +742,7 @@ msgstr "Geçersiz istek %s"
 msgid "Please provide an integer for lastLogin"
 msgstr "Lütfen son giriş için bir tam sayı girin."
 
-#: networks/views/members.py:99 networks/views/networks.py:1515
+#: networks/views/members.py:99 networks/views/networks.py:1516
 msgid "Please provide a valid channel"
 msgstr "Lütfen geçerli bir e-posta adresi girin."
 
@@ -858,27 +858,31 @@ msgstr "Geçersiz istek"
 msgid "Your request has been successfully processed"
 msgstr "Talebiniz başarıyla işlendi"
 
-#: networks/views/networks.py:541
+#: networks/views/networks.py:200
+msgid "Network with name %(name)s exists"
+msgstr "isimli çalışma alanı mevcuttur %(name)s"
+
+#: networks/views/networks.py:542
 msgid "User must have a country enabled"
 msgstr "Kullanıcının etkinleştirilmiş bir ülkesi olmalıdır"
 
-#: networks/views/networks.py:546
+#: networks/views/networks.py:547
 msgid "Please specify a network type."
 msgstr "Lütfen bir ağ tipi belirtin"
 
-#: networks/views/networks.py:548
+#: networks/views/networks.py:549
 msgid "You must provide a query."
 msgstr "Bir sorgu oluşturmalısınız."
 
-#: networks/views/networks.py:585
+#: networks/views/networks.py:586
 msgid "You must provide a email."
 msgstr "Bir e-posta girmelisiniz."
 
-#: networks/views/networks.py:1643
+#: networks/views/networks.py:1644
 msgid "Good Morning! My todays tasks are:"
 msgstr "Selamlar! Bugün aşağıdaki görevler üzerinde çalışacağım:"
 
-#: networks/views/networks.py:1651
+#: networks/views/networks.py:1652
 #, python-format
 msgid ""
 "Good Bye! I worked for %(total_time)s hours today and I have completed "
@@ -1265,31 +1269,31 @@ msgstr "Türkçe"
 msgid "Hindi"
 msgstr ""
 
-#: posts/forms.py:68 posts/models.py:657 utils/views/support.py:152
+#: posts/forms.py:68 posts/models.py:670 utils/views/support.py:152
 msgid "None"
 msgstr "Belirtilmemiş"
 
-#: posts/forms.py:68 posts/models.py:659 utils/views/support.py:67
+#: posts/forms.py:68 posts/models.py:672 utils/views/support.py:67
 #: utils/views/support.py:153
 msgid "New"
 msgstr "Yeni - Hiç Kullanılmamış"
 
-#: posts/forms.py:68 posts/models.py:661 utils/views/support.py:68
+#: posts/forms.py:68 posts/models.py:674 utils/views/support.py:68
 #: utils/views/support.py:154
 msgid "Used"
 msgstr "Kullanılmış - Az Yıpranmış"
 
-#: posts/forms.py:69 posts/models.py:663 utils/views/support.py:69
+#: posts/forms.py:69 posts/models.py:676 utils/views/support.py:69
 #: utils/views/support.py:155
 msgid "Needs Fixing"
 msgstr "Tamir istiyor"
 
-#: posts/forms.py:70 posts/models.py:665 utils/views/support.py:70
+#: posts/forms.py:70 posts/models.py:678 utils/views/support.py:70
 #: utils/views/support.py:156
 msgid "Open Box"
 msgstr "Açık Kutu"
 
-#: posts/forms.py:71 posts/models.py:667 utils/views/support.py:71
+#: posts/forms.py:71 posts/models.py:680 utils/views/support.py:71
 #: utils/views/support.py:157
 msgid "Refurbished"
 msgstr "Yenilenmiş"
@@ -1307,82 +1311,82 @@ msgstr "Geçersiz kategori"
 msgid "Invalid city"
 msgstr "Geçersiz istek"
 
-#: posts/models.py:320
+#: posts/models.py:325
 #, python-format
 msgid "%(fullname)s  just joined! Welcome him."
 msgstr "%(fullname)s şimdi katıldı. Hoşgeldin de!"
 
-#: posts/models.py:349
+#: posts/models.py:356
 #, python-format
 msgid "You can join %(name)s that is created on %(date)s"
 msgstr "%(date)s günü oluşturulan %(name)s kanalına katılabilirsin"
 
-#: posts/models.py:383
+#: posts/models.py:392
 #, python-format
 msgid "%(user)s wants to collaborate with you for %(folder)s"
 msgstr "%(user)s sizden %(folder)s için yardım istiyor"
 
-#: posts/models.py:386
+#: posts/models.py:395
 #, python-format
 msgid "%(user)s wants to share collection %(folder)s"
 msgstr "%(user)s sizle %(folder)s koleksiyonunu paylaşmak istiyor"
 
-#: posts/models.py:416
+#: posts/models.py:427
 msgid "Click below to see task lists."
 msgstr "Görev listesini görmek için tabloya tıklayın."
 
-#: posts/models.py:428
+#: posts/models.py:439
 #, python-format
 msgid "%(title)s dashboard for %(day)s"
 msgstr "%(day)s %(title)s paneli"
 
-#: posts/models.py:433
+#: posts/models.py:444
 #, python-format
 msgid "dashboard for this week %(month)s %(start_day)s-%(end_day)s"
 msgstr "%(month)s %(start_day)s-%(end_day)s paneli"
 
-#: posts/models.py:437
+#: posts/models.py:448
 #, python-format
 msgid "dashboard for this month %(month)s"
 msgstr "%(month)s paneli"
 
-#: posts/models.py:439
+#: posts/models.py:450
 #, python-format
 msgid "dashboard for %(one_off)s"
 msgstr "%(one_off)s paneli"
 
-#: posts/serializers.py:333
+#: posts/serializers.py:200
 #, python-format
 msgid "%s Vote"
 msgstr "%s Oy"
 
-#: posts/serializers.py:335
+#: posts/serializers.py:202
 #, python-format
 msgid "%s Votes"
 msgstr "%s Oy"
 
-#: posts/serializers.py:344 posts/serializers.py:350 posts/serializers.py:358
-#: posts/serializers.py:364
+#: posts/serializers.py:211 posts/serializers.py:217 posts/serializers.py:225
+#: posts/serializers.py:231
 #, python-format
 msgid " - Open to %s"
 msgstr " - %s'için"
 
-#: posts/serializers.py:366
+#: posts/serializers.py:233
 #, python-format
 msgid "%(vote)s Votes - Open to %(channel)s"
 msgstr "%(vote)s Oy - %(channel)s için"
 
-#: posts/serializers.py:370
+#: posts/serializers.py:237
 #, python-format
 msgid "%s Votes - Open to you"
 msgstr "%s Oy - Sadece sana açık"
 
-#: posts/serializers.py:372
+#: posts/serializers.py:239
 #, python-format
 msgid "%s Votes - Open to everyone"
 msgstr "%s Oy - Herkese açık"
 
-#: posts/views/posts.py:631
+#: posts/views/posts.py:635
 msgid "contentUid is required"
 msgstr "içerik UID gerekmektedir"
 
@@ -1495,12 +1499,12 @@ msgid "Your password has been changed. You may go ahead and log in now."
 msgstr "Şifreniz değiştirildi. Devam edebilir ve şimdi giriş yapabilirsiniz."
 
 #: templates/overrides/registration/password_reset_confirm.html:4
-#: users/views/users.py:790
+#: users/views/users.py:791
 msgid "Password reset"
 msgstr "Parola sıfırla"
 
 #: templates/overrides/registration/password_reset_confirm.html:10
-#: users/views/users.py:842
+#: users/views/users.py:843
 msgid "Enter new password"
 msgstr "Yeni bir şifre girin"
 
@@ -1521,7 +1525,7 @@ msgid "Confirm password:"
 msgstr "Parolayı Onayla:"
 
 #: templates/overrides/registration/password_reset_confirm.html:54
-#: users/views/users.py:917
+#: users/views/users.py:918
 msgid "Password reset unsuccessful"
 msgstr "Parola sıfırla başarısız olmuştur"
 
@@ -1589,9 +1593,13 @@ msgstr ""
 
 #: templates/overrides/registration/password_reset_form.html:57
 #: templates/overrides/registration/password_reset_form.html:97
-#: users/views/users.py:748
+#: users/views/users.py:749
 msgid "Reset my password"
 msgstr "Parolamı sıfırla"
+
+#: templates/overrides/registration/unsubscribe_form.html:40
+msgid "Abonelikten çık"
+msgstr ""
 
 #: templates/overrides/staffadmin/change_form.html:21
 msgid "Add"
@@ -1843,15 +1851,15 @@ msgstr "tag belirtilmelidir"
 msgid "contact uids needs to be specified."
 msgstr "kişi UID bilgileri belirtilmelidir"
 
-#: users/views/users.py:349
+#: users/views/users.py:350
 msgid "memberUid is not found"
 msgstr "Belirtilen platform bulunamadı"
 
-#: users/views/users.py:746
+#: users/views/users.py:747
 msgid "Security alert"
 msgstr "Güvenlik alarmı"
 
-#: users/views/users.py:747
+#: users/views/users.py:748
 msgid ""
 "You received this email to let you know about important changes to your "
 "PeerBie account."
@@ -1859,15 +1867,15 @@ msgstr ""
 "Bu mesajı PeerBie hesabınızla ile ilgili önemli değişiklikleri haber "
 "vermekiçin gönderdik. "
 
-#: users/views/users.py:753
+#: users/views/users.py:754
 msgid "New device signed in to"
 msgstr "Yeni cihaz oturum açtı"
 
-#: users/views/users.py:754
+#: users/views/users.py:755
 msgid "Your Peerbie Account was just signed in to from a new device."
 msgstr "PeerBie hesabınıza ile giris yapılmıştır."
 
-#: users/views/users.py:755
+#: users/views/users.py:756
 msgid "You're getting this email to make sure it was you."
 msgstr ""
 "Bu mesajı güvenliğiniz için gönderdik. Bu cihaz sizin cihazınız değilse, "

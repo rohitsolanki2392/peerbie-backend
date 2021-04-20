@@ -31,7 +31,7 @@ def convert(seconds):
     minutes = seconds // 60
     seconds %= 60
 
-    return "%dh %02dm" % (hour, minutes)
+    return "%d.%02d" % (hour, minutes)
 
 
 def nth_week_start_end(the_date, nth_week, week_day):

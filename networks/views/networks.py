@@ -590,7 +590,10 @@ class NetworksSearchListView(BaseView):
                     domain = query
                     if not len(query.split('.')) >= 1:
                         domain = domain + '.com'
-                domain_details = whois.whois(domain)
+                try:
+                    domain_details = whois.whois(domain)
+                except:
+                    domain_details = {}
                 result['search_query'] = search_query
                 result['domain_details'] = domain_details
 

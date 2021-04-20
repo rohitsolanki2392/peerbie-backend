@@ -861,14 +861,23 @@ class NetworkCurrentPlan(models.Model):
 
     def extend_trial(self, trial_expiry_date):
         data = {}
-        try:
-            response = stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
 
-            action_string = "Extend: Trial"
-            data = self.update_transaction(Transaction.Action.EXTENDTRIAL.value, self.get_subscription(),
-                                           subscription_template=self.subscription_template,
-                                           stripe_charge_id=None, seats=0,
-                                           action_string=action_string, payment_method_id=None)
+        try:
+            if not self.stripe_subscription_id:
+                data = self.network.create_trial_subscription(
+                    subscription_template=self.subscription_template, force=True)
+                subscription_data = data.get('subscription')
+                if subscription_data:
+                    self.stripe_subscription_id = data.get('subscription').get('id')
+                    self.save()
+            else:
+                response = stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
+
+                action_string = "Extend: Trial"
+                data = self.update_transaction(Transaction.Action.EXTENDTRIAL.value, self.get_subscription(),
+                                               subscription_template=self.subscription_template,
+                                               stripe_charge_id=None, seats=0,
+                                               action_string=action_string, payment_method_id=None)
         except InvalidRequestError as e:
             subs_expired = False
             if 'No such subscription' in e.user_message:
@@ -879,12 +888,20 @@ class NetworkCurrentPlan(models.Model):
             if subs_expired:
                 data = self.network.create_trial_subscription(
                     subscription_template=self.subscription_template, force=True)
-                self.stripe_subscription_id = data.get('subscription').get('id')
-                self.save()
-
-        subscription = self.get_subscription()
-        parsed_subscription = self.get_plan_if_multiple(subscription)
-        self.update_from_stripe(subscription, parsed_subscription)
+                subscription_data = data.get('subscription')
+                if subscription_data:
+                    self.stripe_subscription_id = data.get('subscription').get('id')
+                    self.save()
+        except Exception as e:
+            errors = [data.get('error'), e]
+            data['error'] = errors
+        try:
+            subscription = self.get_subscription()
+            parsed_subscription = self.get_plan_if_multiple(subscription)
+            self.update_from_stripe(subscription, parsed_subscription)
+        except Exception as e:
+            errors = [data.get('error'), e]
+            data['error'] = errors
         return data
 
     def get_stripe_subscription_item_id(self):

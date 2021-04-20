@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2021-04-19 15:05+0000\n"
+"POT-Creation-Date: 2021-04-20 08:46+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -316,7 +316,7 @@ msgstr "Bu kaynak için istekde bulunamazsınız"
 #: networks/views/locations.py:62 networks/views/locations.py:127
 #: networks/views/locations.py:259 networks/views/networks.py:342
 #: notifications/views/notifications.py:119
-#: notifications/views/notifications.py:208 posts/views/posts.py:143
+#: notifications/views/notifications.py:210 posts/views/posts.py:143
 #: posts/views/posts.py:679 posts/views/posts.py:830
 msgid "Invalid near parameter"
 msgstr "Yakınındakiler aranırken bir hata oluştu"
@@ -859,6 +859,7 @@ msgid "Your request has been successfully processed"
 msgstr "Talebiniz başarıyla işlendi"
 
 #: networks/views/networks.py:200
+#, python-format
 msgid "Network with name %(name)s exists"
 msgstr "isimli çalışma alanı mevcuttur %(name)s"
 
@@ -1232,7 +1233,7 @@ msgstr "<b>%(user)s</b> durumunu güncelledi: <b>%(status)s</b>"
 msgid "ContentUid does not exist for the given content type."
 msgstr "Bu içerik tipi için UID bulunamamıştır"
 
-#: notifications/views/notifications.py:313
+#: notifications/views/notifications.py:315
 #, python-format
 msgid "Invalid content_type %(type)s and content_uid %(uid)s"
 msgstr "Geçersiz içerik tipi %(type)s içerik UID si eşleşiyor %(uid)s"

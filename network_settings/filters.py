@@ -27,6 +27,7 @@ class CustomTypeFilter(SimpleListFilter):
                ('ALUMNI', '--Alumni'),
                ('CUSTOMER_GROUP', '--Customer Group'),
                ('MUNCIPALITY', '--Muncipality'),
+               ('RETAIL', '--Retail'),
                ('public', 'Public'),
                ('neighborhood', 'Neighborhood'),
                ('clubs', '--Clubs'),

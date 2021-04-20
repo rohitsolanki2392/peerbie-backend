@@ -57,7 +57,7 @@ class CheckinSerializer(BaseModelSerializer):
             'uid': obj.uid,
             'location': self.get_location(obj),
             'user': self.get_user(obj),
-            'rating': self.rating,
+            'rating': obj.rating,
             'body': self.body,
             'checkInDate': self.checkin_date,
             'checkOutDate': self.checkout_date,

@@ -15,6 +15,8 @@ class RequestBasedLocaleMiddleware(MiddlewareMixin):
     def get_translation(self, request):
         if request.path not in ['/alpha/zoom-event', '/alpha/zoom-event/']:
             language = 'en'
+            if 'l' in request.GET:
+                language = request.GET['l']
             if request.method == 'GET' and 'l' in request.GET:
                 language = request.GET['l']
             elif request.method == 'POST' and 'l' in request.POST:

@@ -87,6 +87,10 @@ class LikeForUserListView(GenericForUserListView):
         #             context=RewardTrigger.Contexts.SYSTEM.value).first()
         #         credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
         #                                        condition_table=obj, network=network)
+        try:
+            obj.content.delete_from_cache()
+        except:
+            pass
         return credit
 
 

@@ -160,7 +160,10 @@ class CommentSerializer(BaseModelSerializer):
         return UserSerializer(obj.user, network=network).data
 
     def get_my_relations(self, obj):
-        return obj.my_relations(self.user) if self.user else None
+        return {
+            'like': getattr(obj, 'rel_like', None),
+            'flag': getattr(obj, 'rel_flagged', None),
+        }
 
 
 # class CommentSerializer(serializers.ModelSerializer, BaseSerializer):

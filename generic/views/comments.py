@@ -388,6 +388,7 @@ class CommentForPostListView(GenericForContentListView):
         post = get_object_or_404(Post.objects.only('uid'), pk=content_pk)
         queryset = Comment.objects.filter(
             content_type=content_type, content_uid=post.uid)
+        queryset = queryset.annotate_for_user(self.user)
         return self.process_queryset(request, queryset)
 
 

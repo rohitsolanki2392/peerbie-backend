@@ -12,6 +12,8 @@ from django.db import models
 from django.db.models import Q
 from django.contrib.auth.models import User
 from utils.datastructures import SortedDict
+from utils.cache.mixins import CacheableMixin
+
 
 # from django.db import connection, transaction
 
@@ -437,7 +439,7 @@ class CommentQuerySet(QuerySet):
             select_params=(comment_ct.pk, user.pk, comment_ct.pk, user.pk))
 
 
-class Comment(GenericBase):
+class Comment(CacheableMixin, GenericBase):
     __supported_types__ = (Location, Post, GalleryItem, Issue)
     __detail_view_name__ = 'user-comments-detail'
     __form_for_fields__ = CommentForm

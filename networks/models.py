@@ -337,6 +337,7 @@ class Network(GeoObject, CacheableMixin):
         from network_settings.models import SubscriptionTemplate
         from payments.models import NetworkCurrentPlan
         current_plan = NetworkCurrentPlan.objects.filter(network=self).first()
+        errors = []
         if current_plan and not force:
             print('Existing Subscription {0} for {1}'.format(current_plan.subscription_template.name, self.name))
             return False
@@ -347,9 +348,14 @@ class Network(GeoObject, CacheableMixin):
         if subscription_template:
             member = Member.objects.filter(network=self, user=self.admin).first()
             if not member:
-                print('Subscription creation failed no membership for user {0}- on network {1}'.format(
-                    self.admin, self.name))
-                return False
+                member = Member.objects.filter(
+                    network=self, type=Member.Types.Admin.value).first()
+            if not member:
+                error_msg = 'Subscription creation failed no membership for user {0}- on network {1}'.format(
+                    self.admin, self.name)
+                print(error_msg)
+                errors.append(error_msg)
+                return {'errors': errors}
             stripe_customer_id = self.admin.profile.get_stripe_customer_id()
             renewal_freq = subscription_template.RenewalFreequencies.MONTHLY.to_slug(
                 subscription_template.RenewalFreequencies.MONTHLY.value)
@@ -358,8 +364,11 @@ class Network(GeoObject, CacheableMixin):
             print('Subscription {0} created for {1}'.format(subscription_template.name, self.name))
             return response
         else:
-            print('No Subscription template found for {0}-Type-{1}'.format(self.name, self.get_network_type_display()))
-        return False
+            error_msg = 'No Subscription template found for {0}-Type-{1}'.format(
+                self.name, self.get_network_type_display())
+            print(error_msg)
+            errors.append(error_msg)
+        return {'errors': errors}
 
     def save(self, *args, **kwargs):
         if not self.reminder_settings:

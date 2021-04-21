@@ -197,7 +197,7 @@ class NetworkListView(generics.GenericAPIView):
         user_credentials = {}
         name = data.get('name')
         if Network.objects.filter(Q(name=name) | Q(name_tr=name)).exists():
-            raise ErrorBadRequest(_('Network with name %(name)s exists' % {"name": name}))
+            raise ErrorBadRequest(_('Network with name %(name)s exists') % {"name": name})
 
         if data.get('phone_number'):
             phone_number = data.get('phone_number')

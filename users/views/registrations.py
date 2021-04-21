@@ -170,7 +170,7 @@ class RegistrationView(BaseView):
 
             Invite.objects.filter(
                 method_value=new_user.username,
-                state=Invite.States.ACTIVE).update(**{'state': Invite.States.ARCHIVED.value, 'user': new_user})
+                state=Invite.States.ACTIVE.value).update(**{'state': Invite.States.ARCHIVED.value, 'user': new_user})
             Invite.objects.filter(
                 method_value=new_user.username, state=Invite.States.ACTIVE.value).update(user=new_user)
             inappnotification_type = InAppNotificationType.objects.get(slug='invitee-joins')

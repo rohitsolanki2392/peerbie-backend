@@ -11,6 +11,10 @@ from django.utils.translation import ugettext as _
 from django.db import models
 from django.db.models import Q
 from django.contrib.auth.models import User
+from utils.datastructures import SortedDict
+from utils.cache.mixins import CacheableMixin
+
+
 # from django.db import connection, transaction
 
 from django.contrib.contenttypes.models import ContentType
@@ -416,8 +420,26 @@ class CommentQuerySet(QuerySet):
         comments = [e.uid for e in posts]
         return Comment.objects.filter(uid__in=comments)
 
+    def annotate_for_user(self, user):
+        """Appends the relationships to the users to the results of the queryset"""
 
-class Comment(GenericBase):
+        comment_ct = ContentType.objects.get_for_model(Comment)
+
+        return self.extra(select=SortedDict([
+                         ('rel_like', 'select uid from generic_like where \
+                            generic_like.content_uid=generic_comment.uid \
+                            and generic_like.content_type_id=%s \
+                            and generic_like.user_id=%s limit 1'),
+                         ('rel_flagged', 'select uid from generic_flag where \
+                            generic_flag.content_uid=generic_comment.uid \
+                            and generic_flag.content_type_id=%s \
+                            and generic_flag.user_id=%s limit 1'),
+
+        ]),
+            select_params=(comment_ct.pk, user.pk, comment_ct.pk, user.pk))
+
+
+class Comment(CacheableMixin, GenericBase):
     __supported_types__ = (Location, Post, GalleryItem, Issue)
     __detail_view_name__ = 'user-comments-detail'
     __form_for_fields__ = CommentForm

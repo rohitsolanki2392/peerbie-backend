@@ -471,7 +471,8 @@ class ChannelSerializer(BaseModelSerializer):
             'post_count': obj.post_count,
             'request_count': obj.request_count,
             'share_url': obj.share_url,
-            'user_ids': obj.user_ids
+            'user_ids': obj.user_ids,
+            'member_count': obj.member_count,
         }
 
     def get_memberships(self, obj):

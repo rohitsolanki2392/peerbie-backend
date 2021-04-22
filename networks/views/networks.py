@@ -297,6 +297,10 @@ class NetworkListView(generics.GenericAPIView):
                 todo.folder = todolist
                 todo.save()
             member.todolist = todolist
+            network_availability_statuses = member.network.availability_choices.all().first()
+            default_availability = _(getattr(network_availability_statuses, 'name', ''))
+            member.availability_status = self.data.get('availabilityStatus', default_availability)
+            member.save()
             member.save()
             data = NetworkSerializer(instance=network, user=self.user).data
             #  create a subscription for network

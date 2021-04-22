@@ -731,10 +731,10 @@ class UserMembershipListView(BaseView):
                     #                 pass
                     #             role_details[item['key']] = value
                     #         member.role_details = role_details
-                    #         network_availability_statuses = member.network.availability_choices.all().first()
-                    #         default_availability = _(getattr(network_availability_statuses, 'name', ''))
-                    #         member.availability_status = self.data.get('availabilityStatus', default_availability)
-                    #         member.save()
+                    network_availability_statuses = member.network.availability_choices.all().first()
+                    default_availability = _(getattr(network_availability_statuses, 'name', ''))
+                    member.availability_status = self.data.get('availabilityStatus', default_availability)
+                    member.save()
                     member = update_role_details(member, role, self.data)
                     member.formatted_role = role.summarized_for_user(member.user, member)['formattedRole']
                     member.save()

@@ -58,9 +58,9 @@ class CheckinSerializer(BaseModelSerializer):
             'location': self.get_location(obj),
             'user': self.get_user(obj),
             'rating': obj.rating,
-            'body': self.body,
-            'checkInDate': self.checkin_date,
-            'checkOutDate': self.checkout_date,
+            'body': obj.body,
+            'checkInDate': obj.checkin_date,
+            'checkOutDate': obj.checkout_date,
             'network': obj.network_id
         }
 

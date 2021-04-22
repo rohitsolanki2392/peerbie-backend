@@ -53,10 +53,13 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
         return UploadSerializer(obj.logo).data if obj.logo_id else None
 
     def get_muted(self, obj):
-        return UserNetworkNotificationSetting.objects.filter(
-            user=self.user, network=obj).values('uid').first()['uid'] \
-            if UserNetworkNotificationSetting.objects.filter(
-            user=self.user, network=obj).exists() else None
+        if self.user:
+            return UserNetworkNotificationSetting.objects.filter(
+                user=self.user, network=obj).values('uid').first()['uid'] \
+                if UserNetworkNotificationSetting.objects.filter(
+                user=self.user, network=obj).exists() else None
+        else:
+            return None
 
     def get_active_members_count(self, obj):
         return Member.objects.filter(network=obj, state=Member.States.Active.value).count()

@@ -1009,8 +1009,8 @@ class NetworkCreateForm(forms.Form):
                 cr.service.add(service)
 
         network.availability_choices.set(AvailabilityChoice.objects.filter(name__in=[
-            u'Available', u'Not Available', u'Do not contact me', u'Urgent matters only',
-            u'Custom']))
+            _('Available'), _('Not Available'), _('Do not contact me'), _('Urgent matters only'),
+            _('Custom')]))
         network.save()
 
     def save(self):

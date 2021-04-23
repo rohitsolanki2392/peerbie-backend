@@ -6,7 +6,7 @@ from datetime import datetime
 # from decimal import Decimal
 from django import forms
 from django.utils.html import mark_safe
-from django.utils.translation import ugettext as _
+from django.utils.translation import Urgentttext as _
 # from django.contrib import admin
 
 from django.contrib.gis.geos import Point
@@ -807,6 +807,7 @@ class NetworkCreateForm(forms.Form):
         required=False
     )
     verify = forms.BooleanField(initial=True, label='Verify')
+    validation_value = forms.CharField(max_length=250, required=False)
     api_request_state = forms.ChoiceField(
         choices=Network.ApiRequestStates.as_user_friendly(),
         initial=Network.ApiRequestStates.Open.value,
@@ -820,6 +821,7 @@ class NetworkCreateForm(forms.Form):
     FIELD_NAME_MAP = {
         'name': 'name',
         'state': 'state',
+        'validation_value': 'validation_value',
         'network_type': 'networkType',
         'admin_id': 'admin',
         'verified': 'verify',

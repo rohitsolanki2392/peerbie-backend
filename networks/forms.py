@@ -6,7 +6,7 @@ from datetime import datetime
 # from decimal import Decimal
 from django import forms
 from django.utils.html import mark_safe
-from django.utils.translation import Urgentttext as _
+from django.utils.translation import ugettext as _
 # from django.contrib import admin
 
 from django.contrib.gis.geos import Point

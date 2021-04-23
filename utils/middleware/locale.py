@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.http import QueryDict
 
 from django.utils.cache import patch_vary_headers
 from django.utils import translation
@@ -14,7 +15,11 @@ class RequestBasedLocaleMiddleware(MiddlewareMixin):
 
     def get_translation(self, request):
         if request.path not in ['/alpha/zoom-event', '/alpha/zoom-event/']:
-            language = 'en'
+            try:
+                data = QueryDict(request.body)
+                language = data.get('l', 'en')
+            except:
+                language = 'en'
             if 'l' in request.GET:
                 language = request.GET['l']
             if request.method == 'GET' and 'l' in request.GET:

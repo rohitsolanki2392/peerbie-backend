@@ -979,6 +979,9 @@ class NetworkCreateForm(forms.Form):
             network.static_locations = False
             network.list_locations = True
             network.save()
+        network.availability_choices.set(AvailabilityChoice.objects.filter(name__in=[
+            _('Available'), _('Not Available'), _('Do not contact me'), _('Urgent matters only'),
+            _('Custom')]))
 
         if network.sub_type:
             network.department.set(Department.objects.filter(network_type__icontains=network.get_sub_type))
@@ -1006,13 +1009,20 @@ class NetworkCreateForm(forms.Form):
                 network.reward_trigger.add(reward_trigger)
             network.save()
 
+        if network.sub_type == float('5.8'):
+            network.post_category.set(PostCategory.objects.filter(slug__in=[
+                'announcements', 'i-need-help', 'new-goods-warehouse',
+                'suspicious-person', 'help-customer']))
+            network.service.set(Service.objects.filter(slug__in=[
+                'add-customer', 'add-issue', 'add-task', 'event', 'post',
+                'question', 'recommend', 'video-conference']))
+            network.availability_choices.set(AvailabilityChoice.objects.filter(name__in=[
+                _('At lunch break'), _('At work'), _('Custom'), _('Not working now'),
+                _('On Break')]))
+
         for cr in network.networkrole_set.all():
             for service in network.service.all():
                 cr.service.add(service)
-
-        network.availability_choices.set(AvailabilityChoice.objects.filter(name__in=[
-            _('Available'), _('Not Available'), _('Do not contact me'), _('Urgent matters only'),
-            _('Custom')]))
         network.save()
 
     def save(self):

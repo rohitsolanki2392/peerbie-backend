@@ -24,7 +24,6 @@ from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum, SortedDict
 from users.models import get_user_full_name
 from utils.datastructures import formatted_privacy_settings
-from utils.helpers import get_privacy_filtered_results
 
 
 class FolderQuerySet(QuerySet):
@@ -162,6 +161,7 @@ class Folder(CacheableMixin, models.Model):
             content_type=ContentType.objects.get_for_model(Issue)).count() + Issue.objects.filter(
             folder=self)
         if user and user.network_member.filter(network=self.network).first():
+            from utils.helpers import get_privacy_filtered_results
             member = user.network_member.filter(network=self.network).first()
             queryset = get_privacy_filtered_results(member, queryset, user)
         return queryset.count()

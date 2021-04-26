@@ -975,6 +975,20 @@ class InAppNotificationReport(models.Model):
             'user': self.device.user.get_full_name() if self.device and self.device.user else None}
 
 
+class UsersInAppNotification(models.Model):
+    """
+    For keeping relation between notification and user for easy quering of Inappnotifictions
+    """
+    user = models.ForeignKey(User, related_name='notification_data', on_delete=models.CASCADE)
+    notification = models.ForeignKey(InAppNotifications, related_name='user_notifications', on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return "%(notification)s - %(user)s" % {
+            'notification': self.notification.title,
+            'user': self.user.get_full_name() if self.user else None}
+
+
 def create_notifications(sender, instance, created, raw, **kwargs):
     from devices.tasks import send_notifications, send_reminders
     import pika

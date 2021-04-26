@@ -16,7 +16,7 @@ from api.views import BaseView
 from django.views.generic import TemplateView
 
 from networks.tasks import update_notification_last_read
-from ..models import InAppNotifications, InAppNotificationType
+from ..models import InAppNotifications, InAppNotificationType, UsersInAppNotification
 from users.models import User, ContactInformation, Tag
 from posts.models import Post
 from devices.models import Device
@@ -118,6 +118,74 @@ class InAppNotificationsListView(BaseView):
         except:
             raise ErrorBadRequest(_('Invalid near parameter'))
 
+    # def get(self, request, username):
+    #     """Lists all messages associated with a user, requiring the user
+    #     to be logged in.
+    #     To filter messages for posts, events etc, we can pass categories=events
+    #     choices are, events, classifieds, posts, questions, members, networks.
+    #     """
+    #     params = self.request.GET
+    #     self.check_user_relations(username)
+    #     profile = self.user.profile
+    #     update_user_details = params.get('update_user_details', False)
+    #     if not update_user_details:
+    #         update_last_seen.delay(str(profile.id), content_type='profile_last_seen')
+    #
+    #     if params.get('contentType') and params.get('contentType') == 'contacts':
+    #         queryset = InAppNotifications.objects.filter(
+    #             network__isnull=True, created__gte=datetime.now() - timedelta(days=60))
+    #         user_ids = ContactInformation.objects.filter(
+    #             imported_users=self.user, user_contact__isnull=False).values_list('user_contact__user_id', flat=True)
+    #         user_ids = [id for id in user_ids]
+    #         user_ids.extend(self.user.profile.contact.imported_users.all().values_list('id', flat=True))
+    #         user_ids.append(self.user.id)
+    #         post_uids = Post.objects.filter(
+    #             content_type=ContentType.objects.get_for_model(ContactInformation),
+    #             author_id__in=user_ids).values_list('uid', flat=True)
+    #         post_uids = [str(uid) for uid in post_uids]
+    #         posts_queryset = queryset.filter(
+    #             content_type=ContentType.objects.get_for_model(Post)).filter(content_uid__in=post_uids)
+    #
+    #         queryset = posts_queryset | queryset.filter(
+    #             user_id__in=user_ids, inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
+    #     else:
+    #         # Get the messages associated with the user
+    #         queryset = self.user.messages.filter(created__gte=datetime.now() - timedelta(days=60))
+    #         for member in Member.objects.filter(
+    #                 state=Member.States.Active.value, user=self.user).select_related('membership_level'):
+    #             member_qs = InAppNotifications.objects.filter(network__uid=member.network_id, channel__isnull=True)
+    #             if member and member.content_privacy_conditions:
+    #                 member_qs = member_qs.filter(Q(
+    #                     content_privacy__isnull=True, custom_privacy__isnull=True) |
+    #                     member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
+    #             queryset = queryset | member_qs
+    #         channel_uids = ChannelMember.objects.filter(member__user_id=self.user.id).values_list(
+    #             'channel_id', flat=True)
+    #         queryset = queryset | InAppNotifications.objects.filter(channel__isnull=False,
+    #                                                                 channel_id__in=channel_uids)
+    #
+    #     queryset = queryset.exclude(
+    #         inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value)
+    #
+    #     account_notifications = self.user.profile.get_content_account_inappnotifications()
+    #     comment_uids = account_notifications.filter(
+    #         inappnotification_type__slug__in=['comment-mention', 'comment-reply']).values_list('content_uid', flat=True)
+    #     queryset = queryset.exclude(
+    #         content_uid__in=comment_uids, inappnotification_type__slug='post-comment',
+    #         inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
+    #     queryset = queryset | account_notifications
+    #     queryset = self.filter_results(queryset)
+    #     queryset = queryset.filter(created__gte=(datetime.now() - timedelta(days=60)).date()).select_related(
+    #         'network', 'user', 'user__profile', 'channel', 'inappnotification_type', 'content_type').prefetch_related(
+    #         'user__profile__images')
+    #     queryset = queryset.distinct()
+    #     queryset = queryset.exclude(user=self.user)
+    #     queryset = queryset.exclude(user__isnull=True)
+    #     update_notification_last_read.delay(user_id=self.user.id)
+    #
+    #     return self.paginate(queryset)
+
+
     def get(self, request, username):
         """Lists all messages associated with a user, requiring the user
         to be logged in.
@@ -130,57 +198,23 @@ class InAppNotificationsListView(BaseView):
         update_user_details = params.get('update_user_details', False)
         if not update_user_details:
             update_last_seen.delay(str(profile.id), content_type='profile_last_seen')
+        queryset = InAppNotifications.objects.filter(
+            uid__in=UsersInAppNotification.objects.filter(user=self.user).values_list('notification_id'))
+
+
 
         if params.get('contentType') and params.get('contentType') == 'contacts':
-            queryset = InAppNotifications.objects.filter(
-                network__isnull=True, created__gte=datetime.now() - timedelta(days=30))
-            user_ids = ContactInformation.objects.filter(
-                imported_users=self.user, user_contact__isnull=False).values_list('user_contact__user_id', flat=True)
-            user_ids = [id for id in user_ids]
-            user_ids.extend(self.user.profile.contact.imported_users.all().values_list('id', flat=True))
-            user_ids.append(self.user.id)
-            post_uids = Post.objects.filter(
-                content_type=ContentType.objects.get_for_model(ContactInformation),
-                author_id__in=user_ids).values_list('uid', flat=True)
-            post_uids = [str(uid) for uid in post_uids]
-            posts_queryset = queryset.filter(
-                content_type=ContentType.objects.get_for_model(Post)).filter(content_uid__in=post_uids)
+            queryset = queryset.filter(network__isnull=True,
+                                       inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
 
-            queryset = posts_queryset | queryset.filter(
-                user_id__in=user_ids, inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
-        else:
-            # Get the messages associated with the user
-            queryset = self.user.messages.filter(created__gte=datetime.now() - timedelta(days=30))
-            for member in Member.objects.filter(
-                    state=Member.States.Active.value, user=self.user).select_related('membership_level'):
-                member_qs = InAppNotifications.objects.filter(network__uid=member.network_id, channel__isnull=True)
-                if member and member.content_privacy_conditions:
-                    member_qs = member_qs.filter(Q(
-                        content_privacy__isnull=True, custom_privacy__isnull=True) |
-                        member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id))
-                queryset = queryset | member_qs
-            channel_uids = ChannelMember.objects.filter(member__user_id=self.user.id).values_list(
-                'channel_id', flat=True)
-            queryset = queryset | InAppNotifications.objects.filter(channel__isnull=False,
-                                                                    channel_id__in=channel_uids)
-
-        queryset = queryset.exclude(
-            inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value)
-
-        account_notifications = self.user.profile.get_content_account_inappnotifications()
-        comment_uids = account_notifications.filter(
-            inappnotification_type__slug__in=['comment-mention', 'comment-reply']).values_list('content_uid', flat=True)
-        queryset = queryset.exclude(
-            content_uid__in=comment_uids, inappnotification_type__slug='post-comment',
-            inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
-        queryset = queryset | account_notifications
         queryset = self.filter_results(queryset)
-        queryset = queryset.filter(created__gte=(datetime.now() - timedelta(days=80)).date()).select_related(
+        queryset = queryset.select_related(
             'network', 'user', 'user__profile', 'channel', 'inappnotification_type', 'content_type').prefetch_related(
             'user__profile__images')
-        queryset = queryset.distinct()
         queryset = queryset.exclude(user=self.user)
         queryset = queryset.exclude(user__isnull=True)
+        queryset = queryset.distinct()
+
         update_notification_last_read.delay(user_id=self.user.id)
 
         return self.paginate(queryset)

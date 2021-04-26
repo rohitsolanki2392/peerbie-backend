@@ -23,7 +23,7 @@ from posts.models import Post
 from relationships.models import Relationship
 from networks.models import Network, Member, ChannelMember
 from notifications.models import InAppNotificationType, UserNotification,\
-    UserContentNotification, UserNetworkNotificationSetting, InAppNotifications
+    UserContentNotification, UserNetworkNotificationSetting, InAppNotifications, UsersInAppNotification
 
 from geo.geo_utils import find_distance_between_points
 
@@ -86,6 +86,11 @@ def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
     ondemand_notification.save()
 
 
+def log_notification(user, notification):
+    un = UsersInAppNotification(user=user, notification=notification)
+    un.save()
+
+
 @task
 def send_notifications(content):
     content = InAppNotifications.objects.get(uid=content)
@@ -114,6 +119,8 @@ def send_notifications(content):
         if content.inappnotification_type.slug == 'todo-assigned':
             user = content.content.assignee
 
+        log_notification(user, content)
+
         if network and UserNotification.objects.filter(user=user, network=network).exists():
             user_mute_setting = UserNotification.objects.filter(user=user, network=network).first()
             if user_mute_setting and user_mute_setting.is_muted:
@@ -133,6 +140,7 @@ def send_notifications(content):
 
         if content.inappnotification_type.slug == 'comment-mention':
             for user in content.content.mentioned_users.all():
+                log_notification(user, content)
                 if send_notification and phone_notifications:
                     for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)):
                         device.send_notification(content)
@@ -141,18 +149,22 @@ def send_notifications(content):
             for f in FolderContents.objects.filter(
                     content_type=ContentType.objects.get_for_model(Post), content_uid=content.content_uid):
                 user = f.user
+                log_notification(user, content)
                 if send_notification and phone_notifications:
                     for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)):
                         device.send_notification(content)
     else:
         if network:
-            if content.channel:
+            if content.channel_id:
                 member_uids = ChannelMember.objects.filter(
                     channel=content.channel).values_list('member_id', flat=True)
-                members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active.value)
+                members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active.value).select_related(
+                    'user')
             else:
-                members = Member.objects.filter(network=network, state=Member.States.Active.value)
+                members = Member.objects.filter(network=network, state=Member.States.Active.value).select_related(
+                    'user')
             for member in members.exclude(user=content.user):
+                log_notification(member.user, content)
                 send_notification = True
                 if not member.role_details:
                     send_notification = False
@@ -169,7 +181,7 @@ def send_notifications(content):
                             send_notification = False
                             continue
 
-                if content.channel and not ChannelMember.objects.filter(
+                if content.channel_id and not ChannelMember.objects.filter(
                         member=member, state=ChannelMember.States.Active.value,
                         channel=content.channel).exists():
                     send_notification = False
@@ -240,6 +252,9 @@ def send_notifications(content):
             for contact in content.user.contactinformation_set.all():
                 if not contact.user:
                     continue
+
+                log_notification(content.user, content)
+
                 if content.custom_privacy and contact.user.id not in content.custom_privacy:
                     continue
                 if UserNotification.objects.filter(user=contact.user, contact=contact, mute=True).exists():

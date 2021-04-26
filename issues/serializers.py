@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from issues.models import Issue, Product, Project, Customer
+from issues.models import Issue, Product, Project
 from users.serializers import UserSerializer
 # from generic.models import Like
 # from generic.serializers import CommentSerializer, LikeSerializer
@@ -58,7 +58,10 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 class BaseIssueSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
-        data.update({'my_relations': obj.my_relations})
+        data.update({
+            'my_relations': obj.my_relations,
+            'comment_count': obj.comments.count(),
+        })
         return data
 
     @cached
@@ -69,7 +72,6 @@ class BaseIssueSerializer(BaseModelSerializer):
             'title': obj.title,
             'created': obj.created,
             'privacy': obj.privacy,
-            'comment_count': obj.comments.count(),
             'content_privacy': obj.content_privacy,
             'custom_privacy': obj.formatted_custom_privacy,
             'mentioned_users': self.get_mentioned_users(obj),
@@ -89,7 +91,6 @@ class BaseIssueSerializer(BaseModelSerializer):
             'likes_count': obj.likes_count,
             'project': obj.get_project
         }
-
 
     @cached
     def get_mentioned_users(self, obj):
@@ -157,7 +158,7 @@ class IssueSerializer(BaseIssueSerializer):
             'fix_date': obj.fix_date,
             'version_number': obj.version_number,
             'customer': obj.customer
-            })
+        })
         return data
 
     # class Meta(BaseIssueSerializer.Meta):
@@ -169,7 +170,10 @@ class IssueSerializer(BaseIssueSerializer):
 class ToDoSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
-        data.update({'my_relations': obj.my_relations})
+        data.update({
+            'my_relations': obj.my_relations,
+            'comment_count': obj.comments.count()
+        })
         return data
 
     @cached
@@ -178,7 +182,6 @@ class ToDoSerializer(BaseModelSerializer):
                 'description': obj.get_description, 'title': obj.title,
                 'created': obj.created,
                 'privacy': obj.privacy,
-                'comment_count': obj.comments.count(),
                 'content_privacy': obj.content_privacy,
                 'custom_privacy': obj.formatted_custom_privacy,
                 'mentioned_users': self.get_mentioned_users(obj),
@@ -267,7 +270,7 @@ class CustomerSerializer(BaseIssueSerializer):
             'in_progress_date': obj.in_progress_date,
             'fix_date': obj.fix_date,
             'version_number': obj.version_number
-            })
+        })
         return data
 
 
@@ -284,4 +287,3 @@ class CustomerSerializer(BaseIssueSerializer):
 #             'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type', 'address',
 #             'development_time', 'elapsed_time', 'number_of_opens',
 #             'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number')
-

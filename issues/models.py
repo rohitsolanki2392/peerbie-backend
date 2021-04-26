@@ -319,7 +319,7 @@ class Issue(models.Model, CacheableMixin):
     # @cached
     def assigned_user(self):
         from users.serializers import UserSerializer
-        return UserSerializer(self.assignee, property='simplified').data
+        return UserSerializer(self.assignee, property='simplified').data if self.assignee else None
 
     @property
     # @cached

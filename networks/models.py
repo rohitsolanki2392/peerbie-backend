@@ -1160,15 +1160,24 @@ class UUIDEncoder(json.JSONEncoder):
         return json.JSONEncoder.default(self, obj)
 
 
-def push_to_queue(instance):
+def push_to_queue(body, queue="socketio-queue"):
     import pika
     from django.conf import settings
-    from users.serializers import UserSerializer
-    # Start the connection
+
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
     connection = pika.BlockingConnection(parameters)
 
     channel = connection.channel()
+
+    channel.queue_declare(queue=queue, durable=True, exclusive=False, auto_delete=False)
+    channel.basic_publish(exchange='', routing_key=queue, body=body)
+
+    connection.close()
+
+
+def send_verification(instance):
+    from users.serializers import UserSerializer
+
     profile = instance.user.profile
     profile.delete_from_cache()
     instance.delete_from_cache()
@@ -1176,16 +1185,12 @@ def push_to_queue(instance):
     body = json.dumps({
         'type': 'verification',
         'user': UserSerializer(instance=instance.user, network=instance.network).data}, cls=UUIDEncoder)
-    # channel.exchange_declare(exchange=uri, exchange_type='direct')
-    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
-    channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
-
-    connection.close()
+    push_to_queue(body)
 
 
 def notify_verification(sender, instance, created, raw, **kwargs):
     if (instance._Member__original_state != instance.state) and (instance.state == Member.States.Active.value):
-        push_to_queue(instance)
+        send_verification(instance)
 
 
 post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
@@ -1194,6 +1199,14 @@ post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_
 @receiver(pre_delete, sender=Member)
 def membership_removal_cleanup(sender, instance, using, **kwargs):
     member = instance
+
+    body = json.dumps({
+        'type': 'member-delete',
+        'memberId': str(member.uid)
+    })
+
+    push_to_queue(body)
+
     system = User.objects.filter(username='system').get()
 
     other_admin = Member.objects.filter(network=member.network,
@@ -1210,3 +1223,5 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
         member_owned_channels.update(moderator=system)
 
     ChannelMember.objects.filter(member=member).delete()
+
+

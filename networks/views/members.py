@@ -57,7 +57,6 @@ class MembershipListView(BaseView):
     def filter_results(self, queryset, member=None):
         params = self.request.GET
         similar_to_member_filters = []
-        member = Member.objects.filter(user=self.user, network=self._network).values('role_details').first()
         if member and member.role_details:
             similar_to_member_filters = list(member.role_details.keys())
         filter_name = params.get('filter', '')

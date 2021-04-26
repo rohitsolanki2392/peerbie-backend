@@ -497,6 +497,12 @@ class ToDoListView(BaseView):
                     inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
                     new_todo.create_inappnotifications(self.user, inappnotification_type)
                     multiple_todos.append(new_todo)
+                if todolist and todolist.post:
+                    post = todolist.post
+                    post.summarized['todolist'] = post.get_todolist
+                    post.modified = post.modified
+                    post.save()
+                    post.delete_from_cache()
 
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
                 for p in multiple_todos:
@@ -643,6 +649,12 @@ class ToDoDetailView(ToDoListView):
             if not todolist:
                 todolist.open_count = todolist.todos.filter(status=Issue.Status.OPEN.value).count()
                 todolist.save()
+            if todolist and todolist.post:
+                post = todolist.post
+                post.summarized['todolist'] = post.get_todolist
+                post.modified = post.modified
+                post.save()
+                post.delete_from_cache()
 
             todo.save()
 

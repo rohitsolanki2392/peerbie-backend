@@ -138,14 +138,14 @@ class BaseView(generics.GenericAPIView):
         e = datetime.now()
         print ((e - s).total_seconds(), "------------")
         if page is not None:
-            serializer = self.serializer_class(page, many=True)
+            serializer = self.serializer_class(page, many=True, user=self.user)
             s = datetime.now()
             d = serializer.data
             e = datetime.now()
             print ((e - s).total_seconds(), "------------")
             return self.get_paginated_response(d)
         else:
-            serializer = self.serializer_class(queryset, many=True)
+            serializer = self.serializer_class(queryset, many=True, user=self.user)
         return Response(serializer.data)
 
     def initial(self, request, *args, **kwargs):

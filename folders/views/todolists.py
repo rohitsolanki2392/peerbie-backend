@@ -178,7 +178,7 @@ class ToDoListListView(BaseView):
                 todolist.share_url = generate_branch_io_share_url(todolist)
                 todolist.save()
                 todolist = ToDoList.objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
-                serializer = FolderSerializer(instance=todolist)
+                serializer = FolderSerializer(instance=todolist, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -255,7 +255,7 @@ class ToDoListDetailView(BaseView):
         todolist = queryset.first()
         if not todolist:
             raise ErrorPermissions()
-        serializer = FolderSerializer(instance=todolist)
+        serializer = FolderSerializer(instance=todolist, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):
@@ -307,7 +307,7 @@ class ToDoListDetailView(BaseView):
             todolist.save()
             todolist.delete_from_cache()
             todolist = ToDoList.objects.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
-            serializer = FolderSerializer(instance=todolist)
+            serializer = FolderSerializer(instance=todolist, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -398,7 +398,7 @@ class ToDoListForUserListView(BaseView):
             todolist.following_users.remove(user)
         todolist = ToDoList.objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
 
-        serializer = FolderSerializer(instance=todolist)
+        serializer = FolderSerializer(instance=todolist, user=self.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 

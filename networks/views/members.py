@@ -164,7 +164,7 @@ class MembershipListView(BaseView):
         post_data = self.data
         member_uids = post_data.get('member_id', '')
         action = post_data.get('action')
-        member_uids = member_uids.split('|')
+        member_uids = [uid.strip() for uid in member_uids.split('|')]
         if member_uids:
             if action == 'admin':
                 for member in Member.objects.filter(network=network, uid__in=member_uids):

@@ -2,7 +2,7 @@
 from rest_framework import serializers
 
 from posts.serializers import CategorySerializer
-from geo.models import Address, Country, City, Locale
+from geo.models import Locale
 from api.serializers import BaseModelSerializer
 from utils.cache.utils import cached
 
@@ -15,7 +15,7 @@ class AddressSerializer(BaseModelSerializer):
 
     @cached
     def _simplified(self, obj):
-        return         {
+        return {
             "uid": obj.uid,
             "buildingNumber": obj.building_number,
             "cityUid": obj.city.uid if obj.city_id else None,
@@ -47,7 +47,7 @@ class CountrySerializer(BaseModelSerializer):
     @cached
     def _simplified(self, obj):
         return {
-            "uid":obj.uid,
+            "uid": obj.uid,
             "name": obj.name,
             "code": obj.code,
             "contactsServices": self.get_contact_services(obj),
@@ -66,7 +66,6 @@ class CountrySerializer(BaseModelSerializer):
 
     def get_contact_categories(self, obj):
         return [CategorySerializer(instance=category).data for category in obj.posts_category.all()]
-
 
 
 # class CountrySerializer(serializers.ModelSerializer):
@@ -96,8 +95,6 @@ class CountrySerializer(BaseModelSerializer):
 #         return [CategorySerializer(instance=category).data for category in obj.posts_category.all()]
 
 
-
-
 class CitySerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
@@ -106,7 +103,7 @@ class CitySerializer(BaseModelSerializer):
 
     @cached
     def _simplified(self, obj):
-        return         {
+        return {
             "uid": obj.uid,
             "formatted_name": obj.formatted_name,
             "point": obj.point,
@@ -119,7 +116,7 @@ class CitySerializer(BaseModelSerializer):
             "is_parent": obj.is_parent,
             "fetched": obj.fetched,
             "source": obj.source_id,
-            "parent_city": obj.parent_city,
+            "parent_city": obj.parent_city.uid if obj.parent_city else None,
             "country": obj.country_id,
             "timezone": obj.timezone_id,
             "state": obj.state_id

@@ -54,15 +54,11 @@ class MembershipListView(BaseView):
 
     serializer_class = MemberSerializer
 
-    def filter_results(self, queryset):
+    def filter_results(self, queryset, member=None):
         params = self.request.GET
         similar_to_member_filters = []
-        member = Member.objects.filter(user=self.user, network=self._network).values('role_details').first()
-        if member and member['role_details']:
-            if isinstance(member['role_details'], dict):
-                similar_to_member_filters = member['role_details'].keys()
-            else:
-                similar_to_member_filters = member['role_details'].keys()
+        if member and member.role_details:
+            similar_to_member_filters = list(member.role_details.keys())
         filter_name = params.get('filter', '')
         last_login = params['lastLogin'] if params.get('lastLogin', False) else params.get('lastlogin', None)
         if filter_name == 'active':
@@ -164,7 +160,7 @@ class MembershipListView(BaseView):
         post_data = self.data
         member_uids = post_data.get('member_id', '')
         action = post_data.get('action')
-        member_uids = member_uids.split('|')
+        member_uids = [uid.strip() for uid in member_uids.split('|')]
         if member_uids:
             if action == 'admin':
                 for member in Member.objects.filter(network=network, uid__in=member_uids):
@@ -221,7 +217,7 @@ class MembershipListView(BaseView):
 
         # queryset = queryset.exclude(user=self.user)
         queryset = queryset.select_related()
-        queryset = self.filter_results(queryset)
+        queryset = self.filter_results(queryset, member)
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
             # point = self.user.profile.point
@@ -252,6 +248,7 @@ class UserMembershipDetailView(BaseView):
         member = Member.objects.filter(uid=member_uid).annotate_for_user(self.user).first()
         if not member:
             raise ErrorBadRequest()
+        member.delete_from_cache()
         serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         data = serializer.data
         data['followingCount'] = Relationship.objects.filter(
@@ -731,10 +728,10 @@ class UserMembershipListView(BaseView):
                     #                 pass
                     #             role_details[item['key']] = value
                     #         member.role_details = role_details
-                    #         network_availability_statuses = member.network.availability_choices.all().first()
-                    #         default_availability = _(getattr(network_availability_statuses, 'name', ''))
-                    #         member.availability_status = self.data.get('availabilityStatus', default_availability)
-                    #         member.save()
+                    network_availability_statuses = member.network.availability_choices.all().first()
+                    default_availability = _(getattr(network_availability_statuses, 'name', ''))
+                    member.availability_status = self.data.get('availabilityStatus', default_availability)
+                    member.save()
                     member = update_role_details(member, role, self.data)
                     member.formatted_role = role.summarized_for_user(member.user, member)['formattedRole']
                     member.save()

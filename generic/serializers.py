@@ -100,7 +100,9 @@ class CommentSerializer(BaseModelSerializer):
         data = self._simplified(obj)
 
         data.update({
-            'my_relations': self.get_my_relations(obj)
+            'my_relations': self.get_my_relations(obj),
+            'text': obj.text,
+
             })
 
         return data

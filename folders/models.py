@@ -157,9 +157,7 @@ class Folder(CacheableMixin, models.Model):
         return 0
 
     def post_count(self, user=None):
-        queryset = self.attachments.exclude(
-            content_type=ContentType.objects.get_for_model(Issue)).count() + Issue.objects.filter(
-            folder=self)
+        queryset = Issue.objects.filter(folder=self)
         if user and user.network_member.filter(network=self.network).first():
             from utils.helpers import get_privacy_filtered_results
             member = user.network_member.filter(network=self.network).first()

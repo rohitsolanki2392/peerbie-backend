@@ -474,7 +474,7 @@ class Reward(models.Model):
                                                                                        date=week_date)
                     monthly_points, created_monthly = MonthlyPoints.objects.get_or_create(user=user, member=member,
                                                                                        network=network,
-                                                                                       date=week_date)
+                                                                                       date=month_date)
                     if created_monthly:
                         previous_monthly_points = MonthlyPoints.objects.filter(
                             user=user, member=member, network=network).exclude(

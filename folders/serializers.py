@@ -1,11 +1,11 @@
-from rest_framework import serializers
+# from rest_framework import serializers
 # from django.db.models import Q
 # from folders.models import Folder
 # from issues.models import Issue
 
 # from users.serializers import UserSerializer
 # from networks.serializers import ChannelSerializer
-from api.serializers import BaseSerializer, BaseModelSerializer
+from api.serializers import BaseModelSerializer
 
 # from notifications.models import UserContentNotification
 # from django.contrib.contenttypes.models import ContentType
@@ -18,9 +18,9 @@ class FolderSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
         data.update({
-          'issue_status': obj.issue_status,
-          'post_count': obj.post_count
-          })
+            'issue_status': obj.issue_status,
+            'post_count': obj.post_count(self.user)
+        })
         return data
 
     @cached

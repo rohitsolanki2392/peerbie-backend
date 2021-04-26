@@ -304,7 +304,7 @@ class FolderDetailView(FolderListView):
         folder = queryset.first()
         if not folder:
             raise ErrorPermissions()
-        serializer = FolderSerializer(instance=folder)
+        serializer = FolderSerializer(instance=folder, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, folder_uid):
@@ -355,7 +355,7 @@ class FolderDetailView(FolderListView):
                 folder.channel = None
             folder.save()
             folder = Folder.objects.filter(uid=folder_uid).annotate_for_user(self.user)[0]
-            serializer = FolderSerializer(instance=folder)
+            serializer = FolderSerializer(instance=folder, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -439,7 +439,7 @@ class FolderContentsView(FolderListView):
                 raise ErrorBadRequest(_('Content already exists in folder'))
             folder.delete_from_cache()
             folder = Folder.objects.filter(uid=folder_uid).annotate_for_user(self.user)[0]
-            serializer = FolderSerializer(instance=folder)
+            serializer = FolderSerializer(instance=folder, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorPermissions()

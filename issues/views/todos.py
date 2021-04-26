@@ -643,6 +643,12 @@ class ToDoDetailView(ToDoListView):
             if not todolist:
                 todolist.open_count = todolist.todos.filter(status=Issue.Status.OPEN.value).count()
                 todolist.save()
+            if todolist:
+                post = todolist.post
+                post.summarized['todolist'] = post.get_todolist
+                post.modified = post.modified
+                post.save()
+                post.delete_from_cache()
 
             todo.save()
 

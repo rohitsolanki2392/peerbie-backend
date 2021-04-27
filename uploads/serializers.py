@@ -60,5 +60,13 @@ class StockImageSerializer(serializers.ModelSerializer):
         model = StockImage
         fields = "__all__"
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        self.many = kwargs.pop('many', False)
+        self.point = kwargs.pop('point', None)
+        self.member = kwargs.pop('member', None)
+        super(StockImageSerializer, self).__init__()
+
     def get_upload(self, obj):
         return UploadSerializer(obj.upload).data if obj.upload_id else None

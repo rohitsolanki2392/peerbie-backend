@@ -3,12 +3,12 @@ from rest_framework import serializers
 from datetime import date
 
 from network_settings.models import Role
-from networks.models import Network, Member, Channel, ChannelMember, UserActivityLog
+from networks.models import Network, Member, ChannelMember, UserActivityLog
 from notifications.models import UserNetworkNotificationSetting
 # from uploads.models import Upload
 # from users.models import Profile
 # from django.contrib.contenttypes.models import ContentType
-from users.serializers import UserSerializer, ImageSerializer
+from users.serializers import UserSerializer
 from uploads.serializers import UploadSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
 from utils.cache.utils import cached
@@ -53,7 +53,7 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
         return UploadSerializer(obj.logo).data if obj.logo_id else None
 
     def get_muted(self, obj):
-        if self.user:
+        if self.user and self.user.is_authenticated:
             return UserNetworkNotificationSetting.objects.filter(
                 user=self.user, network=obj).values('uid').first()['uid'] \
                 if UserNetworkNotificationSetting.objects.filter(

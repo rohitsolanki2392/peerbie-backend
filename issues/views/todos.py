@@ -1161,9 +1161,18 @@ class ProjectToDoListView(BaseView):
         else:
             project = get_object_or_404(Project, pk=project_uid)
         member = Member.objects.filter(user=self.user, network=project.network).first()
+        network = project.network
         if not member:
             raise ErrorPermissions()
-        queryset = ToDo.objects.filter(project=project, network=project.network)
+
+        todolists = ToDoList.objects.filter(network=network)
+        author_todolists = todolists.filter(user=self.user, network=network)
+        todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
+        todolists = get_privacy_filtered_results(member, todolists, self.user)
+        todolists = author_todolists | todolists
+
+        queryset = ToDo.objects.filter(project=project, network=project.network, folder__in=todolists)
 
         author_queryset = queryset.filter(user=self.user)
         queryset = get_privacy_filtered_results(member, queryset, self.user)

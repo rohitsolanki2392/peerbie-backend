@@ -788,7 +788,7 @@ class UserMembershipListView(BaseView):
                     if not InAppNotifications.objects.filter(
                         content_type=ContentType.objects.get_for_model(Member),
                             content_uid=member.uid, inappnotification_type=inappnotification_type).exists():
-                        member.create_inappnotifications(inappnotification_type, user=self.user, post=post)
+                        member.create_inappnotifications(inappnotification_type, user=member.admin, post=post)
 
                 member.delete_from_cache()
                 member.user.profile.delete_from_cache()

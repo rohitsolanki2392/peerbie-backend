@@ -146,7 +146,7 @@ class PostSerializer(BaseModelSerializer):
         }
 
     def check_new_post(self, obj):
-        if self.member and self.member.posts_last_seen < obj.modified:
+        if self.member and self.member.posts_last_seen and self.member.posts_last_seen < obj.modified:
             return True
         return False
         # return True if getattr(obj, 'posts_last_seen', False) else False

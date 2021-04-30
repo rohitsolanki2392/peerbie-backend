@@ -879,6 +879,7 @@ class ProductIssueListView(BaseView):
         member = Member.objects.filter(user=self.user, network=product.network).first()
         if not member:
             raise ErrorPermissions()
+
         queryset = Issue.objects.filter(product=product, network=product.network)
 
         author_queryset = queryset.filter(user=self.user)

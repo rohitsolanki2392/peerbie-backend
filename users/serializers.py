@@ -1,7 +1,7 @@
 from datetime import datetime
-from django.contrib.auth.models import User
+# from django.contrib.auth.models import User
 from django.conf import settings
-from uploads.models import Upload
+# from uploads.models import Upload
 from users.models import Profile, UserAddress, ContactInformation, Tag
 
 from rest_framework import serializers
@@ -12,7 +12,7 @@ from networks.models import Member
 from geo.serializers import AddressSerializer, CountrySerializer
 from uploads.serializers import UploadSerializer
 from utils.cache.utils import cached
-from api.serializers import BaseSerializer, BaseModelSerializer
+from api.serializers import BaseModelSerializer
 
 
 class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -187,12 +187,22 @@ class ContactInformationSerializer(serializers.ModelSerializer):
         model = ContactInformation
         fields = "__all__"
 
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(ContactInformationSerializer, self).__init__(*args, **kwargs)
+
 
 class TagSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Tag
         fields = "__all__"
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        super(TagSerializer, self).__init__(*args, **kwargs)
 
 
 # class ImageSerializer(serializers.ModelSerializer):

@@ -500,7 +500,7 @@ class InAppNotifications(gismodels.Model):
 
         elif self.inappnotification_type.slug == 'new-channel-member-by-admin':
             body = _('You are added to %(channel)s channel by <b>%(admin)s</b>') % {
-                'admin': self.get_safe_user_name(self.content.member.user),
+                'admin': self.get_safe_user_name(self.user),
                 'channel': encode_html(self.channel.name)}
         elif self.inappnotification_type.slug == 'member-termination':
             if self.channel:
@@ -594,7 +594,7 @@ class InAppNotifications(gismodels.Model):
 
         elif self.inappnotification_type.slug == 'new-member-request':
             body = _('<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request') % {
-                'user': self.safe_user_name, 'network': self.network.formatted_name}
+                'user': self.get_safe_user_name(self.content.user), 'network': self.network.formatted_name}
         elif self.inappnotification_type.slug == 'new-channel-member-request':
             body = _('<b>%(user)s</b> wants to join <b> %(network)s</b>. Please enable request') % {
                 'user': self.safe_user_name, 'network': self.channel.name}

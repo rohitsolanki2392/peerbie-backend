@@ -558,6 +558,8 @@ class NetworksSearchListView(BaseView):
                 verified=True, sub_type=sub_type_resp['value'],
                 network_type=type_resp['value'],
                 state=Network.States.Active.value)
+        if query.endswith('@'):
+            query = query.split('@')[0]
 
         if '@' in query:
             search_query = query.split('@')[1].split('.')[0]

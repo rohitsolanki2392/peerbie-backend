@@ -155,13 +155,14 @@ class PostSerializer(BaseModelSerializer):
         if obj.welcome_post:
             if obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).exists():
 
-                if Welcome.objects.filter(user=self.user,content_uid__in=obj.attachments.filter(
-                                                                           type=PostAttachment.AttachmentTypes.MEMBER.value).values_list(
-                                                                           'member_id')).values('uid').first():
-                    setattr(obj, 'rel_welcome', Welcome.objects.filter(user=self.user,
-                                                                       content_uid__in=obj.attachments.filter(
-                                                                           type=PostAttachment.AttachmentTypes.MEMBER.value).values_list(
-                                                                           'member_id')).values('uid').first()['uid'])
+                if Welcome.objects.filter(
+                    user=self.user, content_uid__in=obj.attachments.filter(
+                        type=PostAttachment.AttachmentTypes.MEMBER.value).values_list(
+                        'member_id')).values('uid').first():
+                    setattr(obj, 'rel_welcome', Welcome.objects.filter(
+                        user=self.user, content_uid__in=obj.attachments.filter(
+                            type=PostAttachment.AttachmentTypes.MEMBER.value).values_list(
+                            'member_id')).values('uid').first()['uid'])
 
                 content = obj.attachments.filter(
                     type=PostAttachment.AttachmentTypes.MEMBER.value).select_related('member').only(
@@ -298,7 +299,6 @@ class PostSerializer(BaseModelSerializer):
     # def get_hashtags(self, obj):
     #     from hashtags.serializers import HashTagSerializer
     #     return HashTagSerializer(obj.tags.all(), many=True, read_only=True).data
-
 
     # def get_total_vote_count(self, obj):
     #     if obj.choices.exists():

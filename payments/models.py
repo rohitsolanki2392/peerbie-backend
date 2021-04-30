@@ -1197,7 +1197,6 @@ class NetworkCurrentPlan(models.Model):
             }
 
     def update_from_stripe(self, subscription, parsed_subscription):
-        print(parsed_subscription)
         self.number_of_seats = parsed_subscription.get('quantity')
         self.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
         self.start_date = datetime.fromtimestamp(parsed_subscription.get('current_period_start'))

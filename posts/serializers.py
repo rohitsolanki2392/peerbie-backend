@@ -9,7 +9,7 @@ from generic.serializers import CommentSerializer
 from posts.models import Category, Post, Vote, Choice, PostAttachment
 from folders.models import FolderContents, Folder
 from issues.models import Issue, ToDo
-from generic.models import Welcome
+from generic.models import Welcome, Reminder, Like
 from utils.cache.utils import cached
 from utils.datastructures import formatted_privacy_settings
 from network_settings.models import Role, Department
@@ -119,14 +119,15 @@ class PostSerializer(BaseModelSerializer):
 
     @cached(timeout=600)
     def generic_info(self, obj):
-        data = obj.summarized
-        data['welcome_count'] = self.get_welcome_count(obj)
-        data['votes_formatted'] = self.get_votes_formatted(obj)
-        data['likes_count'] = self.get_likes_count(obj)
+        data = obj.summarized or {}
         data['created'] = obj.created
         data['starts'] = obj.starts
         data['ends'] = obj.ends
-
+        data['welcome_count'] = None
+        if self.get_welcome_count(obj):
+            data['welcome_count'] = self.get_welcome_count(obj)
+        data['votes_formatted'] = self.get_votes_formatted(obj)
+        data['likes_count'] = self.get_likes_count(obj)
         return data
 
     @cached
@@ -145,11 +146,23 @@ class PostSerializer(BaseModelSerializer):
         }
 
     def check_new_post(self, obj):
-        return True if getattr(obj, 'posts_last_seen', False) else False
+        if self.member and self.member.posts_last_seen < obj.modified:
+            return True
+        return False
+        # return True if getattr(obj, 'posts_last_seen', False) else False
 
     def get_welcome_count(self, obj):
         if obj.welcome_post:
             if obj.attachments.filter(type=PostAttachment.AttachmentTypes.MEMBER.value).exists():
+
+                if Welcome.objects.filter(user=self.user,content_uid__in=obj.attachments.filter(
+                                                                           type=PostAttachment.AttachmentTypes.MEMBER.value).values_list(
+                                                                           'member_id')).values('uid').first():
+                    setattr(obj, 'rel_welcome', Welcome.objects.filter(user=self.user,
+                                                                       content_uid__in=obj.attachments.filter(
+                                                                           type=PostAttachment.AttachmentTypes.MEMBER.value).values_list(
+                                                                           'member_id')).values('uid').first()['uid'])
+
                 content = obj.attachments.filter(
                     type=PostAttachment.AttachmentTypes.MEMBER.value).select_related('member').only(
                     'member__uid').first()
@@ -164,6 +177,13 @@ class PostSerializer(BaseModelSerializer):
         return None
 
     def get_my_relations(self, obj):
+        d = self.get_vote_and_choice(obj)
+        if d:
+            setattr(obj, 'rel_vote', d['vote'])
+            setattr(obj, 'rel_choice', d['choice'])
+        setattr(obj, 'rel_reminder', self.get_reminder(obj))
+        setattr(obj, 'rel_like', self.get_like(obj))
+
         return {
             'rsvp': getattr(obj, 'rel_rsvp', None),
             'like': getattr(obj, 'rel_like', None),
@@ -175,6 +195,25 @@ class PostSerializer(BaseModelSerializer):
             'muted': getattr(obj, 'rel_muted', None),
             'reminder': getattr(obj, 'rel_reminder', None)
         }
+
+    def get_vote_and_choice(self, obj):
+        if obj.type == Post.Types.QUESTION.value:
+            data = Vote.objects.filter(user=self.user, choice__post=obj).values('uid', 'choice_id').first()
+            if data:
+                return {
+                    'vote': data['uid'], 'choice': data['choice_id']
+                }
+        return None
+
+    def get_like(self, obj):
+        if Like.objects.filter(user=self.user, post=obj).values('uid').first():
+            return Like.objects.filter(user=self.user, post=obj).values('uid').first()['uid']
+        return None
+
+    def get_reminder(self, obj):
+        if Reminder.for_content(obj).filter(user=self.user).exists():
+            return Reminder.for_content(obj).filter(user=self.user).values('uid').first()['uid']
+        return None
 
     def get_likes_count(self, obj):
         if not obj.likes.count():

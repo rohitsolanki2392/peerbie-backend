@@ -785,8 +785,7 @@ class UserMembershipListView(BaseView):
                         member.create_inappnotifications(inappnotification_type, user=self.user, post=post)
                 elif member.state == Member.States.Pending.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-member-request')
-                    admin_member = Member.objects.get_or_create(user=member.network.admin, network=member.network)[0]
-                    admin_member.create_inappnotifications(inappnotification_type, user=member.network.admin, post=post)
+                    member.create_inappnotifications(inappnotification_type, user=self.user, post=post)
 
                 member.delete_from_cache()
                 member.user.profile.delete_from_cache()

@@ -803,7 +803,7 @@ class Post(CacheableMixin, GeoObject):
             'meeting_status': self.meeting_status,
             'mentioned_users': UserSerializer(
                 self.mentioned_users.select_related('profile').prefetch_related(
-                    'profile__images').all(), many=True, property='simplified').data,
+                    'profile__images').all(), many=True, property='simplified', network=self.network).data,
             'pinned_post': self.get_pinned_post,
             'rating': self.rating,
             'share_url': self.share_url,

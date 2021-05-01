@@ -157,9 +157,12 @@ class BaseView(generics.GenericAPIView):
             if '/posts/?' in request.get_full_path() and len(request.path.split('/')) > 3:
                 network_uid = request.path.split('/')[3]
         if network_uid:
-            self.network = Network.objects.filter(uid=network_uid).only(
-                'uid', 'name', 'country', 'pinned_post', 'network_type',
-                'state', 'verified', 'admin').first()
+            try:
+                self.network = Network.objects.filter(uid=network_uid).only(
+                    'uid', 'name', 'country', 'pinned_post', 'network_type',
+                    'state', 'verified', 'admin').first()
+            except:
+                pass
         self.user = request.user
         self.data = request.GET.copy()
         if request.method == 'POST':

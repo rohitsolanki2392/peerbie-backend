@@ -61,10 +61,9 @@ class PostQuerySet(QuerySet):
         member_ct = ContentType.objects.get_for_model(Member)
 
         return self.extra(select=SortedDict([
-                         ('rel_like', 'select uid from generic_like where \
-                            generic_like.content_uid=posts_post.uid \
-                            and generic_like.content_type_id=%s \
-                            and generic_like.user_id=%s limit 1'),
+                         # ('rel_like', 'select uid from generic_like where \
+                         #    generic_like.post_id = posts_post.uid\
+                         #    and generic_like.user_id=%s limit 1'),
                          ('rel_rsvp', 'select uid from generic_rsvp where \
                             generic_rsvp.content_uid=posts_post.uid \
                             and generic_rsvp.content_type_id=%s \
@@ -77,38 +76,32 @@ class PostQuerySet(QuerySet):
                             generic_flag.content_uid=posts_post.uid \
                             and generic_flag.content_type_id=%s \
                             and generic_flag.user_id=%s limit 1'),
-                         ('posts_last_seen', 'select case when networks_member.posts_last_seen is not null and \
-                            networks_member.posts_last_seen < posts_post.modified then 1 else 0 end as posts_last_seen \
-                            from networks_member where networks_member.user_id=%s and \
-                            networks_member.network_id=posts_post.network_id limit 1'),
-                         ('rel_vote', 'select "posts_vote"."uid" from "posts_vote" \
-                            where ("posts_vote"."user_id" = %s and "posts_vote"."choice_id" \
-                            in (select U0."uid" from "posts_choice" U0 where U0."post_id" = posts_post.uid)) \
-                            limit 1'),
-                         ('rel_choice', 'select "posts_vote"."choice_id" from "posts_vote" \
-                            where ("posts_vote"."user_id" = %s and "posts_vote"."choice_id" \
-                            in (select U0."uid" from "posts_choice" U0 where U0."post_id" = posts_post.uid)) \
-                            limit 1'),
-                         ('rel_muted', 'select uid from notifications_usercontentnotification where \
-                            notifications_usercontentnotification.content_uid=posts_post.uid \
-                            and notifications_usercontentnotification.content_type_id=%s \
-                            and notifications_usercontentnotification.user_id=%s limit 1'),
-                         ('rel_welcome', 'select generic_welcome.uid from generic_welcome inner join \
-                            posts_postattachment ON generic_welcome.content_uid = posts_postattachment.member_id \
-                            and posts_postattachment.post_id=posts_post.uid\
-                            inner join posts_post on posts_postattachment.post_id=posts_post.uid \
-                            and generic_welcome.content_type_id=%s \
-                            and generic_welcome.user_id=%s limit 1'),
-                         ('rel_reminder', 'select uid from generic_reminder where \
-                            generic_reminder.content_uid=posts_post.uid \
-                            and generic_reminder.content_type_id=%s \
-                            and generic_reminder.user_id=%s limit 1'),
+                         # ('rel_vote', 'select "posts_vote"."uid" from "posts_vote" \
+                         #    where ("posts_vote"."user_id" = %s and "posts_vote"."choice_id" \
+                         #    in (select U0."uid" from "posts_choice" U0 where U0."post_id" = posts_post.uid)) \
+                         #    limit 1'),
+                         # ('rel_choice', 'select "posts_vote"."choice_id" from "posts_vote" \
+                         #    where ("posts_vote"."user_id" = %s and "posts_vote"."choice_id" \
+                         #    in (select U0."uid" from "posts_choice" U0 where U0."post_id" = posts_post.uid)) \
+                         #    limit 1'),
+                         ('rel_muted', 'select uid from notifications_usercontentnotification nu where \
+                            nu.content_uid=posts_post.uid \
+                            and nu.content_type_id=%s \
+                            and nu.user_id=%s limit 1'),
+                         # ('rel_welcome', 'select gw.uid from generic_welcome gw inner join \
+                         #    posts_postattachment ppt ON gw.content_uid = ppt.member_id \
+                         #    and ppt.post_id=posts_post.uid inner join posts_post on ppt.post_id=posts_post.uid \
+                         #    and gw.content_type_id=%s \
+                         #    and gw.user_id=%s limit 1'),
+                         # ('rel_reminder', 'select uid from generic_reminder where \
+                         #    generic_reminder.content_uid=posts_post.uid \
+                         #    and generic_reminder.content_type_id=%s \
+                         #    and generic_reminder.user_id=%s limit 1'),
 
         ]),
-            select_params=(post_ct.pk, user.pk, post_ct.pk, user.pk,
+            select_params=(post_ct.pk, user.pk,
                            post_ct.pk, user.pk, post_ct.pk, user.pk,
-                           user.pk, user.pk, user.pk, post_ct.pk, user.pk,
-                           member_ct.pk, user.pk, post_ct.pk, user.pk))
+                           post_ct.pk, user.pk))
 
     def for_custom_users(self, user_ids):
         """
@@ -810,7 +803,7 @@ class Post(CacheableMixin, GeoObject):
             'meeting_status': self.meeting_status,
             'mentioned_users': UserSerializer(
                 self.mentioned_users.select_related('profile').prefetch_related(
-                    'profile__images').all(), many=True, property='simplified').data,
+                    'profile__images').all(), many=True, property='_summarized', network=self.network).data,
             'pinned_post': self.get_pinned_post,
             'rating': self.rating,
             'share_url': self.share_url,

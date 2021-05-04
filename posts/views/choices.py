@@ -59,6 +59,7 @@ class ChoiceForPostListView(BaseView):
             post = Post.objects.get(uid=post_uid)
             post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
             post.save()
+            post.delete_from_cache()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -107,6 +108,7 @@ class ChoiceForPostDetailView(BaseView):
             choice = form.save()
             choice.save()
             serializer = ChoiceSerializer(instance=choice)
+            post.delete_from_cache()
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)

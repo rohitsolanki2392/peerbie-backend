@@ -44,6 +44,7 @@ class VoteForPostListView(BaseView):
                 choice.save()
                 inappnotification_type = InAppNotificationType.objects.get(slug='question-vote')
                 post.create_inappnotifications(self.user, inappnotification_type)
+                post.delete_from_cache()
 
                 reward_trigger = RewardTrigger.objects.filter(
                     trigger='vote', context=RewardTrigger.Contexts.SYSTEM.value).first()

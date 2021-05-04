@@ -558,6 +558,8 @@ class NetworksSearchListView(BaseView):
                 verified=True, sub_type=sub_type_resp['value'],
                 network_type=type_resp['value'],
                 state=Network.States.Active.value)
+        if query.endswith('@'):
+            query = query.split('@')[0]
 
         if '@' in query:
             search_query = query.split('@')[1].split('.')[0]
@@ -573,7 +575,8 @@ class NetworksSearchListView(BaseView):
         if not search_sub_type and sub_type_resp:
             filter_conditions.append(Q(sub_type=sub_type_resp['value']))
         if country:
-            filter_conditions.append(Q(country__isnull=True) | Q(country=country))
+            filter_conditions.append(
+                Q(country__isnull=True) | Q(country=country) | Q(coverage=Network.CoverageTypes.Global.value))
             if not query and type_resp['volunteer'] in country.get_network_service and\
                     country.get_network_service[type_resp['volunteer']]:
                 filter_conditions.append(Q(volunteer_network=True))

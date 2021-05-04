@@ -18,7 +18,7 @@ from django.views.generic import TemplateView
 from networks.tasks import update_notification_last_read
 from ..models import InAppNotifications, InAppNotificationType, UsersInAppNotification
 from users.models import User, ContactInformation, Tag
-from posts.models import Post
+# from posts.models import Post
 from devices.models import Device
 from relationships.models import Relationship
 from users.tasks import update_last_seen
@@ -185,7 +185,6 @@ class InAppNotificationsListView(BaseView):
     #
     #     return self.paginate(queryset)
 
-
     def get(self, request, username):
         """Lists all messages associated with a user, requiring the user
         to be logged in.
@@ -200,8 +199,6 @@ class InAppNotificationsListView(BaseView):
             update_last_seen.delay(str(profile.id), content_type='profile_last_seen')
         queryset = InAppNotifications.objects.filter(
             uid__in=UsersInAppNotification.objects.filter(user=self.user).values_list('notification_id'))
-
-
 
         if params.get('contentType') and params.get('contentType') == 'contacts':
             queryset = queryset.filter(network__isnull=True,
@@ -321,13 +318,19 @@ class InAppNotificationsForNetworkListView(BaseView):
               inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value) &
             Q(Q(channel__isnull=True) |
               Q(channel_id__in=channel_uids)))
-        account_notifications = self.user.profile.get_content_account_inappnotifications(network=network_uid)
+        account_notifications = self.user.profile.get_content_account_inappnotifications(
+            network=network_uid).exclude(inappnotification_type__slug='new-member-request')
+
         comment_uids = account_notifications.filter(
             inappnotification_type__slug__in=['comment-mention', 'comment-reply']).values_list('content_uid', flat=True)
         queryset = queryset.exclude(
             content_uid__in=comment_uids, inappnotification_type__slug='post-comment',
             inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         queryset = queryset | account_notifications
+        if self.user == self.network.admin:
+            member_request_notifications = InAppNotifications.objects.filter(
+                inappnotification_type__slug='new-member-request', network=self.network)
+            queryset = queryset | member_request_notifications
         queryset = self.filter_results(queryset, network_uid, member)
         if member.role and member.role.slug == 'external':
             queryset = queryset.filter(external_notification=True)

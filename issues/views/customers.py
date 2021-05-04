@@ -56,11 +56,11 @@ class CustomerListView(BaseView):
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        params = self.request.GET
+        # params = self.request.GET
 
-        filter_keys = ['type', 'query', 'channel', 'today', 'past', 'open', 'priority',
-                       'reminder', 'assigned', 'closedDate', 'completed', 'project', 'product',
-                       'assigned_user', 'closed_date', 'status', 'date', 'closed', 'due_date']
+        # filter_keys = ['type', 'query', 'channel', 'today', 'past', 'open', 'priority',
+        #                'reminder', 'assigned', 'closedDate', 'completed', 'project', 'product',
+        #                'assigned_user', 'closed_date', 'status', 'date', 'closed', 'due_date']
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
@@ -343,7 +343,7 @@ class CustomerListView(BaseView):
                         mentioned_user = mentioned_user.strip()
                         if User.objects.filter(username=mentioned_user).exists():
                             user = User.objects.get(username=mentioned_user)
-                            if user not in customer.mentioned_users.exists():
+                            if user not in customer.mentioned_users.all():
                                 customer.mentioned_users.add(user)
                 for product in valid_products:
                     new_customer = customer

@@ -138,23 +138,31 @@ class BaseView(generics.GenericAPIView):
         e = datetime.now()
         print ((e - s).total_seconds(), "------------")
         if page is not None:
-            serializer = self.serializer_class(page, many=True, user=self.user)
+            serializer = self.serializer_class(page, many=True, user=self.user, member=self.member)
             s = datetime.now()
             d = serializer.data
             e = datetime.now()
             print ((e - s).total_seconds(), "------------")
             return self.get_paginated_response(d)
         else:
-            serializer = self.serializer_class(queryset, many=True, user=self.user)
+            serializer = self.serializer_class(queryset, many=True, user=self.user, member=self.member)
         return Response(serializer.data)
 
     def initial(self, request, *args, **kwargs):
         """Check if the requesting user has authorization to view contents."""
 
         network_uid = request.GET.get('app_id', None)
-        self.network = Network.objects.filter(uid=network_uid).only(
-            'uid', 'name', 'country', 'pinned_post', 'network_type',
-            'state', 'verified', 'admin').first()
+        self.network = None
+        if not network_uid:
+            if '/posts/?' in request.get_full_path() and len(request.path.split('/')) > 3:
+                network_uid = request.path.split('/')[3]
+        if network_uid:
+            try:
+                self.network = Network.objects.filter(uid=network_uid).only(
+                    'uid', 'name', 'country', 'pinned_post', 'network_type',
+                    'state', 'verified', 'admin').first()
+            except:
+                pass
         self.user = request.user
         self.data = request.GET.copy()
         if request.method == 'POST':

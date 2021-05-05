@@ -1845,10 +1845,12 @@ class UserItemsCountForDatesListView(BaseView):
         for task in daily_tasks:
             task['type'] = ['task']
             tmp_list.append(task)
+            
         daily_tasks = tmp_list
-        # for task in one_off_tasks:
-        #     task['type'] = ['task']
-        #     daily_tasks.append(task)
+        one_off_tmp = []
+        for task in one_off_tasks:
+            task['type'] = ['task']
+            one_off_tmp.append(task)
 
         extra_lists = []
         for dtask in daily_tasks:
@@ -1858,6 +1860,9 @@ class UserItemsCountForDatesListView(BaseView):
                 else:
                     extra_lists.append(
                         {'date': otask['date'], 'created_count': otask['created_count'], 'type': ['task']})
+
+        if not daily_tasks:
+            extra_lists = one_off_tmp
 
         daily_tasks.extend(extra_lists)
         dates = [i['date'].date() for i in daily_tasks]

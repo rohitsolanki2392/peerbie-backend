@@ -525,6 +525,7 @@ class UserMembershipListView(BaseView):
                         user=member.user, collaboration=False, visible=False,
                         issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
                     todolist.save()
+                    Post.create_todolist_post(todolist)
                     member.todolist = todolist
                     member.save()
                     todo_uids = ['78dddd27-58d6-410e-824d-7add58aa1cf7',

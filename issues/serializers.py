@@ -9,6 +9,7 @@ from users.serializers import UserSerializer
 # from posts.serializers import ChoiceSerializer
 from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
+from utils.helpers import get_privacy_filtered_results
 
 
 class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -48,13 +49,22 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_user(self, obj):
         return UserSerializer(obj.user, network=obj.network, user=obj.user).data
 
+    @cached
     def get_open_count(self, obj):
         if getattr(obj, 'user_items', None):
             uids = obj.user_items.split(', ')
             return Issue.objects.filter(uid__in=uids, status=Issue.Status.OPEN.value).count()
         else:
-            return Issue.objects.filter(
-                project=obj, network=obj.network, status=Issue.Status.OPEN.value).count()
+            issues = Issue.objects.filter(
+                project=obj, network=obj.network, status=Issue.Status.OPEN.value)
+            if self.user:
+                member = self.user.network_member.filter(network=obj.network).first()
+                if member:
+                    return get_privacy_filtered_results(member, issues, self.user).count()
+                else:
+                    return issues.count()
+            else:
+                return issues.count()
         return 0
 
 

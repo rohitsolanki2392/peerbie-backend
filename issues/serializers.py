@@ -49,7 +49,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_user(self, obj):
         return UserSerializer(obj.user, network=obj.network, user=obj.user).data
 
-    @cached
+    # @cached
     def issues(self, obj):
         issues = Issue.objects.filter(project=obj, network=obj.network)
         if self.user:

@@ -52,6 +52,9 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
         if getattr(obj, 'user_items'):
             uids = obj.user_items.split(', ')
             return Issue.objects.filter(uid__in=uids, status=Issue.Status.OPEN.value).count()
+        else:
+            return Issue.objects.filter(
+                project=obj, network=obj.network, status=Issue.Status.OPEN.value).count()
         return 0
 
 

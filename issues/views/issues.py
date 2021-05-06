@@ -629,7 +629,7 @@ class ProjectsListView(IssueViewBase):
 
         queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset | author_queryset
-        queryset = queryset.annotate_for_user(self.user)
+        # queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 
         return self.paginate(queryset)

@@ -51,7 +51,12 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def issues(self, obj):
-        return Issue.objects.filter(project=obj, network=obj.network)
+        issues = Issue.objects.filter(project=obj, network=obj.network)
+        if self.user:
+            member = self.user.network_member.filter(network=obj.network).first()
+            if member:
+                return get_privacy_filtered_results(member, issues, self.user)
+        return issues
 
     def get_total_count(self, obj):
         return self.issues(obj).count()
@@ -61,15 +66,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
             uids = obj.user_items.split(', ')
             return Issue.objects.filter(uid__in=uids, status=Issue.Status.OPEN.value).count()
         else:
-            issues = self.issues(obj).filter(status=Issue.Status.OPEN.value)
-            if self.user:
-                member = self.user.network_member.filter(network=obj.network).first()
-                if member:
-                    return get_privacy_filtered_results(member, issues, self.user).count()
-                else:
-                    return issues.count()
-            else:
-                return issues.count()
+            return self.issues(obj).filter(status=Issue.Status.OPEN.value).count()
         return 0
 
 

@@ -2,6 +2,7 @@ from rest_framework import serializers
 
 from issues.models import Issue, Product, Project
 from users.serializers import UserSerializer
+from django.db.models import Q
 # from generic.models import Like
 # from generic.serializers import CommentSerializer, LikeSerializer
 # from users.models import get_user_full_name
@@ -10,6 +11,7 @@ from users.serializers import UserSerializer
 from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
 from utils.helpers import get_privacy_filtered_results
+from folders.models import ToDoList
 
 
 class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -51,10 +53,18 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     # @cached
     def issues(self, obj):
+        member = self.user.network_member.filter(network=obj.network).first()
         issues = Issue.objects.filter(project=obj, network=obj.network)
         if self.user:
             member = self.user.network_member.filter(network=obj.network).first()
             if member:
+                todolists = ToDoList.objects.filter(network=obj.network)
+                author_todolists = todolists.filter(user=self.user, network=obj.network)
+                todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+                todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
+                todolists = get_privacy_filtered_results(member, todolists, self.user)
+                todolists = author_todolists | todolists
+                issues = issues.filter(folder__in=todolists)
                 return get_privacy_filtered_results(member, issues, self.user)
         return issues
 

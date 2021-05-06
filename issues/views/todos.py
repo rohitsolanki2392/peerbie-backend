@@ -747,9 +747,9 @@ class ToDoForUserListView(BaseView):
             Q(network=network),
             Q(user=user) | Q(assignee=user))
 
-        channel_uid = params.get("channel", None)
+        # channel_uid = params.get("channel", None)
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)

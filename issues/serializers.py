@@ -37,7 +37,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     channel = serializers.SerializerMethodField()
     open_count = serializers.SerializerMethodField()
     channel = serializers.JSONField(source='get_channel')
-    total_count = serializers.CharField(source='get_total_count')
+    total_count = serializers.SerializerMethodField()
 
     class Meta:
         """Defining serializer meta data."""
@@ -50,13 +50,18 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserSerializer(obj.user, network=obj.network, user=obj.user).data
 
     @cached
+    def issues(self, obj):
+        return Issue.objects.filter(project=obj, network=obj.network)
+
+    def get_total_count(self, obj):
+        return self.issues(obj).count()
+
     def get_open_count(self, obj):
         if getattr(obj, 'user_items', None):
             uids = obj.user_items.split(', ')
             return Issue.objects.filter(uid__in=uids, status=Issue.Status.OPEN.value).count()
         else:
-            issues = Issue.objects.filter(
-                project=obj, network=obj.network, status=Issue.Status.OPEN.value)
+            issues = self.issues(obj).filter(status=Issue.Status.OPEN.value)
             if self.user:
                 member = self.user.network_member.filter(network=obj.network).first()
                 if member:

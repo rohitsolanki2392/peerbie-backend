@@ -249,9 +249,10 @@ class ToDoListDetailView(BaseView):
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
         queryset = ToDoList.objects.filter(uid=todolist_uid).annotate_for_user(self.user)
-        if todolist.network and Member.objects.filter(network=todolist.network, user=self.user).exists():
-            member = Member.objects.filter(network=todolist.network, user=self.user).first()
-            queryset = get_privacy_filtered_results(member, queryset, self.user)
+        if todolist.user != self.user:
+            if todolist.network and Member.objects.filter(network=todolist.network, user=self.user).exists():
+                member = Member.objects.filter(network=todolist.network, user=self.user).first()
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
         todolist = queryset.first()
         if not todolist:
             raise ErrorPermissions()

@@ -200,9 +200,11 @@ class MembershipListView(BaseView):
 
         if (self.user.id == network.admin_id) or \
                 (member and member.type == Member.Types.Admin.value):
+            admin_member = True
             queryset = queryset.filter(
                 state__in=[Member.States.Active.value, Member.States.Pending.value])
         else:
+            admin_member = False
             queryset = queryset.filter(state=Member.States.Active.value)
 
         if member and member.role and member.role.slug == 'external':
@@ -213,7 +215,8 @@ class MembershipListView(BaseView):
             queryset = queryset.filter(
                 uid__in=member_uids, member_role__role__slug='external')
         else:
-            queryset = queryset.exclude(member_role__role__slug='external')
+            if not admin_member:
+                queryset = queryset.exclude(member_role__role__slug='external')
 
         # queryset = queryset.exclude(user=self.user)
         queryset = queryset.select_related()

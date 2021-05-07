@@ -1,7 +1,7 @@
 import logging
 # import operator
-from itertools import chain
-from datetime import datetime, timedelta
+# from itertools import chain
+from datetime import datetime
 from django.utils.translation import ugettext as _
 
 from django.shortcuts import get_object_or_404
@@ -414,7 +414,7 @@ class PostDetailView(PostViewBase):
             post = queryset.first()
             if not post:
                 raise ErrorPermissions()
-            serializer = PostSerializer(instance=post)
+            serializer = PostSerializer(instance=post, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, post_uid):
@@ -727,9 +727,9 @@ class PostForNetworkView(PostListView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        filter_keys = [
-            'type', 'category', 'query', 'channel', 'condition',
-            'tag', 'saved', 'owner', 'role', 'only_me', 'rsvp']
+        # filter_keys = [
+        #     'type', 'category', 'query', 'channel', 'condition',
+        #     'tag', 'saved', 'owner', 'role', 'only_me', 'rsvp']
         params = self.request.GET
         owner = params.get("owner", None)
         role = params.get('role', None)

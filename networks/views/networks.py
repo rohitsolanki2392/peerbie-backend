@@ -627,7 +627,7 @@ class NetworksSearchListView(BaseView):
                 if content_types.exists():
                     content = content_types[0]
                     if isinstance(content, Network) and content.verified:
-                        result['objects'] = [NetworkSerializer(instance=network).data]
+                        result['objects'] = [NetworkSerializer(instance=network, user=self.user).data]
                 else:
                     if target != 'City' and country.get_network_permission(network_type) in [
                             Country.NetworkPermissions.Restricted.value, Country.NetworkPermissions.Enabled.value]:
@@ -1845,7 +1845,6 @@ class UserItemsCountForDatesListView(BaseView):
         for task in daily_tasks:
             task['type'] = ['task']
             tmp_list.append(task)
-            
         daily_tasks = tmp_list
         one_off_tmp = []
         for task in one_off_tasks:

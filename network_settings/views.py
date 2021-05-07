@@ -88,7 +88,7 @@ class NetworkServiceView(BaseView):
                 network_role.service.add(service)
 
         network.delete_from_cache()
-        serializer = NetworkSerializer(instance=network)
+        serializer = NetworkSerializer(instance=network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, slug):
@@ -126,7 +126,7 @@ class NetworkRoleView(BaseView):
             network_role.service.add(service)
 
         network.delete_from_cache()
-        serializer = NetworkSerializer(instance=network)
+        serializer = NetworkSerializer(instance=network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, slug):

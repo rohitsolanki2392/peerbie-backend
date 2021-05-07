@@ -46,7 +46,7 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
                   'admin_username', 'membership_uid', 'share_url', 'sub_type')
 
     def __init__(self, *args, **kwargs):
-        # self.user = kwargs.pop('user', None)
+        self.user = kwargs.pop('user', None)
         super(NetworkSerializer, self).__init__(*args, **kwargs)
 
     def get_logo(self, obj):
@@ -86,7 +86,8 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
         return obj.city.name if obj.city_id else None
 
     def get_membership_uid(self, obj):
-        membership = Member.objects.filter(user=self.user, network=obj).values('uid').first()
+        if self.user:
+            membership = Member.objects.filter(user=self.user, network=obj).values('uid').first()
         return membership['uid'] if membership else None
 
 

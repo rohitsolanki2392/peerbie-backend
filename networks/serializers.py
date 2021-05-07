@@ -88,7 +88,8 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_membership_uid(self, obj):
         if self.user:
             membership = Member.objects.filter(user=self.user, network=obj).values('uid').first()
-        return membership['uid'] if membership else None
+            return membership['uid'] if membership else None
+        return None
 
 
 class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):

@@ -53,7 +53,6 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     # @cached
     def issues(self, obj):
-        member = self.user.network_member.filter(network=obj.network).first()
         issues = Issue.objects.filter(project=obj, network=obj.network)
         if self.user:
             member = self.user.network_member.filter(network=obj.network).first()

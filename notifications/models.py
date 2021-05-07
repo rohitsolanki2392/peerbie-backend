@@ -472,7 +472,7 @@ class InAppNotifications(gismodels.Model):
 
         elif self.inappnotification_type.slug == 'post-attachment':
             body = _('<b>%(user)s</b> posted %(attachment)s <b>%(post)s</b>') % {
-                'user': self.safe_user_name, 'attachment': encode_html(self.content.post.attachment_type),
+                'user': self.safe_user_name, 'attachment': encode_html(self.content.attachment_type),
                 'post': encode_html(self.content.post.title)}
 
         elif self.inappnotification_type.slug == 'flagged-content':

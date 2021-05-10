@@ -334,7 +334,7 @@ class UserMembershipDetailView(BaseView):
             # Role validation method goes here
             # if member.state != Member.States.Active.value:
 
-            if role != old_role and self.user != member.network.admin:
+            if role != old_role:
                 if role.validation_method == Role.ValidationMethods.NONE.value:
                     member.state = Member.States.Active.value
                 elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
@@ -344,8 +344,8 @@ class UserMembershipDetailView(BaseView):
                     member.state = Member.States.Pending.value
                 elif role.validation_method == Role.ValidationMethods.PHONE.value:
                     member.state = Member.States.Pending.value
-            if member.user == member.network.admin:
-                member.state = Member.States.Active.value
+            # if member.user == member.network.admin:
+            #     member.state = Member.States.Active.value
 
             member = update_role_details(member, role, self.data)
             member.formatted_role = role.summarized_for_user(member.user, member)['formattedRole']

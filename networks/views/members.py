@@ -333,7 +333,8 @@ class UserMembershipDetailView(BaseView):
 
             # Role validation method goes here
             # if member.state != Member.States.Active.value:
-            if role != old_role:
+
+            if role != old_role and self.user != member.network.admin:
                 if role.validation_method == Role.ValidationMethods.NONE.value:
                     member.state = Member.States.Active.value
                 elif role.validation_method in [Role.ValidationMethods.EMAIL.value,

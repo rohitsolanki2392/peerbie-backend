@@ -86,7 +86,7 @@ class ToDoListListView(BaseView):
             raise ErrorPermissions()
         network = get_object_or_404(Network, pk=network_uid)
 
-        member = Member.objects.filter(user=self.user, network=network).select_related('network', 'user').first()
+        member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
             raise ErrorPermissions()
 

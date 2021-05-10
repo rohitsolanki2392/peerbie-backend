@@ -19,7 +19,8 @@ class FolderSerializer(BaseModelSerializer):
         data = self._simplified(obj)
         data.update({
             'issue_status': obj.issue_status,
-            'post_count': obj.post_count(self.user)
+            'post_count': obj.post_count(self.user),
+            'closed_todos': obj.closed_todos,
         })
         return data
 
@@ -46,7 +47,6 @@ class FolderSerializer(BaseModelSerializer):
                 'user_open_todos': obj.user_open_todos,
                 'user_total_todos': obj.user_total_todos,
                 'collaboration': obj.collaboration,
-                'closed_todos': obj.closed_todos,
                 'share_url': obj.share_url,
                 'follow': obj.follow,
                 'visible': obj.visible,

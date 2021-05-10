@@ -232,7 +232,7 @@ class NetworkListView(generics.GenericAPIView):
         else:
             if not request.user.is_authenticated:
                 raise ErrorPermissions()
-            self.user = request.user
+            user = self.user = request.user
             data['admin'] = request.user.id
         state = data.get('state', None)
         if state and state == 'invite_only':
@@ -273,7 +273,12 @@ class NetworkListView(generics.GenericAPIView):
             network.save()
             form.save_m2m_relations(network)
             network.delete_from_cache()
-            member = Member(user=self.user, network=network, state=Member.States.Pending.value)
+
+            member = Member(user=user, network=network)
+            if network.api_request_state == Network.ApiRequestStates.Invite_Only.value:
+                member.state = Member.States.Pending.value
+            elif state and state.isdigit() and int(state) in Member.States.as_values():
+                member.state = int(state)
             member.save()
 
             folder = Folder.objects.get_or_create(

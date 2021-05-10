@@ -119,7 +119,8 @@ class CitySerializer(BaseModelSerializer):
             "parent_city": obj.parent_city.uid if obj.parent_city else None,
             "country": obj.country_id,
             "timezone": obj.timezone_id,
-            "state": obj.state_id
+            # "state": obj.state_id
+            "state_uid": obj.state_id
         }
 
 

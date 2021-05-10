@@ -308,7 +308,9 @@ class NetworkListView(generics.GenericAPIView):
             member.availability_status = self.data.get('availabilityStatus', default_availability)
             member.save()
             member.save()
-            data = NetworkSerializer(instance=network, user=self.user).data
+            data = NetworkSerializer(instance=network, user=user).data
+            if not data['membership_uid']:
+                data['membership_uid'] = str(member.uid)
             #  create a subscription for network
             try:
                 network.create_trial_subscription()

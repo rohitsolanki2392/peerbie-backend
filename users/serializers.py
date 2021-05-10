@@ -1,6 +1,8 @@
 from datetime import datetime
 # from django.contrib.auth.models import User
 from django.conf import settings
+from django.utils.translation import ugettext as _
+
 # from uploads.models import Upload
 from users.models import Profile, UserAddress, ContactInformation, Tag
 
@@ -16,6 +18,11 @@ from api.serializers import BaseModelSerializer
 
 
 class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
+
+    default_error_messages = {
+        'no_active_account': _('No active account found with the given credentials')
+    }
+
     @classmethod
     def get_token(cls, user):
         token = super().get_token(user)

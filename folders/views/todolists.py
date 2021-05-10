@@ -84,7 +84,7 @@ class ToDoListListView(BaseView):
         collaboration = self.request.GET.get('collaboration', None)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
+        network = get_object_or_404(Network, pk=network_uid)
 
         member = Member.objects.filter(user=self.user, network=network).select_related('network', 'user').first()
         if not member:

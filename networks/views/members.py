@@ -256,8 +256,9 @@ class UserMembershipDetailView(BaseView):
         data = serializer.data
         member_role = {}
         if member.member_role:
-            data = member.member_role.role.summarized_for_user(self.user, member)
+            member_role = member.member_role.role.summarized_for_user(self.user, member)
         member_role['info'] = member_role.role_details
+
         data['member_role'] = member_role
         data['followingCount'] = Relationship.objects.filter(
             network=member.network,

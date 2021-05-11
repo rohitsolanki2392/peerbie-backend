@@ -387,8 +387,8 @@ class NetworkDetailView(BaseView):
 
             # result = network.summarized_details_for_user(self.user, True, point=point)
             result = NetworkSerializer(instance=network, user=self.user).data
-            if 'uid' not in result:
-                result['uid'] = network.uid
+            # if 'uid' not in result:
+            #     result['uid'] = network.uid
 
             result['channels'] = []
             for item in ChannelMember.objects.filter(channel__network=network,

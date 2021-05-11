@@ -15,7 +15,7 @@ from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
 
 
-class NetworkSerializer(BaseSerializer):
+class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
 
     android_app_url = serializers.CharField(source='and_app_url')
     android_app_id = serializers.CharField(source='and_app_id')

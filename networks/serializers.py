@@ -15,7 +15,7 @@ from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
 
 
-class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
+class NetworkSerializer(BaseSerializer):
 
     android_app_url = serializers.CharField(source='and_app_url')
     android_app_id = serializers.CharField(source='and_app_id')
@@ -44,10 +44,6 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
                   'ios_app_id', 'ios_package_name', 'pending_membership_count', 'about', 'roles',
                   'subscription_templates', 'city_name', 'invite_only', 'name', 'points_earning',
                   'admin_username', 'membership_uid', 'share_url', 'sub_type')
-
-    def __init__(self, *args, **kwargs):
-        self.user = kwargs.pop('user', None)
-        super(NetworkSerializer, self).__init__(*args, **kwargs)
 
     def get_logo(self, obj):
         return UploadSerializer(obj.logo).data if obj.logo_id else None

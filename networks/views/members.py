@@ -254,6 +254,7 @@ class UserMembershipDetailView(BaseView):
         member.delete_from_cache()
         serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         data = serializer.data
+        data['member_role'] = serializer.member_role(member)
         data['followingCount'] = Relationship.objects.filter(
             network=member.network,
             status=RelationshipStatus.objects.following(),

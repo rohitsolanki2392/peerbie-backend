@@ -300,7 +300,8 @@ class FolderDetailView(FolderListView):
         queryset = Folder.objects.filter(uid=folder_uid).annotate_for_user(self.user)
         if folder.network and Member.objects.filter(network=folder.network, user=self.user).exists():
             member = Member.objects.filter(network=folder.network, user=self.user).first()
-            queryset = get_privacy_filtered_results(member, queryset, self.user)
+            if folder.user != self.user:
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
         folder = queryset.first()
         if not folder:
             raise ErrorPermissions()

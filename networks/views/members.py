@@ -378,7 +378,7 @@ class UserMembershipDetailView(BaseView):
         member.user.profile.delete_from_cache()
         update_membership(str(member.uid))
         member.delete_from_cache()
-        member = Member.objects.get(uid=member.uid)
+        # member = Member.objects.get(uid=member.uid)
         serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

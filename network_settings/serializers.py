@@ -35,7 +35,7 @@ class DepartmentSerializer(serializers.ModelSerializer, BaseSerializer):
 
     class Meta:
         model = Department
-        exclude = ('network_type',)
+        exclude = ('network_type', 'name_en', 'name_tr')
 
 
 class SubscriptionTemplateSerializer(serializers.ModelSerializer, BaseSerializer):

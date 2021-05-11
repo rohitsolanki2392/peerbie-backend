@@ -82,7 +82,7 @@ class NetworkSerializer(BaseSerializer):
         return obj.city.name if obj.city_id else None
 
     def get_membership_uid(self, obj):
-        if self.user:
+        if self.user and self.user.is_authenticated:
             membership = Member.objects.filter(user=self.user, network=obj).values('uid').first()
             return membership['uid'] if membership else None
         return None

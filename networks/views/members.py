@@ -376,8 +376,9 @@ class UserMembershipDetailView(BaseView):
                 member.create_inappnotifications(inappnotification_type, user=member.user, post=post)
 
         member.user.profile.delete_from_cache()
-        update_membership.delay(str(member.uid))
-
+        update_membership(str(member.uid))
+        member.delete_from_cache()
+        member = Member.objects.get(uid=member.uid)
         serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

@@ -258,7 +258,7 @@ class Work(models.Model):
     industry = models.CharField(max_length=250, null=True, blank=True)
 
     @property
-    @cached
+    # @cached
     def department_name(self):
         return self.department.name if self.department else None
 
@@ -307,7 +307,7 @@ class Education(models.Model):
     high_school_name = models.CharField(max_length=250, null=True, blank=True)
 
     @property
-    @cached
+    # @cached
     def department_name(self):
         return self.department.name if self.department else None
 

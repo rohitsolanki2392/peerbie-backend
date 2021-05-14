@@ -386,7 +386,7 @@ class UserMembershipDetailView(BaseView):
         update_membership(str(member.uid))
         member.delete_from_cache()
         # member = Member.objects.get(uid=member.uid)
-        serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
+        serializer = MemberSerializer(instance=member, network=member.network, user=member.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, username, member_uid):
@@ -624,13 +624,13 @@ class UserMembershipListView(BaseView):
                 member.delete_from_cache()
                 member.user.profile.delete_from_cache()
                 update_membership.delay(str(member.uid))
-                serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
+                serializer = MemberSerializer(instance=member, network=member.network, user=member.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
         else:
             member = Member.objects.filter(user=self.user, network=network).first()
-            serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
+            serializer = MemberSerializer(instance=member, network=member.network, user=member.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 

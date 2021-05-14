@@ -850,7 +850,7 @@ class MembershipDetailView(BaseView):
     def get(self, request, network_uid, member_uid):
 
         network, member = self.load_and_check_ownership(network_uid, member_uid)
-
+        member.delete_from_cache()
         serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -902,9 +902,9 @@ class MembershipDetailView(BaseView):
                         inappnotification_type,
                         user=member.user, send_notification_flag=True, post=post)
 
-            # member.delete_from_cache()
-            # member.user.profile.delete_from_cache()
-            serializer = MemberSerializer(instance=member, network=member.network, user=self.user)
+            member.delete_from_cache()
+            member.user.profile.delete_from_cache()
+            serializer = MemberSerializer(instance=member, network=member.network, user=member.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, member_uid):

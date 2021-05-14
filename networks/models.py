@@ -926,7 +926,8 @@ class Member(models.Model, CacheableMixin):
         elif filter_by == 'Weekly':
             last_week_day = today - timedelta(days=7)
             previous_week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
-            qs = list(WeeklyPoints.objects.filter(date=previous_week_date, network=self.network, member__uid__in=members).order_by(
+            qs = list(WeeklyPoints.objects.filter(
+                date=previous_week_date, network=self.network, member__uid__in=members).order_by(
                 '-starting_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
@@ -947,7 +948,8 @@ class Member(models.Model, CacheableMixin):
                 year = datetime.now().year
             last_year = int(year) - 1
             qs = list(MonthlyPoints.objects.filter(date__year=last_year,
-                                                   member__uid__in=members).values('member').order_by('member').annotate(
+                                                   member__uid__in=members).values(
+                'member').order_by('member').annotate(
                 points=Sum('starting_points')).order_by('-points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
@@ -1181,10 +1183,16 @@ def send_verification(instance):
     profile = instance.user.profile
     profile.delete_from_cache()
     instance.delete_from_cache()
+    data = UserSerializer(instance=instance.user, network=instance.network).data
+    membership = {}
+    membership['formatted_role'] = instance['formatted_role']
+    membership['primary_role'] = instance['primary_role']
+    membership['member_id'] = instance['uid']
+    data['membership'] = membership
 
     body = json.dumps({
         'type': 'verification',
-        'user': UserSerializer(instance=instance.user, network=instance.network).data}, cls=UUIDEncoder)
+        'user': data}, cls=UUIDEncoder)
     push_to_queue(body)
 
 
@@ -1223,5 +1231,3 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
         member_owned_channels.update(moderator=system)
 
     ChannelMember.objects.filter(member=member).delete()
-
-

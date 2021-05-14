@@ -904,7 +904,7 @@ class MembershipDetailView(BaseView):
 
             # member.delete_from_cache()
             # member.user.profile.delete_from_cache()
-            serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
+            serializer = MemberSerializer(instance=member, network=member.network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, member_uid):

@@ -268,6 +268,7 @@ class NetworkListView(generics.GenericAPIView):
                 network.api_request_state = Network.ApiRequestStates.Invite_Only.value
             if not network.name_en and network.name_tr:
                 network.name = network.name_tr
+            network.coverage = Network.CoverageTypes.Global.value
             network.save()
             network.share_url = generate_branch_io_share_url(network)
             network.save()

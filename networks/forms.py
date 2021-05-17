@@ -31,7 +31,7 @@ MULTIPLE_ACCOUNT_ENABLED_EMAILS = getattr(settings, 'MULTIPLE_ACCOUNT_ENABLED_EM
 class NetworkForm(forms.Form):
 
     name = forms.CharField(max_length=120, required=False, initial='')
-    short_name = forms.CharField(max_length=15, required=False, initial='')
+    # short_name = forms.CharField(max_length=15, required=False, initial='')
     logo = MultipleUploadField(max_uids=1, required=False)
     validation_value = forms.CharField(max_length=250, required=False)
     coverage = forms.ChoiceField(
@@ -58,7 +58,7 @@ class NetworkForm(forms.Form):
 
     FIELD_NAME_MAP = {
         'name': 'name',
-        'short_name': 'short_name',
+        # 'short_name': 'short_name',
         'validation_value': 'validation_value',
         'coverage': 'coverage',
         'api_request_state': 'api_request_state',

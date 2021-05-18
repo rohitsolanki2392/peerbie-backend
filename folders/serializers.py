@@ -21,6 +21,8 @@ class FolderSerializer(BaseModelSerializer):
             'issue_status': obj.issue_status,
             'post_count': obj.post_count(self.user),
             'closed_todos': obj.closed_todos,
+            'total_count': obj.total_count,
+            'open_todos': obj.open_todos,
         })
         return data
 
@@ -36,8 +38,6 @@ class FolderSerializer(BaseModelSerializer):
                 'post_uid': obj.post_uid,
                 'privacy': obj.privacy,
                 'description': obj.description,
-                'total_count': obj.total_count,
-                'open_todos': obj.open_todos,
                 'network': obj.network_id,
                 'name': obj.name,
                 'channel': self.get_channel(obj),

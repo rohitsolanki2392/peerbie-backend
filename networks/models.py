@@ -1187,7 +1187,7 @@ def send_verification(instance):
     membership = {}
     membership['formatted_role'] = instance.formatted_role
     membership['primary_role'] = instance.primary_role
-    membership['member_id'] = instance.uid
+    membership['member_id'] = str(uuid.UUID(str(instance.uid)))
     data['membership'] = membership
 
     body = json.dumps({

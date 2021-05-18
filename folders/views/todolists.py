@@ -446,7 +446,8 @@ class ToDoListCountsForUserListView(BaseView):
         queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         queryset = queryset.distinct()
         todo_queryset = ToDo.objects.filter(folder__in=queryset)
-        user_todos = todo_queryset.filter(Q(user=self.user) | Q(assignee=self.user))
+        user_todos = todo_queryset.filter(
+            Q(user=self.user) & Q(Q(assignee=self.user) | Q(assignee__isnull=True)))
         total_open_todos = todo_queryset.filter(status=ToDo.Status.OPEN.value).count()
         user_open_todos = user_todos.filter(status=ToDo.Status.OPEN.value).count()
         user_closed_todos = user_todos.filter(status=ToDo.Status.CLOSED.value).count()

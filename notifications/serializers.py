@@ -18,12 +18,13 @@ class UserNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
     notification_type = serializers.CharField(source='get_notification_type')
     muted_user = serializers.SerializerMethodField(method_name='get_muted_user')
     muted_content = serializers.CharField(source='get_content_serializer')
+    mute_uid = serializers.CharField(source='uid')
 
     class Meta:
         """Defining serializer meta data."""
 
         model = UserNotification
-        fields = ('uid', 'user', 'mute_period', 'notification_method',
+        fields = ('uid', 'user', 'mute_period', 'mute_uid', 'notification_method',
                   'notification_type', 'muted_user', 'muted_content')
 
     def get_muted_user(self, obj):

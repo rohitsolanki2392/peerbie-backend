@@ -60,7 +60,7 @@ class IssueForm(forms.Form):
         required=False,
         initial=Issue.PriorityType.P1.value,
     )
-    estimate = forms.IntegerField(required=False, initial=0)
+    estimate = forms.FloatField(required=False, initial=0, min_value=0)
     # elapsedTime = forms.IntegerField(required=False, initial=0)
     # developmentTime = forms.IntegerField(required=False, initial=0)
     # numberOfOpens = forms.IntegerField(required=False, initial=0)

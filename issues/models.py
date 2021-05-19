@@ -248,7 +248,7 @@ class Issue(models.Model, CacheableMixin):
 
     status = models.IntegerField(choices=Status.as_user_friendly())
     priority = models.IntegerField(choices=PriorityType.as_user_friendly())
-    estimate = models.IntegerField(default=0, blank=True, null=True)
+    estimate = models.FloatField(default=0, blank=True, null=True)
     elapsed_time = models.FloatField(default=0, blank=True, null=True)
     development_time = models.FloatField(default=0, blank=True, null=True)
     number_of_opens = models.IntegerField(default=0, blank=True, null=True)

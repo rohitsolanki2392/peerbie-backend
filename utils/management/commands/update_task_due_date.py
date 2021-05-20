@@ -2,11 +2,11 @@
 
 import socket
 import sys
-import time
+# import time
 
 from django.core.management.base import BaseCommand
 from django.db.models.signals import post_save
-from django.dispatch import Signal
+# from django.dispatch import Signal
 
 from datetime import datetime
 from issues.models import ToDo, Issue, update_todo_report
@@ -18,8 +18,8 @@ def get_lock(process_name):
     get_lock._lock_socket = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
 
     try:
-        # The null byte (\0) means the socket is created 
-        # in the abstract namespace instead of being created 
+        # The null byte (\0) means the socket is created
+        # in the abstract namespace instead of being created
         # on the file system itself.
         # Works only in Linux
         get_lock._lock_socket.bind('\0' + process_name)
@@ -55,5 +55,5 @@ class Command(BaseCommand):
 
             post_save.disconnect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
             todo.save()
+            print (todo.uid, todo.due_time)
             post_save.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
-

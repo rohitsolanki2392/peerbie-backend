@@ -408,7 +408,8 @@ class PostDetailView(PostViewBase):
             post = queryset.first()
             if not post:
                 raise ErrorPermissions()
-            if post.network and Member.objects.filter(network=post.network, user=self.user).exists():
+            if post.author != self.user and post.network and Member.objects.filter(
+                    network=post.network, user=self.user).exists():
                 member = Member.objects.filter(network=post.network, user=self.user).first()
                 queryset = get_privacy_filtered_results(member, queryset, self.user)
             post = queryset.first()

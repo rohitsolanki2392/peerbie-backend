@@ -268,8 +268,14 @@ class MemberSerializer(BaseModelSerializer):
             'verification_email': obj.verification_email,
             'visibility': obj.visibility,
             'joined': obj.joined, 'paid': obj.paid,
-            'user_items': obj.user_items
+            'user_items': obj.user_items,
+            'muted': self.get_muted(obj)
         }
+
+    def get_muted(self, obj):
+        mute = UserNetworkNotificationSetting.objects.filter(
+            user=obj.user, network=obj.network).first()
+        return mute.pk if mute else None
 
     def get_user(self, obj):
         return UserSerializer(obj.user, network=obj.network).data

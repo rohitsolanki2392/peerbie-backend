@@ -303,7 +303,8 @@ class IssueDetailView(IssueViewBase):
         else:
             queryset = Issue.objects.filter(uid=issue_uid).annotate_for_user(self.user)
             issue = queryset.first()
-            if issue.network and Member.objects.filter(network=issue.network, user=self.user).exists():
+            if issue.user != self.user and issue.network and Member.objects.filter(
+                    network=issue.network, user=self.user).exists():
                 member = Member.objects.filter(network=issue.network, user=self.user).first()
                 queryset = get_privacy_filtered_results(member, queryset, self.user)
             issue = queryset.first()

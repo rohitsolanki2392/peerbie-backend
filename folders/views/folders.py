@@ -355,6 +355,7 @@ class FolderDetailView(FolderListView):
             else:
                 folder.channel = None
             folder.save()
+            folder.delete_from_cache()
             folder = Folder.objects.filter(uid=folder_uid).annotate_for_user(self.user)[0]
             serializer = FolderSerializer(instance=folder, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)

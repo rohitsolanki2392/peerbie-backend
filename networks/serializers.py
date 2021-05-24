@@ -4,7 +4,7 @@ from datetime import date
 
 from network_settings.models import Role
 from networks.models import Network, Member, ChannelMember, UserActivityLog
-from notifications.models import UserNetworkNotificationSetting
+from notifications.models import UserNetworkNotificationSetting, UserNotification
 # from uploads.models import Upload
 # from users.models import Profile
 # from django.contrib.contenttypes.models import ContentType
@@ -273,8 +273,8 @@ class MemberSerializer(BaseModelSerializer):
         }
 
     def get_muted(self, obj):
-        mute = UserNetworkNotificationSetting.objects.filter(
-            user=obj.user, network=obj.network).first()
+        mute = UserNotification.objects.filter(
+            muted_user=obj.user, network=obj.network, user=self.user).first()
         return mute.pk if mute else None
 
     def get_user(self, obj):

@@ -274,7 +274,7 @@ class Reward(models.Model):
     context = models.IntegerField(default=Contexts.SYSTEM.value, choices=Contexts.as_user_friendly())
     context_uid = models.CharField(max_length=36, null=True, blank=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
-    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE,
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL,
                                related_name='member_reward')
     content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
@@ -283,7 +283,7 @@ class Reward(models.Model):
     @property
     def get_reward_points(self):
         try:
-            return  int(self.reward_value)
+            return int(self.reward_value)
         except ValueError:
             return 0
 
@@ -472,9 +472,8 @@ class Reward(models.Model):
                     weekly_points, created_weekly = WeeklyPoints.objects.get_or_create(user=user, member=member,
                                                                                        network=network,
                                                                                        date=week_date)
-                    monthly_points, created_monthly = MonthlyPoints.objects.get_or_create(user=user, member=member,
-                                                                                       network=network,
-                                                                                       date=month_date)
+                    monthly_points, created_monthly = MonthlyPoints.objects.get_or_create(
+                        user=user, member=member, network=network, date=month_date)
                     if created_monthly:
                         previous_monthly_points = MonthlyPoints.objects.filter(
                             user=user, member=member, network=network).exclude(
@@ -871,7 +870,7 @@ class NetworkCurrentPlan(models.Model):
                     self.stripe_subscription_id = data.get('subscription').get('id')
                     self.save()
             else:
-                response = stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
+                stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
 
                 action_string = "Extend: Trial"
                 data = self.update_transaction(Transaction.Action.EXTENDTRIAL.value, self.get_subscription(),
@@ -1181,7 +1180,7 @@ class NetworkCurrentPlan(models.Model):
             'transaction_id': transaction.uid,
             'seats': self.number_of_seats,
             'trial_end': (datetime.fromtimestamp(parsed_subscription.get('trial_end',
-                                                                  datetime.today().toordinal())) -
+                                                 datetime.today().toordinal())) -
                           datetime.now()).days,
             'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start', 0))
         }
@@ -1251,7 +1250,7 @@ class NetworkCurrentPlan(models.Model):
                 update_from_plan_from_stripe.delay(self.uid, subscription, parsed_subscription)
             number_of_seats = parsed_subscription.get('quantity')
             trial_end = (datetime.fromtimestamp(parsed_subscription.get('trial_end',
-                                                                 datetime.today().toordinal())) -
+                                                                        datetime.today().toordinal())) -
                          datetime.now()).days
             start_date = datetime.fromtimestamp(parsed_subscription.get('current_period_start'))
             renewable_date = datetime.fromtimestamp(parsed_subscription.get('current_period_end'))
@@ -1805,7 +1804,7 @@ class UserSubscriptionPlan(models.Model):
             return subscription
 
     def extend_trial(self, trial_expiry_date):
-        response = stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
+        stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
         action_string = "Extend: Trial"
         data = self.update_transaction(Transaction.Action.EXTENDTRIAL.value, self.get_subscription(),
                                        subscription_template=self.subscription_template,
@@ -1817,7 +1816,6 @@ class UserSubscriptionPlan(models.Model):
         subscription = self.get_subscription()
         if subscription:
             return subscription.get('items').data[0].id
-
 
     def update_yearly(self, payment_id):
         subscription_template = self.subscription_template
@@ -1957,9 +1955,9 @@ class UserSubscriptionPlan(models.Model):
             'amount': total_amount * self.number_of_seats,
             'transaction_id': transaction.uid,
             'seats': self.number_of_seats,
-            'trial_end': (datetime.fromtimestamp(parsed_subscription.get('trial_end',
-                                                                  datetime.today().toordinal())) -
-                          datetime.now()).days,
+            'trial_end': (datetime.fromtimestamp(
+                parsed_subscription.get('trial_end', datetime.today().toordinal())) -
+                datetime.now()).days,
             'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start', 0))
         }
 
@@ -2020,9 +2018,9 @@ class UserSubscriptionPlan(models.Model):
             if update:
                 update_from_plan_from_stripe.delay(self.uid, subscription, parsed_subscription)
             number_of_seats = parsed_subscription.get('quantity')
-            trial_end = (datetime.fromtimestamp(parsed_subscription.get('trial_end',
-                                                                 datetime.today().toordinal())) -
-                         datetime.now()).days
+            trial_end = (datetime.fromtimestamp(
+                parsed_subscription.get('trial_end', datetime.today().toordinal())) -
+                datetime.now()).days
             start_date = datetime.fromtimestamp(parsed_subscription.get('current_period_start'))
             renewable_date = datetime.fromtimestamp(parsed_subscription.get('current_period_end'))
             interval = parsed_subscription.get('interval')
@@ -2069,7 +2067,7 @@ class UserSubscriptionPlan(models.Model):
         if subscription_template and change_plan:
             if subscription_period:
                 response = Response(self.change_subscription_plan(subscription_template,
-                                                                  subscription_period, payment_id, seats_count))
+                                                                  subscription_period, payment_id))
 
                 actions.append('Subscription Plan Updated')
         else:

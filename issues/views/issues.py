@@ -695,7 +695,7 @@ class ProjectDetailView(BaseView):
             project = queryset.first()
             if not project:
                 raise ErrorPermissions()
-            serializer = ProjectSerializer(instance=project)
+            serializer = ProjectSerializer(instance=project, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid, project_uid):

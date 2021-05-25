@@ -65,18 +65,14 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
                 todolists = author_todolists | todolists
                 issues = issues.filter(folder__in=todolists)
                 return get_privacy_filtered_results(member, issues, self.user)
-        return issues
+        return issues.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=True))
 
     def get_total_count(self, obj):
         return self.issues(obj).count()
 
     def get_open_count(self, obj):
-        if getattr(obj, 'user_items', None):
-            uids = obj.user_items.split(', ')
-            return Issue.objects.filter(uid__in=uids, status=Issue.Status.OPEN.value).count()
-        else:
-            return self.issues(obj).filter(status=Issue.Status.OPEN.value).count()
-        return 0
+        return self.issues(obj).filter(status=Issue.Status.OPEN.value).count()
+        # return 0
 
 
 class BaseIssueSerializer(BaseModelSerializer):

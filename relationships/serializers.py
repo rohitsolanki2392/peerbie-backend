@@ -55,7 +55,7 @@ class RelationshipSerializer(serializers.ModelSerializer):
     def get_my_relations(self, obj):
         from relationships.models import RelationshipStatus
         return {
-            'following' : True if obj.follow else False,
+            'following': True if obj.follow else False,
             'followed': True if Relationship.objects.filter(status=RelationshipStatus.objects.following(),
                                                             from_user=obj.to_user, to_user=obj.from_user,
                                                             follow=True).exists() else False
@@ -63,7 +63,7 @@ class RelationshipSerializer(serializers.ModelSerializer):
 
     def get_user(self, obj):
         network = self.network or obj.network
-        return UserSerializer(instance=self.user, property='simplified', network=network).data
+        return UserSerializer(instance=self.user, network=network).data
 
     def get_favorite_id(self, obj):
         if self.member:
@@ -82,7 +82,7 @@ class RelationshipSerializer(serializers.ModelSerializer):
             return self.member.formatted_role
 
     def get_member_role(self, obj):
-        data  = {}
+        data = {}
         if self.member:
             if self.member.member_role:
                 data = self.member.member_role.role.summarized_for_user(self.member.user, self.member)
@@ -115,7 +115,8 @@ class RelationshipSerializer(serializers.ModelSerializer):
 
     def get_role_slug(self, obj):
         if self.member:
-            return self.member.member_role.role.slug if (self.member.member_role and self.member.member_role.role) else None
+            return self.member.member_role.role.slug \
+                if (self.member.member_role and self.member.member_role.role) else None
 
     def get_role(self, obj):
         if self.member:
@@ -124,4 +125,3 @@ class RelationshipSerializer(serializers.ModelSerializer):
     def get_validation_method(self, obj):
         if self.member:
             return self.member.role.validation_method if self.member.role else None
-

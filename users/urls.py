@@ -62,7 +62,7 @@ urlpatterns = [
     path('<str:username>/layernotification/', SendMessageNotification.as_view(), name='user-notification'),
     path('<str:username>/memberships/<uuid:member_uid>/channels/',
          ChannelMemberUserListView.as_view(), name='user-channel-memberships'),
-    path('<str:username>/relationships/<int:relationship_id>/',
+    path('<str:username>/relationships/<uid:relationship_id>/',
          RelationshipUpdateView.as_view(), name='user-relationships-detail'),
     path('<str:username>/relationships/<str:status_slug>/',
          RelationShipListView.as_view(), name='user-relationships'),

@@ -120,8 +120,7 @@ class BaseIssueSerializer(BaseModelSerializer):
     def get_mentioned_users(self, obj):
         if obj.mentioned_users.exists():
             users = UserSerializer(
-                obj.mentioned_users.all(), many=True, property='_summarized',
-                network=obj.network).data
+                obj.mentioned_users.all(), many=True, network=obj.network).data
             return users
         return None
 

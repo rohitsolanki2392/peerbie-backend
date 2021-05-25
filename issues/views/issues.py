@@ -666,7 +666,7 @@ class ProjectsListView(IssueViewBase):
                 project.content_privacy = data.get('content_privacy')
             project.save()
             project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
-            serializer = ProjectSerializer(instance=project)
+            serializer = ProjectSerializer(instance=project, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
 

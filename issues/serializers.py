@@ -71,18 +71,19 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
         return self.issues(obj).count()
 
     def get_open_count(self, obj):
-        uids = None
-        if getattr(obj, 'user_items', None):
-            uids = obj.user_items.split(', ')
-        else:
-            obj = Project.objects.filter(uid=obj.uid).annotate_for_user(self.user).first()
-            if getattr(obj, 'user_items', None):
-                uids = obj.user_items.split(', ')
-        if uids:
-            return Issue.objects.filter(uid__in=uids, status=Issue.Status.OPEN.value).count()
-        else:
-            return self.issues(obj).filter(status=Issue.Status.OPEN.value).count()
-        return 0
+        return self.issues(obj).filter(status=Issue.Status.OPEN.value).count()
+        # uids = None
+        # if getattr(obj, 'user_items', None):
+        #     uids = obj.user_items.split(', ')
+        # else:
+        #     obj = Project.objects.filter(uid=obj.uid).annotate_for_user(self.user).first()
+        #     if getattr(obj, 'user_items', None):
+        #         uids = obj.user_items.split(', ')
+        # if uids:
+        #     return Issue.objects.filter(uid__in=uids, status=Issue.Status.OPEN.value).count()
+        # else:
+        #     return self.issues(obj).filter(status=Issue.Status.OPEN.value).count()
+        # return 0
 
 
 class BaseIssueSerializer(BaseModelSerializer):

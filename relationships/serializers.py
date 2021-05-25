@@ -59,11 +59,10 @@ class RelationshipSerializer(serializers.ModelSerializer):
             'followed': True if Relationship.objects.filter(status=RelationshipStatus.objects.following(),
                                                             from_user=obj.to_user, to_user=obj.from_user,
                                                             follow=True).exists() else False
-                }
+        }
 
     def get_user(self, obj):
-        from users.serializers import UserSerializer
-        return UserSerializer(instance=self.user, property='simplified').data
+        return UserSerializer(instance=self.user, property='simplified', network=self.network).data
 
     def get_favorite_id(self, obj):
         if self.member:

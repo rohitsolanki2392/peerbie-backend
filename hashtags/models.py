@@ -36,15 +36,33 @@ class HashTag(models.Model):
             content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)))
         return Post.objects.filter(uid__in=uids).distinct().order_by('-created')
 
-    def get_contents(self, content):
-        if content == 'offers':
-            return self.tags_offers.all().order_by('-created')
-        elif content == 'events':
-            return self.tags_events.all().order_by('-created')
-        elif content == 'posts':
-            return self.tags_posts.all().order_by('-created')
-        elif content == 'questions':
-            return self.tags_questions.all().order_by('-created')
-        elif content == 'comments':
-            return self.tags_comments.all().order_by('-created')
-        return []
+    @property
+    def get_comments(self):
+        from generic.models import Comment
+        uids = list(self.tags_comments.all().values_list('uid',  flat=True))
+        return Comment.objects.filter(uid__in=uids).distinct().order_by('-created')
+
+    @property
+    def get_issues(self):
+        from issues.models import Issue
+        uids = list(self.issue_set.filter(type=Issue.Types.ISSUE.value).values_list('uid', flat=True))
+        return Issue.objects.filter(uid__in=uids).distinct().order_by('-created')
+
+    @property
+    def get_todos(self):
+        from issues.models import Issue
+        uids = list(self.issue_set.filter(type=Issue.Types.TODO.value).values_list('uid', flat=True))
+        return Issue.objects.filter(uid__in=uids).distinct().order_by('-created')
+
+    # def get_contents(self, content):
+    #     if content == 'offers':
+    #         return self.tags_offers.all().order_by('-created')
+    #     elif content == 'events':
+    #         return self.tags_events.all().order_by('-created')
+    #     elif content == 'posts':
+    #         return self.tags_posts.all().order_by('-created')
+    #     elif content == 'questions':
+    #         return self.tags_questions.all().order_by('-created')
+    #     elif content == 'comments':
+    #         return self.tags_comments.all().order_by('-created')
+    #     return []

@@ -1,14 +1,18 @@
 import logging
 
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 
 from api.exceptions import ErrorPermissions
 from api.views import BaseView
+from generic.serializers import CommentSerializer
+from issues.serializers import ToDoSerializer, IssueSerializer
+from utils.helpers import get_privacy_filtered_results
 
 from ..models import HashTag
 from posts.serializers import PostSerializer
 from ..serializers import HashTagSerializer
-from networks.models import Network
+from networks.models import Network, Member
 
 loger = logging.getLogger('commands')
 
@@ -63,8 +67,52 @@ class HashTagContentsView(HashTagListView):
     url: alpha/hashtags/<hashtag_id>/<contents>/
     """
 
+    def set_serializer(self, contents):
+        self.serializer_class = None
+        if contents == "posts":
+            self.serializer_class = PostSerializer
+        elif contents == "comments":
+            self.serializer_class = CommentSerializer
+        elif contents == "issues":
+            self.serializer_class = IssueSerializer
+        elif contents == "todos":
+            self.serializer_class = ToDoSerializer
+        return self.serializer_class
+
     def get(self, request, hashtag_id, contents):
+        self.set_serializer(contents)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
+        if contents not in ["posts", "comments", "issues", "todos"]:
+            raise Http404
+        member = Member.objects.filter(network=self.network, user=self.user).first()
         hashtag = get_object_or_404(HashTag, pk=hashtag_id)
-        return self.paginate(hashtag.get_contents(contents))
+        queryset = []
+        if contents == "posts":
+            queryset = get_privacy_filtered_results(
+                member=member, queryset=hashtag.get_posts,
+                user=self.user, channel_uid=None)
+        elif contents == "comments":
+            queryset = hashtag.get_comments
+            from posts.models import Post
+            from issues.models import Issue
+            posts = Post.objects.filter(uid__in=queryset.values_list('content_uid', flat=True))
+            issues = Issue.objects.filter(uid__in=queryset.values_list('content_uid', flat=True))
+            listable_posts_qs = list(get_privacy_filtered_results(
+                member=member, queryset=posts, user=self.user, channel_uid=None
+            ).values_list('uid', flat=True))
+            listable_issues_qs = list(get_privacy_filtered_results(
+                member=member, queryset=issues, user=self.user, channel_uid=None
+            ).values_list('uid', flat=True))
+
+            queryset = queryset.filter(content_uid__in= listable_posts_qs + listable_issues_qs)
+
+        elif contents == "issues":
+            queryset = get_privacy_filtered_results(
+                member=member, queryset=hashtag.get_issues,
+                user=self.user, channel_uid=None)
+        elif contents == "todos":
+            queryset = get_privacy_filtered_results(
+                member=member, queryset=hashtag.get_todos,
+                user=self.user, channel_uid=None)
+        return self.paginate(queryset)

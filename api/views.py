@@ -162,7 +162,7 @@ class BaseView(generics.GenericAPIView):
                     'uid', 'name', 'country', 'pinned_post', 'network_type',
                     'state', 'verified', 'admin').first()
             except:
-                pass
+                network_uid = None
         self.user = request.user
         self.data = request.GET.copy()
         if request.method == 'POST':

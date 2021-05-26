@@ -49,6 +49,7 @@ class RelationShipListView(BaseView):
             queryset = Relationship.objects.filter(from_user=user, status=relationship_status)
         if network and network != 'contact':
             network = get_object_or_404(Network.objects.only('uid'), pk=network)
+            self.network = network
             queryset = queryset.filter(network=network)
 
         return self.paginate(queryset)

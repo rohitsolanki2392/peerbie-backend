@@ -416,7 +416,7 @@ class MemberQueryset(gismodels.QuerySet):
 
         return self.filter(Q(role_details__icontains=string) | Q(formatted_role__icontains=string) |
                            Q(network__name__exact=string) | Q(network__about__exact=string) |
-                           Q(network__mission_statement__exact=string) | Q(member_id=string))
+                           Q(network__mission_statement__exact=string))
 
     def weighted_by_state(self):
         """Add weights to the query and sort by them"""

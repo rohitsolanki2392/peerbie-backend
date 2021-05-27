@@ -7,7 +7,7 @@ from django.utils.translation import ugettext as _
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from api.views import BaseView
 from generic.serializers import CommentSerializer
-from issues.serializers import ToDoSerializer, IssueSerializer
+from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializer
 from utils.helpers import get_privacy_filtered_results
 
 from ..models import HashTag
@@ -77,13 +77,16 @@ class HashTagContentsView(HashTagListView):
             self.serializer_class = IssueSerializer
         elif contents == "todos":
             self.serializer_class = ToDoSerializer
+        elif contents == "customers":
+            self.serializer_class = CustomerSerializer
         return self.serializer_class
 
     def get(self, request, hashtag_id, contents):
         self.set_serializer(contents)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        if contents not in ["posts", "comments", "issues", "todos"]:
+        print(contents)
+        if contents not in ["posts", "comments", "issues", "todos", "customers"]:
             raise Http404
         if not self.network:
             raise ErrorBadRequest(_("Invalid network"))
@@ -117,5 +120,9 @@ class HashTagContentsView(HashTagListView):
         elif contents == "todos":
             queryset = get_privacy_filtered_results(
                 member=member, queryset=hashtag.get_todos,
+                user=self.user, channel_uid=None)
+        elif contents == "customers":
+            queryset = get_privacy_filtered_results(
+                member=member, queryset=hashtag.get_customers,
                 user=self.user, channel_uid=None)
         return self.paginate(queryset)

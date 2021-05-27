@@ -85,7 +85,6 @@ class HashTagContentsView(HashTagListView):
         self.set_serializer(contents)
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        print(contents)
         if contents not in ["posts", "comments", "issues", "todos", "customers"]:
             raise Http404
         if not self.network:

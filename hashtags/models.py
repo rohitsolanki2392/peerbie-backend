@@ -45,14 +45,20 @@ class HashTag(models.Model):
     @property
     def get_issues(self):
         from issues.models import Issue
+        from django.contrib.contenttypes.models import ContentType
         uids = list(self.issue_set.filter(type=Issue.Types.ISSUE.value).values_list('uid', flat=True))
-        return Issue.objects.filter(uid__in=uids).distinct().order_by('-created')
+        uids.extend(list(self.tags_comments.filter(
+            content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)))
+        return Issue.objects.filter(uid__in=uids, type=Issue.Types.ISSUE.value).distinct().order_by('-created')
 
     @property
     def get_todos(self):
         from issues.models import Issue
+        from django.contrib.contenttypes.models import ContentType
         uids = list(self.issue_set.filter(type=Issue.Types.TODO.value).values_list('uid', flat=True))
-        return Issue.objects.filter(uid__in=uids).distinct().order_by('-created')
+        uids.extend(list(self.tags_comments.filter(
+            content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)))
+        return Issue.objects.filter(uid__in=uids, type=Issue.Types.TODO.value).distinct().order_by('-created')
 
     # def get_contents(self, content):
     #     if content == 'offers':

@@ -2,8 +2,9 @@ import logging
 
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.utils.translation import ugettext as _
 
-from api.exceptions import ErrorPermissions
+from api.exceptions import ErrorPermissions, ErrorBadRequest
 from api.views import BaseView
 from generic.serializers import CommentSerializer
 from issues.serializers import ToDoSerializer, IssueSerializer
@@ -13,7 +14,6 @@ from ..models import HashTag
 from posts.serializers import PostSerializer
 from ..serializers import HashTagSerializer
 from networks.models import Network, Member
-
 loger = logging.getLogger('commands')
 
 
@@ -85,6 +85,9 @@ class HashTagContentsView(HashTagListView):
             raise ErrorPermissions()
         if contents not in ["posts", "comments", "issues", "todos"]:
             raise Http404
+        if not self.network:
+            raise ErrorBadRequest(_("Invalid network"))
+
         member = Member.objects.filter(network=self.network, user=self.user).first()
         hashtag = get_object_or_404(HashTag, pk=hashtag_id)
         queryset = []

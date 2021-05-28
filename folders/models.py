@@ -128,13 +128,15 @@ class Folder(CacheableMixin, models.Model):
     def issues(self):
         issue_uids = self.attachments.filter(
             content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        return Issue.objects.filter(uid__in=issue_uids)
+        queryset = Issue.objects.filter(uid__in=issue_uids) | Issue.objects.filter(folder=self)
+        return queryset.distinct()
 
     @property
     def todos(self):
         todo_uids = self.attachments.filter(
             content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        return ToDo.objects.filter(uid__in=todo_uids)
+        queryset = ToDo.objects.filter(uid__in=todo_uids) | ToDo.objects.filter(folder=self)
+        return queryset.distinct()
 
     @property
     @cached
@@ -196,11 +198,14 @@ class Folder(CacheableMixin, models.Model):
     @property
     def total_count(self):
         if isinstance(self, ToDoList):
-            obj_type = "todolist"
+            # obj_type = "todolist"
+            queryset = self.todos
         else:
-            obj_type = "folder"
-        return self.get_issue_with_status(Issue.Status.CLOSED.value, obj_type).count() + \
-            self.get_issue_with_status(Issue.Status.OPEN.value, obj_type).count()
+            # obj_type = "folder"
+            queryset = self.issues
+        return queryset.count()
+        # return self.get_issue_with_status(Issue.Status.CLOSED.value, obj_type).count() + \
+        #     self.get_issue_with_status(Issue.Status.OPEN.value, obj_type).count()
 
     @property
     def privacy(self):

@@ -1,3 +1,4 @@
+import json
 from itertools import chain
 from datetime import datetime
 from django.conf import settings
@@ -14,7 +15,7 @@ from rest_framework import status
 
 from generic.models import Invite
 from posts.models import Post
-from ..models import Network, Member, Channel, ChannelMember
+from ..models import Network, Member, Channel, ChannelMember, push_to_queue
 from ..forms import ChannelForm
 # from users.models import ContactInformation, Tag
 from ..serializers import ChannelSerializer, ChannelMemberSerializer, MemberSerializer
@@ -334,7 +335,18 @@ class ChannelMemberListView(BaseView):
             if delete_users:
                 delete_users = [i.strip() for i in delete_users.split('|')]
                 user_ids = User.objects.filter(username__in=delete_users).values_list('id', flat=True)
-                ChannelMember.objects.filter(channel=channel, member__user__id__in=user_ids).delete()
+                for channel_member in ChannelMember.objects.filter(
+                        channel=channel,
+                        member__user__id__in=user_ids):
+                    member = channel_member.member
+                    channel_member.delete()
+                    if member.role.slug == 'external' and not ChannelMember.objects.filter(member=member).exists():
+                        body = json.dumps({
+                            'type': 'member-delete',
+                            'memberId': str(member.uid)
+                        })
+
+                        push_to_queue(body)
             return Response(result, status=status.HTTP_200_OK)
 
         else:
@@ -542,6 +554,7 @@ class ChannelMemberDetailView(BaseView):
 
         channel = get_object_or_404(Channel, pk=channel_uid)
         channel_member = get_object_or_404(ChannelMember, pk=member_uid)
+        member = channel_member.member
 
         if (channel_member.channel != channel):
             raise ErrorPermissions()
@@ -551,6 +564,13 @@ class ChannelMemberDetailView(BaseView):
         channel_member.member.delete_from_cache()
         channel_member.member.user.profile.delete_from_cache()
         channel_member.delete()
+        if member.role.slug == 'external' and not ChannelMember.objects.filter(member=member).exists():
+            body = json.dumps({
+                'type': 'member-delete',
+                'memberId': str(member.uid)
+            })
+
+            push_to_queue(body)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

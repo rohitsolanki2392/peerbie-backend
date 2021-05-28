@@ -1522,10 +1522,14 @@ class UsersForNetworkView(BaseView):
         if member.role and member.role.slug == 'external':
             channel_uids = ChannelMember.objects.filter(
                 member=member).values_list('channel_id', flat=True)
+            moderator_ids = Channel.objects.filter(uid__in=channel_uids).values_list(
+                'moderator_id', flat=True)
             member_uids = ChannelMember.objects.filter(
                 channel_id__in=channel_uids).values_list('member_id', flat=True)
             queryset = queryset.filter(
-                uid__in=member_uids, member_role__role__slug='external')
+                uid__in=member_uids,
+                member_role__role__slug='external') | Member.objects.filter(
+                network=network, user_id__in=moderator_ids)
         else:
             queryset = queryset.exclude(member_role__role__slug='external')
 

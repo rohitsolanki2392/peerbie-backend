@@ -343,7 +343,6 @@ class ToDoListForUserListView(BaseView):
         queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
-        queryset = author_todolists | queryset
         queryset = queryset.filter(visible=True)
         params = self.request.GET
 
@@ -361,12 +360,15 @@ class ToDoListForUserListView(BaseView):
             raise ErrorBadRequest('network should be included')
         if network:
             queryset = todolists.filter(network=network)
+            author_todolists = author_todolists.filter(network=network)
             queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
                 visible=True, collaboration=True)
             member = Member.objects.filter(user=self.user, network=network).first()
             if not member:
                 raise ErrorPermissions()
             queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        queryset = author_todolists | queryset
+
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)

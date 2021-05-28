@@ -52,10 +52,17 @@ class HashTagDetailView(HashTagListView):
 
     def get(self, request, hashtag_id):
         hashtag = get_object_or_404(HashTag, pk=hashtag_id)
-        network = request.GET.get('network', None)
+        network = hashtag.network or self.network
         queryset = hashtag.get_posts
+        member = Member.objects.filter(network=self.network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+
         if network:
             queryset = queryset.filter(network=network)
+        queryset = get_privacy_filtered_results(
+            member=member, queryset=queryset,
+            user=self.user, channel_uid=None)
         queryset = queryset.annotate_for_user(self.user)
 
         return self.paginate(queryset)
@@ -110,7 +117,7 @@ class HashTagContentsView(HashTagListView):
                 member=member, queryset=issues, user=self.user, channel_uid=None
             ).values_list('uid', flat=True))
 
-            queryset = queryset.filter(content_uid__in= listable_posts_qs + listable_issues_qs)
+            queryset = queryset.filter(content_uid__in=listable_posts_qs + listable_issues_qs)
 
         elif contents == "issues":
             queryset = get_privacy_filtered_results(

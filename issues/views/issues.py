@@ -689,7 +689,7 @@ class ProjectDetailView(BaseView):
             if network != project.network:
                 raise ErrorBadRequest()
             queryset = Project.objects.filter(uid=project_uid).annotate_for_user(self.user)
-            if network and Member.objects.filter(network=network, user=self.user).exists():
+            if self.user != project.user and Member.objects.filter(network=network, user=self.user).exists():
                 member = Member.objects.filter(network=network, user=self.user).first()
                 queryset = get_privacy_filtered_results(member, queryset, self.user)
             project = queryset.first()

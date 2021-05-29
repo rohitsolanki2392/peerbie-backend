@@ -88,8 +88,10 @@ class MembershipListView(BaseView):
 
         channel = params.get('channel', None)
         if channel:
-            if Channel.objects.filter(uid=channel).first():
-                member_uids = ChannelMember.objects.filter(channel_id=channel).values_list('member_id', flat=True)
+            channel_uids = [i.strip() for i in channel.split(',')]
+            if Channel.objects.filter(uid__in=channel_uids).exists():
+                member_uids = ChannelMember.objects.filter(
+                    channel_id__in=channel_uids).values_list('member_id', flat=True)
                 queryset = queryset.filter(uid__in=member_uids)
             else:
                 raise ErrorBadRequest(_("Please provide a valid channel"))

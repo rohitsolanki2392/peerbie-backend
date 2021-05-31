@@ -214,8 +214,7 @@ class MembershipListView(BaseView):
                 member=member).values_list('channel_id', flat=True)
             member_uids = ChannelMember.objects.filter(
                 channel_id__in=channel_uids).values_list('member_id', flat=True)
-            queryset = queryset.filter(
-                uid__in=member_uids, member_role__role__slug='external')
+            queryset = queryset.filter(uid__in=member_uids)
         else:
             if not admin_member:
                 queryset = queryset.exclude(member_role__role__slug='external')

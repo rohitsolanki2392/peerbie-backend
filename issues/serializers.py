@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from issues.models import Issue, Product, Project
+from issues.models import Issue, Product, Project, ToDo
 from users.serializers import UserSerializer
 from django.db.models import Q
 # from generic.models import Like
@@ -53,7 +53,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     # @cached
     def issues(self, obj):
-        issues = Issue.objects.filter(project=obj, network=obj.network)
+        issues = ToDo.objects.filter(project=obj, network=obj.network)
         if self.user:
             member = self.user.network_member.filter(network=obj.network).first()
             if member:
@@ -63,8 +63,14 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
                 todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
                 todolists = get_privacy_filtered_results(member, todolists, self.user)
                 todolists = author_todolists | todolists
-                issues = issues.filter(folder__in=todolists)
-                return get_privacy_filtered_results(member, issues, self.user)
+                queryset = issues.filter(folder__in=todolists)
+                author_queryset = queryset.filter(user=self.user)
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
+                queryset = queryset | author_queryset
+                queryset = queryset.annotate_for_user(self.user)
+
+                return queryset
+
         return issues.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=True))
 
     def get_total_count(self, obj):

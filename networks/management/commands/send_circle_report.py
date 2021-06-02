@@ -66,7 +66,9 @@ class Command(BaseCommand):
         elif option == self.MONTHLY_REPORT:
             option_string = 'MONTHLY REPORT'
             print(option_string)
-            month_last_day = start_filter - timedelta(days=1)
+            this_date = datetime.now()
+            this_month_first_day = datetime(day=1, month=this_date.month, year=this_date.year)
+            month_last_day = this_month_first_day - timedelta(days=1)
             end_filter = datetime(day=month_last_day.day, month=month_last_day.month, year=month_last_day.year)
             start_filter = datetime(day=1, month=month_last_day.month, year=month_last_day.year)
             subject = "{0} Monthly Report".format(start_filter.strftime('%B %Y'))

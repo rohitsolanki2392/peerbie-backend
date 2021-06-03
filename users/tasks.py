@@ -316,3 +316,12 @@ def unsubscribe_email(email):
     if user and user.profile:
         user.profile.unsubscribe_mails=True
         user.profile.save()
+
+@task
+def payment_reminder_email(email):
+    from_email = 'no-reply@peerbie.com'
+
+    message = get_template('email/subscription_reminder.html').render({'email': email})
+    msg = EmailMessage('Deneme sürenizin bitmesine 3 gün kaldı!', message, to=[email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()

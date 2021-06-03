@@ -404,9 +404,9 @@ class MemberQueryset(gismodels.QuerySet):
 
         return self.filter(Q(role_details__icontains=string) |
                            Q(formatted_role__icontains=string) |
-                           Q(user__username__iexact=string) |
-                           Q(user__first_name__iexact=string) |
-                           Q(user__last_name__iexact=string))
+                           Q(user__username__icontains=string) |
+                           Q(user__first_name__icontains=string) |
+                           Q(user__last_name__icontains=string))
 
     def textsearch(self, string):
         """Add SQL to do a full-text lookup on the tsvector fields"""

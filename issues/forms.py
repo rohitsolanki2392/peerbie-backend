@@ -82,7 +82,7 @@ class IssueForm(forms.Form):
         required=False
     )
 
-    deal_size = forms.FloatField(initial=True, required=False)
+    deal_size = forms.FloatField(required=False)
     currency = forms.CharField(required=False)
     sales_channel = forms.ChoiceField(
         choices=Issue.SalesChannels.as_user_friendly_slugs(),

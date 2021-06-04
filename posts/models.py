@@ -10,7 +10,6 @@ from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.dispatch import receiver
 
-from posts.serializers import ChoiceSerializer
 from utils.datastructures import SortedDict
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.utils.translation import ugettext as _
@@ -1105,6 +1104,7 @@ def increment_vote(sender, instance, created, raw, **kwargs):
         post = instance.choice.post
         post.summarized['total_vote_count'] = post.choices.aggregate(
             sum_votes=Sum('votes'))['sum_votes']
+        from posts.serializers import ChoiceSerializer
         post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
         post.save()
 
@@ -1116,6 +1116,7 @@ def decrement_vote(sender, instance, using, **kwargs):
         post = instance.choice.post
         post.summarized['total_vote_count'] = post.choices.aggregate(
             sum_votes=Sum('votes'))['sum_votes']
+        from posts.serializers import ChoiceSerializer
         post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
         post.save()
 

@@ -164,11 +164,11 @@ def send_notifications(content):
                 members = Member.objects.filter(network=network, state=Member.States.Active.value).select_related(
                     'user')
             for member in members.exclude(user=content.user):
-                log_notification(member.user, content)
                 send_notification = True
                 if content.inappnotification_type.slug == 'new-network-member' and \
                         member.member_role.role.slug == 'external':
                     send_notification = False
+                log_notification(member.user, content)
                 if not member.role_details:
                     send_notification = False
                     continue

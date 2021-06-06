@@ -1104,6 +1104,8 @@ def increment_vote(sender, instance, created, raw, **kwargs):
         post = instance.choice.post
         post.summarized['total_vote_count'] = post.choices.aggregate(
             sum_votes=Sum('votes'))['sum_votes']
+        from posts.serializers import ChoiceSerializer
+        post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
         post.save()
 
 
@@ -1114,6 +1116,8 @@ def decrement_vote(sender, instance, using, **kwargs):
         post = instance.choice.post
         post.summarized['total_vote_count'] = post.choices.aggregate(
             sum_votes=Sum('votes'))['sum_votes']
+        from posts.serializers import ChoiceSerializer
+        post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
         post.save()
 
 post_save.connect(increment_vote, sender=Vote, dispatch_uid='increment_vote')

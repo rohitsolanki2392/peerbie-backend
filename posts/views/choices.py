@@ -108,6 +108,8 @@ class ChoiceForPostDetailView(BaseView):
             choice = form.save()
             choice.save()
             serializer = ChoiceSerializer(instance=choice)
+            post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
+            post.save()
             post.delete_from_cache()
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:

@@ -415,8 +415,9 @@ class PostDetailView(PostViewBase):
             post = queryset.first()
             if not post:
                 raise ErrorPermissions()
-            serializer = PostSerializer(instance=post, user=self.user)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            data = PostSerializer(instance=post, user=self.user).data
+            data['state'] = Post.States.to_slug(post.state)
+            return Response(data, status=status.HTTP_200_OK)
 
     def put(self, request, post_uid):
 

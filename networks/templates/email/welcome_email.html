@@ -1,0 +1,207 @@
+{% load i18n %}
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width"/>
+
+    <!-- For development, pass document through inliner -->
+    <link rel="stylesheet" href="css/simple.css">
+
+    <style type="text/css">
+        * {
+            margin: 0;
+            padding: 0;
+            font-size: 100%;
+            font-family: 'Avenir Next', "Helvetica Neue", "Helvetica", Helvetica, Arial, sans-serif;
+            line-height: 1.65; }
+
+        img {
+            max-width: 100%;
+            margin: 0 auto;
+            display: block; 
+        }
+
+        body,
+        .body-wrap {
+            width: 100% !important;
+            height: 100%;
+            background: #efefef;
+            -webkit-font-smoothing: antialiased;
+            -webkit-text-size-adjust: none; }
+
+        a {
+            color: #71bc37;
+            text-decoration: none; }
+
+        .logo{
+
+            width: 125px;
+            float: left;
+            margin-left: 35px;
+        }
+
+        .text-center {
+            text-align: center; }
+
+        .text-right {
+            text-align: right; }
+
+        .text-left {
+            text-align: left; }
+
+        .button {
+            display: inline-block;
+            color: #fff7f7;
+            background: #ef5649;
+            border: 1px solid #e86d63;
+            font-weight: bold;
+            border-radius: 4px;
+            padding: 10px 15px;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            margin-bottom: 20px;
+            line-height: 1.25; }
+
+        h1 {
+            font-size: 32px; }
+
+        h2 {
+            font-size: 28px; }
+
+        h3 {
+            font-size: 24px; }
+
+        h4 {
+            font-size: 20px; }
+
+        h5 {
+            font-size: 16px; }
+
+        p, ul, ol {
+            font-size: 16px;
+            font-weight: normal;
+            margin-bottom: 20px; }
+
+        .container {
+            display: block !important;
+            clear: both !important;
+            margin: 0 auto !important;
+            max-width: 580px !important; }
+
+        .container table {
+            width: 100% !important;
+            border-collapse: collapse; }
+
+        .container .masthead {
+            padding: 25px 0;
+            background: rgba(255,1,90,1);
+            background: -moz-linear-gradient(left, rgba(255,1,90,1) 0%, rgba(196,14,81,1) 100%);
+            background: -webkit-gradient(left top, right top, color-stop(0%, rgba(255,1,90,1)), color-stop(100%, rgba(196,14,81,1)));
+            background: -webkit-linear-gradient(left, rgba(255,1,90,1) 0%, rgba(196,14,81,1) 100%);
+            background: -o-linear-gradient(left, rgba(255,1,90,1) 0%, rgba(196,14,81,1) 100%);
+            background: -ms-linear-gradient(left, rgba(255,1,90,1) 0%, rgba(196,14,81,1) 100%);
+            background: linear-gradient(to right, rgba(255,1,90,1) 0%, rgba(196,14,81,1) 100%);
+            filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#ff015a', endColorstr='#c40e51', GradientType=1 );
+            color: white; }
+
+        .container .masthead h1 {
+            margin: 0 auto !important;
+            max-width: 90%;
+            text-transform: uppercase; }
+
+        .container .content {
+            background: white;
+            padding: 30px 35px; }
+
+        .container .content.footer {
+            background: none; }
+
+        .container .content.footer p {
+            margin-bottom: 0;
+            color: #888;
+            text-align: center;
+            font-size: 14px; }
+
+        .container .content.footer a {
+            color: #888;
+            text-decoration: none;
+            font-weight: bold; }
+        .welcome-msg{
+            color: #FC004C;
+        }
+
+    </style>
+</head>
+<body>
+<table class="body-wrap">
+    <tr>
+        <td class="container">
+
+            <!-- Message start -->
+            <table>
+                <tr>
+                    <td align="center" class="masthead">
+                        <a class="navbar-brand" href="#">
+                            <img class="logo" src="https://my.peerbie.com/assets/img/peerBieLogo02Copy-mg.png">
+                        </a>
+                        
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="content">
+                        <p><h3 class="welcome-msg">{{message_intro}}</h3></p>
+                        <p>{{message_text}}</p>
+
+                        <table>
+                            <tr>
+                                <td align="center">
+                                    <p>                                        
+                                        <a href='{{android_link}}'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png' height="66px;" width="171px;"/></a>
+                                    </p>
+                                </td>
+                                <td align="center">
+                                    <p>
+                                    	<a href='{{ios_link}}'><img alt="{% trans  'IOS.' %}" src='cid:appstore_icon' style="height: 45px; width: 150px;" /></a>
+                                        
+                                    </p>
+                                </td>
+                            </tr>
+                        </table>
+                        <p>
+                        	{{password_text}}:
+                        	<ul style="list-style-type:none;">
+                        		<li>- {{username_text}}: {{username}}</li>
+                        		<li>- {{password_text}}: {{password}} </li>
+                        	</ul>
+        
+        
+                        </p>
+
+                       
+                    </td>
+                </tr>
+            </table>
+
+        </td>
+    </tr>
+    <tr>
+        <td class="container">
+
+            <!-- Message start -->
+            <table>
+                <tr>
+                    <td class="content footer" align="center">
+
+                        <p><a href="">© PeerBie Inc</a>237 Kearny Street #9217 San Francisco, CA 94108</p>
+                    </td>
+                </tr>
+            </table>
+
+        </td>
+    </tr>
+</table>
+</body>
+</html>

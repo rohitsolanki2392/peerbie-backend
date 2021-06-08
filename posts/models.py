@@ -56,9 +56,9 @@ class PostQuerySet(QuerySet):
     def annotate_for_user(self, user):
         """Appends the relationships to the users to the results of the queryset"""
 
-        from networks.models import Member
+        # from networks.models import Member
         post_ct = ContentType.objects.get_for_model(Post)
-        member_ct = ContentType.objects.get_for_model(Member)
+        # member_ct = ContentType.objects.get_for_model(Member)
 
         return self.extra(select=SortedDict([
                          # ('rel_like', 'select uid from generic_like where \
@@ -308,6 +308,7 @@ class Post(CacheableMixin, GeoObject):
                                              post__welcome_post=True,
                                              post__category=Category.objects.get(slug='recommendations')
                                              ).exists():
+
             post = cls(type=cls.Types.RECOMMENDATION.value,
                        author=member.user,
                        network=member.network,
@@ -328,6 +329,8 @@ class Post(CacheableMixin, GeoObject):
                             member.member_role.role.default_content_privacy]}
             except:
                 pass
+            if member.member.all().count() == 1:
+                post.channel = member.member.first().channel
             post.save()
             post.summarized = post.get_serialized_data
             post.save()

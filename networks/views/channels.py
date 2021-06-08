@@ -220,7 +220,11 @@ class ChannelDetailView(BaseView):
         # Question.objects.filter(channel=channel).delete()
         Post.objects.filter(channel=channel).delete()
         InAppNotifications.objects.filter(channel=channel).delete()
-        ChannelMember.objects.filter(channel=channel).delete()
+        for channel_member in ChannelMember.objects.filter(channel=channel):
+            member = channel_member.member
+            channel_member.delete()
+            if member.role.slug == 'external' and not ChannelMember.objects.filter(member=member).exists():
+                member.delete()
         channel.delete_from_cache()
         channel.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

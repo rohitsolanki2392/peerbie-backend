@@ -1508,6 +1508,7 @@ class UsersForNetworkView(BaseView):
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
+        admin_member = False
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
         member = Member.objects.filter(user=self.user, network=network).first()
@@ -1530,16 +1531,21 @@ class UsersForNetworkView(BaseView):
                 uid__in=member_uids,
                 member_role__role__slug='external') | Member.objects.filter(
                 network=network, user_id__in=moderator_ids)
-        else:
-            queryset = queryset.exclude(member_role__role__slug='external')
 
         channel = request.GET.get('channel', None)
         if channel:
-            if Channel.objects.filter(uid=channel).first():
-                member_uids = ChannelMember.objects.filter(channel_id=channel).values_list('member_id', flat=True)
+            channel = Channel.objects.filter(uid=channel).first()
+            if channel:
+                if channel.moderator == self.user:
+                    admin_member = True
+                # else:
+                #     admin_member = False
+                member_uids = ChannelMember.objects.filter(channel=channel).values_list('member_id', flat=True)
                 queryset = queryset.filter(uid__in=member_uids)
             else:
                 raise ErrorBadRequest(_("Please provide a valid channel"))
+        if not admin_member:
+            queryset = queryset.exclude(member_role__role__slug='external')
         if request.GET.get('custom_privacy'):
             custom_privacy = ast.literal_eval(request.GET['custom_privacy'].strip())
             queryset = queryset.filter(user_id__in=custom_privacy)

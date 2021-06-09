@@ -577,6 +577,10 @@ class Issue(models.Model, CacheableMixin):
         if rel_like and self.likes.exclude(uid=rel_like).exists():
             like = self.likes.exclude(uid=rel_like).first()
             return {'user': get_user_full_name(like.user), 'count': self.likes.count()}
+        else:
+            like = self.likes.first()
+            if like:
+                return {'user': get_user_full_name(like.user), 'count': self.likes.count()}
         return {'count': self.likes.count()}
 
     @property

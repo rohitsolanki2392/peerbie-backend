@@ -1544,7 +1544,7 @@ class UsersForNetworkView(BaseView):
                 queryset = queryset.filter(uid__in=member_uids)
             else:
                 raise ErrorBadRequest(_("Please provide a valid channel"))
-        if not admin_member:
+        if not admin_member or member.role.slug != 'external':
             queryset = queryset.exclude(member_role__role__slug='external')
         if request.GET.get('custom_privacy'):
             custom_privacy = ast.literal_eval(request.GET['custom_privacy'].strip())

@@ -873,6 +873,7 @@ class PeerbieUserAdmin(UserAdmin):
                         user.set_password(password)
                         user.first_name = first_name
                         user.last_name = last_name
+                        user.save()
                         if should_send_welcome_email and user.email:
                             send_welcome_email.delay(str(user.id), str(network.uid), password, str(country.uid))
 

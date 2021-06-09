@@ -49,7 +49,7 @@ class ChoiceSerializer(BaseModelSerializer):
         data = self._simplified(obj)
         return data
 
-    @cached
+    # @cached
     def _simplified(self, obj):
         return {'uid': obj.uid,
                 'choice': obj.choice,

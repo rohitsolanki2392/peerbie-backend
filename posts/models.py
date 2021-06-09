@@ -816,7 +816,7 @@ class Post(CacheableMixin, GeoObject):
             'show_results': self.show_results,
             'start_url': self.start_url,
             'starts': str(self.starts),
-            'state': self.state,
+            'state': self.States.to_slug(self.state),
             'title': self.title,
             'hashtags': self.get_hashtags,
             'price': {

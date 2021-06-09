@@ -265,7 +265,10 @@ class CommentForUserListView(GenericForUserListView):
 
             cache_key = "posts:Post:%s:get_last_comments" % post.uid
             cache.delete(cache_key)
+        try:
             obj.content.delete_from_cache()
+        except:
+            pass
         if isinstance(obj.content, Issue):
             inappnotification_type = InAppNotificationType.objects.get(slug='issue-comment')
         if inappnotification_type:

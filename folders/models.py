@@ -159,12 +159,17 @@ class Folder(CacheableMixin, models.Model):
         return 0
 
     def post_count(self, user=None):
-        queryset = Issue.objects.filter(folder=self)
+        issues = Issue.objects.filter(folder=self)
+        post_uids = FolderContents.objects.filter(
+            folder=self, content_type=ContentType.objects.get_for_model(Post)).values_list(
+            'content_uid', flat=True)
+        posts = Post.objects.filter(uid__in=post_uids)
         if user and user.network_member.filter(network=self.network).first():
             from utils.helpers import get_privacy_filtered_results
             member = user.network_member.filter(network=self.network).first()
-            queryset = get_privacy_filtered_results(member, queryset, user)
-        return queryset.count()
+            issues = get_privacy_filtered_results(member, issues, user)
+            posts = get_privacy_filtered_results(member, posts, user)
+        return issues.count() + posts.count()
 
     @property
     def user_total_todos(self):

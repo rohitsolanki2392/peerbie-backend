@@ -297,6 +297,8 @@ class Post(CacheableMixin, GeoObject):
     @classmethod
     def create_welcome_post(cls, member):
         network = member.network
+        if member.member_role.role.slug == 'external':
+            return None
         if not network or network.welcome is False:
             return None
         if not PostAttachment.objects.filter(member=member,
@@ -329,8 +331,8 @@ class Post(CacheableMixin, GeoObject):
                             member.member_role.role.default_content_privacy]}
             except:
                 pass
-            if member.member.all().count() == 1:
-                post.channel = member.member.first().channel
+            # if member.member.all().count() == 1:
+            #     post.channel = member.member.first().channel
             post.save()
             post.summarized = post.get_serialized_data
             post.save()
@@ -814,7 +816,7 @@ class Post(CacheableMixin, GeoObject):
             'show_results': self.show_results,
             'start_url': self.start_url,
             'starts': str(self.starts),
-            'state': self.state,
+            'state': self.States.to_slug(self.state),
             'title': self.title,
             'hashtags': self.get_hashtags,
             'price': {

@@ -265,7 +265,10 @@ class CommentForUserListView(GenericForUserListView):
 
             cache_key = "posts:Post:%s:get_last_comments" % post.uid
             cache.delete(cache_key)
+        try:
             obj.content.delete_from_cache()
+        except:
+            pass
         if isinstance(obj.content, Issue):
             inappnotification_type = InAppNotificationType.objects.get(slug='issue-comment')
         if inappnotification_type:
@@ -348,6 +351,8 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
                         gen.mentioned_users.add(user)
 
         attachment_type = self.data.get('attachment_type', None)
+        # if not attachment_type:
+        #     attachment_type = self.data.get('attachmentType', None)
         if attachment_type:
             if CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
                     CommentAttachment.AttachmentTypes.PHOTO.value:
@@ -361,7 +366,13 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
             elif CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
                     CommentAttachment.AttachmentTypes.MEMBER.value:
                 self.save_member(gen)
-        # gen.delete_from_cache()
+            else:
+                self.save_attachment(gen, attachment_type)
+        gen.delete_from_cache()
+        try:
+            gen.content.delete_from_cache()
+        except:
+            pass
         serializer = CommentSerializer(instance=gen, network=self.network, user=self.user)
         return Response(serializer.data)
 

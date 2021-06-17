@@ -521,7 +521,6 @@ class CustomerDetailView(CustomerListView):
                     else:
                         customer.development_time = development_time
             customer.save()
-
             customer.delete_from_cache()
             customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
 

@@ -755,6 +755,9 @@ class PostForNetworkView(PostListView):
         queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         queryset = queryset | author_posts
 
+        if member.member_role.role.slug == 'external':
+            queryset = queryset.exclude(welcome_post=True)
+
         # posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
         # limit = params.get('limit')
         # offset = params.get('offset', 0)

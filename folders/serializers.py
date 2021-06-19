@@ -23,6 +23,7 @@ class FolderSerializer(BaseModelSerializer):
             'closed_todos': obj.closed_todos,
             'total_count': obj.total_count,
             'open_todos': obj.open_todos,
+            'muted': obj.muted,
         })
         return data
 
@@ -50,7 +51,6 @@ class FolderSerializer(BaseModelSerializer):
                 'share_url': obj.share_url,
                 'follow': obj.follow,
                 'visible': obj.visible,
-                'muted': obj.muted,
                 }
 
     def get_channel(self, obj):

@@ -321,10 +321,31 @@ def unsubscribe_email(email):
         user.profile.save()
 
 @task
-def payment_reminder_email(email):
+def payment_reminder_email(email, language='tr'):
     from_email = 'no-reply@peerbie.com'
 
-    message = get_template('email/subscription_reminder.html').render({'email': email})
-    msg = EmailMessage('Deneme sürenizin bitmesine 3 gün kaldı!', message, to=[email], from_email=from_email)
+    template_name = 'email/subscription_reminder.html'
+    subject = "Deneme sürenizin bitmesine 3 gün kaldı!"
+    if language == 'en':
+        template_name = 'email/subscription_reminder_en.html'
+        subject = "Your free trial is expiring in 3 days!"
+
+    message = get_template(template_name).render({'email': email})
+    msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()
+
+@task
+def account_deletion_reminder_email(email, language='tr'):
+    """To remind users with networks whose plan expired 85 days ago."""
+    from_email = 'no-reply@peerbie.com'
+    template_name = 'email/account_deletion.html'
+    subject = "Hesabınız 5 gün içerisinde silinecektir!"
+    if language == 'en':
+        template_name = 'email/account_deletion_en.html'
+        subject = "Your account will be deleted in 5 days."
+
+    message = get_template(template_name).render({'email': email})
+    msg = EmailMessage(subject, message, to=[email], from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()

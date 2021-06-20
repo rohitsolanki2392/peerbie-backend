@@ -24,7 +24,7 @@ from ..views.locations import LocationForNetworkView, LocationCategoryForNetwork
 from folders.views.folders import IssueCollectionsListView, IssueCollectionsContentsView
 from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView
 from folders.views.todolists import ToDoListListView
-from reports.views.todoreports import ToDoReportView, TimeSheetReportView
+from reports.views.todoreports import ToDoReportView, TimeSheetReportView, IssueReportView
 from issues.views.customers import CustomerListView, CustomerStautsListView, \
     CustomersGroupedByStatusListView
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
@@ -114,9 +114,11 @@ urlpatterns = [
     path('<uuid:network_uid>/active_members/', ActiveMembersListView.as_view(),
          name='network-projects-details'),
     path('<uuid:network_uid>/todo-reports/', ToDoReportView.as_view(),
-         name='network-reports'),
+         name='network-todo-reports'),
     path('<uuid:network_uid>/timesheet-reports/', TimeSheetReportView.as_view(),
-         name='network-reports'),
+         name='network-timesheet-reports'),
+    path('<uuid:network_uid>/issue-reports/', IssueReportView.as_view(),
+         name='network-issue-reports'),
     path('<uuid:network_uid>/rewards/', MemberRewardsView.as_view(),
          name='network-reports'),
     path('<uuid:network_uid>/customers/', CustomerListView.as_view(),

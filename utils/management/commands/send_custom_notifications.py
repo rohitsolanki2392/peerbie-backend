@@ -157,15 +157,48 @@ class Command(BaseCommand):
                         network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
                     todos = ToDo.objects.filter(
                         network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
+                    closed_todos = ToDo.objects.filter(
+                        network=network, closed_date__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
                     issues = Issue.objects.filter(
                         network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
-                    if not any([posts, todos, issues, comments]):
+                    if not any([posts, todos, issues, comments, closed_todos]):
                         for user_log in UserActivityLog.objects.filter(
                                 user=user, network=member.network,
                                 start_time__date=profile.local_time.date()):
+                            last_seen = user_log.start_time
+                            last_comment = Comment.objects.filter(
+                                network=network, created__date=datetime.date.today()).order_by('-created').first()
+                            if last_comment and last_comment.created > last_seen:
+                                last_seen = last_comment.created
+
+                            last_post = Post.objects.filter(
+                                network=network, created__date=datetime.date.today()).order_by('-created').first()
+                            if last_post and last_post.created > last_seen:
+                                last_seen = last_post.created
+
+                            last_post = Post.objects.filter(
+                                network=network, created__date=datetime.date.today()).order_by('-created').first()
+                            if last_post and last_post.created > last_seen:
+                                last_seen = last_post.created
+
+                            last_todo = ToDo.objects.filter(
+                                network=network, created__date=datetime.date.today()).order_by('-created').first()
+                            if last_todo and last_todo.created > last_seen:
+                                last_seen = last_todo.created
+
+                            last_issue = Issue.objects.filter(
+                                network=network, created__date=datetime.date.today()).order_by('-created').first()
+                            if last_issue and last_issue.created > last_seen:
+                                last_seen = last_issue.created
+
+                            last_todo = ToDo.objects.filter(
+                                network=network,
+                                closed_date__date=datetime.date.today()).order_by('-closed_date').first()
+                            if last_todo and last_todo.closed_date > last_seen:
+                                last_seen = last_todo.closed_date
 
                             post = user_log.post
-                            user_log.end_time = datetime.datetime.now()
+                            user_log.end_time = last_seen
                             user_log.save()
 
                             time_diff = user_log.end_time - user_log.start_time

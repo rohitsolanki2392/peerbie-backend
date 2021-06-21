@@ -371,6 +371,10 @@ class PostListView(PostViewBase):
                 post.summarized = post.get_serialized_data
                 post.save()
                 post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
+                post.summarized = post.get_serialized_data
+                if not post.summarized['attachment_details']:
+                    post.summarized['attachment_details'] = post.attachment_details
+                post.save()
                 serializer = PostSerializer(instance=post)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:

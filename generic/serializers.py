@@ -138,7 +138,7 @@ class CommentSerializer(BaseModelSerializer):
         if obj.mentioned_users.exists():
             return UserSerializer(
                 obj.mentioned_users.select_related('profile').prefetch_related(
-                    'profile__images').all(), many=True, property='_summarized', network=obj.network).data,
+                    'profile__images').all(), many=True, property='_summarized', network=obj.network).data
         else:
             return None
 

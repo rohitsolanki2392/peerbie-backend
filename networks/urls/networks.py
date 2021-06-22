@@ -7,7 +7,7 @@ from ..views.networks import (
     get_networks_for_type, get_network_referrals, get_engagements_for_network,
     get_user_details, get_user_membership_engagement_details, SubscriptionTemplateListViewBase,
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
-    UserStartDayTasks, UserItemsCountForDatesListView
+    UserStartDayTasks, UserItemsCountForDatesListView, TeamMemberListView
 )
 from ..views.members import MembershipListView, MembershipDetailView
 # from offers.views.offers import OfferForNetworkListView
@@ -141,5 +141,6 @@ urlpatterns = [
          name='network-services'),
     path('<uuid:network_uid>/roles/<slug:slug>/', NetworkRoleView.as_view(),
          name='network-roles'),
-
+    path('<uuid:network_uid>/manager/team-members/', TeamMemberListView.as_view(),
+         name='network-team-members'),
 ]

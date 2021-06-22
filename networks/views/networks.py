@@ -82,7 +82,6 @@ from utils.views.branchio import generate_branch_io_share_url
 from utils.helpers import get_tokens_for_user
 from issues.serializers import ToDoSerializer
 
-
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, 'GOOGLE_API_KEY')
 
@@ -1925,3 +1924,25 @@ class UserItemsCountForDatesListView(BaseView):
                             i['type'].append('post')
 
         return JsonResponse({"data": daily_tasks}, status=200)
+
+
+class TeamMemberListView(BaseView):
+    """Get all members managed by the logged-in user"""
+    def get(self, request, network_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+
+        team_members = Member.objects.filter(network=network, manager=member)
+
+        query = request.GET.get('query', None)
+        if query:
+            team_members = team_members.filter(
+                Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
+
+        team_members = MemberBaseSerializer(team_members, many=True).data
+
+        return JsonResponse({"teamMembers": team_members}, status=200)

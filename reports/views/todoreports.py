@@ -22,7 +22,7 @@ from datetime import datetime, timedelta
 
 from reports.models import TodoReport
 from networks.models import UserActivityLog
-from issues.models import Issue
+from issues.models import Issue, Product
 
 
 def convert(seconds):
@@ -338,20 +338,39 @@ class IssueReportView(BaseView):
             start, end = request.GET.get('filter').split('|')
             issues = issues.filter(created__date__gte=start, created__date__lte=end)
 
-        if request.GET.get('p') == 'm':
-            issues = issues.annotate(year=ExtractYear('created__date')).annotate(
-                p=ExtractMonth('created__date')).values(
-                'year', 'p').annotate(avg_dev_time=avg_dev_time).annotate(avg_estimate=avg_estimate).annotate(
-                issue_count=Count('uid'))
-        elif request.GET.get('p') == 'w':
-            issues = issues.annotate(year=ExtractYear('created__date')).annotate(
-                p=ExtractWeek('created__date')).values(
-                'year', 'p').annotate(avg_dev_time=avg_dev_time).annotate(avg_estimate=avg_estimate).annotate(
-                issue_count=Count('uid'))
+        products = None
+        if request.GET.get('per_product', False):
+            products = Product.objects.filter(network_id=network_uid).values('uid', 'name')
+            product_counts = {p['uid']: {'name': p['name'], 'data': []} for p in products}
+
+            if request.GET.get('p') == 'm':
+                issues = issues.annotate(year=ExtractYear('created__date')).annotate(
+                    p=ExtractMonth('created__date')).values(
+                    'year', 'p', 'product_id').annotate(
+                    issue_count=Count('uid'))
+            elif request.GET.get('p') == 'w':
+                issues = issues.annotate(year=ExtractYear('created__date')).annotate(
+                    p=ExtractWeek('created__date')).values(
+                    'year', 'p', 'product_id').annotate(
+                    issue_count=Count('uid'))
+            else:
+                issues = issues.values('created__date', 'product_id').annotate(
+                    issue_count=Count('uid'))
         else:
-            issues = issues.values('created__date').annotate(avg_dev_time=avg_dev_time
-                                                             ).annotate(avg_estimate=avg_estimate).annotate(
-                issue_count=Count('uid'))
+            if request.GET.get('p') == 'm':
+                issues = issues.annotate(year=ExtractYear('created__date')).annotate(
+                    p=ExtractMonth('created__date')).values(
+                    'year', 'p').annotate(avg_dev_time=avg_dev_time).annotate(avg_estimate=avg_estimate).annotate(
+                    issue_count=Count('uid'))
+            elif request.GET.get('p') == 'w':
+                issues = issues.annotate(year=ExtractYear('created__date')).annotate(
+                    p=ExtractWeek('created__date')).values(
+                    'year', 'p').annotate(avg_dev_time=avg_dev_time).annotate(avg_estimate=avg_estimate).annotate(
+                    issue_count=Count('uid'))
+            else:
+                issues = issues.values('created__date').annotate(avg_dev_time=avg_dev_time
+                                                                 ).annotate(avg_estimate=avg_estimate).annotate(
+                    issue_count=Count('uid'))
 
         avg_dev_time = []
         avg_estimate = []
@@ -367,19 +386,32 @@ class IssueReportView(BaseView):
                 max_date = dparser.parse('%s-%s-%s' % (max_data['year'], max_data['p'], '01')).date()
                 while current_date <= max_date:
                     days.append(current_date)
-
                     seen = False
-                    for issue in issues:
-                        if (issue['year'] == current_date.year) and (issue['p'] == current_date.month):
-                            avg_dev_time.append(round(issue['avg_dev_time'], 2))
-                            avg_estimate.append(round(issue['avg_estimate'], 2))
-                            issue_count.append(issue['issue_count'])
-                            seen = True
-                            break
-                    if not seen:
-                        avg_dev_time.append(0.0)
-                        avg_estimate.append(0.0)
-                        issue_count.append(0)
+                    if request.GET.get('per_product', False):
+                        for issue in issues:
+                            if (issue['year'] == current_date.year) and (issue['p'] == current_date.month):
+                                for prod_id in product_counts.keys():
+                                    if prod_id == issue['product_id']:
+                                        product_counts[prod_id]['data'].append(issue['issue_count'])
+                                    else:
+                                        product_counts[prod_id]['data'].append(0)
+                                seen = True
+                                break
+                        if not seen:
+                            for prod_id in product_counts.keys():
+                                product_counts[prod_id]['data'].append(0)
+                    else:
+                        for issue in issues:
+                            if (issue['year'] == current_date.year) and (issue['p'] == current_date.month):
+                                avg_dev_time.append(round(issue['avg_dev_time'], 2))
+                                avg_estimate.append(round(issue['avg_estimate'], 2))
+                                issue_count.append(issue['issue_count'])
+                                seen = True
+                                break
+                        if not seen:
+                            avg_dev_time.append(0.0)
+                            avg_estimate.append(0.0)
+                            issue_count.append(0)
 
                     current_date = current_date + relativedelta(months=+1)
 
@@ -394,18 +426,32 @@ class IssueReportView(BaseView):
                     days.append(current_date)
                     week = current_date.isocalendar()[1]
                     seen = False
-                    for issue in issues:
-                        if (issue['year'] == current_date.year) and (issue['p'] == week):
-                            avg_dev_time.append(round(issue['avg_dev_time'], 2))
-                            avg_estimate.append(round(issue['avg_estimate'], 2))
-                            issue_count.append(issue['issue_count'])
+                    if request.GET.get('per_product', False):
+                        for issue in issues:
+                            if (issue['year'] == current_date.year) and (issue['p'] == week):
+                                for prod_id in product_counts.keys():
+                                    if prod_id == issue['product_id']:
+                                        product_counts[prod_id]['data'].append(issue['issue_count'])
+                                    else:
+                                        product_counts[prod_id]['data'].append(0)
+                                seen = True
+                                break
+                        if not seen:
+                            for prod_id in product_counts.keys():
+                                product_counts[prod_id]['data'].append(0)
+                    else:
+                        for issue in issues:
+                            if (issue['year'] == current_date.year) and (issue['p'] == week):
+                                avg_dev_time.append(round(issue['avg_dev_time'], 2))
+                                avg_estimate.append(round(issue['avg_estimate'], 2))
+                                issue_count.append(issue['issue_count'])
 
-                            seen = True
-                            break
-                    if not seen:
-                        avg_dev_time.append(0.0)
-                        avg_estimate.append(0.0)
-                        issue_count.append(0)
+                                seen = True
+                                break
+                        if not seen:
+                            avg_dev_time.append(0.0)
+                            avg_estimate.append(0.0)
+                            issue_count.append(0)
 
                     current_date = current_date + timedelta(days=7)
             else:
@@ -417,22 +463,41 @@ class IssueReportView(BaseView):
                     days.append(current_date)
 
                     seen = False
-                    for issue in issues:
-                        if issue['created__date'] == current_date:
-                            avg_dev_time.append(round(issue['avg_dev_time'], 2))
-                            avg_estimate.append(round(issue['avg_estimate'], 2))
-                            issue_count.append(issue['issue_count'])
-                            seen = True
-                            break
-                    if not seen:
-                        avg_dev_time.append(0)
-                        avg_estimate.append(0)
-                        issue_count.append(0)
+                    if request.GET.get('per_product', False):
+                        for issue in issues:
+                            if issue['created__date'] == current_date:
+                                for prod_id in product_counts.keys():
+                                    if prod_id == issue['product_id']:
+                                        product_counts[prod_id]['data'].append(issue['issue_count'])
+                                    else:
+                                        product_counts[prod_id]['data'].append(0)
+                                seen = True
+                                break
+                        if not seen:
+                            for prod_id in product_counts.keys():
+                                product_counts[prod_id]['data'].append(0)
+                    else:
+                        for issue in issues:
+                            if issue['created__date'] == current_date:
+                                avg_dev_time.append(round(issue['avg_dev_time'], 2))
+                                avg_estimate.append(round(issue['avg_estimate'], 2))
+                                issue_count.append(issue['issue_count'])
+                                seen = True
+                                break
+                        if not seen:
+                            avg_dev_time.append(0)
+                            avg_estimate.append(0)
+                            issue_count.append(0)
 
                     current_date = current_date + timedelta(days=1)
 
-            return Response({'dataExists': True, "days": days,
-                             "avgDevTime": avg_dev_time, "avgEstimate": avg_estimate, "issueCount": issue_count},
-                            status=status.HTTP_200_OK)
+            if request.GET.get('per_product', False):
+                issue_count = list(product_counts.values())
+                return Response({'dataExists': True, "days": days, "issueCount": issue_count},
+                                status=status.HTTP_200_OK)
+            else:
+                return Response({'dataExists': True, "days": days,
+                                 "avgDevTime": avg_dev_time, "avgEstimate": avg_estimate, "issueCount": issue_count},
+                                status=status.HTTP_200_OK)
 
         return Response({'dataExists': False}, status=status.HTTP_200_OK)

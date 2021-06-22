@@ -750,6 +750,8 @@ class PostForNetworkView(PostListView):
             'posts_last_seen', 'state', 'member_role', 'member_role__role').first()
         if not member:
             raise ErrorPermissions()
+        if not member.member_role:
+            raise ErrorBadRequest('Please update role')
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
 
         queryset = Post.current_posts.filter(network=network, collection_post=False)

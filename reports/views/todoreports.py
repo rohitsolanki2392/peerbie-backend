@@ -21,8 +21,9 @@ from rest_framework.permissions import AllowAny
 from datetime import datetime, timedelta
 
 from reports.models import TodoReport
-from networks.models import UserActivityLog
+from networks.models import UserActivityLog, Member
 from issues.models import Issue, Product
+from utils.helpers import get_privacy_filtered_results
 
 
 def convert(seconds):
@@ -338,9 +339,11 @@ class IssueReportView(BaseView):
             start, end = request.GET.get('filter').split('|')
             issues = issues.filter(created__date__gte=start, created__date__lte=end)
 
-        products = None
+        product_counts = None
         if request.GET.get('per_product', False):
             products = Product.objects.filter(network_id=network_uid).values('uid', 'name')
+            products = get_privacy_filtered_results(
+                Member.objects.filter(user=self.user, network_id=network_uid).first(), products, self.user)
             product_counts = {p['uid']: {'name': p['name'], 'data': []} for p in products}
 
             if request.GET.get('p') == 'm':

@@ -60,7 +60,7 @@ class Command(BaseCommand):
                                 network_id=plan.network.uid,
                                 type=Member.Types.Admin.value
                             ).exclude(user__email__isnull=True).first()
-                            email = admin.email if admin else None
+                            email = admin.user.email if admin else None
                     # for reminding emails expiring in 3 days
                     if diff_trial == timedelta(days=-3): # or diff_bill == timedelta(days=-3)
                         expiring_in_three_days.append(plan)

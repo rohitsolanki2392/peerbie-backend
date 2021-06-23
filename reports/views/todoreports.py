@@ -21,7 +21,9 @@ from rest_framework.permissions import AllowAny
 from datetime import datetime, timedelta
 
 from reports.models import TodoReport
-from networks.models import UserActivityLog
+from networks.models import UserActivityLog, Member
+from issues.models import Issue, Product
+from utils.helpers import get_privacy_filtered_results
 
 
 def convert(seconds):
@@ -296,5 +298,209 @@ class TimeSheetReportView(BaseView):
 
             return Response({'dataExists': True, "days": days,
                              "avgDuration": avg_duration}, status=status.HTTP_200_OK)
+
+        return Response({'dataExists': False}, status=status.HTTP_200_OK)
+
+
+class IssueReportView(BaseView):
+    allowed_methods = ['get']
+
+    def get(self, request, network_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+
+        issues = Issue.objects.using('reportdb').filter(network_id=network_uid)
+        avg_dev_time = Avg('development_time', filter=Q(development_time__isnull=False))
+        avg_estimate = Avg('estimate', filter=Q(estimate__isnull=False))
+
+        if request.GET.get('channel', None):
+            issues = issues.filter(channel_id=request.GET.get('channel'))
+
+        if request.GET.get('product', None):
+            issues = issues.filter(product_id=request.GET.get('product'))
+
+        if request.GET.get('user', None):
+            issues = issues.filter(user_id=request.GET.get('user'))
+
+        if request.GET.get('assignee', None):
+            issues = issues.filter(assignee_id=request.GET.get('assignee'))
+
+        if request.GET.get('filter') == '1m':
+            issues = issues.filter(created__date__gte=datetime.now() - timedelta(days=30))
+        elif request.GET.get('filter') == '3m':
+            issues = issues.filter(created__date__gte=datetime.now() - timedelta(days=90))
+        elif request.GET.get('filter') == '6m':
+            issues = issues.filter(created__date__gte=datetime.now() - timedelta(days=180))
+        elif request.GET.get('filter') == '1y':
+            issues = issues.filter(created__date__gte=datetime.now() - timedelta(days=365))
+        elif request.GET.get('filter') == '7d':
+            issues = issues.filter(created__date__gte=datetime.now() - timedelta(days=7))
+        elif not request.GET.get('filter') == 'all':
+            start, end = request.GET.get('filter').split('|')
+            issues = issues.filter(created__date__gte=start, created__date__lte=end)
+
+        product_counts = None
+        if request.GET.get('per_product', False):
+            products = Product.objects.filter(network_id=network_uid).values('uid', 'name')
+            products = get_privacy_filtered_results(
+                Member.objects.filter(user=self.user, network_id=network_uid).first(), products, self.user)
+            product_counts = {p['uid']: {'name': p['name'], 'data': []} for p in products}
+
+            if request.GET.get('p') == 'm':
+                issues = issues.annotate(year=ExtractYear('created__date')).annotate(
+                    p=ExtractMonth('created__date')).values(
+                    'year', 'p', 'product_id').annotate(
+                    issue_count=Count('uid'))
+            elif request.GET.get('p') == 'w':
+                issues = issues.annotate(year=ExtractYear('created__date')).annotate(
+                    p=ExtractWeek('created__date')).values(
+                    'year', 'p', 'product_id').annotate(
+                    issue_count=Count('uid'))
+            else:
+                issues = issues.values('created__date', 'product_id').annotate(
+                    issue_count=Count('uid'))
+        else:
+            if request.GET.get('p') == 'm':
+                issues = issues.annotate(year=ExtractYear('created__date')).annotate(
+                    p=ExtractMonth('created__date')).values(
+                    'year', 'p').annotate(avg_dev_time=avg_dev_time).annotate(avg_estimate=avg_estimate).annotate(
+                    issue_count=Count('uid'))
+            elif request.GET.get('p') == 'w':
+                issues = issues.annotate(year=ExtractYear('created__date')).annotate(
+                    p=ExtractWeek('created__date')).values(
+                    'year', 'p').annotate(avg_dev_time=avg_dev_time).annotate(avg_estimate=avg_estimate).annotate(
+                    issue_count=Count('uid'))
+            else:
+                issues = issues.values('created__date').annotate(avg_dev_time=avg_dev_time
+                                                                 ).annotate(avg_estimate=avg_estimate).annotate(
+                    issue_count=Count('uid'))
+
+        avg_dev_time = []
+        avg_estimate = []
+        issue_count = []
+        days = []
+        sorted_issues = issues.order_by('created')
+        if issues.exists():
+            if request.GET.get('p') == 'm':
+                min_data = sorted_issues.first()
+                max_data = sorted_issues.last()
+
+                current_date = dparser.parse('%s-%s-%s' % (min_data['year'], min_data['p'], '01')).date()
+                max_date = dparser.parse('%s-%s-%s' % (max_data['year'], max_data['p'], '01')).date()
+                while current_date <= max_date:
+                    days.append(current_date)
+                    seen = False
+                    if request.GET.get('per_product', False):
+                        for issue in issues:
+                            if (issue['year'] == current_date.year) and (issue['p'] == current_date.month):
+                                for prod_id in product_counts.keys():
+                                    if prod_id == issue['product_id']:
+                                        product_counts[prod_id]['data'].append(issue['issue_count'])
+                                    else:
+                                        product_counts[prod_id]['data'].append(0)
+                                seen = True
+                                break
+                        if not seen:
+                            for prod_id in product_counts.keys():
+                                product_counts[prod_id]['data'].append(0)
+                    else:
+                        for issue in issues:
+                            if (issue['year'] == current_date.year) and (issue['p'] == current_date.month):
+                                avg_dev_time.append(round(issue['avg_dev_time'], 2))
+                                avg_estimate.append(round(issue['avg_estimate'], 2))
+                                issue_count.append(issue['issue_count'])
+                                seen = True
+                                break
+                        if not seen:
+                            avg_dev_time.append(0.0)
+                            avg_estimate.append(0.0)
+                            issue_count.append(0)
+
+                    current_date = current_date + relativedelta(months=+1)
+
+            elif request.GET.get('p') == 'w':
+                min_data = sorted_issues.first()
+                max_data = sorted_issues.last()
+
+                current_date = nth_week_start_end(datetime(min_data['year'], 1, 1), min_data['p'], 0)[0].date()
+                max_date = nth_week_start_end(datetime(max_data['year'], 1, 1), max_data['p'], 6)[1].date()
+
+                while current_date <= max_date:
+                    days.append(current_date)
+                    week = current_date.isocalendar()[1]
+                    seen = False
+                    if request.GET.get('per_product', False):
+                        for issue in issues:
+                            if (issue['year'] == current_date.year) and (issue['p'] == week):
+                                for prod_id in product_counts.keys():
+                                    if prod_id == issue['product_id']:
+                                        product_counts[prod_id]['data'].append(issue['issue_count'])
+                                    else:
+                                        product_counts[prod_id]['data'].append(0)
+                                seen = True
+                                break
+                        if not seen:
+                            for prod_id in product_counts.keys():
+                                product_counts[prod_id]['data'].append(0)
+                    else:
+                        for issue in issues:
+                            if (issue['year'] == current_date.year) and (issue['p'] == week):
+                                avg_dev_time.append(round(issue['avg_dev_time'], 2))
+                                avg_estimate.append(round(issue['avg_estimate'], 2))
+                                issue_count.append(issue['issue_count'])
+
+                                seen = True
+                                break
+                        if not seen:
+                            avg_dev_time.append(0.0)
+                            avg_estimate.append(0.0)
+                            issue_count.append(0)
+
+                    current_date = current_date + timedelta(days=7)
+            else:
+                min_date = sorted_issues.first()['created__date']
+                max_date = sorted_issues.last()['created__date']
+
+                current_date = min_date
+                while current_date <= max_date:
+                    days.append(current_date)
+
+                    seen = False
+                    if request.GET.get('per_product', False):
+                        for issue in issues:
+                            if issue['created__date'] == current_date:
+                                for prod_id in product_counts.keys():
+                                    if prod_id == issue['product_id']:
+                                        product_counts[prod_id]['data'].append(issue['issue_count'])
+                                    else:
+                                        product_counts[prod_id]['data'].append(0)
+                                seen = True
+                                break
+                        if not seen:
+                            for prod_id in product_counts.keys():
+                                product_counts[prod_id]['data'].append(0)
+                    else:
+                        for issue in issues:
+                            if issue['created__date'] == current_date:
+                                avg_dev_time.append(round(issue['avg_dev_time'], 2))
+                                avg_estimate.append(round(issue['avg_estimate'], 2))
+                                issue_count.append(issue['issue_count'])
+                                seen = True
+                                break
+                        if not seen:
+                            avg_dev_time.append(0)
+                            avg_estimate.append(0)
+                            issue_count.append(0)
+
+                    current_date = current_date + timedelta(days=1)
+
+            if request.GET.get('per_product', False):
+                issue_count = list(product_counts.values())
+                return Response({'dataExists': True, "days": days, "issueCount": issue_count},
+                                status=status.HTTP_200_OK)
+            else:
+                return Response({'dataExists': True, "days": days,
+                                 "avgDevTime": avg_dev_time, "avgEstimate": avg_estimate, "issueCount": issue_count},
+                                status=status.HTTP_200_OK)
 
         return Response({'dataExists': False}, status=status.HTTP_200_OK)

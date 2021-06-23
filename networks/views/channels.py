@@ -192,6 +192,7 @@ class ChannelDetailView(BaseView):
             if not member or not ChannelMember.objects.filter(channel=channel, member=member).exists():
                 raise ErrorPermissions()
         channel = Channel.objects.filter(uid=channel.uid).annotate_for_user(self.user)[0]
+        channel.delete_from_cache()
         serializer = ChannelSerializer(instance=channel)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 

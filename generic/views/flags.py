@@ -29,7 +29,7 @@ class FlagForUserListView(GenericForUserListView):
         for item in users_list:
             if not user:
                 user = getattr(obj.content, item, None)
-        user = user or obj.user
+        user = self.user or obj.user
         inappnotification_type = InAppNotificationType.objects.get(slug='flagged-content')
         msg = obj.create_inappnotifications(user=user, inappnotification_type=inappnotification_type)
         msg.save()

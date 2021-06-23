@@ -115,6 +115,8 @@ class PostSerializer(BaseModelSerializer):
 
         # data.update(self.get_members_info(obj))
         data.update(self.generic_info(obj))
+        if not data['attachment_details']:
+            data['attachment_details'] = obj.attachment_details
         return data
 
     @cached(timeout=600)

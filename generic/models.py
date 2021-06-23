@@ -645,13 +645,13 @@ class Flag(GenericBase):
                 'wrongaddress': _('Incorrect Address'),
                 'outofbusiness': _('Out Of Business'),
             },
-            # 'Event': {
-            #     'wrongdate': _('Incorrect Date'),
-            #     'wronglocation': _('Incorrect Location'),
-            #     'wronginfo': _('No such event'),
-            #     'offensive': _('Offensive Information'),
-            #     'other': _('Something Else'),
-            # },
+            'Event': {
+                'wrongdate': _('Incorrect Date'),
+                'wronglocation': _('Incorrect Location'),
+                'wronginfo': _('No such event'),
+                'offensive': _('Offensive Information'),
+                'other': _('Something Else'),
+            },
             'GalleryItem': {
                 'inappropriate': _('Inappropriate Image'),
             },
@@ -660,11 +660,21 @@ class Flag(GenericBase):
                 'other': _('Something Else'),
                 'offensive': _('Offensive Information'),
             },
-            # 'Question': {
-            #     'inappropriate': _('Incorrect Question'),
-            #     'offensive': _('Offensive Information'),
-            #     'other': _('Something Else'),
-            # },
+            'Issue': {
+                'inappropriate': _('Incorrect Post'),
+                'other': _('Something Else'),
+                'offensive': _('Offensive Information'),
+            },
+            'Offer': {
+                'inappropriate': _('Incorrect Post'),
+                'other': _('Something Else'),
+                'offensive': _('Offensive Information'),
+            },
+            'Question': {
+                'inappropriate': _('Incorrect Question'),
+                'offensive': _('Offensive Information'),
+                'other': _('Something Else'),
+            },
             'Network': {
                 'spam': _('Spam'),
                 'offensive': _('Offensive Information'),

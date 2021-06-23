@@ -371,6 +371,10 @@ class PostListView(PostViewBase):
                 post.summarized = post.get_serialized_data
                 post.save()
                 post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
+                post.summarized = post.get_serialized_data
+                if not post.summarized['attachment_details']:
+                    post.summarized['attachment_details'] = post.attachment_details
+                post.save()
                 serializer = PostSerializer(instance=post)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -746,6 +750,8 @@ class PostForNetworkView(PostListView):
             'posts_last_seen', 'state', 'member_role', 'member_role__role').first()
         if not member:
             raise ErrorPermissions()
+        if not member.member_role:
+            raise ErrorBadRequest('Please update role')
         # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
 
         queryset = Post.current_posts.filter(network=network, collection_post=False)

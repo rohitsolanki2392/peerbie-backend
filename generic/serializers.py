@@ -44,15 +44,15 @@ class CommentParentSerializer(BaseModelSerializer):
     @cached
     def _summarized(self, obj):
         return {
-            'parent_username': get_user_full_name(obj.user), 
-            'content_type': self.get_content_type(obj), 
+            'parent_username': get_user_full_name(obj.user),
+            'content_type': self.get_content_type(obj),
             'content_uid': obj.content_uid,
-            'uid': obj.uid, 
-            'text':obj.text, 
-            'user': self.get_user(obj), 
-            'created': obj.created, 
+            'uid': obj.uid,
+            'text': obj.text,
+            'user': self.get_user(obj),
+            'created': obj.created,
             'attachment_details': obj.attachment_details
-            }
+        }
 
     @cached
     def _simplified(self, obj):
@@ -103,7 +103,7 @@ class CommentSerializer(BaseModelSerializer):
             'my_relations': self.get_my_relations(obj),
             'text': obj.text,
 
-            })
+        })
 
         return data
 
@@ -138,7 +138,7 @@ class CommentSerializer(BaseModelSerializer):
         if obj.mentioned_users.exists():
             return UserSerializer(
                 obj.mentioned_users.select_related('profile').prefetch_related(
-                    'profile__images').all(), network=obj.network, many=True, property='simplified').data
+                    'profile__images').all(), many=True, property='_summarized', network=obj.network).data
         else:
             return None
 

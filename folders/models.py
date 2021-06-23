@@ -305,7 +305,7 @@ class Folder(CacheableMixin, models.Model):
             return self.last_post_created
         except:
             if self.post:
-                return self.post.created
+                return self.post.starts or self.post.created
         return None
 
     @property

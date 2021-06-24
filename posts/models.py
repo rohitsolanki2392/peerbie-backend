@@ -61,47 +61,46 @@ class PostQuerySet(QuerySet):
         # member_ct = ContentType.objects.get_for_model(Member)
 
         return self.extra(select=SortedDict([
-                         # ('rel_like', 'select uid from generic_like where \
-                         #    generic_like.post_id = posts_post.uid\
-                         #    and generic_like.user_id=%s limit 1'),
-                         ('rel_rsvp', 'select uid from generic_rsvp where \
+                          # ('rel_like', 'select uid from generic_like where \
+                          #    generic_like.post_id = posts_post.uid\
+                          #    and generic_like.user_id=%s limit 1'),
+                          ('rel_rsvp', 'select uid from generic_rsvp where \
                             generic_rsvp.content_uid=posts_post.uid \
                             and generic_rsvp.content_type_id=%s \
                             and generic_rsvp.user_id=%s limit 1'),
-                         ('rel_rsvp_attend', 'select attending from generic_rsvp where \
+                          ('rel_rsvp_attend', 'select attending from generic_rsvp where \
                             generic_rsvp.content_uid=posts_post.uid \
                             and generic_rsvp.content_type_id=%s \
                             and generic_rsvp.user_id=%s limit 1'),
-                         ('rel_flagged', 'select uid from generic_flag where \
+                          ('rel_flagged', 'select uid from generic_flag where \
                             generic_flag.content_uid=posts_post.uid \
                             and generic_flag.content_type_id=%s \
                             and generic_flag.user_id=%s limit 1'),
-                         # ('rel_vote', 'select "posts_vote"."uid" from "posts_vote" \
-                         #    where ("posts_vote"."user_id" = %s and "posts_vote"."choice_id" \
-                         #    in (select U0."uid" from "posts_choice" U0 where U0."post_id" = posts_post.uid)) \
-                         #    limit 1'),
-                         # ('rel_choice', 'select "posts_vote"."choice_id" from "posts_vote" \
-                         #    where ("posts_vote"."user_id" = %s and "posts_vote"."choice_id" \
-                         #    in (select U0."uid" from "posts_choice" U0 where U0."post_id" = posts_post.uid)) \
-                         #    limit 1'),
-                         ('rel_muted', 'select uid from notifications_usercontentnotification nu where \
+                          # ('rel_vote', 'select "posts_vote"."uid" from "posts_vote" \
+                          #    where ("posts_vote"."user_id" = %s and "posts_vote"."choice_id" \
+                          #    in (select U0."uid" from "posts_choice" U0 where U0."post_id" = posts_post.uid)) \
+                          #    limit 1'),
+                          # ('rel_choice', 'select "posts_vote"."choice_id" from "posts_vote" \
+                          #    where ("posts_vote"."user_id" = %s and "posts_vote"."choice_id" \
+                          #    in (select U0."uid" from "posts_choice" U0 where U0."post_id" = posts_post.uid)) \
+                          #    limit 1'),
+                          ('rel_muted', 'select uid from notifications_usercontentnotification nu where \
                             nu.content_uid=posts_post.uid \
                             and nu.content_type_id=%s \
                             and nu.user_id=%s limit 1'),
-                         # ('rel_welcome', 'select gw.uid from generic_welcome gw inner join \
-                         #    posts_postattachment ppt ON gw.content_uid = ppt.member_id \
-                         #    and ppt.post_id=posts_post.uid inner join posts_post on ppt.post_id=posts_post.uid \
-                         #    and gw.content_type_id=%s \
-                         #    and gw.user_id=%s limit 1'),
-                         # ('rel_reminder', 'select uid from generic_reminder where \
-                         #    generic_reminder.content_uid=posts_post.uid \
-                         #    and generic_reminder.content_type_id=%s \
-                         #    and generic_reminder.user_id=%s limit 1'),
-
-        ]),
-            select_params=(post_ct.pk, user.pk,
-                           post_ct.pk, user.pk, post_ct.pk, user.pk,
-                           post_ct.pk, user.pk))
+                          # ('rel_welcome', 'select gw.uid from generic_welcome gw inner join \
+                          #    posts_postattachment ppt ON gw.content_uid = ppt.member_id \
+                          #    and ppt.post_id=posts_post.uid inner join posts_post on ppt.post_id=posts_post.uid \
+                          #    and gw.content_type_id=%s \
+                          #    and gw.user_id=%s limit 1'),
+                          # ('rel_reminder', 'select uid from generic_reminder where \
+                          #    generic_reminder.content_uid=posts_post.uid \
+                          #    and generic_reminder.content_type_id=%s \
+                          #    and generic_reminder.user_id=%s limit 1'),
+                          ]),
+                          select_params=(post_ct.pk, user.pk,
+                                         post_ct.pk, user.pk, post_ct.pk, user.pk,
+                                         post_ct.pk, user.pk))
 
     def for_custom_users(self, user_ids):
         """
@@ -876,7 +875,7 @@ class PostAttachment(models.Model):
     # pdf = models.FileField(null=True, blank=True)
     preview = JSONField(null=True, blank=True)
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
-    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL)
 
     def __str__(self):
         return self.post.title if self.post.title else self.post.body

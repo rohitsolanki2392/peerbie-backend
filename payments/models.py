@@ -615,7 +615,7 @@ class DailyPoints(models.Model):
     state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
     expires = models.DateTimeField(null=True, blank=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
-    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE,
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL,
                                related_name='member_daily_reward')
     starting_points = models.IntegerField(default=0, null=True, blank=True)
     daily_points = models.IntegerField(default=0, null=True, blank=True)
@@ -642,7 +642,7 @@ class WeeklyPoints(models.Model):
     updated = models.DateTimeField(auto_now=True)
     state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
-    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE,
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL,
                                related_name='member_weekly_reward')
     starting_points = models.IntegerField(default=0, null=True, blank=True)
     weekly_points = models.IntegerField(default=0, null=True, blank=True)
@@ -676,7 +676,7 @@ class MonthlyPoints(models.Model):
     updated = models.DateTimeField(auto_now=True)
     state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
-    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE,
+    member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL,
                                related_name='member_monthly_reward')
     starting_points = models.IntegerField(default=0, null=True, blank=True)
     monthly_points = models.IntegerField(default=0, null=True, blank=True)

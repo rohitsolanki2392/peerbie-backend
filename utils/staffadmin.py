@@ -1,11 +1,14 @@
-from django.contrib import admin
+from datetime import datetime
+
+from django.contrib import admin, messages
 from django.contrib.auth.models import User
 from django.db import models
 from django.conf import settings
 
 # from offers.models import Offer
+from django.db.models import F
+
 from generic.models import Flag
-from payments.admin import NetworkPlanAdmin
 from payments.models import NetworkCurrentPlan
 from uploads.models import GalleryItem
 # from events.models import Event
@@ -428,12 +431,131 @@ class UserReportProxyModel(Network):
         verbose_name = 'User Reports'
         app_label = 'networks'
 
+class StatusFilter(admin.SimpleListFilter):
+    title = 'subscription_status'
+    parameter_name = 'subscription_status'
+
+    def lookups(self, request, model_admin):
+        return (
+            ('Paid', 'Paid'),
+            ('Cancelled', 'Cancelled'),
+            ('On Trial', 'On Trial'),
+            ('Expired', 'Expired'),
+        )
+
+    def queryset(self, request, queryset):
+        value = self.value()
+        today = datetime.now()
+        # return 'Expired'
+        if value == 'Paid':
+            return queryset.filter(termination_date__isnull=True)
+        elif value == 'On Trial':
+            return queryset.filter(trial_end__gte=today, termination_request_date__isnull=True)
+        elif value == 'Cancelled':
+            return queryset.filter(cancelled=True).exclude(termination_request_date__lte=F('start_date'))
+        elif value == 'Expired':
+            return queryset.filter(termination_date__lte=today)
+        return queryset
+
+
+class NetworkPlanStaffAdmin(admin.ModelAdmin):
+    list_display = ['network', 'subscription_template', 'cancelled', 'get_network_type', 'status']
+    search_fields = ['network__name']
+    list_filter = ['renewable_date', 'subscription_template', StatusFilter]
+    readonly_fields = ['termination_request_date', 'created', 'network', 'user']
+    fieldsets = (
+        ('Basic', {
+            'fields': ['created', 'network', 'user']
+        }),
+        ('Subscription Details', {
+            'fields': ['subscription_template', 'start_date', 'renewable_date',
+                       # 'trial_end'
+                       'subscription_created_date', 'number_of_seats',
+                       'termination_request_date', 'termination_date', 'cancelled', 'stripe_subscription_id']})
+    )
+
+    login_form = StaffAdminAuthenticationForm
+
+    def has_module_permission(self, request, obj=None):
+        """Docstring for has_edit_permission."""
+        return staff_group_check(request.user)
+
+    def has_change_permission(self, request, obj=None):
+        """Docstring for has_delete_permission."""
+        return staff_group_check(request.user)
+
+    def has_add_permission(self, request):
+        """Docstring for has_add_permission."""
+        return staff_group_check(request.user)
+
+    def has_delete_permission(self, request, obj=None):
+        """Docstring for has_delete_permission."""
+        return staff_group_check(request.user)
+
+    def has_edit_permission(self, request, obj=None):
+        """Docstring for has_edit_permission."""
+        return staff_group_check(request.user)
+
+    def has_permission(self, request):
+        """
+        Removed check for is_staff.
+        """
+        return staff_group_check(request.user)
+
+    def get_network_type(self, obj):
+        return obj.network.get_network_type_display()
+
+    def by_status(self, obj):
+        return obj.status
+
+    def save_model(self, request, obj, form, change):
+        from network_settings.models import SubscriptionTemplate
+        if 'subscription_template' in form.changed_data:
+            subscription = obj.get_subscription()
+            parsed_subscription = obj.get_plan_if_multiple(subscription)
+            subscription_period = SubscriptionTemplate.RenewalFreequencies.MONTHLY.to_slug(
+                    SubscriptionTemplate.RenewalFreequencies.MONTHLY.value)
+            if parsed_subscription.get('interval') == 'year':
+                subscription_period = SubscriptionTemplate.RenewalFreequencies.YEARLY.to_slug(
+                    SubscriptionTemplate.RenewalFreequencies.YEARLY.value)
+            response = obj.change_subscription_plan(
+                subscription_template=obj.subscription_template,
+                subscription_period=subscription_period, payment_id=None)
+
+            messages.info(request, response)
+        if 'termination_date' in form.changed_data:
+            response = obj.extend_trial(obj.termination_date)
+            messages.info(request, response)
+        if 'renewable_date' in form.changed_data:
+            response = obj.extend_trial(obj.renewable_date)
+            messages.info(request, response)
+
+        super().save_model(request, obj, form, change)
+
+    def queryset(self, request):
+        return self.model.objects.exclude(subscription_type=NetworkCurrentPlan.SubscriptionTypes.INDIVIDUAL.value)
+
+
+class NetworkCurentPlan(NetworkCurrentPlan):
+    """This is a proxy model.
+
+    This is meant to add a section named networks report for the staff admin.
+    """
+
+    class Meta:
+        """Docstring for meta."""
+
+        # managed = False
+        proxy = True
+        verbose_name_plural = 'network current plan'
+        app_label = 'network plan'
+
 
 staff_admin.register(Report, NetworkReportAdmin)
 # staff_admin.register(UserInviteStatus, UserStatusAdmin)
 staff_admin.register(NetworkReferalReportProxyModel, NetworkReferalReportsAdmin)
 staff_admin.register(UserReportProxyModel, UserReportsAdmin)
 staff_admin.register(NetworkEngagementsReportProxyModel, NetworkEngagementsReportsAdmin)
-staff_admin.register(NetworkCurrentPlan, NetworkPlanAdmin)
+staff_admin.register(NetworkCurrentPlan, NetworkPlanStaffAdmin)
 # staff_admin.register(Profile, UserProfileAdmin)
 # staff_admin.register(FlaggedContent, FlaggedContentAdmin)

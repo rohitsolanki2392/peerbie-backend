@@ -5,6 +5,8 @@ from django.conf import settings
 
 # from offers.models import Offer
 from generic.models import Flag
+from payments.admin import NetworkPlanAdmin
+from payments.models import NetworkCurrentPlan
 from uploads.models import GalleryItem
 # from events.models import Event
 # from users.models import Profile
@@ -432,5 +434,6 @@ staff_admin.register(Report, NetworkReportAdmin)
 staff_admin.register(NetworkReferalReportProxyModel, NetworkReferalReportsAdmin)
 staff_admin.register(UserReportProxyModel, UserReportsAdmin)
 staff_admin.register(NetworkEngagementsReportProxyModel, NetworkEngagementsReportsAdmin)
+staff_admin.register(NetworkCurrentPlan, NetworkPlanAdmin)
 # staff_admin.register(Profile, UserProfileAdmin)
 # staff_admin.register(FlaggedContent, FlaggedContentAdmin)

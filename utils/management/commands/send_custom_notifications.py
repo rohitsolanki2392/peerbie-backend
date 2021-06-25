@@ -158,7 +158,8 @@ class Command(BaseCommand):
                     todos = ToDo.objects.filter(
                         network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
                     closed_todos = ToDo.objects.filter(
-                        network=network, closed_date__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
+                        network=network,
+                        closed_date__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
                     issues = Issue.objects.filter(
                         network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
                     if not any([posts, todos, issues, comments, closed_todos]):
@@ -213,7 +214,7 @@ class Command(BaseCommand):
                             for todo in ToDo.objects.filter(uid__in=user_log.tasks_uids):
                                 if todo.status != ToDo.Status.CLOSED.value:
                                     todo.status = ToDo.Status.CLOSED.value
-                                    todo.closed_date = datetime.now()
+                                    todo.closed_date = datetime.datetime.now()
                                     todo.save()
                                     slug = 'closed-todo'
                                     validate_assign_reward.delay(

@@ -809,7 +809,10 @@ class MembershipVerification(GenericView):
             success = True
             message = _("Your request has been successfully processed")
             verified = True
-            from networks.tasks import verify_member
+            from networks.tasks import verify_member, send_welcome_mail
+            if member and member.user and member.user.email:
+                lang = request.GET.get('l') or request.POST.get('l')
+                send_welcome_mail.delay(member.user, lang)
             verify_member.delay(member_uid)
             if agent.is_mobile:
                 url = member.network.app_url or 'https://my.peerbie.com/'

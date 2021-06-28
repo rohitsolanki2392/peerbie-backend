@@ -106,3 +106,35 @@ def update_notification_last_read(member_uid=None, user_id=None):
         member = Member.objects.get(uid=member_uid)
         member.notifications_last_seen = datetime.now()
         member.save()
+
+@task
+def send_welcome_mail(email, language='tr'):
+
+    from_email = 'no-reply@peerbie.com'
+
+    template_name = 'email/email_template.html'
+    subject = "PeerBie MyWork’eHoşgeldin!"
+    image1 = 'https://media.peerbie.com/static/img/welcome_mail_1.png'
+    image2 = 'https://media.peerbie.com/static/img/welcome_mail_2.png'
+    btn_text = 'ŞimdiBaşla'
+    en = language == 'en'
+    if en:
+        subject = "Welcome to PeerBie MyWork!"
+        image2 = 'https://media.peerbie.com/static/img/welcome_mail_2_en.png'
+        btn_text = 'Start now'
+
+    data = {
+        "en": en,
+        "email": email,
+        "title_message": subject,
+        "message_body1": '',
+        "message_body2": '',
+        "btn_text": btn_text,
+        "btn_url": 'https://my.peerbie.com/',
+        "image1": image1,
+        "image2": image2,
+    }
+    message = get_template(template_name).render(data)
+    msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()

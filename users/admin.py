@@ -909,8 +909,10 @@ class PeerbieUserAdmin(UserAdmin):
                         if user.last_name:
                             contact.last_name = user.last_name
                         contact.save()
-
-                        profile = Profile(user=user, contact=contact)
+                        profile = Profile.objects.filter(user=user).first()
+                        if not profile:
+                            profile = Profile(user=user)
+                        profile.contact = contact
                         profile.is_validated = False
                         profile.user_platform = 'BULK'
                         profile.country = country

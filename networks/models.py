@@ -645,14 +645,14 @@ class Member(models.Model, CacheableMixin):
     @property
     def activity_notification_count(self):
         return self.user.messages.filter(
-            network=self.network, state=InAppNotifications.States.UNREAD.value,
+            network_id=self.network_id, state=InAppNotifications.States.UNREAD.value,
             created__gt=self.notifications_last_seen or self.joined).exclude(
             inappnotification_type__type=InAppNotificationType.Types.ACCOUNT.value).count()
 
     @property
     def account_notification_count(self):
         return self.user.profile.get_content_account_inappnotifications(
-            network=self.network).filter(
+            network_id=self.network_id).filter(
             created__gt=self.notifications_last_seen or self.joined,
             state=InAppNotifications.States.UNREAD.value).count()
 

@@ -369,7 +369,8 @@ class NetworkDetailView(BaseView):
         # near = self.request.GET.get('near', None)
         result = {}
         network = get_object_or_404(Network, pk=network_uid)
-        if not (self.user.is_authenticated and Member.objects.filter(user=self.user, network=network).exists()):
+        member_exists = Member.objects.filter(user=self.user, network=network).exists()
+        if not (self.user.is_authenticated and member_exists):
             result = NetworkSerializer(instance=network, user=self.user).data
             result['channels'] = []
             result['membership'] = None
@@ -401,11 +402,12 @@ class NetworkDetailView(BaseView):
                     "access": item.channel.access})
 
             result['membership'] = None
-            if self.user and Member.objects.filter(user=self.user, network=network).exists():
+            if self.user and member_exists:
                 issues = Issue.objects.filter(user=OuterRef("user"), network=network)
                 activities = UserActivityLog.objects.filter(user=OuterRef("user"), network=network)
                 member = Member.objects.filter(user=self.user, network=network).select_related('member_role',
-                                                                                               'member_role__role')
+                                                                                               'member_role__role',
+                                                                                               'network')
                 member = member.annotate(**{
                     "tasksExists": Count(issues.filter(type=Issue.Types.TODO.value).only('pk')[:1]),
                     "issuesExists":  Count(issues.filter(type=Issue.Types.ISSUE.value).only('pk')[:1]),
@@ -414,8 +416,12 @@ class NetworkDetailView(BaseView):
                     "end_day": Count(activities.filter(end_time__date=date.today()).only('pk')[:1])
                 }).first()
 
+                member_type = Member.Types.to_slug(member.type)
+                if network.admin_id == member.user_id:
+                    member_type = 'admin'
+
                 result['membership'] = {'uid': str(member.uid), 'state': member.state,
-                                        'memberType': member.member_type,
+                                        'memberType': member_type,
                                         # 'userItems': member.user_items,
                                         'userItems': {
                                             "tasksExists": bool(member.tasksExists),

@@ -464,13 +464,13 @@ class ActiveTransactions(BaseView):
         # params = request.GET
         network_uid = request.GET.get('app_id', None) or request.GET.get('network', None)
         try:
-            self.network = Network.objects.filter(uid=network_uid).first()
+            self.network = Network.objects.filter(uid=network_uid).only('uid').first()
         except:
             raise ErrorBadRequest(_("Invalid network passed"))
         if not self.network:
             raise ErrorBadRequest(_("Network is required"))
         self.user = request.user
-        current_plan = NetworkCurrentPlan.objects.filter(network=self.network).first()
+        current_plan = NetworkCurrentPlan.objects.filter(network=self.network).select_related('network', 'user').first()
         if not Member.objects.filter(network=self.network, user=self.user).exists():
             raise ErrorPermissions()
         if not current_plan:

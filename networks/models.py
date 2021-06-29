@@ -652,7 +652,7 @@ class Member(models.Model, CacheableMixin):
     @property
     def account_notification_count(self):
         return self.user.profile.get_content_account_inappnotifications(
-            network_id=self.network_id).filter(
+            network=self.network).filter(
             created__gt=self.notifications_last_seen or self.joined,
             state=InAppNotifications.States.UNREAD.value).count()
 

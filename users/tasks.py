@@ -236,14 +236,14 @@ def send_welcome_email(user, network, password, country):
     log.network = network
     context = {
         'network_name': network.name,
-        'android_link': network.and_app_url,
-        'ios_link': network.ios_app_url,
+        'android_link': network.and_app_url or 'https://mywork.peerbie.com',
+        'ios_link': network.ios_app_url or 'https://mywork.peerbie.com',
         'username': user.username,
         'password': password,
         'message_intro': _("Thanks for registering with %(network)s.") % {'network': network.name},
         'message_text': _("In order to get the most out of your app, be sure to download it and sign in.") +
         _("Android and IOS store links."),
-        'password_text': _("In order to sign in to your app, use the following."),
+        'password_text_message': _("In order to sign in to your app, use the following."),
         'username_text': _("username"),
         'password_text': _("password"),
     }

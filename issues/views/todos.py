@@ -1046,6 +1046,10 @@ class ToDoCountForDatesView(CountForDatesMixin):
                     start_of_week = from_date
                 if end_of_week.date() > end_date:
                     end_of_week = end_date
+                if isinstance(end_of_week, datetime):
+                    end_of_week = end_of_week.date()
+                if isinstance(start_of_week, datetime):
+                    start_of_week = start_of_week.date()
                 for i in range((end_of_week - start_of_week).days):
                     week_day = start_of_week + timedelta(days=i)
                     if new_dict.get(week_day):
@@ -1134,6 +1138,10 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
                         start_of_week = from_date
                     if end_of_week.date() > end_date:
                         end_of_week = end_date
+                    if isinstance(end_of_week, datetime):
+                        end_of_week = end_of_week.date()
+                    if isinstance(start_of_week, datetime):
+                        start_of_week = start_of_week.date()
                     for i in range((end_of_week - start_of_week).days):
                         week_day = start_of_week + timedelta(days=i)
                         if week_day not in dates:

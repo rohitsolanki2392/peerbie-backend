@@ -568,9 +568,9 @@ class PostDetailView(PostViewBase):
                 if old_post:
                     old_post.delete_from_cache()
             post.delete_from_cache()
+            post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
             post.summarized = post.get_serialized_data
             post.save()
-            post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
             serializer = PostSerializer(instance=post)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:

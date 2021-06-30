@@ -835,6 +835,7 @@ class NetworkCurrentPlan(models.Model):
     trial_end = models.DateTimeField(null=True, blank=True, verbose_name='Trial End')
     cancelled_stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
     subscription_created_date = models.DateTimeField(null=True, blank=True, verbose_name='Subscription Created')
+    subscription_cached = models.TextField(null=True, blank=True)
 
     @property
     def status(self):
@@ -850,12 +851,27 @@ class NetworkCurrentPlan(models.Model):
 
         return 'Expired'
 
-    def get_subscription(self, subscription_id=None):
+    def get_parsed_subscription(self):
+        if self.subscription_cached:
+            try:
+                return json.loads(self.subscription_cached)
+            except json.JSONDecodeError:
+                pass
+            except TypeError:
+                pass
+        else:
+            return self.get_subscription_from_stripe()
+
+    def get_subscription_from_stripe(self, subscription_id=None, parsed=False):
         if self.stripe_subscription_id or subscription_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
             subscription = stripe.Subscription.retrieve(self.stripe_subscription_id or subscription_id)
             parsed_subscription = self.get_plan_if_multiple(subscription)
-            # self.update_from_stripe(subscription, parsed_subscription)
+            self.subscription_cached = json.dumps(parsed_subscription)
+            self.update_from_stripe(subscription, parsed_subscription)
+            self.save()
+            if parsed:
+                return parsed_subscription
             return subscription
 
     def extend_trial(self, trial_expiry_date):
@@ -873,7 +889,7 @@ class NetworkCurrentPlan(models.Model):
                 stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
 
                 action_string = "Extend: Trial"
-                data = self.update_transaction(Transaction.Action.EXTENDTRIAL.value, self.get_subscription(),
+                data = self.update_transaction(Transaction.Action.EXTENDTRIAL.value, self.get_subscription_from_stripe(),
                                                subscription_template=self.subscription_template,
                                                stripe_charge_id=None, seats=0,
                                                action_string=action_string, payment_method_id=None)
@@ -895,7 +911,7 @@ class NetworkCurrentPlan(models.Model):
             errors = [data.get('error'), e]
             data['error'] = errors
         try:
-            subscription = self.get_subscription()
+            subscription = self.get_subscription_from_stripe()
             parsed_subscription = self.get_plan_if_multiple(subscription)
             self.update_from_stripe(subscription, parsed_subscription)
         except Exception as e:
@@ -904,18 +920,18 @@ class NetworkCurrentPlan(models.Model):
         return data
 
     def get_stripe_subscription_item_id(self):
-        subscription = self.get_subscription()
+        subscription = self.get_subscription_from_stripe()
         if subscription:
             return subscription.get('items').data[0].id
 
     def get_current_seats(self):
-        subscription = self.get_subscription()
+        subscription = self.get_subscription_from_stripe()
         if subscription:
             return subscription.get('items').data[0]['quantity']
         return 0
 
     def update_subscription(self, new_quantity, payment_method_id):
-        subscription = self.get_subscription()
+        subscription = self.get_subscription_from_stripe()
         charge_id = self.get_stripe_subscription_item_id()
         if subscription:
             current_seats = self.get_current_seats()
@@ -943,7 +959,7 @@ class NetworkCurrentPlan(models.Model):
 
     def update_yearly(self, payment_id):
         subscription_template = self.subscription_template
-        subscription = self.get_subscription()
+        subscription = self.get_subscription_from_stripe()
         parsed_subscription = self.get_plan_if_multiple(subscription)
         if not parsed_subscription.get('interval') == 'year':
             price_id = subscription_template.get_yearly_price_id()
@@ -955,7 +971,7 @@ class NetworkCurrentPlan(models.Model):
                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value))
             stripe.Subscription.modify(self.stripe_subscription_id, coupon=coupon_id)
             action_string = "Interval: Annual"
-            data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription(),
+            data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription_from_stripe(),
                                            subscription_template=self.subscription_template,
                                            stripe_charge_id=price_id, seats=0,
                                            action_string=action_string, payment_method_id=payment_id)
@@ -966,7 +982,7 @@ class NetworkCurrentPlan(models.Model):
 
     def downgrade_monthly(self, payment_id):
         subscription_template = self.subscription_template
-        subscription = self.get_subscription()
+        subscription = self.get_subscription_from_stripe()
         parsed_subscription = self.get_plan_if_multiple(subscription)
         if not parsed_subscription.get('interval') == 'month':
             price_id = subscription_template.get_monthly_price_id()
@@ -976,7 +992,7 @@ class NetworkCurrentPlan(models.Model):
                                                           quantity=seats)
             stripe.Subscription.delete_discount(self.stripe_subscription_id)
             action_string = "Interval: Monthly"
-            data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription(),
+            data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription_from_stripe(),
                                            subscription_template=self.subscription_template,
                                            seats=0, stripe_charge_id=price_id,
                                            action_string=action_string, payment_method_id=payment_id)
@@ -996,7 +1012,7 @@ class NetworkCurrentPlan(models.Model):
                 continue
             stripe.SubscriptionItem.delete(item['id'])
             action_string = 'Delete subs item {0} from {1}'.format(item['id'], self.stripe_subscription_id)
-            self.update_transaction(Transaction.Action.DELETESUBSCRIPTIONITEM.value, self.get_subscription(),
+            self.update_transaction(Transaction.Action.DELETESUBSCRIPTIONITEM.value, self.get_subscription_from_stripe(),
                                     self.subscription_template,
                                     stripe_charge_id=item['id'], seats=item.get('quantity', 0),
                                     action_string=action_string, payment_method_id='')
@@ -1027,7 +1043,7 @@ class NetworkCurrentPlan(models.Model):
                 )
             count += 1
             action_string = 'Add subs item {0} from {1}'.format(price_id, self.stripe_subscription_id)
-            self.update_transaction(Transaction.Action.ADDSUBSCRIPTIONITEM.value, self.get_subscription(),
+            self.update_transaction(Transaction.Action.ADDSUBSCRIPTIONITEM.value, self.get_subscription_from_stripe(),
                                     self.subscription_template,
                                     stripe_charge_id=price_id, seats=quantity,
                                     action_string=action_string, payment_method_id='')
@@ -1068,7 +1084,7 @@ class NetworkCurrentPlan(models.Model):
                                    trial_end=trial_end)
         self.save()
         action_string = "Plan: {0}".format(subscription_template.name)
-        data = self.update_transaction(Transaction.Action.CHANGEPLAN.value, self.get_subscription(),
+        data = self.update_transaction(Transaction.Action.CHANGEPLAN.value, self.get_subscription_from_stripe(),
                                        subscription_template,
                                        stripe_charge_id=price_id, seats=0,
                                        action_string=action_string,
@@ -1102,6 +1118,10 @@ class NetworkCurrentPlan(models.Model):
                 'cancel_at_period_end': subscription.get('cancel_at_period_end', False)
 
             })
+
+        if subscription.get('discount'):
+            discount = subscription.get('discount').get('coupon').get('percent_off')
+            plan['discount'] = discount
         if subscription.get('items'):
             for item in subscription.get('items'):
                 plan_amount = plan.get('price', {}).get('unit_amount', 0)
@@ -1185,8 +1205,11 @@ class NetworkCurrentPlan(models.Model):
             'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start', 0))
         }
 
-    def get_invoice(self):
-        subscription = self.get_subscription()
+    def get_invoice(self, subscription, use_cached=False):
+        if use_cached:
+            subscription = self.get_parsed_subscription()
+        elif not subscription:
+            subscription = self.get_subscription_from_stripe()
         if subscription:
             invoice_id = subscription.get('latest_invoice')
             invoice = stripe.Invoice.retrieve(invoice_id)
@@ -1242,12 +1265,18 @@ class NetworkCurrentPlan(models.Model):
             data.update({'transaction_id': transaction_data.get('transaction_id')})
             return data
 
-    def get_subscription_summarized(self, update=False, subscription_id=None, payment_method_id=False):
-        subscription = self.get_subscription(subscription_id)
-        if subscription:
-            parsed_subscription = self.get_plan_if_multiple(subscription)
-            if update:
-                update_from_plan_from_stripe.delay(self.uid, subscription, parsed_subscription)
+    def get_subscription_summarized(self, update=False, subscription_id=None, payment_method_id=False,
+                                    use_cached=False):
+        parsed_subscription = None
+        if use_cached:
+            parsed_subscription = self.get_parsed_subscription()
+        else:
+            subscription = self.get_subscription_from_stripe(subscription_id)
+            if subscription:
+                parsed_subscription = self.get_plan_if_multiple(subscription)
+                if update:
+                    update_from_plan_from_stripe.delay(self.uid, subscription, parsed_subscription)
+        if parsed_subscription:
             number_of_seats = parsed_subscription.get('quantity')
             trial_end = (datetime.fromtimestamp(parsed_subscription.get('trial_end',
                                                                         datetime.today().toordinal())) -
@@ -1270,7 +1299,7 @@ class NetworkCurrentPlan(models.Model):
                 'next_bill': str(next_bill or ''),
                 'status': parsed_subscription.get('status'),
                 'subscription_plan': self.subscription_template.summarized,
-                'user_data': self.user.profile.parse_stripe_data()
+                'user_data': self.user.profile.parse_stripe_data(use_cached=use_cached)
             }
             total_amount = amount * number_of_seats
             if payment_method_id:
@@ -1280,11 +1309,11 @@ class NetworkCurrentPlan(models.Model):
                 data.update({
                     'card': payment_method_data.get('card')
                 })
-            if subscription.get('discount'):
-                discount = subscription.get('discount').get('coupon').get('percent_off')
+            if parsed_subscription.get('discount'):
+                discount = parsed_subscription.get('discount').get('coupon').get('percent_off')
                 data['discount'] = discount
                 total_amount = total_amount - total_amount * discount / 100
-            data['invoice'] = self.get_invoice()
+            data['invoice'] = self.get_invoice(parsed_subscription)
             data['total_amount'] = total_amount
             return data
 

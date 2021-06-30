@@ -422,7 +422,7 @@ def webhook(request):
     plan = NetworkCurrentPlan.objects.filter(stripe_subscription_id=subscription_id).first()
     if plan:
         print(plan)
-        plan.get_subscription()
+        plan.get_subscription_from_stripe()
     return HttpResponse(status=200)
 
 
@@ -494,7 +494,7 @@ class ActiveTransactions(BaseView):
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
         network = get_object_or_404(Network, uid=network_uid)
-        status = current_plan.get_subscription().get('status')
+        status = current_plan.get_subscription_from_stripe().get('status')
         if status == 'canceled':
             raise ErrorBadRequest(_('Subscription is cancelled purchase a new plan'))
 
@@ -534,9 +534,10 @@ class ActiveTransactions(BaseView):
                 response.data = {}
             response.data.update({'actions': actions})
             updated_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
+            summarized_subscription = updated_plan.get_subscription_summarized() or {}
             response.data.update({
-                'subscription_stripe_data': updated_plan.get_subscription_summarized(),
-                'invoice': updated_plan.get_invoice(),
+                'subscription_stripe_data': summarized_subscription,
+                'invoice': summarized_subscription.get('invoice'),
             })
             return response
         raise ErrorBadRequest(_('Incorrect Post'))
@@ -676,7 +677,7 @@ class SubscriptionViews(BaseView):
             current_plan = NetworkCurrentPlan.objects.filter(network=network).first()
             active = False
             try:
-                if current_plan and current_plan.get_subscription().get('status') != 'canceled':
+                if current_plan and current_plan.get_subscription_from_stripe().get('status') != 'canceled':
                     active = True
             except Exception:
                 active = False
@@ -710,9 +711,10 @@ class SubscriptionViews(BaseView):
                                                                  stripe_subscription_id__isnull=False
                                                                  ).first()
                 if current_plan:
+                    summarized_data = current_plan.get_subscription_summarized() or {}
                     data.update({
-                        'subscription_stripe_data': current_plan.get_subscription_summarized(),
-                        'invoice': current_plan.get_invoice(),
+                        'subscription_stripe_data': summarized_data,
+                        'invoice': summarized_data.get('invoice'),
                     })
                 return JsonResponse(data, status=200)
             else:
@@ -865,9 +867,10 @@ class IndividualSubscriptionViews(BaseView):
                 current_plan = UserSubscriptionPlan.objects.filter(
                     user=self.user, network=network, stripe_subscription_id__isnull=False).first()
                 if current_plan:
+                    subscription_summarized = current_plan.get_subscription_summarized() or {}
                     data.update({
-                        'subscription_stripe_data': current_plan.get_subscription_summarized(),
-                        'invoice': current_plan.get_invoice(),
+                        'subscription_stripe_data': subscription_summarized,
+                        'invoice': subscription_summarized.get('invoice'),
                     })
                 return JsonResponse(data, status=200)
             else:

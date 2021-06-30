@@ -1,5 +1,5 @@
 # import pytz
-
+import json
 import uuid
 from datetime import datetime, timedelta
 from enum import Enum
@@ -485,6 +485,8 @@ class Profile(models.Model, CacheableMixin):
                                                choices=ActivityEmailStatuses.as_user_friendly(), default='-')
     unsubscribe_mails = models.BooleanField(default=False)
     stripe_customer_id = models.CharField(max_length=240, null=True, blank=True)
+    stripe_payments_dump = models.TextField(blank=True, null=True)
+    stripe_account_dump = models.TextField(blank=True, null=True)
     timezone = models.CharField(max_length=30, null=True, blank=True)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
 
@@ -721,21 +723,41 @@ class Profile(models.Model, CacheableMixin):
                 self.save()
         return self.stripe_customer_id
 
-    def get_stripe_account(self):
+    def get_stripe_account(self, use_cached=False):
         stripe.api_key = settings.STRIPE_SECRET_KEY
-        return stripe.Customer.retrieve(id=self.get_stripe_customer_id())
+        if use_cached and self.stripe_account_dump:
+            try:
+                return json.loads(self.stripe_account_dump)
+            except json.JSONDecodeError:
+                pass
+            except TypeError:
+                pass
+        user_data = stripe.Customer.retrieve(id=self.get_stripe_customer_id())
+        self.stripe_account_dump = json.dumps(user_data)
+        self.save()
+        return user_data
 
-    def get_stripe_payment_method(self, payment_method_id=None):
+    def get_stripe_payment_method(self, payment_method_id=None, update=True):
         if payment_method_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
             return stripe.PaymentMethod.retrieve(payment_method_id)
+        if not update and self.stripe_payments_dump:
+            try:
+                return json.loads(self.stripe_payments_dump)
+            except json.JSONDecodeError:
+                pass
+            except TypeError:
+                pass
         if self.stripe_customer_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
             cards = stripe.PaymentMethod.list(
                 customer=self.stripe_customer_id,
                 type="card")
             try:
-                return cards.get('data')[0]
+                card = cards.get('data')[0]
+                self.stripe_payments_dump = json.dumps(card)
+                self.save()
+                return card
             except Exception:
                 return {}
         return {}
@@ -761,10 +783,10 @@ class Profile(models.Model, CacheableMixin):
                 return False
         return False
 
-    def parse_stripe_data(self, response=None):
+    def parse_stripe_data(self, response=None, use_cached=False):
         valid_data = ['name', 'email', 'phone', 'address', 'shipping']
         if not response and self.stripe_customer_id:
-            response = self.get_stripe_account()
+            response = self.get_stripe_account(use_cached=use_cached)
         response_data = {"id": response.get('id')}
         for key in valid_data:
             response_data[key] = response.get(key)

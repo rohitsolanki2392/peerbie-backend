@@ -28,7 +28,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
 from django.shortcuts import get_object_or_404
-from django.db.models import Q, Count  # , FloatField, Sum
+from django.db.models import Q, Count, OuterRef, Subquery  # , FloatField, Sum,
 from django.conf import settings
 # from django.db import models
 from validate_email import validate_email
@@ -369,7 +369,8 @@ class NetworkDetailView(BaseView):
         # near = self.request.GET.get('near', None)
         result = {}
         network = get_object_or_404(Network, pk=network_uid)
-        if not (self.user.is_authenticated and Member.objects.filter(user=self.user, network=network).exists()):
+        member_exists = Member.objects.filter(user=self.user, network=network).exists()
+        if not (self.user.is_authenticated and member_exists):
             result = NetworkSerializer(instance=network, user=self.user).data
             result['channels'] = []
             result['membership'] = None
@@ -393,7 +394,7 @@ class NetworkDetailView(BaseView):
             result['channels'] = []
             for item in ChannelMember.objects.filter(channel__network=network,
                                                      member__user=self.user,
-                                                     state=ChannelMember.States.Active.value):
+                                                     state=ChannelMember.States.Active.value).select_related('channel'):
                 result['channels'].append({
                     "uid": item.channel_id,
                     "name": item.channel.name,
@@ -401,21 +402,44 @@ class NetworkDetailView(BaseView):
                     "access": item.channel.access})
 
             result['membership'] = None
-            if self.user and Member.objects.filter(user=self.user, network=network).exists():
-                member = Member.objects.get(user=self.user, network=network)
+            if self.user and member_exists:
+                issues = Issue.objects.filter(user=OuterRef("user"), network=network)
+                activities = UserActivityLog.objects.filter(user=OuterRef("user"), network=network)
+                member = Member.objects.filter(user=self.user, network=network).select_related('member_role',
+                                                                                               'member_role__role',
+                                                                                               'network')
+                member = member.annotate(**{
+                    "tasksExists": Count(issues.filter(type=Issue.Types.TODO.value).only('pk')[:1]),
+                    "issuesExists":  Count(issues.filter(type=Issue.Types.ISSUE.value).only('pk')[:1]),
+                    "customerExists":  Count(issues.filter(type=Issue.Types.CUSTOMER.value).only('pk')[:1]),
+                    "start_day": Count(activities.filter(start_time__date=date.today()).only('pk')[:1]),
+                    "end_day": Count(activities.filter(end_time__date=date.today()).only('pk')[:1])
+                }).first()
+
+                member_type = Member.Types.to_slug(member.type)
+                if network.admin_id == member.user_id:
+                    member_type = 'admin'
 
                 result['membership'] = {'uid': str(member.uid), 'state': member.state,
-                                        'memberType': member.member_type,
-                                        'userItems': member.user_items,
+                                        'memberType': member_type,
+                                        # 'userItems': member.user_items,
+                                        'userItems': {
+                                            "tasksExists": bool(member.tasksExists),
+                                            "issuesExists": bool(member.issuesExists),
+                                            "customerExists": bool(member.customerExists)
+                                        },
                                         'favorite_id': member.folder_id,
                                         'activity_notification_count': member.activity_notification_count
                                         }
-                result['membership']['start_day'] = UserActivityLog.objects.filter(
-                    user=member.user, network=member.network,
-                    start_time__date=date.today()).exists()
-                result['membership']['end_day'] = UserActivityLog.objects.filter(
-                    user=member.user, network=member.network,
-                    end_time__date=date.today()).exists()
+                # result['membership']['start_day'] = UserActivityLog.objects.filter(
+                #     user=member.user, network=member.network,
+                #     start_time__date=date.today()).exists()
+                # result['membership']['end_day'] = UserActivityLog.objects.filter(
+                #     user=member.user, network=member.network,
+                #     end_time__date=date.today()).exists()
+
+                result['membership']['start_day'] = bool(member.start_day)
+                result['membership']['end_day'] = bool(member.end_day)
 
                 if member.member_role_id:
                     # result['membership']['memberRole'] = member.member_role.summarized

@@ -855,7 +855,7 @@ class NetworkCurrentPlan(models.Model):
             stripe.api_key = settings.STRIPE_SECRET_KEY
             subscription = stripe.Subscription.retrieve(self.stripe_subscription_id or subscription_id)
             parsed_subscription = self.get_plan_if_multiple(subscription)
-            self.update_from_stripe(subscription, parsed_subscription)
+            # self.update_from_stripe(subscription, parsed_subscription)
             return subscription
 
     def extend_trial(self, trial_expiry_date):

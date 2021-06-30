@@ -16,7 +16,7 @@ from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import ugettext as _, LANGUAGE_SESSION_KEY
 from django.contrib.auth.forms import PasswordChangeForm, SetPasswordForm
 from django.contrib.contenttypes.models import ContentType
-from django.http import JsonResponse, HttpResponseRedirect, HttpResponse
+from django.http import JsonResponse, HttpResponseRedirect
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
@@ -40,7 +40,7 @@ from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, PasswordResetToken
 from networks.models import Member, Network
 from users.forms import ProfileForm, PeerPasswordResetForm, UserModel
-from users.tasks import create_user_identity_in_mongo, unsubscribe_email
+from users.tasks import create_user_identity_in_mongo
 from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
 
@@ -422,7 +422,7 @@ class UserContentMuteView(BaseView):
             mute.content_type = ContentType.objects.get(model=content_type)
             mute.content_uid = content_uid
         mute.save()
-        if not mute.network and mute.content.network:
+        if not mute.network and (mute.content and mute.content.network):
             mute.network = mute.content.network
             mute.save()
         serializer = UserContentNotificationSerializer(

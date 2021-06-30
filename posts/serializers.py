@@ -115,7 +115,7 @@ class PostSerializer(BaseModelSerializer):
 
         # data.update(self.get_members_info(obj))
         data.update(self.generic_info(obj))
-        if not ('attachment_details' in data and data['attachment_details']):
+        if 'attachment_details' not in data:
             data['attachment_details'] = obj.attachment_details
         return data
 

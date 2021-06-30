@@ -48,7 +48,8 @@ class Command(BaseCommand):
                             user=user, network=member.network)
                         msg.save()
                     print ('Have you forgotten to take "Start-Day" action?')
-                else:
+                elif start_day and not ToDo.objects.filter(
+                        user=user, network=member.network, status=ToDo.Status.OPEN.value).exists():
                     # todolists = ToDoList.objects.filter(network=member.network)
                     # todolists = get_privacy_filtered_results(member, todolists, member.user)
                     # if todolists:

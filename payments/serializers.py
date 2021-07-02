@@ -139,18 +139,17 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         return 0
 
     def get_subscription_stripe_data(self, obj):
-        subscription_id = obj.stripe_subscription_id or obj.cancelled_stripe_subscription_id
-        return obj.get_subscription_summarized(update=True, subscription_id=subscription_id)
+        return obj.get_subscription_summarized(update=False, use_cached=True)
 
     def get_invoice(self, obj):
-        return obj.get_invoice()
+        return obj.get_invoice(subscription=None, use_cached=True)
 
     def get_is_cancelled(self, obj):
         if obj.subscription_created_date != obj.termination_request_date:
             return obj.termination_date
 
     def get_payment_method(self, obj):
-        return obj.user.profile.get_stripe_payment_method()
+        return obj.user.profile.get_stripe_payment_method(update=False)
 
     def get_purchased_plan(self, obj):
         return obj.subscription_created_date != obj.termination_request_date

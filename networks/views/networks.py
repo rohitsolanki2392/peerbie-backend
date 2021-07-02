@@ -28,7 +28,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
 from django.shortcuts import get_object_or_404
-from django.db.models import Q, Count, OuterRef, Subquery  # , FloatField, Sum,
+from django.db.models import Q, Count, OuterRef  # , Subquery  # , FloatField, Sum,
 from django.conf import settings
 # from django.db import models
 from validate_email import validate_email
@@ -71,6 +71,7 @@ from uploads.views.uploads import GalleryListView
 # from uploads.models import Upload
 from folders.models import Folder, ToDoList
 from issues.models import Product, Project, ToDo, Issue
+from payments.models import NetworkCurrentPlan
 
 from networks.serializers import NetworkSerializer, MemberBaseSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
@@ -81,6 +82,9 @@ from generic.serializers import RequestSerializer
 from utils.views.branchio import generate_branch_io_share_url
 from utils.helpers import get_tokens_for_user
 from issues.serializers import ToDoSerializer
+from payments.serializers import CurrentPlanSerializer, \
+    CurrentPlanSerializerForNormalUser
+
 
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, 'GOOGLE_API_KEY')
@@ -410,8 +414,8 @@ class NetworkDetailView(BaseView):
                                                                                                'network')
                 member = member.annotate(**{
                     "tasksExists": Count(issues.filter(type=Issue.Types.TODO.value).only('pk')[:1]),
-                    "issuesExists":  Count(issues.filter(type=Issue.Types.ISSUE.value).only('pk')[:1]),
-                    "customerExists":  Count(issues.filter(type=Issue.Types.CUSTOMER.value).only('pk')[:1]),
+                    "issuesExists": Count(issues.filter(type=Issue.Types.ISSUE.value).only('pk')[:1]),
+                    "customerExists": Count(issues.filter(type=Issue.Types.CUSTOMER.value).only('pk')[:1]),
                     "start_day": Count(activities.filter(start_time__date=date.today()).only('pk')[:1]),
                     "end_day": Count(activities.filter(end_time__date=date.today()).only('pk')[:1])
                 }).first()
@@ -420,17 +424,17 @@ class NetworkDetailView(BaseView):
                 if network.admin_id == member.user_id:
                     member_type = 'admin'
 
-                result['membership'] = {'uid': str(member.uid), 'state': member.state,
-                                        'memberType': member_type,
-                                        # 'userItems': member.user_items,
-                                        'userItems': {
-                                            "tasksExists": bool(member.tasksExists),
-                                            "issuesExists": bool(member.issuesExists),
-                                            "customerExists": bool(member.customerExists)
-                                        },
-                                        'favorite_id': member.folder_id,
-                                        'activity_notification_count': member.activity_notification_count
-                                        }
+                result['membership'] = {
+                    'uid': str(member.uid), 'state': member.state,
+                    'memberType': member_type,
+                    'userItems': {
+                        "tasksExists": bool(member.tasksExists),
+                        "issuesExists": bool(member.issuesExists),
+                        "customerExists": bool(member.customerExists)
+                    },
+                    'favorite_id': member.folder_id,
+                    'activity_notification_count': member.activity_notification_count
+                }
                 # result['membership']['start_day'] = UserActivityLog.objects.filter(
                 #     user=member.user, network=member.network,
                 #     start_time__date=date.today()).exists()
@@ -450,7 +454,16 @@ class NetworkDetailView(BaseView):
                         services = [{'name': i['name'], 'slug': i['slug']}
                                     for i in cr.service.all().values('slug', 'name') if i in service_list]
                         result['services'] = services
-
+            current_plan = NetworkCurrentPlan.objects.filter(network=network).select_related('network', 'user').first()
+            result['subscription'] = {}
+            if current_plan:
+                if current_plan.user == self.user or Member.objects.filter(
+                        network_id=network_uid, type=Member.Types.Admin.value, user=self.user
+                ).exists():
+                    data = CurrentPlanSerializer(instance=current_plan).data
+                else:
+                    data = CurrentPlanSerializerForNormalUser(instance=current_plan).data
+                result['subscription'] = data
             return Response(result, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid):

@@ -41,7 +41,7 @@ class Command(BaseCommand):
         start_filter = datetime(day=date.day, month=date.month, year=date.year)
         end_filter = datetime(day=date.day, month=date.month, year=date.year)
 
-        yesterday = datetime(day=date.day-1, month=date.month, year=date.year)
+        yesterday = datetime.today() - timedelta(days=1)
         today = datetime(day=date.day, month=date.month, year=date.year)
         option = kwargs['option']
         print("Selected option is {0}".format(option))

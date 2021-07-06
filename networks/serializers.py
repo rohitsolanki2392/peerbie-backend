@@ -43,7 +43,7 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
                   'validation_value', 'android_package_name', 'static_locations', 'ios_package_name',
                   'ios_app_id', 'ios_package_name', 'pending_membership_count', 'about', 'roles',
                   'subscription_templates', 'city_name', 'invite_only', 'name', 'points_earning',
-                  'admin_username', 'membership_uid', 'share_url', 'sub_type')
+                  'admin_username', 'membership_uid', 'share_url', 'sub_type', 'privacy_settings')
 
     def get_logo(self, obj):
         return UploadSerializer(obj.logo).data if obj.logo_id else None
@@ -107,7 +107,7 @@ class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
         fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
                   'invite_only', 'validation_value', 'admin_username', 'roles', 'share_url',
                   'pending_membership_count', 'email', 'sub_type', 'active_members_count',
-                  'points_earning'
+                  'points_earning', 'privacy_settings',
                   )
 
     def __init__(self, *args, **kwargs):
@@ -164,7 +164,8 @@ class MemberListSerializer(BaseModelSerializer):
             'visibility': obj.visibility,
             'joined': obj.joined, 'paid': obj.paid,
             'activity_notification_count': obj.activity_notification_count,
-            'account_notification_count': obj.account_notification_count
+            'account_notification_count': obj.account_notification_count,
+            'privacy_settings': obj.privacy_settings,
         }
 
     def get_role_slug(self, obj):
@@ -269,7 +270,8 @@ class MemberSerializer(BaseModelSerializer):
             'visibility': obj.visibility,
             'joined': obj.joined, 'paid': obj.paid,
             'user_items': obj.user_items,
-            'muted': self.get_muted(obj)
+            'muted': self.get_muted(obj),
+            'privacy_settings': obj.privacy_settings,
         }
 
     def get_muted(self, obj):
@@ -377,7 +379,8 @@ class MemberBaseSerializer(BaseModelSerializer):
             'manager': True if Member.objects.filter(manager=obj).exists() else False,
             'uid': obj.uid,
             'availability_status': obj.availability_status,
-            'paid': obj.paid
+            'paid': obj.paid,
+            'privacy_settings': obj.privacy_settings,
         })
         return data
 

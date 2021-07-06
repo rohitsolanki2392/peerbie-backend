@@ -229,6 +229,7 @@ class Network(GeoObject, CacheableMixin):
     share_url = models.URLField(max_length=255, blank=True, null=True)
     week_days = ArrayField(models.IntegerField(), null=True, blank=True)
     show_contents_from_period = models.IntegerField(default=0)
+    privacy_settings = JSONField(null=True, blank=True)
 
     def __str__(self):
         return self.name
@@ -499,6 +500,7 @@ class Member(models.Model, CacheableMixin):
     manager = models.ForeignKey('Member', null=True, blank=True, on_delete=models.CASCADE, related_name='role_manager')
     paid = models.BooleanField(default=False)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
+    privacy_settings = JSONField(null=True, blank=True)
 
     @property
     def my_relations(self):

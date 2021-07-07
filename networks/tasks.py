@@ -138,3 +138,33 @@ def send_welcome_mail(email, language='tr'):
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()
+
+
+@task
+def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
+
+    from_email = 'no-reply@peerbie.com'
+    to_email = 'sales@peerbie.com'
+
+    template_name = 'email/email_template.html'
+    subject = "New customer account"
+
+    data = {
+        "Network Name:": network_name,
+        "Admin Name:": admin_name,
+        "Admin Phone Number :": admin_phone,
+        "Admin Email Address:": admin_email,
+    }
+    message = ""
+    for key, value in data.items():
+        message += "{0} {1} <br>".format(key, value)
+    data = {
+        "en": True,
+        "title_message": subject,
+        'message_body1': message
+    }
+
+    message = get_template(template_name).render(data)
+    msg = EmailMessage(subject, message, to=[to_email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()

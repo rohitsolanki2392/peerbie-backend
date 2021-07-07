@@ -305,6 +305,7 @@ class UserMembershipDetailView(BaseView):
         state = self.data.get('state', None)
         member_id = self.data.get('member_id', None)
         code = self.data.get('sms_code', None)
+        privacy_settings = self.data.get('privacy_settings', None)
 
         if code is not None:
             if member.verification_code != code:
@@ -372,6 +373,8 @@ class UserMembershipDetailView(BaseView):
                 member.visibility = True
             else:
                 member.visibility = False
+        if privacy_settings:
+            member.privacy_settings = privacy_settings
         member.save()
         if member.state == Member.States.Active.value and not (current_member_state == Member.States.Active.value):
             post = None
@@ -471,6 +474,7 @@ class UserMembershipListView(BaseView):
         state = self.data.get('state', None)
         # education = self.data.get('education')
         # work = self.data.get('work')
+        privacy_settings = self.data.get('privacy_settings', None)
         if role is not None:
             try:
                 role = Role.objects.get(slug=role)
@@ -558,6 +562,8 @@ class UserMembershipListView(BaseView):
                         todo.folder = todolist
                         todo.save()
                     member.todolist = todolist
+                    if privacy_settings:
+                        member.privacy_settings = privacy_settings
                     member.save()
 
                     if not state and member.user == network.admin:

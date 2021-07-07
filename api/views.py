@@ -184,6 +184,12 @@ class BaseView(generics.GenericAPIView):
             except:
                 raise ErrorBadRequest('Invalid Custom Privacy')
 
+        if 'privacy_settings' in self.data:
+            try:
+                self.data['privacy_settings'] = ast.literal_eval(self.data['privacy_settings'].strip())
+            except:
+                raise ErrorBadRequest('Invalid Privacy Settings')
+
         if network_uid and not self.network:
             raise ErrorPermissions
 

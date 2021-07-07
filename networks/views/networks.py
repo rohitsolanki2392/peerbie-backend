@@ -470,6 +470,8 @@ class NetworkDetailView(BaseView):
 
         network = self.load_and_check_ownership(network_uid)
         form = NetworkForm(self.data, instance=network)
+        privacy_settings = self.data.get('privacy_settings', None)
+
         if form.is_valid():
             network_instance = form.save()
 
@@ -481,6 +483,8 @@ class NetworkDetailView(BaseView):
                 network_instance.send_weekly_report = False
 
             network_instance.save()
+            if privacy_settings:
+                network_instance.privacy_settings = privacy_settings
             form.save_m2m(network_instance)
             network_instance.delete_from_cache()
             serializer = NetworkSerializer(instance=network, user=self.user)
@@ -1832,7 +1836,7 @@ class UserStartDayTasks(BaseView):
                 tasks_uids.extend(user_log.tasks_uids)
         if not tasks_uids:
             raise ErrorBadRequest('User has not started day')
-        queryset = ToDo.objects.filter(Q(network=network), Q(user=self.user)).filter(
+        queryset = ToDo.objects.filter(network=network).filter(
             Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
         return self.paginate(queryset)

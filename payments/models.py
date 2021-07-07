@@ -836,6 +836,7 @@ class NetworkCurrentPlan(models.Model):
     cancelled_stripe_subscription_id = models.CharField(max_length=240, null=True, blank=True)
     subscription_created_date = models.DateTimeField(null=True, blank=True, verbose_name='Subscription Created')
     subscription_cached = models.TextField(null=True, blank=True)
+    renewal_frequency = models.CharField(max_length=20, null=True, blank=True)
 
     @property
     def status(self):
@@ -1365,6 +1366,7 @@ def update_from_plan_from_stripe(plan_id, subscription, parsed_subscription):
     current_plan.start_date = datetime.fromtimestamp(parsed_subscription.get('current_period_start'))
     current_plan.renewable_date = datetime.fromtimestamp(parsed_subscription.get('current_period_end'))
     current_plan.subscription_created_date = datetime.fromtimestamp(parsed_subscription.get('created'))
+    current_plan.renewal_frequency = parsed_subscription.get('interval')
     if parsed_subscription.get('canceled_at'):
         current_plan.termination_request_date = datetime.fromtimestamp(parsed_subscription.get('canceled_at', 0))
         current_plan.termination_date = datetime.fromtimestamp(parsed_subscription.get('cancel_at', 0))

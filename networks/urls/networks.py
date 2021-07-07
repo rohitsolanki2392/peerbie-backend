@@ -9,7 +9,8 @@ from ..views.networks import (
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
     UserStartDayTasks, UserItemsCountForDatesListView, TeamMemberListView
 )
-from ..views.members import MembershipListView, MembershipDetailView
+from ..views.members import MembershipListView, MembershipDetailView, \
+    MembershipPrivacyListView
 # from offers.views.offers import OfferForNetworkListView
 from notifications.views.notifications import InAppNotificationsForNetworkListView
 # from events.views.events import EventsForNetworkListView
@@ -143,4 +144,7 @@ urlpatterns = [
          name='network-roles'),
     path('<uuid:network_uid>/manager/team-members/', TeamMemberListView.as_view(),
          name='network-team-members'),
+    path('<uuid:network_uid>/members/<slug:privacy_key>/',
+         MembershipPrivacyListView.as_view(), name='list-privacy-members'),
+
 ]

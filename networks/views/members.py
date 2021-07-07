@@ -938,3 +938,57 @@ class MembershipDetailView(BaseView):
             user.profile.save()
         # status = 'success'
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MembershipPrivacyListView(BaseView):
+    """
+    Lists all the members of the network with given network uid.
+
+    lastLogin -- Filter members who had loged in within the days provided.
+    query -- Filter members matching the query provided
+    filter -- Filter members with given state (active|pending|inactive)
+    verified -- Filter members with validated profile
+    sorting -- Sorts the queryset according to the value provided.
+
+    url: alpha/networks/<network_uid>/members/<privacy_slug>/
+
+    form: users.forms.ExternalUserSignupForm
+
+    """
+
+    serializer_class = MemberSerializer
+
+    def get(self, request, network_uid, privacy_key):
+        """Returns a list of Members associated with a Network"""
+
+        network = get_object_or_404(Network.objects.only('uid', 'admin'), uid=network_uid)
+        self._network = network
+
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        queryset = Member.objects.filter(network=network, visibility=True)
+        member = Member.objects.filter(network=network, user=self.user).first()
+
+        if (self.user.id == network.admin_id) or \
+                (member and member.type == Member.Types.Admin.value):
+            admin_member = True
+            queryset = queryset.filter(
+                state__in=[Member.States.Active.value, Member.States.Pending.value])
+        else:
+            admin_member = False
+            queryset = queryset.filter(state=Member.States.Active.value)
+
+        if member and member.role and member.role.slug == 'external':
+            channel_uids = ChannelMember.objects.filter(
+                member=member).values_list('channel_id', flat=True)
+            member_uids = ChannelMember.objects.filter(
+                channel_id__in=channel_uids).values_list('member_id', flat=True)
+            queryset = queryset.filter(uid__in=member_uids)
+        else:
+            if not admin_member or request.GET.get('external_members'):
+                queryset = queryset.exclude(member_role__role__slug='external')
+
+        queryset = queryset.select_related()
+        if self.user.is_authenticated:
+            queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)

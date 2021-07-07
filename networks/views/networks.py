@@ -84,7 +84,7 @@ from utils.helpers import get_tokens_for_user
 from issues.serializers import ToDoSerializer
 from payments.serializers import CurrentPlanSerializer, \
     CurrentPlanSerializerForNormalUser
-
+from ..tasks import send_new_network_mail
 
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, 'GOOGLE_API_KEY')
@@ -316,6 +316,12 @@ class NetworkListView(generics.GenericAPIView):
             if not data['membership_uid']:
                 data['membership_uid'] = str(member.uid)
             #  create a subscription for network
+            try:
+                if network.admin:
+                    send_new_network_mail.delay(network_name=network.name, admin_name=network.admin.get_full_name(),
+                                                admin_phone=network.admin.username, admin_email=network.admin.email)
+            except AttributeError as e:
+                print("Failed Sending email", e)
             try:
                 network.create_trial_subscription()
             except:

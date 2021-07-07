@@ -135,17 +135,14 @@ class PeerPasswordResetForm(PasswordResetForm):
                 'uid': urlsafe_base64_encode(force_bytes(user.pk)),
                 'user': user,
                 'token': token_generator.make_token(user),
-                'protocol': 'https' if use_https else 'http',
+                'protocol': 'https',
                 'language': language
             }
             subject = loader.render_to_string(subject_template_name, c)
             subject = ''.join(subject.splitlines())
-
             if user.email:
-
                 self.send_mail(subject_template_name, email_template_name, c, from_email,
                                to_email=user.email, html_email_template_name=html_email_template_name,)
-
             # else:
             # email = loader.render_to_string(email_template_name, c)
             # self.send_mail(subject, email, from_email, [user.email])
@@ -154,6 +151,8 @@ class PeerPasswordResetForm(PasswordResetForm):
             token_uid = PasswordResetToken.objects.create(token=reset_url)
             custom_reset_url = reverse('custom_password_reset', kwargs={'token': token_uid.uid})
             reset_url = "{0}{1}".format(domain, custom_reset_url)
+            if not reset_url.startswith('http'):
+                reset_url = 'https://' + reset_url
             from users.tasks import password_reset_sms
             phone_number = '+' + user.username
             message = subject + ' \n ' + reset_url

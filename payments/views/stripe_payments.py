@@ -7,7 +7,7 @@ from django.conf import settings  # new
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse, Http404
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
 # from django.views.generic import TemplateView
@@ -20,6 +20,7 @@ from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
 from payments.models import Transaction, Currency, NetworkCurrentPlan, UserSubscriptionPlan
 from payments.serializers import TransactionSerializer, CurrentPlanSerializer, CurrentPlanSerializerForNormalUser
+from payments.tasks import send_sales_mail, send_invoice_email
 from users.serializers import UserSerializer
 
 stripe.api_key = settings.STRIPE_SECRET_KEY  # new
@@ -426,6 +427,21 @@ def webhook(request):
     return HttpResponse(status=200)
 
 
+@csrf_exempt
+def invoice_webhook(request):
+
+    try:
+        data = json.loads(request.body)
+        send_invoice_email.delay(data)
+    except json.JSONDecodeError as e:
+        print(e)
+        pass
+    except TypeError as e:
+        print(e)
+        pass
+    return HttpResponse(status=200)
+
+
 class TransactionsListView(BaseView):
     """
     Lists all the transactions of a user.
@@ -539,6 +555,14 @@ class ActiveTransactions(BaseView):
                 'subscription_stripe_data': summarized_subscription,
                 'invoice': summarized_subscription.get('invoice'),
             })
+            user = updated_plan.user
+            amount = summarized_subscription.get('amount', 0)
+            send_sales_mail.delay(
+                network_name=network.name, admin_name=user.get_full_name(),
+                admin_phone=user.username, admin_email=user.email,
+                purchase_type= "Existing",
+                frequency=subscription_period, seats=seats_count, plan=subscription_template.name,
+                amount=amount/100 )
             return response
         raise ErrorBadRequest(_('Incorrect Post'))
 
@@ -676,11 +700,13 @@ class SubscriptionViews(BaseView):
                 seats_count = 1
             current_plan = NetworkCurrentPlan.objects.filter(network=network).first()
             active = False
+            existing_plan = True
             try:
                 if current_plan and current_plan.get_subscription_from_stripe().get('status') != 'canceled':
                     active = True
             except Exception:
                 active = False
+                existing_plan = False
 
             if current_plan and active:
                 actions, response = current_plan.manage_plan(seats_count, subscription_template,
@@ -694,6 +720,7 @@ class SubscriptionViews(BaseView):
                                                                        currency=currency,
                                                                        seats_count=seats_count,
                                                                        interval=subscription_period)
+                existing_plan = False
             if response.get('subscription'):
                 data = {
                     'stripe_subscription_id': response.get('subscription').get('id'),
@@ -707,6 +734,7 @@ class SubscriptionViews(BaseView):
                     'seats_params': seats_params,
                     'transaction_id': response.get('transaction_id'),
                 }
+
                 current_plan = NetworkCurrentPlan.objects.filter(network=network,
                                                                  stripe_subscription_id__isnull=False
                                                                  ).first()
@@ -716,6 +744,12 @@ class SubscriptionViews(BaseView):
                         'subscription_stripe_data': summarized_data,
                         'invoice': summarized_data.get('invoice'),
                     })
+                send_sales_mail.delay(
+                    network_name=network.name, admin_name=member.user.get_full_name(),
+                    admin_phone=member.user.username, admin_email=member.user.email,
+                    purchase_type="New" if not existing_plan else "Existing",
+                    frequency=subscription_msg, seats=seats_count, plan=subscription_template.name,
+                    amount=data.get('amount'))
                 return JsonResponse(data, status=200)
             else:
                 return JsonResponse({'errors': response}, status=400)

@@ -1,0 +1,104 @@
+from celery.decorators import task
+from django.core.mail import EmailMessage
+from django.template.loader import get_template
+
+
+@task
+def send_sales_mail(network_name, admin_name, admin_phone, admin_email,
+                    purchase_type, frequency, seats, plan, amount):
+
+    from_email = 'no-reply@peerbie.com'
+    to_email = 'sales@peerbie.com'
+
+    template_name = 'email/email_template.html'
+    subject = "New purchase on network {0}".format(network_name)
+
+    data = {
+        "Network Name:": network_name,
+        "Admin Name:": admin_name,
+        "Admin Phone Number :": admin_phone,
+        "Admin Email Address:": admin_email,
+        "Purchase Type:": purchase_type, #New / Existing
+        "Frequency :": frequency, # Monthly / Yearly
+        "Number of seats :": seats,
+        "Package :": plan,  # Premium / Business
+        "Amount Charged:": amount,
+    }
+    message = ""
+    for key, value in data.items():
+        message += "{0} {1} <br>".format(key, value)
+    data = {
+        "en": True,
+        "title_message": subject,
+        'message_body1': message
+    }
+
+    message = get_template(template_name).render(data)
+    msg = EmailMessage(subject, message, to=[to_email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()
+
+@task
+def send_invoice_email(data):
+    from_email = 'no-reply@peerbie.com'
+    template_name = 'email/email_template.html'
+    data = data.get('data') or data
+    invoice_number = data.get('object', {}).get('id')
+    subscription_data = data.get('object', {}).get('subscription', {})
+    invoice_obj = data.get('object', {})
+    if isinstance(subscription_data, dict):
+        subscription_id = subscription_data.get('id')
+    else:
+        subscription_id = subscription_data
+
+    network_plan = None
+    if subscription_id:
+        from payments.models import NetworkCurrentPlan
+        network_plan = NetworkCurrentPlan.objects.filter(stripe_subscription_id=subscription_id).first()
+    email = invoice_obj.get('customer_email')
+    if network_plan:
+        cached_subscription = network_plan.get_subscription_summarized(update=True)
+        interval = cached_subscription.get('interval')
+        seats = cached_subscription.get('number_of_seats')
+        interval = 'Monthly' if interval == 'month' else 'Yearly' if interval == 'year' else ''
+        invoice_url = invoice_obj.get('invoice_pdf')
+        plan = "({0}) {1} seats {2} Package".format(interval, seats, network_plan.subscription_template.name)
+        table_data = {
+            'Workspace Name': network_plan.network.name,
+            'Plan': plan,
+            "Date": invoice_obj.get('created'),
+            'Invoice Number': invoice_number,
+            'Subscription Id': subscription_id,
+            'Payment Method': invoice_obj.get('default_payment_method'),
+            'Amount Due': "{0} {1}".format(invoice_obj.get('amount_due', 0) / 100, invoice_obj.get('currency')),
+            'Amount Paid': "{0} {1}".format(invoice_obj.get('amount_paid', 0) / 100, invoice_obj.get('currency')),
+            'Amount Remaining': "{0} {1}".format(invoice_obj.get('amount_remaining', 0) / 100, invoice_obj.get('currency')),
+        }
+
+        if network_plan.user.email:
+            email = network_plan.user.email
+
+        subject = "PeerBie MyWork Payments"
+        message_body1 = "Your PeerBie MyWork Workspace {0} invoice is available. " \
+                        "Please find the PDF document <a href='{1}'>here</a> .".format(interval, invoice_url)
+        message_body2 = "IMPORTANT: The balance will be automatically charged so you don’t need to take any action."
+        message_body3 = 'Have a billing question? <a href="mailto:sales@peerbie.com">Contact us</a> and include invoice number'
+
+        context = {
+            "en": True,
+            "email": email,
+            "title_message": subject,
+            "message_body1": message_body1,
+            "message_body2": message_body2,
+            "message_body3": message_body3,
+            "btn_text": None,
+            "btn_url": 'https://my.peerbie.com/',
+            "image1": None,
+            "image2": None,
+            'table_data': table_data
+        }
+        message = get_template(template_name).render(context)
+        msg = EmailMessage(subject, message, to=[email],
+                           cc=['sales@peerbie.com'], from_email=from_email)
+        msg.content_subtype = 'html'
+        msg.send()

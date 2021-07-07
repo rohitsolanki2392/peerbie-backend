@@ -154,6 +154,8 @@ class PeerPasswordResetForm(PasswordResetForm):
             token_uid = PasswordResetToken.objects.create(token=reset_url)
             custom_reset_url = reverse('custom_password_reset', kwargs={'token': token_uid.uid})
             reset_url = "{0}{1}".format(domain, custom_reset_url)
+            if not reset_url.startswith('http'):
+                reset_url = 'https://' + reset_url
             from users.tasks import password_reset_sms
             phone_number = '+' + user.username
             message = subject + ' \n ' + reset_url

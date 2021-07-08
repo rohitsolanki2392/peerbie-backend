@@ -32,7 +32,7 @@ from ..models import filterable_roles, Member, Channel, ChannelMember, Network
 from ..forms import NetworkMemberForm
 from ..tasks import membership_verification_email, membership_verification_sms, update_membership
 from payments.models import Reward, RewardTrigger, Transaction  # , DailyPoints
-from networks.serializers import MemberSerializer, MemberListSerializer
+from networks.serializers import MemberSerializer, MemberListSerializer, MemberBaseSerializer
 from utils.helpers import update_role_details
 
 
@@ -375,6 +375,8 @@ class UserMembershipDetailView(BaseView):
                 member.visibility = False
         if privacy_settings:
             member.privacy_settings = privacy_settings
+        else:
+            member.privacy_settings = None
         member.save()
         if member.state == Member.States.Active.value and not (current_member_state == Member.States.Active.value):
             post = None
@@ -564,6 +566,8 @@ class UserMembershipListView(BaseView):
                     member.todolist = todolist
                     if privacy_settings:
                         member.privacy_settings = privacy_settings
+                    else:
+                        member.privacy_settings = None
                     member.save()
 
                     if not state and member.user == network.admin:
@@ -956,7 +960,7 @@ class MembershipPrivacyListView(BaseView):
 
     """
 
-    serializer_class = MemberSerializer
+    serializer_class = MemberBaseSerializer
 
     def get(self, request, network_uid, privacy_key):
         """Returns a list of Members associated with a Network"""
@@ -991,4 +995,6 @@ class MembershipPrivacyListView(BaseView):
         queryset = queryset.select_related()
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
-        return self.paginate(queryset)
+        # return self.paginate(queryset)
+        serializer = MemberBaseSerializer(queryset, network=member.network, user=member.user, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)

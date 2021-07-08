@@ -914,7 +914,7 @@ class Member(models.Model, CacheableMixin):
             previous_day = today - timedelta(days=1)
             qs = list(DailyPoints.objects.filter(date=previous_day, network=self.network,
                                                  member__uid__in=members).order_by(
-                '-starting_points').values_list('member__uid', flat=True))
+                '-daily_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
             except ValueError:
@@ -923,7 +923,7 @@ class Member(models.Model, CacheableMixin):
             day_before_yesterday = today - timedelta(days=2)
             qs = list(DailyPoints.objects.filter(date=day_before_yesterday, network=self.network,
                                                  member__uid__in=members).order_by(
-                '-starting_points').values_list('member__uid', flat=True))
+                '-daily_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
             except ValueError:
@@ -933,7 +933,7 @@ class Member(models.Model, CacheableMixin):
             previous_week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
             qs = list(WeeklyPoints.objects.filter(
                 date=previous_week_date, network=self.network, member__uid__in=members).order_by(
-                '-starting_points').values_list('member__uid', flat=True))
+                '-weekly_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
             except ValueError:
@@ -943,7 +943,7 @@ class Member(models.Model, CacheableMixin):
             month_date = MonthlyPoints.get_month_starting_day(today=last_month)
             qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network,
                                                    member__uid__in=members).order_by(
-                '-starting_points').values_list('member__uid', flat=True))
+                '-monthly_points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
             except ValueError:
@@ -955,7 +955,7 @@ class Member(models.Model, CacheableMixin):
             qs = list(MonthlyPoints.objects.filter(date__year=last_year,
                                                    member__uid__in=members).values(
                 'member').order_by('member').annotate(
-                points=Sum('starting_points')).order_by('-points').values_list('member__uid', flat=True))
+                points=Sum('monthly_points')).order_by('-points').values_list('member__uid', flat=True))
             try:
                 return list(qs).index(self.uid) + 1
             except ValueError:

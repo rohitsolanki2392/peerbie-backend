@@ -209,7 +209,7 @@ class InAppNotifications(gismodels.Model):
     def get_parent_type(self):
         parent_type = None
         if getattr(self.content, 'content', None) and self.content.content_type.model == 'issue':
-            parent_type = 'Issue'
+            parent_type = self.content.content.type_label.capitalize()
         elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
             parent_type = 'Post'
         return parent_type

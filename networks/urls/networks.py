@@ -7,7 +7,8 @@ from ..views.networks import (
     get_networks_for_type, get_network_referrals, get_engagements_for_network,
     get_user_details, get_user_membership_engagement_details, SubscriptionTemplateListViewBase,
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
-    UserStartDayTasks, UserItemsCountForDatesListView, TeamMemberListView
+    UserStartDayTasks, UserItemsCountForDatesListView, TeamMemberListView,
+    UserCalenderCountsListView
 )
 from ..views.members import MembershipListView, MembershipDetailView, \
     MembershipPrivacyListView
@@ -146,5 +147,7 @@ urlpatterns = [
          name='network-team-members'),
     path('<uuid:network_uid>/members/<slug:privacy_key>/',
          MembershipPrivacyListView.as_view(), name='list-privacy-members'),
+    path('<uuid:network_uid>/<str:username>/items_count/', UserCalenderCountsListView.as_view(),
+         name='network-user-calenderitem-count'),
 
 ]

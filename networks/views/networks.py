@@ -1996,3 +1996,130 @@ class TeamMemberListView(BaseView):
         team_members = MemberBaseSerializer(team_members, many=True).data
 
         return JsonResponse({"teamMembers": team_members}, status=200)
+
+
+class UserCalenderCountsListView(BaseView):
+
+    def get_dates(self, request):
+        """Get start date and end date from request."""
+        today = date.today()
+        end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+        start_of_month = today + relativedelta(day=1)
+
+        from_date = request.GET.get('from_date', None)
+        end_date = request.GET.get('end_date', None)
+        if from_date:
+            from_date = dparser.parse(from_date, fuzzy=True).date()
+        else:
+            from_date = start_of_month
+
+        if end_date:
+            end_date = dparser.parse(end_date, fuzzy=True).date()
+        else:
+            end_date = end_of_month
+        return from_date, end_date
+
+    def get(self, request, network_uid, username):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+        user = get_object_or_404(User, username=username)
+        member = Member.objects.filter(network=network, user=user).first()
+        if not member:
+            raise ErrorPermissions()
+        from_date, end_date = self.get_dates(request)
+
+        tasks = ToDo.objects.filter(user=user, status=Issue.Status.OPEN.value, network=network)
+        daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
+                                   created__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('created')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        one_off_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value,
+                                     one_off__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('one_off')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        monthly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.MONTHLY.value,
+                                     open_date__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('open_date')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        weekly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.WEEKLY.value,
+                                    open_date__date__range=[from_date, end_date]).annotate(
+            date=TruncDay('open_date')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        event_uids = RSVP.objects.filter(
+            network=network, user=user,
+            content_type=ContentType.objects.get_for_model(Post)).values_list('content_uid', flat=True)
+
+        queryset = Post.objects.filter(
+            network=network, author=user) | Post.objects.filter(uid__in=event_uids)
+
+        posts = queryset.filter(
+            network=network, author=user,
+            type__in=[Post.Types.MEETING.value, Post.Types.EVENT.value],
+            starts__date__range=[from_date, end_date],
+            state=Post.States.ACTIVE.value).annotate(
+            date=TruncDay('starts')).values("date").annotate(
+            created_count=Count('uid')).order_by("-date")
+        tmp_list = []
+        for task in daily_tasks:
+            task['type'] = ['task']
+            tmp_list.append(task)
+        daily_tasks = tmp_list
+        one_off_tmp = []
+        for task in one_off_tasks:
+            task['type'] = ['task']
+            one_off_tmp.append(task)
+
+        extra_lists = []
+        for dtask in daily_tasks:
+            for otask in one_off_tasks:
+                if otask['date'] == dtask['date']:
+                    dtask['created_count'] += otask['created_count']
+                else:
+                    extra_lists.append(
+                        {'date': otask['date'], 'created_count': otask['created_count'], 'type': ['task']})
+
+        if not daily_tasks:
+            extra_lists = one_off_tmp
+
+        daily_tasks.extend(extra_lists)
+        dates = [i['date'].date() for i in daily_tasks]
+        if weekly_tasks:
+            for task in weekly_tasks:
+                today = task['date'].date()
+                weekday = today.weekday()
+                start_delta = timedelta(days=weekday)
+                start_of_week = today - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+                if start_of_week < from_date:
+                    start_of_week = from_date
+                if end_of_week > end_date:
+                    end_of_week = end_date
+                for i in range((end_of_week - start_of_week).days):
+                    week_day = start_of_week + timedelta(days=i)
+                    if week_day not in dates:
+                        daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['task']})
+        if monthly_tasks:
+            for task in monthly_tasks:
+                today = task['date'].date()
+                end_of_month = today + relativedelta(day=1, months=+1, days=-1)
+                start_of_month = today + relativedelta(day=1)
+                if start_of_month < from_date:
+                    start_of_month = from_date
+                if end_of_month > end_date:
+                    end_of_month = end_date
+                for i in range((end_of_month - start_of_month).days):
+                    week_day = start_of_month + timedelta(days=i)
+                    if week_day not in dates:
+                        daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['task']})
+        if posts:
+            for post in posts:
+                week_day = post['date'].date()
+                if week_day not in dates:
+                    daily_tasks.append({'date': week_day, 'created_count': 1, 'type': ['post']})
+                else:
+                    for i in daily_tasks:
+                        if i['date'] == week_day:
+                            i['type'].append('post')
+
+        return JsonResponse({"data": daily_tasks}, status=200)

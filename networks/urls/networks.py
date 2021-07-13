@@ -27,6 +27,7 @@ from folders.views.folders import IssueCollectionsListView, IssueCollectionsCont
 from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView
 from folders.views.todolists import ToDoListListView
 from reports.views.todoreports import ToDoReportView, TimeSheetReportView, IssueReportView
+from reports.views.point_reports import PointLadderReportView
 from issues.views.customers import CustomerListView, CustomerStautsListView, \
     CustomersGroupedByStatusListView
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
@@ -121,6 +122,8 @@ urlpatterns = [
          name='network-timesheet-reports'),
     path('<uuid:network_uid>/issue-reports/', IssueReportView.as_view(),
          name='network-issue-reports'),
+    path('<uuid:network_uid>/point-reports/', PointLadderReportView.as_view(),
+         name='network-point-reports'),
     path('<uuid:network_uid>/rewards/', MemberRewardsView.as_view(),
          name='network-reports'),
     path('<uuid:network_uid>/customers/', CustomerListView.as_view(),

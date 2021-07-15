@@ -493,6 +493,7 @@ class NetworkDetailView(BaseView):
                 network_instance.privacy_settings = privacy_settings
             else:
                 network_instance.privacy_settings = None
+            network_instance.save()
             form.save_m2m(network_instance)
             network_instance.delete_from_cache()
             serializer = NetworkSerializer(instance=network, user=self.user)

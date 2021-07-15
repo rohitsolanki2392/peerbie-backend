@@ -294,7 +294,7 @@ class NetworkForm(forms.Form):
         try:
             images = self.data.getlist('logo') or self.data.getlist('images')
         except:
-            images = self.data['images']
+            images = self.data.get('images')
 
         # info_image_id = self.data.get('infoImage')
 

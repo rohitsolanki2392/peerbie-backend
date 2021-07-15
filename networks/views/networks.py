@@ -439,7 +439,8 @@ class NetworkDetailView(BaseView):
                         "customerExists": bool(member.customerExists)
                     },
                     'favorite_id': member.folder_id,
-                    'activity_notification_count': member.activity_notification_count
+                    'activity_notification_count': member.activity_notification_count,
+                    'privacy_settings': member.privacy_settings,
                 }
                 # result['membership']['start_day'] = UserActivityLog.objects.filter(
                 #     user=member.user, network=member.network,

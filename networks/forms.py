@@ -297,6 +297,8 @@ class NetworkForm(forms.Form):
             images = self.data.get('images')
 
         # info_image_id = self.data.get('infoImage')
+        if not images:
+            return
 
         # remove duplication without altering order
         images = [x for i, x in enumerate(images) if x not in images[i + 1:]]

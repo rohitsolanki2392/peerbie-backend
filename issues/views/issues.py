@@ -737,7 +737,10 @@ class ProjectsListView(IssueViewBase):
             else:
                 project.archived = False
             project.save()
-            project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+            if project.archived:
+                project = Project.archived_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+            else:
+                project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
             serializer = ProjectSerializer(instance=project, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -808,7 +811,10 @@ class ProjectDetailView(BaseView):
         project.user = self.user
         project.network = network
         project.save()
-        project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+        if project.archived:
+            project = Project.archived_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+        else:
+            project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
 
         serializer = ProjectSerializer(instance=project)
         return Response(serializer.data, status=status.HTTP_200_OK)

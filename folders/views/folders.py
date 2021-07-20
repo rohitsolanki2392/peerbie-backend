@@ -191,7 +191,10 @@ class FolderListView(BaseView):
                 Post.create_folder_post(folder)
                 folder.share_url = generate_branch_io_share_url(folder)
                 folder.save()
-                folder = Folder.objects.filter(uid=folder.uid).annotate_for_user(self.user)[0]
+                if folder.archived:
+                    folder = Folder.archived_objects.filter(uid=folder.uid).annotate_for_user(self.user)[0]
+                else:
+                    folder = Folder.objects.filter(uid=folder.uid).annotate_for_user(self.user)[0]
                 serializer = FolderSerializer(instance=folder, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -214,7 +217,6 @@ class FolderForUserListView(FolderListView):
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
-        # folders = Folder.objects.filter(issue_collection=False)
         queryset = Folder.objects.filter(user=user, issue_collection=False)
         # queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         # queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
@@ -368,7 +370,10 @@ class FolderDetailView(FolderListView):
                 folder.channel = None
             folder.save()
             folder.delete_from_cache()
-            folder = Folder.objects.filter(uid=folder_uid).annotate_for_user(self.user)[0]
+            if folder.archived:
+                folder = Folder.archived_objects.filter(uid=folder_uid).annotate_for_user(self.user)[0]
+            else:
+                folder = Folder.objects.filter(uid=folder_uid).annotate_for_user(self.user)[0]
             serializer = FolderSerializer(instance=folder, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
@@ -452,7 +457,10 @@ class FolderContentsView(FolderListView):
             else:
                 raise ErrorBadRequest(_('Content already exists in folder'))
             folder.delete_from_cache()
-            folder = Folder.objects.filter(uid=folder_uid).annotate_for_user(self.user)[0]
+            if folder.archived:
+                folder = Folder.archived_objects.filter(uid=folder_uid).annotate_for_user(self.user)[0]
+            else:
+                folder = Folder.objects.filter(uid=folder_uid).annotate_for_user(self.user)[0]
             serializer = FolderSerializer(instance=folder, user=self.user)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:

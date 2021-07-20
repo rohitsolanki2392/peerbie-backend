@@ -239,7 +239,10 @@ class ToDoListListView(BaseView):
                 Post.create_todolist_post(todolist)
                 todolist.share_url = generate_branch_io_share_url(todolist)
                 todolist.save()
-                todolist = ToDoList.objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
+                if todolist.archived:
+                    todolist = ToDoList.archived_objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
+                else:
+                    todolist = ToDoList.objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
                 serializer = FolderSerializer(instance=todolist, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -375,7 +378,10 @@ class ToDoListDetailView(BaseView):
                 todolist.channel = None
             todolist.save()
             todolist.delete_from_cache()
-            todolist = ToDoList.objects.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
+            if todolist.archived:
+                todolist = ToDoList.archived_objects.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
+            else:
+                todolist = ToDoList.objects.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
             serializer = FolderSerializer(instance=todolist, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:

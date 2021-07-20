@@ -29,7 +29,7 @@ from folders.views.todolists import ToDoListListView
 from reports.views.todoreports import ToDoReportView, TimeSheetReportView, IssueReportView
 from reports.views.point_reports import PointLadderReportView
 from issues.views.customers import CustomerListView, CustomerStautsListView, \
-    CustomersGroupedByStatusListView
+    CustomersGroupedByStatusListView, ArchivedCustomerListView
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
 from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView
 
@@ -152,5 +152,7 @@ urlpatterns = [
          MembershipPrivacyListView.as_view(), name='list-privacy-members'),
     path('<uuid:network_uid>/<str:username>/items_count/', UserCalenderCountsListView.as_view(),
          name='network-user-calenderitem-count'),
+    path('<uuid:network_uid>/archived_customers/', ArchivedCustomerListView.as_view(),
+         name='network-customers'),
 
 ]

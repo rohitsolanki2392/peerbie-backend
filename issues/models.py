@@ -149,7 +149,15 @@ class ToDoManager(models.Manager):
 class CustomerManager(models.Manager):
     """Filter objects that are Promotions"""
     def get_queryset(self):
-        return super(CustomerManager, self).get_queryset().filter(type=Issue.Types.CUSTOMER.value)
+        return super(CustomerManager, self).get_queryset().filter(
+            type=Issue.Types.CUSTOMER.value).exclude(status=Issue.Status.ARCHIVED.value)
+
+
+class ArchivedCustomerManager(models.Manager):
+    """Filter objects that are Promotions"""
+    def get_queryset(self):
+        return super(CustomerManager, self).get_queryset().filter(
+            type=Issue.Types.CUSTOMER.value, status=Issue.Status.ARCHIVED.value)
 
 
 class ToDoQueryset(IssueQuerySet):
@@ -174,6 +182,7 @@ class Issue(models.Model, CacheableMixin):
         CLOSED = 3
         POOL = 4
         RELEASED = 5
+        ARCHIVED = 6
 
     class PriorityType(CustomEnum):
         P1 = 0
@@ -821,6 +830,7 @@ class ToDo(Issue):
 
 class Customer(Issue):
     objects = CustomerManager.from_queryset(CustomerQueryset)()
+    archived_objects = ArchivedCustomerManager.from_queryset(CustomerQueryset)()
 
     class Meta:
         proxy = True

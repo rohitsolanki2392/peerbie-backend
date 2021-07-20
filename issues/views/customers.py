@@ -707,3 +707,22 @@ class CustomersGroupedByStatusListView(CustomerListView):
                 'customerCount': 0, status: types(k).name,
                 'slug': types.to_slug(k)})
         return JsonResponse({"data": resp}, status=200)
+
+
+class ArchivedCustomerListView(BaseView):
+
+    serializer_class = CustomerSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        else:
+            member = Member.objects.filter(network=network, user=self.user).first()
+
+        queryset = Customer.archived_objects.filter(network=network)
+
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)

@@ -439,7 +439,7 @@ class Issue(models.Model, CacheableMixin):
     @cached
     def post_uid(self):
         from folders.models import Folder
-        if self.folder_id:
+        if self.folder_id and Folder.objects.filter(uid=self.folder_id).exists():
             return Folder.objects.filter(uid=self.folder_id).only('uid').first().post_uid
         return None
 

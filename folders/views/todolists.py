@@ -33,6 +33,62 @@ WEBUSERNAME = settings.WEBUSERNAME
 web_user = User.objects.get(username=WEBUSERNAME)
 
 
+class ArchivedToDoListListView(BaseView):
+    """
+    Lists all the todolists.
+
+    url: alpha/networks/<network_uid>/todolists/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = FolderSerializer
+
+    def get(self, request, network_uid):
+        collaboration = self.request.GET.get('collaboration', None)
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
+
+        todolists = ToDoList.archived_objects.filter(network=network)
+        author_todolists = todolists.filter(user=self.user, network=network)
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        # Fulltext filter
+        params = self.request.GET
+
+        channel_uid = params.get("channel", None)
+        collaboration = params.get('collaboration', None)
+
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        queryset = author_todolists | queryset
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(
+                Q(name__icontains=query) |
+                Q(user__first_name__icontains=query) |
+                Q(user__last_name__icontains=query) |
+                Q(content_privacy__icontains=query)
+
+            )
+        if collaboration:
+            collaboration = True if collaboration == 'true' else False
+            queryset = queryset.filter(collaboration=collaboration)
+        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'network').distinct()
+        queryset = queryset.annotate_for_user(self.user).with_post()
+
+        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
+
+
 class ToDoListListView(BaseView):
     """
     Lists all the todolists.
@@ -153,6 +209,12 @@ class ToDoListListView(BaseView):
             elif collaboration in ['False', 'false', False, 0, '0']:
                 collaboration = False
             data['collaboration'] = collaboration
+            archived = data.get('archived', False)
+            if archived in ['True', 'true', True, 1, '1']:
+                archived = True
+            else:
+                archived = False
+            data['archived'] = collaboration
             form = FolderForm(data)
 
             if form.is_valid():
@@ -294,6 +356,12 @@ class ToDoListDetailView(BaseView):
         elif collaboration in ['False', 'false', False, 0, '0']:
             collaboration = False
         data['collaboration'] = collaboration
+        archived = data.get('archived', False)
+        if archived in ['True', 'true', True, 1, '1']:
+            archived = True
+        else:
+            archived = False
+        data['archived'] = collaboration
 
         form = FolderForm(data, instance=todolist)
         if form.is_valid():

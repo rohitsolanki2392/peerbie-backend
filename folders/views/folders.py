@@ -135,7 +135,7 @@ class FolderListView(BaseView):
             data = self.data.copy()
             custom_privacy = data.get('custom_privacy', None)
             content_privacy = data.get('content_privacy', None)
-
+            archived = data.get('archived', False)
             channel = data.get('channel', None)
             network = data.get('network', None)
             if network and not Network.objects.filter(uid=network).exists():
@@ -162,6 +162,12 @@ class FolderListView(BaseView):
             elif collaboration in ['False', 'false', False, 0, '0']:
                 collaboration = False
             data['collaboration'] = collaboration
+            if archived in ['True', 'true', True, 1, '1']:
+                archived = True
+            else:
+                archived = False
+            data['archived'] = collaboration
+
             form = FolderForm(data)
 
             if form.is_valid():
@@ -318,6 +324,7 @@ class FolderDetailView(FolderListView):
         data = self.data.copy()
 
         channel = data.get('channel', None)
+        archived = data.get('archived', False)
         network = folder.network
         if channel:
             if not Channel.objects.filter(uid=channel).exists():
@@ -343,6 +350,11 @@ class FolderDetailView(FolderListView):
         elif collaboration in ['False', 'false', False, 0, '0']:
             collaboration = False
         data['collaboration'] = collaboration
+        if archived in ['True', 'true', True, 1, '1']:
+            archived = True
+        elif archived in ['False', 'false', False, 0, '0']:
+            archived = False
+        data['archived'] = archived
 
         form = FolderForm(data, instance=folder)
         if form.is_valid():
@@ -673,3 +685,67 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
             else:
                 raise ErrorCredentials()
             return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ArchivedFoldersListView(BaseView):
+    """
+    Lists all the issue collections.
+
+    url: alpha/networks/<network_uid>/archived_folder/
+    """
+
+    serializer_class = FolderSerializer
+
+    def get(self, request, network_uid):
+        collaboration = self.request.GET.get('collaboration', None)
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+
+        network = get_object_or_404(Network.objects.only('uid'), uid=network_uid)
+        folders = Folder.archived_objects.filter(network=network, issue_collection=True)
+        author_folders = folders.filter(user=self.user)
+        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+
+        # Fulltext filter
+        params = self.request.GET
+
+        # network = params.get('network', None)
+        channel_uid = params.get("channel", None)
+        collaboration = params.get('collaboration', None)
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        queryset = queryset | author_folders
+
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        if 'status' in params:
+            status = params.get('status')
+            queryset = queryset.filter(slug__icontains=status)
+        if 'product' in params:
+            product = params.get('product')
+            queryset = queryset.filter(slug__icontains=product)
+
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(name__icontains=query)
+        if collaboration:
+            collaboration = True if collaboration == 'true' else False
+            queryset = queryset.filter(collaboration=collaboration)
+
+        in_progess_collection = queryset.filter(slug__icontains='in_progress').annotate_for_user(self.user)
+        open_collection = queryset.filter(slug__icontains='open').annotate_for_user(self.user)
+        fixed_collection = queryset.filter(slug__icontains='fixed').annotate_for_user(self.user)
+        closed_collection = queryset.filter(slug__icontains='closed').annotate_for_user(self.user)
+        pool_collection = queryset.filter(slug__icontains='pool').annotate_for_user(self.user)
+        released_collection = queryset.filter(slug__icontains='released').annotate_for_user(self.user)
+
+        queryset = list(chain(in_progess_collection, open_collection, fixed_collection,
+                        closed_collection, pool_collection, released_collection))
+        # queryset = queryset.distinct()
+
+        return self.paginate(queryset)

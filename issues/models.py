@@ -150,14 +150,14 @@ class CustomerManager(models.Manager):
     """Filter objects that are Promotions"""
     def get_queryset(self):
         return super(CustomerManager, self).get_queryset().filter(
-            type=Issue.Types.CUSTOMER.value).exclude(status=Issue.Status.ARCHIVED.value)
+            type=Issue.Types.CUSTOMER.value)
 
 
-class ArchivedCustomerManager(models.Manager):
-    """Filter objects that are Promotions"""
-    def get_queryset(self):
-        return super(CustomerManager, self).get_queryset().filter(
-            type=Issue.Types.CUSTOMER.value, status=Issue.Status.ARCHIVED.value)
+# class ArchivedCustomerManager(models.Manager):
+#     """Filter objects that are Promotions"""
+#     def get_queryset(self):
+#         return super(CustomerManager, self).get_queryset().filter(
+#             type=Issue.Types.CUSTOMER.value, status=Issue.Status.ARCHIVED.value)
 
 
 class ToDoQueryset(IssueQuerySet):
@@ -182,7 +182,6 @@ class Issue(models.Model, CacheableMixin):
         CLOSED = 3
         POOL = 4
         RELEASED = 5
-        ARCHIVED = 6
 
     class PriorityType(CustomEnum):
         P1 = 0
@@ -669,10 +668,26 @@ class Issue(models.Model, CacheableMixin):
     #     super(Issue, self).delete(*args, **kwargs)
 
 
+class BaseManager(models.Manager):
+    """Filter objects that are Promotions"""
+
+    def get_queryset(self):
+        return super(BaseManager, self).get_queryset().exclude(archived=True)
+
+
+class ArchivedManager(models.Manager):
+    def get_queryset(self):
+        return super(ArchivedManager, self).get_queryset().exclude(archived=False)
+
+
 class Product(models.Model):
     """
     Categories to sort the posts.
     """
+
+    objects = BaseManager.from_queryset(QuerySet)()
+    archived_objects = ArchivedManager.from_queryset(QuerySet)()
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     created = models.DateTimeField(auto_now_add=True)
@@ -686,6 +701,7 @@ class Product(models.Model):
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
+    archived = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
@@ -734,6 +750,9 @@ class Project(models.Model):
     """
     Projects to sort the issues.
     """
+    objects = BaseManager.from_queryset(ProjectQuerySet)()
+    archived_objects = ArchivedManager.from_queryset(ProjectQuerySet)()
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     created = models.DateTimeField(auto_now_add=True)
@@ -750,7 +769,7 @@ class Project(models.Model):
     start_date = models.DateTimeField(null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
 
-    objects = models.Manager.from_queryset(ProjectQuerySet)()
+    archived = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
@@ -830,7 +849,6 @@ class ToDo(Issue):
 
 class Customer(Issue):
     objects = CustomerManager.from_queryset(CustomerQueryset)()
-    archived_objects = ArchivedCustomerManager.from_queryset(CustomerQueryset)()
 
     class Meta:
         proxy = True

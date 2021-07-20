@@ -166,7 +166,7 @@ class FolderListView(BaseView):
                 archived = True
             else:
                 archived = False
-            data['archived'] = collaboration
+            data['archived'] = archived
 
             form = FolderForm(data)
 

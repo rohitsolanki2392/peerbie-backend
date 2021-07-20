@@ -214,7 +214,7 @@ class ToDoListListView(BaseView):
                 archived = True
             else:
                 archived = False
-            data['archived'] = collaboration
+            data['archived'] = archived
             form = FolderForm(data)
 
             if form.is_valid():
@@ -364,7 +364,7 @@ class ToDoListDetailView(BaseView):
             archived = True
         else:
             archived = False
-        data['archived'] = collaboration
+        data['archived'] = archived
 
         form = FolderForm(data, instance=todolist)
         if form.is_valid():

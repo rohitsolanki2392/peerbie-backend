@@ -552,7 +552,7 @@ class CustomerForm(forms.Form):
 
     products = forms.CharField(required=False)
     status = forms.ChoiceField(
-        choices=Issue.Status.as_user_friendly_slugs(),
+        choices=Customer.Status.as_user_friendly_slugs(),
         required=False
     )
     estimate = forms.FloatField(required=False, initial=0, min_value=0)
@@ -657,7 +657,7 @@ class CustomerForm(forms.Form):
         self.instance = kwargs.pop('instance', None)
 
         # Do the normal initialization
-        super(IssueForm, self).__init__(*args, **kwargs)
+        super(CustomerForm, self).__init__(*args, **kwargs)
 
         # Prepopulate if the user passes an instance
         if self.instance is not None:
@@ -893,8 +893,8 @@ class CustomerForm(forms.Form):
                 if not upload:
                     return
                 upload = upload[0]
-            if not Attachment.objects.filter(issue=instance, upload=upload).exists():
-                photo = Attachment(issue=instance, upload=upload)
+            if not Attachment.objects.filter(customer=instance, upload=upload).exists():
+                photo = Attachment(customer=instance, upload=upload)
                 photo.type = Attachment.AttachmentTypes.PHOTO.value
                 photo.save()
                 # if not GalleryItem.objects.filter(gallery__content_uid=instance.content_uid,
@@ -905,7 +905,7 @@ class CustomerForm(forms.Form):
 
     def save_url(self, instance):
         # Attachment.objects.filter(issue=instance).delete()
-        Attachment.objects.filter(issue=instance).delete()
+        Attachment.objects.filter(customer=instance).delete()
         # if not instance.type == Issue.Types.EVENT.value:
         url = self.cleaned_data.get('url')
         attachment = Attachment(customer=instance)
@@ -917,9 +917,9 @@ class CustomerForm(forms.Form):
     def save_location(self, instance):
         location = self.cleaned_data.get('location')
         location = Location.objects.get(uid=location)
-        Attachment.objects.filter(issue=instance).delete()
+        Attachment.objects.filter(customer=instance).delete()
         if not Attachment.objects.filter(issue=instance, location=location).exists():
-            attachment = Attachment(issue=instance)
+            attachment = Attachment(customer=instance)
             attachment.location = location
             attachment.type = Attachment.AttachmentTypes.LOCATION.value
             attachment.save()
@@ -934,10 +934,10 @@ class CustomerForm(forms.Form):
     def save_member(self, instance):
         member = self.cleaned_data.get('member')
         member = Member.objects.get(uid=member)
-        Attachment.objects.filter(issue=instance).delete()
+        Attachment.objects.filter(customer=instance).delete()
         # Attachment.objects.filter(
         #     issue=instance, type=Attachment.AttachmentTypes.MEMBER.value).exclude(member=member).delete()
-        attachment = Attachment(issue=instance)
+        attachment = Attachment(customer=instance)
         attachment.member = member
         attachment.type = Attachment.AttachmentTypes.MEMBER.value
         attachment.save()
@@ -963,6 +963,6 @@ class CustomerForm(forms.Form):
                 if upload.filter(owner=instance.user).exists():
                     upload = upload.filter(owner=instance.user)
                 upload = upload[0]
-            attachment = Attachment(issue=instance, upload=upload)
+            attachment = Attachment(customer=instance, upload=upload)
             attachment.type = Attachment.AttachmentTypes.from_slug(attachment_type)
             attachment.save()

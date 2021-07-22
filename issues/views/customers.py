@@ -173,14 +173,7 @@ class CustomerListView(BaseView):
         if 'date' in params:
             sorting = True
             created_date = dparser.parse(params.get('date'), fuzzy=True)
-            filter_conditions.append(
-                Q(created__date=created_date.date(), repeat_cycle=Customer.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date.date(), repeat_cycle=Customer.RepeatCycles.ONE_OFF.value))
-            # queryset = queryset.filter(
-            #     Q(created__date=created_date.date(), repeat_cycle=Customer.RepeatCycles.DAILY.value) |
-            #     Q(one_off__date=created_date.date(),
-            #       repeat_cycle=Customer.RepeatCycles.ONE_OFF.value)).order_by('created')
-
+            filter_conditions.append(Q(created__date=created_date.date()))
         if 'closed' in params:
             closed = params.get('closed')
             if closed == 'Today':
@@ -225,21 +218,21 @@ class CustomerListView(BaseView):
 
         if due_date:
             sorting = True
-            queryset = queryset.order_by('repeat_cycle')
+            queryset = queryset.order_by('-created')
 
         if sort_priority:
             sorting = True
-            queryset = queryset.order_by('priority', 'repeat_cycle')
+            queryset = queryset.order_by('-created')
 
         if 'assignee' in params:
             sorting = True
-            queryset = queryset.order_by('assignee__first_name', 'priority')
+            queryset = queryset.order_by('assignee__first_name')
 
         if sort_name:
             sorting = True
             queryset = queryset.order_by('title')
         if not sorting:
-            queryset = queryset.distinct().order_by('repeat_cycle')
+            queryset = queryset.distinct().order_by('-created')
         return queryset
 
     def post(self, request, network_uid):

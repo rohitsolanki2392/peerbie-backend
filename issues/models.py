@@ -848,6 +848,61 @@ class ToDo(Issue):
         proxy = True
 
 
+class CustomerQueryset(QuerySet):
+
+    def annotate_for_user(self, user):
+        """Appends the relationships to the users to the results of the queryset"""
+
+        customer_ct = ContentType.objects.get_for_model(Customer)
+
+        return self.extra(select=SortedDict([
+                         ('rel_like', 'select uid from generic_like where \
+                            generic_like.content_uid=issues_customer.uid \
+                            and generic_like.content_type_id=%s \
+                            and generic_like.user_id=%s limit 1'),
+                         ('rel_flagged', 'select uid from generic_flag where \
+                            generic_flag.content_uid=issues_customer.uid \
+                            and generic_flag.content_type_id=%s \
+                            and generic_flag.user_id=%s limit 1'),
+                         ('rel_muted', 'select uid from notifications_usercontentnotification where \
+                            notifications_usercontentnotification.content_uid=issues_customer.uid \
+                            and notifications_usercontentnotification.content_type_id=%s \
+                            and notifications_usercontentnotification.user_id=%s limit 1'),
+                         ('rel_reminder', 'select uid from generic_reminder where \
+                            generic_reminder.content_uid=issues_customer.uid \
+                            and generic_reminder.content_type_id=%s \
+                            and generic_reminder.user_id=%s limit 1'),
+                         ('user_items', '''select array_to_string(array_agg(distinct "uid"),', ') as uids from issues_customer where \
+                            issues_customer.user_id=%s \
+                            or issues_customer.assignee_id=%s'''),
+
+        ]),
+            select_params=(customer_ct.pk, user.pk, customer_ct.pk, user.pk,
+                           customer_ct.pk, user.pk, customer_ct.pk, user.pk,
+                           user.pk, user.pk))
+
+    def for_custom_users(self, user_ids):
+        """
+        Filters the queryset to only return those deals that belong to a merchant.
+        """
+        uids = []
+        for user_id in user_ids:
+            if self.filter(custom_privacy__icontains=user_id).exists():
+                uids.extend(self.filter(custom_privacy__icontains=user_id).values_list('uid', flat=True))
+        uids = set(uids)
+        return self.filter(uid__in=uids)
+
+    def fulltext(self, string):
+
+        if not string:
+            return self
+
+        return self.annotate(search=SearchVector('title', 'description')).filter(
+            Q(search=SearchQuery(string)) | Q(title__icontains=string) |
+            Q(description__icontains=string) | Q(user__username__icontains=string) |
+            Q(user__first_name__icontains=string) | Q(user__last_name__icontains=string))
+
+
 class Customer(models.Model, CacheableMixin):
 
     class Status(CustomEnum):
@@ -882,6 +937,8 @@ class Customer(models.Model, CacheableMixin):
         POST_SALES = 1
         SALES = 2
         SERVICES = 3
+
+    objects = models.Manager.from_queryset(CustomerQueryset)()
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)

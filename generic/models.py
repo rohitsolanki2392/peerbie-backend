@@ -38,7 +38,7 @@ from utils.datastructures import CustomEnum
 from users.models import Profile
 from notifications.models import InAppNotifications, InAppNotificationType
 from posts.models import Post
-from issues.models import Issue
+from issues.models import Issue, Customer
 # from search.utils.postgresql import generate_tsquery
 # from signals import generic_deleted
 
@@ -442,7 +442,7 @@ class CommentQuerySet(QuerySet):
 
 
 class Comment(CacheableMixin, GenericBase):
-    __supported_types__ = (Location, Post, GalleryItem, Issue)
+    __supported_types__ = (Location, Post, GalleryItem, Issue, Customer)
     __detail_view_name__ = 'user-comments-detail'
     __form_for_fields__ = CommentForm
 
@@ -622,7 +622,9 @@ class CommentAttachment(models.Model):
 
 
 class Flag(GenericBase):
-    __supported_types__ = (Location, GalleryItem, Post, Network, Member, Comment, Issue)
+    __supported_types__ = (
+        Location, GalleryItem, Post, Network, Member, Comment, Issue,
+        Customer)
     __detail_view_name__ = 'user-flags-detail'
     __form_for_fields__ = FlagForm
 
@@ -1400,7 +1402,7 @@ class RSVP(GenericBase):
 
 
 class Like(GenericBase):
-    __supported_types__ = (GalleryItem, Post, Comment, Location, Issue)
+    __supported_types__ = (GalleryItem, Post, Comment, Location, Issue, Customer)
     __detail_view_name__ = 'user-likes-detail'
 
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
@@ -1570,7 +1572,7 @@ class Share(GenericBase):
 
 
 class Reminder(GenericBase):
-    __supported_types__ = (Post, Issue)
+    __supported_types__ = (Post, Issue, Customer)
     __detail_view_name__ = 'user-reminders-detail'
 
     class ReminderPeriod(CustomEnum):

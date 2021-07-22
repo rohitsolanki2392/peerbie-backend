@@ -26,6 +26,20 @@ from users.models import get_user_full_name
 from utils.datastructures import formatted_privacy_settings
 
 
+class FolderManager(models.Manager):
+    """Filter objects that are Promotions"""
+
+    def get_queryset(self):
+        return super(FolderManager, self).get_queryset().exclude(
+            archived=True)
+
+
+class ArchivedManager(models.Manager):
+    def get_queryset(self):
+        return super(ArchivedManager, self).get_queryset().exclude(
+            archived=False)
+
+
 class FolderQuerySet(QuerySet):
 
     def annotate_for_user(self, user):
@@ -66,7 +80,17 @@ class ToDoListManager(models.Manager):
 
     def get_queryset(self):
         return super(ToDoListManager, self).get_queryset().filter(
-            issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)
+            issue_collection=True,
+            collection_type=Folder.CollectionTypes.TODOLIST.value).exclude(
+            archived=True)
+
+
+class ArchivedToDoListManager(models.Manager):
+    def get_queryset(self):
+        return super(ArchivedToDoListManager, self).get_queryset().filter(
+            issue_collection=True,
+            collection_type=Folder.CollectionTypes.TODOLIST.value).exclude(
+            archived=False)
 
 
 class ToDoListQueryset(FolderQuerySet):
@@ -87,7 +111,8 @@ class Folder(CacheableMixin, models.Model):
         ISSUE = 1
         TODOLIST = 2
 
-    objects = models.Manager.from_queryset(FolderQuerySet)()
+    objects = FolderManager.from_queryset(FolderQuerySet)()
+    archived_objects = ArchivedManager.from_queryset(FolderQuerySet)()
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=150, null=True, blank=True)
@@ -116,6 +141,7 @@ class Folder(CacheableMixin, models.Model):
         choices=CollectionTypes.as_user_friendly(), blank=True, null=True)
     one_off = models.DateTimeField(null=True, blank=True)
     open_count = models.IntegerField(null=True, blank=True)
+    archived = models.BooleanField(default=False)
 
     def __str__(self):
         return "%s - %s" % (self.user.get_username(), self.name)
@@ -464,6 +490,7 @@ class FolderContents(models.Model):
 class ToDoList(Folder):
 
     objects = ToDoListManager.from_queryset(ToDoListQueryset)()
+    archived_objects = ArchivedToDoListManager.from_queryset(ToDoListQueryset)()
 
     class Meta:
         proxy = True

@@ -1,14 +1,14 @@
-import math
+# import math
 from functools import reduce
-from decimal import Decimal
+# from decimal import Decimal
 from django.http import JsonResponse
 
 
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 
-from dateutil.relativedelta import relativedelta
-from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
+# from dateutil.relativedelta import relativedelta
+# from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
 
 from django.utils.translation import ugettext as _
 
@@ -31,7 +31,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from ..models import Customer, Attachment, Product
-from ..forms import IssueForm
+from ..forms import CustomerForm
 from ..serializers import CustomerSerializer
 
 from utils.helpers import get_privacy_filtered_results
@@ -173,14 +173,7 @@ class CustomerListView(BaseView):
         if 'date' in params:
             sorting = True
             created_date = dparser.parse(params.get('date'), fuzzy=True)
-            filter_conditions.append(
-                Q(created__date=created_date.date(), repeat_cycle=Customer.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date.date(), repeat_cycle=Customer.RepeatCycles.ONE_OFF.value))
-            # queryset = queryset.filter(
-            #     Q(created__date=created_date.date(), repeat_cycle=Customer.RepeatCycles.DAILY.value) |
-            #     Q(one_off__date=created_date.date(),
-            #       repeat_cycle=Customer.RepeatCycles.ONE_OFF.value)).order_by('created')
-
+            filter_conditions.append(Q(created__date=created_date.date()))
         if 'closed' in params:
             closed = params.get('closed')
             if closed == 'Today':
@@ -225,21 +218,21 @@ class CustomerListView(BaseView):
 
         if due_date:
             sorting = True
-            queryset = queryset.order_by('repeat_cycle')
+            queryset = queryset.order_by('-created')
 
         if sort_priority:
             sorting = True
-            queryset = queryset.order_by('priority', 'repeat_cycle')
+            queryset = queryset.order_by('-created')
 
         if 'assignee' in params:
             sorting = True
-            queryset = queryset.order_by('assignee__first_name', 'priority')
+            queryset = queryset.order_by('assignee__first_name')
 
         if sort_name:
             sorting = True
             queryset = queryset.order_by('title')
         if not sorting:
-            queryset = queryset.distinct().order_by('repeat_cycle')
+            queryset = queryset.distinct().order_by('-created')
         return queryset
 
     def post(self, request, network_uid):
@@ -280,7 +273,7 @@ class CustomerListView(BaseView):
             if products and not valid_products:
                 raise ErrorBadRequest('Invalid products')
 
-            form = IssueForm(data)
+            form = CustomerForm(data)
 
             if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
                 raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
@@ -330,7 +323,7 @@ class CustomerListView(BaseView):
 
                 customer.share_url = generate_branch_io_share_url(customer)
                 customer.save()
-                multiple_customers = [customer]
+                # multiple_customers = [customer]
 
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
@@ -346,37 +339,38 @@ class CustomerListView(BaseView):
                             if user not in customer.mentioned_users.all():
                                 customer.mentioned_users.add(user)
                 for product in valid_products:
-                    new_customer = customer
-                    new_customer.pk = None
+                    customer.products.add(product)
+                    # new_customer = customer
+                    # new_customer.pk = None
+                    # # new_customer.save()
+                    # new_customer.product = product
+                    # # new_customer.title = '[%s] - %s' % (new_customer.product.slug, title)
                     # new_customer.save()
-                    new_customer.product = product
-                    # new_customer.title = '[%s] - %s' % (new_customer.product.slug, title)
-                    new_customer.save()
-                    new_customer.share_url = generate_branch_io_share_url(customer)
-                    new_customer.save()
-                    attachment_type = data.get('attachment_type', None)
-                    if data.get('images', None):
-                        image_saved = True
-                        form.save_m2m(new_customer)
+                    # new_customer.share_url = generate_branch_io_share_url(customer)
+                    # new_customer.save()
+                    # attachment_type = data.get('attachment_type', None)
+                    # if data.get('images', None):
+                    #     image_saved = True
+                    #     form.save_m2m(new_customer)
 
-                    if attachment_type:
-                        if Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                                Attachment.AttachmentTypes.PHOTO.value:
-                            if not image_saved:
-                                form.save_m2m(new_customer)
-                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                                Attachment.AttachmentTypes.URL.value:
-                            form.save_url(new_customer)
-                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                                Attachment.AttachmentTypes.LOCATION.value:
-                            form.save_location(new_customer)
-                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                                Attachment.AttachmentTypes.MEMBER.value:
-                            form.save_member(new_customer)
-                        else:
-                            form.save_attachment(customer, attachment_type)
-                    # Folder.fetch_and_assign_customer(new_customer, assign_folder=assign_folder)
-                    multiple_customers.append(new_customer)
+                    # if attachment_type:
+                    #     if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                    #             Attachment.AttachmentTypes.PHOTO.value:
+                    #         if not image_saved:
+                    #             form.save_m2m(new_customer)
+                    #     elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                    #             Attachment.AttachmentTypes.URL.value:
+                    #         form.save_url(new_customer)
+                    #     elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                    #             Attachment.AttachmentTypes.LOCATION.value:
+                    #         form.save_location(new_customer)
+                    #     elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                    #             Attachment.AttachmentTypes.MEMBER.value:
+                    #         form.save_member(new_customer)
+                    #     else:
+                    #         form.save_attachment(customer, attachment_type)
+                    # # Folder.fetch_and_assign_customer(new_customer, assign_folder=assign_folder)
+                    # multiple_customers.append(new_customer)
 
                 customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
                 serializer = CustomerSerializer(instance=customer, network=self.network, user=self.user)
@@ -417,7 +411,7 @@ class CustomerDetailView(CustomerListView):
 
     def put(self, request, customer_uid):
         customer = get_object_or_404(Customer, pk=customer_uid)
-        old_status = customer.status
+        # old_status = customer.status
         data = self.data
 
         content_privacy = data.get('content_privacy', None)
@@ -432,7 +426,7 @@ class CustomerDetailView(CustomerListView):
             data.pop("images")
             data.setlist('images', images)
 
-        form = IssueForm(data, instance=customer)
+        form = CustomerForm(data, instance=customer)
         if form.is_valid():
             customer = form.save()
             customer.content_privacy = content_privacy
@@ -482,44 +476,44 @@ class CustomerDetailView(CustomerListView):
                 else:
                     form.save_attachment(customer, attachment_type)
             if not image_saved and not attachment_type:
-                Attachment.objects.filter(issue=customer).delete()
+                Attachment.objects.filter(customer=customer).delete()
             customer.save()
 
-            if old_status != customer.status:
-                if customer.status == Customer.Status.IN_PROGRESS.value:
-                    customer.assignee = self.user
-                    customer.in_progress_date = datetime.now()
-                if customer.status == Customer.Status.OPEN.value:
-                    customer.open_date = datetime.now()
-                    # remove_reward.delay(customer.uid, 'customer')
-                    customer.number_of_opens += 1
+            # if old_status != customer.status:
+            #     if customer.status == Customer.Status.IN_PROGRESS.value:
+            #         customer.assignee = self.user
+            #         customer.in_progress_date = datetime.now()
+            #     if customer.status == Customer.Status.OPEN.value:
+            #         customer.open_date = datetime.now()
+            #         # remove_reward.delay(customer.uid, 'customer')
+            #         customer.number_of_opens += 1
 
-                if customer.status == Customer.Status.CLOSED.value:
-                    customer.closed_date = datetime.now()
-                    diff = customer.closed_date - customer.open_date
-                    customer.elapsed_time += diff.days
+            #     if customer.status == Customer.Status.CLOSED.value:
+            #         customer.closed_date = datetime.now()
+            #         diff = customer.closed_date - customer.open_date
+            #         customer.elapsed_time += diff.days
 
-                if customer.status == Customer.Status.FIXED.value:
-                    customer.fix_date = datetime.now()
-                    diff = relativedelta(customer.fix_date, customer.in_progress_date)
-                    hours, minutes = diff.hours, diff.minutes
-                    working_days = len(list(rrule(
-                        DAILY, dtstart=customer.in_progress_date, until=customer.fix_date,
-                        byweekday=(MO, TU, WE, TH, FR))))
-                    if working_days:
-                        working_days -= 1
-                    total_hours = working_days * 8
-                    if hours > 8:
-                        total_hours += 8
-                    else:
-                        total_hours += hours
-                    minutes = "0%s" % minutes if minutes <= 9 else minutes
-                    development_time = Decimal(customer.development_time) + Decimal("%s.%s" % (total_hours, minutes))
-                    frac, whole = math.modf(development_time)
-                    if frac > 0.60:
-                        customer.development_time = round(whole + 1 + frac - 0.60, 2)
-                    else:
-                        customer.development_time = development_time
+            #     if customer.status == Customer.Status.FIXED.value:
+            #         customer.fix_date = datetime.now()
+            #         diff = relativedelta(customer.fix_date, customer.in_progress_date)
+            #         hours, minutes = diff.hours, diff.minutes
+            #         working_days = len(list(rrule(
+            #             DAILY, dtstart=customer.in_progress_date, until=customer.fix_date,
+            #             byweekday=(MO, TU, WE, TH, FR))))
+            #         if working_days:
+            #             working_days -= 1
+            #         total_hours = working_days * 8
+            #         if hours > 8:
+            #             total_hours += 8
+            #         else:
+            #             total_hours += hours
+            #         minutes = "0%s" % minutes if minutes <= 9 else minutes
+            #         development_time = Decimal(customer.development_time) + Decimal("%s.%s" % (total_hours, minutes))
+            #         frac, whole = math.modf(development_time)
+            #         if frac > 0.60:
+            #             customer.development_time = round(whole + 1 + frac - 0.60, 2)
+            #         else:
+            #             customer.development_time = development_time
             customer.save()
             customer.delete_from_cache()
             customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
@@ -707,3 +701,22 @@ class CustomersGroupedByStatusListView(CustomerListView):
                 'customerCount': 0, status: types(k).name,
                 'slug': types.to_slug(k)})
         return JsonResponse({"data": resp}, status=200)
+
+
+# class ArchivedCustomerListView(BaseView):
+
+#     serializer_class = CustomerSerializer
+
+#     def get(self, request, network_uid):
+#         network = get_object_or_404(Network, pk=network_uid)
+
+#         if not Member.objects.filter(network=network, user=self.user).exists():
+#             raise ErrorCredentials()
+#         else:
+#             member = Member.objects.filter(network=network, user=self.user).first()
+
+#         queryset = Customer.archived_objects.filter(network=network)
+
+#         queryset = get_privacy_filtered_results(member, queryset, self.user)
+#         queryset = queryset.annotate_for_user(self.user)
+#         return self.paginate(queryset)

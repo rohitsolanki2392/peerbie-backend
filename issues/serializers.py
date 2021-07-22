@@ -303,7 +303,6 @@ class CustomerSerializer(BaseModelSerializer):
             'custom_privacy': obj.formatted_custom_privacy,
             'mentioned_users': self.get_mentioned_users(obj),
             'hashtags': obj.hashtags,
-            'type': obj.type_label,
             'attachment_details': obj.attachment_details,
             'status': obj.status_label,
             'closed_date': obj.closed_date,
@@ -313,7 +312,7 @@ class CustomerSerializer(BaseModelSerializer):
             'channel': obj.get_channel,
             'last_comments': obj.last_comments,
             'last_likes': obj.last_likes,
-            'product': obj.get_product,
+            'products': obj.get_products,
             'likes_count': obj.likes_count,
         }
 

@@ -12,6 +12,7 @@ import dateutil.parser as dparser
 from urllib.parse import urlparse
 
 # from django.db.models.functions import Cast
+from django.core.exceptions import ValidationError
 from rest_framework import generics
 # import dateutil.parser as dparser
 # from collections import OrderedDict
@@ -2138,11 +2139,17 @@ class AwardRewardToTeamMemberView(BaseView):
         if not manager:
             raise ErrorPermissions()
         member_id = request.POST.get('member_uid')
-        member = Member.objects.filter(uid=member_id).first()
+        try:
+            member = Member.objects.filter(uid=member_id).first()
+        except ValueError:
+            member = None
+        except ValidationError:
+            member = None
+
         points = request.POST.get('points', 0)
         try:
             if isinstance(points, str):
-                points = int(points)
+                points = int(float(points))
         except:
             points = 0
         if points <= 0:

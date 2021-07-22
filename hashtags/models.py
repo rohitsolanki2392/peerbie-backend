@@ -62,12 +62,12 @@ class HashTag(models.Model):
 
     @property
     def get_customers(self):
-        from issues.models import Issue
+        from issues.models import Customer
         from django.contrib.contenttypes.models import ContentType
-        uids = list(self.issue_set.filter(type=Issue.Types.CUSTOMER.value).values_list('uid', flat=True))
+        uids = list(self.customer_set.values_list('uid', flat=True))
         uids.extend(list(self.tags_comments.filter(
-            content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)))
-        return Issue.objects.filter(uid__in=uids, type=Issue.Types.CUSTOMER.value).distinct().order_by('-created')
+            content_type=ContentType.objects.get_for_model(Customer)).values_list('content_uid', flat=True)))
+        return Customer.objects.filter(uid__in=uids).distinct().order_by('-created')
 
     # def get_contents(self, content):
     #     if content == 'offers':

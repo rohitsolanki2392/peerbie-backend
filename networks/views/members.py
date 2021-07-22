@@ -599,7 +599,7 @@ class UserMembershipListView(BaseView):
 
                     if invite and member.network.reward_trigger.filter(slug='network-invite').exists():
                         reward_trigger = RewardTrigger.objects.get(slug='network-invite')
-                        Reward.assign_to_user(user=invite.invited_user, credit_value=reward_trigger.amount,
+                        Reward.assign_to_user(user=invite.invited_user,
                                               context=member.network, reward_trigger=reward_trigger)
 
                     if Member.objects.filter(user=invite.invited_user, network=member.network).exists():

@@ -950,7 +950,7 @@ class PostForNetworkView(PostListView):
                 if network.points_earning:
                     if network.reward_trigger.filter(slug='network-post').exists():
                         reward_trigger = RewardTrigger.objects.get(slug='network-post')
-                        Reward.assign_to_user(user=self.user, credit_value=reward_trigger.amount,
+                        Reward.assign_to_user(user=self.user,
                                               context=network, reward_trigger=reward_trigger)
                 if post.type == Post.Types.EVENT.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-event')

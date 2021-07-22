@@ -289,26 +289,61 @@ class ToDoSerializer(BaseModelSerializer):
 #         return None
 
 
-class CustomerSerializer(BaseIssueSerializer):
+class CustomerSerializer(BaseModelSerializer):
+
+    @cached
+    def _simplified(self, obj):
+        return {
+            'uid': obj.uid,
+            'description': obj.get_description,
+            'title': obj.title,
+            'created': obj.created,
+            'privacy': obj.privacy,
+            'content_privacy': obj.content_privacy,
+            'custom_privacy': obj.formatted_custom_privacy,
+            'mentioned_users': self.get_mentioned_users(obj),
+            'hashtags': obj.hashtags,
+            'type': obj.type_label,
+            'attachment_details': obj.attachment_details,
+            'status': obj.status_label,
+            'closed_date': obj.closed_date,
+            'share_url': obj.share_url,
+            'assigned_user': obj.assigned_user,
+            'author': obj.author,
+            'channel': obj.get_channel,
+            'last_comments': obj.last_comments,
+            'last_likes': obj.last_likes,
+            'product': obj.get_product,
+            'likes_count': obj.likes_count,
+        }
+
+    @cached
+    def get_mentioned_users(self, obj):
+        if obj.mentioned_users.exists():
+            users = UserSerializer(
+                obj.mentioned_users.all(), many=True, network=obj.network).data
+            return users
+        return None
 
     def _summarized(self, obj):
         data = self._simplified(obj)
         data.update({
             'my_relations': obj.my_relations,
+            'comment_count': obj.comments.count(),
             'deal_size': obj.deal_size,
             'currency': obj.currency_id,
             'deal_type': obj.deal_type_slug,
             'sales_channel': obj.sales_channel_slug,
             'customer_type': obj.customer_type_slug,
             'address': obj.address_serialized_data,
-            'development_time': obj.development_time,
-            'elapsed_time': obj.elapsed_time,
-            'number_of_opens': obj.number_of_opens,
-            'estimate': obj.estimate,
+            # 'development_time': obj.development_time,
+            # 'elapsed_time': obj.elapsed_time,
+            # 'number_of_opens': obj.number_of_opens,
+            # 'estimate': obj.estimate,
             'open_date': obj.open_date,
             'in_progress_date': obj.in_progress_date,
             'fix_date': obj.fix_date,
-            'version_number': obj.version_number
+            # 'version_number': obj.version_number
         })
         return data
 

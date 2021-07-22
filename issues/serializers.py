@@ -314,6 +314,8 @@ class CustomerSerializer(BaseModelSerializer):
             'last_likes': obj.last_likes,
             'products': obj.get_products,
             'likes_count': obj.likes_count,
+            'priority': obj.priority_label,
+
         }
 
     @cached

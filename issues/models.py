@@ -938,6 +938,12 @@ class Customer(models.Model, CacheableMixin):
         SALES = 2
         SERVICES = 3
 
+    class PriorityType(CustomEnum):
+        P1 = 0
+        P2 = 1
+        P3 = 2
+        NONE = 4
+
     objects = models.Manager.from_queryset(CustomerQueryset)()
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
@@ -966,7 +972,7 @@ class Customer(models.Model, CacheableMixin):
     # project = models.ForeignKey('Project', on_delete=models.CASCADE, null=True, blank=True)
 
     status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.OPEN.value)
-    # priority = models.IntegerField(choices=PriorityType.as_user_friendly())
+    priority = models.IntegerField(choices=PriorityType.as_user_friendly(), default=PriorityType.NONE.value)
     # estimate = models.FloatField(default=0, blank=True, null=True)
     # elapsed_time = models.FloatField(default=0, blank=True, null=True)
     # development_time = models.FloatField(default=0, blank=True, null=True)

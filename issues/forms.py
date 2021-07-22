@@ -680,7 +680,7 @@ class CustomerForm(forms.Form):
 
         return cleaned_data
 
-    def parse_address(self, issue):
+    def parse_address(self, customer):
         """
         Creates an Address instance and attach address to the network.
         """
@@ -733,8 +733,8 @@ class CustomerForm(forms.Form):
 
         except Exception as exc:
             raise ErrorBadRequest(exc.message)
-        issue.address = address
-        return issue
+        customer.address = address
+        return customer
 
     def clean(self):
         """
@@ -763,7 +763,7 @@ class CustomerForm(forms.Form):
 
         return cleaned_data
 
-    def copy_values(self, issue):
+    def copy_values(self, customer):
         """
         Iterate over all the fields and decide what to copy from where
         """
@@ -771,15 +771,15 @@ class CustomerForm(forms.Form):
             # Copy over values from cleaned_data if present
             if cleaned_name in self.cleaned_data:
                 value = self.cleaned_data[cleaned_name]
-                setattr(issue, field_name, value)
+                setattr(customer, field_name, value)
             # If initial is defined, reuse that value
             elif cleaned_name in self.initial:
                 value = self.initial[cleaned_name]
-                setattr(issue, field_name, value)
+                setattr(customer, field_name, value)
             # Worst case situation, just use the default
             elif cleaned_name in self.fields:
                 value = self.fields[cleaned_name].initial
-                setattr(issue, field_name, value)
+                setattr(customer, field_name, value)
 
     def clean_currency(self):
         """Clean product."""
@@ -851,21 +851,16 @@ class CustomerForm(forms.Form):
 
         # If there's a previous instance, reuse that
         if self.instance:
-            issue = self.instance
+            customer = self.instance
         else:
-            issue = Customer()
+            customer = Customer()
 
-        self.copy_values(issue)
-        self.parse_address(issue)
-        # self.set_point(issue)
-        # self.set_upload(issue)
-        if self.cleaned_data.get('type'):
-            issue.type = Issue.Types.from_slug(self.cleaned_data['type'])
-
+        self.copy_values(customer)
+        self.parse_address(customer)
         if self.cleaned_data.get('currency'):
-            issue.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
+            customer.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
 
-        return issue
+        return customer
 
     def save_m2m(self, instance):
         "This method needs to be called after the instance has been saved"
@@ -878,8 +873,8 @@ class CustomerForm(forms.Form):
         # If there's nothing to do, ignore
         if not images:
             return
-        # Attachment.objects.filter(issue=instance).delete()
-        Attachment.objects.filter(issue=instance).delete()
+        # Attachment.objects.filter(customer=instance).delete()
+        Attachment.objects.filter(customer=instance).delete()
         content_type = ContentType.objects.get_for_model(instance)
         gallery, created = Gallery.objects.get_or_create(content_type=content_type, content_uid=instance.uid)
 
@@ -904,7 +899,7 @@ class CustomerForm(forms.Form):
                 #     gallery_item.save()
 
     def save_url(self, instance):
-        # Attachment.objects.filter(issue=instance).delete()
+        # Attachment.objects.filter(customer=instance).delete()
         Attachment.objects.filter(customer=instance).delete()
         # if not instance.type == Issue.Types.EVENT.value:
         url = self.cleaned_data.get('url')
@@ -918,13 +913,13 @@ class CustomerForm(forms.Form):
         location = self.cleaned_data.get('location')
         location = Location.objects.get(uid=location)
         Attachment.objects.filter(customer=instance).delete()
-        if not Attachment.objects.filter(issue=instance, location=location).exists():
+        if not Attachment.objects.filter(customer=instance, location=location).exists():
             attachment = Attachment(customer=instance)
             attachment.location = location
             attachment.type = Attachment.AttachmentTypes.LOCATION.value
             attachment.save()
         else:
-            attachment = Attachment.objects.filter(issue=instance, location=location).first()
+            attachment = Attachment.objects.filter(customer=instance, location=location).first()
 
         network = instance.network
         if network and (not network.static_locations) and attachment.location not in network.locations.all():
@@ -936,7 +931,7 @@ class CustomerForm(forms.Form):
         member = Member.objects.get(uid=member)
         Attachment.objects.filter(customer=instance).delete()
         # Attachment.objects.filter(
-        #     issue=instance, type=Attachment.AttachmentTypes.MEMBER.value).exclude(member=member).delete()
+        #     customer=instance, type=Attachment.AttachmentTypes.MEMBER.value).exclude(member=member).delete()
         attachment = Attachment(customer=instance)
         attachment.member = member
         attachment.type = Attachment.AttachmentTypes.MEMBER.value
@@ -953,7 +948,7 @@ class CustomerForm(forms.Form):
         # If there's nothing to do, ignore
         if not attachments:
             return
-        Attachment.objects.filter(issue=instance).delete()
+        Attachment.objects.filter(customer=instance).delete()
 
         for id in attachments:
             upload = Upload.objects.filter(uid=id)

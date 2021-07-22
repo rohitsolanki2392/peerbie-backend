@@ -9,7 +9,7 @@ from uploads.models import GalleryItem
 from notifications.models import InAppNotificationType
 from networks.models import Network
 from network_settings.models import Location
-from issues.models import Issue
+from issues.models import Issue, Customer
 from ..serializers import FlagSerializer
 
 import logging
@@ -38,6 +38,12 @@ class FlagForUserListView(GenericForUserListView):
 class FlagForIssueListView(GenericForContentListView):
     __generic_class__ = Flag
     __content_class__ = Issue
+    serializer_class = FlagSerializer
+
+
+class FlagForCustomerListView(GenericForContentListView):
+    __generic_class__ = Flag
+    __content_class__ = Customer
     serializer_class = FlagSerializer
 
 

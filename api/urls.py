@@ -24,8 +24,6 @@ from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, Pee
 from users.views.registrations import PreSignUpView, RegistrationView
 from issues.views.todos import ToDoCountForDatesView, ProjectToDoListView
 from issues.views.issues import ProductIssueListView
-from issues.views.customers import CustomerDetailView
-
 urlpatterns = [
     path('token/refresh/', AuthTokenRefreshView.as_view(), name='token_refresh'),
     path('token/', AuthTokenObtainPairView.as_view(), name='token_obtain_pair'),
@@ -34,6 +32,7 @@ urlpatterns = [
     # path('contributors/', include('contributors.urls.accounts')),
     path('uploads/', include('uploads.urls.uploads')),
     path('issues/', include('issues.urls.issues')),
+    path('customers/', include('issues.urls.customers')),
     path('geo/', include('geo.urls')),
     path('_support/', include('utils.urls')),
     path('devices/', include('devices.urls')),
@@ -105,8 +104,4 @@ urlpatterns = [
 
     path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
     path('products/<uuid:product_uid>/issues/', ProductIssueListView.as_view(), name='product-isses'),
-    path('customers/<uuid:customer_uid>/', CustomerDetailView.as_view(), name='customer-detail'),
-
-
-
 ]

@@ -27,7 +27,7 @@ from api.views import BaseView
 from django.contrib.auth.models import User
 from posts.models import Post
 from hashtags.models import HashTag
-from issues.models import Issue
+from issues.models import Issue, Customer
 
 
 # from questions.models import Question
@@ -413,6 +413,19 @@ class CommentForIssueListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(Issue)
         issue = get_object_or_404(Issue, pk=content_pk)
         queryset = Comment.objects.filter(content_type=content_type, content_uid=issue.uid)
+        return self.process_queryset(request, queryset)
+
+
+class CommentForCustomerListView(GenericForContentListView):
+    __generic_class__ = Comment
+    __content_class__ = Customer
+    serializer_class = CommentSerializer
+
+    def get(self, request, content_pk):
+        # filter the queryset by content instance
+        content_type = ContentType.objects.get_for_model(Customer)
+        customer = get_object_or_404(Issue, pk=content_pk)
+        queryset = Comment.objects.filter(content_type=content_type, content_uid=customer.uid)
         return self.process_queryset(request, queryset)
 
 

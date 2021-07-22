@@ -8,7 +8,7 @@ from ..models import Like, Comment
 from posts.models import Post
 from uploads.models import GalleryItem
 from networks.models import Member
-from issues.models import Issue
+from issues.models import Issue, Customer
 
 from notifications.models import InAppNotificationType
 from ..serializers import LikeSerializer
@@ -101,6 +101,12 @@ class LikeForUserListView(GenericForUserListView):
 class LikeForIssueListView(GenericForContentListView):
     __generic_class__ = Like
     __content_class__ = Issue
+    serializer_class = LikeSerializer
+
+
+class LikeForCustomerListView(GenericForContentListView):
+    __generic_class__ = Like
+    __content_class__ = Customer
     serializer_class = LikeSerializer
 
 

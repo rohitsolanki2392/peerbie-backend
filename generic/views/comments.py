@@ -424,7 +424,7 @@ class CommentForCustomerListView(GenericForContentListView):
     def get(self, request, content_pk):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(Customer)
-        customer = get_object_or_404(Issue, pk=content_pk)
+        customer = get_object_or_404(Customer, pk=content_pk)
         queryset = Comment.objects.filter(content_type=content_type, content_uid=customer.uid)
         return self.process_queryset(request, queryset)
 

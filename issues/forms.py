@@ -741,7 +741,7 @@ class CustomerForm(forms.Form):
         Override.
         """
         # Pre-load cleaned data from initial, then get the new values
-        cleaned_data = super(IssueForm, self).clean()
+        cleaned_data = super(CustomerForm, self).clean()
 
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)

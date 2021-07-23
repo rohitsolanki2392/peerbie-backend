@@ -12,6 +12,7 @@ import dateutil.parser as dparser
 from urllib.parse import urlparse
 
 # from django.db.models.functions import Cast
+from django.core.exceptions import ValidationError
 from rest_framework import generics
 # import dateutil.parser as dparser
 # from collections import OrderedDict
@@ -2125,3 +2126,45 @@ class UserCalenderCountsListView(BaseView):
                             i['type'].append('post')
 
         return JsonResponse({"data": daily_tasks}, status=200)
+
+
+class AwardRewardToTeamMemberView(BaseView):
+    """Endpoint for manager to award extra points."""
+    def post(self, request, network_uid):
+        """Override default post method."""
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+        manager = Member.objects.filter(network=network, user=self.user).first()
+        if not manager:
+            raise ErrorPermissions()
+        member_id = request.POST.get('member_uid')
+        try:
+            member = Member.objects.filter(uid=member_id).first()
+        except ValueError:
+            member = None
+        except ValidationError:
+            member = None
+
+        points = request.POST.get('points', 0)
+        try:
+            if isinstance(points, str):
+                points = int(float(points))
+        except:
+            points = 0
+        if points <= 0:
+            raise ErrorBadRequest(_("Points is required and must be a number greater than Zero"))
+        if member:
+            if member.manager != manager:
+                raise ErrorPermissions()
+            from payments.models import Reward, RewardTrigger
+            reward_trigger = RewardTrigger.objects.filter(slug='bonus-rewards').first()
+            if reward_trigger and points:
+                Reward.assign_to_user(
+                    user=member.user, reward_trigger=reward_trigger, network=network, member=member,
+                    context=RewardTrigger.Contexts.NETWORK.value, condition_table=manager, extra_points=points)
+                return JsonResponse(status=200, data={"success": True, 'message': 'Bonus reward granted to user'})
+            else:
+                return JsonResponse(status=400, data={"success": False, 'message': 'Bonus reward is not supported'})
+
+        raise ErrorBadRequest(_("memberUid is not found"))

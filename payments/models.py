@@ -349,7 +349,7 @@ class Reward(models.Model):
 
     @classmethod
     def assign_to_user(cls, user, reward_trigger, context=0, member=None, condition_table=None,
-                       user_field=None, date_field=None, network=None, instance=None, extra_points=0):
+                       awarded_by=None, date_field=None, network=None, instance=None, extra_points=0):
         """Create reward for users.
         """
         from posts.models import Post
@@ -460,7 +460,11 @@ class Reward(models.Model):
                 except Exception as e:
                     print(e)
                     pass
+                if awarded_by and isinstance(awarded_by, User):
+                    reward.granted_by = awarded_by
+
                 reward.save()
+
 
                 if reward_trigger.reward_type == RewardTrigger.Types.POINT.value:
 

@@ -98,12 +98,6 @@ class CustomerListView(BaseView):
         params = self.request.GET
         sorting = False
         filter_conditions = []
-        if params.get('type', None):
-            filter_name = params.get('type', None)
-            filter_conditions.append(Q(type=Customer.Types.from_slug(filter_name)))
-
-            # queryset = queryset.filter(type=Customer.Types.from_slug(filter_name))
-
         # Fulltext filter
         if params.get('query', ''):
             query = params.get('query', '')
@@ -283,7 +277,6 @@ class CustomerListView(BaseView):
                 customer = form.save()
                 customer.user = self.user
                 customer.open_date = datetime.now()
-                customer.type = Customer.Types.CUSTOMER.value
                 customer.network = network
                 if not data.get('status', None):
                     customer.status = Customer.Status.OPEN.value

@@ -217,3 +217,21 @@ class PreSignUpView(BaseView):
             if not email:
                 raise ErrorBadRequest(_("Invalid email"))
             return Response({'status': 'success'})
+
+
+class CheckUserView(BaseView):
+    permission_classes = (AllowAny,)
+
+    def post(self, request):
+        country_code = self.data.get('country_code', None)
+        phone_number = self.data.get('phone', None)
+        if not (phone_number and country_code):
+            raise ErrorBadRequest(_("Invalid Phone number"))
+        else:
+            phone_number = country_code + phone_number
+            if User.objects.filter(username=phone_number.replace('+', '')).exists():
+                message = _("User with phone number already exists")
+            else:
+                message = _("User doesn't exists")
+
+        return Response({'message': message})

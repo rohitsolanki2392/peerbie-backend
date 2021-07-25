@@ -21,7 +21,7 @@ from issues.views.todos import ToDoListView, ToDoDetailView, ProjectToDoCountFor
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
     set_password_custom, \
     PeerBiePasswordResetConfirmView
-from users.views.registrations import PreSignUpView, RegistrationView
+from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
 from issues.views.todos import ToDoCountForDatesView, ProjectToDoListView
 from issues.views.issues import ProductIssueListView
 urlpatterns = [
@@ -95,8 +95,7 @@ urlpatterns = [
          name='password_reset_done'),
 
     path('accounts/presignup/', PreSignUpView.as_view(), name='pre-sign-up'),
-
-
+    path('accounts/check_user/', CheckUserView.as_view(), name='check-user-exists'),
     path('accounts/signup/', RegistrationView.as_view(),
          name='registration-signup'),
 

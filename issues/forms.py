@@ -555,8 +555,8 @@ class CustomerForm(forms.Form):
         choices=Customer.Status.as_user_friendly_slugs(),
         required=False
     )
-    estimate = forms.FloatField(required=False, initial=0, min_value=0)
-    version_number = forms.FloatField(required=False, initial=0)
+    # estimate = forms.FloatField(required=False, initial=0, min_value=0)
+    # version_number = forms.FloatField(required=False, initial=0)
     assigned_user = forms.CharField(required=False)
 
     deal_size = forms.FloatField(required=False)
@@ -592,7 +592,7 @@ class CustomerForm(forms.Form):
         'title': 'title',
         'description': 'description',
         'channel': 'channel',
-        'estimate': 'estimate',
+        # 'estimate': 'estimate',
         'deal_size': 'deal_size',
         # 'currency': 'currency',
         'sales_channel': 'sales_channel',
@@ -600,14 +600,14 @@ class CustomerForm(forms.Form):
         'customer_type': 'customer_type',
         # 'fix_date': 'fixDate',
         # 'closed_date': 'closedDate',
-        'repeat_cycle': 'repeat_cycle',
-        'version_number': 'version_number',
+        # 'repeat_cycle': 'repeat_cycle',
+        # 'version_number': 'version_number',
         'network': 'network',
         'assignee': 'assigned_user',
-        'one_off': 'one_off',
-        'project': 'project',
-        'estimated_time': 'estimated_time',
-        'repeat_freequency': 'repeat_freequency'
+        # 'one_off': 'one_off',
+        # 'project': 'project',
+        # 'estimated_time': 'estimated_time',
+        # 'repeat_freequency': 'repeat_freequency'
     }
 
     def get_preview(self, url):
@@ -741,7 +741,7 @@ class CustomerForm(forms.Form):
         Override.
         """
         # Pre-load cleaned data from initial, then get the new values
-        cleaned_data = super(IssueForm, self).clean()
+        cleaned_data = super(CustomerForm, self).clean()
 
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)

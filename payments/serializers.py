@@ -251,3 +251,54 @@ class RewardTriggerSerializer(serializers.ModelSerializer, BaseSerializer):
     class Meta:
         model = RewardTrigger
         fields = "__all__"
+
+
+class NetworkMemberRewardSerializer(BaseModelSerializer):
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        request_data = kwargs.pop('request_data', {})
+        self.filter_by = request_data.get('filter_by', 'Daily')
+        self.year = request_data.get('year', None)
+        self.query_set = kwargs.pop('queryset', {})
+        try:
+            self.query_set = self.query_set.values_list('uid', flat=True)
+        except:
+            self.query_set = None
+
+        super(NetworkMemberRewardSerializer, self).__init__(*args, **kwargs)
+
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        data.update({
+            'points': self.get_points(obj),
+            'starting_point': self.get_starting_point(obj),
+            'current_rank': self.get_current_rank(obj),
+            'previous_rank': self.get_previous_rank(obj)
+        })
+        return data
+
+    @cached(version=4)
+    def _simplified(self, obj):
+        data = UserSerializer(obj.user, property='simplified').data
+        data.update({
+            'primary_role': obj.get_primary_role,
+            'formatted_role': obj.get_formatted_role,
+            'uid': obj.uid
+        })
+        return data
+
+    def get_points(self, obj):
+        starting_point, points = obj.get_points(self.filter_by, self.year)
+        return points
+
+    def get_starting_point(self, obj):
+        starting_point, points = obj.get_points(self.filter_by, self.year)
+        return starting_point
+
+    def get_current_rank(self, obj):
+        return obj.get_current_rank(self.filter_by, self.year, self.query_set)
+
+    def get_previous_rank(self, obj):
+        return obj.get_previous_rank(self.filter_by, self.year, self.query_set)

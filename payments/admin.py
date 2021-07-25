@@ -92,7 +92,7 @@ class RewardsAdmin(admin.ModelAdmin):
     list_display = ['created', 'user', 'reward_type', 'reward_value',
                     'reward_trigger', 'network']
     fields = ['user', 'reward_type', 'reward_value', 'reward_trigger', 'network',
-              'content_uid', 'content_type']
+              'description', 'content_uid', 'content_type', 'granted_by']
     readonly_fields = ('content_uid', 'content_type')
 
 

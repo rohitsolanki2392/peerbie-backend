@@ -258,7 +258,7 @@ class Reward(models.Model):
     state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
     currency = models.ForeignKey(Currency, related_name='rewards', on_delete=models.CASCADE)
     granted_by = models.ForeignKey(User, related_name='rewards_given', on_delete=models.CASCADE)
-    description = models.CharField(max_length=40)
+    description = models.CharField(max_length=240)
     purchase = models.ForeignKey(Purchase, related_name='used_for',
                                  null=True, blank=True, on_delete=models.SET_NULL)
     transaction_type = models.PositiveSmallIntegerField(choices=TransactionTypes.as_user_friendly(),
@@ -349,7 +349,8 @@ class Reward(models.Model):
 
     @classmethod
     def assign_to_user(cls, user, reward_trigger, context=0, member=None, condition_table=None,
-                       awarded_by=None, date_field=None, network=None, instance=None, extra_points=0):
+                       awarded_by=None, date_field=None, network=None, instance=None, extra_points=0,
+                       description=None):
         """Create reward for users.
         """
         from posts.models import Post
@@ -462,7 +463,7 @@ class Reward(models.Model):
                     pass
                 if awarded_by and isinstance(awarded_by, User):
                     reward.granted_by = awarded_by
-
+                reward.description = description or ''
                 reward.save()
 
 

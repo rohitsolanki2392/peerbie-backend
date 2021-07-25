@@ -168,3 +168,20 @@ def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
     msg = EmailMessage(subject, message, to=[to_email], from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()
+
+
+def send_active_users_mail(member_queryset, to_email, subject):
+    from_email = 'no-reply@peerbie.com'
+    template_name = 'email/active_users.html'
+    members = member_queryset.values(
+        'network_id', 'network__name', 'user__username', 'user__first_name', 'user__last_name').order_by(
+        'network__name')
+    subject = 'Active users {}'.format(subject)
+    data = {
+        'members': members,
+        "title_message": subject
+    }
+    message = get_template(template_name).render(data)
+    msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()

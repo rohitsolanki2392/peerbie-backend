@@ -34,7 +34,7 @@ from django.conf import settings
 # from django.db import models
 from validate_email import validate_email
 
-from payments.serializers import NetworkRewardSerializer
+from payments.serializers import NetworkRewardSerializer, NetworkMemberRewardSerializer
 from utils.helpers import get_privacy_filtered_results, validate_assign_reward
 
 from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, HttpResponsePermanentRedirect
@@ -2139,8 +2139,9 @@ class AwardRewardToTeamMemberView(BaseView):
         if not manager:
             raise ErrorPermissions()
         member_id = request.POST.get('member_uid')
+        description = request.POST.get('description', '')
         try:
-            member = Member.objects.filter(uid=member_id).first()
+            member = Member.objects.filter(uid=member_id, network=network).first()
         except ValueError:
             member = None
         except ValidationError:
@@ -2162,9 +2163,51 @@ class AwardRewardToTeamMemberView(BaseView):
             if reward_trigger and points:
                 Reward.assign_to_user(
                     user=member.user, reward_trigger=reward_trigger, network=network, member=member,
-                    context=RewardTrigger.Contexts.NETWORK.value, condition_table=manager, extra_points=points)
+                    context=RewardTrigger.Contexts.NETWORK.value, condition_table=manager, extra_points=points,
+                    description=description, awarded_by=self.user
+                )
                 return JsonResponse(status=200, data={"success": True, 'message': 'Bonus reward granted to user'})
             else:
                 return JsonResponse(status=400, data={"success": False, 'message': 'Bonus reward is not supported'})
 
         raise ErrorBadRequest(_("memberUid is not found"))
+
+
+class NetworkPointsTableView(BaseView):
+    """docstring for MemberRewardsView"""
+
+    serializer_class = NetworkMemberRewardSerializer
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        member_qs = Member.objects.filter(user=self.user, network=network)
+        if not member_qs.exists():
+            raise ErrorPermissions()
+        member = member_qs.first()
+
+        if network.points_table_privacy == Network.PointsTablePrivacyChoices.Department.value:
+            queryset = member.get_department_members()
+        elif network.points_table_privacy == Network.PointsTablePrivacyChoices.Team.value:
+            queryset = member.get_team_members()
+        else:
+            queryset = Member.objects.filter(
+                network=network, state=Member.States.Active.value).exclude(
+                member_role__role__slug='external').select_related('user', 'user__profile')
+
+        serializer = NetworkMemberRewardSerializer(
+            queryset, many=True, network=network,
+            request_data=request.GET,
+            user=self.user,
+            queryset=queryset
+        )
+        serializer_data = sorted(
+            serializer.data, key=lambda k: k['current_rank'])
+        data = {
+            "count": len(serializer_data),
+            "next": None,
+            "previous": None,
+            "offset": 0,
+            "objects": serializer_data
+        }
+        return Response(data)
+

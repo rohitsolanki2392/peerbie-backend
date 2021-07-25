@@ -149,6 +149,11 @@ class Network(GeoObject, CacheableMixin):
         Granted = 3
         Invite_Only = 4
 
+    class PointsTablePrivacyChoices(CustomEnum):
+        EveryOne = 0
+        Team = 1
+        Department = 2
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     admin = models.ForeignKey(User, related_name='network_admin', on_delete=models.CASCADE)
@@ -230,6 +235,7 @@ class Network(GeoObject, CacheableMixin):
     week_days = ArrayField(models.IntegerField(), null=True, blank=True)
     show_contents_from_period = models.IntegerField(default=0)
     privacy_settings = JSONField(null=True, blank=True)
+    points_table_privacy = models.IntegerField(default=1, choices=PointsTablePrivacyChoices.as_user_friendly())
 
     def __str__(self):
         return self.name
@@ -841,11 +847,12 @@ class Member(models.Model, CacheableMixin):
             points = total.get('reward__sum', 0) or 0
         return starting_point, points
 
-    def get_current_rank(self, filter_by=None, year=None):
+    def get_current_rank(self, filter_by=None, year=None, members=None):
         from payments.models import PointTotal, DailyPoints, MonthlyPoints, WeeklyPoints
-        members = Member.objects.filter(
-            network=self.network, state=Member.States.Active.value).exclude(
-            member_role__role__slug='external').values_list('uid', flat=True)
+        if not members:
+            members = Member.objects.filter(
+                network=self.network, state=Member.States.Active.value).exclude(
+                member_role__role__slug='external').values_list('uid', flat=True)
         if filter_by == 'All Time':
             qs = list(PointTotal.objects.filter(network=self.network,
                                                 member__uid__in=members).order_by(
@@ -902,7 +909,7 @@ class Member(models.Model, CacheableMixin):
             except ValueError:
                 return len(qs) + 1
 
-    def get_previous_rank(self, filter_by=None, year=None):
+    def get_previous_rank(self, filter_by=None, year=None, members=None):
         from payments.models import DailyPoints, MonthlyPoints, WeeklyPoints
         members = Member.objects.filter(
             network=self.network, state=Member.States.Active.value).exclude(
@@ -960,6 +967,22 @@ class Member(models.Model, CacheableMixin):
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
+
+    def get_team_members(self):
+        if self.manager:
+            return Member.objects.filter(
+                network=self.network, state=Member.States.Active.value).exclude(
+                member_role__role__slug='external').filter(Q(manager=self) | Q(manager=self.manager)
+                                                           ).select_related('user', 'user__profile')
+        else:
+            return Member.objects.filter(manager=self)
+
+    def get_department_members(self):
+        department = self.role_details.get('department') if self.role_details else None
+        return Member.objects.filter(
+            network=self.network, state=Member.States.Active.value).exclude(
+            member_role__role__slug='external'
+        ).filter(role_details__department=department).select_related('user', 'user__profile')
 
 
 class ChannelQuerySet(QuerySet):

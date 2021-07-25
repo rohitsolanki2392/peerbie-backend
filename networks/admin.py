@@ -136,7 +136,7 @@ class NetworkAdmin(admin.ModelAdmin):
             'fields': ['admin', 'name', 'name_en', 'name_tr', 'created', 'state',
                        'verified', 'network_type', 'sub_type', 'network_type_other', 'logo',
                        'upload_logo', 'send_weekly_report', 'department',
-                       'sub_category', 'reward_trigger']}),
+                       'sub_category', 'reward_trigger', 'points_table_privacy']}),
         ('Details', {
             'fields': ['website', 'mission_statement',
                        'coverage', 'about', 'validation_value', 'service',
@@ -442,6 +442,8 @@ class MemberAdminForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super(MemberAdminForm, self).__init__(*args, **kwargs)
         self.fields['membership_level'].queryset = self.instance.network.subscriptions.all()
+        self.fields['manager'].queryset = Member.objects.filter(network=self.instance.network
+                                                                ).exclude(uid=self.instance.uid)
 
     class Meta:
         fields = "__all__"
@@ -460,7 +462,8 @@ class MemberAdmin(admin.ModelAdmin):
         ('Basic', {
             'fields': ['network', 'user', 'state', 'expires', 'joined',
                        'referred_by_content_type', 'referred_by_id', 'referred_by_member',
-                       'validated', 'formatted_role', 'bio_line', 'availability_status', 'type']
+                       'validated', 'formatted_role', 'bio_line', 'availability_status', 'type',
+                       'manager']
         }),
         ('Advanced', {
             'fields': ['role_details', 'member_role', 'current_location', 'hometown_location']}),

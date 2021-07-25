@@ -8,7 +8,7 @@ from ..views.networks import (
     get_user_details, get_user_membership_engagement_details, SubscriptionTemplateListViewBase,
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
     UserStartDayTasks, UserItemsCountForDatesListView, TeamMemberListView,
-    UserCalenderCountsListView, AwardRewardToTeamMemberView
+    UserCalenderCountsListView, AwardRewardToTeamMemberView, NetworkPointsTableView
 )
 from ..views.members import MembershipListView, MembershipDetailView, \
     MembershipPrivacyListView
@@ -133,6 +133,8 @@ urlpatterns = [
     path('<uuid:network_uid>/point-reports/', PointLadderReportView.as_view(),
          name='network-point-reports'),
     path('<uuid:network_uid>/rewards/', MemberRewardsView.as_view(),
+         name='network-rewards'),
+    path('<uuid:network_uid>/points_table/', NetworkPointsTableView.as_view(),
          name='network-rewards'),
     path('<uuid:network_uid>/rewards/bonus/', AwardRewardToTeamMemberView.as_view(),
          name='network-rewards-bonus'),

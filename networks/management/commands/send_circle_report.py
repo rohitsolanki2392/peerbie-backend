@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from django.contrib.auth.models import User
 from django.db.models import  Count
 from networks.models import Network, Member
+from networks.tasks import send_active_users_mail
 from posts.models import Post
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
@@ -84,8 +85,8 @@ class Command(BaseCommand):
 
         yesterday_joined_membership_qs = Member.objects.filter(joined__gte=start_filter, joined__lte=end_filter)
         circle_posts = posts_qs.values('network').annotate(dcount=Count('network')).order_by('-dcount')
-        # active_users = Member.objects.filter(posts_last_seen__gte=yesterday, posts_last_seen__lte=today).count()
-        active_users = User.objects.filter(last_login__gte=start_filter).count()
+        active_users_list = Member.objects.filter(posts_last_seen__gte=start_filter)
+        # active_users = User.objects.filter(last_login__gte=start_filter).count()
         total_users = User.objects.filter(is_active=True).count()
         users_added_yesterday = User.objects.filter(is_active=True, date_joined__gte=start_filter, date_joined__lte=end_filter).count()
         circles_added_yesteday = Network.objects.filter(created__gte=start_filter, created__lte=end_filter)
@@ -100,7 +101,7 @@ class Command(BaseCommand):
         data.update({
             'subject': subject,
             'new_users': users_added_yesterday,
-            'active_users': active_users,
+            'active_users': active_users_list.count(),
             'total_users': total_users,
             'new_posts': posts_qs.count(),
             'new_memberships': yesterday_joined_membership_qs.count(),
@@ -133,7 +134,7 @@ class Command(BaseCommand):
         email_subject = data.get('subject')
         from_email = 'no-reply@peerbie.com'
         to_list = ['semih@peerbie.com ', 'sudheerkdty@gmail.com', 'kishorekdty@gmail.com', 'anooppskotta@gmail.com']
-
+        send_active_users_mail(active_users_list, subject=email_subject, to_email=to_list)
         message = get_template('email/daily_report_email.html').render(data)
         msg = EmailMessage(email_subject, message, to=to_list, from_email=from_email)
         msg.content_subtype = 'html'

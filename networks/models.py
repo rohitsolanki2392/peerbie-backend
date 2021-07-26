@@ -380,6 +380,10 @@ class Network(GeoObject, CacheableMixin):
             errors.append(error_msg)
         return {'errors': errors}
 
+    @property
+    def points_table_privacy_as_slug(self):
+        return self.PointsTablePrivacyChoices.to_slug(self.points_table_privacy.value)
+
     def save(self, *args, **kwargs):
         if not self.reminder_settings:
             self.reminder_settings = self.default_reminder_settings

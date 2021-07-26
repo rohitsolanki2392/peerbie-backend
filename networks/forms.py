@@ -44,6 +44,11 @@ class NetworkForm(forms.Form):
         initial=Network.ApiRequestStates.Open.value,
         required=False
     )
+    points_table_privacy = forms.ChoiceField(
+        choices=Network.PointsTablePrivacyChoices.as_user_friendly(),
+        # initial=Network.PointsTablePrivacyChoices.Team.value,
+        required=False
+    )
     sharability = forms.BooleanField(required=False, initial=False)
     welcome = forms.BooleanField(required=False, initial=False)
     timezone = forms.CharField(max_length=50, required=False, initial='')
@@ -70,7 +75,8 @@ class NetworkForm(forms.Form):
         'about': 'about',
         'title': 'title',
         'static_locations': 'static_locations',
-        'list_locations': 'list_locations'
+        'list_locations': 'list_locations',
+        'points_table_privacy': 'points_table_privacy'
     }
 
     def _load_initial(self):
@@ -89,6 +95,16 @@ class NetworkForm(forms.Form):
         # Prepopulate if the user passes an instance
         if self.instance is not None:
             self._load_initial()
+
+    # def clean_points_table_privacy(self):
+    #     import ipdb;ipdb.set_trace()
+    #     privacy = self.cleaned_data.get('points_table_privacy')
+    #     print(self.cleaned_data)
+    #     try:
+    #         privacy = int(privacy)
+    #     except ValueError:
+    #         privacy = Network.PointsTablePrivacyChoices.from_slug(privacy)
+    #     return privacy
 
     def remove_empty_fields(self, cleaned_data):
         """
@@ -113,7 +129,6 @@ class NetworkForm(forms.Form):
         """
         # Pre-load cleaned data from initial, then get the new values
         cleaned_data = super(NetworkForm, self).clean()
-
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data

@@ -34,6 +34,7 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
     admin_username = serializers.CharField(source='admin.username')
     membership_uid = serializers.SerializerMethodField()
     sub_type = serializers.CharField(source='get_sub_type')
+    # points_table_privacy_slug = serializers.CharField(source='points_table_privacy_as_slug')
 
     class Meta:
         model = Network
@@ -43,7 +44,8 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
                   'validation_value', 'android_package_name', 'static_locations', 'ios_package_name',
                   'ios_app_id', 'ios_package_name', 'pending_membership_count', 'about', 'roles',
                   'subscription_templates', 'city_name', 'invite_only', 'name', 'points_earning',
-                  'admin_username', 'membership_uid', 'share_url', 'sub_type', 'privacy_settings')
+                  'admin_username', 'membership_uid', 'share_url', 'sub_type', 'privacy_settings',
+                  'points_table_privacy', 'points_table_privacy_as_slug')
 
     def get_logo(self, obj):
         return UploadSerializer(obj.logo).data if obj.logo_id else None

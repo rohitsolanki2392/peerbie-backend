@@ -321,6 +321,7 @@ class CustomerSerializer(BaseModelSerializer):
             'products': obj.get_products,
             'likes_count': obj.likes_count,
             'priority': obj.priority_label,
+            'type': 'customer'
 
         }
 
@@ -353,18 +354,3 @@ class CustomerSerializer(BaseModelSerializer):
             # 'version_number': obj.version_number
         })
         return data
-
-
-# class CustomerSerializer(BaseIssueSerializer):
-
-#     deal_type = serializers.CharField(source='deal_type_slug')
-#     sales_channel = serializers.CharField(source='sales_channel_slug')
-#     customer_type = serializers.CharField(source='customer_type_slug')
-#     address = serializers.JSONField(source='address_serialized_data')
-
-#     class Meta:
-#         model = Customer
-#         fields = BaseIssueSerializer.Meta.fields + (
-#             'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type', 'address',
-#             'development_time', 'elapsed_time', 'number_of_opens',
-#             'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number')

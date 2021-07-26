@@ -223,75 +223,6 @@ class NetworkForm(forms.Form):
                 value = self.fields[cleaned_name].initial
                 setattr(network, field_name, value)
 
-    # def update_admin(self, network):
-
-    #     if 'firstName' in self.cleaned_data:
-    #         first_name = self.cleaned_data['firstName']
-    #         network.admin.first_name = first_name
-    #     if 'lastName' in self.cleaned_data:
-    #         last_name = self.cleaned_data['lastName']
-    #         network.admin.last_name = last_name
-    #     email = network.admin.email
-    #     if 'email' in self.cleaned_data:
-    #         email = self.cleaned_data['email']
-
-    #     multiple_account_enabled = email in MULTIPLE_ACCOUNT_ENABLED_EMAILS
-    #     if not network.admin.email == email and not multiple_account_enabled and Network.objects.filter(
-    #             admin__email=email).exists():
-    #         raise ErrorBadRequest(_("Email Address has already registered with another Network."))
-    #     network.admin.email = email
-    #     network.admin.save()
-
-    # def get_city(self, city_name, state):
-    #     city = None
-    #     if City.objects.filter(name__iexact=city_name,
-    #                            state=state, point__isnull=False,
-    #                            verified=True, timezone__offset__isnull=False).exists():
-    #         city = City.objects.filter(name__iexact=city_name, state=state,
-    #                                    point__isnull=False, verified=True, timezone__offset__isnull=False)[0]
-    #     else:
-    #         raise ErrorBadRequest(_("Invalid City"))
-    #     return city
-
-    # def get_state(self, state_name):
-    #     state = None
-    #     if State.objects.filter(name__iexact=state_name).exists():
-    #         state = State.objects.filter(name__iexact=state_name)[0]
-    #     elif State.objects.filter(code='US.' + state_name.strip()).exists():
-    #         state = State.objects.get(code='US.' + state_name.strip())
-    #     else:
-    #         raise ErrorBadRequest(_("Invalid State"))
-    #     return state
-
-    # def set_city_state(self, network):
-
-    #     city_name = None
-    #     state_name = None
-    #     coverage = None
-    #     if 'city' in self.cleaned_data:
-    #         city_name = self.cleaned_data['city']
-    #     if 'geostate' in self.cleaned_data:
-    #         state_name = self.cleaned_data['geostate']
-    #     if 'coverage' in self.cleaned_data:
-    #         coverage = self.cleaned_data['coverage']
-    #     if (coverage == 0):
-    #         if not city_name and not state_name:
-    #             raise ErrorBadRequest(_("City and State are required"))
-    #         elif not city_name:
-    #             raise ErrorBadRequest(_("City is required"))
-    #         elif not state_name:
-    #             raise ErrorBadRequest(_("State is required"))
-
-    #     if (coverage == 1):
-    #         if not state_name:
-    #             raise ErrorBadRequest(_("State is required"))
-
-    #     if state_name:
-    #         network.geostate = self.get_state(state_name)
-    #     if city_name:
-    #         network.city = self.get_city(city_name, network.geostate)
-    #     return network
-
     def save(self):
         # If there's a previous instance, reuse that
         if self.instance is not None:
@@ -299,6 +230,7 @@ class NetworkForm(forms.Form):
         else:
             # Set sensible defaults if this is a newly created network
             network = Network()
+        self.copy_values(network)
 
         return network
 

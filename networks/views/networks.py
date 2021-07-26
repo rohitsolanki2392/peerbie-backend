@@ -481,23 +481,23 @@ class NetworkDetailView(BaseView):
         privacy_settings = self.data.get('privacy_settings', None)
 
         if form.is_valid():
-            network_instance = form.save()
+            network = form.save()
 
             false_list = [False, 'false', 'False', 'FALSE', 0, '0']
             true_list = [True, 'true', 'True', 'TRUE', 1, '1']
             if 'sendWeeklyReport' in self.data and self.data['sendWeeklyReport'] in true_list:
-                network_instance.send_weekly_report = True
+                network.send_weekly_report = True
             elif 'sendWeeklyReport' in self.data and self.data['sendWeeklyReport'] in false_list:
-                network_instance.send_weekly_report = False
+                network.send_weekly_report = False
 
-            network_instance.save()
+            network.save()
             if privacy_settings:
-                network_instance.privacy_settings = privacy_settings
+                network.privacy_settings = privacy_settings
             else:
-                network_instance.privacy_settings = None
-            network_instance.save()
-            form.save_m2m(network_instance)
-            network_instance.delete_from_cache()
+                network.privacy_settings = None
+            network.save()
+            form.save_m2m(network)
+            network.delete_from_cache()
             serializer = NetworkSerializer(instance=network, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         if 'points_table_privacy' in form.errors:

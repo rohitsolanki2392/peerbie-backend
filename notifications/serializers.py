@@ -61,7 +61,6 @@ class InAppNotificationSerializer(BaseModelSerializer):
                 'parent_uid': self.get_parent_uid(obj)
         }
 
-
     @cached
     def get_content_type(self, obj):
         content_type = obj.content_type.model if obj.content_type_id else None

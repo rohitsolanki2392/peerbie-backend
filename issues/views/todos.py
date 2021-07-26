@@ -84,7 +84,13 @@ class ToDoListView(BaseView):
     #     return Response(serializer.data)
 
     def get(self, request, todolist_uid):
-        todolist = get_object_or_404(ToDoList.objects.select_related('network'), pk=todolist_uid)
+        archived = request.GET.get('archived', False)
+        if archived:
+            todolists = ToDoList.archived_objects
+        else:
+            todolists = ToDoList.objects
+
+        todolist = get_object_or_404(todolists, pk=todolist_uid)
         network = todolist.network
 
         # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
@@ -563,11 +569,18 @@ class ToDoDetailView(ToDoListView):
         data['channel'] = channel
         todolist_uid = data.get('todolist_uid', None)
         project = data.get('project')
+
+        archived = request.GET.get('archived', False)
+        if archived:
+            todolists = ToDoList.archived_objects
+        else:
+            todolists = ToDoList.objects
+
         if todolist_uid:
-            if not ToDoList.objects.filter(uid=todolist_uid).exists():
+            if not todolists.filter(uid=todolist_uid).exists():
                 raise ErrorBadRequest('Invalid todolistUid')
             else:
-                todolist = ToDoList.objects.filter(uid=todolist_uid).first()
+                todolist = todolists.filter(uid=todolist_uid).first()
         if len(images) == 1 and '|' in images[0]:
             images = images[0].split('|')
             data.pop("images")
@@ -1006,7 +1019,14 @@ class ToDoCountForDatesView(CountForDatesMixin):
         # start_of_week = today - start_delta
         # end_of_week = start_of_week + timedelta(days=5)
 
-        todolist = get_object_or_404(ToDoList.objects.only('uid'), pk=todolist_uid)
+        archived = request.GET.get('archived', False)
+        if archived:
+            todolists = ToDoList.archived_objects
+        else:
+            todolists = ToDoList.objects
+
+        todolist = get_object_or_404(todolists, pk=todolist_uid)
+
         tasks = ToDo.objects.filter(folder=todolist, status=Issue.Status.OPEN.value)
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(
@@ -1178,7 +1198,13 @@ class ProjectToDoListView(BaseView):
         if not member:
             raise ErrorPermissions()
 
-        todolists = ToDoList.objects.filter(network=network)
+        archived = request.GET.get('archived', False)
+        if archived:
+            todolists = ToDoList.archived_objects
+        else:
+            todolists = ToDoList.objects
+
+        todolists = todolists.filter(network=network)
         author_todolists = todolists.filter(user=self.user, network=network)
         todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)

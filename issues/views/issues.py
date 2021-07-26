@@ -477,33 +477,6 @@ class IssueDetailView(IssueViewBase):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class ArchivedProductsListView(IssueViewBase):
-    """
-    Lists all the products of a network.
-
-    url: alpha/network/<network_uid>/archived_products/
-
-    """
-
-    serializer_class = ProductSerializer
-
-    def get(self, request, network_uid):
-
-        network = get_object_or_404(Network, pk=network_uid)
-        queryset = Product.archived_objects.filter(network=network)
-        author_queryset = queryset.filter(user=self.user)
-
-        if Member.objects.filter(network=network, user=self.user).exists():
-            member = Member.objects.filter(network=network, user=self.user).first()
-        else:
-            raise ErrorPermissions()
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
-
-        queryset = queryset | author_queryset
-        queryset = queryset.distinct()
-        return self.paginate(queryset)
-
-
 class ProductsListView(IssueViewBase):
     """
     Lists all the products of a network.
@@ -517,7 +490,14 @@ class ProductsListView(IssueViewBase):
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = Product.objects.filter(network=network)
+
+        archived = request.GET.get('archived', False)
+        if archived:
+            products = Product.archived_objects
+        else:
+            products = Product.objects
+
+        queryset = products.filter(network=network)
         author_queryset = queryset.filter(user=self.user)
 
         if Member.objects.filter(network=network, user=self.user).exists():
@@ -583,10 +563,18 @@ class ProductDetailView(BaseView):
             raise ErrorCredentials()
         else:
             network = get_object_or_404(Network, pk=network_uid)
-            product = get_object_or_404(Product, pk=product_uid)
+
+            archived = request.GET.get('archived', False)
+            if archived:
+                products = Product.archived_objects
+            else:
+                products = Product.objects
+
+            product = get_object_or_404(products, pk=product_uid)
+
             if product.network != network:
                 raise ErrorBadRequest()
-            queryset = Product.objects.filter(uid=product_uid)
+            queryset = products.filter(uid=product_uid)
             if network and Member.objects.filter(network=network, user=self.user).exists():
                 member = Member.objects.filter(network=network, user=self.user).first()
                 queryset = get_privacy_filtered_results(member, queryset, self.user)
@@ -600,7 +588,15 @@ class ProductDetailView(BaseView):
         name = None
         channel = None
         network = get_object_or_404(Network, pk=network_uid)
-        product = get_object_or_404(Product, pk=product_uid)
+
+        archived = request.GET.get('archived', False)
+        if archived:
+            products = Product.archived_objects
+        else:
+            products = Product.objects
+
+        product = get_object_or_404(products, pk=product_uid)
+
         if product.network != network:
             raise ErrorBadRequest()
         data = self.data.copy()
@@ -687,7 +683,12 @@ class ProjectsListView(IssueViewBase):
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = Project.objects.filter(network=network)
+        archived = request.GET.get('archived', False)
+        if archived:
+            projects = Project.archived_objects
+        else:
+            projects = Project.objects
+        queryset = projects.filter(network=network)
         author_queryset = queryset.filter(user=self.user)
         if Member.objects.filter(network=network, user=self.user).exists():
             member = Member.objects.filter(network=network, user=self.user).first()
@@ -760,10 +761,16 @@ class ProjectDetailView(BaseView):
             raise ErrorCredentials()
         else:
             network = get_object_or_404(Network, pk=network_uid)
-            project = get_object_or_404(Project, pk=project_uid)
+            archived = request.GET.get('archived', False)
+            if archived:
+                projects = Project.archived_objects
+            else:
+                projects = Project.objects
+
+            project = get_object_or_404(projects, pk=project_uid)
             if network != project.network:
                 raise ErrorBadRequest()
-            queryset = Project.objects.filter(uid=project_uid).annotate_for_user(self.user)
+            queryset = projects.filter(uid=project_uid).annotate_for_user(self.user)
             if self.user != project.user and Member.objects.filter(network=network, user=self.user).exists():
                 member = Member.objects.filter(network=network, user=self.user).first()
                 queryset = get_privacy_filtered_results(member, queryset, self.user)

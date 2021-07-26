@@ -23,9 +23,9 @@ from generic.views.welcomes import WelcomeForNetworkListView
 from ..views.channels import ChannelListView
 from ..views.locations import LocationForNetworkView, LocationCategoryForNetworkView
 
-from folders.views.folders import IssueCollectionsListView, IssueCollectionsContentsView, ArchivedFoldersListView
-from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView, ArchivedProductsListView, ArchivedProjectsListView
-from folders.views.todolists import ToDoListListView, ArchivedToDoListListView
+from folders.views.folders import IssueCollectionsListView, IssueCollectionsContentsView
+from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView
+from folders.views.todolists import ToDoListListView
 from reports.views.todoreports import ToDoReportView, TimeSheetReportView, IssueReportView
 from reports.views.point_reports import PointLadderReportView
 from issues.views.customers import CustomerListView, CustomerStautsListView, \
@@ -105,21 +105,21 @@ urlpatterns = [
          name='network-mute-details'),
     path('<uuid:network_uid>/products/', ProductsListView.as_view(),
          name='network-products'),
-    path('<uuid:network_uid>/archived_products/', ArchivedProductsListView.as_view(),
-         name='network-archived-products'),
+    # path('<uuid:network_uid>/archived_products/', ArchivedProductsListView.as_view(),
+    #      name='network-archived-products'),
     path('<uuid:network_uid>/products/<uuid:product_uid>/', ProductDetailView.as_view(),
          name='network-products-details'),
     path('<uuid:network_uid>/todolists/', ToDoListListView.as_view(),
          name='network-todolists'),
-    path('<uuid:network_uid>/archived_todolists/', ArchivedToDoListListView.as_view(),
-         name='network-archived-todolists'),
-    path('<uuid:network_uid>/archived_folders/', ArchivedFoldersListView.as_view(),
-         name='network-archived-folders'),
+    # path('<uuid:network_uid>/archived_todolists/', ArchivedToDoListListView.as_view(),
+    #      name='network-archived-todolists'),
+    # path('<uuid:network_uid>/archived_folders/', ArchivedFoldersListView.as_view(),
+    #      name='network-archived-folders'),
 
     path('<uuid:network_uid>/projects/', ProjectsListView.as_view(),
          name='network-projects'),
-    path('<uuid:network_uid>/archived_projects/', ArchivedProjectsListView.as_view(),
-         name='network-archived-projects'),
+    # path('<uuid:network_uid>/archived_projects/', ArchivedProjectsListView.as_view(),
+    #      name='network-archived-projects'),
     path('<uuid:network_uid>/projects/<uuid:project_uid>/', ProjectDetailView.as_view(),
          name='network-projects-details'),
     path('<uuid:network_uid>/active_members/', ActiveMembersListView.as_view(),

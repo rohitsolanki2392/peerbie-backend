@@ -57,7 +57,13 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
         if self.user:
             member = self.user.network_member.filter(network=obj.network).first()
             if member:
-                todolists = ToDoList.objects.filter(network=obj.network)
+
+                if obj.archived:
+                    todolists = ToDoList.archived_objects
+                else:
+                    todolists = ToDoList.objects
+
+                todolists = todolists.filter(network=obj.network)
                 author_todolists = todolists.filter(user=self.user, network=obj.network)
                 todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
                 todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)

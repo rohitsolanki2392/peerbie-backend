@@ -289,6 +289,7 @@ class Issue(models.Model, CacheableMixin):
     customer_type = models.IntegerField(default=CustomerTypes.NONE.value, choices=CustomerTypes.as_user_friendly())
 
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
+    customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.title or self.description or '--'
@@ -401,9 +402,9 @@ class Issue(models.Model, CacheableMixin):
 
     @property
     @cached
-    def customer(self):
-        if self.parent and Customer.objects.filter(uid=self.parent_id).exists():
-            return {"uid": self.parent_id, "title": self.parent.title}
+    def get_customer(self):
+        if self.customer:
+            return {"uid": self.customer_id, "title": self.customer.title}
         return {}
 
     @property

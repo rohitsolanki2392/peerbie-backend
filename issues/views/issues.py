@@ -128,12 +128,12 @@ class IssueListView(IssueViewBase):
             if data.get('network'):
                 network = Network.objects.filter(uid=data.get('network')).first()
                 self.network = network
-            parent = data.get('customer', None)
-            if parent:
-                if not Customer.objects.filter(uid=parent).exists():
-                    raise ErrorBadRequest('Invalid parent uid sent')
+            customer = data.get('customer', None)
+            if customer:
+                if not Customer.objects.filter(uid=customer).exists():
+                    raise ErrorBadRequest('Invalid customer uid sent')
                 else:
-                    parent = Customer.objects.filter(uid=parent).first()
+                    customer = Customer.objects.filter(uid=customer).first()
             try:
                 products = self.data.getlist('products')
             except:
@@ -182,8 +182,8 @@ class IssueListView(IssueViewBase):
 
                 if not data.get('status', None):
                     issue.status = Issue.Status.OPEN.value
-                if parent:
-                    issue.parent = parent
+                if customer:
+                    issue.customer = customer
                 issue.save()
                 image_saved = False
                 if data.get('images', None):
@@ -332,12 +332,12 @@ class IssueDetailView(IssueViewBase):
             images = images[0].split('|')
             data.pop("images")
             data.setlist('images', images)
-        parent = data.get('customer', None)
-        if parent:
-            if not Customer.objects.filter(uid=parent).exists():
-                raise ErrorBadRequest('Invalid parent uid sent')
+        customer = data.get('customer', None)
+        if customer:
+            if not Customer.objects.filter(uid=customer).exists():
+                raise ErrorBadRequest('Invalid customer uid sent')
             else:
-                parent = Customer.objects.filter(uid=parent).first()
+                customer = Customer.objects.filter(uid=customer).first()
         attachment_type = self.data.get('attachment_type', None)
         if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
                 raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
@@ -362,8 +362,8 @@ class IssueDetailView(IssueViewBase):
             issue.custom_privacy = custom_privacy
             if not channel:
                 issue.channel = None
-            if parent:
-                issue.parent = parent
+            if customer:
+                issue.customer = customer
             issue.save()
 
             issue.tags.remove()

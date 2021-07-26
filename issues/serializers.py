@@ -201,7 +201,7 @@ class IssueSerializer(BaseIssueSerializer):
             'in_progress_date': obj.in_progress_date,
             'fix_date': obj.fix_date,
             'version_number': obj.version_number,
-            'customer': obj.customer,
+            'customer': obj.get_customer,
             'comment_count': obj.comments.count()
         })
         return data

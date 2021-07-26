@@ -134,7 +134,8 @@ class Command(BaseCommand):
         email_subject = data.get('subject')
         from_email = 'no-reply@peerbie.com'
         to_list = ['semih@peerbie.com ', 'sudheerkdty@gmail.com', 'kishorekdty@gmail.com', 'anooppskotta@gmail.com']
-        send_active_users_mail(active_users_list, subject=email_subject, to_email=to_list)
+        send_active_users_mail(active_users_list, subject=email_subject,
+                               to_email=['semih@peerbie.com ', 'sales@peerbie.com'])
         message = get_template('email/daily_report_email.html').render(data)
         msg = EmailMessage(email_subject, message, to=to_list, from_email=from_email)
         msg.content_subtype = 'html'

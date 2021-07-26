@@ -369,10 +369,14 @@ class NetworkDetailView(BaseView):
         Loads database objects and checks ownership.
         """
         network = get_object_or_404(Network, pk=network_uid)
-
-        # First check the user owns the account
-        if not self.user.id == network.admin_id:
+        # Check if user is either super admin or admin role
+        if not (Member.objects.filter(
+                network=network, type=Member.Types.Admin.value, user=self.user
+        ).exists() or network.admin == self.user):
             raise ErrorPermissions()
+        # # First check the user owns the account
+        # if not self.user.id == network.admin_id:
+        #     raise ErrorPermissions()
         return network
 
     def get(self, request, network_uid):

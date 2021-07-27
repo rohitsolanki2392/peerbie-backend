@@ -124,7 +124,7 @@ class ToDoListListView(BaseView):
                 if todolist.archived:
                     todolists = ToDoList.archived_objects
                 else:
-                    todolists = ToDoList.objects
+                    todolists = ToDoList.active_objects
                 todolists = todolists.filter(uid=todolist.uid)
                 network = todolist.network_id
                 member = Member.objects.filter(user=self.user, network__uid=network).first()
@@ -147,7 +147,7 @@ class ToDoListListView(BaseView):
         if archived:
             todolists = ToDoList.archived_objects
         else:
-            todolists = ToDoList.objects
+            todolists = ToDoList.active_objects
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
@@ -253,7 +253,7 @@ class ToDoListListView(BaseView):
                 if todolist.archived:
                     todolist = ToDoList.archived_objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
                 else:
-                    todolist = ToDoList.objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
+                    todolist = ToDoList.active_objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
                 serializer = FolderSerializer(instance=todolist, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -307,7 +307,7 @@ class ToDoListDetailView(BaseView):
                 if todolist.archived:
                     todolists = ToDoList.archived_objects
                 else:
-                    todolists = ToDoList.objects
+                    todolists = ToDoList.active_objects
                 todolists = todolists.filter(uid=todolist.uid)
                 network = todolist.network_id
                 member = Member.objects.filter(user=self.user, network__uid=network).first()
@@ -325,11 +325,7 @@ class ToDoListDetailView(BaseView):
         return True
 
     def get(self, request, todolist_uid):
-        archived = request.GET.get('archived', False)
-        if archived:
-            todolists = ToDoList.archived_objects
-        else:
-            todolists = ToDoList.objects
+        todolists = ToDoList.objects
 
         todolist = get_object_or_404(todolists, pk=todolist_uid)
         if not self.check_todolist_credentials(todolist):
@@ -348,10 +344,7 @@ class ToDoListDetailView(BaseView):
     def put(self, request, todolist_uid):
 
         archived = request.GET.get('archived', False)
-        if archived:
-            todolists = ToDoList.archived_objects
-        else:
-            todolists = ToDoList.objects
+        todolists = ToDoList.objects
 
         todolist = get_object_or_404(todolists, pk=todolist_uid)
         if not self.check_todolist_credentials(todolist):
@@ -412,11 +405,7 @@ class ToDoListDetailView(BaseView):
             raise ErrorBadRequest(form.errors)
 
     def delete(self, request, todolist_uid):
-        archived = request.GET.get('archived', False)
-        if archived:
-            todolists = ToDoList.archived_objects
-        else:
-            todolists = ToDoList.objects
+        todolists = ToDoList.objects
 
         todolist = get_object_or_404(todolists, pk=todolist_uid)
         if not self.check_todolist_credentials(todolist):
@@ -446,7 +435,7 @@ class ToDoListForUserListView(BaseView):
         if archived:
             todolists = ToDoList.archived_objects
         else:
-            todolists = ToDoList.objects
+            todolists = ToDoList.active_objects
 
         todolists = todolists.filter(issue_collection=True)
         author_todolists = todolists.filter(user=user, issue_collection=True)
@@ -506,7 +495,7 @@ class ToDoListForUserListView(BaseView):
         if archived:
             todolists = ToDoList.archived_objects
         else:
-            todolists = ToDoList.objects
+            todolists = ToDoList.active_objects
 
         todolist = get_object_or_404(todolists, pk=todolist)
         if follow and user not in todolist.following_users.all():
@@ -537,7 +526,7 @@ class ToDoListCountsForUserListView(BaseView):
         if archived:
             todolists = ToDoList.archived_objects
         else:
-            todolists = ToDoList.objects
+            todolists = ToDoList.active_objects
 
         todolists = todolists.filter(issue_collection=True)
         author_todolists = todolists.filter(user=user, issue_collection=True)

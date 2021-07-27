@@ -88,7 +88,7 @@ class ToDoListView(BaseView):
         if archived:
             todolists = ToDoList.archived_objects
         else:
-            todolists = ToDoList.objects
+            todolists = ToDoList.active_objects
 
         todolist = get_object_or_404(todolists, pk=todolist_uid)
         network = todolist.network
@@ -104,7 +104,7 @@ class ToDoListView(BaseView):
             queryset = ToDo.objects.filter(folder=todolist)
 
             projects = get_privacy_filtered_results(
-                member, Project.objects.filter(network=network), self.user) | Project.objects.filter(
+                member, Project.active_objects.filter(network=network), self.user) | Project.active_objects.filter(
                 network=network, user=self.user)
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
             author_todos = queryset.filter(user=self.user)
@@ -574,7 +574,7 @@ class ToDoDetailView(ToDoListView):
         if archived:
             todolists = ToDoList.archived_objects
         else:
-            todolists = ToDoList.objects
+            todolists = ToDoList.active_objects
 
         if todolist_uid:
             if not todolists.filter(uid=todolist_uid).exists():
@@ -1023,7 +1023,7 @@ class ToDoCountForDatesView(CountForDatesMixin):
         if archived:
             todolists = ToDoList.archived_objects
         else:
-            todolists = ToDoList.objects
+            todolists = ToDoList.active_objects
 
         todolist = get_object_or_404(todolists, pk=todolist_uid)
 
@@ -1202,7 +1202,7 @@ class ProjectToDoListView(BaseView):
         if archived:
             todolists = ToDoList.archived_objects
         else:
-            todolists = ToDoList.objects
+            todolists = ToDoList.active_objects
 
         todolists = todolists.filter(network=network)
         author_todolists = todolists.filter(user=self.user, network=network)

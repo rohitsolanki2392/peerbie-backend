@@ -334,8 +334,11 @@ class IssueForm(forms.Form):
         """Clean project."""
         project = self.cleaned_data.get('project', None)
         if project:
-            project = Project.objects.get(uid=project)
-            self.cleaned_data['project'] = project
+            if Project.active_objects.filter(uid=project).exists():
+                project = Project.active_objects.get(uid=project)
+                self.cleaned_data['project'] = project
+            else:
+                raise forms.ValidationError(_("Invalid project"))
         return project
 
     def clean_status(self):

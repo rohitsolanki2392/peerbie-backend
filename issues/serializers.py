@@ -61,7 +61,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
                 if obj.archived:
                     todolists = ToDoList.archived_objects
                 else:
-                    todolists = ToDoList.objects
+                    todolists = ToDoList.active_objects
 
                 todolists = todolists.filter(network=obj.network)
                 author_todolists = todolists.filter(user=self.user, network=obj.network)

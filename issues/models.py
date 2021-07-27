@@ -686,8 +686,9 @@ class Product(models.Model):
     Categories to sort the posts.
     """
 
-    objects = BaseManager.from_queryset(QuerySet)()
+    active_objects = BaseManager.from_queryset(QuerySet)()
     archived_objects = ArchivedManager.from_queryset(QuerySet)()
+    objects = models.Manager.from_queryset(QuerySet)()
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
@@ -751,8 +752,9 @@ class Project(models.Model):
     """
     Projects to sort the issues.
     """
-    objects = BaseManager.from_queryset(ProjectQuerySet)()
+    active_objects = BaseManager.from_queryset(ProjectQuerySet)()
     archived_objects = ArchivedManager.from_queryset(ProjectQuerySet)()
+    objects = models.Manager.from_queryset(ProjectQuerySet)()
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)

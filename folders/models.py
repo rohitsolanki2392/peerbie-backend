@@ -111,8 +111,9 @@ class Folder(CacheableMixin, models.Model):
         ISSUE = 1
         TODOLIST = 2
 
-    objects = FolderManager.from_queryset(FolderQuerySet)()
+    active_objects = FolderManager.from_queryset(FolderQuerySet)()
     archived_objects = ArchivedManager.from_queryset(FolderQuerySet)()
+    objects = models.Manager.from_queryset(FolderQuerySet)()
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=150, null=True, blank=True)
@@ -489,8 +490,9 @@ class FolderContents(models.Model):
 
 class ToDoList(Folder):
 
-    objects = ToDoListManager.from_queryset(ToDoListQueryset)()
+    active_objects = ToDoListManager.from_queryset(ToDoListQueryset)()
     archived_objects = ArchivedToDoListManager.from_queryset(ToDoListQueryset)()
+    objects = models.Manager.from_queryset(ToDoListQueryset)()
 
     class Meta:
         proxy = True

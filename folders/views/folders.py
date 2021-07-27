@@ -94,8 +94,8 @@ class FolderListView(BaseView):
             folders = Folder.archived_objects.filter(issue_collection=False)
             author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
         else:
-            folders = Folder.objects.filter(issue_collection=False)
-            author_folders = Folder.objects.filter(user=self.user, issue_collection=False)
+            folders = Folder.active_objects.filter(issue_collection=False)
+            author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
         queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
@@ -196,10 +196,7 @@ class FolderListView(BaseView):
                 Post.create_folder_post(folder)
                 folder.share_url = generate_branch_io_share_url(folder)
                 folder.save()
-                if folder.archived:
-                    folder = Folder.archived_objects.filter(uid=folder.uid).annotate_for_user(self.user)[0]
-                else:
-                    folder = Folder.objects.filter(uid=folder.uid).annotate_for_user(self.user)[0]
+                folder = Folder.objects.filter(uid=folder.uid).annotate_for_user(self.user)[0]
                 serializer = FolderSerializer(instance=folder, network=self.network, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -226,7 +223,7 @@ class FolderForUserListView(FolderListView):
         if archived:
             queryset = Folder.archived_objects.filter(user=user, issue_collection=False)
         else:
-            queryset = Folder.objects.filter(user=user, issue_collection=False)
+            queryset = Folder.active_objects.filter(user=user, issue_collection=False)
         # queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         # queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
@@ -280,7 +277,7 @@ class FolderForUserListView(FolderListView):
         if archived:
             queryset = Folder.archived_objects
         else:
-            queryset = Folder.objects
+            queryset = Folder.active_objects
 
         if folder and not queryset.filter(uid=folder).exists():
             raise ErrorBadRequest()
@@ -318,11 +315,7 @@ class FolderDetailView(FolderListView):
         return
 
     def get(self, request, folder_uid):
-        archived = request.GET.get('archived', False)
-        if archived:
-            folders = Folder.archived_objects
-        else:
-            folders = Folder.objects
+        folders = Folder.objects
 
         folder = get_object_or_404(folders, pk=folder_uid)
         if not self.check_folder_credentials(folder):
@@ -340,10 +333,7 @@ class FolderDetailView(FolderListView):
 
     def put(self, request, folder_uid):
         archived = request.GET.get('archived', False)
-        if archived:
-            folders = Folder.archived_objects
-        else:
-            folders = Folder.objects
+        folders = Folder.objects
 
         folder = get_object_or_404(folders, pk=folder_uid)
 
@@ -405,11 +395,7 @@ class FolderDetailView(FolderListView):
             raise ErrorBadRequest(form.errors)
 
     def delete(self, request, folder_uid):
-        archived = request.GET.get('archived', False)
-        if archived:
-            folders = Folder.archived_objects
-        else:
-            folders = Folder.objects
+        folders = Folder.objects
 
         folder = get_object_or_404(folders, pk=folder_uid)
         if not self.check_folder_credentials(folder):
@@ -436,7 +422,7 @@ class FolderContentsView(FolderListView):
         if archived:
             folders = Folder.archived_objects
         else:
-            folders = Folder.objects
+            folders = Folder.active_objects
 
         folder = get_object_or_404(folders, pk=folder_uid)
         if self.check_folder_credentials(folder):
@@ -468,7 +454,7 @@ class FolderContentsView(FolderListView):
         if archived:
             folders = Folder.archived_objects
         else:
-            folders = Folder.objects
+            folders = Folder.active_objects
 
         folder = get_object_or_404(folders, pk=folder_uid)
         if self.check_folder_credentials(folder):
@@ -512,7 +498,7 @@ class FolderContentsView(FolderListView):
         if archived:
             folders = Folder.archived_objects
         else:
-            folders = Folder.objects
+            folders = Folder.active_objects
 
         folder = get_object_or_404(folders, pk=folder_uid)
         if self.check_folder_credentials(folder):
@@ -592,7 +578,7 @@ class IssueCollectionsListView(BaseView):
         if archived:
             folders = Folder.archived_objects
         else:
-            folders = Folder.objects
+            folders = Folder.active_objects
         folders = folders.filter(network=network, issue_collection=True)
         author_folders = folders.filter(user=self.user)
         queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
@@ -653,11 +639,7 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
     def get(self, request, network_uid, folder_uid):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        archived = request.GET.get('archived', False)
-        if archived:
-            folders = Folder.archived_objects
-        else:
-            folders = Folder.objects
+        folders = Folder.objects
 
         folder = get_object_or_404(folders, pk=folder_uid)
         if self.check_folder_credentials(folder):
@@ -681,12 +663,12 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                 queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                            Q(custom_privacy__icontains=self.user.id) |
                                            Q(user=self.user))
-            if archived:
+            if folder.archived:
                 product_qs = Product.archived_objects.all()
                 project_qs = Project.archived_objects.all()
             else:
-                product_qs = Product.objects.all()
-                project_qs = Project.objects.all()
+                product_qs = Product.active_objects.all()
+                project_qs = Project.active_objects.all()
 
             products = get_privacy_filtered_results(member, product_qs, self.user, channel_uid)
             projects = get_privacy_filtered_results(member, project_qs, self.user, channel_uid)
@@ -700,12 +682,7 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
             raise ErrorPermissions()
 
     def post(self, request, network_uid, folder_uid):
-
-        archived = request.GET.get('archived', False)
-        if archived:
-            folders = Folder.archived_objects
-        else:
-            folders = Folder.objects
+        folders = Folder.objects
 
         folder = get_object_or_404(folders, pk=folder_uid)
         if self.check_folder_credentials(folder):

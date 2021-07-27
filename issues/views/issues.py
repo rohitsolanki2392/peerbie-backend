@@ -149,10 +149,10 @@ class IssueListView(IssueViewBase):
             valid_products = []
             for item in products:
                 item = item.strip()
-                if not Product.objects.filter(network=network, slug=item).exists():
+                if not Product.active_objects.filter(network=network, slug=item).exists():
                     raise ErrorBadRequest('Invalid product %s in products' % item)
                 else:
-                    valid_products.append(Product.objects.filter(network=network, slug=item).first())
+                    valid_products.append(Product.active_objects.filter(network=network, slug=item).first())
 
             if not valid_products:
                 raise ErrorBadRequest('Invalid products')
@@ -495,7 +495,7 @@ class ProductsListView(IssueViewBase):
         if archived:
             products = Product.archived_objects
         else:
-            products = Product.objects
+            products = Product.active_objects
 
         queryset = products.filter(network=network)
         author_queryset = queryset.filter(user=self.user)
@@ -563,12 +563,7 @@ class ProductDetailView(BaseView):
             raise ErrorCredentials()
         else:
             network = get_object_or_404(Network, pk=network_uid)
-
-            archived = request.GET.get('archived', False)
-            if archived:
-                products = Product.archived_objects
-            else:
-                products = Product.objects
+            products = Product.objects
 
             product = get_object_or_404(products, pk=product_uid)
 
@@ -590,10 +585,7 @@ class ProductDetailView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
 
         archived = request.GET.get('archived', False)
-        if archived:
-            products = Product.archived_objects
-        else:
-            products = Product.objects
+        products = Product.objects
 
         product = get_object_or_404(products, pk=product_uid)
 
@@ -687,7 +679,7 @@ class ProjectsListView(IssueViewBase):
         if archived:
             projects = Project.archived_objects
         else:
-            projects = Project.objects
+            projects = Project.active_objects
         queryset = projects.filter(network=network)
         author_queryset = queryset.filter(user=self.user)
         if Member.objects.filter(network=network, user=self.user).exists():
@@ -712,11 +704,11 @@ class ProjectsListView(IssueViewBase):
             slug = slugify(name)
             archived = data.get('archived', False)
 
-            if not Project.objects.filter(slug=slug).exists():
+            if not Project.active_objects.filter(slug=slug).exists():
                 project = Project(name=name, slug=slug)
                 project.save()
             else:
-                project = Project.objects.filter(slug=slug).first()
+                project = Project.active_objects.filter(slug=slug).first()
             if data.get('channel'):
                 if not Channel.objects.filter(uid=data.get('channel')).exists():
                     raise ErrorBadRequest("Invalid Channel")
@@ -738,10 +730,7 @@ class ProjectsListView(IssueViewBase):
             else:
                 project.archived = False
             project.save()
-            if project.archived:
-                project = Project.archived_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
-            else:
-                project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+            project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
             serializer = ProjectSerializer(instance=project, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -761,11 +750,7 @@ class ProjectDetailView(BaseView):
             raise ErrorCredentials()
         else:
             network = get_object_or_404(Network, pk=network_uid)
-            archived = request.GET.get('archived', False)
-            if archived:
-                projects = Project.archived_objects
-            else:
-                projects = Project.objects
+            projects = Project.objects
 
             project = get_object_or_404(projects, pk=project_uid)
             if network != project.network:
@@ -821,7 +806,7 @@ class ProjectDetailView(BaseView):
         if project.archived:
             project = Project.archived_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
         else:
-            project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+            project = Project.active_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
 
         serializer = ProjectSerializer(instance=project)
         return Response(serializer.data, status=status.HTTP_200_OK)

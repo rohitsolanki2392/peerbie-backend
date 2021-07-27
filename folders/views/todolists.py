@@ -626,4 +626,5 @@ class ToDoListForUserListCountView(BaseView):
         queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid=None)
         queryset = author_todolists | queryset
 
-        return {'archived_counts': queryset.count()}
+        data = {'archived_counts': queryset.count()}
+        return Response(data, status=status.HTTP_200_OK)

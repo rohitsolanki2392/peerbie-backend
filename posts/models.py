@@ -749,6 +749,7 @@ class Post(CacheableMixin, GeoObject):
         if self.folder_id:
             todos = ToDo.objects.filter(folder=self.folder)
             summarized = {
+                'archived': self.folder.archived,
                 'repeat_cycle': Folder.RepeatCycles.to_slug(self.folder.repeat_cycle)
                 if self.folder.repeat_cycle else None,
                 'name': self.folder.name,

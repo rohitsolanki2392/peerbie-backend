@@ -590,3 +590,40 @@ class ToDoListCountsForUserListView(BaseView):
             'todayUserClosedTodos': today_user_closed_todos
         }
         return Response(data, status=status.HTTP_200_OK)
+
+
+class ToDoListForUserListCountView(BaseView):
+    """
+    Lists all the todolists associated with the user.
+
+    url: alpha/networks/<network_uid>/todolists_counts/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = FolderSerializer
+
+    def get(self, request, network_uid):
+
+        todolists = ToDoList.archived_objects
+
+        network = get_object_or_404(Network, uid=network_uid)
+
+        todolists = todolists.filter(network=network, issue_collection=True)
+
+        author_todolists = todolists.filter(user=self.user, issue_collection=True)
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        # Fulltext filter
+        queryset = queryset.filter(visible=True)
+
+        author_todolists = author_todolists.filter(network=network)
+        queryset = queryset.exclude(~Q(user=self.user)) | queryset.filter(~Q(user=self.user)).filter(
+            visible=True, collaboration=True)
+        member = Member.objects.filter(user=self.user, network=network).first()
+
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid=None)
+        queryset = author_todolists | queryset
+
+        return {'archived_counts': queryset.count()}

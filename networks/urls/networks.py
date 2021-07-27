@@ -25,7 +25,7 @@ from ..views.locations import LocationForNetworkView, LocationCategoryForNetwork
 
 from folders.views.folders import IssueCollectionsListView, IssueCollectionsContentsView
 from issues.views.issues import ProductsListView, ProductDetailView, ProjectDetailView, ProjectsListView
-from folders.views.todolists import ToDoListListView
+from folders.views.todolists import ToDoListListView, ToDoListForUserListCountView
 from reports.views.todoreports import ToDoReportView, TimeSheetReportView, IssueReportView
 from reports.views.point_reports import PointLadderReportView
 from issues.views.customers import CustomerListView, CustomerStautsListView, \
@@ -111,8 +111,8 @@ urlpatterns = [
          name='network-products-details'),
     path('<uuid:network_uid>/todolists/', ToDoListListView.as_view(),
          name='network-todolists'),
-    # path('<uuid:network_uid>/archived_todolists/', ArchivedToDoListListView.as_view(),
-    #      name='network-archived-todolists'),
+    path('<uuid:network_uid>/todolists_counts/', ToDoListForUserListCountView.as_view(),
+         name='network-todolists-counts'),
     # path('<uuid:network_uid>/archived_folders/', ArchivedFoldersListView.as_view(),
     #      name='network-archived-folders'),
 

@@ -24,7 +24,8 @@ from django.contrib.contenttypes.models import ContentType
 from rest_framework.response import Response
 from rest_framework import status
 
-from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials, \
+    ErrorContentArchived
 from api.views import BaseView
 
 from posts.models import Post
@@ -305,7 +306,9 @@ class ToDoListView(BaseView):
 
         valid_content_types = ['post', 'issue']
 
-        todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        todolist = get_object_or_404(ToDoList.objects.all(), pk=todolist_uid)
+        if todolist.archived:
+            raise ErrorContentArchived()
         linked_issue = linked_post = None
         assigned_users = []
         if self.user.is_authenticated:

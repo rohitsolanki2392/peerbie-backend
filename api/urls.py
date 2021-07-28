@@ -23,7 +23,7 @@ from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, Pee
     PeerBiePasswordResetConfirmView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
 from issues.views.todos import ToDoCountForDatesView, ProjectToDoListView
-from issues.views.issues import ProductIssueListView
+from issues.views.products import ProductIssueListView
 urlpatterns = [
     path('token/refresh/', AuthTokenRefreshView.as_view(), name='token_refresh'),
     path('token/', AuthTokenObtainPairView.as_view(), name='token_obtain_pair'),

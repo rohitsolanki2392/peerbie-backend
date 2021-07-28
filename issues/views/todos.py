@@ -1114,7 +1114,12 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
         def get(self, request, project_uid):
             if not self.user.is_authenticated:
                 raise ErrorPermissions()
-            project = get_object_or_404(Project, pk=project_uid)
+            archived = request.GET.get('archived', False)
+            if archived:
+                projects = Project.archived_objects
+            else:
+                projects = Project.active_objects
+            project = get_object_or_404(projects, pk=project_uid)
             issue_status = request.GET.get('status', 'open')
             try:
                 issue_status = Issue.Status.from_slug(issue_status)

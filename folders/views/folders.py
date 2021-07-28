@@ -804,3 +804,29 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
 #         # queryset = queryset.distinct()
 
 #         return self.paginate(queryset)
+
+
+class FoldersListCountView(BaseView):
+    def get(self, request, network_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+
+        network = get_object_or_404(Network.objects.only('uid'), uid=network_uid)
+        folders = Folder.archived_objects.filter(network=network)
+        author_folders = folders.filter(user=self.user)
+        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+
+        # Fulltext filter
+        params = self.request.GET
+
+        # network = params.get('network', None)
+        channel_uid = params.get("channel", None)
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        queryset = queryset | author_folders
+
+        data = {'archived_counts': queryset.count()}
+        return Response(data, status=status.HTTP_200_OK)

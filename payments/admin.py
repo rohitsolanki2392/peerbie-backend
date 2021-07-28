@@ -63,10 +63,10 @@ class NetworkPlanAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         from network_settings.models import SubscriptionTemplate
         if 'subscription_template' in form.changed_data:
-            subscription = obj.get_subscription()
-            parsed_subscription = obj.get_plan_if_multiple(subscription)
+            parsed_subscription = obj.get_parsed_subscription()
+            # parsed_subscription = obj.get_plan_if_multiple(subscription)
             subscription_period = SubscriptionTemplate.RenewalFreequencies.MONTHLY.to_slug(
-                    SubscriptionTemplate.RenewalFreequencies.MONTHLY.value)
+                SubscriptionTemplate.RenewalFreequencies.MONTHLY.value)
             if parsed_subscription.get('interval') == 'year':
                 subscription_period = SubscriptionTemplate.RenewalFreequencies.YEARLY.to_slug(
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value)
@@ -136,7 +136,7 @@ class UserPlanAdmin(admin.ModelAdmin):
             subscription = obj.get_subscription()
             parsed_subscription = obj.get_plan_if_multiple(subscription)
             subscription_period = SubscriptionTemplate.RenewalFreequencies.MONTHLY.to_slug(
-                    SubscriptionTemplate.RenewalFreequencies.MONTHLY.value)
+                SubscriptionTemplate.RenewalFreequencies.MONTHLY.value)
             if parsed_subscription.get('interval') == 'year':
                 subscription_period = SubscriptionTemplate.RenewalFreequencies.YEARLY.to_slug(
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value)

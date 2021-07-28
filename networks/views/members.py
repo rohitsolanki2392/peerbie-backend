@@ -771,7 +771,7 @@ class MembershipVerification(GenericView):
         # email = parse_qs(urlparse(url).query).get('email')
         code = request.GET.get('code')
         member_uid = request.GET.get('member_uid')
-        # email = email[0] if email else None
+        email = request.GET.get('email', None)
 
         from user_agents import parse
         agent = parse(request.META.get('HTTP_USER_AGENT', ''))
@@ -822,7 +822,8 @@ class MembershipVerification(GenericView):
             from networks.tasks import verify_member, send_welcome_mail
             if member and member.user and member.user.email:
                 lang = request.GET.get('l') or request.POST.get('l')
-                send_welcome_mail.delay(member.user, lang)
+                email = email or member.user.email
+                send_welcome_mail.delay(email, lang)
             verify_member.delay(member_uid)
             if agent.is_mobile:
                 url = member.network.app_url or 'https://my.peerbie.com/'

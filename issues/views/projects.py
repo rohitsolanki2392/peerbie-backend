@@ -1,3 +1,4 @@
+from functools import reduce
 from datetime import datetime, date, timedelta
 import dateutil.parser as dparser
 from dateutil.relativedelta import relativedelta

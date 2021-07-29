@@ -19,7 +19,7 @@ class FolderSerializer(BaseModelSerializer):
         data = self._simplified(obj)
         data.update({
             'issue_status': obj.issue_status,
-            'post_count': obj.post_count(self.user),
+            'post_count': obj.post_count(self.user, self.member),
             'closed_todos': obj.closed_todos,
             'total_count': obj.total_count,
             'open_todos': obj.open_todos,

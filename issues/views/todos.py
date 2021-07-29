@@ -87,37 +87,46 @@ class ToDoListView(BaseView):
     def get(self, request, todolist_uid):
         archived = request.GET.get('archived', False)
         if archived:
-            todolists = ToDoList.archived_objects
+            todolists = ToDoList.archived_objects.only("uid", "network_id")
         else:
-            todolists = ToDoList.active_objects
+            todolists = ToDoList.active_objects.only("uid", "network_id")
 
         todolist = get_object_or_404(todolists, pk=todolist_uid)
-        network = todolist.network
+        network = todolist.network_id
+
 
         # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         if network:
-            if not Member.objects.filter(network=network, user=self.user).exists():
+            if not Member.objects.filter(network__pk=network, user=self.user).exists():
                 raise ErrorCredentials()
             else:
-                member = Member.objects.filter(
-                    network=network, user=self.user).select_related('network', 'user').first()
+                if self.member:
+                    member = self.member
+                else:
+                    member = Member.objects.filter(
+                        network__pk=network, user=self.user).select_related('network', 'user').first()
 
             queryset = ToDo.objects.filter(folder=todolist)
+
+            # author_todos = queryset.filter(user=self.user)
 
             projects = get_privacy_filtered_results(
-                member, Project.active_objects.filter(network=network), self.user) | Project.active_objects.filter(
+                member, Project.active_objects.filter(network__pk=network), self.user) | Project.active_objects.filter(
                 network=network, user=self.user)
-            queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
-            author_todos = queryset.filter(user=self.user)
 
-            if author_todos.exists():
-                queryset = author_todos | ToDo.objects.filter(uid__in=queryset.values_list('uid', flat=True))
+            queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects) | Q(user=self.user))
+
+            # if author_todos.exists():
+            # queryset = author_todos | queryset.exclude(user=self.user)
         else:
             queryset = ToDo.objects.filter(folder=todolist)
+
         queryset = self.filter_results(queryset).select_related(
             'assignee', 'folder', 'user', 'user__profile', 'channel').prefetch_related(
             'user__profile__image', 'assignee__profile__image')
+
         queryset = queryset.annotate_for_user(self.user)
+
         # post = Post.objects.filter(
         #     author=todolist.user,
         #     collection_post=True, category=Category.objects.get(slug='status'),

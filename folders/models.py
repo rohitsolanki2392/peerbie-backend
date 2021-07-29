@@ -175,6 +175,7 @@ class Folder(CacheableMixin, models.Model):
         return True if getattr(self, 'rel_follow') else False
 
     @property
+    @cached
     def user_open_todos(self):
         if isinstance(self, ToDoList):
             obj_type = "todolist"
@@ -185,20 +186,25 @@ class Folder(CacheableMixin, models.Model):
             return queryset.filter(uid__in=self.user_items.split(', ')).count()
         return 0
 
-    def post_count(self, user=None):
+    def post_count(self, user=None, member=None):
+        from utils.helpers import get_privacy_filtered_results
+
         issues = Issue.objects.filter(folder=self)
         post_uids = FolderContents.objects.filter(
             folder=self, content_type=ContentType.objects.get_for_model(Post)).values_list(
             'content_uid', flat=True)
         posts = Post.objects.filter(uid__in=post_uids)
-        if user and user.network_member.filter(network=self.network).first():
-            from utils.helpers import get_privacy_filtered_results
+
+        if not member and user and user.network_member.filter(network=self.network).first():
             member = user.network_member.filter(network=self.network).first()
-            issues = get_privacy_filtered_results(member, issues, user)
-            posts = get_privacy_filtered_results(member, posts, user)
+
+        issues = get_privacy_filtered_results(member, issues, user)
+        posts = get_privacy_filtered_results(member, posts, user)
+
         return issues.count() + posts.count()
 
     @property
+    @cached
     def user_total_todos(self):
         if isinstance(self, ToDoList):
             obj_type = "todolist"

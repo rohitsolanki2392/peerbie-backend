@@ -48,11 +48,11 @@ def admin_url_for_object(object, wrap_in_tag=False):
 
 def get_privacy_filtered_results(member, queryset, user, channel_uid=None):
     if member:
-        network = member.network
+        network = member.network_id
         if isinstance(queryset, FolderContentsQuerySet):
-            queryset = queryset.filter(folder__network=network)
+            queryset = queryset.filter(folder__network_id=network)
         else:
-            queryset = queryset.filter(network=network)
+            queryset = queryset.filter(network_id=network)
 
         if channel_uid:
             channel = get_object_or_404(Channel.objects.only('uid'), uid=channel_uid)
@@ -62,10 +62,10 @@ def get_privacy_filtered_results(member, queryset, user, channel_uid=None):
                     raise ErrorPermissions()
             queryset = queryset.filter(channel=channel)
         else:
-            if ChannelMember.objects.filter(channel__network=network, member__user=member.user,
+            if ChannelMember.objects.filter(channel__network_id=network, member__user=member.user,
                                             state=ChannelMember.States.Active.value).exists():
                 channel_uids = ChannelMember.objects.filter(
-                    channel__network=network, member__user=member.user,
+                    channel__network_id=network, member__user=member.user,
                     state=ChannelMember.States.Active.value).values_list(
                     'channel_id', flat=True)
                 queryset = queryset.filter(Q(channel__isnull=True) | Q(channel_id__in=channel_uids))

@@ -606,25 +606,21 @@ class ToDoListForUserListCountView(BaseView):
 
     def get(self, request, network_uid):
 
-        todolists = ToDoList.archived_objects
+        network = get_object_or_404(Network, pk=network_uid)
+
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
 
         network = get_object_or_404(Network, uid=network_uid)
 
-        todolists = todolists.filter(network=network, issue_collection=True)
+        todolists = ToDoList.archived_objects.filter(network=network)
 
-        author_todolists = todolists.filter(user=self.user, issue_collection=True)
+        author_todolists = todolists.filter(user=self.user, network=network)
         queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
-        # Fulltext filter
-        queryset = queryset.filter(visible=True)
-
-        author_todolists = author_todolists.filter(network=network)
-        queryset = queryset.exclude(~Q(user=self.user)) | queryset.filter(~Q(user=self.user)).filter(
-            visible=True, collaboration=True)
-        member = Member.objects.filter(user=self.user, network=network).first()
 
         queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid=None)
         queryset = author_todolists | queryset
-
         data = {'archived_counts': queryset.count()}
         return Response(data, status=status.HTTP_200_OK)

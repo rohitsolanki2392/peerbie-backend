@@ -27,7 +27,7 @@ class FolderSerializer(BaseModelSerializer):
         })
         return data
 
-    @cached
+    @cached(timeout=1800)
     def _simplified(self, obj):
         return {'uid': obj.uid,
                 'last_image': obj.last_content_image,

@@ -175,7 +175,7 @@ class Folder(CacheableMixin, models.Model):
         return True if getattr(self, 'rel_follow') else False
 
     @property
-    @cached
+    @cached(timeout=1800)
     def user_open_todos(self):
         if isinstance(self, ToDoList):
             obj_type = "todolist"
@@ -204,7 +204,7 @@ class Folder(CacheableMixin, models.Model):
         return issues.count() + posts.count()
 
     @property
-    @cached
+    @cached(timeout=1800)
     def user_total_todos(self):
         if isinstance(self, ToDoList):
             obj_type = "todolist"
@@ -218,6 +218,7 @@ class Folder(CacheableMixin, models.Model):
         return 0
 
     @property
+    @cached(timeout=1800)
     def open_todos(self):
         if isinstance(self, ToDoList):
             obj_type = "todolist"
@@ -226,6 +227,7 @@ class Folder(CacheableMixin, models.Model):
         return self.get_issue_with_status(Issue.Status.OPEN.value, obj_type).count()
 
     @property
+    @cached(timeout=1800)
     def closed_todos(self):
         if isinstance(self, ToDoList):
             obj_type = "todolist"
@@ -234,6 +236,7 @@ class Folder(CacheableMixin, models.Model):
         return self.get_issue_with_status(Issue.Status.CLOSED.value, obj_type).count()
 
     @property
+    @cached(timeout=1800)
     def total_count(self):
         if isinstance(self, ToDoList):
             # obj_type = "todolist"

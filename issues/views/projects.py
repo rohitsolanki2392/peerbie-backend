@@ -159,7 +159,7 @@ class ProjectDetailView(BaseView):
         name = None
         channel = None
         network = get_object_or_404(Network, pk=network_uid)
-        project = get_object_or_404(Project, pk=project_uid)
+        project = get_object_or_404(Project.objects.all(), pk=project_uid)
         data = self.data.copy()
         archived = data.get('archived', False)
 

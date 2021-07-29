@@ -17,7 +17,7 @@ from api.views import BaseView
 
 from ..models import ToDoList, Folder
 from ..forms import FolderForm
-from ..serializers import FolderSerializer
+from ..serializers import FolderSerializer, FolderListSerializer
 
 from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
@@ -99,7 +99,7 @@ class ToDoListListView(BaseView):
 
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = FolderListSerializer
 
     def check_todolist_credentials(self, todolist):
 
@@ -174,7 +174,7 @@ class ToDoListListView(BaseView):
             raise ErrorCredentials()
 
         todolists = todolists.filter(network=network)
-        author_todolists = todolists.filter(user=self.user, network=network)
+        author_todolists = todolists.filter(user=self.user)
         queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
@@ -201,7 +201,7 @@ class ToDoListListView(BaseView):
         if collaboration:
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
-        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'network').distinct()
+        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image').distinct()
         queryset = queryset.annotate_for_user(self.user).with_post()
 
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
@@ -349,8 +349,8 @@ class ToDoListDetailView(BaseView):
         return True
 
     def get(self, request, todolist_uid):
-        todolists = ToDoList.objects.select_related("user")
-
+        todolists = ToDoList.objects.select_related('user', 'user__profile', 'user__profile__image')
+        
         todolist = get_object_or_404(todolists, pk=todolist_uid)
 
         if not self.check_todolist_credentials(todolist):

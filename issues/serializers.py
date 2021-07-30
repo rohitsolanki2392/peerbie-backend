@@ -83,9 +83,11 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
         return issues.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=True))
 
+    @cached
     def get_total_count(self, obj):
         return self.issues(obj).count()
 
+    @cached
     def get_open_count(self, obj):
         return self.issues(obj).filter(status=Issue.Status.OPEN.value).count()
         # uids = None

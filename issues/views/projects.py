@@ -64,7 +64,7 @@ class ProjectsListView(BaseView):
 
     def get(self, request, network_uid):
 
-        network = get_object_or_404(Network, pk=network_uid)
+        network = get_object_or_404(Network.objects.only("uid"), pk=network_uid)
         archived = request.GET.get('archived', False)
         if archived:
             projects = Project.archived_objects
@@ -72,15 +72,19 @@ class ProjectsListView(BaseView):
             projects = Project.active_objects
         queryset = projects.filter(network=network)
         author_queryset = queryset.filter(user=self.user)
-        if Member.objects.filter(network=network, user=self.user).exists():
+        
+        if self.member:
+            member = self.member
+        elif Member.objects.filter(network=network, user=self.user).exists():
             member = Member.objects.filter(network=network, user=self.user).first()
+            self.member = member
         else:
             raise ErrorPermissions()
 
         queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset | author_queryset
         # queryset = queryset.annotate_for_user(self.user)
-        queryset = queryset.distinct()
+        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'channel').distinct()
 
         return self.paginate(queryset)
 

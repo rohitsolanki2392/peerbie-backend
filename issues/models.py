@@ -801,6 +801,7 @@ class Project(models.Model):
                     User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
 
+    @cached
     def get_total_count(self):
         return Issue.objects.filter(project=self).count()
 

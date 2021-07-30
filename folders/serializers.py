@@ -19,7 +19,7 @@ class FolderSerializer(BaseModelSerializer):
         data = self._simplified(obj)
         data.update({
             'issue_status': obj.issue_status,
-            'post_count': obj.post_count(self.user),
+            'post_count': obj.post_count(self.user, self.member),
             'closed_todos': obj.closed_todos,
             'total_count': obj.total_count,
             'open_todos': obj.open_todos,
@@ -27,7 +27,7 @@ class FolderSerializer(BaseModelSerializer):
         })
         return data
 
-    @cached
+    @cached(timeout=600)
     def _simplified(self, obj):
         return {'uid': obj.uid,
                 'last_image': obj.last_content_image,
@@ -51,12 +51,26 @@ class FolderSerializer(BaseModelSerializer):
                 'share_url': obj.share_url,
                 'follow': obj.follow,
                 'visible': obj.visible,
+                'archived': obj.archived
                 }
 
     def get_channel(self, obj):
         if obj.channel_id:
             return obj.channel.simplified
         return None
+
+
+
+class FolderListSerializer(FolderSerializer):
+
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        data.update({
+            'issue_status': obj.issue_status,
+            'open_todos': obj.open_todos,
+            'muted': obj.muted,
+        })
+        return data
 
 
 # class FolderSerializer(serializers.ModelSerializer, BaseSerializer):

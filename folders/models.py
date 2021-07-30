@@ -111,8 +111,9 @@ class Folder(CacheableMixin, models.Model):
         ISSUE = 1
         TODOLIST = 2
 
-    objects = FolderManager.from_queryset(FolderQuerySet)()
+    active_objects = FolderManager.from_queryset(FolderQuerySet)()
     archived_objects = ArchivedManager.from_queryset(FolderQuerySet)()
+    objects = models.Manager.from_queryset(FolderQuerySet)()
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=150, null=True, blank=True)
@@ -174,6 +175,7 @@ class Folder(CacheableMixin, models.Model):
         return True if getattr(self, 'rel_follow') else False
 
     @property
+    @cached(timeout=1800)
     def user_open_todos(self):
         if isinstance(self, ToDoList):
             obj_type = "todolist"
@@ -184,20 +186,25 @@ class Folder(CacheableMixin, models.Model):
             return queryset.filter(uid__in=self.user_items.split(', ')).count()
         return 0
 
-    def post_count(self, user=None):
+    def post_count(self, user=None, member=None):
+        from utils.helpers import get_privacy_filtered_results
+
         issues = Issue.objects.filter(folder=self)
         post_uids = FolderContents.objects.filter(
             folder=self, content_type=ContentType.objects.get_for_model(Post)).values_list(
             'content_uid', flat=True)
         posts = Post.objects.filter(uid__in=post_uids)
-        if user and user.network_member.filter(network=self.network).first():
-            from utils.helpers import get_privacy_filtered_results
+
+        if not member and user and user.network_member.filter(network=self.network).first():
             member = user.network_member.filter(network=self.network).first()
-            issues = get_privacy_filtered_results(member, issues, user)
-            posts = get_privacy_filtered_results(member, posts, user)
+
+        issues = get_privacy_filtered_results(member, issues, user)
+        posts = get_privacy_filtered_results(member, posts, user)
+
         return issues.count() + posts.count()
 
     @property
+    @cached(timeout=1800)
     def user_total_todos(self):
         if isinstance(self, ToDoList):
             obj_type = "todolist"
@@ -211,6 +218,7 @@ class Folder(CacheableMixin, models.Model):
         return 0
 
     @property
+    @cached(timeout=1800)
     def open_todos(self):
         if isinstance(self, ToDoList):
             obj_type = "todolist"
@@ -219,6 +227,7 @@ class Folder(CacheableMixin, models.Model):
         return self.get_issue_with_status(Issue.Status.OPEN.value, obj_type).count()
 
     @property
+    @cached(timeout=1800)
     def closed_todos(self):
         if isinstance(self, ToDoList):
             obj_type = "todolist"
@@ -227,6 +236,7 @@ class Folder(CacheableMixin, models.Model):
         return self.get_issue_with_status(Issue.Status.CLOSED.value, obj_type).count()
 
     @property
+    @cached(timeout=1800)
     def total_count(self):
         if isinstance(self, ToDoList):
             # obj_type = "todolist"
@@ -489,8 +499,9 @@ class FolderContents(models.Model):
 
 class ToDoList(Folder):
 
-    objects = ToDoListManager.from_queryset(ToDoListQueryset)()
+    active_objects = ToDoListManager.from_queryset(ToDoListQueryset)()
     archived_objects = ArchivedToDoListManager.from_queryset(ToDoListQueryset)()
+    objects = models.Manager.from_queryset(ToDoListQueryset)()
 
     class Meta:
         proxy = True

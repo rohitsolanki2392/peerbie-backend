@@ -17,7 +17,7 @@ from api.views import BaseView
 
 from ..models import ToDoList, Folder
 from ..forms import FolderForm
-from ..serializers import FolderSerializer
+from ..serializers import FolderSerializer, FolderListSerializer
 
 from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
@@ -33,60 +33,60 @@ WEBUSERNAME = settings.WEBUSERNAME
 web_user = User.objects.get(username=WEBUSERNAME)
 
 
-class ArchivedToDoListListView(BaseView):
-    """
-    Lists all the todolists.
+# class ArchivedToDoListListView(BaseView):
+#     """
+#     Lists all the todolists.
 
-    url: alpha/networks/<network_uid>/todolists/
+#     url: alpha/networks/<network_uid>/todolists/
 
-    form: folders.forms.FolderForm
+#     form: folders.forms.FolderForm
 
-    """
+#     """
 
-    serializer_class = FolderSerializer
+#     serializer_class = FolderSerializer
 
-    def get(self, request, network_uid):
-        collaboration = self.request.GET.get('collaboration', None)
-        if not self.user.is_authenticated:
-            raise ErrorPermissions()
-        network = get_object_or_404(Network, pk=network_uid)
+#     def get(self, request, network_uid):
+#         collaboration = self.request.GET.get('collaboration', None)
+#         if not self.user.is_authenticated:
+#             raise ErrorPermissions()
+#         network = get_object_or_404(Network, pk=network_uid)
 
-        member = Member.objects.filter(user=self.user, network=network).first()
-        if not member:
-            raise ErrorPermissions()
+#         member = Member.objects.filter(user=self.user, network=network).first()
+#         if not member:
+#             raise ErrorPermissions()
 
-        todolists = ToDoList.archived_objects.filter(network=network)
-        author_todolists = todolists.filter(user=self.user, network=network)
-        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
-        # Fulltext filter
-        params = self.request.GET
+#         todolists = ToDoList.archived_objects.filter(network=network)
+#         author_todolists = todolists.filter(user=self.user, network=network)
+#         queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+#         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+#         # Fulltext filter
+#         params = self.request.GET
 
-        channel_uid = params.get("channel", None)
-        collaboration = params.get('collaboration', None)
+#         channel_uid = params.get("channel", None)
+#         collaboration = params.get('collaboration', None)
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
-        queryset = author_todolists | queryset
-        if 'role' in params:
-            search_pattern = '"role": "%s"' % (params['role'])
-            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+#         queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+#         queryset = author_todolists | queryset
+#         if 'role' in params:
+#             search_pattern = '"role": "%s"' % (params['role'])
+#             queryset = queryset.filter(content_privacy__icontains=search_pattern)
 
-        query = params.get('query', '')
-        if query:
-            queryset = queryset.filter(
-                Q(name__icontains=query) |
-                Q(user__first_name__icontains=query) |
-                Q(user__last_name__icontains=query) |
-                Q(content_privacy__icontains=query)
+#         query = params.get('query', '')
+#         if query:
+#             queryset = queryset.filter(
+#                 Q(name__icontains=query) |
+#                 Q(user__first_name__icontains=query) |
+#                 Q(user__last_name__icontains=query) |
+#                 Q(content_privacy__icontains=query)
 
-            )
-        if collaboration:
-            collaboration = True if collaboration == 'true' else False
-            queryset = queryset.filter(collaboration=collaboration)
-        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'network').distinct()
-        queryset = queryset.annotate_for_user(self.user).with_post()
+#             )
+#         if collaboration:
+#             collaboration = True if collaboration == 'true' else False
+#             queryset = queryset.filter(collaboration=collaboration)
+#         queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'network').distinct()
+#         queryset = queryset.annotate_for_user(self.user).with_post()
 
-        return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
+#         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
 
 class ToDoListListView(BaseView):
@@ -99,7 +99,7 @@ class ToDoListListView(BaseView):
 
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = FolderListSerializer
 
     def check_todolist_credentials(self, todolist):
 
@@ -120,34 +120,61 @@ class ToDoListListView(BaseView):
             if todolist.custom_privacy and self.user.id not in todolist.custom_privacy:
                 raise ErrorCredentials()
             if todolist.network_id and todolist.content_privacy:
-                todolists = ToDoList.objects.filter(uid=todolist.uid)
+
+                if todolist.archived:
+                    todolists = ToDoList.archived_objects
+                else:
+                    todolists = ToDoList.active_objects
+
+                todolists = todolists.filter(uid=todolist.uid)
                 network = todolist.network_id
-                member = Member.objects.filter(user=self.user, network__uid=network).first()
+
+                member = None
+                if self.member:
+                    member = self.member
+                else:
+                    member = Member.objects.filter(user=self.user, network__uid=network).select_related('network', 'user').first()
+                    self.member = member
                 if not member:
                     raise ErrorCredentials()
+
                 if member.content_privacy_conditions:
                     todolists = todolists.filter(
                         Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions |
-                        Q(custom_privacy__icontains=member.user_id))
+                        Q(custom_privacy__icontains=member.user_id)).filter(uid=todolist.uid).exists()
 
-                    if todolist not in todolists:
+                    if not todolists:
                         raise ErrorCredentials()
 
         return True
 
     def get(self, request, network_uid):
         collaboration = self.request.GET.get('collaboration', None)
+        archived = request.GET.get('archived', False)
+        if archived:
+            todolists = ToDoList.archived_objects
+        else:
+            todolists = ToDoList.active_objects
+
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = get_object_or_404(Network, pk=network_uid)
 
-        member = Member.objects.filter(user=self.user, network=network).first()
+        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
+
+
+        member = None
+        if self.member:
+            member = self.member
+        else:
+            member = Member.objects.filter(user=self.user, network=network).select_related('network', 'user').first()
+            self.member = member
+
         if not member:
-            raise ErrorPermissions()
+            raise ErrorCredentials()
 
-        todolists = ToDoList.objects.filter(network=network)
-        author_todolists = todolists.filter(user=self.user, network=network)
+        todolists = todolists.filter(network=network)
+        author_todolists = todolists.filter(user=self.user)
         queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
@@ -174,7 +201,7 @@ class ToDoListListView(BaseView):
         if collaboration:
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
-        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'network').distinct()
+        queryset = queryset.select_related('user', 'user__profile', 'user__profile__image').distinct()
         queryset = queryset.annotate_for_user(self.user).with_post()
 
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
@@ -242,7 +269,7 @@ class ToDoListListView(BaseView):
                 if todolist.archived:
                     todolist = ToDoList.archived_objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
                 else:
-                    todolist = ToDoList.objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
+                    todolist = ToDoList.active_objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
                 serializer = FolderSerializer(instance=todolist, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -293,40 +320,69 @@ class ToDoListDetailView(BaseView):
             if todolist.custom_privacy and self.user.id not in todolist.custom_privacy:
                 raise ErrorCredentials()
             if todolist.network_id and todolist.content_privacy:
-                todolists = ToDoList.objects.filter(uid=todolist.uid)
+                if todolist.archived:
+                    todolists = ToDoList.archived_objects
+                else:
+                    todolists = ToDoList.active_objects
+                todolists = todolists.filter(uid=todolist.uid)
                 network = todolist.network_id
-                member = Member.objects.filter(user=self.user, network__uid=network).first()
+
+                member = None
+                if self.member:
+                    member = self.member
+                else:
+                    member = Member.objects.filter(user=self.user, network__uid=network).select_related("user", "network").first()
+                    self.member = member
+
                 if not member:
                     raise ErrorCredentials()
+
                 if member.content_privacy_conditions:
                     todolists = todolists.filter(
                         Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                         member.content_privacy_conditions |
-                        Q(custom_privacy__icontains=member.user_id))
+                        Q(custom_privacy__icontains=member.user_id)).filter(uid=todolist.uid).exists()
 
-                    if todolist not in todolists:
+                    if not todolists:
                         raise ErrorCredentials()
 
         return True
 
     def get(self, request, todolist_uid):
-        todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        todolists = ToDoList.objects.select_related('user', 'user__profile', 'user__profile__image')
+        
+        todolist = get_object_or_404(todolists, pk=todolist_uid)
+
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
-        queryset = ToDoList.objects.filter(uid=todolist_uid).annotate_for_user(self.user)
+
+        queryset = todolists.filter(uid=todolist_uid).annotate_for_user(self.user)
         if todolist.user != self.user:
-            if todolist.network and Member.objects.filter(network=todolist.network, user=self.user).exists():
-                member = Member.objects.filter(network=todolist.network, user=self.user).first()
+
+            if self.member:
+                member = self.member
+
+            if todolist.network_id and Member.objects.filter(network__uid=todolist.network_id, user=self.user).exists():
+                member = Member.objects.filter(network__uid=todolist.network_id, user=self.user).select_related('user', 'network').first()
+                self.member = member
+
+            if member:
                 queryset = get_privacy_filtered_results(member, queryset, self.user)
+
         todolist = queryset.first()
+
         if not todolist:
             raise ErrorPermissions()
+
         serializer = FolderSerializer(instance=todolist, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):
 
-        todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        archived = request.GET.get('archived', False)
+        todolists = ToDoList.objects
+
+        todolist = get_object_or_404(todolists, pk=todolist_uid)
         if not self.check_todolist_credentials(todolist):
             raise ErrorPermissions()
 
@@ -378,17 +434,16 @@ class ToDoListDetailView(BaseView):
                 todolist.channel = None
             todolist.save()
             todolist.delete_from_cache()
-            if todolist.archived:
-                todolist = ToDoList.archived_objects.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
-            else:
-                todolist = ToDoList.objects.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
+            todolist = todolists.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
             serializer = FolderSerializer(instance=todolist, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
 
     def delete(self, request, todolist_uid):
-        todolist = get_object_or_404(ToDoList, pk=todolist_uid)
+        todolists = ToDoList.objects
+
+        todolist = get_object_or_404(todolists, pk=todolist_uid)
         if not self.check_todolist_credentials(todolist):
             raise ErrorPermissions()
         todolist.delete()
@@ -412,8 +467,14 @@ class ToDoListForUserListView(BaseView):
 
     def get(self, request, username):
         user = get_object_or_404(User.objects.only('id', 'username'), username=username)
-        todolists = ToDoList.objects.filter(issue_collection=True)
-        author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
+        archived = request.GET.get('archived', False)
+        if archived:
+            todolists = ToDoList.archived_objects
+        else:
+            todolists = ToDoList.active_objects
+
+        todolists = todolists.filter(issue_collection=True)
+        author_todolists = todolists.filter(user=user, issue_collection=True)
         queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
@@ -466,14 +527,18 @@ class ToDoListForUserListView(BaseView):
             follow = True
         elif follow in ['False', 'false', False, 0, '0']:
             follow = False
-        if todolist and not ToDoList.objects.filter(uid=todolist).exists():
-            raise ErrorBadRequest()
-        todolist = ToDoList.objects.filter(uid=todolist).first()
+        archived = request.GET.get('archived', False)
+        if archived:
+            todolists = ToDoList.archived_objects
+        else:
+            todolists = ToDoList.active_objects
+
+        todolist = get_object_or_404(todolists, pk=todolist)
         if follow and user not in todolist.following_users.all():
             todolist.following_users.add(user)
         elif not follow and user in todolist.following_users.all():
             todolist.following_users.remove(user)
-        todolist = ToDoList.objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
+        todolist = todolists.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
 
         serializer = FolderSerializer(instance=todolist, user=self.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -493,8 +558,14 @@ class ToDoListCountsForUserListView(BaseView):
 
     def get(self, request, username):
         user = get_object_or_404(User.objects.only('id', 'username'), username=username)
-        todolists = ToDoList.objects.filter(issue_collection=True)
-        author_todolists = ToDoList.objects.filter(user=user, issue_collection=True)
+        archived = request.GET.get('archived', False)
+        if archived:
+            todolists = ToDoList.archived_objects
+        else:
+            todolists = ToDoList.active_objects
+
+        todolists = todolists.filter(issue_collection=True)
+        author_todolists = todolists.filter(user=user, issue_collection=True)
         queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
@@ -554,4 +625,38 @@ class ToDoListCountsForUserListView(BaseView):
             'todayUserOpenTodos': today_user_open_todos,
             'todayUserClosedTodos': today_user_closed_todos
         }
+        return Response(data, status=status.HTTP_200_OK)
+
+
+class ToDoListForUserListCountView(BaseView):
+    """
+    Lists all the todolists associated with the user.
+
+    url: alpha/networks/<network_uid>/todolists_counts/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = FolderSerializer
+
+    def get(self, request, network_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
+            raise ErrorPermissions()
+
+        network = get_object_or_404(Network, uid=network_uid)
+
+        todolists = ToDoList.archived_objects.filter(network=network)
+
+        author_todolists = todolists.filter(user=self.user, network=network)
+        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+
+        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid=None)
+        queryset = author_todolists | queryset
+        data = {'archived_counts': queryset.count()}
         return Response(data, status=status.HTTP_200_OK)

@@ -788,7 +788,7 @@ class Member(models.Model, CacheableMixin):
         }
 
     @property
-    @cached
+    @cached(timeout=1800)
     def content_privacy_conditions(self):
         values = []
         if self.role_details:

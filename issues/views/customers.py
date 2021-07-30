@@ -259,10 +259,10 @@ class CustomerListView(BaseView):
             valid_products = []
             for item in products:
                 item = item.strip()
-                if not Product.objects.filter(network=network, slug=item).exists():
+                if not Product.active_objects.filter(network=network, slug=item).exists():
                     raise ErrorBadRequest('Invalid product %s in products' % item)
                 else:
-                    valid_products.append(Product.objects.filter(network=network, slug=item).first())
+                    valid_products.append(Product.active_objects.filter(network=network, slug=item).first())
 
             if products and not valid_products:
                 raise ErrorBadRequest('Invalid products')
@@ -445,8 +445,8 @@ class CustomerDetailView(CustomerListView):
                             customer.mentioned_users.add(user)
             if 'number_of_opens' in data:
                 customer.number_of_opens = data.get('number_of_opens')
-            if product and Product.objects.filter(network=customer.network, slug=product).exists():
-                customer.product = Product.objects.filter(network=customer.network, slug=product).first()
+            if product and Product.active_objects.filter(network=customer.network, slug=product).exists():
+                customer.product = Product.active_objects.filter(network=customer.network, slug=product).first()
             customer.save()
 
             image_saved = False

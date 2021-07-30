@@ -334,8 +334,11 @@ class IssueForm(forms.Form):
         """Clean project."""
         project = self.cleaned_data.get('project', None)
         if project:
-            project = Project.objects.get(uid=project)
-            self.cleaned_data['project'] = project
+            if Project.active_objects.filter(uid=project).exists():
+                project = Project.active_objects.get(uid=project)
+                self.cleaned_data['project'] = project
+            else:
+                raise forms.ValidationError(_("Invalid project"))
         return project
 
     def clean_status(self):
@@ -587,6 +590,11 @@ class CustomerForm(forms.Form):
     building_number = forms.CharField(max_length=250, required=False)
     unit = forms.CharField(max_length=250, required=False)
     contact_name = forms.CharField(max_length=75, required=False)
+    priority = forms.ChoiceField(
+        choices=Issue.PriorityType.as_user_friendly_slugs(),
+        required=False,
+        initial=Issue.PriorityType.P1.value,
+    )
 
     FIELD_NAME_MAP = {
         'title': 'title',
@@ -761,6 +769,11 @@ class CustomerForm(forms.Form):
         else:
             cleaned_data['customer_type'] = 0
 
+        if 'priority' in cleaned_data:
+            cleaned_data['priority'] = Customer.PriorityType.from_slug(cleaned_data['priority'])
+        else:
+            cleaned_data['priority'] = 4
+
         return cleaned_data
 
     def copy_values(self, customer):
@@ -859,6 +872,11 @@ class CustomerForm(forms.Form):
         self.parse_address(customer)
         if self.cleaned_data.get('currency'):
             customer.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
+
+        if self.cleaned_data.get('priority'):
+            customer.priority = Customer.PriorityType.from_slug(self.cleaned_data['priority'])
+        else:
+            customer.priority = Customer.PriorityType.NONE.value
 
         return customer
 

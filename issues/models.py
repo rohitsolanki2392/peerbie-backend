@@ -289,6 +289,7 @@ class Issue(models.Model, CacheableMixin):
     customer_type = models.IntegerField(default=CustomerTypes.NONE.value, choices=CustomerTypes.as_user_friendly())
 
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
+    customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.title or self.description or '--'
@@ -401,9 +402,9 @@ class Issue(models.Model, CacheableMixin):
 
     @property
     @cached
-    def customer(self):
-        if self.parent and Customer.objects.filter(uid=self.parent_id).exists():
-            return {"uid": self.parent_id, "title": self.parent.title}
+    def get_customer(self):
+        if self.customer:
+            return {"uid": self.customer_id, "title": self.customer.title}
         return {}
 
     @property
@@ -685,8 +686,9 @@ class Product(models.Model):
     Categories to sort the posts.
     """
 
-    objects = BaseManager.from_queryset(QuerySet)()
+    active_objects = BaseManager.from_queryset(QuerySet)()
     archived_objects = ArchivedManager.from_queryset(QuerySet)()
+    objects = models.Manager.from_queryset(QuerySet)()
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
@@ -750,8 +752,9 @@ class Project(models.Model):
     """
     Projects to sort the issues.
     """
-    objects = BaseManager.from_queryset(ProjectQuerySet)()
+    active_objects = BaseManager.from_queryset(ProjectQuerySet)()
     archived_objects = ArchivedManager.from_queryset(ProjectQuerySet)()
+    objects = models.Manager.from_queryset(ProjectQuerySet)()
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)

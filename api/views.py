@@ -138,24 +138,30 @@ class BaseView(generics.GenericAPIView):
         e = datetime.now()
         print ((e - s).total_seconds(), "------------")
         if page is not None:
-            serializer = self.serializer_class(page, many=True, user=self.user, member=self.member)
+            serializer = self.serializer_class(page, many=True, user=self.user, member=self.member, network=self.network)
             s = datetime.now()
             d = serializer.data
             e = datetime.now()
             print ((e - s).total_seconds(), "------------")
             return self.get_paginated_response(d)
         else:
-            serializer = self.serializer_class(queryset, many=True, user=self.user, member=self.member)
+            serializer = self.serializer_class(queryset, many=True, user=self.user, member=self.member, network=self.network)
         return Response(serializer.data)
 
     def initial(self, request, *args, **kwargs):
         """Check if the requesting user has authorization to view contents."""
 
-        network_uid = request.GET.get('app_id', None)
         self.network = None
+        self.member = None
+        self.user = request.user
+        self.data = request.GET.copy()
+
+        network_uid = request.GET.get('app_id', None)
+
         if not network_uid:
             if '/posts/?' in request.get_full_path() and len(request.path.split('/')) > 3:
                 network_uid = request.path.split('/')[3]
+
         if network_uid:
             try:
                 self.network = Network.objects.filter(uid=network_uid).only(
@@ -163,8 +169,10 @@ class BaseView(generics.GenericAPIView):
                     'state', 'verified', 'admin').first()
             except:
                 network_uid = None
-        self.user = request.user
-        self.data = request.GET.copy()
+
+            if not self.network:
+                raise ErrorPermissions
+
         if request.method == 'POST':
             self.data = request.POST.copy()
         elif request.method == 'PUT':
@@ -190,21 +198,14 @@ class BaseView(generics.GenericAPIView):
             except:
                 raise ErrorBadRequest('Invalid Privacy Settings')
 
-        if network_uid and not self.network:
-            raise ErrorPermissions
-
+        
         if request.user and request.user.is_authenticated:
             self.user = User.objects.select_related('profile', 'profile__image').get(id=request.user.id)
             if self.network:
-                if not Member.objects.filter(user=request.user, network=self.network).exists():
-                    self.member = None
-                    # raise ErrorPermissions
-                else:
+                if  Member.objects.filter(user=request.user, network=self.network).exists():
                     self.member = Member.objects.filter(
-                        user=request.user, network=self.network).first()
+                        user=request.user, network=self.network).select_related('network', 'user').first()
 
-        # if self.network and request.user.is_authenticated:
-        #     Device.objects.filter(user=request.user, network__isnull=True).update(network=self.network)
 
         return super(BaseView, self).initial(request, *args, **kwargs)
 
@@ -222,9 +223,5 @@ class BaseView(generics.GenericAPIView):
             user = None
         Logger.log(self, user=user)
 
-        # Updating user login
-        # self.update_last_login()
-        # if self.network and user:
-        #     Device.objects.filter(user=user, network__isnull=True).update(network=self.network)
 
         return super(BaseView, self).finalize_response(request, response, *args, **kwargs)

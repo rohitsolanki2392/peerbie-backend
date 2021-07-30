@@ -57,7 +57,13 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
         if self.user:
             member = self.user.network_member.filter(network=obj.network).first()
             if member:
-                todolists = ToDoList.objects.filter(network=obj.network)
+
+                if obj.archived:
+                    todolists = ToDoList.archived_objects
+                else:
+                    todolists = ToDoList.active_objects
+
+                todolists = todolists.filter(network=obj.network)
                 author_todolists = todolists.filter(user=self.user, network=obj.network)
                 todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
                 todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
@@ -195,7 +201,7 @@ class IssueSerializer(BaseIssueSerializer):
             'in_progress_date': obj.in_progress_date,
             'fix_date': obj.fix_date,
             'version_number': obj.version_number,
-            'customer': obj.customer,
+            'customer': obj.get_customer,
             'comment_count': obj.comments.count()
         })
         return data
@@ -315,6 +321,7 @@ class CustomerSerializer(BaseModelSerializer):
             'products': obj.get_products,
             'likes_count': obj.likes_count,
             'priority': obj.priority_label,
+            'type': 'customer'
 
         }
 
@@ -347,18 +354,3 @@ class CustomerSerializer(BaseModelSerializer):
             # 'version_number': obj.version_number
         })
         return data
-
-
-# class CustomerSerializer(BaseIssueSerializer):
-
-#     deal_type = serializers.CharField(source='deal_type_slug')
-#     sales_channel = serializers.CharField(source='sales_channel_slug')
-#     customer_type = serializers.CharField(source='customer_type_slug')
-#     address = serializers.JSONField(source='address_serialized_data')
-
-#     class Meta:
-#         model = Customer
-#         fields = BaseIssueSerializer.Meta.fields + (
-#             'deal_size', 'currency', 'deal_type', 'sales_channel', 'customer_type', 'address',
-#             'development_time', 'elapsed_time', 'number_of_opens',
-#             'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number')

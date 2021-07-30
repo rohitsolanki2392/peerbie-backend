@@ -74,3 +74,9 @@ class ErrorBadParameters(APIException):
 
     status_code = 400
     default_detail = 'Parameters are not in specified Format'
+
+
+class ErrorContentArchived(APIException):
+    status_code = 400
+    default_code = "error_archived_content"
+    default_detail = _("Error, You are trying to perform action on archived content.")

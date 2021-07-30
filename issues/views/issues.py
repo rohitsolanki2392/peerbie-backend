@@ -234,6 +234,7 @@ class IssueListView(IssueViewBase):
                 issue.save()
                 assign_folder = True if not data.get('channel', None) or not data.get('channel', None) else False
                 folder = Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
+                folder.delete_from_cache()
                 for product in valid_products:
                     new_issue = issue
                     new_issue.pk = None
@@ -264,7 +265,8 @@ class IssueListView(IssueViewBase):
                             form.save_member(new_issue)
                         else:
                             form.save_attachment(issue, attachment_type)
-                    Folder.fetch_and_assign_issue(new_issue, assign_folder=assign_folder)
+                    new_folder = Folder.fetch_and_assign_issue(new_issue, assign_folder=assign_folder)
+                    new_folder.delete_from_cache()
                     multiple_issues.append(new_issue)
 
                 issue.save()
@@ -445,6 +447,7 @@ class IssueDetailView(IssueViewBase):
             folder = Folder.fetch_and_assign_issue(issue, assign_folder=assign_folder)
             folder.open_count = folder.issues.filter(status=Issue.Status.OPEN.value).count()
             folder.save()
+            folder.delete_from_cache()
             inappnotification_type = InAppNotificationType.objects.get(slug='issue')
 
             issue.create_inappnotifications(self.user, inappnotification_type)

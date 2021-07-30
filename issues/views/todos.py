@@ -94,7 +94,6 @@ class ToDoListView(BaseView):
         todolist = get_object_or_404(todolists, pk=todolist_uid)
         network = todolist.network_id
 
-
         # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         if network:
             if not Member.objects.filter(network__pk=network, user=self.user).exists():
@@ -474,6 +473,7 @@ class ToDoListView(BaseView):
 
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.folder = todolist
+                todolist.delete_from_cache()
                 member_id = self.member.uid if self.member else None
                 validate_assign_reward.delay(instance_id=todo.uid, instance_type='Issue', slug='add-todo',
                                              member_id=member_id, user_id=self.user.id,
@@ -687,6 +687,7 @@ class ToDoDetailView(ToDoListView):
 
             todo.save()
 
+            todolist.delete_from_cache()
             image_saved = False
             if self.data.get('images', None):
                 image_saved = True

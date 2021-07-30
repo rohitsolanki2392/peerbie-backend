@@ -905,6 +905,8 @@ class NetworkCurrentPlan(models.Model):
                 subs_expired = True
             elif 'No such subscription' in e.json_body.get('error', {}).get('message', ''):
                 subs_expired = True
+            elif 'expired' in e.json_body.get('error', {}).get('message', ''):
+                subs_expired = True
             data = {'error': e.json_body}
             if subs_expired:
                 data = self.network.create_trial_subscription(

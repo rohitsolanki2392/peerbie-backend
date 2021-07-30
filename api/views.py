@@ -204,7 +204,7 @@ class BaseView(generics.GenericAPIView):
             if self.network:
                 if  Member.objects.filter(user=request.user, network=self.network).exists():
                     self.member = Member.objects.filter(
-                        user=request.user, network=self.network).select_related('network', 'user').first()
+                        user=request.user, network=self.network).select_related('network', 'user', "member_role").first()
 
 
         return super(BaseView, self).initial(request, *args, **kwargs)

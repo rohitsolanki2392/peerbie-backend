@@ -136,9 +136,9 @@ class SortedDict(dict):
 
 def formatted_privacy_settings(content):
     from network_settings.models import Role
-    if not content.content_privacy and not content.custom_privacy and not content.channel:
+    if not content.content_privacy and not content.custom_privacy and not content.channel_id:
         return _("Everyone")
-    if not content.network:
+    if not content.network_id:
         return _("Contacts")
     else:
         if content.custom_privacy:

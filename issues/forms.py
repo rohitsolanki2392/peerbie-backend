@@ -612,6 +612,9 @@ class CustomerForm(forms.Form):
         # 'version_number': 'version_number',
         'network': 'network',
         'assignee': 'assigned_user',
+        'status': 'status',
+        'priority': 'priority',
+        'currency': 'currency',
         # 'one_off': 'one_off',
         # 'project': 'project',
         # 'estimated_time': 'estimated_time',
@@ -875,16 +878,16 @@ class CustomerForm(forms.Form):
 
         self.copy_values(customer)
         self.parse_address(customer)
-        if self.cleaned_data.get('currency'):
-            customer.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
+        # if self.cleaned_data.get('currency'):
+        #     customer.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
 
-        if self.cleaned_data.get('priority'):
-            customer.priority = Customer.PriorityType.from_slug(self.cleaned_data['priority'])
-        else:
-            customer.priority = Customer.PriorityType.NONE.value
+        # if self.cleaned_data.get('priority'):
+        #     customer.priority = Customer.PriorityType.from_slug(self.cleaned_data['priority'])
+        # else:
+        #     customer.priority = Customer.PriorityType.NONE.value
 
-        if self.cleaned_data.get('status'):
-            customer.status = Customer.Status.from_slug(self.cleaned_data['status'])
+        # if self.cleaned_data.get('status'):
+        #     customer.status = Customer.Status.from_slug(self.cleaned_data['status'])
         return customer
 
     def save_m2m(self, instance):

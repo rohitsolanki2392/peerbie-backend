@@ -39,15 +39,15 @@ class FolderManager(models.Manager):
 
     def get_queryset(self):
         return super(FolderManager, self).get_queryset().exclude(
-            collection_type=Folder.CollectionTypes.TODOLIST.value,
-            archived=True)
+            collection_type=Folder.CollectionTypes.TODOLIST.value).filter(
+            archived=False)
 
 
 class ArchivedManager(models.Manager):
     def get_queryset(self):
         return super(ArchivedManager, self).get_queryset().exclude(
-            collection_type=Folder.CollectionTypes.TODOLIST.value,
-            archived=False)
+            collection_type=Folder.CollectionTypes.TODOLIST.value).filter(
+            archived=True)
 
 
 class FolderQuerySet(QuerySet):

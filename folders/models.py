@@ -30,8 +30,8 @@ class FolderBaseManager(models.Manager):
     """Filter objects that are Promotions"""
 
     def get_queryset(self):
-        return super(FolderBaseManager, self).get_queryset()
-        
+        return super(FolderBaseManager, self).get_queryset().exclude(
+            collection_type=Folder.CollectionTypes.TODOLIST.value)
 
 
 class FolderManager(models.Manager):
@@ -39,14 +39,14 @@ class FolderManager(models.Manager):
 
     def get_queryset(self):
         return super(FolderManager, self).get_queryset().exclude(
-            collection_type=Folder.CollectionTypes.TODOLIST.value).filter(
+            collection_type=Folder.CollectionTypes.TODOLIST.value,
             archived=True)
 
 
 class ArchivedManager(models.Manager):
     def get_queryset(self):
         return super(ArchivedManager, self).get_queryset().exclude(
-            collection_type=Folder.CollectionTypes.TODOLIST.value).filter(
+            collection_type=Folder.CollectionTypes.TODOLIST.value,
             archived=False)
 
 

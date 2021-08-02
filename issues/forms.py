@@ -875,11 +875,11 @@ class CustomerForm(forms.Form):
             customer = self.instance
         else:
             customer = Customer()
-
+        self.clean_currency()
         self.copy_values(customer)
         self.parse_address(customer)
-        if self.cleaned_data.get('currency'):
-            customer.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
+        # if self.cleaned_data.get('currency'):
+        #     customer.currency = Currency.objects.get(symbol=self.cleaned_data.get('currency'))
 
         # if self.cleaned_data.get('priority'):
         #     customer.priority = Customer.PriorityType.from_slug(self.cleaned_data['priority'])

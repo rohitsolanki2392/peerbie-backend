@@ -815,7 +815,7 @@ class FoldersListCountView(BaseView):
         folders = Folder.archived_objects.filter(network=network)
         author_folders = folders.filter(user=self.user)
         queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        queryset = queryset.filter(visible=True)
 
         # Fulltext filter
         params = self.request.GET

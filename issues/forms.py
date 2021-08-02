@@ -591,9 +591,9 @@ class CustomerForm(forms.Form):
     unit = forms.CharField(max_length=250, required=False)
     contact_name = forms.CharField(max_length=75, required=False)
     priority = forms.ChoiceField(
-        choices=Issue.PriorityType.as_user_friendly_slugs(),
+        choices=Customer.PriorityType.as_user_friendly_slugs(),
         required=False,
-        initial=Issue.PriorityType.P1.value,
+        initial=Customer.PriorityType.P1.value,
     )
 
     FIELD_NAME_MAP = {
@@ -774,6 +774,11 @@ class CustomerForm(forms.Form):
         else:
             cleaned_data['priority'] = 4
 
+        if 'status' in cleaned_data:
+            cleaned_data['status'] = Customer.Status.from_slug(cleaned_data['status'])
+        else:
+            cleaned_data['status'] = 0
+
         return cleaned_data
 
     def copy_values(self, customer):
@@ -878,6 +883,8 @@ class CustomerForm(forms.Form):
         else:
             customer.priority = Customer.PriorityType.NONE.value
 
+        if self.cleaned_data.get('status'):
+            customer.status = Customer.Status.from_slug(self.cleaned_data['status'])
         return customer
 
     def save_m2m(self, instance):

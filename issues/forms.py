@@ -614,7 +614,7 @@ class CustomerForm(forms.Form):
         'assignee': 'assigned_user',
         'status': 'status',
         'priority': 'priority',
-        'currency': 'currency',
+        # 'currency': 'currency',
         # 'one_off': 'one_off',
         # 'project': 'project',
         # 'estimated_time': 'estimated_time',

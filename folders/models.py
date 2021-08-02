@@ -26,17 +26,27 @@ from users.models import get_user_full_name
 from utils.datastructures import formatted_privacy_settings
 
 
+class FolderBaseManager(models.Manager):
+    """Filter objects that are Promotions"""
+
+    def get_queryset(self):
+        return super(FolderManager, self).get_queryset().filter(
+            collection_type=Folder.CollectionTypes.FOLDER.value)
+
+
 class FolderManager(models.Manager):
     """Filter objects that are Promotions"""
 
     def get_queryset(self):
-        return super(FolderManager, self).get_queryset().exclude(
+        return super(FolderManager, self).get_queryset().filter(
+            collection_type=Folder.CollectionTypes.FOLDER.value).exclude(
             archived=True)
 
 
 class ArchivedManager(models.Manager):
     def get_queryset(self):
-        return super(ArchivedManager, self).get_queryset().exclude(
+        return super(ArchivedManager, self).get_queryset().filter(
+            collection_type=Folder.CollectionTypes.FOLDER.value).exclude(
             archived=False)
 
 
@@ -108,12 +118,12 @@ class Folder(CacheableMixin, models.Model):
 
     class CollectionTypes(CustomEnum):
         NONE = 0
-        ISSUE = 1
+        FOLDER = 1
         TODOLIST = 2
 
     active_objects = FolderManager.from_queryset(FolderQuerySet)()
     archived_objects = ArchivedManager.from_queryset(FolderQuerySet)()
-    objects = models.Manager.from_queryset(FolderQuerySet)()
+    objects = FolderBaseManager.from_queryset(FolderQuerySet)()
 
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=150, null=True, blank=True)

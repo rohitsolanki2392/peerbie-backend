@@ -96,14 +96,15 @@ class ToDoListView(BaseView):
 
         # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         if network:
-            if not Member.objects.filter(network__pk=network, user=self.user).exists():
-                raise ErrorCredentials()
+            if self.member:
+                member = self.member
+            elif Member.objects.filter(network__pk=network, user=self.user).exists():
+                member = Member.objects.filter(
+                    network__pk=network, user=self.user).select_related('network', 'user').first()
+                self.member = member
             else:
-                if self.member:
-                    member = self.member
-                else:
-                    member = Member.objects.filter(
-                        network__pk=network, user=self.user).select_related('network', 'user').first()
+                raise ErrorCredentials()
+
 
             queryset = ToDo.objects.filter(folder=todolist)
 
@@ -121,7 +122,7 @@ class ToDoListView(BaseView):
             queryset = ToDo.objects.filter(folder=todolist)
 
         queryset = self.filter_results(queryset).select_related(
-            'assignee', 'folder', 'user', 'user__profile', 'channel').prefetch_related(
+            'assignee', 'folder', 'user', 'user__profile', 'channel', "network").prefetch_related(
             'user__profile__image', 'assignee__profile__image')
 
         queryset = queryset.annotate_for_user(self.user)

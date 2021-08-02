@@ -430,18 +430,28 @@ class Issue(models.Model, CacheableMixin):
         return result
 
     @property
-    @cached
-    def folder_details(self):
+    @cached(timeout=600)
+    def get_folder(self):
+        from folders.models import Folder
         if self.folder_id:
-            return self.folder.get_serialized_for_issue
+            return Folder.objects.filter(uid=self.folder_id).select_related("channel").only("uid",
+                "name","content_privacy","custom_privacy", "channel__uid", "channel__name", "channel__access").first()
+        return None        
+
+    @property
+    @cached(timeout=600)
+    def folder_details(self):
+        from folders.models import Folder
+        if self.folder_id:
+            return self.get_folder.get_serialized_for_issue
         return {}
 
     @property
-    @cached
+    @cached(timeout=600)
     def post_uid(self):
         from folders.models import Folder
-        if self.folder_id and Folder.objects.filter(uid=self.folder_id).exists():
-            return Folder.objects.filter(uid=self.folder_id).only('uid').first().post_uid
+        if self.folder_id:
+            return self.get_folder.post_uid
         return None
 
     @property
@@ -791,6 +801,7 @@ class Project(models.Model):
                     User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
 
+    @cached
     def get_total_count(self):
         return Issue.objects.filter(project=self).count()
 

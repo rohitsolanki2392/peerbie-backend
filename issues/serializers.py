@@ -29,7 +29,7 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer(obj.user, network=obj.network, user=obj.user).data
+        return UserSerializer(obj.user, network=self.network or obj.network, user=obj.user).data
 
 
 class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -49,13 +49,17 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_user(self, obj):
-        return UserSerializer(obj.user, network=obj.network, user=obj.user).data
+        return UserSerializer(obj.user, network=self.network or obj.network, user=obj.user).data
 
     # @cached
     def issues(self, obj):
-        issues = ToDo.objects.filter(project=obj, network=obj.network)
+        issues = ToDo.objects.filter(project=obj, network_id=obj.network_id)
         if self.user:
-            member = self.user.network_member.filter(network=obj.network).first()
+            if not self.member:
+                member = self.user.network_member.filter(network_id=obj.network_id).first()
+            else:
+                member = self.member
+
             if member:
 
                 if obj.archived:
@@ -63,8 +67,8 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
                 else:
                     todolists = ToDoList.active_objects
 
-                todolists = todolists.filter(network=obj.network)
-                author_todolists = todolists.filter(user=self.user, network=obj.network)
+                todolists = todolists.filter(network_id=obj.network_id)
+                author_todolists = todolists.filter(user=self.user, network_id=obj.network_id)
                 todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
                 todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
                 todolists = get_privacy_filtered_results(member, todolists, self.user)
@@ -79,9 +83,11 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
         return issues.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=True))
 
+    @cached
     def get_total_count(self, obj):
         return self.issues(obj).count()
 
+    @cached
     def get_open_count(self, obj):
         return self.issues(obj).filter(status=Issue.Status.OPEN.value).count()
         # uids = None

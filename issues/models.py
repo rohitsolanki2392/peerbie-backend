@@ -442,7 +442,7 @@ class Issue(models.Model, CacheableMixin):
     @cached(timeout=600)
     def folder_details(self):
         from folders.models import Folder
-        if self.folder_id:
+        if self.folder_id and self.get_folder:
             return self.get_folder.get_serialized_for_issue
         return {}
 
@@ -450,7 +450,7 @@ class Issue(models.Model, CacheableMixin):
     @cached(timeout=600)
     def post_uid(self):
         from folders.models import Folder
-        if self.folder_id:
+        if self.folder_id and self.get_folder:
             return self.get_folder.post_uid
         return None
 

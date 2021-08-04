@@ -526,7 +526,7 @@ class ToDoListView(BaseView):
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
                 for p in multiple_todos:
                     if todolist.visible:
-                        if p.assignee and p.assignee != self.user:
+                        if not p.assignee:
                             p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = ToDoSerializer(instance=todo)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)

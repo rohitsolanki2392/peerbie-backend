@@ -26,7 +26,7 @@ from posts.views.posts import PostForUserListView
 from users.views.users import ContactsListView
 from users.views.tags import TagsListView, TagDetailView
 from relationships.views.relationships import RelationShipListView, RelationshipUpdateView
-from networks.views.channels import ChannelMemberUserListView
+from networks.views.channels import ChannelMemberUserListView, ChannelsListCountView
 from networks.views.locations import UserCheckinsView, SavedLocationDetailView, SavedLocationForUserListView
 from folders.views.folders import FolderForUserListView
 from folders.views.todolists import ToDoListForUserListView, ToDoListCountsForUserListView
@@ -62,6 +62,8 @@ urlpatterns = [
     path('<str:username>/layernotification/', SendMessageNotification.as_view(), name='user-notification'),
     path('<str:username>/memberships/<uuid:member_uid>/channels/',
          ChannelMemberUserListView.as_view(), name='user-channel-memberships'),
+    path('<str:username>/memberships/<uuid:member_uid>/channels_count/',
+         ChannelsListCountView.as_view(), name='user-channel-counts'),
     path('<str:username>/relationships/<uuid:relationship_id>/',
          RelationshipUpdateView.as_view(), name='user-relationships-detail'),
     path('<str:username>/relationships/<str:status_slug>/',

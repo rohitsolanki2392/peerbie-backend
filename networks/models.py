@@ -989,6 +989,18 @@ class Member(models.Model, CacheableMixin):
         ).filter(role_details__department=department).select_related('user', 'user__profile')
 
 
+class ChannelBaseManager(models.Manager):
+    """Filter objects that are Promotions"""
+
+    def get_queryset(self):
+        return super(ChannelBaseManager, self).get_queryset().exclude(archived=True)
+
+
+class ArchivedManager(models.Manager):
+    def get_queryset(self):
+        return super(ArchivedManager, self).get_queryset().exclude(archived=False)
+
+
 class ChannelQuerySet(QuerySet):
 
     def annotate_for_user(self, user):
@@ -1023,7 +1035,11 @@ class ChannelManagerQuerySet(ChannelQuerySet):
 
 class Channel(models.Model, CacheableMixin):
 
-    objects = BaseManager.from_queryset(ChannelQuerySet)()
+    # objects = BaseManager.from_queryset(ChannelQuerySet)()
+
+    objects = ChannelBaseManager.from_queryset(ChannelQuerySet)()
+    archived_objects = ArchivedManager.from_queryset(ChannelQuerySet)()
+    all_objects = models.Manager.from_queryset(ChannelQuerySet)()
 
     class AccessTypes(CustomEnum):
         Open = 0
@@ -1044,6 +1060,7 @@ class Channel(models.Model, CacheableMixin):
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     share_url = models.URLField(max_length=255, blank=True, null=True)
+    archived = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
@@ -1256,7 +1273,7 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
         member.network.admin = other_admin
     from folders.models import Folder
     Folder.objects.filter(network=member.network, user=member.user).update(user=system)
-    member_owned_channels = Channel.objects.filter(moderator=member.user, network=member.network)
+    member_owned_channels = Channel.all_objects.filter(moderator=member.user, network=member.network)
     if not member.network.admin == member.user:
         member_owned_channels.update(moderator=member.network.admin)
     else:

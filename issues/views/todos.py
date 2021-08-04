@@ -105,7 +105,6 @@ class ToDoListView(BaseView):
             else:
                 raise ErrorCredentials()
 
-
             queryset = ToDo.objects.filter(folder=todolist)
 
             # author_todos = queryset.filter(user=self.user)
@@ -466,9 +465,9 @@ class ToDoListView(BaseView):
                     todo.assignee = assigned_user
 
                     todo.save()
-
-                    inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
-                    todo.create_inappnotifications(self.user, inappnotification_type)
+                    if todo.assignee != self.user:
+                        inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
+                        todo.create_inappnotifications(self.user, inappnotification_type)
                     foldercontent = FolderContents(folder=todolist, content=todo, user=assigned_user)
                     foldercontent.save()
 
@@ -513,8 +512,9 @@ class ToDoListView(BaseView):
                     foldercontent = FolderContents(folder=todolist, content=new_todo, user=assigned_user)
                     foldercontent.save()
 
-                    inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
-                    new_todo.create_inappnotifications(self.user, inappnotification_type)
+                    if new_todo.assignee != self.user:
+                        inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
+                        new_todo.create_inappnotifications(self.user, inappnotification_type)
                     multiple_todos.append(new_todo)
                 if todolist and todolist.post:
                     post = todolist.post
@@ -526,7 +526,8 @@ class ToDoListView(BaseView):
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
                 for p in multiple_todos:
                     if todolist.visible:
-                        p.create_inappnotifications(self.user, inappnotification_type)
+                        if p.assignee and p.assignee != self.user:
+                            p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = ToDoSerializer(instance=todo)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:

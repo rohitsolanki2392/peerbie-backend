@@ -456,7 +456,7 @@ class ChannelMemberUserListView(BaseView):
 
     """
 
-    serializer_class = ChannelMemberSerializer
+    serializer_class = ChannelSerializer
 
     def get(self, request, username, member_uid):
         user = User.objects.get(username=username)

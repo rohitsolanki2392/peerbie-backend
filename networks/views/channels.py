@@ -645,14 +645,15 @@ class ChannelsListCountView(BaseView):
             raise ErrorPermissions()
 
         member = get_object_or_404(Member, pk=member_uid)
-        queryset = Channel.archived_objects.filter(network=member.network)
-        if member and member.content_privacy_conditions:
-            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                       member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id) |
-                                       Q(moderator=self.user))
-        else:
-            queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                       Q(custom_privacy__icontains=self.user.id) |
-                                       Q(moderator=self.user))
+        channel_uids = ChannelMember.objects.filter(member=member).values_list('channel_id', flat=True)
+        queryset = Channel.archived_objects.filter(uid__in=channel_uids)
+        # if member and member.content_privacy_conditions:
+        #     queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+        #                                member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id) |
+        #                                Q(moderator=self.user))
+        # else:
+        #     queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+        #                                Q(custom_privacy__icontains=self.user.id) |
+        #                                Q(moderator=self.user))
         data = {'archived_counts': queryset.count()}
         return Response(data, status=status.HTTP_200_OK)

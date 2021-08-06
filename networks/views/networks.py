@@ -407,7 +407,8 @@ class NetworkDetailView(BaseView):
             #     result['uid'] = network.uid
 
             result['channels'] = []
-            for item in ChannelMember.objects.filter(channel__network=network,
+            for item in ChannelMember.objects.filter(channel__archived=False,
+                                                     channel__network=network,
                                                      member__user=self.user,
                                                      state=ChannelMember.States.Active.value).select_related('channel'):
                 result['channels'].append({

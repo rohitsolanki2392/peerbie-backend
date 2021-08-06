@@ -265,7 +265,7 @@ class ChannelMemberListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        channel = get_object_or_404(Channel, pk=channel_uid)
+        channel = get_object_or_404(Channel.objects.all(), pk=channel_uid)
 
         member = None
         if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &

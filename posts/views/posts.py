@@ -741,6 +741,8 @@ class PostForNetworkView(PostListView):
         role = params.get('role', None)
         near = params.get('near')
         channel_uid = params.get("channel", None)
+        archived = request.GET.get('archived', False)
+        archived = True if archived in ['True', 'true', True, 1, '1'] else False
         network = get_object_or_404(
             Network.objects.only('uid', 'admin', 'pinned_post', 'show_contents_from_period'), uid=network_uid)
         member = Member.objects.filter(
@@ -758,7 +760,8 @@ class PostForNetworkView(PostListView):
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
         author_posts = queryset.filter(author=self.user)
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        queryset = get_privacy_filtered_results(
+            member, queryset, self.user, channel_uid, archived=archived)
         queryset = queryset | author_posts
 
         if member.member_role.role.slug == 'external':

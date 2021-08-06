@@ -523,6 +523,9 @@ class ToDoListView(BaseView):
                     post.save()
                     post.delete_from_cache()
 
+                if todo.project:
+                    todo.project.delete_from_cache()
+
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
                 for p in multiple_todos:
                     if todolist.visible:
@@ -689,6 +692,8 @@ class ToDoDetailView(ToDoListView):
 
             todo.save()
 
+            if todo.project:
+                todo.project.delete_from_cache()
             todolist.delete_from_cache()
             image_saved = False
             if self.data.get('images', None):

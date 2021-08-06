@@ -434,14 +434,15 @@ class Issue(models.Model, CacheableMixin):
     def get_folder(self):
         from folders.models import Folder
         if self.folder_id:
-            return Folder.objects.filter(uid=self.folder_id).select_related("channel").only("uid",
-                "name","content_privacy","custom_privacy", "channel__uid", "channel__name", "channel__access").first()
-        return None        
+            return Folder.objects.filter(uid=self.folder_id).select_related("channel").only(
+                "uid", "name", "content_privacy", "custom_privacy",
+                "channel__uid", "channel__name", "channel__access").first()
+        return None
 
     @property
     @cached(timeout=600)
     def folder_details(self):
-        from folders.models import Folder
+        # from folders.models import Folder
         if self.folder_id and self.get_folder:
             return self.get_folder.get_serialized_for_issue
         return {}
@@ -449,7 +450,7 @@ class Issue(models.Model, CacheableMixin):
     @property
     @cached(timeout=600)
     def post_uid(self):
-        from folders.models import Folder
+        # from folders.models import Folder
         if self.folder_id and self.get_folder:
             return self.get_folder.post_uid
         return None
@@ -758,7 +759,7 @@ class ProjectQuerySet(QuerySet):
         return self.filter(uid__in=uids)
 
 
-class Project(models.Model):
+class Project(models.Model, CacheableMixin):
     """
     Projects to sort the issues.
     """

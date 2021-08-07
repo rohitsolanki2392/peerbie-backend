@@ -105,7 +105,6 @@ class ToDoListView(BaseView):
             else:
                 raise ErrorCredentials()
 
-
             queryset = ToDo.objects.filter(folder=todolist)
 
             # author_todos = queryset.filter(user=self.user)
@@ -466,15 +465,14 @@ class ToDoListView(BaseView):
                     todo.assignee = assigned_user
 
                     todo.save()
-
-                    inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
-                    todo.create_inappnotifications(self.user, inappnotification_type)
+                    if todo.assignee != self.user:
+                        inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
+                        todo.create_inappnotifications(self.user, inappnotification_type)
                     foldercontent = FolderContents(folder=todolist, content=todo, user=assigned_user)
                     foldercontent.save()
 
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.folder = todolist
-                todolist.delete_from_cache()
                 member_id = self.member.uid if self.member else None
                 validate_assign_reward.delay(instance_id=todo.uid, instance_type='Issue', slug='add-todo',
                                              member_id=member_id, user_id=self.user.id,
@@ -513,8 +511,9 @@ class ToDoListView(BaseView):
                     foldercontent = FolderContents(folder=todolist, content=new_todo, user=assigned_user)
                     foldercontent.save()
 
-                    inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
-                    new_todo.create_inappnotifications(self.user, inappnotification_type)
+                    if new_todo.assignee != self.user:
+                        inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
+                        new_todo.create_inappnotifications(self.user, inappnotification_type)
                     multiple_todos.append(new_todo)
                 if todolist and todolist.post:
                     post = todolist.post
@@ -523,10 +522,15 @@ class ToDoListView(BaseView):
                     post.save()
                     post.delete_from_cache()
 
+                if todo.project:
+                    todo.project.delete_from_cache()
+                todolist.delete_from_cache()
+
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
                 for p in multiple_todos:
                     if todolist.visible:
-                        p.create_inappnotifications(self.user, inappnotification_type)
+                        if not p.assignee:
+                            p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = ToDoSerializer(instance=todo)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
@@ -688,6 +692,8 @@ class ToDoDetailView(ToDoListView):
 
             todo.save()
 
+            if todo.project:
+                todo.project.delete_from_cache()
             todolist.delete_from_cache()
             image_saved = False
             if self.data.get('images', None):

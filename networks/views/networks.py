@@ -407,7 +407,8 @@ class NetworkDetailView(BaseView):
             #     result['uid'] = network.uid
 
             result['channels'] = []
-            for item in ChannelMember.objects.filter(channel__network=network,
+            for item in ChannelMember.objects.filter(channel__archived=False,
+                                                     channel__network=network,
                                                      member__user=self.user,
                                                      state=ChannelMember.States.Active.value).select_related('channel'):
                 result['channels'].append({
@@ -1764,6 +1765,8 @@ class ActiveMembersListView(BaseView):
                 member_id = member.uid if member else None
                 comment.save()
                 if post:
+                    if not post.summarized:
+                        post.summarized = post.get_serialized_data
                     post.summarized['active_members'] = UserActivityLog.objects.filter(
                         post=post, start_time__date=post.created.date(),
                         network=network, end_time__isnull=True).count()

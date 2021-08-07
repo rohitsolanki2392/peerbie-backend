@@ -52,7 +52,7 @@ class DepartmentListView(BaseView):
 
         if form.is_valid():
             department = form.save()
-            department.network_type = network.get_network_type
+            # department.network_type = network.get_network_type
             department.save()
             network.department.add(department)
 

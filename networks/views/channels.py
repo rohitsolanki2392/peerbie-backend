@@ -41,12 +41,19 @@ class ChannelListView(BaseView):
     serializer_class = ChannelSerializer
 
     def get(self, request, network_uid):
+
         network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
-        queryset = Channel.objects.filter(network=network)
+        archived = request.GET.get('archived', False)
+        if archived:
+            channels = Channel.archived_objects
+            queryset = Channel.archived_objects.filter(network=network)
+        else:
+            channels = Channel.objects
+            queryset = Channel.objects.filter(network=network)
         hidden_channels = queryset.filter(access=Channel.AccessTypes.Hidden.value).values_list('uid', flat=True)
         queryset = queryset.exclude(access=Channel.AccessTypes.Hidden.value)
         if self.user.is_authenticated:
-            hidden_networks = Channel.objects.filter(uid__in=ChannelMember.objects.filter(
+            hidden_networks = channels.filter(uid__in=ChannelMember.objects.filter(
                 member__user=self.user,
                 channel__uid__in=hidden_channels).values_list('channel__uid', flat=True))
             queryset = hidden_networks | queryset
@@ -73,12 +80,12 @@ class ChannelListView(BaseView):
         # queryset1 = queryset.filter(channel__isnull=True)
         # queryset = queryset.exclude(channel__isnull=True)
 
-        admin_channels = Channel.objects.filter(network=network, moderator=self.user).select_related(
+        admin_channels = channels.filter(network=network, moderator=self.user).select_related(
             'logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
         channels_uids = ChannelMember.objects.filter(
             state=ChannelMember.States.Active.value, channel__network=network,
             member__user=self.user).values_list('channel_id', flat=True)
-        member_channels = Channel.objects.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
+        member_channels = channels.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
             uid__in=channels_uids).select_related(
             'logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
         other_channels = queryset.filter(
@@ -106,12 +113,18 @@ class ChannelListView(BaseView):
             if self.user != network.admin:
                 raise ErrorPermissions()
         form = ChannelForm(self.data)
+        archived = self.data.get('archived', False)
+
         if form.is_valid():
 
             channel = form.save()
             channel.network = network
             channel.moderator = self.user
             custom_privacy = self.data.get('custom_privacy', None)
+            if archived in ['True', 'true', True, 1, '1']:
+                channel.archived = True
+            else:
+                channel.archived = False
             if custom_privacy:
                 # if not custom_privacy.startswith('['):
                 #     tag = Tag.objects.filter(user=self.user, label=custom_privacy).first()
@@ -142,7 +155,7 @@ class ChannelListView(BaseView):
             Post.create_channel_post(channel)
             # inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
             # channel_member.create_inappnotifications(inappnotification_type, user=self.user)
-            channel = Channel.objects.filter(uid=channel.uid).annotate_for_user(self.user)[0]
+            channel = Channel.all_objects.filter(uid=channel.uid).annotate_for_user(self.user)[0]
             serializer = ChannelSerializer(instance=channel)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
@@ -166,7 +179,7 @@ class ChannelDetailView(BaseView):
         """
         Loads database objects and checks ownership.
         """
-        channel = get_object_or_404(Channel, pk=channel_uid)
+        channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
         if not (self.user == channel.moderator):
             raise ErrorPermissions()
         return channel
@@ -175,8 +188,7 @@ class ChannelDetailView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-
-        channel = get_object_or_404(Channel, pk=channel_uid)
+        channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
 
         member = None
         if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
@@ -191,7 +203,7 @@ class ChannelDetailView(BaseView):
         if (channel.access == Channel.AccessTypes.Hidden.value):
             if not member or not ChannelMember.objects.filter(channel=channel, member=member).exists():
                 raise ErrorPermissions()
-        channel = Channel.objects.filter(uid=channel.uid).annotate_for_user(self.user)[0]
+        channel = Channel.all_objects.filter(uid=channel.uid).annotate_for_user(self.user)[0]
         channel.delete_from_cache()
         serializer = ChannelSerializer(instance=channel)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -200,15 +212,20 @@ class ChannelDetailView(BaseView):
 
         channel = self.load_and_check_ownership(channel_uid)
         form = ChannelForm(self.data, instance=channel)
+        archived = self.data.get('archived', False)
         if form.is_valid():
             channel = form.save()
+            if archived in ['True', 'true', True, 1, '1']:
+                channel.archived = True
+            else:
+                channel.archived = False
             channel.content_privacy = self.data.get('content_privacy', None)
             channel.custom_privacy = self.data.get('custom_privacy', None)
             channel.save()
             form.save_m2m(channel)
             channel.save()
             channel.delete_from_cache()
-            channel = Channel.objects.filter(uid=channel.uid).annotate_for_user(self.user)[0]
+            channel = Channel.all_objects.filter(uid=channel.uid).annotate_for_user(self.user)[0]
             serializer = ChannelSerializer(instance=channel)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
@@ -248,7 +265,7 @@ class ChannelMemberListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        channel = get_object_or_404(Channel, pk=channel_uid)
+        channel = get_object_or_404(Channel.objects.all(), pk=channel_uid)
 
         member = None
         if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
@@ -439,7 +456,7 @@ class ChannelMemberUserListView(BaseView):
 
     """
 
-    serializer_class = ChannelMemberSerializer
+    serializer_class = ChannelSerializer
 
     def get(self, request, username, member_uid):
         user = User.objects.get(username=username)
@@ -448,7 +465,11 @@ class ChannelMemberUserListView(BaseView):
             raise ErrorPermissions()
 
         member = get_object_or_404(Member, pk=member_uid)
-        queryset = Channel.objects.filter(network=member.network)
+        archived = request.GET.get('archived', False)
+        if archived:
+            queryset = Channel.archived_objects.filter(network=member.network)
+        else:
+            queryset = Channel.objects.filter(network=member.network)
         if member and member.content_privacy_conditions:
             queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                                        member.content_privacy_conditions | Q(custom_privacy__icontains=self.user.id) |
@@ -605,3 +626,45 @@ class MembersInChannelsListView(BaseView):
         if query:
             queryset = queryset.textsearch(query)
         return self.paginate(queryset)
+
+
+class ChannelsListCountView(BaseView):
+    """
+    Lists all the channels of the network with where user is a member.
+
+    url: alpha/users/<username>/memberships/<member_uid>/channels_count/
+
+    """
+
+    serializer_class = ChannelMemberSerializer
+
+    def get(self, request, username, member_uid):
+        user = User.objects.get(username=username)
+
+        if not self.user.is_authenticated or self.user != user:
+            raise ErrorPermissions()
+
+        member = get_object_or_404(Member, pk=member_uid)
+
+        network = member.network
+        queryset = Channel.archived_objects.filter(network=network)
+        hidden_channels = queryset.filter(access=Channel.AccessTypes.Hidden.value).values_list('uid', flat=True)
+        queryset = queryset.exclude(access=Channel.AccessTypes.Hidden.value)
+        hidden_networks = queryset.filter(uid__in=ChannelMember.objects.filter(
+            member=member,
+            channel__uid__in=hidden_channels).values_list('channel__uid', flat=True))
+        queryset = hidden_networks | queryset
+
+        if member and member.content_privacy_conditions:
+            queryset = queryset.filter(
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+                member.content_privacy_conditions |
+                Q(custom_privacy__icontains=member.user.id))
+        else:
+            queryset = queryset.filter(
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+                Q(custom_privacy__icontains=self.user.id) |
+                Q(moderator=self.user))
+
+        data = {'archived_counts': queryset.count()}
+        return Response(data, status=status.HTTP_200_OK)

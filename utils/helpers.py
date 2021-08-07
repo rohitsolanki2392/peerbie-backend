@@ -17,7 +17,7 @@ from django.shortcuts import get_object_or_404
 from django.contrib.contenttypes.models import ContentType
 # from django_extensions import logging
 
-from networks.models import ChannelMember, Channel, Member, Network
+from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
 from folders.models import FolderContentsQuerySet
 from geo.models import Address, GeoDataSource, City
@@ -46,7 +46,7 @@ def admin_url_for_object(object, wrap_in_tag=False):
     return result
 
 
-def get_privacy_filtered_results(member, queryset, user, channel_uid=None):
+def get_privacy_filtered_results(member, queryset, user, channel_uid=None, archived=False):
     if member:
         network = member.network_id
         if isinstance(queryset, FolderContentsQuerySet):
@@ -55,7 +55,10 @@ def get_privacy_filtered_results(member, queryset, user, channel_uid=None):
             queryset = queryset.filter(network_id=network)
 
         if channel_uid:
-            channel = get_object_or_404(Channel.objects.only('uid'), uid=channel_uid)
+            if archived:
+                channel = get_object_or_404(Channel.archived_objects.only('uid'), uid=channel_uid)
+            else:
+                channel = get_object_or_404(Channel.objects.only('uid'), uid=channel_uid)
             if not channel.access == Channel.AccessTypes.Open.value:
                 if not ChannelMember.objects.filter(channel=channel, member__user=member.user,
                                                     state=ChannelMember.States.Active.value).exists():

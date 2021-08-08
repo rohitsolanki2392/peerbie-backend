@@ -29,7 +29,7 @@ class Command(BaseCommand):
         expired = []
 
         for plan in NetworkCurrentPlan.objects.all():
-            subscription = plan.get_subscription()
+            subscription = plan.get_subscription_from_stripe()
             if subscription:
                 parsed_subscription = plan.get_plan_if_multiple(subscription)
                 plan.update_from_stripe(subscription, parsed_subscription)

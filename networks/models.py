@@ -811,6 +811,28 @@ class Member(models.Model, CacheableMixin):
             return query
         return None
 
+    def privacy_settings_conditions(self, key='calender'):
+        values = []
+        if self.role_details:
+            for i in range(len(self.role_details)):
+                for j in map(dict, itertools.combinations(self.role_details.items(), i + 1)):
+                    values.append({key: j})
+
+        if self.membership_level_id:
+            values.append({key: {"membership_level": "%s"} % str(self.membership_level.uid)})
+            values.append({key: {"renewalStatus": "%s"}}
+                          % str(self.membership_level.RenewalFreequencies.to_slug(
+                                self.membership_level.renewal_freequency)))
+        if self.member_transaction.exists():
+            from payments.models import Transaction
+            transaction = self.member_transaction.values('status', 'on_trial').first()
+            values.append({key: {"status": str(Transaction.MembershipStatus.to_slug(transaction['status']))}})
+            values.append({key: {"trialPeriod": str(Transaction.TrialChoices.to_slug(transaction['on_trial']))}})
+        if values:
+            query = reduce(lambda q, value: q | Q(privacy_settings=value), values, Q())
+            return query
+        return None
+
     def get_points(self, filter_by=None, year=None):
         from payments.models import PointTotal
         starting_point = 0

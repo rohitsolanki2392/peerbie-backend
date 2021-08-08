@@ -811,25 +811,23 @@ class Member(models.Model, CacheableMixin):
             return query
         return None
 
-    @property
-    @cached(timeout=1800)
-    def privacy_settings_conditions(self):
+    def privacy_settings_conditions(self, key='calender'):
         values = []
         if self.role_details:
             for i in range(len(self.role_details)):
                 for j in map(dict, itertools.combinations(self.role_details.items(), i + 1)):
-                    values.append(j)
+                    values.append({key: j})
 
         if self.membership_level_id:
-            values.append({"membership_level": "%s"} % str(self.membership_level.uid))
-            values.append({"renewalStatus": "%s"}
+            values.append({key: {"membership_level": "%s"} % str(self.membership_level.uid)})
+            values.append({key: {"renewalStatus": "%s"}}
                           % str(self.membership_level.RenewalFreequencies.to_slug(
                                 self.membership_level.renewal_freequency)))
         if self.member_transaction.exists():
             from payments.models import Transaction
             transaction = self.member_transaction.values('status', 'on_trial').first()
-            values.append({"status": str(Transaction.MembershipStatus.to_slug(transaction['status']))})
-            values.append({"trialPeriod": str(Transaction.TrialChoices.to_slug(transaction['on_trial']))})
+            values.append({key: {"status": str(Transaction.MembershipStatus.to_slug(transaction['status']))}})
+            values.append({key: {"trialPeriod": str(Transaction.TrialChoices.to_slug(transaction['on_trial']))}})
         if values:
             query = reduce(lambda q, value: q | Q(privacy_settings=value), values, Q())
             return query

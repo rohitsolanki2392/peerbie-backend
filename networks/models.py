@@ -811,7 +811,7 @@ class Member(models.Model, CacheableMixin):
             return query
         return None
 
-    def privacy_settings_conditions(self, key='calender'):
+    def privacy_settings_conditions(self, key='calendar'):
         values = []
         if self.role_details:
             for i in range(len(self.role_details)):

@@ -72,7 +72,7 @@ class ProjectsListView(BaseView):
             projects = Project.active_objects
         queryset = projects.filter(network=network)
         author_queryset = queryset.filter(user=self.user)
-        
+
         if self.member:
             member = self.member
         elif Member.objects.filter(network=network, user=self.user).exists():
@@ -84,6 +84,10 @@ class ProjectsListView(BaseView):
         queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset | author_queryset
         # queryset = queryset.annotate_for_user(self.user)
+
+        query = request.GET.get('query', None)
+        if query:
+            queryset = queryset.filter(name__icontains=query)
         queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'channel').distinct()
 
         return self.paginate(queryset)

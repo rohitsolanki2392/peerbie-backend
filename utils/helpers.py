@@ -115,9 +115,6 @@ def validate_uuid4(uuid_string):
 
 
 def update_role_details(member, role, data):
-    print ('////////////////////////////////////////')
-    print('dataaaaaaaaaaa', data)
-    print ('///////////////////////////////////////')
     # Save related contents here..
     user = member.user
     network = member.network
@@ -509,3 +506,7 @@ def remove_reward(instance_id, instance_type):
         from payments.models import Reward
         issue = Issue.objects.filter(uid=instance_id).first()
         Reward.remove_reward(issue.uid, Issue)
+
+
+def get_privacy_settings_filtered_results(member, queryset):
+    return queryset

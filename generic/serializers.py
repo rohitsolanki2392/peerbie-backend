@@ -299,7 +299,7 @@ class LikeSerializer(serializers.ModelSerializer, BaseSerializer):
         if not network:
             if getattr(obj.content, 'content', None) and getattr(obj.content.content, 'network', None):
                 network = obj.content.content.network
-        return UserSerializer(obj.user, network=network, user=obj.user, property='simplified').data
+        return UserSerializer(obj.user, network=network, user=obj.user, property='_summarized').data
 
 
 class ShareSerializer(serializers.ModelSerializer, BaseSerializer):

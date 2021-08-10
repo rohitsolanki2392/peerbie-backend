@@ -168,7 +168,7 @@ class GenericBase(models.Model):
         if content:
             content_type = ContentType.objects.get_for_model(content)
             return cls.objects.filter(content_type=content_type, content_uid=content.pk)
-        return []
+        return cls.objects.none()
 
     @classmethod
     def for_model(cls, model):

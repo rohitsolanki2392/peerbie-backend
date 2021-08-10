@@ -990,6 +990,217 @@ class ToDoForUserListView(BaseView):
             queryset = queryset.distinct().order_by('repeat_cycle')
         return queryset
 
+    def post(self, request, username):
+
+        valid_content_types = ['post', 'issue']
+
+        linked_issue = linked_post = None
+        assigned_users = []
+        if self.user.is_authenticated:
+            data = self.data.copy()
+            images = data.getlist('images', [])
+            parent = data.get('parent', None)
+            if parent:
+                if not ToDo.objects.filter(uid=parent).exists():
+                    raise ErrorBadRequest('Invalid parent uid sent')
+                else:
+                    parent = ToDo.objects.filter(uid=parent).first()
+            if len(images) == 1 and '|' in images[0]:
+                images = images[0].split('|')
+                data.pop("images")
+                data.setlist('images', images)
+            if not data.get('network'):
+                raise ErrorBadRequest('Network uid not in params')
+
+            try:
+                assigned_users = data.getlist('assigned_user')
+            except:
+                assigned_users = data.get('assigned_user', None)
+            if isinstance(assigned_users, str):
+                assigned_users = assigned_users.split(',')
+            if len(assigned_users) == 1:
+                assigned_users = assigned_users[0].split(',')
+            if 'content_type' in data and data.get('content_type') not in valid_content_types:
+                raise ErrorBadRequest('Invalid content_type, only post and issue allowed now.')
+            if data.get('content_type') and not data.get('content_uid'):
+                raise ErrorBadRequest('content_uid should be sent')
+            if data.get('content_type') == 'post':
+                if not Post.objects.filter(uid=data.get('content_uid')).exists():
+                    raise ErrorBadRequest('Invalid content_type, content_uid pairs')
+                else:
+                    linked_post = Post.objects.filter(uid=data.get('content_uid')).first()
+            if data.get('content_type') == 'issue':
+                if not Issue.objects.filter(uid=data.get('content_uid')).exists():
+                    raise ErrorBadRequest('Invalid content_type, content_uid pairs')
+                else:
+                    linked_issue = Issue.objects.filter(uid=data.get('content_uid')).first()
+
+            valid_assigned_users = []
+            for username in assigned_users:
+                username = username.strip()
+                if not User.objects.filter(username=username).exists():
+                    raise ErrorBadRequest('Invalid username %s in assigned_user' % username)
+                else:
+                    valid_assigned_users.append(User.objects.filter(username=username).first())
+
+            data['assigned_user'] = None
+            custom_privacy = data.get('custom_privacy', None)
+            if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
+                raise ErrorBadRequest('Invalid Network')
+
+            form = IssueForm(data)
+            attachment_type = data.get('attachment_type', None)
+
+            if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
+            if 'member' in data and not Member.objects.filter(uid=data.get('member')).exists():
+                raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get('member'))
+            if attachment_type:
+                if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                        Attachment.AttachmentTypes.URL.value and not data.get('url'):
+                    raise ErrorBadRequest('url should be specified')
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                        Attachment.AttachmentTypes.LOCATION.value and not data.get('location'):
+                    raise ErrorBadRequest('location should be specified')
+                elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                        Attachment.AttachmentTypes.MEMBER.value and not data.get('member'):
+                    raise ErrorBadRequest('member should be specified')
+            if form.is_valid():
+                todo = form.save()
+                todo.user = self.user
+                todo.open_date = datetime.now()
+                todo.type = ToDo.Types.TODO.value
+                todo.linked_issue = linked_issue
+                todo.linked_post = linked_post
+                if parent:
+                    todo.parent = parent
+
+                if todo.repeat_freequency:
+                    todo.set_one_off
+                else:
+                    todo.repeat_time = None
+
+                if data.get('network'):
+                    network = Network.objects.filter(uid=data.get('network')).first()
+                    todo.network = network
+                    self.network = network
+                if not data.get('status', None):
+                    todo.status = ToDo.Status.OPEN.value
+                if data.get('closed_date'):
+                    closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
+                    todo.closed_date = closed_date
+                if 'priority' not in data:
+                    todo.priority = Issue.PriorityType.NONE.value
+                if 'number_of_opens' in data:
+                    todo.number_of_opens = data.get('number_of_opens')
+                todo.save()
+                image_saved = False
+                if data.get('images', None):
+                    image_saved = True
+                    form.save_m2m(todo)
+
+                if attachment_type:
+                    if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.PHOTO.value:
+                        if not image_saved:
+                            form.save_m2m(todo)
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.URL.value:
+                        form.save_url(todo)
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.LOCATION.value:
+                        form.save_location(todo)
+                    elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                            Attachment.AttachmentTypes.MEMBER.value:
+                        form.save_member(todo)
+                    else:
+                        form.save_attachment(todo, attachment_type)
+
+                if custom_privacy:
+                    todo.custom_privacy = custom_privacy
+
+                if self.data.get('content_privacy', None):
+                    todo.content_privacy = self.data.get('content_privacy')
+                if 'hashtags' in data:
+                    for hashtag in data['hashtags'].split(','):
+                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
+                        if hashtag not in todo.tags.all():
+                            todo.tags.add(hashtag)
+
+                if 'mentioned_users' in data:
+                    for mentioned_user in data.get('mentioned_users').split(','):
+                        mentioned_user = mentioned_user.strip()
+                        if User.objects.filter(username=mentioned_user).exists():
+                            user = User.objects.get(username=mentioned_user)
+                            if user not in todo.mentioned_users.all():
+                                todo.mentioned_users.add(user)
+
+                multiple_todos = [todo]
+                if valid_assigned_users:
+                    assigned_user = valid_assigned_users.pop()
+                    todo.assignee = assigned_user
+
+                    todo.save()
+                    if todo.assignee != self.user:
+                        inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
+                        todo.create_inappnotifications(self.user, inappnotification_type)
+
+                todo.share_url = generate_branch_io_share_url(todo)
+                member_id = self.member.uid if self.member else None
+                validate_assign_reward.delay(instance_id=todo.uid, instance_type='Issue', slug='add-todo',
+                                             member_id=member_id, user_id=self.user.id,
+                                             network_id=todo.network_id)
+                todo.save()
+
+                for assigned_user in valid_assigned_users:
+                    new_todo = todo
+                    new_todo.pk = None
+                    new_todo.assignee = assigned_user
+                    new_todo.save()
+                    new_todo.share_url = generate_branch_io_share_url(new_todo)
+                    new_todo.save()
+                    image_saved = False
+                    attachment_type = data.get('attachment_type', None)
+                    if data.get('images', None):
+                        image_saved = True
+                        form.save_m2m(new_todo)
+
+                    if attachment_type:
+                        if Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.PHOTO.value:
+                            if not image_saved:
+                                form.save_m2m(new_todo)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.URL.value:
+                            form.save_url(new_todo)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.LOCATION.value:
+                            form.save_location(new_todo)
+                        elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
+                                Attachment.AttachmentTypes.MEMBER.value:
+                            form.save_member(new_todo)
+                        else:
+                            form.save_attachment(new_todo, attachment_type)
+
+                    if new_todo.assignee != self.user:
+                        inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
+                        new_todo.create_inappnotifications(self.user, inappnotification_type)
+                    multiple_todos.append(new_todo)
+
+                if todo.project:
+                    todo.project.delete_from_cache()
+
+                inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
+                for p in multiple_todos:
+                    if not p.assignee:
+                        p.create_inappnotifications(self.user, inappnotification_type)
+                serializer = ToDoSerializer(instance=todo)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            else:
+                raise ErrorBadRequest(form.errors)
+        else:
+            raise ErrorPermissions()
+
 
 class CountForDatesMixin(BaseView):
     """Mixin for todos"""

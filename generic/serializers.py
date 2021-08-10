@@ -296,7 +296,10 @@ class LikeSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = obj.post.network if getattr(obj, 'post', None) else getattr(obj.content, 'network', None)
-        return UserSerializer(obj.user, network=network, user=obj.user, property='simplified').data
+        if not network:
+            if getattr(obj.content, 'content', None) and getattr(obj.content.content, 'network', None):
+                network = obj.content.content.network
+        return UserSerializer(obj.user, network=network, user=obj.user, property='_summarized').data
 
 
 class ShareSerializer(serializers.ModelSerializer, BaseSerializer):

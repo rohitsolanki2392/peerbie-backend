@@ -606,13 +606,15 @@ class Issue(models.Model, CacheableMixin):
     @property
     def get_product(self):
         if self.product:
-            return {'name': self.product.name, 'uid': self.product.uid, 'slug': self.product.slug}
+            return {'name': self.product.name, 'uid': self.product.uid,
+                    'slug': self.product.slug, 'archived': self.product.archived}
         return None
 
     @property
     def get_project(self):
         if self.project:
-            return {'name': self.project.name, 'uid': self.project.uid, 'slug': self.project.slug}
+            return {'name': self.project.name, 'uid': self.project.uid,
+                    'slug': self.project.slug, 'archived': self.project.archived}
         return None
 
     @property

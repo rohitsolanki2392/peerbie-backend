@@ -328,7 +328,7 @@ class FolderDetailView(FolderListView):
         folder = queryset.first()
         if not folder:
             raise ErrorPermissions()
-        serializer = FolderSerializer(instance=folder, user=self.user)
+        serializer = FolderSerializer(instance=folder, user=self.user, network=folder.network)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, folder_uid):

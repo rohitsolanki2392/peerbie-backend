@@ -206,6 +206,8 @@ class Folder(CacheableMixin, models.Model):
 
         if not member and user and user.network_member.filter(network=self.network).first():
             member = user.network_member.filter(network=self.network).first()
+        if not member:
+            member = self.user.network_member.filter(network=self.network).first()
 
         issues = get_privacy_filtered_results(member, issues, user)
         posts = get_privacy_filtered_results(member, posts, user)

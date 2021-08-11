@@ -163,6 +163,9 @@ def send_notifications(content):
             else:
                 members = Member.objects.filter(network=network, state=Member.States.Active.value).select_related(
                     'user')
+            if content.inappnotification_type.slug in ['start-day', 'end-day']:
+                if network.notification_settings == Network.NotificationSettings.RELAVANT.value:
+                    members = [content.content.member.manager]
             for member in members.exclude(user=content.user):
                 send_notification = True
                 if content.inappnotification_type.slug == 'new-network-member' and \

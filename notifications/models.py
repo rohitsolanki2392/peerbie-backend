@@ -183,6 +183,8 @@ class InAppNotifications(gismodels.Model):
             return self.content
         elif getattr(self.content, "content", None) and isinstance(self.content.content, Post):
             return self.content.content
+        elif getattr(self.content, 'post', None):
+            return self.content.post
         return None
 
     @property
@@ -297,7 +299,8 @@ class InAppNotifications(gismodels.Model):
             follow_url = FOLLOW_URL % {'intent': 'posts', 'data': str(self.content.content_uid)}
         elif self.inappnotification_type.slug == 'new-follower':
             if self.network_id and Member.objects.filter(network=self.network, user=self.user).exists():
-                membership_uid = Member.objects.filter(network=self.network, user=self.user).values('uid').first()['uid']
+                membership_uid = Member.objects.filter(
+                    network=self.network, user=self.user).values('uid').first()['uid']
                 follow_url = FOLLOW_URL % {'intent': 'memberships', 'data': str(membership_uid)}
             else:
                 follow_url = FOLLOW_URL % {'intent': engine.plural(str(self.content_type.model)),
@@ -306,6 +309,8 @@ class InAppNotifications(gismodels.Model):
             follow_url = FOLLOW_URL % {'intent': 'locations', 'data': str(self.content.location.uid)}
         elif 'folder' in self.inappnotification_type.slug:
             follow_url = FOLLOW_URL % {'intent': 'folders', 'data': str(self.content_uid)}
+        elif self.inappnotification_type.slug in ['start-day', 'end-day']:
+            follow_url = FOLLOW_URL % {'intent': 'posts', 'data': str(self.content.post_id)}
         else:
             try:
                 follow_url = FOLLOW_URL % {'intent': engine.plural(str(self.content_type.model)),
@@ -683,6 +688,12 @@ class InAppNotifications(gismodels.Model):
         elif self.inappnotification_type.slug == 'member-status-update':
             body = _('<b>%(user)s</b> changed his availability to %(status)s') % {
                 'user': self.safe_user_name, 'status': _(encode_html(self.content.availability_status))}
+        elif self.inappnotification_type.slug == 'start-day':
+            body = _('<b>%(user)s</b> started his work day with %(task)s tasks') % {
+                'user': self.safe_user_name, 'task': encode_html(len(self.content.tasks_uids))}
+        elif self.inappnotification_type.slug == 'end-day':
+            body = _('<b>%(user)s</b> ended his work day with %(task)s completed tasks') % {
+                'user': self.safe_user_name, 'task': encode_html(len(self.content.tasks_uids))}
 
         return body
 

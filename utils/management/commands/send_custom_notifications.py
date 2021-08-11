@@ -201,7 +201,7 @@ class Command(BaseCommand):
 
                             post = user_log.post
                             user_log.end_time = last_seen
-                            user_log.save()
+                            user_log.tasks_uids = []
 
                             time_diff = user_log.end_time - user_log.start_time
                             total_hours = time_diff.seconds // 3600
@@ -217,12 +217,17 @@ class Command(BaseCommand):
                                     todo.status = ToDo.Status.CLOSED.value
                                     todo.closed_date = datetime.datetime.now()
                                     todo.save()
+                                    user_log.tasks_uids.append(str(todo.uid))
                                     slug = 'closed-todo'
                                     validate_assign_reward.delay(
                                         instance_id=todo.uid, instance_type='Issue', slug=slug,
                                         user_id=todo.user_id, network_id=member.network.uid)
 
                                 comment_text += "\n • %s" % todo.title
+                            user_log.save()
+                            inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
+                            if network.notification_settings != network.NotificationSettings.NONE.value:
+                                user_log.create_inappnotifications(inappnotification_type)
                             comment = Comment(
                                 text=comment_text, user=member.user, network=member.network,
                                 content=post,

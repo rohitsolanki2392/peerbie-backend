@@ -683,6 +683,7 @@ class ToDoDetailView(ToDoListView):
             if todolist and todolist.post:
                 todolist.open_count = todolist.todos.filter(status=Issue.Status.OPEN.value).count()
                 todolist.save()
+                todolist.delete_from_cache()
                 post = todolist.post
                 post.summarized['todolist'] = post.get_todolist
                 post.modified = post.modified
@@ -693,7 +694,6 @@ class ToDoDetailView(ToDoListView):
 
             if todo.project:
                 todo.project.delete_from_cache()
-            todolist.delete_from_cache()
             image_saved = False
             if self.data.get('images', None):
                 image_saved = True

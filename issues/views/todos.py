@@ -782,7 +782,7 @@ class ToDoForUserListView(BaseView):
 
         queryset = ToDo.objects.filter(
             Q(network=network),
-            Q(user=user) | Q(assignee=user))
+            Q(user=user) | Q(assignee=user)).exclude(folder__archived=True)
 
         # channel_uid = params.get("channel", None)
 

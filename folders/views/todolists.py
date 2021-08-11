@@ -436,6 +436,8 @@ class ToDoListDetailView(BaseView):
                 todolist.channel = None
             todolist.save()
             todolist.delete_from_cache()
+            if todolist.archived:
+                Post.objects.filter(folder=todolist).update(state=Post.States.ARCHIVED.value)
             todolist = todolists.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
             serializer = FolderSerializer(instance=todolist, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)

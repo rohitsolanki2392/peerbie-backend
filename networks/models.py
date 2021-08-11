@@ -154,6 +154,11 @@ class Network(GeoObject, CacheableMixin):
         Team = 1
         Department = 2
 
+    class NotificationSettings(CustomEnum):
+        EVERYONE = 0
+        RELAVANT = 1
+        NONE = 2
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     admin = models.ForeignKey(User, related_name='network_admin', on_delete=models.CASCADE)
@@ -236,6 +241,7 @@ class Network(GeoObject, CacheableMixin):
     show_contents_from_period = models.IntegerField(default=0)
     privacy_settings = JSONField(null=True, blank=True)
     points_table_privacy = models.IntegerField(default=1, choices=PointsTablePrivacyChoices.as_user_friendly())
+    notification_settings = models.IntegerField(default=1, choices=NotificationSettings.as_user_friendly())
 
     def __str__(self):
         return self.name
@@ -1218,6 +1224,15 @@ class UserActivityLog(models.Model):
     end_time = models.DateTimeField(null=True, blank=True)
     post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
     tasks_uids = ArrayField(models.CharField(max_length=50), null=True, blank=True)
+
+    @property
+    def member(self):
+        return Member.objects.filter(user=self.user, network=self.network).first()
+
+    def create_inappnotifications(self, inappnotification_type):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
+                                 user=self.user, network=self.network)
+        msg.save()
 
 
 class UUIDEncoder(json.JSONEncoder):

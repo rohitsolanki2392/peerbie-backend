@@ -680,10 +680,9 @@ class ToDoDetailView(ToDoListView):
                 todo.number_of_opens = data.get('number_of_opens')
             todolist = todolist or todo.folder
             todo.folder = todolist
-            if not todolist:
+            if todolist and todolist.post:
                 todolist.open_count = todolist.todos.filter(status=Issue.Status.OPEN.value).count()
                 todolist.save()
-            if todolist and todolist.post:
                 post = todolist.post
                 post.summarized['todolist'] = post.get_todolist
                 post.modified = post.modified

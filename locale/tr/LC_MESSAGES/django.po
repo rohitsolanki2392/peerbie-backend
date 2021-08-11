@@ -358,8 +358,6 @@ msgid "Invalid Currency"
 msgstr "Geçersiz istek"
 
 #: issues/forms.py:341
-#, fuzzy
-#| msgid "Invalid Product"
 msgid "Invalid project"
 msgstr "Geçersiz istek"
 
@@ -1922,8 +1920,6 @@ msgid "Invalid email"
 msgstr "Geçersiz istek"
 
 #: users/views/registrations.py:235
-#, fuzzy
-#| msgid "The charge doesn't exist"
 msgid "User doesn't exists"
 msgstr "Böyle bir ödeme bulunamadı"
 

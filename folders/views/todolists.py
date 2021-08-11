@@ -133,7 +133,8 @@ class ToDoListListView(BaseView):
                 if self.member:
                     member = self.member
                 else:
-                    member = Member.objects.filter(user=self.user, network__uid=network).select_related('network', 'user').first()
+                    member = Member.objects.filter(
+                        user=self.user, network__uid=network).select_related('network', 'user').first()
                     self.member = member
                 if not member:
                     raise ErrorCredentials()
@@ -161,7 +162,6 @@ class ToDoListListView(BaseView):
             raise ErrorPermissions()
 
         network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
-
 
         member = None
         if self.member:
@@ -331,7 +331,8 @@ class ToDoListDetailView(BaseView):
                 if self.member:
                     member = self.member
                 else:
-                    member = Member.objects.filter(user=self.user, network__uid=network).select_related("user", "network").first()
+                    member = Member.objects.filter(
+                        user=self.user, network__uid=network).select_related("user", "network").first()
                     self.member = member
 
                 if not member:
@@ -350,9 +351,9 @@ class ToDoListDetailView(BaseView):
 
     def get(self, request, todolist_uid):
         todolists = ToDoList.objects.select_related('user', 'user__profile', 'user__profile__image')
-        
-        todolist = get_object_or_404(todolists, pk=todolist_uid)
 
+        todolist = get_object_or_404(todolists, pk=todolist_uid)
+        member = None
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
 
@@ -363,7 +364,8 @@ class ToDoListDetailView(BaseView):
                 member = self.member
 
             if todolist.network_id and Member.objects.filter(network__uid=todolist.network_id, user=self.user).exists():
-                member = Member.objects.filter(network__uid=todolist.network_id, user=self.user).select_related('user', 'network').first()
+                member = Member.objects.filter(
+                    network__uid=todolist.network_id, user=self.user).select_related('user', 'network').first()
                 self.member = member
 
             if member:

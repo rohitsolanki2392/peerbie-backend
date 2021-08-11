@@ -201,7 +201,7 @@ class Command(BaseCommand):
 
                             post = user_log.post
                             user_log.end_time = last_seen
-                            user_log.tasks_uids = []
+                            # user_log.tasks_uids = []
 
                             time_diff = user_log.end_time - user_log.start_time
                             total_hours = time_diff.seconds // 3600
@@ -217,7 +217,7 @@ class Command(BaseCommand):
                                     todo.status = ToDo.Status.CLOSED.value
                                     todo.closed_date = datetime.datetime.now()
                                     todo.save()
-                                    user_log.tasks_uids.append(str(todo.uid))
+                                    # user_log.tasks_uids.append(str(todo.uid))
                                     slug = 'closed-todo'
                                     validate_assign_reward.delay(
                                         instance_id=todo.uid, instance_type='Issue', slug=slug,

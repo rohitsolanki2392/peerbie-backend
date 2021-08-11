@@ -1751,7 +1751,7 @@ class ActiveMembersListView(BaseView):
                     comment_text = \
                         _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
                         % {'total_time': total_time}
-                user_log.tasks_uids = []
+                tasks_uids = []
                 for todo in ToDo.objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):
                         if todo.status != ToDo.Status.CLOSED.value:
@@ -1759,7 +1759,7 @@ class ActiveMembersListView(BaseView):
                             todo.closed_date = datetime.now()
                             todo.save()
                             slug = 'closed-todo'
-                            user_log.tasks_uids.append(str(todo.uid))
+                            tasks_uids.append(str(todo.uid))
                             validate_assign_reward.delay(
                                 instance_id=todo.uid, instance_type='Issue', slug=slug,
                                 user_id=todo.user_id, network_id=network.uid)
@@ -1767,8 +1767,10 @@ class ActiveMembersListView(BaseView):
                     else:
                         # if not user_log.tasks_uids:
                         #     user_log.tasks_uids = []
-                        user_log.tasks_uids.append(str(todo.uid))
-                        user_log.save()
+                        tasks_uids.append(str(todo.uid))
+                    if tasks_uids:
+                        user_log.tasks_uids = tasks_uids
+                    user_log.save()
                     comment_text += "\n • %s" % todo.title
                 user_log.save()
                 if network.notification_settings != Network.NotificationSettings.NONE.value:

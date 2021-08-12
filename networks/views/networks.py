@@ -1651,6 +1651,7 @@ class ActiveMembersListView(BaseView):
             member = Member.objects.filter(user=self.user, network=network).first()
 
         data = self.data.get('data')
+        print ("....", data)
         no_task_uids = self.data.get('no_task_uid', None)
         end_time = None
         if not data:

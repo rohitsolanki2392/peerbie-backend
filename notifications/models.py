@@ -693,8 +693,9 @@ class InAppNotifications(gismodels.Model):
                 'user': self.safe_user_name,
                 'task': str(len(self.content.tasks_uids)) if self.content.tasks_uids else '0'}
         elif self.inappnotification_type.slug == 'end-day':
-            body = _('<b>%(user)s</b> ended his work day with %(task)s completed tasks') % {
+            body = _('<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks') % {
                 'user': self.safe_user_name,
+                'hour': self.content.working_hours,
                 'task': str(len(self.content.tasks_uids)) if self.content.tasks_uids else '0'}
 
         return body

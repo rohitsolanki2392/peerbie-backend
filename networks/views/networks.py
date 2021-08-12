@@ -1651,10 +1651,55 @@ class ActiveMembersListView(BaseView):
             member = Member.objects.filter(user=self.user, network=network).first()
 
         data = self.data.get('data')
+        no_task_uids = self.data.get('no_task_uid', None)
         end_time = None
         if not data:
             raise ErrorBadRequest('Invalid request')
         data = ast.literal_eval(data)
+        if no_task_uids:
+            no_task_uids = ast.literal_eval(no_task_uids)
+            if UserActivityLog.objects.filter(
+                    network=network,
+                    post=None,
+                    end_time__isnull=True, start_time__date=datetime.now().date(),
+                    user=self.user).exists():
+                user_log = UserActivityLog.objects.filter(
+                    network=network,
+                    post=None,
+                    end_time__isnull=True, start_time__date=datetime.now().date(),
+                    user=self.user).first()
+            else:
+                user_log = UserActivityLog(
+                    post=None,
+                    network=network, user=self.user)
+                user_log.start_time = datetime.now()
+                user_log.save()
+            if self.data.get('end'):
+                user_log.end_time = datetime.now()
+                end_time = user_log.end_time
+                user_log.save()
+                inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
+            else:
+                inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
+
+            todos_uid = [str(uid) for uid in no_task_uids]
+
+            for todo in ToDo.objects.filter(uid__in=todos_uid):
+                if self.data.get('end'):
+                    if todo.status != ToDo.Status.CLOSED.value:
+                        todo.status = ToDo.Status.CLOSED.value
+                        todo.closed_date = datetime.now()
+                        todo.save()
+                        slug = 'closed-todo'
+                        validate_assign_reward.delay(
+                            instance_id=todo.uid, instance_type='Issue', slug=slug,
+                            user_id=todo.user_id, network_id=network.uid)
+                if todos_uid:
+                    user_log.tasks_uids = todos_uid
+                user_log.save()
+            if network.notification_settings != Network.NotificationSettings.NONE.value:
+                user_log.create_inappnotifications(inappnotification_type)
+
         if not data:
             if UserActivityLog.objects.filter(
                     network=network,
@@ -1768,8 +1813,8 @@ class ActiveMembersListView(BaseView):
                         # if not user_log.tasks_uids:
                         #     user_log.tasks_uids = []
                         tasks_uids.append(str(todo.uid))
-                    if tasks_uids:
-                        user_log.tasks_uids = tasks_uids
+                    if todos_uid:
+                        user_log.tasks_uids = todos_uid
                     user_log.save()
                     comment_text += "\n • %s" % todo.title
                 user_log.save()

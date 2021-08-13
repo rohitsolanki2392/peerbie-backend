@@ -30,7 +30,7 @@ from api.views import BaseView
 
 from posts.models import Post
 from generic.models import Reminder
-from ..models import ToDo, Attachment, Issue, Project
+from ..models import ToDo, Attachment, Issue, Project, Customer
 from ..forms import IssueForm
 from ..serializers import ToDoSerializer
 
@@ -312,12 +312,12 @@ class ToDoListView(BaseView):
 
     def post(self, request, todolist_uid):
 
-        valid_content_types = ['post', 'issue']
+        valid_content_types = ['post', 'issue', 'customer']
 
         todolist = get_object_or_404(ToDoList.objects.all(), pk=todolist_uid)
         if todolist.archived:
             raise ErrorContentArchived()
-        linked_issue = linked_post = None
+        linked_issue = linked_post = customer = None
         assigned_users = []
         if self.user.is_authenticated:
             data = self.data.copy()
@@ -357,6 +357,11 @@ class ToDoListView(BaseView):
                     raise ErrorBadRequest('Invalid content_type, content_uid pairs')
                 else:
                     linked_issue = Issue.objects.filter(uid=data.get('content_uid')).first()
+            if data.get('content_type') == 'customer':
+                if not Customer.objects.filter(uid=data.get('content_uid')).exists():
+                    raise ErrorBadRequest('Invalid content_type, content_uid pairs')
+                else:
+                    customer = Customer.objects.filter(uid=data.get('content_uid')).first()
 
             valid_assigned_users = []
             for username in assigned_users:
@@ -395,6 +400,7 @@ class ToDoListView(BaseView):
                 todo.type = ToDo.Types.TODO.value
                 todo.linked_issue = linked_issue
                 todo.linked_post = linked_post
+                todo.customer = customer
                 if parent:
                     todo.parent = parent
 

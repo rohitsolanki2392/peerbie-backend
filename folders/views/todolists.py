@@ -376,7 +376,7 @@ class ToDoListDetailView(BaseView):
         if not todolist:
             raise ErrorPermissions()
 
-        serializer = FolderSerializer(instance=todolist, user=self.user)
+        serializer = FolderSerializer(instance=todolist, user=self.user, network=todolist.network)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):

@@ -272,6 +272,7 @@ class Issue(models.Model, CacheableMixin):
 
     linked_issue = models.ForeignKey('Issue', null=True, blank=True, on_delete=models.CASCADE)
     linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+    # linked_customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE, related_name="related_customer")
     due_time = models.CharField(max_length=10, null=True, blank=True)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
     estimated_time = models.DateTimeField(null=True, blank=True)
@@ -427,6 +428,11 @@ class Issue(models.Model, CacheableMixin):
             result['content_type'] = 'post'
             if self.linked_post.type == Post.Types.QUESTION.value:
                 result['choices'] = ChoiceSerializer(self.linked_post.choices.all(), many=True).data
+        elif self.customer:
+            result['attachment_details'] = self.customer.attachment_details
+            result['title'] = self.customer.title
+            result['type'] = result['content_type'] = 'customer'
+            result['content_uid'] = self.customer.uid
         return result
 
     @property

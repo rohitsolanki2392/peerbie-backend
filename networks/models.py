@@ -1229,6 +1229,18 @@ class UserActivityLog(models.Model):
     def member(self):
         return Member.objects.filter(user=self.user, network=self.network).first()
 
+    @property
+    def working_hours(self):
+        if self.end_time:
+            time_diff = self.end_time - self.start_time
+            total_hours = time_diff.seconds // 3600
+            total_minutes = (time_diff.seconds // 60) % 60
+            if len(str(total_minutes)) == 1:
+                total_minutes = '0%s' % total_minutes
+            total_time = "%s.%s" % (total_hours, total_minutes)
+            return total_time
+        return '0'
+
     def create_inappnotifications(self, inappnotification_type):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
                                  user=self.user, network=self.network)

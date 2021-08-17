@@ -376,7 +376,7 @@ class ToDoListDetailView(BaseView):
         if not todolist:
             raise ErrorPermissions()
 
-        serializer = FolderSerializer(instance=todolist, user=self.user)
+        serializer = FolderSerializer(instance=todolist, user=self.user, network=todolist.network)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):
@@ -436,6 +436,14 @@ class ToDoListDetailView(BaseView):
                 todolist.channel = None
             todolist.save()
             todolist.delete_from_cache()
+            if todolist.archived:
+                Post.objects.filter(folder=todolist).update(state=Post.States.ARCHIVED.value)
+            else:
+                Post.objects.filter(folder=todolist).update(state=Post.States.ACTIVE.value)
+            post = todolist.post
+            if post:
+                post.summarized['todolist'] = post.get_todolist
+                post.save()
             todolist = todolists.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
             serializer = FolderSerializer(instance=todolist, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -596,7 +604,7 @@ class ToDoListCountsForUserListView(BaseView):
         queryset = author_todolists | queryset
 
         queryset = queryset.distinct()
-        todo_queryset = ToDo.objects.filter(folder__in=queryset)
+        todo_queryset = ToDo.objects.filter(network=network).filter(Q(folder__in=queryset) | Q(folder__isnull=True))
         user_todos = todo_queryset.filter(
             (Q(user=self.user) & Q(assignee=self.user)) |
             Q(assignee=self.user) | (Q(user=self.user) & Q(assignee__isnull=True)))

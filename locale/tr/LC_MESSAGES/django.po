@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2021-08-11 14:09+0000\n"
+"POT-Creation-Date: 2021-08-12 17:01+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -952,11 +952,11 @@ msgstr "Bir sorgu oluşturmalısınız."
 msgid "You must provide a email."
 msgstr "Bir e-posta girmelisiniz."
 
-#: networks/views/networks.py:1743
+#: networks/views/networks.py:1790
 msgid "Good Morning! My todays tasks are:"
 msgstr "Selamlar! Bugün aşağıdaki görevler üzerinde çalışacağım:"
 
-#: networks/views/networks.py:1751
+#: networks/views/networks.py:1798
 #: utils/management/commands/send_custom_notifications.py:213
 #, python-format
 msgid ""
@@ -966,11 +966,11 @@ msgstr ""
 "Hoşçakalın! Bugün %(total_time)s saat çalıştım. Ve aşağıdaki görevleri "
 "bitirdim:"
 
-#: networks/views/networks.py:2179 networks/views/networks.py:2260
+#: networks/views/networks.py:2229 networks/views/networks.py:2310
 msgid "Points is required and must be a number greater than Zero"
 msgstr ""
 
-#: networks/views/networks.py:2195 networks/views/networks.py:2276
+#: networks/views/networks.py:2245 networks/views/networks.py:2326
 #: users/views/users.py:351
 msgid "memberUid is not found"
 msgstr "Belirtilen platform bulunamadı"
@@ -1313,14 +1313,16 @@ msgid "<b>%(user)s</b> changed his availability to %(status)s"
 msgstr "<b>%(user)s</b> durumunu güncelledi: <b>%(status)s</b>"
 
 #: notifications/models.py:692
+#, python-format
 msgid "<b>%(user)s</b> started his work day with %(task)s tasks"
 msgstr "<b>%(user)s</b> güne %(task)s görevle başladı"
 
-#: notifications/models.py:695
-msgid "<b>%(user)s</b> ended his work day with %(task)s completed tasks"
-msgstr "<b>%(user)s</b> günü %(task)s görevle bitirdi"
+#: notifications/models.py:696
+#, python-format
+msgid "<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks"
+msgstr "<b>%(user)s</b> bugün %(hour)s saat çalıştı ve %(task)s görev bitirdi"
 
-#: notifications/models.py:725
+#: notifications/models.py:728
 msgid "ContentUid does not exist for the given content type."
 msgstr "Bu içerik tipi için UID bulunamamıştır"
 
@@ -1361,31 +1363,31 @@ msgstr "Türkçe"
 msgid "Hindi"
 msgstr ""
 
-#: posts/forms.py:68 posts/models.py:671 utils/views/support.py:152
+#: posts/forms.py:68 posts/models.py:673 utils/views/support.py:152
 msgid "None"
 msgstr "Belirtilmemiş"
 
-#: posts/forms.py:68 posts/models.py:673 utils/views/support.py:67
+#: posts/forms.py:68 posts/models.py:675 utils/views/support.py:67
 #: utils/views/support.py:153
 msgid "New"
 msgstr "Yeni - Hiç Kullanılmamış"
 
-#: posts/forms.py:68 posts/models.py:675 utils/views/support.py:68
+#: posts/forms.py:68 posts/models.py:677 utils/views/support.py:68
 #: utils/views/support.py:154
 msgid "Used"
 msgstr "Kullanılmış - Az Yıpranmış"
 
-#: posts/forms.py:69 posts/models.py:677 utils/views/support.py:69
+#: posts/forms.py:69 posts/models.py:679 utils/views/support.py:69
 #: utils/views/support.py:155
 msgid "Needs Fixing"
 msgstr "Tamir istiyor"
 
-#: posts/forms.py:70 posts/models.py:679 utils/views/support.py:70
+#: posts/forms.py:70 posts/models.py:681 utils/views/support.py:70
 #: utils/views/support.py:156
 msgid "Open Box"
 msgstr "Açık Kutu"
 
-#: posts/forms.py:71 posts/models.py:681 utils/views/support.py:71
+#: posts/forms.py:71 posts/models.py:683 utils/views/support.py:71
 #: utils/views/support.py:157
 msgid "Refurbished"
 msgstr "Yenilenmiş"
@@ -2078,6 +2080,9 @@ msgstr "2 gün önce"
 #: utils/views/support.py:202
 msgid "One Week Before"
 msgstr "1 hafta önce"
+
+#~ msgid "<b>%(user)s</b> ended his work day with %(task)s completed tasks"
+#~ msgstr "<b>%(user)s</b> günü %(task)s görevle bitirdi"
 
 #~ msgid "Address Line 1 is required"
 #~ msgstr "1. adres satırı boş bırakılamaz"

@@ -112,7 +112,7 @@ class FCM(NotificationServiceBase):
         }
         if getattr(content, 'content', None):
             payload['contentType'] = content.content.__class__.__name__
-            payload['contentUid'] = str(content.content.uid)
+            payload['contentUid'] = str(content.content.pk)
 
             if content.content_type.model == 'issue':
                 payload['contentType'] = 'ToDo' if ToDo.objects.filter(
@@ -122,6 +122,10 @@ class FCM(NotificationServiceBase):
                 payload['contentType'] = 'ToDoList' if ToDoList.objects.filter(
                     uid=content.content_uid).exists() else 'Folder'
                 payload['contentUid'] = str(content.content_uid)
+
+            if content.content_type.model == 'useractivitylog':
+                payload['contentType'] = "Post"
+                payload['contentUid'] = str(content.content.post_id)
 
             if content.content.__class__.__name__ == 'Comment':
                 if getattr(content.content, 'content', None) and isinstance(content.content.content, Post):

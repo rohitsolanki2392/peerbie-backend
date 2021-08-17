@@ -482,6 +482,8 @@ class Post(CacheableMixin, GeoObject):
         #     if body.strip() != 'Team  has':
         #         post.body = body
 
+        if folder.archived:
+            post.state = post.States.ARCHIVED.value
         post.save()
         post.summarized = post.get_serialized_data
         post.save()

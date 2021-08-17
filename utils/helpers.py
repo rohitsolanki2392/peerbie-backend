@@ -508,5 +508,9 @@ def remove_reward(instance_id, instance_type):
         Reward.remove_reward(issue.uid, Issue)
 
 
-def get_privacy_settings_filtered_results(member, queryset):
-    return queryset
+def get_privacy_settings_filtered_results(member, queryset, key='calendar'):
+    non_privacy_members = queryset.filter(privacy_settings__isnull=True)
+    managers = queryset.filter(privacy_settings__icontains='manager', manager=member)
+    privacy_filtered_members = queryset.filter(member.privacy_settings_conditions(key=key))
+
+    return non_privacy_members | managers | privacy_filtered_members

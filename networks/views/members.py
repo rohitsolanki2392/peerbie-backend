@@ -33,7 +33,7 @@ from ..forms import NetworkMemberForm
 from ..tasks import membership_verification_email, membership_verification_sms, update_membership
 from payments.models import Reward, RewardTrigger, Transaction  # , DailyPoints
 from networks.serializers import MemberSerializer, MemberListSerializer, MemberBaseSerializer
-from utils.helpers import update_role_details
+from utils.helpers import update_role_details, get_privacy_settings_filtered_results
 
 
 class MembershipListView(BaseView):
@@ -994,6 +994,7 @@ class MembershipPrivacyListView(BaseView):
                 queryset = queryset.exclude(member_role__role__slug='external')
 
         queryset = queryset.select_related()
+        queryset = get_privacy_settings_filtered_results(member, queryset, privacy_key)
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
         # return self.paginate(queryset)

@@ -2217,9 +2217,14 @@ class NetworkPointsTableView(BaseView):
             queryset = Member.objects.filter(
                 network=network, state=Member.States.Active.value).exclude(
                 member_role__role__slug='external').select_related('user', 'user__profile')
+        query = request.GET.get('query', None)
+        filtered_qs = queryset
+        if query:
+            filtered_qs = queryset.filter(
+                Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
 
         serializer = NetworkMemberRewardSerializer(
-            queryset, many=True, network=network,
+            filtered_qs, many=True, network=network,
             request_data=request.GET,
             user=self.user,
             queryset=queryset

@@ -32,6 +32,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from generic.models import ValidationError
+from geo.geo_utils import get_country
 from geo.models import City, Country
 from users.serializers import ProfileSerializer, ContactInformationSerializer, AuthTokenObtainPairSerializer,\
     AuthTokenRefreshSerializer
@@ -794,6 +795,19 @@ class PeerPasswordResetView(PasswordContextMixin, FormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+
+        lat = self.request.GET.get('lat', None)
+        lon = self.request.GET.get('lon', None)
+        try:
+            if lat and lon:
+                country = get_country(lat=lat, lon=lon, ip_address=None)
+                context.update({'selected_country': country})
+            else:
+                client_ip_address = self.request.META.get('HTTP_X_FORWARDED_FOR') or self.request.META['REMOTE_ADDR']
+                country = get_country(lat=None, lon=None, ip_address=client_ip_address)
+                context.update({'selected_country': country})
+        except:
+            pass
         context.update({
             'countries': Country.objects.all().exclude(country_code__isnull=True).values('country_code', 'name')
         })

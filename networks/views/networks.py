@@ -1651,7 +1651,6 @@ class ActiveMembersListView(BaseView):
             member = Member.objects.filter(user=self.user, network=network).first()
 
         data = self.data.get('data')
-        print ("....", data)
         no_task_uids = self.data.get('no_task_uid', None)
         end_time = None
         if not data:
@@ -1679,9 +1678,6 @@ class ActiveMembersListView(BaseView):
                 user_log.end_time = datetime.now()
                 end_time = user_log.end_time
                 user_log.save()
-                inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
-            else:
-                inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
 
             todos_uid = [str(uid) for uid in no_task_uids]
 
@@ -1698,8 +1694,6 @@ class ActiveMembersListView(BaseView):
                 if todos_uid:
                     user_log.tasks_uids = todos_uid
                 user_log.save()
-            if network.notification_settings != Network.NotificationSettings.NONE.value:
-                user_log.create_inappnotifications(inappnotification_type)
 
         if not data:
             if UserActivityLog.objects.filter(
@@ -1723,12 +1717,6 @@ class ActiveMembersListView(BaseView):
                 user_log.end_time = datetime.now()
                 end_time = user_log.end_time
                 user_log.save()
-                inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
-            else:
-                inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
-
-            if network.notification_settings != Network.NotificationSettings.NONE.value:
-                user_log.create_inappnotifications(inappnotification_type)
         for item in data:
             if ToDoList.objects.filter(uid=item).exists():
                 post = None
@@ -1781,9 +1769,6 @@ class ActiveMembersListView(BaseView):
                     user_log.end_time = datetime.now()
                     end_time = user_log.end_time
                     user_log.save()
-                    inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
-                else:
-                    inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
 
                 todos_uid = [str(uid) for uid in data[item]]
                 if not self.data.get('end'):
@@ -1819,8 +1804,6 @@ class ActiveMembersListView(BaseView):
                     user_log.save()
                     comment_text += "\n • %s" % todo.title
                 user_log.save()
-                if network.notification_settings != Network.NotificationSettings.NONE.value:
-                    user_log.create_inappnotifications(inappnotification_type)
                 comment = Comment(
                     text=comment_text, user=self.user, network=network,
                     content=post,
@@ -1851,6 +1834,14 @@ class ActiveMembersListView(BaseView):
         response = serializer.data
         if end_time:
             response['total_hours'] = (end_time - user_log.start_time).total_seconds() // 3600
+
+        if self.data.get('end'):
+            inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
+        else:
+            inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
+
+        if network.notification_settings != Network.NotificationSettings.NONE.value:
+            user_log.create_inappnotifications(inappnotification_type)
         return Response(response, status=status.HTTP_200_OK)
 
 

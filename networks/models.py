@@ -1246,6 +1246,16 @@ class UserActivityLog(models.Model):
                                  user=self.user, network=self.network)
         msg.save()
 
+    @property
+    def total_tasks(self):
+        count = 0
+        for log in UserActivityLog.objects.filter(
+                network=self.network,
+                user=self.user,
+                start_time__date=datetime.now().date()):
+            count += len(log.tasks_uids) if log.tasks_uids else 0
+        return count
+
 
 class UUIDEncoder(json.JSONEncoder):
     def default(self, obj):

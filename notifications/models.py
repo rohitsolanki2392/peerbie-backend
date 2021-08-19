@@ -691,12 +691,12 @@ class InAppNotifications(gismodels.Model):
         elif self.inappnotification_type.slug == 'start-day':
             body = _('<b>%(user)s</b> started his work day with %(task)s tasks') % {
                 'user': self.safe_user_name,
-                'task': str(len(self.content.total_tasks))}
+                'task': str(self.content.total_tasks)}
         elif self.inappnotification_type.slug == 'end-day':
             body = _('<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks') % {
                 'user': self.safe_user_name,
                 'hour': self.content.working_hours,
-                'task': str(len(self.content.total_tasks))}
+                'task': str(self.content.total_tasks)}
 
         return body
 

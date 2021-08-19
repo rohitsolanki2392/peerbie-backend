@@ -1913,6 +1913,7 @@ class UserStartDayTasks(BaseView):
         queryset = ToDo.objects.filter(network=network).filter(
             Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
+        queryset = queryset.order_by('folder')
         return self.paginate(queryset)
 
 

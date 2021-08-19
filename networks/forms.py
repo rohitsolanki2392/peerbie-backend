@@ -888,7 +888,7 @@ class NetworkCreateForm(forms.Form):
                     'add-issue', 'post', 'event', 'question', 'recommend',
                     'video-conference', 'add-issue', 'add-task']):
                 network.service.add(service)
-            network.notification_settings = Network.NotificationSettings.EVERYONE.value
+            network.notification_settings = Network.NotificationSettings.RELAVANT.value
 
         elif network.network_type == 3:
             for role in Role.objects.filter(slug__in=['company', 'non-profit-organization', 'resident']):

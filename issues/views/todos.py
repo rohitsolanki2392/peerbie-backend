@@ -799,7 +799,7 @@ class ToDoForUserListView(BaseView):
 
         queryset = queryset.distinct()
         queryset = self.filter_results(queryset=queryset)
-        queryset = queryset.annotate_for_user(user).order_by('folder')
+        queryset = queryset.annotate_for_user(user)
         return self.paginate(queryset)
 
     def filter_results(self, queryset):
@@ -992,7 +992,7 @@ class ToDoForUserListView(BaseView):
             sorting = True
             queryset = queryset.order_by('title')
         if not sorting:
-            queryset = queryset.distinct().order_by('repeat_cycle')
+            queryset = queryset.distinct().order_by('repeat_cycle', 'folder', 'status')
         return queryset
 
     def post(self, request, username):

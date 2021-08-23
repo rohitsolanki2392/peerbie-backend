@@ -211,7 +211,7 @@ class ProjectDetailView(BaseView):
 
     def delete(self, request, network_uid, project_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        project = get_object_or_404(Project, pk=project_uid)
+        project = get_object_or_404(Project.objects.all(), pk=project_uid)
         if network != project.network:
             raise ErrorBadRequest()
         Issue.objects.filter(project=project, network=network).delete()

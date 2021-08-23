@@ -259,11 +259,10 @@ class ProjectToDoListView(BaseView):
 
         archived = request.GET.get('archived', False)
         if archived:
-            todolists = ToDoList.archived_objects
             projects = Project.archived_objects
         else:
-            todolists = ToDoList.active_objects
             projects = Project.active_objects
+        todolists = ToDoList.objects
 
         project = get_object_or_404(projects, pk=project_uid)
         member = Member.objects.filter(user=self.user, network=project.network).first()

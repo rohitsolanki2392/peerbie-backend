@@ -155,7 +155,7 @@ class Network(GeoObject, CacheableMixin):
         Department = 2
 
     class NotificationSettings(CustomEnum):
-        EVERYONE = 0
+        MANAGER = 0
         RELAVANT = 1
         NONE = 2
 

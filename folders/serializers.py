@@ -69,6 +69,7 @@ class FolderListSerializer(FolderSerializer):
             'issue_status': obj.issue_status,
             'open_todos': obj.open_todos,
             'muted': obj.muted,
+            'archived': obj.archived,
         })
         return data
 

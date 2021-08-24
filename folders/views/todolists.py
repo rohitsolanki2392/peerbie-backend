@@ -387,8 +387,8 @@ class ToDoListDetailView(BaseView):
         todolists = ToDoList.objects
 
         todolist = get_object_or_404(todolists, pk=todolist_uid)
-        if not self.check_todolist_credentials(todolist):
-            raise ErrorPermissions()
+        # if not self.check_todolist_credentials(todolist):
+        #     raise ErrorPermissions()
 
         self.check_resource_ownership(todolist)
         data = self.data.copy()

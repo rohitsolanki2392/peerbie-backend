@@ -298,7 +298,7 @@ class ToDoListDetailView(BaseView):
 
         if self.user != todolist.user or not Member.objects.filter(
                 network=todolist.network, type=Member.Types.Admin.value,
-                user=self.user).exists():
+                user=self.user).exists() or not todolist.network.admin == self.user:
             raise ErrorPermissions()
 
         return

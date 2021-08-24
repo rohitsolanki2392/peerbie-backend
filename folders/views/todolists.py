@@ -295,10 +295,12 @@ class ToDoListDetailView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorCredentials()
+        if todolist.network.admin == self.user:
+            return True
 
         if self.user != todolist.user or not Member.objects.filter(
                 network=todolist.network, type=Member.Types.Admin.value,
-                user=self.user).exists() or not todolist.network.admin == self.user:
+                user=self.user).exists():
             raise ErrorPermissions()
 
         return

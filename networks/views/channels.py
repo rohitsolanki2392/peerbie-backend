@@ -180,7 +180,9 @@ class ChannelDetailView(BaseView):
         Loads database objects and checks ownership.
         """
         channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
-        if not (self.user == channel.moderator):
+        if not Member.objects.filter(
+                network=channel.network, type=Member.Types.Admin.value,
+                user=self.user).exists() or not (self.user == channel.moderator):
             raise ErrorPermissions()
         return channel
 

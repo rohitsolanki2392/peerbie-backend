@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2021-08-12 17:01+0000\n"
+"POT-Creation-Date: 2021-08-24 14:34+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -299,16 +299,16 @@ msgstr "%s' geçerli bir URL değildir"
 
 #: generic/views/comments.py:162 issues/views/customers.py:273
 #: issues/views/issues.py:162 issues/views/issues.py:344
-#: issues/views/todos.py:378 issues/views/todos.py:612
-#: issues/views/todos.py:1054 posts/views/posts.py:221
+#: issues/views/todos.py:383 issues/views/todos.py:618
+#: issues/views/todos.py:1060 posts/views/posts.py:221
 #, python-format
 msgid "'%s' is not a valid location"
 msgstr "'%s' geçerli bir konum değil"
 
 #: generic/views/comments.py:181 issues/views/customers.py:275
 #: issues/views/issues.py:164 issues/views/issues.py:346
-#: issues/views/todos.py:380 issues/views/todos.py:614
-#: issues/views/todos.py:1056 posts/views/posts.py:223
+#: issues/views/todos.py:385 issues/views/todos.py:620
+#: issues/views/todos.py:1062 posts/views/posts.py:223
 #, python-format
 msgid "'%s' is not a valid member uid"
 msgstr "'%s' geçerli bir üye numarası değildir"
@@ -952,11 +952,11 @@ msgstr "Bir sorgu oluşturmalısınız."
 msgid "You must provide a email."
 msgstr "Bir e-posta girmelisiniz."
 
-#: networks/views/networks.py:1790
+#: networks/views/networks.py:1775
 msgid "Good Morning! My todays tasks are:"
 msgstr "Selamlar! Bugün aşağıdaki görevler üzerinde çalışacağım:"
 
-#: networks/views/networks.py:1798
+#: networks/views/networks.py:1783
 #: utils/management/commands/send_custom_notifications.py:213
 #, python-format
 msgid ""
@@ -966,12 +966,12 @@ msgstr ""
 "Hoşçakalın! Bugün %(total_time)s saat çalıştım. Ve aşağıdaki görevleri "
 "bitirdim:"
 
-#: networks/views/networks.py:2229 networks/views/networks.py:2310
+#: networks/views/networks.py:2221 networks/views/networks.py:2307
 msgid "Points is required and must be a number greater than Zero"
 msgstr ""
 
-#: networks/views/networks.py:2245 networks/views/networks.py:2326
-#: users/views/users.py:351
+#: networks/views/networks.py:2237 networks/views/networks.py:2323
+#: users/views/users.py:352
 msgid "memberUid is not found"
 msgstr "Belirtilen platform bulunamadı"
 
@@ -1319,7 +1319,8 @@ msgstr "<b>%(user)s</b> güne %(task)s görevle başladı"
 
 #: notifications/models.py:696
 #, python-format
-msgid "<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks"
+msgid ""
+"<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks"
 msgstr "<b>%(user)s</b> bugün %(hour)s saat çalıştı ve %(task)s görev bitirdi"
 
 #: notifications/models.py:728
@@ -1449,33 +1450,33 @@ msgstr "%(month)s paneli"
 msgid "dashboard for %(one_off)s"
 msgstr "%(one_off)s paneli"
 
-#: posts/serializers.py:243
+#: posts/serializers.py:245
 #, python-format
 msgid "%s Vote"
 msgstr "%s Oy"
 
-#: posts/serializers.py:245
+#: posts/serializers.py:247
 #, python-format
 msgid "%s Votes"
 msgstr "%s Oy"
 
-#: posts/serializers.py:254 posts/serializers.py:260 posts/serializers.py:268
-#: posts/serializers.py:274
+#: posts/serializers.py:256 posts/serializers.py:262 posts/serializers.py:270
+#: posts/serializers.py:276
 #, python-format
 msgid " - Open to %s"
 msgstr " - %s'için"
 
-#: posts/serializers.py:276
+#: posts/serializers.py:278
 #, python-format
 msgid "%(vote)s Votes - Open to %(channel)s"
 msgstr "%(vote)s Oy - %(channel)s için"
 
-#: posts/serializers.py:280
+#: posts/serializers.py:282
 #, python-format
 msgid "%s Votes - Open to you"
 msgstr "%s Oy - Sadece sana açık"
 
-#: posts/serializers.py:282
+#: posts/serializers.py:284
 #, python-format
 msgid "%s Votes - Open to everyone"
 msgstr "%s Oy - Herkese açık"
@@ -1589,12 +1590,12 @@ msgid "Your password has been changed. You may go ahead and log in now."
 msgstr "Şifreniz değiştirildi. Devam edebilir ve şimdi giriş yapabilirsiniz."
 
 #: templates/overrides/registration/password_reset_confirm.html:4
-#: users/views/users.py:792
+#: users/views/users.py:793
 msgid "Password reset"
 msgstr "Parola sıfırla"
 
 #: templates/overrides/registration/password_reset_confirm.html:10
-#: users/views/users.py:844
+#: users/views/users.py:858
 msgid "Enter new password"
 msgstr "Yeni bir şifre girin"
 
@@ -1615,7 +1616,7 @@ msgid "Confirm password:"
 msgstr "Parolayı Onayla:"
 
 #: templates/overrides/registration/password_reset_confirm.html:54
-#: users/views/users.py:919
+#: users/views/users.py:933
 msgid "Password reset unsuccessful"
 msgstr "Parola sıfırla başarısız olmuştur"
 
@@ -1683,7 +1684,7 @@ msgstr ""
 
 #: templates/overrides/registration/password_reset_form.html:57
 #: templates/overrides/registration/password_reset_form.html:97
-#: users/views/users.py:750
+#: users/views/users.py:751
 msgid "Reset my password"
 msgstr "Parolamı sıfırla"
 
@@ -1933,19 +1934,19 @@ msgstr "tag belirtilmelidir"
 msgid "contact uids needs to be specified."
 msgstr "kişi UID bilgileri belirtilmelidir"
 
-#: users/views/users.py:269
+#: users/views/users.py:270
 msgid "UserId is not valid"
 msgstr "%s' geçerli bir URL değildir"
 
-#: users/views/users.py:283
+#: users/views/users.py:284
 msgid "Invalid Request"
 msgstr "Geçersiz istek"
 
-#: users/views/users.py:748
+#: users/views/users.py:749
 msgid "Security alert"
 msgstr "Güvenlik alarmı"
 
-#: users/views/users.py:749
+#: users/views/users.py:750
 msgid ""
 "You received this email to let you know about important changes to your "
 "PeerBie account."
@@ -1953,15 +1954,15 @@ msgstr ""
 "Bu mesajı PeerBie hesabınızla ile ilgili önemli değişiklikleri haber "
 "vermekiçin gönderdik. "
 
-#: users/views/users.py:755
+#: users/views/users.py:756
 msgid "New device signed in to"
 msgstr "Yeni cihaz oturum açtı"
 
-#: users/views/users.py:756
+#: users/views/users.py:757
 msgid "Your Peerbie Account was just signed in to from a new device."
 msgstr "PeerBie hesabınıza ile giris yapılmıştır."
 
-#: users/views/users.py:757
+#: users/views/users.py:758
 msgid "You're getting this email to make sure it was you."
 msgstr ""
 "Bu mesajı güvenliğiniz için gönderdik. Bu cihaz sizin cihazınız değilse, "
@@ -2010,7 +2011,7 @@ msgstr "Ay"
 msgid "Day"
 msgstr "Gün"
 
-#: utils/helpers.py:226
+#: utils/helpers.py:232
 msgid ""
 "Invalid Request,                                                         "
 "network doesn't have city with it."
@@ -2021,63 +2022,87 @@ msgstr "Geçersiz İstek. Topluluğun şehri yok."
 msgid "Your e-mail address is not your  username. Try '%s' instead."
 msgstr ""
 
-#: utils/views/support.py:188
+#: utils/views/support.py:170 utils/views/support.py:181
+msgid "OPEN"
+msgstr "Açık"
+
+#: utils/views/support.py:171 utils/views/support.py:182
+msgid "IN_PROGRESS"
+msgstr "Üzerinde çalışılıyor"
+
+#: utils/views/support.py:172 utils/views/support.py:183
+msgid "FIXED"
+msgstr "Çözüldü"
+
+#: utils/views/support.py:173 utils/views/support.py:184
+msgid "CLOSED"
+msgstr "Kapandı"
+
+#: utils/views/support.py:174 utils/views/support.py:185
+msgid "POOL"
+msgstr "Havuz"
+
+#: utils/views/support.py:175 utils/views/support.py:186
+msgid "RELEASED"
+msgstr "Yayınlandı"
+
+#: utils/views/support.py:199
 msgid "In Twenty Minutes"
 msgstr "20 Dakika içinde"
 
-#: utils/views/support.py:189
+#: utils/views/support.py:200
 msgid "In One Hour"
 msgstr "1 Saat içinde"
 
-#: utils/views/support.py:190
+#: utils/views/support.py:201
 msgid "In Three Hours"
 msgstr "3 Saat içinde"
 
-#: utils/views/support.py:191
+#: utils/views/support.py:202
 msgid "Tomorrow"
 msgstr "Yarın"
 
-#: utils/views/support.py:192
+#: utils/views/support.py:203
 msgid "Next Week"
 msgstr "Gelecek Hafta"
 
-#: utils/views/support.py:193
+#: utils/views/support.py:204
 msgid "Event Time"
 msgstr "Etkinlik saatinde"
 
-#: utils/views/support.py:194
+#: utils/views/support.py:205
 msgid "Five Minutes Before"
 msgstr "5 dakika önce"
 
-#: utils/views/support.py:195
+#: utils/views/support.py:206
 msgid "Ten Minutes Before"
 msgstr "10 dakika önce"
 
-#: utils/views/support.py:196
+#: utils/views/support.py:207
 msgid "Fifteen Minutes Before"
 msgstr "15 dakika önce"
 
-#: utils/views/support.py:197
+#: utils/views/support.py:208
 msgid "Thirty Minutes Before"
 msgstr "30 dakika önce"
 
-#: utils/views/support.py:198
+#: utils/views/support.py:209
 msgid "One Hour Before"
 msgstr "1 saat önce"
 
-#: utils/views/support.py:199
+#: utils/views/support.py:210
 msgid "Two Hour Before"
 msgstr "2 saat önce"
 
-#: utils/views/support.py:200
+#: utils/views/support.py:211
 msgid "One Day Before"
 msgstr "1 gün önce"
 
-#: utils/views/support.py:201
+#: utils/views/support.py:212
 msgid "Two Day Before"
 msgstr "2 gün önce"
 
-#: utils/views/support.py:202
+#: utils/views/support.py:213
 msgid "One Week Before"
 msgstr "1 hafta önce"
 

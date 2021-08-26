@@ -1,26 +1,27 @@
 
-import pymongo
-from datetime import datetime
-
-from celery.task import task
-from django.conf import settings
 import requests
 import logging
+import pymongo
 
+from datetime import datetime
+from email.mime.image import MIMEImage
+
+from celery.task import task
+
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.gis.measure import D
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
 from django.utils.translation import ugettext as _
 from django.utils import translation
-from users.models import DailyLog, Profile
-# from utils.layer_client import PlatformClient, LayerPlatformException
-from twilio.rest import Client, TwilioException
-from email.mime.image import MIMEImage
-
-
-
 from django.contrib.staticfiles import finders
+
+from users.models import DailyLog, Profile
+from twilio.rest import Client, TwilioException
+
+
+
 PAYMENTS_SECRET = getattr(settings, 'PAYMENTS_SCRIPTS_SECRET')
 DEFAULT_RADIUS = D(mi=settings.DEFAULT_MAX_RADIUS_MI).m
 TWILIO_NO = settings.TWILIO_NO
@@ -30,9 +31,6 @@ TWILIO_AUTH_TOKEN = settings.TWILIO_AUTH_TOKEN
 logger = logging.getLogger('users.tasks')
 
 
-#
-# Voucher emails
-#
 
 def call_email_script(url, name, data, on_success=""):
     "Calls one of the email scripts, catching all possible exceptions"
@@ -109,80 +107,6 @@ def send_daily_digest_email(context, user_email, network=False):
             print ("%s, Error while sending email for email %s" % (e, user_email))
 
 
-# @task()
-# def create_layer_identity_for_user(user):
-#     client = PlatformClient(
-#         settings.LAYER_APP_ID,
-#         settings.LAYER_APP_TOKEN,
-#     )
-
-#     request_data = {
-#         "display_name": user.profile.get_full_name,
-#         "avatar_url": user.profile.images.all().first().url if user.profile.images.all().first() else None,
-#         "first_name": user.first_name,
-#         "last_name": user.last_name,
-#         "phone_number": user.username,
-#         "email_address": user.email,
-#     }
-
-#     try:
-#         client.create_identity(user.username, request_data)
-#     except LayerPlatformException as e:
-#         print ("Exception: %s " % e.message)
-
-
-# @task()
-# def update_layer_identity_for_user(user):
-#     for post in user.posts.all():
-#         post.delete_from_cache()
-
-#     for comment in user.comment_set.all():
-#         comment.delete_from_cache()
-
-#     client = PlatformClient(
-#         settings.LAYER_APP_ID,
-#         settings.LAYER_APP_TOKEN,
-#     )
-
-#     operations = [
-#         {
-#             "operation": "set",
-#             "property": "display_name",
-#             "value": user.profile.get_full_name,
-#         },
-#         {
-#             "operation": "set",
-#             "property": "avatar_url",
-#             "value": user.profile.image.url if user.profile.image else '',
-#         },
-#         {
-#             "operation": "set",
-#             "property": "first_name",
-#             "value": user.first_name
-#         },
-#         {
-#             "operation": "set",
-#             "property": "last_name",
-#             "value": user.last_name
-#         },
-#         {
-#             "operation": "set",
-#             "property": "phone_number",
-#             "value": user.username,
-#         },
-#         {
-#             "operation": "set",
-#             "property": "email_address",
-#             "value": user.email,
-#         }
-#     ]
-
-#     try:
-#         client.update_identity(user.username, operations)
-#     except LayerPlatformException as e:
-#         print ("Exception: %s " % e.message)
-
-
 @task()
 def update_last_seen(content_id, content_type='member'):
     from networks.models import Member
@@ -223,7 +147,6 @@ def password_reset_sms(message, phone_number):
 def send_welcome_email(user, network, password, country):
     from networks.models import Network
     from geo.models import Country
-    from django.contrib.auth.models import User
     if country:
         country = Country.objects.filter(uid=country).only('default_locale').first()
         language = country.default_locale
@@ -267,7 +190,6 @@ def send_welcome_email(user, network, password, country):
 
 @task
 def create_user_identity_in_mongo(user, insert=True):
-    from django.contrib.auth.models import User
     from users.serializers import ImageSerializer
     
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
@@ -293,6 +215,29 @@ def create_user_identity_in_mongo(user, insert=True):
             "username": profile.user.username},
             {"$set": user_data}, upsert=True)
     return resp
+
+
+@task
+def delete_user_info_from_mongo(user_id, network_id=None):
+    """Remove user info from mongodb"""
+
+    client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
+    db = client.PeerbieChatDB 
+
+    user = User.objects.get(id=user_id)
+    mongo_user = db.users.find_one({"username": user.username})
+
+
+    if not network_id:
+        db.users.remove({"username": user.username})
+        db.conversations.update({ "participants": mongo_user._id}, 
+        {"$pull": {"participants": mongo_user._id}}, {"multi": True})
+    else:
+        db.conversations.update({ "participants": mongo_user._id, "networkId": network_id}, 
+        {"$pull": {"participants": mongo_user._id}}, {"multi": True})
+
+        # db.conversations.remove({ "networkId": network_id, "user": mongo_user._id})
+
 
 @task
 def send_no_activity_email(content, email, index):

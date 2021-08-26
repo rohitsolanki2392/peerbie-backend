@@ -34,7 +34,7 @@ from utils.datastructures import CustomEnum
 # from cache.mixins import CacheableMixin
 from uploads.models import Upload
 # from users.models import Profile
-from users.tasks import create_user_identity_in_mongo
+from users.tasks import create_user_identity_in_mongo, delete_user_info_from_mongo
 from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
@@ -1339,3 +1339,5 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
         member_owned_channels.update(moderator=system)
 
     ChannelMember.objects.filter(member=member).delete()
+
+    delete_user_info_from_mongo.delay(member.user_id, member.network_id)

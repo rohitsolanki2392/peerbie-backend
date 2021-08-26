@@ -231,10 +231,10 @@ def delete_user_info_from_mongo(user_id, network_id=None):
     if not network_id:
         db.users.remove({"username": user.username})
         db.conversations.update({ "participants": mongo_user['_id']}, 
-        {"$pull": {"participants": mongo_user['_id']}}, {"multi": True})
+        {"$pull": {"participants": mongo_user['_id']}}, multi=True)
     else:
         db.conversations.update({ "participants": mongo_user['_id'], "networkId": network_id}, 
-        {"$pull": {"participants": mongo_user['_id']}}, {"multi": True})
+        {"$pull": {"participants": mongo_user['_id']}}, multi=True)
 
         # db.conversations.remove({ "networkId": network_id, "user": mongo_user._id})
 

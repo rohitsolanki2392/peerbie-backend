@@ -240,7 +240,7 @@ class Network(GeoObject, CacheableMixin):
     week_days = ArrayField(models.IntegerField(), null=True, blank=True)
     show_contents_from_period = models.IntegerField(default=0)
     privacy_settings = JSONField(null=True, blank=True)
-    points_table_privacy = models.IntegerField(default=1, choices=PointsTablePrivacyChoices.as_user_friendly())
+    points_table_privacy = models.IntegerField(default=0, choices=PointsTablePrivacyChoices.as_user_friendly())
     notification_settings = models.IntegerField(default=1, choices=NotificationSettings.as_user_friendly())
 
     def __str__(self):

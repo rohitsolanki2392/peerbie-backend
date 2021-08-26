@@ -33,6 +33,7 @@ from issues.views.customers import CustomerListView, CustomerStautsListView, \
     CustomersGroupedByStatusListView
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
 from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView
+from users.views.sso import ImportUserView
 
 app_name = 'networks'
 
@@ -170,4 +171,6 @@ urlpatterns = [
          MembershipPrivacyListView.as_view(), name='list-privacy-members'),
     path('<uuid:network_uid>/<str:username>/items_count/', UserCalenderCountsListView.as_view(),
          name='network-user-calenderitem-count'),
+    path('<uuid:network_uid>/import-users/', ImportUserView.as_view(), name='network-import-users'),
+
 ]

@@ -1,22 +1,35 @@
-from datetime import datetime
+import json
+import logging
+from datetime import datetime, timedelta
+
+from googleapiclient.discovery import build
+from google.oauth2.credentials import Credentials
+
 
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from twilio.rest import Client, TwilioException
-import logging
 from celery.decorators import task
 from django.utils import translation
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
-from networks.models import Member
+from networks.models import Member, Network, push_to_queue
 from notifications.models import InAppNotificationType, InAppNotifications
 from payments.models import RewardTrigger, Reward
 from posts.models import Post
+from users.models import ServiceProvideroAuth
+from utils import googleoauth 
 
 TWILIO_NO = settings.TWILIO_NO
 TWILIO_ACCOUNT_SID = settings.TWILIO_ACCOUNT_SID
 TWILIO_AUTH_TOKEN = settings.TWILIO_AUTH_TOKEN
+
+
+GOOGLE_OAUTH_CLIENT_ID = settings.GOOGLE_OAUTH_CLIENT_ID
+GOOGLE_OAUTH_CLIENT_SECRET = settings.GOOGLE_OAUTH_CLIENT_SECRET
+GOOGLE_OAUTH_SCOPE = '+'.join(settings.GOOGLE_OAUTH_SCOPE)
+
 
 logger = logging.getLogger('networks.tasks')
 
@@ -185,3 +198,62 @@ def send_active_users_mail(member_queryset, to_email, subject):
     msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()
+
+
+@task
+def provision_user(network_id, provider='google'):
+    """Import user using the Admin SDK Directory API.
+    """
+    network = Network.objects.get(uid=network_id).only('admin', 'name')
+    creds = None
+    if ServiceProvideroAuth.objects.filter(network_id=network_id).exists():
+        token_info = ServiceProvideroAuth.objects.filter(network_id=network_id).first().token_info
+        token_info.update({"client_id":GOOGLE_OAUTH_CLIENT_ID, "client_secret": GOOGLE_OAUTH_CLIENT_SECRET})
+        creds = Credentials.from_authorized_user_info(token_info, GOOGLE_OAUTH_SCOPE)
+        # If there are no (valid) credentials available, let the user log in.
+        if not creds or not creds.valid:
+            if creds and creds.expired and creds.refresh_token:
+                token = creds.refresh_token
+                token_info = googleoauth.refresh_token(GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, token)
+                
+                spt = ServiceProvideroAuth.objects.filter(network_id=network_id).first()
+                new_token = spt.token_info
+                new_token["expiry"] = (datetime.now()+ timedelta(seconds=token_info["expires_in"])).strftime("%Y-%m-%dT%H:%M:%S")
+                new_token["token"] = token_info["access_token"]
+                new_token["access_token"] = token_info["access_token"]
+                spt.token_info = new_token
+                spt.save()
+                            
+                token_info.update({"client_id":GOOGLE_OAUTH_CLIENT_ID, "client_secret": GOOGLE_OAUTH_CLIENT_SECRET})
+                creds = Credentials.from_authorized_user_info(token_info, GOOGLE_OAUTH_SCOPE)
+            else:
+                raise ValueError("Not authenticated!")
+
+        service = build('admin', 'directory_v1', credentials=creds)
+
+        # Call the Admin SDK Directory API
+        print('Network {0} [{1}] : Getting all users in the domain'.format(network.name, network.uid))
+        results = service.users().list(customer='my_customer', orderBy='email').execute()
+        users = results.get('users', [])
+
+        if not users:
+            print('No users in the domain.')
+        else:
+            for user in users:
+                print(u'{0}'.format(user['primaryEmail']))
+                if not User.objects.filter(username=user['primaryEmail']).exists():
+                    print ("Creating user : {0}".format(user['primaryEmail']))
+                    new_user = User.objects.create(username=user['primaryEmail'])
+                    first_name, last_name = user['name']['fullName'].split()
+                    new_user.email = user['primaryEmail']
+                    new_user.first_name = first_name
+                    new_user.last_name = last_name
+                    new_user.set_unusable_password()
+                    new_user.save()
+            print ("User import completed")
+
+            body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network_id), 
+                "success": True})
+
+    body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network_id), "success": False})
+    push_to_queue(body)

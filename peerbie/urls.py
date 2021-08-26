@@ -16,6 +16,7 @@ from notifications.views.notifications import NotificationReports
 from utils.staffadmin import staff_admin
 from networks.views.networks import NetworkLocations
 from utils.views.docs import TermsConditionView, PrivacyPolicyView
+from utils.views.saml import saml_metadata_view
 from django.views.static import serve
 from django.urls import re_path
 
@@ -38,7 +39,11 @@ urlpatterns = [
     path('url_preview/', TemplateView.as_view(template_name="url_preview.html"), name='contact-detail'),
     path('terms_conditions/', TermsConditionView.as_view(), name='terms-condition'),
     path('privacy_policy/', PrivacyPolicyView.as_view(), name='privacy-policy'),
+    path('saml/metadata/', saml_metadata_view, name='get-saml-meta'),
+    path('', include('social_django.urls', namespace='social'))
+
 ]
+
 
 if settings.DEBUG:
     import debug_toolbar

@@ -294,6 +294,7 @@ def create_user_identity_in_mongo(user, insert=True):
             {"$set": user_data}, upsert=True)
     return resp
 
+
 @task
 def send_no_activity_email(content, email, index):
 

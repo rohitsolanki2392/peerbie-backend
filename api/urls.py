@@ -19,8 +19,8 @@ from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEve
 from folders.views.todolists import ToDoListDetailView
 from issues.views.todos import ToDoListView, ToDoDetailView, ProjectToDoCountForDatesView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
-    set_password_custom, \
-    PeerBiePasswordResetConfirmView
+    set_password_custom, PeerBiePasswordResetConfirmView
+from users.views.sso import SPoAuthView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
 from issues.views.projects import ProjectToDoListView
 from issues.views.products import ProductIssueListView
@@ -105,4 +105,8 @@ urlpatterns = [
 
     path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
     path('products/<uuid:product_uid>/issues/', ProductIssueListView.as_view(), name='product-isses'),
+
+    #sso oauth
+    path('oauth/', SPoAuthView.as_view(), name='user-oauth'),
+
 ]

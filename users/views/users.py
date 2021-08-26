@@ -27,6 +27,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework_simplejwt.tokens import AccessToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework.permissions import AllowAny
 
 
 from api.views import BaseView
@@ -649,6 +651,22 @@ class ContactsListView(BaseView):
 
         #             disassociated.append(contact.first_name)
         return Response({'associated': len(associated), 'disassociated': len(disassociated)}, status=status.HTTP_200_OK)
+
+
+
+class CurrentUserView(BaseView):
+    """
+    Return logged in user info. This view is basically used in after sso loggin
+    """
+    permission_classes = (AllowAny,)
+
+    def get(self, request):
+        refresh = RefreshToken.for_user(request.user)
+        data = ProfileSerializer(instance=request.user.profile).data
+        data['refresh'] = str(refresh)
+        data['access'] = str(refresh.access_token)
+        data['expires'] = (datetime.now() + refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
+        return Response(data)
 
 
 class AuthTokenObtainPairView(TokenObtainPairView):

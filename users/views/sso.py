@@ -1,0 +1,74 @@
+
+import json
+
+from datetime import datetime, timedelta
+from django.conf import settings
+from django.shortcuts import get_object_or_404
+
+from api.views import BaseView
+from api.exceptions import ErrorPermissions, ErrorBadRequest
+from rest_framework import status
+from rest_framework.response import Response
+from users.models import ServiceProvideroAuth
+from networks.models import Member, Network
+from networks.tasks import provision_user
+from utils.googleoauth import authorize_tokens
+
+
+class SPoAuthView(BaseView):
+    """
+    Get access token from Service Provider using the code given by SP as part of
+    the authorization process and save to token info in DB for further usage.
+    This operation is restricted to network admin
+    """
+
+    def post(self, request):
+
+        network = request.data['network']
+        network = Network.objects.get(uid=network)
+
+        if not Member.objects.filter(user=self.user, network=network, network__admin=self.user).exists():
+            raise ErrorPermissions("Only network admin can do this operation")
+
+        authorization_code = request.data['code']
+        try:
+            authorize_data = authorize_tokens(settings.GOOGLE_OAUTH_CLIENT_ID, settings.GOOGLE_OAUTH_CLIENT_SECRET, authorization_code)
+            print(authorize_data)
+
+            # user_email = get_token_info(authorize_data['id_token'])['email']
+
+            sp, _ = ServiceProvideroAuth.objects.get_or_create(
+                user = self.user, network = network
+            )
+            sp.provider = ServiceProvideroAuth.Providers.GOOGLE.value
+            token_info = json.loads(authorize_data.decode())
+            token_info["expiry"] = (datetime.now()+ timedelta(seconds=token_info["expires_in"])).strftime("%Y-%m-%dT%H:%M:%S")
+            token_info["token"] = token_info["access_token"]
+            sp.token_info = token_info
+            sp.save()
+
+            res = {'success': True, 'Message': "Successfully connected", 'sp': sp.id}
+        except Exception as e:
+            print("Failed : ", e)
+            res = {'success': False, 'Error': "Error in connecting account, try again"}
+            return Response(res, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(res, status=status.HTTP_200_OK)
+
+
+class ImportUserView(BaseView):
+    """Fetching users from Provider and save it into our DB"""
+    def post(self, request, network_uid):
+        network = get_object_or_404(Network.objects.only('admin'), pk=network_uid)
+
+        provider = request.data.get("provider")
+
+        if not network.admin_id == request.user.id:
+            raise ErrorPermissions()
+
+        if not provider:
+            raise ErrorBadRequest("provider required")
+        
+
+        provision_user.delay(network_uid, provider)
+        return Response({"success": True, "message": "Import process initiated"}, status=status.HTTP_200_OK)

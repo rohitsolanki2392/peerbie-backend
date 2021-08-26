@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.gis',
     'django.contrib.sites',
+    'social_django',
     'modeltranslation',
     'rest_framework',
     'corsheaders',
@@ -96,7 +97,9 @@ TEMPLATES = [
 AUTHENTICATION_BACKENDS = [
     'django.contrib.auth.backends.ModelBackend',
     'users.auth.backend.CaseInsensitiveModelBackend',
+    'social_core.backends.saml.SAMLAuth',
 ]
+
 
 REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
@@ -418,3 +421,116 @@ PAYMENTS_DEFAULT_VOUCHER_REFUND_DAYS = 7
 CORS_ORIGIN_ALLOW_ALL = True
 
 SERIALIZER_VERSIONS = [1, 2, 3, 4, 5]
+
+# Social auth saml sso settings
+
+
+SOCIAL_AUTH_URL_NAMESPACE = 'social'
+
+SOCIAL_AUTH_SAML_SP_ENTITY_ID = "https://my.peerbie.com/network"
+
+SOCIAL_AUTH_SAML_SP_PUBLIC_CERT = """
+MIIDazCCAlOgAwIBAgIUFR1ahqkn8e/9GPJPiTi/km2Rb5cwDQYJKoZIhvcNAQEL
+BQAwRTELMAkGA1UEBhMCVVMxFDASBgNVBAoMC1BlZXJiaWUgSW5jMSAwHgYJKoZI
+hvcNAQkBFhFoZWxsb0BwZWVyYmllLmNvbTAeFw0yMTA4MDcxNjEyMDhaFw0zMTA4
+MDcxNjEyMDhaMEUxCzAJBgNVBAYTAlVTMRQwEgYDVQQKDAtQZWVyYmllIEluYzEg
+MB4GCSqGSIb3DQEJARYRaGVsbG9AcGVlcmJpZS5jb20wggEiMA0GCSqGSIb3DQEB
+AQUAA4IBDwAwggEKAoIBAQDLaCxlhC8wYadZxOQwnjASZgilK4b8ksMQfd/vrvlE
+V/7YnIYSc+1ZYvsEChIzMwzWILTq7+x/dGZSPoOZoTiSSpdVwToDuUThbYXTXfYB
+B/NLzMF6pnkf66Xb8etMcPh1S3r/XkxOxFbLy2YdPWcyj/9k6WPBFu6lrGLaMXZm
+5B8WAUoIKrykAJzl9moEwMyNT/FNGeYXUP980TRg8iElfCsGfxoMPzOxbt9tD9oH
+rp6pV8iS6ilOgs4hyjVIgXOHfax9BXl8CXo8cpppI0FKd82HvvoPWPQ+f/sB/7Nx
+GO5Rh7D3+fmVLegAkOrMY3OupF4kKDjDOLkaVUmKoOWtAgMBAAGjUzBRMB0GA1Ud
+DgQWBBRQv14senDn6CL7hmdsgVEFse9gUDAfBgNVHSMEGDAWgBRQv14senDn6CL7
+hmdsgVEFse9gUDAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQBT
+YHymX1hMsNxskkn0zW9Bc1FoJ8SjR0oXpgdPa6XlF+idHM3rl6QosxUwah+5jm/K
+R48ZDmqXEIRTBSLQ6iHXKMv9OulrgrdkDkU5XNla+fsu/iYG5zY6GrjDHzaKVvf8
+02xJEbGgqW81kzI6FiSIroDD3cPPChHGH7aa0xg2QG3cisTTVktYrXDHvZLxUwP2
++SjRgVUJVvCFYwXRQE1RmMHNL7qJxUYfHop56LPp+5lw9tdkhOWX3sOYvDfI7nlC
+RGu7mlAbCDiBm/1oXoVzlHmUeRBHhjer54LFCGCRdxY4y6nvW7uQyQCr45fq4ApP
+zhuL8q2E+HNMg2wuTdCH
+"""
+
+SOCIAL_AUTH_SAML_SP_PRIVATE_KEY = """
+MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDLaCxlhC8wYadZ
+xOQwnjASZgilK4b8ksMQfd/vrvlEV/7YnIYSc+1ZYvsEChIzMwzWILTq7+x/dGZS
+PoOZoTiSSpdVwToDuUThbYXTXfYBB/NLzMF6pnkf66Xb8etMcPh1S3r/XkxOxFbL
+y2YdPWcyj/9k6WPBFu6lrGLaMXZm5B8WAUoIKrykAJzl9moEwMyNT/FNGeYXUP98
+0TRg8iElfCsGfxoMPzOxbt9tD9oHrp6pV8iS6ilOgs4hyjVIgXOHfax9BXl8CXo8
+cpppI0FKd82HvvoPWPQ+f/sB/7NxGO5Rh7D3+fmVLegAkOrMY3OupF4kKDjDOLka
+VUmKoOWtAgMBAAECggEAX8oUNk50ppUmaWkGiTrFqrRwV9BSxnka8ZZFsis1ahEC
+i+HSZbhASzsIuRNBFOlynxhR+t24AyG+2fZkpSG+cW49LH5NotlJ7dtVDYAPTNcA
+pW6souTo37ZqqlSYGayN5TcBmmc/Ckz+DwUfdp+nDLGxdUVP2+u/wTeYaeanOrZW
+K0P+T/IO/iWlgJrW6LU6qS4uEoSyB1xf2tatR99fAfKbVJiqYidwTVH9Qwiiw5oU
+RZKxzqqCHybNPi4SgqMRI76tLS4z4REHkntjmeQudPSzILlHbyTch6Z+EKl1n8bU
+pdIwwBfeJLiP6XHeIczazR2o5Q5m5vFjFFFefi/bJQKBgQDuAQjWE7IZtDVbM05l
+Yb9NykRoR2SCo6iXFtxREZSfhrGxYDYRXPQuUn2P91eQleTQkW3/UurHXPzpWiTH
+WxkG4gtvkowu0Q7QBH0M+0np2uhmDS4twsO2Y9uu9v25UWpOGmdKDLdsVWR51g6p
+YW3IDlceP+XY6RwT/ZQQHE3z4wKBgQDayXQ69ELDRI+LvAbKEkuDosNpGTHc4tQi
+wybUV385sbCCqgr29d2zeIVoZuGng1D8NOdPp5iWfksbD4iw1cNenPh2uzcy5roP
+cXEihB9DXqVcEeygqlgUPDZgtDDZIBn0vc8vBLx5UgNFwQ0yFWhyoiXMvyVvOkDt
+B662S4qVLwKBgHj7qaQ4ytXqFx1PDVDXyUkfwnpHoD4QN0jmZAQJrcUR0Q3bXGCj
+IbTSVeVy0945c+DZrFKXsaS6Dg4Itp1oH2ayTSHgGsZJmv/+6BpLOp1Xm78UgB7e
+3GHAjRF5mCw1yJX/MfYgVLULC1Irj7RmREnnkD1eOdZzWMSIqFUwLigFAoGBAMhZ
+XnR2JYUHDaRaRKVa54fdzrA5gC3UEYrbxn0AuuKsUwT0jiHkuGaW4SPfwphRaiHq
+mD+bK+H0OPbI3NWCiuvjNqwTeNLF8nAd5ApFjxN0YlzTlSrzksDE+s7Hc0wBV4OF
+JWrbHXTDo3eG93x7mjAPSCociD04zSfBtz38IyXFAoGAON57is3MwXoKzEfQbguo
+NZma8VqkVOWpqBJlj71JIKObzVzP0wA9z5i1OcVdU+nYJV36FxGVGbuJV0srx+9A
+UfHzBZuUAjDQq0U/rcnrQwaycVUUjUI24lusgLiz6znV0IPYPTolmbTRbKoLxVOZ
+jARv0X8/87tz/Bgp943kuyg="""
+
+
+SOCIAL_AUTH_SAML_ORG_INFO = {
+    "en-US": {
+        "name": "Peerbie Inc",
+        "displayname": "Peerbie Inc.",
+        "url": "https://peerbie.com"
+    }
+}
+
+SOCIAL_AUTH_SAML_TECHNICAL_CONTACT = {
+    "givenName": "Peerbie Inc",
+    "emailAddress": "hello@peerbie.com"
+}
+
+SOCIAL_AUTH_SAML_SUPPORT_CONTACT = {
+    "givenName": "Peerbie Support",
+    "emailAddress": "hello@peerbie.com"
+}
+
+SOCIAL_AUTH_SAML_ENABLED_IDPS = {
+    "google": {
+        "entity_id": "https://accounts.google.com/o/saml2?idpid=C016ib4rl",
+        "url": "https://accounts.google.com/o/saml2/idp?idpid=C016ib4rl",
+        'attr_user_permanent_id': 'name_id',
+        'attr_username': 'name_id',
+        'attr_email': 'name_id',
+        "x509cert": """-----BEGIN CERTIFICATE-----
+MIIDdDCCAlygAwIBAgIGAXscLeAJMA0GCSqGSIb3DQEBCwUAMHsxFDASBgNVBAoTC0dvb2dsZSBJ
+bmMuMRYwFAYDVQQHEw1Nb3VudGFpbiBWaWV3MQ8wDQYDVQQDEwZHb29nbGUxGDAWBgNVBAsTD0dv
+b2dsZSBGb3IgV29yazELMAkGA1UEBhMCVVMxEzARBgNVBAgTCkNhbGlmb3JuaWEwHhcNMjEwODA2
+MTU1NjEyWhcNMjYwODA1MTU1NjEyWjB7MRQwEgYDVQQKEwtHb29nbGUgSW5jLjEWMBQGA1UEBxMN
+TW91bnRhaW4gVmlldzEPMA0GA1UEAxMGR29vZ2xlMRgwFgYDVQQLEw9Hb29nbGUgRm9yIFdvcmsx
+CzAJBgNVBAYTAlVTMRMwEQYDVQQIEwpDYWxpZm9ybmlhMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A
+MIIBCgKCAQEA4zASa/hQCWLI0ZXd+I2K4i5XYHPn0ZQxYBGAUNpt/6bvyoDaOYzZXBDHGXxVh0kp
+5Uon1v3oQg9SMwGEftXdDnl6sTNnXRiTg4Fak2fowWuPGnTvFrIyZPLyannEGXseehZwM7kfbU7+
+tF34vB++0rh21XbtkqOLN7+6x+6u7SLHixRMBXwIAE5sGjxyOytXG3nHyNuHp8N6r+v/W8mDvTRf
+HJMIBSRc2mc0nMpfsQNBk+0Vt/gtMo98bwcjJDGWc5lohVw8i0o6obiwSlbcSWTmCxyet+FDByP2
+rwCdu8Pv9SFECgEvF7pZkwXoI6Na/7VIj40bWoiJB0/JQlEKkQIDAQABMA0GCSqGSIb3DQEBCwUA
+A4IBAQAuSdvmx1qXataE3wTlonv0v6zYBciKkEP2Z+lL1cuxV5mf1xK/ebSWsbDAjmnJ+f96UfML
+c3l82nPHM5VjMSqqX8jV1D+QLHXFrJtP5kDxy05kpPrHIfBk3ZQYCMFtK0Huqdl0cNxP2t7KDw3U
+K5HjOTlxGZlpe/UvtnjeBu2Nr9QeNRc6EjaD4gzVAWMNSLdy5BMVL1lNeWS02jY7suQZ5Se6xFUQ
+ltluijFkOXCAEDfEOr93vp5NkIqcCzkVNqBEH/+mlnXQbj1wLPcifSlCGZ0wqjR1VHmlnX8iUdHp
+INMJcsdCubQsF/IU5i+XNwjTkTXXnyanS2t8oGSMcH3B
+-----END CERTIFICATE-----""",
+    }
+}
+
+SOCIAL_AUTH_SAML_SECURITY_CONFIG = {
+    "wantAttributeStatement": False
+}
+
+
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = 'http://my.peerbie.com/sso-auth'
+
+SOCIAL_AUTH_STRATEGY = 'utils.strategy.JWTDjangoStrategy'

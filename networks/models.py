@@ -1340,4 +1340,5 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
 
     ChannelMember.objects.filter(member=member).delete()
 
-    delete_user_info_from_mongo.delay(member.user_id, member.network_id)
+    delete_user_info_from_mongo.delay(member.user_id, str(member.network_id))
+    create_user_identity_in_mongo.delay(member.user_id, insert=False)

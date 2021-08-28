@@ -34,7 +34,7 @@ from utils.datastructures import CustomEnum
 # from cache.mixins import CacheableMixin
 from uploads.models import Upload
 # from users.models import Profile
-from users.tasks import create_user_identity_in_mongo
+from users.tasks import create_user_identity_in_mongo, delete_user_info_from_mongo
 from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
@@ -240,7 +240,7 @@ class Network(GeoObject, CacheableMixin):
     week_days = ArrayField(models.IntegerField(), null=True, blank=True)
     show_contents_from_period = models.IntegerField(default=0)
     privacy_settings = JSONField(null=True, blank=True)
-    points_table_privacy = models.IntegerField(default=1, choices=PointsTablePrivacyChoices.as_user_friendly())
+    points_table_privacy = models.IntegerField(default=0, choices=PointsTablePrivacyChoices.as_user_friendly())
     notification_settings = models.IntegerField(default=1, choices=NotificationSettings.as_user_friendly())
 
     def __str__(self):
@@ -1339,3 +1339,6 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
         member_owned_channels.update(moderator=system)
 
     ChannelMember.objects.filter(member=member).delete()
+
+    delete_user_info_from_mongo.delay(member.user_id, str(member.network_id))
+    create_user_identity_in_mongo.delay(member.user_id, insert=False)

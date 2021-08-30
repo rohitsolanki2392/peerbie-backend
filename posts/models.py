@@ -412,6 +412,8 @@ class Post(CacheableMixin, GeoObject):
     def create_todolist_post(cls, folder):
         from folders.models import FolderContents, Folder
         # from issues.models import Issue, ToDo
+        if not folder.status_post:
+            return None
         title = '%s ' % folder.name
         # body = ''
         post = cls(type=cls.Types.POST.value,

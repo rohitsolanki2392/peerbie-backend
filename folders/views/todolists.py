@@ -231,6 +231,7 @@ class ToDoListListView(BaseView):
                     raise ErrorPermissions()
 
             collaboration = data.get('collaboration', True)
+            status_post = data.get('status_post', False)
             if collaboration in ['True', 'true', True, 1, '1']:
                 collaboration = True
             elif collaboration in ['False', 'false', False, 0, '0']:
@@ -241,7 +242,12 @@ class ToDoListListView(BaseView):
                 archived = True
             else:
                 archived = False
+            if status_post in ['True', 'true', True, 1, '1']:
+                status_post = True
+            else:
+                status_post = False
             data['archived'] = archived
+            data['status_post'] = status_post
             form = FolderForm(data)
 
             if form.is_valid():
@@ -427,6 +433,12 @@ class ToDoListDetailView(BaseView):
         else:
             archived = False
         data['archived'] = archived
+        status_post = data.get('status_post', False)
+        if status_post in ['True', 'true', True, 1, '1']:
+            status_post = True
+        else:
+            status_post = False
+        data['status_post'] = status_post
 
         form = FolderForm(data, instance=todolist)
         if form.is_valid():

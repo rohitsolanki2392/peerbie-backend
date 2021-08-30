@@ -547,11 +547,12 @@ class UserMembershipListView(BaseView):
                     member.folder = folder
                     todolist = Folder.objects.get_or_create(
                         name=_('My Todo List'), network=member.network,
+                        status_post=False,
                         repeat_cycle=Folder.RepeatCycles.DAILY.value,
                         user=member.user, collaboration=False, visible=False,
                         issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
                     todolist.save()
-                    Post.create_todolist_post(todolist)
+                    # Post.create_todolist_post(todolist)
                     member.todolist = todolist
                     member.save()
                     todo_uids = ['78dddd27-58d6-410e-824d-7add58aa1cf7',

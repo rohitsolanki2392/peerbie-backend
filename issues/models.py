@@ -291,7 +291,6 @@ class Issue(models.Model, CacheableMixin):
 
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
     customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE)
-    status_post = models.BooleanField(default=False)
 
     def __str__(self):
         return self.title or self.description or '--'

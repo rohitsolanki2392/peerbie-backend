@@ -152,6 +152,7 @@ class Folder(CacheableMixin, models.Model):
     one_off = models.DateTimeField(null=True, blank=True)
     open_count = models.IntegerField(null=True, blank=True)
     archived = models.BooleanField(default=False)
+    status_post = models.BooleanField(default=False)
 
     def __str__(self):
         return "%s - %s" % (self.user.get_username(), self.name)

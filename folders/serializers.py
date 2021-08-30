@@ -53,6 +53,7 @@ class FolderSerializer(BaseModelSerializer):
                 'share_url': obj.share_url,
                 'follow': obj.follow,
                 'visible': obj.visible,
+                'status_post': obj.status_post,
                 }
 
     def get_channel(self, obj):

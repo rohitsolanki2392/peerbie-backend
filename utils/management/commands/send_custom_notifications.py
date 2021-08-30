@@ -212,18 +212,18 @@ class Command(BaseCommand):
                             comment_text = \
                                 _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
                                 % {'total_time': total_time}
-                            for todo in ToDo.objects.filter(uid__in=user_log.tasks_uids):
-                                if todo.status != ToDo.Status.CLOSED.value:
-                                    todo.status = ToDo.Status.CLOSED.value
-                                    todo.closed_date = datetime.datetime.now()
-                                    todo.save()
-                                    # user_log.tasks_uids.append(str(todo.uid))
-                                    slug = 'closed-todo'
-                                    validate_assign_reward.delay(
-                                        instance_id=todo.uid, instance_type='Issue', slug=slug,
-                                        user_id=todo.user_id, network_id=member.network.uid)
+                            # for todo in ToDo.objects.filter(uid__in=user_log.tasks_uids):
+                            #     if todo.status != ToDo.Status.CLOSED.value:
+                            #         todo.status = ToDo.Status.CLOSED.value
+                            #         todo.closed_date = datetime.datetime.now()
+                            #         todo.save()
+                            #         # user_log.tasks_uids.append(str(todo.uid))
+                            #         slug = 'closed-todo'
+                            #         validate_assign_reward.delay(
+                            #             instance_id=todo.uid, instance_type='Issue', slug=slug,
+                            #             user_id=todo.user_id, network_id=member.network.uid)
 
-                                comment_text += "\n • %s" % todo.title
+                            #     comment_text += "\n • %s" % todo.title
                             user_log.save()
                             inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
                             if network.notification_settings != network.NotificationSettings.NONE.value:

@@ -278,7 +278,8 @@ class Folder(CacheableMixin, models.Model):
         return {'uid': self.uid, 'name': self.name,
                 'content_privacy': self.content_privacy,
                 'channel': self.channel.simplified if self.channel_id else {},
-                'custom_privacy': self.formatted_custom_privacy}
+                'custom_privacy': self.formatted_custom_privacy,
+                'status_post': self.status_post}
 
     @property
     @cached

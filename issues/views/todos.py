@@ -750,7 +750,10 @@ class ToDoDetailView(ToDoListView):
         todo = get_object_or_404(ToDo, pk=todo_uid)
 
         self.check_access(todo)
-
+        if request.GET.get('delete_all'):
+            ToDo.objects.filter(
+                already_repeated=True, title=todo.title,
+                user=todo.user, network=todo.network).delete()
         todo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

@@ -324,6 +324,7 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
     from issues.models import Issue
     from networks.models import Network
     try:
+        instance = None
         if instance_type == 'Comment':
             instance = Comment.objects.get(uid=instance_id)
         elif instance_type == 'Like':
@@ -339,6 +340,11 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
         network = Network.objects.get(uid=network_id)
         user = User.objects.get(id=user_id)
         member = Member.objects.filter(uid=member_id).first()
+        cp = getattr(instance, 'custom_privacy', []) if instance else None
+        if isinstance(cp, list) and len(cp) == 1:
+            if cp[0] == int(user_id):
+                print('custom privacy with myself')
+                return
         if network and network.points_earning:
             if not member:
                 member = Member.objects.filter(network=network, user=user).first()

@@ -754,6 +754,11 @@ class ToDoDetailView(ToDoListView):
             ToDo.objects.filter(
                 already_repeated=True, title=todo.title,
                 user=todo.user, network=todo.network).delete()
+        try:
+            from payments.models import Reward
+            Reward.objects.filter(content_uid=todo.uid).update(content_uid=None)
+        except:
+            pass
         todo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

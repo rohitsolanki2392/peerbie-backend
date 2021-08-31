@@ -228,21 +228,22 @@ class Command(BaseCommand):
                             inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
                             if network.notification_settings != network.NotificationSettings.NONE.value:
                                 user_log.create_inappnotifications(inappnotification_type)
-                            comment = Comment(
-                                text=comment_text, user=member.user, network=member.network,
-                                content=post,
-                                post=post)
-                            member_id = member.uid if member else None
-                            comment.save()
-                            post.summarized['active_members'] = UserActivityLog.objects.filter(
-                                post=post, start_time__date=post.created.date(),
-                                network=network, end_time__isnull=True).count()
-                            post.summarized['total_members'] = UserActivityLog.objects.filter(
-                                post=post, start_time__date=post.created.date(), network=network).count()
-                            post.summarized['last_comments'] = CommentSerializer(instance=comment).data
-                            post.summarized['comment_count'] = post.comments.count()
-                            post.save()
-                            validate_assign_reward.delay(
-                                instance_id=comment.uid, instance_type='Comment',
-                                slug='start-end-day', member_id=member_id,
-                                user_id=member.user.id, network_id=network.uid)
+                            if post:
+                                comment = Comment(
+                                    text=comment_text, user=member.user, network=member.network,
+                                    content=post,
+                                    post=post)
+                                member_id = member.uid if member else None
+                                comment.save()
+                                post.summarized['active_members'] = UserActivityLog.objects.filter(
+                                    post=post, start_time__date=post.created.date(),
+                                    network=network, end_time__isnull=True).count()
+                                post.summarized['total_members'] = UserActivityLog.objects.filter(
+                                    post=post, start_time__date=post.created.date(), network=network).count()
+                                post.summarized['last_comments'] = CommentSerializer(instance=comment).data
+                                post.summarized['comment_count'] = post.comments.count()
+                                post.save()
+                                validate_assign_reward.delay(
+                                    instance_id=comment.uid, instance_type='Comment',
+                                    slug='start-end-day', member_id=member_id,
+                                    user_id=member.user.id, network_id=network.uid)

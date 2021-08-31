@@ -15,6 +15,7 @@ from rest_framework import status
 
 from django.shortcuts import get_object_or_404
 from ..serializers import ReminderSerializer
+from issues.models import ToDo
 
 
 class ParseError(Exception):
@@ -34,32 +35,48 @@ class ReminderForUserListView(GenericForUserListView):
 
         reminder_option = self.data.get('reminder_option', None)
         event_reminder_option = self.data.get('event_reminder_option', None)
-        reminder_at = self.data.get('reminder', None)
+        # reminder_at = self.data.get('reminder', None)
         repeat = self.data.get('repeat', '')
-        if reminder_option:
-            try:
-                obj.reminder_option = Reminder.ReminderPeriod.from_slug(reminder_option)
-            except KeyError:
-                raise ValidationError(_("Invalid 'reminder_option"))
-
-        if event_reminder_option:
-            try:
-                obj.event_reminder_option = Reminder.EventReminderOptions.from_slug(event_reminder_option)
-            except KeyError:
-                raise ValidationError(_("Invalid 'event_reminder_option"))
         if repeat in ['True', 'true', True, 1, '1']:
             repeat = True
         elif repeat in ['False', 'false', False, 0, '0']:
             repeat = False
-        obj.repeat = repeat
-        obj.end = False
-        obj.reminder_at = reminder_at
-        obj.save()
-        from issues.models import ToDo
-        if isinstance(obj, ToDo) and obj.assignee:
-            obj.pk = None
-            obj.user = obj.assignee
-            obj.save()
+        original_pk = obj.pk
+        if reminder_option:
+            for item in reminder_option:
+                try:
+                    reminder_option_key = Reminder.ReminderPeriod.from_slug(item)
+                except KeyError:
+                    raise ValidationError(_("Invalid 'reminder_option"))
+                obj.pk = None
+                obj.reminder_option = reminder_option_key
+                obj.repeat = repeat
+                obj.end = False
+                obj.reminder_at = reminder_option[item]
+                obj.save()
+                if isinstance(obj, ToDo) and obj.assignee:
+                    obj.pk = None
+                    obj.user = obj.assignee
+                    obj.save()
+
+        if event_reminder_option:
+            for item in event_reminder_option:
+                try:
+                    reminder_option_key = Reminder.EventReminderOptions.from_slug(item)
+                except KeyError:
+                    raise ValidationError(_("Invalid 'reminder_option"))
+                obj.pk = None
+                obj.event_reminder_option = reminder_option_key
+                obj.repeat = repeat
+                obj.end = False
+                obj.reminder_at = reminder_option[item]
+                obj.save()
+
+                if isinstance(obj, ToDo) and obj.assignee:
+                    obj.pk = None
+                    obj.user = obj.assignee
+                    obj.save()
+        Reminder.objects.filter(pk=original_pk).delete()
 
 
 class ReminderDetailView(GenericDetailView):

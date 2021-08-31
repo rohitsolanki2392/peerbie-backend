@@ -1810,8 +1810,8 @@ class ActiveMembersListView(BaseView):
                     content=post,
                     post=post)
                 member_id = member.uid if member else None
-                comment.save()
                 if post:
+                    comment.save()
                     if not post.summarized:
                         post.summarized = post.get_serialized_data
                     post.summarized['active_members'] = UserActivityLog.objects.filter(

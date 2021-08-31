@@ -1,20 +1,26 @@
 import json
 import logging
+from random import randint
 from datetime import datetime, timedelta
 
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
 
-
-from django.contrib.auth.models import User
-from django.contrib.contenttypes.models import ContentType
 from twilio.rest import Client, TwilioException
 from celery.decorators import task
+
+from django.utils.translation import ugettext as _
+from django.db import transaction, IntegrityError
+from django.db.models.signals import post_save
+from django.contrib.auth.models import User
+from django.contrib.contenttypes.models import ContentType
+
 from django.utils import translation
+from django.utils.safestring import mark_safe
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
-from networks.models import Member, Network, push_to_queue
+from networks.models import Member, Network, push_to_queue, notify_verification
 from notifications.models import InAppNotificationType, InAppNotifications
 from payments.models import RewardTrigger, Reward
 from posts.models import Post
@@ -40,6 +46,16 @@ def membership_verification_email(context, email):
     from_email = 'no-reply@peerbie.com'
 
     message = get_template('email/email_verification.html').render(context)
+    msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()
+
+
+@task
+def membership_invite_email(context, email):
+    from_email = 'no-reply@peerbie.com'
+
+    message = get_template('email/membership_invite_email.html').render(context)
     msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()
@@ -200,11 +216,10 @@ def send_active_users_mail(member_queryset, to_email, subject):
     msg.send()
 
 
-@task
-def provision_user(network_id, provider='google'):
-    """Import user using the Admin SDK Directory API.
-    """
-    network = Network.objects.get(uid=network_id).only('admin', 'name')
+
+
+def get_creds(network_id, provider):
+    """Get the token from db"""
     creds = None
     if ServiceProvideroAuth.objects.filter(network_id=network_id).exists():
         token_info = ServiceProvideroAuth.objects.filter(network_id=network_id).first().token_info
@@ -229,31 +244,125 @@ def provision_user(network_id, provider='google'):
             else:
                 raise ValueError("Not authenticated!")
 
-        service = build('admin', 'directory_v1', credentials=creds)
+    return creds
 
-        # Call the Admin SDK Directory API
-        print('Network {0} [{1}] : Getting all users in the domain'.format(network.name, network.uid))
-        results = service.users().list(customer='my_customer', orderBy='email').execute()
-        users = results.get('users', [])
+@task
+def provision_user(network_id, invite=False, provider='google'):
+    """Import user using the Admin SDK Directory API.
+    """
+    network = Network.objects.get(uid=network_id).only('admin', 'name')
 
-        if not users:
-            print('No users in the domain.')
-        else:
-            for user in users:
-                print(u'{0}'.format(user['primaryEmail']))
-                if not User.objects.filter(username=user['primaryEmail']).exists():
-                    print ("Creating user : {0}".format(user['primaryEmail']))
-                    new_user = User.objects.create(username=user['primaryEmail'])
-                    first_name, last_name = user['name']['fullName'].split()
-                    new_user.email = user['primaryEmail']
-                    new_user.first_name = first_name
-                    new_user.last_name = last_name
-                    new_user.set_unusable_password()
-                    new_user.save()
-            print ("User import completed")
+    member_count = Member.objects.filter(network=network, state=Member.States.Active.value).count()
 
-            body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network_id), 
-                "success": True})
+    creds = get_creds(network_id, provider)
+    if not creds:
+        print('No credentials found!')
+        return
+
+    service = build('admin', 'directory_v1', credentials=creds)
+
+    # Call the Admin SDK Directory API
+    print('Network {0} [{1}] : Getting all users in the domain'.format(network.name, network.uid))
+    results = service.users().list(customer='my_customer', orderBy='email').execute()
+    users = results.get('users', [])
+
+    if not users:
+        print('No users in the domain.')
+    else:
+        # disconnecting from sending verification email
+        post_save.disconnect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+
+        for user in users:
+            print(u'{0}'.format(user['primaryEmail']))
+            if not User.objects.filter(username=user['primaryEmail']).exists():
+                print ("Creating user : {0}".format(user['primaryEmail']))
+                create_membership(user, network, member_count, invite)
+        print ("User import completed")
+        
+        # connecting back
+        post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+
+        body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network_id), 
+            "success": True})
 
     body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network_id), "success": False})
     push_to_queue(body)
+
+
+@transaction.atomic
+def create_membership(user, network, member_count, invite):
+    """Create user account"""
+
+    try:
+        with transaction.atomic():
+            # create user account
+            new_user = User.objects.create(username=user['primaryEmail'])
+            first_name, last_name = user['name']['fullName'].split()
+            new_user.email = user['primaryEmail']
+            new_user.first_name = first_name
+            new_user.last_name = last_name
+            new_user.set_unusable_password()
+            new_user.save() 
+
+
+            # create network membership
+            member = Member(user=new_user, network=network)
+
+            profile = new_user.profile
+
+            if not invite:
+                member.save()
+                return 
+
+            verification_code = str(randint(100000, 999999))
+            verify_link = \
+                "http://api.peerbie.com/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" %\
+                (verification_code, str(member.uid), user['primaryEmail'])
+            expiry_in_hours = 48
+
+            language = 'en'
+
+            translation.activate(language)
+
+            if language == 'tr':
+                peerbie_url = 'https://tr.peerbie.com/'
+            else:
+                peerbie_url = '"https://peerbie.com/'
+
+            context = {
+                'subject': _('%(network_name)s created an account for you')%
+                {'network_name': network.formatted_name},
+                'full_name': _("Hi %(fullname)s ") % {'fullname': profile.get_full_name},
+                'welcome_to': _("You are invited to Peerbie MyWork") %
+                {'network_name': network.formatted_name},
+                'body': _("%(network_name)s has set up your Peerbie MyWork profile. Log in to get started.") %
+                {'network_name': network.formatted_name},
+                "memberships": _("%(members)s members")% {"members": member_count},
+                'button_text_1': _("Join Your Team"),
+                'button_text_2': _("Join Today"),
+                'thanks': _("- Thanks"),
+                'more_info': _("Please check the below details, in case you're having trouble recogonizing this organization."),
+                'peerbie_url': peerbie_url,
+                'verification_link': verify_link,
+                'expiry_in_hours': expiry_in_hours,
+                'network_name': network.formatted_name,
+                'footer': _("Sent by Peerbie MyWork %(email)s ") % {'email': 'hello@peerbie.com'},
+            }
+
+            member.verification_expires = datetime.utcnow() + timedelta(hours=expiry_in_hours)
+            member.verification_code = verification_code
+            member.verification_email = new_user.email
+            member.save()
+            member.delete_from_cache()
+            
+            profile.invited = True
+            profile.save()
+            profile.delete_from_cache()
+
+            membership_invite_email.delay(context, new_user.email)
+
+            print (verify_link)
+            
+    except IntegrityError as e:
+        print ("IntegrityError in import user :", user['primaryEmail'],  e)
+        logger.error("IntegrityError in import user :", user['primaryEmail'],  e)

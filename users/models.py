@@ -3,6 +3,7 @@ import json
 import uuid
 from datetime import datetime, timedelta
 from enum import Enum
+from googleapiclient import model
 
 import stripe
 from django.db import models
@@ -489,6 +490,9 @@ class Profile(models.Model, CacheableMixin):
     stripe_account_dump = models.TextField(blank=True, null=True)
     timezone = models.CharField(max_length=30, null=True, blank=True)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
+
+    # gsuite/AD import with ivite email
+    invited = models.BooleanField(default=False)
 
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username

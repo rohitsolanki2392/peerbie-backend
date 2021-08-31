@@ -1810,8 +1810,8 @@ class ActiveMembersListView(BaseView):
                     content=post,
                     post=post)
                 member_id = member.uid if member else None
-                comment.save()
                 if post:
+                    comment.save()
                     if not post.summarized:
                         post.summarized = post.get_serialized_data
                     post.summarized['active_members'] = UserActivityLog.objects.filter(
@@ -1914,7 +1914,7 @@ class UserStartDayTasks(BaseView):
         queryset = ToDo.objects.filter(network=network).filter(
             Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
-        queryset = queryset.order_by('folder')
+        queryset = queryset.order_by('folder', 'status')
         return self.paginate(queryset)
 
 

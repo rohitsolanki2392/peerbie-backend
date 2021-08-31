@@ -304,6 +304,9 @@ class ToDoListDetailView(BaseView):
         if todolist.network.admin == self.user:
             return True
 
+        if self.user == todolist.user:
+            return True
+
         if self.user != todolist.user or not Member.objects.filter(
                 network=todolist.network, type=Member.Types.Admin.value,
                 user=self.user).exists():
@@ -457,6 +460,8 @@ class ToDoListDetailView(BaseView):
             else:
                 Post.objects.filter(folder=todolist).update(state=Post.States.ACTIVE.value)
             post = todolist.post
+            if status_post:
+                Post.create_todolist_post(todolist)
             if post:
                 post.summarized['todolist'] = post.get_todolist
                 post.save()

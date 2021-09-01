@@ -1,5 +1,7 @@
 # from datetime import datetime
+import ast
 from .generic import GenericForUserListView, GenericDetailView
+
 
 from ..models import Reminder
 # from offers.models import Offer
@@ -43,6 +45,7 @@ class ReminderForUserListView(GenericForUserListView):
             repeat = False
         original_pk = obj.pk
         if reminder_option:
+            reminder_option = ast.literal_eval(reminder_option)
             for item in reminder_option:
                 try:
                     reminder_option_key = Reminder.ReminderPeriod.from_slug(item)
@@ -60,6 +63,7 @@ class ReminderForUserListView(GenericForUserListView):
                     obj.save()
 
         if event_reminder_option:
+            event_reminder_option = ast.literal_eval(event_reminder_option)
             for item in event_reminder_option:
                 try:
                     reminder_option_key = Reminder.EventReminderOptions.from_slug(item)

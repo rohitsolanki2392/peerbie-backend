@@ -73,7 +73,7 @@ class ReminderForUserListView(GenericForUserListView):
                 obj.event_reminder_option = reminder_option_key
                 obj.repeat = repeat
                 obj.end = False
-                obj.reminder_at = reminder_option[item]
+                obj.reminder_at = event_reminder_option[item]
                 obj.save()
 
                 if isinstance(obj, ToDo) and obj.assignee:

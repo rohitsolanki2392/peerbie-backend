@@ -17,7 +17,7 @@ from rest_framework import status
 
 from django.shortcuts import get_object_or_404
 from ..serializers import ReminderSerializer
-from issues.models import ToDo
+from issues.models import ToDo, Issue, Customer
 from posts.models import Post
 
 
@@ -119,4 +119,16 @@ class ReminderForPostListView(GenericForContentListView):
 class ReminderForToDoListView(GenericForContentListView):
     __generic_class__ = Reminder
     __content_class__ = ToDo
+    serializer_class = ReminderSerializer
+
+
+class ReminderForIssueListView(GenericForContentListView):
+    __generic_class__ = Reminder
+    __content_class__ = Issue
+    serializer_class = ReminderSerializer
+
+
+class ReminderForCustomerListView(GenericForContentListView):
+    __generic_class__ = Reminder
+    __content_class__ = Customer
     serializer_class = ReminderSerializer

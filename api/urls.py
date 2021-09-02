@@ -14,6 +14,7 @@ from networks.views.roles import RoleDetailView
 from networks.views.members import MembershipVerification, MembershipReVerification,\
     MembershipDetailView
 from generic.views.welcomes import WelcomeForMemberListView
+from generic.views.reminders import ReminderForToDoListView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView
@@ -69,6 +70,8 @@ urlpatterns = [
          name='project-todo-count'),
 
     path('todos/<uuid:todo_uid>/', ToDoDetailView.as_view(), name='todo detail'),
+    path('todos/<uuid:content_pk>/reminders/', ReminderForToDoListView.as_view(), name='todos-reminders-root'),
+
     path('zoom-auth/', ZoomOauthView.as_view(), name='zoom_auth'),
     path('zoom-refresh/', ZoomTokenRefreshView.as_view(), name='zoom_refresh'),
     path('zoom-event/', ZoomEventView.as_view(), name='zoom_event'),

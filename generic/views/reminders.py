@@ -1,7 +1,7 @@
 # from datetime import datetime
 import ast
-from .generic import GenericForUserListView, GenericDetailView
-
+from .generic import GenericForUserListView, GenericDetailView, \
+    GenericForContentListView
 
 from ..models import Reminder
 # from offers.models import Offer
@@ -18,6 +18,7 @@ from rest_framework import status
 from django.shortcuts import get_object_or_404
 from ..serializers import ReminderSerializer
 from issues.models import ToDo
+from posts.models import Post
 
 
 class ParseError(Exception):
@@ -107,3 +108,15 @@ class ReminderDetailView(GenericDetailView):
         reminder.reminder_at = reminder_at
         reminder.save()
         return Response(reminder.serialized_data, status=status.HTTP_201_CREATED)
+
+
+class ReminderForPostListView(GenericForContentListView):
+    __generic_class__ = Reminder
+    __content_class__ = Post
+    serializer_class = ReminderSerializer
+
+
+class ReminderForToDoListView(GenericForContentListView):
+    __generic_class__ = Reminder
+    __content_class__ = ToDo
+    serializer_class = ReminderSerializer

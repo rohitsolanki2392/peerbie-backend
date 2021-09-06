@@ -6,6 +6,7 @@ from datetime import datetime, date, timedelta
 # from decimal import Decimal
 import stripe
 from celery import task
+from django.contrib.admin.models import LogEntry, DELETION
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db import models
 from django.contrib.auth.models import User
@@ -529,6 +530,16 @@ class Reward(models.Model):
         content_type = ContentType.objects.get_for_model(content_class)
         rewards = Reward.objects.filter(content_uid=content_uid, content_type=content_type)
         for reward in rewards:
+            try:
+                LogEntry.objects.log_action(
+                    user_id=reward.user.id,
+                    content_type_id=ContentType.objects.get_for_model(reward).pk,
+                    object_id=reward.id,
+                    object_repr=f"{reward.content_type} - {reward.content_uid} - {reward.get_reward_points}",
+                    change_message=f"{reward.content_type} - {reward.content_uid} - {reward.get_reward_points} - {str(reward.member)}",
+                    action_flag=DELETION)
+            except :
+                pass
             today = datetime.now().date()
             user = reward.user
             network = reward.network

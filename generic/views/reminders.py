@@ -1,5 +1,7 @@
 # from datetime import datetime
-from .generic import GenericForUserListView, GenericDetailView
+import ast
+from .generic import GenericForUserListView, GenericDetailView, \
+    GenericForContentListView
 
 from ..models import Reminder
 # from offers.models import Offer
@@ -15,7 +17,8 @@ from rest_framework import status
 
 from django.shortcuts import get_object_or_404
 from ..serializers import ReminderSerializer
-from issues.models import ToDo
+from issues.models import ToDo, Issue, Customer
+from posts.models import Post
 
 
 class ParseError(Exception):
@@ -43,6 +46,7 @@ class ReminderForUserListView(GenericForUserListView):
             repeat = False
         original_pk = obj.pk
         if reminder_option:
+            reminder_option = ast.literal_eval(reminder_option)
             for item in reminder_option:
                 try:
                     reminder_option_key = Reminder.ReminderPeriod.from_slug(item)
@@ -60,6 +64,7 @@ class ReminderForUserListView(GenericForUserListView):
                     obj.save()
 
         if event_reminder_option:
+            event_reminder_option = ast.literal_eval(event_reminder_option)
             for item in event_reminder_option:
                 try:
                     reminder_option_key = Reminder.EventReminderOptions.from_slug(item)
@@ -69,7 +74,7 @@ class ReminderForUserListView(GenericForUserListView):
                 obj.event_reminder_option = reminder_option_key
                 obj.repeat = repeat
                 obj.end = False
-                obj.reminder_at = reminder_option[item]
+                obj.reminder_at = event_reminder_option[item]
                 obj.save()
 
                 if isinstance(obj, ToDo) and obj.assignee:
@@ -103,3 +108,27 @@ class ReminderDetailView(GenericDetailView):
         reminder.reminder_at = reminder_at
         reminder.save()
         return Response(reminder.serialized_data, status=status.HTTP_201_CREATED)
+
+
+class ReminderForPostListView(GenericForContentListView):
+    __generic_class__ = Reminder
+    __content_class__ = Post
+    serializer_class = ReminderSerializer
+
+
+class ReminderForToDoListView(GenericForContentListView):
+    __generic_class__ = Reminder
+    __content_class__ = ToDo
+    serializer_class = ReminderSerializer
+
+
+class ReminderForIssueListView(GenericForContentListView):
+    __generic_class__ = Reminder
+    __content_class__ = Issue
+    serializer_class = ReminderSerializer
+
+
+class ReminderForCustomerListView(GenericForContentListView):
+    __generic_class__ = Reminder
+    __content_class__ = Customer
+    serializer_class = ReminderSerializer

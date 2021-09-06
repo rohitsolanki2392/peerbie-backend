@@ -45,6 +45,8 @@ class ReminderForUserListView(GenericForUserListView):
         elif repeat in ['False', 'false', False, 0, '0']:
             repeat = False
         original_pk = obj.pk
+        Reminder.objects.filter(
+            content_uid=obj.content_uid, content_type=obj.content_type).delete()
         if reminder_option:
             reminder_option = ast.literal_eval(reminder_option)
             for item in reminder_option:

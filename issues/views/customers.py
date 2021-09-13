@@ -25,7 +25,8 @@ from generic.models import Reminder
 
 
 from api.views import BaseView
-from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
+from api.exceptions import ErrorPermissions, ErrorBadRequest, \
+    ErrorCredentials, ErrorNotFound
 
 from rest_framework.response import Response
 from rest_framework import status
@@ -392,6 +393,8 @@ class CustomerDetailView(CustomerListView):
         else:
             queryset = Customer.objects.filter(uid=customer_uid).annotate_for_user(self.user)
             customer = queryset.first()
+            if not customer:
+                raise ErrorNotFound()
             if customer.user != self.user and customer.network and Member.objects.filter(
                     network=customer.network, user=self.user).exists():
                 member = Member.objects.filter(network=customer.network, user=self.user).first()

@@ -136,14 +136,3 @@ class LikeForCommentListView(GenericForContentListView):
     __generic_class__ = Like
     __content_class__ = Comment
     serializer_class = LikeSerializer
-
-    # def process_object(self, obj):
-    #     """Decides how to serialize the objects"""
-
-    #     # If content is broken, return None
-    #     if obj.content:
-    #         result = obj.summarized_with_simplified_user(content=False)
-    #     else:
-    #         result = None
-
-    #     return result

@@ -72,7 +72,7 @@ class ProjectsListView(BaseView):
             projects = Project.active_objects
         queryset = projects.filter(network=network)
         author_queryset = queryset.filter(user=self.user)
-        
+
         if self.member:
             member = self.member
         elif Member.objects.filter(network=network, user=self.user).exists():
@@ -84,6 +84,10 @@ class ProjectsListView(BaseView):
         queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset | author_queryset
         # queryset = queryset.annotate_for_user(self.user)
+
+        query = request.GET.get('query', None)
+        if query:
+            queryset = queryset.filter(name__icontains=query)
         queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'channel').distinct()
 
         return self.paginate(queryset)
@@ -207,7 +211,7 @@ class ProjectDetailView(BaseView):
 
     def delete(self, request, network_uid, project_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        project = get_object_or_404(Project, pk=project_uid)
+        project = get_object_or_404(Project.objects.all(), pk=project_uid)
         if network != project.network:
             raise ErrorBadRequest()
         Issue.objects.filter(project=project, network=network).delete()
@@ -255,11 +259,10 @@ class ProjectToDoListView(BaseView):
 
         archived = request.GET.get('archived', False)
         if archived:
-            todolists = ToDoList.archived_objects
             projects = Project.archived_objects
         else:
-            todolists = ToDoList.active_objects
             projects = Project.active_objects
+        todolists = ToDoList.objects
 
         project = get_object_or_404(projects, pk=project_uid)
         member = Member.objects.filter(user=self.user, network=project.network).first()
@@ -274,7 +277,8 @@ class ProjectToDoListView(BaseView):
         todolists = get_privacy_filtered_results(member, todolists, self.user)
         todolists = author_todolists | todolists
 
-        queryset = ToDo.objects.filter(project=project, network=project.network, folder__in=todolists)
+        queryset = ToDo.objects.filter(
+            project=project, network=project.network).filter(Q(folder__in=todolists) | Q(folder__isnull=True))
 
         author_queryset = queryset.filter(user=self.user)
         queryset = get_privacy_filtered_results(member, queryset, self.user)

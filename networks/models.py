@@ -36,7 +36,7 @@ from utils.datastructures import CustomEnum
 # from cache.mixins import CacheableMixin
 from uploads.models import Upload
 # from users.models import Profile
-from users.tasks import create_user_identity_in_mongo
+from users.tasks import create_user_identity_in_mongo, delete_user_info_from_mongo
 from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
@@ -156,6 +156,11 @@ class Network(GeoObject, CacheableMixin):
         Team = 1
         Department = 2
 
+    class NotificationSettings(CustomEnum):
+        MANAGER = 0
+        RELAVANT = 1
+        NONE = 2
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     admin = models.ForeignKey(User, related_name='network_admin', on_delete=models.CASCADE)
@@ -237,7 +242,8 @@ class Network(GeoObject, CacheableMixin):
     week_days = ArrayField(models.IntegerField(), null=True, blank=True)
     show_contents_from_period = models.IntegerField(default=0)
     privacy_settings = JSONField(null=True, blank=True)
-    points_table_privacy = models.IntegerField(default=1, choices=PointsTablePrivacyChoices.as_user_friendly())
+    points_table_privacy = models.IntegerField(default=0, choices=PointsTablePrivacyChoices.as_user_friendly())
+    notification_settings = models.IntegerField(default=1, choices=NotificationSettings.as_user_friendly())
 
     def __str__(self):
         return self.name
@@ -813,6 +819,28 @@ class Member(models.Model, CacheableMixin):
             return query
         return None
 
+    def privacy_settings_conditions(self, key='calendar'):
+        values = []
+        if self.role_details:
+            for i in range(len(self.role_details)):
+                for j in map(dict, itertools.combinations(self.role_details.items(), i + 1)):
+                    values.append({key: j})
+
+        if self.membership_level_id:
+            values.append({key: {"membership_level": "%s"} % str(self.membership_level.uid)})
+            values.append({key: {"renewalStatus": "%s"}}
+                          % str(self.membership_level.RenewalFreequencies.to_slug(
+                                self.membership_level.renewal_freequency)))
+        if self.member_transaction.exists():
+            from payments.models import Transaction
+            transaction = self.member_transaction.values('status', 'on_trial').first()
+            values.append({key: {"status": str(Transaction.MembershipStatus.to_slug(transaction['status']))}})
+            values.append({key: {"trialPeriod": str(Transaction.TrialChoices.to_slug(transaction['on_trial']))}})
+        if values:
+            query = reduce(lambda q, value: q | Q(privacy_settings=value), values, Q())
+            return query
+        return None
+
     def get_points(self, filter_by=None, year=None):
         from payments.models import PointTotal
         starting_point = 0
@@ -1199,6 +1227,37 @@ class UserActivityLog(models.Model):
     post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
     tasks_uids = ArrayField(models.CharField(max_length=50), null=True, blank=True)
 
+    @property
+    def member(self):
+        return Member.objects.filter(user=self.user, network=self.network).first()
+
+    @property
+    def working_hours(self):
+        if self.end_time:
+            time_diff = self.end_time - self.start_time
+            total_hours = time_diff.seconds // 3600
+            total_minutes = (time_diff.seconds // 60) % 60
+            if len(str(total_minutes)) == 1:
+                total_minutes = '0%s' % total_minutes
+            total_time = "%s.%s" % (total_hours, total_minutes)
+            return total_time
+        return '0'
+
+    def create_inappnotifications(self, inappnotification_type):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,
+                                 user=self.user, network=self.network)
+        msg.save()
+
+    @property
+    def total_tasks(self):
+        count = 0
+        for log in UserActivityLog.objects.filter(
+                network=self.network,
+                user=self.user,
+                start_time__date=datetime.now().date()):
+            count += len(log.tasks_uids) if log.tasks_uids else 0
+        return count
+
 
 class NetworkSSOConfig(models.Model):
     """Model to save sso connfigurtions of  networks"""
@@ -1330,3 +1389,6 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
         member_owned_channels.update(moderator=system)
 
     ChannelMember.objects.filter(member=member).delete()
+
+    delete_user_info_from_mongo.delay(member.user_id, str(member.network_id))
+    create_user_identity_in_mongo.delay(member.user_id, insert=False)

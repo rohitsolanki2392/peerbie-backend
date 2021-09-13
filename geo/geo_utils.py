@@ -1,8 +1,9 @@
+import requests
 from django.conf import settings
 from django.contrib.gis.measure import D
 from django.contrib.auth.models import User
 from devices.models import Device, Record
-from .models import City
+from .models import City, Country
 
 DEFAULT_RELEVANCE_RADIUS = D(mi=settings.DEFAULT_RELEVANCE_RADIUS_MI).m
 
@@ -58,3 +59,26 @@ def find_distance_between_points(lon1, lat1, lon2, lat2):
     c = 2 * asin(sqrt(a))
     m = 6367 * c * 1000
     return m
+
+
+def get_country(lat, lon, ip_address):
+    """Return country from lat and lon"""
+    if ip_address:
+        from django.contrib.gis.geoip2 import GeoIP2
+        g = GeoIP2()
+        try:
+            country_obj = g.country(ip_address)
+            country_code = country_obj.get('country_code')
+            if country_code:
+                country = Country.objects.filter(code=country_code).first()
+                if country:
+                    return country
+        except:
+            pass
+    elif lat and lon:
+        ip_location_url = \
+            'http://api.geonames.org/findNearbyPlaceNameJSON?lat={0}&lng={1}&username={2}'.format(
+                lat, lon, settings.GEONAMES_USERNAME)
+        response = requests.get(ip_location_url)
+        country_name = response.json().get('geonames', [])[0].get('countryName')
+        return Country.objects.filter(name__exact=country_name).first()

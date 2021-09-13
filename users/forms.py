@@ -50,6 +50,8 @@ class PeerPasswordResetForm(PasswordResetForm):
 
     def get_username(self):
         phone = self.cleaned_data.get('username')
+        if phone:
+            phone = phone.replace(' ', '')
         country_code = self.cleaned_data.get('country_code')
         return '{0}{1}'.format(country_code, phone)
 

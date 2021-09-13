@@ -1,26 +1,24 @@
-
-import pymongo
-from datetime import datetime
-
-from celery.task import task
-from django.conf import settings
 import requests
 import logging
+import pymongo
 
+from datetime import datetime
+from email.mime.image import MIMEImage
+
+from celery.task import task
+
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.gis.measure import D
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
 from django.utils.translation import ugettext as _
 from django.utils import translation
-from users.models import DailyLog, Profile
-# from utils.layer_client import PlatformClient, LayerPlatformException
-from twilio.rest import Client, TwilioException
-from email.mime.image import MIMEImage
-
-
-
 from django.contrib.staticfiles import finders
+
+from users.models import DailyLog, Profile
+from twilio.rest import Client, TwilioException
+
 PAYMENTS_SECRET = getattr(settings, 'PAYMENTS_SCRIPTS_SECRET')
 DEFAULT_RADIUS = D(mi=settings.DEFAULT_MAX_RADIUS_MI).m
 TWILIO_NO = settings.TWILIO_NO
@@ -29,10 +27,6 @@ TWILIO_AUTH_TOKEN = settings.TWILIO_AUTH_TOKEN
 
 logger = logging.getLogger('users.tasks')
 
-
-#
-# Voucher emails
-#
 
 def call_email_script(url, name, data, on_success=""):
     "Calls one of the email scripts, catching all possible exceptions"
@@ -55,7 +49,7 @@ def remove_duplicate_messages(messages):
     "Remove duplicates based on same content and action"
     # from offers.models import Offer
     # from events.models import Event
-    from network_settings.models import Location    # contents = []
+    from network_settings.models import Location  # contents = []
     message_list = []
     users_list = []
     message_slugs = {}
@@ -101,86 +95,12 @@ def send_daily_digest_email(context, user_email, network=False):
         msg.content_subtype = 'html'
         msg.send()
         log.save()
-        print ("DD email succefully sent for %s" % user_email)
+        print("DD email succefully sent for %s" % user_email)
     except Exception as e:
         if network:
-            print ("%s, %s - Error while sending email for email %s" % (context['user_data']['network'], e, user_email))
+            print("%s, %s - Error while sending email for email %s" % (context['user_data']['network'], e, user_email))
         else:
-            print ("%s, Error while sending email for email %s" % (e, user_email))
-
-
-# @task()
-# def create_layer_identity_for_user(user):
-#     client = PlatformClient(
-#         settings.LAYER_APP_ID,
-#         settings.LAYER_APP_TOKEN,
-#     )
-
-#     request_data = {
-#         "display_name": user.profile.get_full_name,
-#         "avatar_url": user.profile.images.all().first().url if user.profile.images.all().first() else None,
-#         "first_name": user.first_name,
-#         "last_name": user.last_name,
-#         "phone_number": user.username,
-#         "email_address": user.email,
-#     }
-
-#     try:
-#         client.create_identity(user.username, request_data)
-#     except LayerPlatformException as e:
-#         print ("Exception: %s " % e.message)
-
-
-# @task()
-# def update_layer_identity_for_user(user):
-#     for post in user.posts.all():
-#         post.delete_from_cache()
-
-#     for comment in user.comment_set.all():
-#         comment.delete_from_cache()
-
-#     client = PlatformClient(
-#         settings.LAYER_APP_ID,
-#         settings.LAYER_APP_TOKEN,
-#     )
-
-#     operations = [
-#         {
-#             "operation": "set",
-#             "property": "display_name",
-#             "value": user.profile.get_full_name,
-#         },
-#         {
-#             "operation": "set",
-#             "property": "avatar_url",
-#             "value": user.profile.image.url if user.profile.image else '',
-#         },
-#         {
-#             "operation": "set",
-#             "property": "first_name",
-#             "value": user.first_name
-#         },
-#         {
-#             "operation": "set",
-#             "property": "last_name",
-#             "value": user.last_name
-#         },
-#         {
-#             "operation": "set",
-#             "property": "phone_number",
-#             "value": user.username,
-#         },
-#         {
-#             "operation": "set",
-#             "property": "email_address",
-#             "value": user.email,
-#         }
-#     ]
-
-#     try:
-#         client.update_identity(user.username, operations)
-#     except LayerPlatformException as e:
-#         print ("Exception: %s " % e.message)
+            print("%s, Error while sending email for email %s" % (e, user_email))
 
 
 @task()
@@ -210,12 +130,12 @@ def password_reset_sms(message, phone_number):
         client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
         message = client.api.account.messages.create(
             body=message,
-            to=phone_number,    # Replace with your phone number
-            from_=TWILIO_NO)    # Replace with your Twilio number
-        print ('password reset sms sent to', phone_number)
+            to=phone_number,  # Replace with your phone number
+            from_=TWILIO_NO)  # Replace with your Twilio number
+        print('password reset sms sent to', phone_number)
         return {"status": "success", "message": "Text message sent successfully"}
     except TwilioException as e:
-        print ('password reset sms  sending failed to', phone_number)
+        print('password reset sms  sending failed to', phone_number)
         return {"status": "failed", "error": e.msg}
 
 
@@ -223,7 +143,6 @@ def password_reset_sms(message, phone_number):
 def send_welcome_email(user, network, password, country):
     from networks.models import Network
     from geo.models import Country
-    from django.contrib.auth.models import User
     if country:
         country = Country.objects.filter(uid=country).only('default_locale').first()
         language = country.default_locale
@@ -242,7 +161,7 @@ def send_welcome_email(user, network, password, country):
         'password': password,
         'message_intro': _("Thanks for registering with %(network)s.") % {'network': network.name},
         'message_text': _("In order to get the most out of your app, be sure to download it and sign in.") +
-        _("Android and IOS store links."),
+                        _("Android and IOS store links."),
         'password_text_message': _("In order to sign in to your app, use the following."),
         'username_text': _("username"),
         'password_text': _("password"),
@@ -267,9 +186,8 @@ def send_welcome_email(user, network, password, country):
 
 @task
 def create_user_identity_in_mongo(user, insert=True):
-    from django.contrib.auth.models import User
     from users.serializers import ImageSerializer
-    
+
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
     db = client.PeerbieChatDB
     profile = Profile.objects.select_related('user', 'image').get(user_id=user)
@@ -296,8 +214,28 @@ def create_user_identity_in_mongo(user, insert=True):
 
 
 @task
-def send_no_activity_email(content, email, index):
+def delete_user_info_from_mongo(user_id, network_id=None):
+    """Remove user info from mongodb"""
 
+    client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
+    db = client.PeerbieChatDB
+
+    user = User.objects.get(id=user_id)
+    mongo_user = db.users.find_one({"username": user.username})
+
+    if not network_id:
+        db.users.remove({"username": user.username})
+        db.conversations.update({"participants": mongo_user['_id']},
+                                {"$pull": {"participants": mongo_user['_id']}}, multi=True)
+    else:
+        db.conversations.update({"participants": mongo_user['_id'], "networkId": network_id},
+                                {"$pull": {"participants": mongo_user['_id']}}, multi=True)
+
+        # db.conversations.remove({ "networkId": network_id, "user": mongo_user._id})
+
+
+@task
+def send_no_activity_email(content, email, index):
     subject = content.get('subject')
     template = content.get('template')
     from_email = 'no-reply@peerbie.com'
@@ -318,8 +256,9 @@ def send_no_activity_email(content, email, index):
 def unsubscribe_email(email):
     user = User.objects.filter(email=email).first()
     if user and user.profile:
-        user.profile.unsubscribe_mails=True
+        user.profile.unsubscribe_mails = True
         user.profile.save()
+
 
 @task
 def payment_reminder_email(email, language='tr'):
@@ -335,6 +274,7 @@ def payment_reminder_email(email, language='tr'):
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()
+
 
 @task
 def account_deletion_reminder_email(email, language='tr'):

@@ -133,7 +133,8 @@ class ToDoListListView(BaseView):
                 if self.member:
                     member = self.member
                 else:
-                    member = Member.objects.filter(user=self.user, network__uid=network).select_related('network', 'user').first()
+                    member = Member.objects.filter(
+                        user=self.user, network__uid=network).select_related('network', 'user').first()
                     self.member = member
                 if not member:
                     raise ErrorCredentials()
@@ -161,7 +162,6 @@ class ToDoListListView(BaseView):
             raise ErrorPermissions()
 
         network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
-
 
         member = None
         if self.member:
@@ -231,6 +231,7 @@ class ToDoListListView(BaseView):
                     raise ErrorPermissions()
 
             collaboration = data.get('collaboration', True)
+            status_post = data.get('status_post', False)
             if collaboration in ['True', 'true', True, 1, '1']:
                 collaboration = True
             elif collaboration in ['False', 'false', False, 0, '0']:
@@ -241,7 +242,12 @@ class ToDoListListView(BaseView):
                 archived = True
             else:
                 archived = False
+            if status_post in ['True', 'true', True, 1, '1']:
+                status_post = True
+            else:
+                status_post = False
             data['archived'] = archived
+            data['status_post'] = status_post
             form = FolderForm(data)
 
             if form.is_valid():
@@ -295,8 +301,15 @@ class ToDoListDetailView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorCredentials()
+        if todolist.network.admin == self.user:
+            return True
 
-        if self.user != todolist.user:
+        if self.user == todolist.user:
+            return True
+
+        if self.user != todolist.user or not Member.objects.filter(
+                network=todolist.network, type=Member.Types.Admin.value,
+                user=self.user).exists():
             raise ErrorPermissions()
 
         return
@@ -331,7 +344,8 @@ class ToDoListDetailView(BaseView):
                 if self.member:
                     member = self.member
                 else:
-                    member = Member.objects.filter(user=self.user, network__uid=network).select_related("user", "network").first()
+                    member = Member.objects.filter(
+                        user=self.user, network__uid=network).select_related("user", "network").first()
                     self.member = member
 
                 if not member:
@@ -350,9 +364,9 @@ class ToDoListDetailView(BaseView):
 
     def get(self, request, todolist_uid):
         todolists = ToDoList.objects.select_related('user', 'user__profile', 'user__profile__image')
-        
-        todolist = get_object_or_404(todolists, pk=todolist_uid)
 
+        todolist = get_object_or_404(todolists, pk=todolist_uid)
+        member = None
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
 
@@ -363,7 +377,8 @@ class ToDoListDetailView(BaseView):
                 member = self.member
 
             if todolist.network_id and Member.objects.filter(network__uid=todolist.network_id, user=self.user).exists():
-                member = Member.objects.filter(network__uid=todolist.network_id, user=self.user).select_related('user', 'network').first()
+                member = Member.objects.filter(
+                    network__uid=todolist.network_id, user=self.user).select_related('user', 'network').first()
                 self.member = member
 
             if member:
@@ -374,7 +389,7 @@ class ToDoListDetailView(BaseView):
         if not todolist:
             raise ErrorPermissions()
 
-        serializer = FolderSerializer(instance=todolist, user=self.user)
+        serializer = FolderSerializer(instance=todolist, user=self.user, network=todolist.network)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):
@@ -383,8 +398,8 @@ class ToDoListDetailView(BaseView):
         todolists = ToDoList.objects
 
         todolist = get_object_or_404(todolists, pk=todolist_uid)
-        if not self.check_todolist_credentials(todolist):
-            raise ErrorPermissions()
+        # if not self.check_todolist_credentials(todolist):
+        #     raise ErrorPermissions()
 
         self.check_resource_ownership(todolist)
         data = self.data.copy()
@@ -421,6 +436,12 @@ class ToDoListDetailView(BaseView):
         else:
             archived = False
         data['archived'] = archived
+        status_post = data.get('status_post', False)
+        if status_post in ['True', 'true', True, 1, '1']:
+            status_post = True
+        else:
+            status_post = False
+        data['status_post'] = status_post
 
         form = FolderForm(data, instance=todolist)
         if form.is_valid():
@@ -434,6 +455,16 @@ class ToDoListDetailView(BaseView):
                 todolist.channel = None
             todolist.save()
             todolist.delete_from_cache()
+            if todolist.archived:
+                Post.objects.filter(folder=todolist).update(state=Post.States.ARCHIVED.value)
+            else:
+                Post.objects.filter(folder=todolist).update(state=Post.States.ACTIVE.value)
+            post = todolist.post
+            if status_post:
+                Post.create_todolist_post(todolist)
+            if post:
+                post.summarized['todolist'] = post.get_todolist
+                post.save()
             todolist = todolists.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
             serializer = FolderSerializer(instance=todolist, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -594,7 +625,7 @@ class ToDoListCountsForUserListView(BaseView):
         queryset = author_todolists | queryset
 
         queryset = queryset.distinct()
-        todo_queryset = ToDo.objects.filter(folder__in=queryset)
+        todo_queryset = ToDo.objects.filter(network=network).filter(Q(folder__in=queryset) | Q(folder__isnull=True))
         user_todos = todo_queryset.filter(
             (Q(user=self.user) & Q(assignee=self.user)) |
             Q(assignee=self.user) | (Q(user=self.user) & Q(assignee__isnull=True)))

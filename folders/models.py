@@ -152,6 +152,7 @@ class Folder(CacheableMixin, models.Model):
     one_off = models.DateTimeField(null=True, blank=True)
     open_count = models.IntegerField(null=True, blank=True)
     archived = models.BooleanField(default=False)
+    status_post = models.BooleanField(default=False)
 
     def __str__(self):
         return "%s - %s" % (self.user.get_username(), self.name)
@@ -206,6 +207,8 @@ class Folder(CacheableMixin, models.Model):
 
         if not member and user and user.network_member.filter(network=self.network).first():
             member = user.network_member.filter(network=self.network).first()
+        if not member:
+            member = self.user.network_member.filter(network=self.network).first()
 
         issues = get_privacy_filtered_results(member, issues, user)
         posts = get_privacy_filtered_results(member, posts, user)
@@ -275,7 +278,8 @@ class Folder(CacheableMixin, models.Model):
         return {'uid': self.uid, 'name': self.name,
                 'content_privacy': self.content_privacy,
                 'channel': self.channel.simplified if self.channel_id else {},
-                'custom_privacy': self.formatted_custom_privacy}
+                'custom_privacy': self.formatted_custom_privacy,
+                'status_post': self.status_post}
 
     @property
     @cached

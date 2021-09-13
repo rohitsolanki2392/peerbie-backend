@@ -293,11 +293,12 @@ class NetworkListView(generics.GenericAPIView):
             member.folder = folder
             todolist = Folder.objects.get_or_create(
                 name=_('My Todo List'), network=member.network,
+                status_post=False,
                 repeat_cycle=Folder.RepeatCycles.DAILY.value,
                 user=member.user, collaboration=False, visible=False,
                 issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
             todolist.save()
-            Post.create_todolist_post(todolist)
+            # Post.create_todolist_post(todolist)
             todo_uids = ['78dddd27-58d6-410e-824d-7add58aa1cf7',
                          'b92b9ac9-6911-44fd-a72b-cfe7a168b872',
                          'c3755416-f8b0-4c02-89ae-a1b5cf8aa93c',
@@ -1651,11 +1652,13 @@ class ActiveMembersListView(BaseView):
             member = Member.objects.filter(user=self.user, network=network).first()
 
         data = self.data.get('data')
+        no_task_uids = self.data.get('no_task_uid', None)
         end_time = None
         if not data:
             raise ErrorBadRequest('Invalid request')
         data = ast.literal_eval(data)
-        if not data:
+        if no_task_uids:
+            no_task_uids = ast.literal_eval(no_task_uids)
             if UserActivityLog.objects.filter(
                     network=network,
                     post=None,
@@ -1677,6 +1680,44 @@ class ActiveMembersListView(BaseView):
                 end_time = user_log.end_time
                 user_log.save()
 
+            todos_uid = [str(uid) for uid in no_task_uids]
+
+            for todo in ToDo.objects.filter(uid__in=todos_uid):
+                if self.data.get('end'):
+                    if todo.status != ToDo.Status.CLOSED.value:
+                        todo.status = ToDo.Status.CLOSED.value
+                        todo.closed_date = datetime.now()
+                        todo.save()
+                        slug = 'closed-todo'
+                        validate_assign_reward.delay(
+                            instance_id=todo.uid, instance_type='Issue', slug=slug,
+                            user_id=todo.user_id, network_id=network.uid)
+                if todos_uid:
+                    user_log.tasks_uids = todos_uid
+                user_log.save()
+
+        if not data:
+            if UserActivityLog.objects.filter(
+                    network=network,
+                    post=None,
+                    end_time__isnull=True, start_time__date=datetime.now().date(),
+                    user=self.user).exists():
+                user_log = UserActivityLog.objects.filter(
+                    network=network,
+                    post=None,
+                    end_time__isnull=True, start_time__date=datetime.now().date(),
+                    user=self.user).first()
+            else:
+                user_log = UserActivityLog(
+                    post=None,
+                    network=network, user=self.user)
+                user_log.start_time = datetime.now()
+                user_log.save()
+
+            if self.data.get('end'):
+                user_log.end_time = datetime.now()
+                end_time = user_log.end_time
+                user_log.save()
         for item in data:
             if ToDoList.objects.filter(uid=item).exists():
                 post = None
@@ -1729,6 +1770,7 @@ class ActiveMembersListView(BaseView):
                     user_log.end_time = datetime.now()
                     end_time = user_log.end_time
                     user_log.save()
+
                 todos_uid = [str(uid) for uid in data[item]]
                 if not self.data.get('end'):
                     comment_text = _("Good Morning! My todays tasks are:")
@@ -1741,6 +1783,7 @@ class ActiveMembersListView(BaseView):
                     comment_text = \
                         _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
                         % {'total_time': total_time}
+                tasks_uids = []
                 for todo in ToDo.objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):
                         if todo.status != ToDo.Status.CLOSED.value:
@@ -1748,23 +1791,27 @@ class ActiveMembersListView(BaseView):
                             todo.closed_date = datetime.now()
                             todo.save()
                             slug = 'closed-todo'
+                            tasks_uids.append(str(todo.uid))
                             validate_assign_reward.delay(
                                 instance_id=todo.uid, instance_type='Issue', slug=slug,
                                 user_id=todo.user_id, network_id=network.uid)
 
                     else:
-                        if not user_log.tasks_uids:
-                            user_log.tasks_uids = []
-                        user_log.tasks_uids.append(str(todo.uid))
-                        user_log.save()
+                        # if not user_log.tasks_uids:
+                        #     user_log.tasks_uids = []
+                        tasks_uids.append(str(todo.uid))
+                    if todos_uid:
+                        user_log.tasks_uids = todos_uid
+                    user_log.save()
                     comment_text += "\n • %s" % todo.title
+                user_log.save()
                 comment = Comment(
                     text=comment_text, user=self.user, network=network,
                     content=post,
                     post=post)
                 member_id = member.uid if member else None
-                comment.save()
                 if post:
+                    comment.save()
                     if not post.summarized:
                         post.summarized = post.get_serialized_data
                     post.summarized['active_members'] = UserActivityLog.objects.filter(
@@ -1788,6 +1835,14 @@ class ActiveMembersListView(BaseView):
         response = serializer.data
         if end_time:
             response['total_hours'] = (end_time - user_log.start_time).total_seconds() // 3600
+
+        if self.data.get('end'):
+            inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
+        else:
+            inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
+
+        if network.notification_settings != Network.NotificationSettings.NONE.value:
+            user_log.create_inappnotifications(inappnotification_type)
         return Response(response, status=status.HTTP_200_OK)
 
 
@@ -1859,6 +1914,7 @@ class UserStartDayTasks(BaseView):
         queryset = ToDo.objects.filter(network=network).filter(
             Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
+        queryset = queryset.order_by('folder', 'status')
         return self.paginate(queryset)
 
 
@@ -2202,9 +2258,14 @@ class NetworkPointsTableView(BaseView):
             queryset = Member.objects.filter(
                 network=network, state=Member.States.Active.value).exclude(
                 member_role__role__slug='external').select_related('user', 'user__profile')
+        query = request.GET.get('query', None)
+        filtered_qs = queryset
+        if query:
+            filtered_qs = queryset.filter(
+                Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
 
         serializer = NetworkMemberRewardSerializer(
-            queryset, many=True, network=network,
+            filtered_qs, many=True, network=network,
             request_data=request.GET,
             user=self.user,
             queryset=queryset

@@ -201,7 +201,7 @@ class Command(BaseCommand):
 
                             post = user_log.post
                             user_log.end_time = last_seen
-                            user_log.save()
+                            # user_log.tasks_uids = []
 
                             time_diff = user_log.end_time - user_log.start_time
                             total_hours = time_diff.seconds // 3600
@@ -212,32 +212,38 @@ class Command(BaseCommand):
                             comment_text = \
                                 _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
                                 % {'total_time': total_time}
-                            for todo in ToDo.objects.filter(uid__in=user_log.tasks_uids):
-                                if todo.status != ToDo.Status.CLOSED.value:
-                                    todo.status = ToDo.Status.CLOSED.value
-                                    todo.closed_date = datetime.datetime.now()
-                                    todo.save()
-                                    slug = 'closed-todo'
-                                    validate_assign_reward.delay(
-                                        instance_id=todo.uid, instance_type='Issue', slug=slug,
-                                        user_id=todo.user_id, network_id=member.network.uid)
+                            # for todo in ToDo.objects.filter(uid__in=user_log.tasks_uids):
+                            #     if todo.status != ToDo.Status.CLOSED.value:
+                            #         todo.status = ToDo.Status.CLOSED.value
+                            #         todo.closed_date = datetime.datetime.now()
+                            #         todo.save()
+                            #         # user_log.tasks_uids.append(str(todo.uid))
+                            #         slug = 'closed-todo'
+                            #         validate_assign_reward.delay(
+                            #             instance_id=todo.uid, instance_type='Issue', slug=slug,
+                            #             user_id=todo.user_id, network_id=member.network.uid)
 
-                                comment_text += "\n • %s" % todo.title
-                            comment = Comment(
-                                text=comment_text, user=member.user, network=member.network,
-                                content=post,
-                                post=post)
-                            member_id = member.uid if member else None
-                            comment.save()
-                            post.summarized['active_members'] = UserActivityLog.objects.filter(
-                                post=post, start_time__date=post.created.date(),
-                                network=network, end_time__isnull=True).count()
-                            post.summarized['total_members'] = UserActivityLog.objects.filter(
-                                post=post, start_time__date=post.created.date(), network=network).count()
-                            post.summarized['last_comments'] = CommentSerializer(instance=comment).data
-                            post.summarized['comment_count'] = post.comments.count()
-                            post.save()
-                            validate_assign_reward.delay(
-                                instance_id=comment.uid, instance_type='Comment',
-                                slug='start-end-day', member_id=member_id,
-                                user_id=member.user.id, network_id=network.uid)
+                            #     comment_text += "\n • %s" % todo.title
+                            user_log.save()
+                            inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
+                            if network.notification_settings != network.NotificationSettings.NONE.value:
+                                user_log.create_inappnotifications(inappnotification_type)
+                            if post:
+                                comment = Comment(
+                                    text=comment_text, user=member.user, network=member.network,
+                                    content=post,
+                                    post=post)
+                                member_id = member.uid if member else None
+                                comment.save()
+                                post.summarized['active_members'] = UserActivityLog.objects.filter(
+                                    post=post, start_time__date=post.created.date(),
+                                    network=network, end_time__isnull=True).count()
+                                post.summarized['total_members'] = UserActivityLog.objects.filter(
+                                    post=post, start_time__date=post.created.date(), network=network).count()
+                                post.summarized['last_comments'] = CommentSerializer(instance=comment).data
+                                post.summarized['comment_count'] = post.comments.count()
+                                post.save()
+                                validate_assign_reward.delay(
+                                    instance_id=comment.uid, instance_type='Comment',
+                                    slug='start-end-day', member_id=member_id,
+                                    user_id=member.user.id, network_id=network.uid)

@@ -272,6 +272,7 @@ class Issue(models.Model, CacheableMixin):
 
     linked_issue = models.ForeignKey('Issue', null=True, blank=True, on_delete=models.CASCADE)
     linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+    # linked_customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE, related_name="related_customer")
     due_time = models.CharField(max_length=10, null=True, blank=True)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
     estimated_time = models.DateTimeField(null=True, blank=True)
@@ -427,6 +428,11 @@ class Issue(models.Model, CacheableMixin):
             result['content_type'] = 'post'
             if self.linked_post.type == Post.Types.QUESTION.value:
                 result['choices'] = ChoiceSerializer(self.linked_post.choices.all(), many=True).data
+        elif self.customer:
+            result['attachment_details'] = self.customer.attachment_details
+            result['title'] = self.customer.title
+            result['type'] = result['content_type'] = 'customer'
+            result['content_uid'] = self.customer.uid
         return result
 
     @property
@@ -434,14 +440,15 @@ class Issue(models.Model, CacheableMixin):
     def get_folder(self):
         from folders.models import Folder
         if self.folder_id:
-            return Folder.objects.filter(uid=self.folder_id).select_related("channel").only("uid",
-                "name","content_privacy","custom_privacy", "channel__uid", "channel__name", "channel__access").first()
-        return None        
+            return Folder.objects.filter(uid=self.folder_id).select_related("channel").only(
+                "uid", "name", "content_privacy", "custom_privacy",
+                "channel__uid", "channel__name", "channel__access").first()
+        return None
 
     @property
     @cached(timeout=600)
     def folder_details(self):
-        from folders.models import Folder
+        # from folders.models import Folder
         if self.folder_id and self.get_folder:
             return self.get_folder.get_serialized_for_issue
         return {}
@@ -449,7 +456,7 @@ class Issue(models.Model, CacheableMixin):
     @property
     @cached(timeout=600)
     def post_uid(self):
-        from folders.models import Folder
+        # from folders.models import Folder
         if self.folder_id and self.get_folder:
             return self.get_folder.post_uid
         return None
@@ -605,13 +612,15 @@ class Issue(models.Model, CacheableMixin):
     @property
     def get_product(self):
         if self.product:
-            return {'name': self.product.name, 'uid': self.product.uid, 'slug': self.product.slug}
+            return {'name': self.product.name, 'uid': self.product.uid,
+                    'slug': self.product.slug, 'archived': self.product.archived}
         return None
 
     @property
     def get_project(self):
         if self.project:
-            return {'name': self.project.name, 'uid': self.project.uid, 'slug': self.project.slug}
+            return {'name': self.project.name, 'uid': self.project.uid,
+                    'slug': self.project.slug, 'archived': self.project.archived}
         return None
 
     @property
@@ -758,7 +767,7 @@ class ProjectQuerySet(QuerySet):
         return self.filter(uid__in=uids)
 
 
-class Project(models.Model):
+class Project(models.Model, CacheableMixin):
     """
     Projects to sort the issues.
     """

@@ -166,13 +166,24 @@ class SupportView(generics.GenericAPIView):
 
     @section
     def IssueStatus(self):
-        from issues.models import Issue
-        return {'IssueStatus': Issue.Status.as_user_friendly_slugs()}
+        return {'IssueStatus': [
+            ('open', _('OPEN')),
+            ('in_progress', _('IN_PROGRESS')),
+            ('fixed', _('FIXED')),
+            ('closed', _('CLOSED')),
+            ('pool', _('POOL')),
+            ('released', _('RELEASED'))]
+        }
 
     @section
     def CustomerStates(self):
-        from issues.models import Customer
-        return {'CustomerStates': Customer.Status.as_user_friendly_slugs()}
+        return {'CustomerStates': [
+            ('open', _('OPEN')),
+            ('in_progress', _('IN_PROGRESS')),
+            ('fixed', _('FIXED')),
+            ('closed', _('CLOSED')),
+            ('pool', _('POOL')),
+            ('released', _('RELEASED'))]}
 
     @section
     def MuteSettings(self):

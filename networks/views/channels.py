@@ -5,7 +5,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
 from api.views import BaseView
-from api.exceptions import ErrorPermissions, ErrorBadRequest
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorContentArchived
 from notifications.models import InAppNotificationType, InAppNotifications
 from utils.views.branchio import generate_branch_io_share_url
 
@@ -180,7 +180,9 @@ class ChannelDetailView(BaseView):
         Loads database objects and checks ownership.
         """
         channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
-        if not (self.user == channel.moderator):
+        if not Member.objects.filter(
+                network=channel.network, type=Member.Types.Admin.value,
+                user=self.user).exists() or not (self.user == channel.moderator):
             raise ErrorPermissions()
         return channel
 
@@ -265,7 +267,7 @@ class ChannelMemberListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        channel = get_object_or_404(Channel.objects.all(), pk=channel_uid)
+        channel = get_object_or_404(Channel.all_objects.all(), pk=channel_uid)
 
         member = None
         if Member.objects.filter(Q(network=channel.network, user=self.user, state=Member.States.Active.value) &
@@ -300,6 +302,8 @@ class ChannelMemberListView(BaseView):
 
         # if channel.access == Channel.AccessTypes.External.value and self.user != channel.moderator:
         #     raise ErrorPermissions()
+        if channel.archived:
+            raise ErrorContentArchived()
 
         username = self.data.get('user', None)
         action = self.data.get('action', 'normal')
@@ -493,6 +497,8 @@ class ChannelMemberUserListView(BaseView):
             raise ErrorBadRequest({'channel_id': 'sub network id required.'})
 
         channel = get_object_or_404(Channel, pk=channel_uid)
+        if channel.archived:
+            raise ErrorContentArchived()
         channel_member = ChannelMember(channel=channel, member=member)
         channel_member.save()
         if channel_member.state == ChannelMember.States.Active.value:

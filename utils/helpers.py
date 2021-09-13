@@ -1,5 +1,9 @@
 import copy
 import logging
+from functools import reduce
+
+import itertools
+
 from datetime import datetime, timedelta, date
 
 from celery.task import task
@@ -19,8 +23,10 @@ from django.contrib.contenttypes.models import ContentType
 
 from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
-from folders.models import FolderContentsQuerySet
+from folders.models import FolderContentsQuerySet, Folder
 from geo.models import Address, GeoDataSource, City
+from posts.models import Post
+from issues.models import Issue, Customer, Project, Product
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 
@@ -115,9 +121,6 @@ def validate_uuid4(uuid_string):
 
 
 def update_role_details(member, role, data):
-    print ('////////////////////////////////////////')
-    print('dataaaaaaaaaaa', data)
-    print ('///////////////////////////////////////')
     # Save related contents here..
     user = member.user
     network = member.network
@@ -321,6 +324,7 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
     from issues.models import Issue
     from networks.models import Network
     try:
+        instance = None
         if instance_type == 'Comment':
             instance = Comment.objects.get(uid=instance_id)
         elif instance_type == 'Like':
@@ -336,6 +340,11 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
         network = Network.objects.get(uid=network_id)
         user = User.objects.get(id=user_id)
         member = Member.objects.filter(uid=member_id).first()
+        cp = getattr(instance, 'custom_privacy', []) if instance else None
+        if isinstance(cp, list) and len(cp) == 1:
+            if cp[0] == int(user_id):
+                print('custom privacy with myself')
+                return
         if network and network.points_earning:
             if not member:
                 member = Member.objects.filter(network=network, user=user).first()
@@ -509,3 +518,46 @@ def remove_reward(instance_id, instance_type):
         from payments.models import Reward
         issue = Issue.objects.filter(uid=instance_id).first()
         Reward.remove_reward(issue.uid, Issue)
+
+
+def get_privacy_settings_filtered_results(member, queryset, key='calendar'):
+    non_privacy_members = queryset.filter(privacy_settings__isnull=True)
+    managers = queryset.filter(privacy_settings__icontains='manager', manager=member)
+    privacy_filtered_members = queryset.filter(member.privacy_settings_conditions(key=key))
+
+    return non_privacy_members | managers | privacy_filtered_members
+
+
+def get_privacy_filtered_member(content_type, content_uid, archived=False):
+    content = None
+    if content_type == 'post':
+        content = Post.objects.get(uid=content_uid)
+    elif content_type == 'issue':
+        content = Issue.objects.get(uid=content_uid)
+    elif content_type == 'folder':
+        content = Folder.objects.get(uid=content_uid)
+    elif content_type == 'product':
+        content = Product.objects.get(uid=content_uid)
+    elif content_type == 'project':
+        content = Project.objects.get(uid=content_uid)
+    elif content_type == 'customer':
+        content = Customer.objects.get(uid=content_uid)
+
+    if content:
+        network = content.network
+        queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
+        if content.channel:
+            channel_member_uids = ChannelMember.objects.filter(
+                channel=content.channel).values_list('member_id', flat=True)
+            return queryset.filter(uid__in=channel_member_uids)
+        if content.custom_privacy:
+            return queryset.filter(user_id__in=content.custom_privacy)
+
+        if content.content_privacy:
+            values = []
+            for i in range(len(content.content_privacy)):
+                for j in map(dict, itertools.combinations(content.content_privacy.items(), i + 1)):
+                    values.append(j)
+            query = reduce(lambda q, value: q | Q(role_details=value), values, Q())
+            return queryset.filter(query)
+    return Member.objects.filter(uid=None)

@@ -20,6 +20,7 @@ class FolderForm(forms.Form):
     )
     one_off = forms.DateTimeField(required=False)
     archived = forms.BooleanField(initial=True, required=False)
+    status_post = forms.BooleanField(initial=True, required=False)
 
     FIELD_NAME_MAP = {
         'name': 'name',
@@ -29,7 +30,8 @@ class FolderForm(forms.Form):
         'description': 'description',
         'repeat_cycle': 'repeat_cycle',
         'one_off': 'one_off',
-        'archived': 'archived'
+        'archived': 'archived',
+        'status_post': 'status_post'
     }
 
     def _load_initial(self):

@@ -24,6 +24,8 @@ class FolderSerializer(BaseModelSerializer):
             'total_count': obj.total_count,
             'open_todos': obj.open_todos,
             'muted': obj.muted,
+            'archived': obj.archived
+
         })
         return data
 
@@ -51,14 +53,13 @@ class FolderSerializer(BaseModelSerializer):
                 'share_url': obj.share_url,
                 'follow': obj.follow,
                 'visible': obj.visible,
-                'archived': obj.archived
+                'status_post': obj.status_post,
                 }
 
     def get_channel(self, obj):
         if obj.channel_id:
             return obj.channel.simplified
         return None
-
 
 
 class FolderListSerializer(FolderSerializer):
@@ -69,6 +70,7 @@ class FolderListSerializer(FolderSerializer):
             'issue_status': obj.issue_status,
             'open_todos': obj.open_todos,
             'muted': obj.muted,
+            'archived': obj.archived,
         })
         return data
 

@@ -12,7 +12,7 @@ from stripe.error import InvalidRequestError
 
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import SortedDict
-from django.db.models.signals import post_save
+from django.db.models.signals import post_delete, post_save
 from django.utils.translation import ugettext as _
 
 # from django.db.models.expressions import F
@@ -33,6 +33,7 @@ from utils.cache.utils import cached
 # from taggit.managers import TaggableManager
 from uploads.models import Upload
 from geo.models import City, Address, Locale, Timezone
+
 
 # Constants
 USERS_GROUP_NAME = 'Users'
@@ -977,9 +978,18 @@ def create_signup_credit(sender, instance, created, raw, **kwargs):
 
 # pre_delete.connect(log_deleted_question, sender=Profile)
 
+def clean_mongo_entry(sender, instance, *args, **kwargs):
+    """delete user from mongo db"""
+    from users.tasks import delete_user_info_from_mongo
+
+    delete_user_info_from_mongo.delay(instance.id)
+
+
+
 post_save.connect(create_profile, sender=User, dispatch_uid='users.models.create_profile')
 post_save.connect(assign_to_group, sender=User, dispatch_uid='users.models.assign_to_group')
 post_save.connect(create_signup_credit, sender=User, dispatch_uid='users.models.create_signup_credit')
+post_delete.connect(clean_mongo_entry, sender=User, dispatch_uid='users.models.clean_mongo_entry')
 
 
 def get_system_user():

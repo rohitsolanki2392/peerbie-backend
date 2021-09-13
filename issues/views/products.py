@@ -175,7 +175,7 @@ class ProductDetailView(BaseView):
 
     def delete(self, request, network_uid, product_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        product = get_object_or_404(Product, pk=product_uid)
+        product = get_object_or_404(Product.objects.all(), pk=product_uid)
         if product.network != network:
             raise ErrorBadRequest()
         folders = Folder.objects.filter(slug__startswith=product.slug, network=network)

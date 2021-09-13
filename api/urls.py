@@ -24,7 +24,6 @@ from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, Pee
     PeerBiePasswordResetConfirmView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
 from issues.views.projects import ProjectToDoListView
-from issues.views.products import ProductIssueListView
 from issues.views.todos import ToDoCountForDatesView
 
 urlpatterns = [
@@ -35,6 +34,7 @@ urlpatterns = [
     # path('contributors/', include('contributors.urls.accounts')),
     path('uploads/', include('uploads.urls.uploads')),
     path('issues/', include('issues.urls.issues')),
+    path('products/', include('issues.urls.products')),
     path('customers/', include('issues.urls.customers')),
     path('geo/', include('geo.urls')),
     path('_support/', include('utils.urls')),
@@ -107,5 +107,4 @@ urlpatterns = [
     path('payments/', include('payments.urls', namespace='payments')),  # payments url
 
     path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
-    path('products/<uuid:product_uid>/issues/', ProductIssueListView.as_view(), name='product-isses'),
 ]

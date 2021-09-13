@@ -534,7 +534,7 @@ class Reward(models.Model):
                 LogEntry.objects.log_action(
                     user_id=reward.user.id,
                     content_type_id=ContentType.objects.get_for_model(reward).pk,
-                    object_id=reward.id,
+                    object_id=reward.uid,
                     object_repr=f"{reward.content_type} - {reward.content_uid} - {reward.get_reward_points}",
                     change_message=f"{reward.content_type} - {reward.content_uid} - {reward.get_reward_points} - {str(reward.member)}",
                     action_flag=DELETION)
@@ -569,6 +569,17 @@ class Reward(models.Model):
                     user=user, member=member, network=network).exclude(
                     date=datetime.now().date()).order_by('-created').first()
                 daily_points.starting_points = previous_points.total_point if previous_points else 0
+
+            try:
+                LogEntry.objects.log_action(
+                    user_id=reward.user.id,
+                    content_type_id=ContentType.objects.get_for_model(daily_points).pk,
+                    object_id=daily_points.uid,
+                    object_repr=f"{reward.content_type} - {reward.content_uid} - {reward.get_reward_points}",
+                    change_message=f"{reward.content_type} - {reward.content_uid} - {reward.get_reward_points} - {str(reward.member)}",
+                    action_flag=DELETION)
+            except:
+                pass
 
             daily_points.daily_points = daily_points.daily_points - reward.get_reward_points
             daily_points.save()

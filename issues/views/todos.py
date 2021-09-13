@@ -1005,7 +1005,7 @@ class ToDoForUserListView(BaseView):
 
     def post(self, request, username):
 
-        valid_content_types = ['post', 'issue']
+        valid_content_types = ['post', 'issue', 'customer']
 
         linked_issue = linked_post = None
         assigned_users = []

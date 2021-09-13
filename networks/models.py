@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, date
 
 from django.db.models.functions import Cast
 from django.dispatch import receiver
+from django.template.defaultfilters import default
 # from uuidfield import UUIDField
 from django.utils.translation import ugettext as _
 
@@ -21,6 +22,7 @@ from django.db.models import Q, QuerySet, FloatField, Sum
 # from django.db.models import QuerySet
 
 from django.contrib.postgres.fields import ArrayField, JSONField
+from googleapiclient import model
 
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import SortedDict
@@ -39,7 +41,7 @@ from notifications.models import InAppNotifications, InAppNotificationType, User
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
 # from geo.models import Postcode
-from network_settings.models import GROUP_ROLES
+from network_settings.models import GROUP_ROLES, Domain
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from users.models import get_user_full_name
 from utils.cache.utils import cached
@@ -1196,6 +1198,54 @@ class UserActivityLog(models.Model):
     end_time = models.DateTimeField(null=True, blank=True)
     post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
     tasks_uids = ArrayField(models.CharField(max_length=50), null=True, blank=True)
+
+
+class NetworkSSOConfig(models.Model):
+    """Model to save sso connfigurtions of  networks"""
+    # default_attrs = {'attr_user_permanent_id': 'name_id',
+    #     'attr_username': 'name_id',
+    #     'attr_email': 'name_id'}
+
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name="sso_created_by")
+    network = models.OneToOneField(Network, on_delete=models.CASCADE)
+    provider_name = models.CharField(max_length=250)
+    saml_url = models.URLField(max_length=500)
+    saml_issuer_url = models.URLField(max_length=500)
+    saml_certificate = models.TextField()
+    attributes = JSONField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "{}-{}".format(self.network.name, self.provider_name)
+
+    @classmethod
+    def get_value_for_network(cls, network_uid):
+        if cls.objects.filter(network_id=network_uid).exists():
+            config = cls.objects.filter(network_id=network_uid).first()
+            config_dict = {str(config.network_id): {
+                "entity_id": config.saml_issuer_url,
+                "url": config.saml_url,
+                "x509cert": config.saml_certificate.replace("\r", ""),
+            }}
+            if config.attributes:
+                config_dict[str(config.network_id)].update(config.attributes)
+            return config_dict
+        return None
+
+
+class Domain(models.Model):
+    """network domains"""
+
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name="domain_created_by")
+    network = models.ForeignKey(Network, on_delete=models.CASCADE)
+    name = models.CharField(max_length=150, unique=True)
+    verified = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "{}-{}".format(self.name, self.network.name)
 
 
 class UUIDEncoder(json.JSONEncoder):

@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, include
 from ..views.networks import (
     NetworkListView, NetworkDetailView,
     GalleryForNetworkListView, PostCategoryListViewBase, NetworksSearchListView,
@@ -35,7 +35,15 @@ from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListVie
 from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView
 from users.views.sso import ImportUserView
 
+from ..views.sso import DomainViewSet, NetworkSSOConfigViewSet
+from rest_framework.routers import SimpleRouter
+
 app_name = 'networks'
+
+router = SimpleRouter()
+router.register('domains', DomainViewSet, basename='network-domain')
+router.register('sso-configs', NetworkSSOConfigViewSet, basename='network-sso-config')
+
 
 
 urlpatterns = [
@@ -172,5 +180,10 @@ urlpatterns = [
     path('<uuid:network_uid>/<str:username>/items_count/', UserCalenderCountsListView.as_view(),
          name='network-user-calenderitem-count'),
     path('<uuid:network_uid>/import-users/', ImportUserView.as_view(), name='network-import-users'),
+    path('<uuid:network_uid>/', include((router.urls, 'sso'))),
 
 ]
+
+
+
+

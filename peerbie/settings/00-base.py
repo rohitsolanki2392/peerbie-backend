@@ -499,7 +499,7 @@ SOCIAL_AUTH_SAML_SUPPORT_CONTACT = {
 }
 
 SOCIAL_AUTH_SAML_ENABLED_IDPS = {
-    "google": {
+    "f1f72d60-33d7-448d-b3a0-8df514895727": {
         "entity_id": "https://accounts.google.com/o/saml2?idpid=C016ib4rl",
         "url": "https://accounts.google.com/o/saml2/idp?idpid=C016ib4rl",
         'attr_user_permanent_id': 'name_id',

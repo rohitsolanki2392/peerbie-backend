@@ -72,3 +72,10 @@ class ImportUserView(BaseView):
 
         provision_user.delay(network_uid, provider)
         return Response({"success": True, "message": "Import process initiated"}, status=status.HTTP_200_OK)
+
+
+
+class GetSSOUrlView(BaseView):
+    def get(self, request):
+        email = request.GET.get("email")
+        

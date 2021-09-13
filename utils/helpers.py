@@ -558,6 +558,6 @@ def get_privacy_filtered_member(content_type, content_uid, archived=False):
             for i in range(len(content.content_privacy)):
                 for j in map(dict, itertools.combinations(content.content_privacy.items(), i + 1)):
                     values.append(j)
-            query = reduce(lambda q, value: q | Q(role_details=value), values, Q())
+            query = reduce(lambda q, value: q | Q(role_details__contains=value), values, Q())
             return queryset.filter(query)
     return Member.objects.filter(uid=None)

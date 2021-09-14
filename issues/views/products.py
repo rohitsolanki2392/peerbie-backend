@@ -97,7 +97,7 @@ class ProductsListView(BaseView):
             product.user = self.user
             product.network = network
             product.save()
-            serializer = ProductSerializer(instance=product)
+            serializer = ProductSerializer(instance=product, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -129,7 +129,7 @@ class ProductDetailView(BaseView):
             product = queryset.first()
             if not product:
                 raise ErrorPermissions()
-            serializer = ProductSerializer(instance=product)
+            serializer = ProductSerializer(instance=product, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid, product_uid):
@@ -170,7 +170,7 @@ class ProductDetailView(BaseView):
         product.user = self.user
         product.network = network
         product.save()
-        serializer = ProductSerializer(instance=product)
+        serializer = ProductSerializer(instance=product, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, product_uid):

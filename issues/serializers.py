@@ -20,6 +20,7 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
     user = serializers.SerializerMethodField()
     channel = serializers.SerializerMethodField()
     channel = serializers.JSONField(source='get_channel')
+    total_count = serializers.SerializerMethodField()
 
     class Meta:
         """Defining serializer meta data."""
@@ -30,6 +31,16 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network or obj.network, user=obj.user).data
+
+    def get_total_count(self, obj):
+        issues = Issue.objects.filter(product=obj, network_id=obj.network_id)
+        if self.user:
+            if not self.member:
+                member = self.user.network_member.filter(network_id=obj.network_id).first()
+            else:
+                member = self.member
+            issues = get_privacy_filtered_results(member, issues, self.user)
+        return issues.count()
 
 
 class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):

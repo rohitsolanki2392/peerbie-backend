@@ -2097,7 +2097,9 @@ class UserCalenderCountsListView(BaseView):
             raise ErrorPermissions()
         from_date, end_date = self.get_dates(request)
 
-        tasks = ToDo.objects.filter(user=user, status=Issue.Status.OPEN.value, network=network)
+        tasks = ToDo.objects.filter(
+            Q(user=user) | Q(assignee=user)).filter(
+            status=Issue.Status.OPEN.value, network=network)
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(
             date=TruncDay('created')).values("date").annotate(

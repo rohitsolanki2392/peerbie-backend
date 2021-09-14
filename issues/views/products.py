@@ -646,3 +646,72 @@ class ProductIssueWithStatusListView(BaseView):
         if not sorting:
             queryset = queryset.distinct().order_by('repeat_cycle')
         return queryset
+
+
+class ProductCountsView(BaseView):
+    """
+    Provides the detail of product.
+
+    url: alpha/products/<product_uid>/counts/
+
+    """
+
+    serializer_class = ProductSerializer
+
+    def get(self, request, product_uid):
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+        else:
+            products = Product.objects
+
+            product = get_object_or_404(products, pk=product_uid)
+
+            network = product.network
+            queryset = products.filter(uid=product_uid)
+            if network and Member.objects.filter(network=network, user=self.user).exists():
+                member = Member.objects.filter(network=network, user=self.user).first()
+                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            product = queryset.first()
+            if not product:
+                raise ErrorPermissions()
+
+            open_issues = Issue.objects.filter(
+                product=product, network=product.network,
+                status=Issue.Status.OPEN.value)
+            open_issues = get_privacy_filtered_results(member, open_issues, self.user)
+
+            in_progress_issues = Issue.objects.filter(
+                product=product, network=product.network,
+                status=Issue.Status.IN_PROGRESS.value)
+            in_progress_issues = get_privacy_filtered_results(member, in_progress_issues, self.user)
+
+            fixed_issues = Issue.objects.filter(
+                product=product, network=product.network,
+                status=Issue.Status.FIXED.value)
+            fixed_issues = get_privacy_filtered_results(member, fixed_issues, self.user)
+
+            closed_issues = Issue.objects.filter(
+                product=product, network=product.network,
+                status=Issue.Status.CLOSED.value)
+            closed_issues = get_privacy_filtered_results(member, closed_issues, self.user)
+
+            pool_issues = Issue.objects.filter(
+                product=product, network=product.network,
+                status=Issue.Status.POOL.value)
+            pool_issues = get_privacy_filtered_results(member, pool_issues, self.user)
+
+            released_issues = Issue.objects.filter(
+                product=product, network=product.network,
+                status=Issue.Status.RELEASED.value)
+            released_issues = get_privacy_filtered_results(member, released_issues, self.user)
+
+            data = {
+                'open_count': open_issues.count(),
+                'in_progress_count': in_progress_issues.count(),
+                'fixed_count': fixed_issues.count(),
+                'closed_count': closed_issues.count(),
+                'pool_count': pool_issues.count(),
+                'released_count': released_issues.count(),
+            }
+
+            return Response(data, status=status.HTTP_200_OK)

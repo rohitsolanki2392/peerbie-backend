@@ -627,8 +627,8 @@ class ToDoListCountsForUserListView(BaseView):
         queryset = queryset.distinct()
         todo_queryset = ToDo.objects.filter(network=network).filter(Q(folder__in=queryset) | Q(folder__isnull=True))
         user_todos = todo_queryset.filter(
-            (Q(user=self.user) & Q(assignee=self.user)) |
-            Q(assignee=self.user) | (Q(user=self.user) & Q(assignee__isnull=True)))
+            Q(user=self.user) | Q(assignee=self.user)).exclude(
+            ~Q(assignee=self.user) & Q(assignee__isnull=False))
         total_open_todos = todo_queryset.filter(status=ToDo.Status.OPEN.value).count()
         user_open_todos = user_todos.filter(status=ToDo.Status.OPEN.value).count()
         user_closed_todos = user_todos.filter(status=ToDo.Status.CLOSED.value).count()

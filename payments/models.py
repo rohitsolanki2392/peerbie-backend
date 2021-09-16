@@ -1339,10 +1339,15 @@ class NetworkCurrentPlan(models.Model):
                 data.update({
                     'card': payment_method_data.get('card')
                 })
-            if parsed_subscription.get('discount'):
-                discount = parsed_subscription.get('discount').get('coupon').get('percent_off')
-                data['discount'] = discount
-                total_amount = total_amount - total_amount * discount / 100
+            discount = parsed_subscription.get('discount')
+            print(discount)
+            if discount:
+                print(parsed_subscription.get('discount'))
+                if isinstance(discount, dict):
+                    discount = discount.get('coupon').get('percent_off')
+                if isinstance(discount, int) or isinstance(discount, float):
+                    data['discount'] = discount
+                    total_amount = total_amount - total_amount * discount / 100
             data['invoice'] = self.get_invoice(parsed_subscription)
             data['total_amount'] = total_amount
             return data

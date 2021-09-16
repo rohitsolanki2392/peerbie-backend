@@ -1340,9 +1340,7 @@ class NetworkCurrentPlan(models.Model):
                     'card': payment_method_data.get('card')
                 })
             discount = parsed_subscription.get('discount')
-            print(discount)
             if discount:
-                print(parsed_subscription.get('discount'))
                 if isinstance(discount, dict):
                     discount = discount.get('coupon').get('percent_off')
                 if isinstance(discount, int) or isinstance(discount, float):

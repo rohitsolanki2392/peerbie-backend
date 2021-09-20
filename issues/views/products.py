@@ -436,7 +436,12 @@ class ProductIssueWithStatusListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            product = get_object_or_404(Product, pk=product_uid)
+            archived = request.GET.get('archived', False)
+            if archived:
+                products = Product.archived_objects
+            else:
+                products = Product.active_objects
+            product = get_object_or_404(products, pk=product_uid)
         member = Member.objects.filter(user=self.user, network=product.network).first()
         if not member:
             raise ErrorPermissions()

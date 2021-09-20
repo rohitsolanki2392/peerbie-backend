@@ -33,11 +33,11 @@ class Command(BaseCommand):
             if subscription:
                 parsed_subscription = plan.get_plan_if_multiple(subscription)
                 plan.update_from_stripe(subscription, parsed_subscription)
-                if subscription and (subscription.get('trail_end') or subscription.get('ended_at')):
+                if subscription and (subscription.get('trial_end') or subscription.get('ended_at')):
                     diff_trial = date.today()
                     # diff_bill = date.today()
-                    if subscription.get('trail_end'):
-                        diff_trial = date.today() - date.fromtimestamp(subscription.get('trail_end'))
+                    if subscription.get('trial_end'):
+                        diff_trial = date.today() - date.fromtimestamp(subscription.get('trial_end'))
                     # if subscription.get('current_period_end'):
                     #     diff_bill = date.today() - date.fromtimestamp(subscription.get('current_period_end'))
                     diff_ended = date.today()

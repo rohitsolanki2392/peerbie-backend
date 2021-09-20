@@ -20,7 +20,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.contrib.contenttypes.models import ContentType
 # from django_extensions import logging
-
+from generic.models import Like, Comment
 from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
 from folders.models import FolderContentsQuerySet, Folder
@@ -326,28 +326,38 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
     try:
         instance = None
         if instance_type == 'Comment':
-            instance = Comment.objects.get(uid=instance_id)
+            instance = Comment.objects.filter(uid=instance_id).first()
         elif instance_type == 'Like':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         elif instance_type == 'Invite':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         elif instance_type == 'Post':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         elif instance_type == 'Issue':
-            instance = Issue.objects.get(uid=instance_id)
+            instance = Issue.objects.filter(uid=instance_id).first()
         elif instance_type == 'Member':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         network = Network.objects.get(uid=network_id)
         user = User.objects.get(id=user_id)
         member = Member.objects.filter(uid=member_id).first()
-        cp = getattr(instance, 'custom_privacy', []) if instance else None
-        if isinstance(cp, list) and len(cp) == 1:
-            if cp[0] == int(user_id):
-                print('custom privacy with myself')
+        try:
+            visible_members = get_privacy_filtered_member(instance_type.lower(), instance_id)
+            if not visible_members:
+                print('no person to view')
                 return
-            elif len(cp) == 1:
+            if not visible_members or visible_members.count() == 1:
                 print('single person cp')
                 return
+        except:
+            cp = getattr(instance, 'custom_privacy', []) if instance else None
+            if isinstance(cp, list) and len(cp) == 1:
+                if cp[0] == int(user_id):
+                    print('custom privacy with myself')
+                    return
+                elif len(cp) == 1:
+                    print('single person cp')
+                    return
+
         if network and network.points_earning:
             if not member:
                 member = Member.objects.filter(network=network, user=user).first()
@@ -534,20 +544,32 @@ def get_privacy_settings_filtered_results(member, queryset, key='calendar'):
 def get_privacy_filtered_member(content_type, content_uid, archived=False):
     content = None
     if content_type == 'post':
-        content = Post.objects.get(uid=content_uid)
+        content = Post.objects.filter(uid=content_uid).first()
     elif content_type == 'issue':
-        content = Issue.objects.get(uid=content_uid)
+        content = Issue.objects.filter(uid=content_uid).first()
     elif content_type == 'folder':
-        content = Folder.objects.get(uid=content_uid)
+        content = Folder.objects.filter(uid=content_uid).first()
     elif content_type == 'product':
-        content = Product.objects.get(uid=content_uid)
+        content = Product.objects.filter(uid=content_uid).first()
     elif content_type == 'project':
-        content = Project.objects.get(uid=content_uid)
+        content = Project.objects.filter(uid=content_uid).first()
     elif content_type == 'customer':
-        content = Customer.objects.get(uid=content_uid)
+        content = Customer.objects.filter(uid=content_uid).first()
+    elif content_type == 'like':
+        content = Like.objects.filter(uid=content_uid).first()
+        # print('Like', content, content.content)
+        if content and isinstance(content.content, Comment):
+            content = content.content.content
+        else:
+            content = content.content
+    elif content_type == 'comment':
+        content = Comment.objects.filter(uid=content_uid).first()
+        if isinstance(content, Comment):
+            content = content.content
 
     if content:
         network = content.network
+        # print(network)
         queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
         if content.channel:
             channel_member_uids = ChannelMember.objects.filter(

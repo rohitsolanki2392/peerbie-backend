@@ -1123,6 +1123,21 @@ class NetworkCurrentPlan(models.Model):
         response.update(self.get_subscription_summarized())
         return response
 
+    @property
+    def latest_invoice(self):
+        invoice = self.get_invoice(self.get_parsed_subscription())
+        return invoice.get('invoice_pdf')
+
+    @property
+    def paid_amount(self):
+        parsed_subs = self.get_parsed_subscription()
+        amount = parsed_subs.get('amount', 0)
+        discount = parsed_subs.get('discount')
+        if discount:
+            amount = amount - (amount * discount / 100)
+        return "{0} {1}".format(amount/100, parsed_subs.get('currency', '').upper())
+
+
     @staticmethod
     def get_plan_if_multiple(subscription):
         plan = {

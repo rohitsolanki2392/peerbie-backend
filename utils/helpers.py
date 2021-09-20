@@ -345,6 +345,9 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
             if cp[0] == int(user_id):
                 print('custom privacy with myself')
                 return
+            elif len(cp) == 1:
+                print('single person cp')
+                return
         if network and network.points_earning:
             if not member:
                 member = Member.objects.filter(network=network, user=user).first()

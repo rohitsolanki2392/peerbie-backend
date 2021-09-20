@@ -796,7 +796,9 @@ class ToDoForUserListView(BaseView):
 
         queryset = ToDo.objects.filter(
             Q(network=network),
-            Q(user=user) | Q(assignee=user)).exclude(folder__archived=True)
+            Q(user=user) | Q(assignee=user)).exclude(
+            ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
+            folder__archived=True)
 
         # channel_uid = params.get("channel", None)
 
@@ -1005,7 +1007,7 @@ class ToDoForUserListView(BaseView):
 
     def post(self, request, username):
 
-        valid_content_types = ['post', 'issue']
+        valid_content_types = ['post', 'issue', 'customer']
 
         linked_issue = linked_post = None
         assigned_users = []
@@ -1386,12 +1388,16 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
                 created_count=Count('uid')).order_by("-date")
 
             extra_lists = []
-            for dtask in daily_tasks:
+            if daily_tasks:
+                for dtask in daily_tasks:
+                    for otask in one_off_tasks:
+                        if otask['date'] == dtask['date']:
+                            dtask['created_count'] += otask['created_count']
+                        else:
+                            extra_lists.append({'date': otask['date'], 'created_count': otask['created_count']})
+            elif one_off_tasks:
                 for otask in one_off_tasks:
-                    if otask['date'] == dtask['date']:
-                        dtask['created_count'] += otask['created_count']
-                    else:
-                        extra_lists.append({'date': otask['date'], 'created_count': otask['created_count']})
+                    extra_lists.append({'date': otask['date'], 'created_count': otask['created_count']})
 
             daily_tasks = list(daily_tasks)
             daily_tasks.extend(extra_lists)

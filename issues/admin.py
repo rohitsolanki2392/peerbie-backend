@@ -12,7 +12,7 @@ class IssueAdmin(admin.ModelAdmin):
 
 
 class ToDoAdmin(admin.ModelAdmin):
-    list_display = ('title', 'product', 'project', 'get_user', 'created')
+    list_display = ('title', 'project', 'get_user', 'created')
     search_fields = ('title', 'description', 'user__username', 'network__name')
     raw_id_fields = ('network',)
     list_filter = ('network', 'status',)

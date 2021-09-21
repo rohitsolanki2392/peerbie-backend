@@ -863,12 +863,120 @@ class Attachment(models.Model):
     #     return summary
 
 
-class ToDo(Issue):
+class ToDo(models.Model, CacheableMixin):
 
     objects = ToDoManager.from_queryset(ToDoQueryset)()
 
-    class Meta:
-        proxy = True
+    class Types(CustomEnum):
+        ISSUE = 0
+        TODO = 1
+        CUSTOMER = 2
+
+    class Status(CustomEnum):
+        OPEN = 0
+        IN_PROGRESS = 1
+        FIXED = 2
+        CLOSED = 3
+        POOL = 4
+        RELEASED = 5
+
+    class PriorityType(CustomEnum):
+        P1 = 0
+        P2 = 1
+        P3 = 2
+        NONE = 4
+
+    class RepeatCycles(CustomEnum):
+        NONE = 0
+        DAILY = 1
+        WEEKLY = 2
+        MONTHLY = 3
+        ONE_OFF = 4
+
+    class RepeatFreequency(CustomEnum):
+        NONE = 0
+        DAILY = 1
+        WEEKLY = 2
+        MONTHLY = 3
+        YEARLY = 4
+
+    class CustomerTypes(CustomEnum):
+        NONE = 0
+        BUSINESS = 1
+        INDIVIDUAL = 2
+        NON_PROFIT = 3
+        EDUCATION = 4
+        RETAIL = 5
+        HEALTH = 6
+        GOVERNMENT = 7
+        MUNICIPALITY = 8
+
+    class SalesChannels(CustomEnum):
+        NONE = 0
+        ADS = 1
+        SEARCH = 2
+        SOCIAL_MEDIA = 3
+        REFERENCE = 4
+        PARTNER = 5
+
+    class DealTypes(CustomEnum):
+        NONE = 0
+        POST_SALES = 1
+        SALES = 2
+        SERVICES = 3
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    user = models.ForeignKey(User, related_name='user_todo', on_delete=models.CASCADE)
+    assignee = models.ForeignKey(
+        User, null=True, blank=True, related_name='user_assigned_todo',
+        on_delete=models.SET_NULL)
+    title = models.TextField(blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+    attachments = models.ManyToManyField("Attachment", related_name="attachments")
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(Network, related_name='network_todo', null=True, blank=True, on_delete=models.CASCADE)
+    # role_details = JSONField()
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
+    tags = models.ManyToManyField(HashTag, blank=True)
+    mentioned_users = models.ManyToManyField(User, related_name='mentioned_todo_users', blank=True)
+    type = models.IntegerField(default=Types.ISSUE.value, choices=Types.as_user_friendly())
+
+    # For issue
+    product = models.ForeignKey('Product', on_delete=models.CASCADE, null=True, blank=True)
+    project = models.ForeignKey('Project', on_delete=models.CASCADE, null=True, blank=True)
+
+    status = models.IntegerField(choices=Status.as_user_friendly())
+    priority = models.IntegerField(choices=PriorityType.as_user_friendly())
+    estimate = models.FloatField(default=0, blank=True, null=True)
+    elapsed_time = models.FloatField(default=0, blank=True, null=True)
+    development_time = models.FloatField(default=0, blank=True, null=True)
+    number_of_opens = models.IntegerField(default=0, blank=True, null=True)
+    open_date = models.DateTimeField(blank=True, null=True)
+    in_progress_date = models.DateTimeField(blank=True, null=True)
+    fix_date = models.DateTimeField(blank=True, null=True)
+    closed_date = models.DateTimeField(blank=True, null=True)
+    version_number = models.FloatField(default=0)
+    share_url = models.URLField(max_length=255, blank=True, null=True)
+    one_off = models.DateTimeField(null=True, blank=True)
+    repeat_cycle = models.IntegerField(
+        choices=RepeatCycles.as_user_friendly(), blank=True, null=True)
+
+    linked_issue = models.ForeignKey('Issue', null=True, blank=True, on_delete=models.CASCADE)
+    linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+    # linked_customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE, related_name="related_customer")
+    due_time = models.CharField(max_length=10, null=True, blank=True)
+    folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
+    estimated_time = models.DateTimeField(null=True, blank=True)
+    repeat_freequency = models.IntegerField(
+        choices=RepeatFreequency.as_user_friendly(), blank=True, null=True)
+    repeat_time = models.DateTimeField(null=True, blank=True)
+    parent = models.ForeignKey('Issue', null=True, blank=True, related_name='parent_todo', on_delete=models.CASCADE)
+    already_repeated = models.BooleanField(default=True)
+    customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE)
 
 
 class CustomerQueryset(QuerySet):

@@ -7,35 +7,26 @@ import calendar
 from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
 from django.dispatch import receiver
-
-from geo.models import Timezone
-
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
-# from django.utils.translation import ugettext as _
-
+from django.db.models import Q
+from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models.signals import post_save, post_delete
-
 from django.contrib.contenttypes.models import ContentType
-
 from django.contrib.postgres.fields import ArrayField, JSONField
-from utils.cache.utils import cached
+from django.contrib.postgres.search import SearchVector, SearchQuery
 
-# from utils.models import ListField
+from utils.cache.utils import cached
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import CustomEnum, SortedDict
-# from search.utils.postgresql import generate_tsquery
 from utils.datastructures import formatted_privacy_settings
 
-
+from geo.models import Timezone
 from networks.models import Channel, Network
 from uploads.models import Upload
 from notifications.models import InAppNotifications
 from hashtags.models import HashTag
-
-from django.contrib.postgres.search import SearchVector, SearchQuery
-from django.db.models import Q
 
 from users.models import get_user_full_name
 
@@ -97,75 +88,6 @@ class IssueQuerySet(QuerySet):
             Q(search=SearchQuery(string)) | Q(title__icontains=string) |
             Q(description__icontains=string) | Q(user__username__icontains=string) |
             Q(user__first_name__icontains=string) | Q(user__last_name__icontains=string))
-
-    #     """Add SQL to do a full-text lookup on the tsvector fields"""
-    #     # If the string is empty, then do nothing
-
-    #     bits = generate_tsquery(string)
-
-    #     string = '%' + string + '%'
-
-    #     queryset = self.extra(
-
-    #         tables=['auth_user'],
-    #         where=[
-    #             "(((issues_issue.title_tsv @@ to_tsquery('simple', %s))\
-    #                 OR (issues_issue.description_tsv @@ to_tsquery('simple', %s)) \
-    #                 OR (issues_issue.title ilike %s)\
-    #                 OR (issues_issue.description ilike %s)\
-    #                 OR (auth_user.username ilike %s)\
-    #                 OR (auth_user.first_name ilike %s)\
-    #                 OR (auth_user.last_name ilike %s)) \
-    #             ) AND (issues_issue.user_id=auth_user.id)"
-    #         ],
-
-    #         params=[bits, bits, string, string, string, string, string]
-
-    #     )
-    #     issues = [p.uid for p in queryset]
-    #     comments = self.extra(
-
-    #         tables=['generic_comment'],
-
-    #         where=[
-
-    #             "(generic_comment.text ilike %s) AND (issues_issue.uid=generic_comment.content_uid)"
-
-    #         ],
-
-    #         params=[string]
-
-    #     )
-    #     issues.extend([c.uid for c in comments])
-    #     return Issue.objects.filter(uid__in=issues)
-
-
-class ToDoManager(models.Manager):
-    """Filter objects that are Promotions"""
-    def get_queryset(self):
-        return super(ToDoManager, self).get_queryset().filter(type=Issue.Types.TODO.value)
-
-
-# class CustomerManager(models.Manager):
-#     """Filter objects that are Promotions"""
-#     def get_queryset(self):
-#         return super(CustomerManager, self).get_queryset().filter(
-#             type=Issue.Types.CUSTOMER.value)
-
-
-# class ArchivedCustomerManager(models.Manager):
-#     """Filter objects that are Promotions"""
-#     def get_queryset(self):
-#         return super(CustomerManager, self).get_queryset().filter(
-#             type=Issue.Types.CUSTOMER.value, status=Issue.Status.ARCHIVED.value)
-
-
-class ToDoQueryset(IssueQuerySet):
-    pass
-
-
-# class CustomerQueryset(IssueQuerySet):
-#     pass
 
 
 class Issue(models.Model, CacheableMixin):
@@ -272,7 +194,6 @@ class Issue(models.Model, CacheableMixin):
 
     linked_issue = models.ForeignKey('Issue', null=True, blank=True, on_delete=models.CASCADE)
     linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
-    # linked_customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE, related_name="related_customer")
     due_time = models.CharField(max_length=10, null=True, blank=True)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
     estimated_time = models.DateTimeField(null=True, blank=True)
@@ -863,9 +784,64 @@ class Attachment(models.Model):
     #     return summary
 
 
+class ToDoQuerySet(QuerySet):
+
+    def annotate_for_user(self, user):
+        """Appends the relationships to the users to the results of the queryset"""
+
+        todo_ct = ContentType.objects.get_for_model(ToDo)
+
+        return self.extra(select=SortedDict([
+                         ('rel_like', 'select uid from generic_like where \
+                            generic_like.content_uid=issues_todo.uid \
+                            and generic_like.content_type_id=%s \
+                            and generic_like.user_id=%s limit 1'),
+                         ('rel_flagged', 'select uid from generic_flag where \
+                            generic_flag.content_uid=issues_todo.uid \
+                            and generic_flag.content_type_id=%s \
+                            and generic_flag.user_id=%s limit 1'),
+                         ('rel_muted', 'select uid from notifications_usercontentnotification where \
+                            notifications_usercontentnotification.content_uid=issues_todo.uid \
+                            and notifications_usercontentnotification.content_type_id=%s \
+                            and notifications_usercontentnotification.user_id=%s limit 1'),
+                         ('rel_reminder', 'select uid from generic_reminder where \
+                            generic_reminder.content_uid=issues_todo.uid \
+                            and generic_reminder.content_type_id=%s \
+                            and generic_reminder.user_id=%s limit 1'),
+                         ('user_items', '''select array_to_string(array_agg(distinct "uid"),', ') as uids from issues_todo where \
+                            issues_todo.user_id=%s \
+                            or issues_todo.assignee_id=%s'''),
+
+        ]),
+            select_params=(todo_ct.pk, user.pk, todo_ct.pk, user.pk,
+                           todo_ct.pk, user.pk, todo_ct.pk, user.pk,
+                           user.pk, user.pk))
+
+    def for_custom_users(self, user_ids):
+        """
+        Filters the queryset to only return those deals that belong to a merchant.
+        """
+        uids = []
+        for user_id in user_ids:
+            if self.filter(custom_privacy__icontains=user_id).exists():
+                uids.extend(self.filter(custom_privacy__icontains=user_id).values_list('uid', flat=True))
+        uids = set(uids)
+        return self.filter(uid__in=uids)
+
+    def fulltext(self, string):
+
+        if not string:
+            return self
+
+        return self.annotate(search=SearchVector('title', 'description')).filter(
+            Q(search=SearchQuery(string)) | Q(title__icontains=string) |
+            Q(description__icontains=string) | Q(user__username__icontains=string) |
+            Q(user__first_name__icontains=string) | Q(user__last_name__icontains=string))
+
+
 class ToDo(models.Model, CacheableMixin):
 
-    objects = ToDoManager.from_queryset(ToDoQueryset)()
+    # objects = ToDoManager.from_queryset(ToDoQueryset)()
 
     class Types(CustomEnum):
         ISSUE = 0
@@ -967,7 +943,6 @@ class ToDo(models.Model, CacheableMixin):
 
     linked_issue = models.ForeignKey('Issue', null=True, blank=True, on_delete=models.CASCADE)
     linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
-    # linked_customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE, related_name="related_customer")
     due_time = models.CharField(max_length=10, null=True, blank=True)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
     estimated_time = models.DateTimeField(null=True, blank=True)
@@ -977,6 +952,10 @@ class ToDo(models.Model, CacheableMixin):
     parent = models.ForeignKey('Issue', null=True, blank=True, related_name='parent_todo', on_delete=models.CASCADE)
     already_repeated = models.BooleanField(default=True)
     customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE)
+
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE, null=True, blank=True)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
+    content = GenericForeignKey('content_type', 'content_uid')
 
 
 class CustomerQueryset(QuerySet):

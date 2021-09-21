@@ -2836,6 +2836,8 @@ class SubscriptionTemplate(models.Model):
                         user_current_plan.termination_request_date = transaction.termination_request_date
                 user_current_plan.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
                 user_current_plan.stripe_subscription_id = stripe_subscription_id
+                if is_trial or self.trial_period != 0:
+                    user_current_plan.had_trial = True
                 user_current_plan.save()
                 transaction.stripe_response_details = json.dumps(user_current_plan.get_subscription_summarized(
                     payment_method_id=payment_method_id))

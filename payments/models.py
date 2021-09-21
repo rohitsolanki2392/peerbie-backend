@@ -864,6 +864,7 @@ class NetworkCurrentPlan(models.Model):
     subscription_created_date = models.DateTimeField(null=True, blank=True, verbose_name='Subscription Created')
     subscription_cached = models.TextField(null=True, blank=True)
     renewal_frequency = models.CharField(max_length=20, null=True, blank=True)
+    had_trial = models.BooleanField(default=False)
 
     @property
     def status(self):
@@ -912,10 +913,12 @@ class NetworkCurrentPlan(models.Model):
                 subscription_data = data.get('subscription')
                 if subscription_data:
                     self.stripe_subscription_id = data.get('subscription').get('id')
+                    self.had_trial = True
                     self.save()
             else:
                 stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
-
+                self.had_trial = True
+                self.save()
                 action_string = "Extend: Trial"
                 data = self.update_transaction(Transaction.Action.EXTENDTRIAL.value, self.get_subscription_from_stripe(),
                                                subscription_template=self.subscription_template,
@@ -936,6 +939,7 @@ class NetworkCurrentPlan(models.Model):
                 subscription_data = data.get('subscription')
                 if subscription_data:
                     self.stripe_subscription_id = data.get('subscription').get('id')
+                    self.had_trial = True
                     self.save()
         except Exception as e:
             errors = [data.get('error'), e]
@@ -1110,8 +1114,9 @@ class NetworkCurrentPlan(models.Model):
 
         if trial_end < datetime.now():
             trial_end = datetime.now() + timedelta(minutes=1)
-        stripe.Subscription.modify(self.stripe_subscription_id,
-                                   trial_end=trial_end)
+        if not self.had_trial:
+            stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_end)
+            self.had_trial = True
         self.save()
         action_string = "Plan: {0}".format(subscription_template.name)
         data = self.update_transaction(Transaction.Action.CHANGEPLAN.value, self.get_subscription_from_stripe(),

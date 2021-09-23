@@ -753,6 +753,7 @@ class Attachment(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, null=True, blank=True)
+    todo = models.ForeignKey('ToDo', on_delete=models.CASCADE, null=True, blank=True)
     customer = models.ForeignKey('Customer', on_delete=models.CASCADE, null=True, blank=True)
     type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
@@ -782,6 +783,18 @@ class Attachment(models.Model):
     # def summarized(self):
     #     summary = self.simplified
     #     return summary
+
+
+class ToDoManager(models.Manager):
+    """Filter objects that are Promotions"""
+    def get_queryset(self):
+        return super(ToDoManager, self).get_queryset().filter(type=ToDo.Types.TODO.value)
+
+
+class SubTaskManager(models.Manager):
+    """Filter objects that are Promotions"""
+    def get_queryset(self):
+        return super(SubTaskManager, self).get_queryset().filter(type=ToDo.Types.SUB_TASK.value)
 
 
 class ToDoQuerySet(QuerySet):
@@ -841,12 +854,12 @@ class ToDoQuerySet(QuerySet):
 
 class ToDo(models.Model, CacheableMixin):
 
-    # objects = ToDoManager.from_queryset(ToDoQueryset)()
+    objects = ToDoManager.from_queryset(ToDoQuerySet)()
+    sub_tasks = SubTaskManager.from_queryset(ToDoQuerySet)()
 
     class Types(CustomEnum):
-        ISSUE = 0
         TODO = 1
-        CUSTOMER = 2
+        SUB_TASK = 2
 
     class Status(CustomEnum):
         OPEN = 0
@@ -919,7 +932,7 @@ class ToDo(models.Model, CacheableMixin):
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     tags = models.ManyToManyField(HashTag, blank=True)
     mentioned_users = models.ManyToManyField(User, related_name='mentioned_todo_users', blank=True)
-    type = models.IntegerField(default=Types.ISSUE.value, choices=Types.as_user_friendly())
+    type = models.IntegerField(default=Types.TODO.value, choices=Types.as_user_friendly())
 
     # For issue
     product = models.ForeignKey('Product', on_delete=models.CASCADE, null=True, blank=True)

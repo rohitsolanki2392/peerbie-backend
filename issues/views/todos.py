@@ -30,8 +30,8 @@ from api.views import BaseView
 
 from posts.models import Post
 from generic.models import Reminder
-from ..models import ToDo, Attachment, Issue, Project, Customer
-from ..forms import IssueForm
+from ..models import ToDo, Attachment, Project, Customer, Issue
+from ..forms import ToDoForm
 from ..serializers import ToDoSerializer
 
 # from users.models import ContactInformation, Tag
@@ -60,7 +60,7 @@ class ToDoListView(BaseView):
 
     url: alpha/todolists/<todolist_uid>/todos/
 
-    form: todos.forms.IssueForm
+    form: todos.forms.ToDoForm
 
     """
 
@@ -183,15 +183,15 @@ class ToDoListView(BaseView):
             end_of_month = today - timedelta(days=today.day)
             filter_conditions.append(
                 Q(status=ToDo.Status.OPEN.value) &
-                Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
-                Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
-                Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
-                Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
+                Q(repeat_cycle=ToDo.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
+                Q(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
+                Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
+                Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
             # queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
-            #     Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
-            #     Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
-            #     Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
-            #     Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
+            #     Q(repeat_cycle=ToDo.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
+            #     Q(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
+            #     Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
+            #     Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
 
         if 'open' in params:
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value))
@@ -226,9 +226,9 @@ class ToDoListView(BaseView):
 
         if 'status' in params:
             status = params.get('status')
-            filter_conditions.append(Q(status=Issue.Status.from_slug(status)))
+            filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
 
-            # queryset = queryset.filter(status=Issue.Status.from_slug(status))
+            # queryset = queryset.filter(status=ToDow.Status.from_slug(status))
 
         if 'date' in params:
             sorting = True
@@ -241,11 +241,11 @@ class ToDoListView(BaseView):
             start_of_week = created_date - start_delta
             end_of_week = start_of_week + timedelta(days=5)
             filter_conditions.append(
-                Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value) |
+                Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+                Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
                 Q(open_date__range=[start_of_month, end_of_month],
-                  repeat_cycle=Issue.RepeatCycles.MONTHLY.value) |
-                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=Issue.RepeatCycles.WEEKLY.value))
+                  repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             queryset = queryset.distinct().order_by('repeat_cycle')
             return queryset
@@ -284,7 +284,7 @@ class ToDoListView(BaseView):
         if 'reminder' in params:
             uids = Reminder.objects.filter(
                 user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
-                content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+                content_type=ContentType.objects.get_for_model(ToDo)).values_list('content_uid', flat=True)
             queryset = ToDo.objects.filter(uid__in=uids).annotate_for_user(self.user)
 
         due_date = params.get('due_date', None)
@@ -321,6 +321,11 @@ class ToDoListView(BaseView):
         assigned_users = []
         if self.user.is_authenticated:
             data = self.data.copy()
+            parent_content_type = data.get('parent_content_type', None)
+            parent_content_uid = data.get('parent_content_uid', None)
+            if parent_content_type and not ContentType.objects.filter(model=parent_content_type).exists():
+                raise ErrorBadRequest('Invalid parent_content_type sent')
+
             images = data.getlist('images', [])
             parent = data.get('parent', None)
             if parent:
@@ -376,7 +381,7 @@ class ToDoListView(BaseView):
             if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
                 raise ErrorBadRequest('Invalid Network')
 
-            form = IssueForm(data)
+            form = ToDoForm(data)
             attachment_type = data.get('attachment_type', None)
 
             if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
@@ -408,6 +413,10 @@ class ToDoListView(BaseView):
                     todo.set_one_off
                 else:
                     todo.repeat_time = None
+                if parent_content_type and parent_content_uid:
+                    todo.content_type = ContentType.objects.get(model=parent_content_type)
+                    todo.content_uid = parent_content_uid
+                    todo.type = ToDo.Types.SUB_TASK.value
 
                 if data.get('network'):
                     network = Network.objects.filter(uid=data.get('network')).first()
@@ -420,7 +429,7 @@ class ToDoListView(BaseView):
                     closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
                     todo.closed_date = closed_date
                 if 'priority' not in data:
-                    todo.priority = Issue.PriorityType.NONE.value
+                    todo.priority = ToDo.PriorityType.NONE.value
                 if 'number_of_opens' in data:
                     todo.number_of_opens = data.get('number_of_opens')
                 todo.save()
@@ -480,7 +489,7 @@ class ToDoListView(BaseView):
                 todo.share_url = generate_branch_io_share_url(todo)
                 todo.folder = todolist
                 member_id = self.member.uid if self.member else None
-                validate_assign_reward.delay(instance_id=todo.uid, instance_type='Issue', slug='add-todo',
+                validate_assign_reward.delay(instance_id=todo.uid, instance_type='ToDo', slug='add-todo',
                                              member_id=member_id, user_id=self.user.id,
                                              network_id=todo.network_id)
                 todo.save()
@@ -587,6 +596,11 @@ class ToDoDetailView(ToDoListView):
 
         content_privacy = data.get('content_privacy', None)
         custom_privacy = data.get('custom_privacy', None)
+        parent_content_type = data.get('parent_content_type', None)
+        parent_content_uid = data.get('parent_content_uid', None)
+        if parent_content_type and not ContentType.objects.filter(model=parent_content_type).exists():
+            raise ErrorBadRequest('Invalid parent_content_type sent')
+
         images = data.getlist('images', [])
         channel = data.get('channel', None)
         data['channel'] = channel
@@ -629,7 +643,7 @@ class ToDoDetailView(ToDoListView):
                     Attachment.AttachmentTypes.MEMBER.value and not data.get('member'):
                 raise ErrorBadRequest('member should be specified')
 
-        form = IssueForm(data, instance=todo)
+        form = ToDoForm(data, instance=todo)
         if form.is_valid():
             todo = form.save()
             todo.content_privacy = content_privacy
@@ -651,22 +665,26 @@ class ToDoDetailView(ToDoListView):
                 todo.project = None
             if not data.get('estimated_time'):
                 todo.estimated_time = None
+            if parent_content_type and parent_content_uid:
+                todo.content_type = ContentType.objects.get(model=parent_content_type)
+                todo.content_uid = parent_content_uid
+                todo.type = ToDo.Types.SUB_TASK.value
             todo.save()
             if todolist:
                 FolderContents.objects.filter(
                     folder__issue_collection=True,
-                    content_type=ContentType.objects.get_for_model(Issue),
+                    content_type=ContentType.objects.get_for_model(ToDo),
                     content_uid=todo.pk).delete()
                 foldercontent = FolderContents(folder=todolist, content=todo, user=self.user)
                 foldercontent.save()
             else:
                 if FolderContents.objects.filter(
                         folder__issue_collection=True,
-                        content_type=ContentType.objects.get_for_model(Issue),
+                        content_type=ContentType.objects.get_for_model(ToDo),
                         content_uid=todo.pk).exists():
                     todolist = FolderContents.objects.filter(
                         folder__issue_collection=True,
-                        content_type=ContentType.objects.get_for_model(Issue),
+                        content_type=ContentType.objects.get_for_model(ToDo),
                         content_uid=todo.pk).first().folder
 
             todo.tags.remove()
@@ -687,7 +705,7 @@ class ToDoDetailView(ToDoListView):
             todolist = todolist or todo.folder
             todo.folder = todolist
             if todolist and todolist.post:
-                todolist.open_count = todolist.todos.filter(status=Issue.Status.OPEN.value).count()
+                todolist.open_count = todolist.todos.filter(status=ToDo.Status.OPEN.value).count()
                 todolist.save()
                 todolist.delete_from_cache()
                 todo.folder.delete_from_cache()
@@ -720,7 +738,7 @@ class ToDoDetailView(ToDoListView):
                 else:
                     form.save_attachment(todo, attachment_type)
             if not image_saved and not attachment_type:
-                Attachment.objects.filter(issue=todo).delete()
+                Attachment.objects.filter(todo=todo).delete()
 
             # Folder.fetch_and_assign_todo(todo)
             inappnotification_type = InAppNotificationType.objects.get(slug='todo')
@@ -863,16 +881,16 @@ class ToDoForUserListView(BaseView):
             end_of_month = today - timedelta(days=today.day)
             filter_conditions.append(
                 Q(status=ToDo.Status.OPEN.value) &
-                Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
-                Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
-                Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
-                Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
+                Q(repeat_cycle=ToDo.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
+                Q(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
+                Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
+                Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
 
             # queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
-            #     Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
-            #     Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
-            #     Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
-            #     Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
+            #     Q(repeat_cycle=ToDo.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
+            #     Q(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
+            #     Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
+            #     Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
         if 'open' in params:
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value))
 
@@ -952,9 +970,9 @@ class ToDoForUserListView(BaseView):
 
         if 'status' in params:
             status = params.get('status')
-            filter_conditions.append(Q(status=Issue.Status.from_slug(status)))
+            filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
 
-            # queryset = queryset.filter(status=Issue.Status.from_slug(status))
+            # queryset = queryset.filter(status=ToDo.Status.from_slug(status))
 
         if 'date' in params:
             sorting = True
@@ -967,11 +985,11 @@ class ToDoForUserListView(BaseView):
             start_of_week = created_date - start_delta
             end_of_week = start_of_week + timedelta(days=5)
             filter_conditions.append(
-                Q(created__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date.date(), repeat_cycle=Issue.RepeatCycles.ONE_OFF.value) |
+                Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+                Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
                 Q(open_date__range=[start_of_month, end_of_month],
-                  repeat_cycle=Issue.RepeatCycles.MONTHLY.value) |
-                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=Issue.RepeatCycles.WEEKLY.value))
+                  repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             queryset = queryset.distinct().order_by('repeat_cycle', 'folder', 'status')
             return queryset
@@ -979,7 +997,7 @@ class ToDoForUserListView(BaseView):
         if 'reminder' in params:
             uids = Reminder.objects.filter(
                 user=self.user, content_uid__in=queryset.values_list('uid', flat=True),
-                content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+                content_type=ContentType.objects.get_for_model(ToDo)).values_list('content_uid', flat=True)
             queryset = ToDo.objects.filter(uid__in=uids).annotate_for_user(self.user)
 
         due_date = params.get('due_date', None)
@@ -1015,6 +1033,12 @@ class ToDoForUserListView(BaseView):
             data = self.data.copy()
             images = data.getlist('images', [])
             parent = data.get('parent', None)
+
+            parent_content_type = data.get('parent_content_type', None)
+            parent_content_uid = data.get('parent_content_uid', None)
+            if parent_content_type and not ContentType.objects.filter(model=parent_content_type).exists():
+                raise ErrorBadRequest('Invalid parent_content_type sent')
+
             if parent:
                 if not ToDo.objects.filter(uid=parent).exists():
                     raise ErrorBadRequest('Invalid parent uid sent')
@@ -1063,7 +1087,7 @@ class ToDoForUserListView(BaseView):
             if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():
                 raise ErrorBadRequest('Invalid Network')
 
-            form = IssueForm(data)
+            form = ToDoForm(data)
             attachment_type = data.get('attachment_type', None)
 
             if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
@@ -1105,9 +1129,14 @@ class ToDoForUserListView(BaseView):
                     closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
                     todo.closed_date = closed_date
                 if 'priority' not in data:
-                    todo.priority = Issue.PriorityType.NONE.value
+                    todo.priority = ToDo.PriorityType.NONE.value
                 if 'number_of_opens' in data:
                     todo.number_of_opens = data.get('number_of_opens')
+                if parent_content_type and parent_content_uid:
+                    todo.content_type = ContentType.objects.get(model=parent_content_type)
+                    todo.content_uid = parent_content_uid
+                    todo.type = ToDo.Types.SUB_TASK.value
+
                 todo.save()
                 image_saved = False
                 if data.get('images', None):
@@ -1162,7 +1191,7 @@ class ToDoForUserListView(BaseView):
 
                 todo.share_url = generate_branch_io_share_url(todo)
                 member_id = self.member.uid if self.member else None
-                validate_assign_reward.delay(instance_id=todo.uid, instance_type='Issue', slug='add-todo',
+                validate_assign_reward.delay(instance_id=todo.uid, instance_type='ToDo', slug='add-todo',
                                              member_id=member_id, user_id=self.user.id,
                                              network_id=todo.network_id)
                 todo.save()
@@ -1273,21 +1302,21 @@ class ToDoCountForDatesView(CountForDatesMixin):
 
         todolist = get_object_or_404(todolists, pk=todolist_uid)
 
-        tasks = ToDo.objects.filter(folder=todolist, status=Issue.Status.OPEN.value)
-        daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
+        tasks = ToDo.objects.filter(folder=todolist, status=ToDo.Status.OPEN.value)
+        daily_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(
             date=TruncDay('created')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
-        one_off_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value,
+        one_off_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
                                      one_off__date__range=[from_date, end_date]).annotate(
             date=TruncDay('one_off')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
 
-        monthly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.MONTHLY.value,
+        monthly_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value,
                                      open_date__date__range=[from_date, end_date]).annotate(
             date=TruncDay('open_date')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
-        weekly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.WEEKLY.value,
+        weekly_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value,
                                     open_date__date__range=[from_date, end_date]).annotate(
             date=TruncDay('open_date')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
@@ -1365,24 +1394,24 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
             project = get_object_or_404(projects, pk=project_uid)
             issue_status = request.GET.get('status', 'open')
             try:
-                issue_status = Issue.Status.from_slug(issue_status)
+                issue_status = ToDo.Status.from_slug(issue_status)
             except KeyError:
-                raise ErrorBadRequest("Status must be in {0}".format(",".join(Issue.Status.as_slugs())))
+                raise ErrorBadRequest("Status must be in {0}".format(",".join(ToDo.Status.as_slugs())))
             from_date, end_date = self.get_dates(request)
             tasks = ToDo.objects.filter(project=project, status=issue_status)
-            daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
+            daily_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.DAILY.value,
                                        created__date__range=[from_date, end_date]).annotate(
                 date=TruncDay('created')).values("date").annotate(
                 created_count=Count('uid')).order_by("-date")
-            one_off_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value,
+            one_off_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
                                          one_off__date__range=[from_date, end_date]).annotate(
                 date=TruncDay('one_off')).values("date").annotate(
                 created_count=Count('uid')).order_by("-date")
-            monthly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.MONTHLY.value,
+            monthly_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value,
                                          open_date__date__range=[from_date, end_date]).annotate(
                 date=TruncDay('open_date')).values("date").annotate(
                 created_count=Count('uid')).order_by("-date")
-            weekly_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.WEEKLY.value,
+            weekly_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value,
                                         open_date__date__range=[from_date, end_date]).annotate(
                 date=TruncDay('open_date')).values("date").annotate(
                 created_count=Count('uid')).order_by("-date")
@@ -1436,3 +1465,25 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
                             daily_tasks.append({'date': week_day, 'created_count': 1})
 
             return JsonResponse({"data": daily_tasks}, status=200)
+
+
+class ToDoSubTasksView(BaseView):
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, todo_uid):
+        todo = get_object_or_404(ToDo, pk=todo_uid)
+
+        network = todo.network
+
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        else:
+            member = Member.objects.filter(network=network, user=self.user).first()
+
+        queryset = ToDo.sub_tasks.filter(
+            content_type=ContentType.objects.get_for_model(todo),
+            content_uid=todo_uid)
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)

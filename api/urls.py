@@ -18,7 +18,7 @@ from generic.views.reminders import ReminderForToDoListView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView
-from issues.views.todos import ToDoListView, ToDoDetailView, ProjectToDoCountForDatesView
+from issues.views.todos import ToDoListView, ToDoDetailView, ProjectToDoCountForDatesView, ToDoSubTasksView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
     set_password_custom, \
     PeerBiePasswordResetConfirmView
@@ -71,6 +71,7 @@ urlpatterns = [
 
     path('todos/<uuid:todo_uid>/', ToDoDetailView.as_view(), name='todo detail'),
     path('todos/<uuid:content_pk>/reminders/', ReminderForToDoListView.as_view(), name='todos-reminders-root'),
+    path('todos/<uuid:todo_uid>/sub_tasks/', ToDoSubTasksView.as_view(), name='todo-subtasks'),
 
     path('zoom-auth/', ZoomOauthView.as_view(), name='zoom_auth'),
     path('zoom-refresh/', ZoomTokenRefreshView.as_view(), name='zoom_refresh'),

@@ -39,6 +39,8 @@ from ..models import Post, PostAttachment, Choice
 from ..forms import PostForm
 from ..serializers import PostSerializer
 from utils.helpers import get_privacy_filtered_results
+from issues.serializers import ToDoSerializer
+from issues.models import ToDo
 
 # from django.db.models import Prefetch
 
@@ -1013,4 +1015,26 @@ class UserPostCalenderView(BaseView):
         if 'date' in params:
             event_date = dparser.parse(params.get('date'), fuzzy=True)
             queryset = queryset.filter(starts__date=event_date.date())
+        return self.paginate(queryset)
+
+
+class PostSubTasksView(BaseView):
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, post_uid):
+        post = get_object_or_404(Post, pk=post_uid)
+
+        network = post.network
+
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        else:
+            member = Member.objects.filter(network=network, user=self.user).first()
+
+        queryset = ToDo.sub_tasks.filter(
+            content_type=ContentType.objects.get_for_model(post),
+            content_uid=post_uid)
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)

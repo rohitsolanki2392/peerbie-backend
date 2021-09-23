@@ -24,9 +24,9 @@ from rest_framework import status
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
 
-from ..models import Issue, Attachment, Product, Customer
+from ..models import Issue, Attachment, Product, Customer, ToDo
 from ..forms import IssueForm
-from ..serializers import IssueSerializer
+from ..serializers import IssueSerializer, ToDoSerializer
 
 # from users.models import ContactInformation, Tag
 from notifications.models import InAppNotificationType
@@ -598,3 +598,25 @@ class IssueForUserListView(BaseView):
 
         queryset = queryset.distinct().order_by('-closed_date')
         return queryset
+
+
+class IssueSubTasksView(BaseView):
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, issue_uid):
+        issue = get_object_or_404(Issue, pk=issue_uid)
+
+        network = issue.network
+
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        else:
+            member = Member.objects.filter(network=network, user=self.user).first()
+
+        queryset = ToDo.sub_tasks.filter(
+            content_type=ContentType.objects.get_for_model(issue),
+            content_uid=issue_uid)
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)

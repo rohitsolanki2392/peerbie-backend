@@ -31,9 +31,9 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest, \
 from rest_framework.response import Response
 from rest_framework import status
 
-from ..models import Customer, Attachment, Product
+from ..models import Customer, Attachment, Product, ToDo
 from ..forms import CustomerForm
-from ..serializers import CustomerSerializer
+from ..serializers import CustomerSerializer, ToDoSerializer
 
 from utils.helpers import get_privacy_filtered_results
 from utils.views.branchio import generate_branch_io_share_url
@@ -699,20 +699,23 @@ class CustomersGroupedByStatusListView(CustomerListView):
         return JsonResponse({"data": resp}, status=200)
 
 
-# class ArchivedCustomerListView(BaseView):
+class CustomerSubTasksView(BaseView):
 
-#     serializer_class = CustomerSerializer
+    serializer_class = ToDoSerializer
 
-#     def get(self, request, network_uid):
-#         network = get_object_or_404(Network, pk=network_uid)
+    def get(self, request, customer_uid):
+        customer = get_object_or_404(Customer, pk=customer_uid)
+        network = customer.network
 
-#         if not Member.objects.filter(network=network, user=self.user).exists():
-#             raise ErrorCredentials()
-#         else:
-#             member = Member.objects.filter(network=network, user=self.user).first()
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        else:
+            member = Member.objects.filter(network=network, user=self.user).first()
 
-#         queryset = Customer.archived_objects.filter(network=network)
+        queryset = ToDo.sub_tasks.filter(
+            content_type=ContentType.objects.get_for_model(customer),
+            content_uid=customer_uid)
 
-#         queryset = get_privacy_filtered_results(member, queryset, self.user)
-#         queryset = queryset.annotate_for_user(self.user)
-#         return self.paginate(queryset)
+        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)

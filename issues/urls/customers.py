@@ -1,6 +1,6 @@
 from django.urls import path
 
-from ..views.customers import CustomerDetailView
+from ..views.customers import CustomerDetailView, CustomerSubTasksView
 
 from generic.views.likes import LikeForCustomerListView
 from generic.views.comments import CommentForCustomerListView
@@ -13,5 +13,7 @@ urlpatterns = [
     path('<uuid:content_pk>/comments/', CommentForCustomerListView.as_view(), name='customer-comments-root'),
     path('<uuid:content_pk>/flags/', FlagForCustomerListView.as_view(), name='customer-flags-root'),
     path('<uuid:content_pk>/reminders/', ReminderForCustomerListView.as_view(), name='customer-reminders-root'),
+    path('<uuid:customer_uid>/sub_tasks/', CustomerSubTasksView.as_view(), name='customer-sub-tasks'),
+
 
 ]

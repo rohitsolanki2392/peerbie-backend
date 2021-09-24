@@ -25,6 +25,7 @@ from posts.models import Post
 from utils.views.branchio import generate_branch_io_share_url
 from utils.helpers import get_privacy_filtered_results
 from issues.models import ToDo
+from generic.models import Section
 
 loger = logging.getLogger('commands')
 
@@ -691,3 +692,12 @@ class ToDoListForUserListCountView(BaseView):
         queryset = author_todolists | queryset
         data = {'archived_counts': queryset.count()}
         return Response(data, status=status.HTTP_200_OK)
+
+
+class SectionToDoListView(BaseView):
+
+    def get(self, request, section_uid):
+        section = get_object_or_404(Section, pk=section_uid)
+        queryset = section.todolists.all()
+        serializer = FolderSerializer(queryset, network=self.network, user=self.user, many=True)
+        return Response(serializer.data)

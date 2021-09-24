@@ -29,7 +29,7 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials, 
 from api.views import BaseView
 
 from posts.models import Post
-from generic.models import Reminder
+from generic.models import Reminder, Section
 from ..models import ToDo, Attachment, Project, Customer, Issue
 from ..forms import ToDoForm
 from ..serializers import ToDoSerializer
@@ -1487,3 +1487,12 @@ class ToDoSubTasksView(BaseView):
         queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
+
+
+class SectionToDosListView(BaseView):
+
+    def get(self, request, section_uid):
+        section = get_object_or_404(Section, pk=section_uid)
+        queryset = section.todos.all()
+        serializer = ToDoSerializer(queryset, network=self.network, user=self.user, many=True)
+        return Response(serializer.data)

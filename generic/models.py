@@ -1902,10 +1902,24 @@ class Invite(models.Model):
         msg.save()
         return msg
 
-    # def delete(self, *args, **kwargs):
-    #     InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
-    #                                       content_uid=self.pk).delete()
-    #     super(Invite, self).delete(*args, **kwargs)
+
+class Section(models.Model):
+    class States(CustomEnum):
+        ACTIVE = 0
+        ARCHIVED = 1
+        DELETED = 2
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    created = models.DateTimeField(auto_now_add=True)
+    network = models.ForeignKey(Network, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    name = models.CharField(max_length=75)
+    slug = models.SlugField(max_length=75, unique=True)
+    projects = models.ManyToManyField('issues.Project', blank=True)
+    todos = models.ManyToManyField('issues.ToDo', blank=True)
+    todolists = models.ManyToManyField('folders.Folder', blank=True)
+
 
 #
 # Utilities

@@ -357,6 +357,32 @@ class InviteSerializer(serializers.ModelSerializer, BaseSerializer):
         fields = "__all__"
 
 
+class SectionSerializer(BaseSerializer):
+
+    @cached
+    def _summarized(self, obj):
+        return {
+            'uid': obj.uid,
+            'name': obj.name,
+            'user': self.get_user(obj),
+            'created': obj.created,
+            'network': obj.network_id,
+            'todos_count': obj.todos.all().count(),
+            'todolists_count': obj.todolists.all().count(),
+            'projects_count': obj.projects.all().count(),
+
+        }
+
+    @cached
+    def _simplified(self, obj):
+        return {}
+
+    @cached
+    def get_user(self, obj):
+        from users.serializers import UserSerializer
+        return UserSerializer(obj.user, network=obj.network).data
+
+
 class FollowSerializer(serializers.ModelSerializer, BaseSerializer):
 
     class Meta:

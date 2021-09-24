@@ -973,7 +973,7 @@ class ToDoForUserListView(BaseView):
                   repeat_cycle=Issue.RepeatCycles.MONTHLY.value) |
                 Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=Issue.RepeatCycles.WEEKLY.value))
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.distinct().order_by('repeat_cycle', 'folder', 'status')
+            queryset = queryset.distinct().order_by('status', 'repeat_cycle', 'folder')
             return queryset
         queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
         if 'reminder' in params:

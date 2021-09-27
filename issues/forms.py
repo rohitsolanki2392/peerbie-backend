@@ -1104,7 +1104,7 @@ class ToDoForm(forms.Form):
         self.instance = kwargs.pop('instance', None)
 
         # Do the normal initialization
-        super(IssueForm, self).__init__(*args, **kwargs)
+        super(ToDoForm, self).__init__(*args, **kwargs)
 
         # Prepopulate if the user passes an instance
         if self.instance is not None:

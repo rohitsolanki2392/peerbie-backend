@@ -1323,7 +1323,6 @@ class UUIDEncoder(json.JSONEncoder):
 def push_to_queue(body, queue="socketio-queue"):
     import pika
     from django.conf import settings
-
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
     connection = pika.BlockingConnection(parameters)
 

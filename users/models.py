@@ -14,6 +14,7 @@ from utils.cache.mixins import CacheableMixin
 from utils.datastructures import SortedDict
 from django.db.models.signals import post_delete, post_save
 from django.utils.translation import ugettext as _
+from django.db.utils import DataError
 
 # from django.db.models.expressions import F
 from django.contrib.auth.models import User, Group
@@ -494,6 +495,7 @@ class Profile(models.Model, CacheableMixin):
 
     # gsuite/AD import with ivite email
     invited = models.BooleanField(default=False)
+    azure_ad_user_id = models.TextField(blank=True, null=True)
 
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username
@@ -909,6 +911,7 @@ class ServiceProvideroAuth(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     network = models.ForeignKey('networks.Network', on_delete=models.CASCADE)
     token_info = JSONField()
+    delta_link = models.TextField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
 
 
@@ -939,8 +942,9 @@ def create_profile(sender, instance, created, raw, **kwargs):
             contact.last_name = instance.last_name
         contact.save()
         if not instance.first_name and not instance.last_name:
-            instance.first_name = instance.username.replace(instance.username[:8], '*' * 8)
-            instance.save()
+            if len(instance.username) < 31:
+                instance.first_name = instance.username.replace(instance.username[:8], '*' * 8)
+                instance.save()
 
         profile = Profile(user=instance, contact=contact)
         profile.save()

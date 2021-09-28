@@ -12,7 +12,8 @@ from rest_framework.response import Response
 from users.models import ServiceProvideroAuth
 from networks.models import Member, Network
 from networks.tasks import provision_user
-from utils.googleoauth import authorize_tokens
+from utils.oauth.googleoauth import authorize_tokens
+from utils.oauth.msoauth import authorize_tokens as ms_authorize_tokens
 
 
 class SPoAuthView(BaseView):
@@ -26,23 +27,38 @@ class SPoAuthView(BaseView):
 
         network = request.data['network']
         network = Network.objects.get(uid=network)
+        provider = request.data.get("provider")
 
         if not Member.objects.filter(user=self.user, network=network, network__admin=self.user).exists():
             raise ErrorPermissions("Only network admin can do this operation")
 
         authorization_code = request.data['code']
         try:
-            authorize_data = authorize_tokens(settings.GOOGLE_OAUTH_CLIENT_ID, settings.GOOGLE_OAUTH_CLIENT_SECRET, authorization_code)
+            if provider == 'google':
+                provider = ServiceProvideroAuth.Providers.GOOGLE.value
+                authorize_data = authorize_tokens(settings.GOOGLE_OAUTH_CLIENT_ID,
+                                                  settings.GOOGLE_OAUTH_CLIENT_SECRET, authorization_code)
+            elif provider == 'ms':
+                provider = ServiceProvideroAuth.Providers.AZURE_AD.value
+                authorize_data = ms_authorize_tokens(authorization_code)
+            else:
+                raise ErrorBadRequest("Undefined provider")
             print(authorize_data)
 
             # user_email = get_token_info(authorize_data['id_token'])['email']
 
             sp, _ = ServiceProvideroAuth.objects.get_or_create(
-                user = self.user, network = network
+                user=self.user, network=network
             )
-            sp.provider = ServiceProvideroAuth.Providers.GOOGLE.value
-            token_info = json.loads(authorize_data.decode())
-            token_info["expiry"] = (datetime.now()+ timedelta(seconds=token_info["expires_in"])).strftime("%Y-%m-%dT%H:%M:%S")
+            sp.provider = provider
+
+            if not isinstance(authorize_data, dict):
+                token_info = json.loads(authorize_data.decode())
+            else:
+                token_info = authorize_data
+                
+            token_info["expiry"] = (datetime.now() + timedelta(
+                seconds=token_info["expires_in"])).strftime("%Y-%m-%dT%H:%M:%S")
             token_info["token"] = token_info["access_token"]
             sp.token_info = token_info
             sp.save()
@@ -69,13 +85,10 @@ class ImportUserView(BaseView):
         if not provider:
             raise ErrorBadRequest("provider required")
         
-
         provision_user.delay(network_uid, provider)
         return Response({"success": True, "message": "Import process initiated"}, status=status.HTTP_200_OK)
-
 
 
 class GetSSOUrlView(BaseView):
     def get(self, request):
         email = request.GET.get("email")
-        

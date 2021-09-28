@@ -1,7 +1,9 @@
 import json
 import logging
+import requests
 from random import randint
 from datetime import datetime, timedelta
+from django.template.defaultfilters import date
 
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
@@ -16,7 +18,6 @@ from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 
 from django.utils import translation
-from django.utils.safestring import mark_safe
 from django.conf import settings
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
@@ -24,8 +25,8 @@ from networks.models import Member, Network, push_to_queue, notify_verification
 from notifications.models import InAppNotificationType, InAppNotifications
 from payments.models import RewardTrigger, Reward
 from posts.models import Post
-from users.models import ServiceProvideroAuth
-from utils import googleoauth 
+from users.models import ServiceProvideroAuth, Profile
+from utils.oauth import googleoauth, msoauth
 
 TWILIO_NO = settings.TWILIO_NO
 TWILIO_ACCOUNT_SID = settings.TWILIO_ACCOUNT_SID
@@ -221,40 +222,147 @@ def send_active_users_mail(member_queryset, to_email, subject):
 def get_creds(network_id, provider):
     """Get the token from db"""
     creds = None
-    if ServiceProvideroAuth.objects.filter(network_id=network_id).exists():
-        token_info = ServiceProvideroAuth.objects.filter(network_id=network_id).first().token_info
-        token_info.update({"client_id":GOOGLE_OAUTH_CLIENT_ID, "client_secret": GOOGLE_OAUTH_CLIENT_SECRET})
-        creds = Credentials.from_authorized_user_info(token_info, GOOGLE_OAUTH_SCOPE)
-        # If there are no (valid) credentials available, let the user log in.
-        if not creds or not creds.valid:
-            if creds and creds.expired and creds.refresh_token:
-                token = creds.refresh_token
-                token_info = googleoauth.refresh_token(GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, token)
-                
-                spt = ServiceProvideroAuth.objects.filter(network_id=network_id).first()
-                new_token = spt.token_info
-                new_token["expiry"] = (datetime.now()+ timedelta(seconds=token_info["expires_in"])).strftime("%Y-%m-%dT%H:%M:%S")
-                new_token["token"] = token_info["access_token"]
-                new_token["access_token"] = token_info["access_token"]
-                spt.token_info = new_token
-                spt.save()
-                            
-                token_info.update({"client_id":GOOGLE_OAUTH_CLIENT_ID, "client_secret": GOOGLE_OAUTH_CLIENT_SECRET})
-                creds = Credentials.from_authorized_user_info(token_info, GOOGLE_OAUTH_SCOPE)
+    spt = None
+    if provider == 'azure_ad':
+        provider = ServiceProvideroAuth.Providers.AZURE_AD.value
+        if ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).exists():
+            spt = ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).first()
+            token_info = spt.token_info
+            # If there are no (valid) credentials available, let the user log in.
+            expires_in = datetime.strptime(token_info["expiry"], "%Y-%m-%dT%H:%M:%S")
+            if not token_info or expires_in < datetime.now():
+                if token_info["refresh_token"]:
+                    token = token_info["refresh_token"]
+                    token_info = msoauth.refresh_token(token)
+                    
+                    spt = ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).first()
+                    creds = spt.token_info
+                    creds["expiry"] = (datetime.now()+ timedelta(seconds=token_info["expires_in"])).strftime("%Y-%m-%dT%H:%M:%S")
+                    creds["token"] = token_info["access_token"]
+                    creds["access_token"] = token_info["access_token"]
+                    spt.token_info = creds
+                    spt.save()
+                else:
+                    raise ValueError("Not authenticated!")
             else:
-                raise ValueError("Not authenticated!")
+                creds = token_info
+    else:
+        provider = ServiceProvideroAuth.Providers.GOOGLE.value
+        if ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).exists():
+            spt = ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).first()
+            token_info = spt.token_info
+            token_info.update({"client_id":GOOGLE_OAUTH_CLIENT_ID, "client_secret": GOOGLE_OAUTH_CLIENT_SECRET})
+            creds = Credentials.from_authorized_user_info(token_info, GOOGLE_OAUTH_SCOPE)
+            # If there are no (valid) credentials available, let the user log in.
+            if not creds or not creds.valid:
+                if creds and creds.expired and creds.refresh_token:
+                    token = creds.refresh_token
+                    token_info = googleoauth.refresh_token(GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, token)
+                    
+                    spt = ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).first()
+                    new_token = spt.token_info
+                    new_token["expiry"] = (datetime.now()+ timedelta(seconds=token_info["expires_in"])).strftime("%Y-%m-%dT%H:%M:%S")
+                    new_token["token"] = token_info["access_token"]
+                    new_token["access_token"] = token_info["access_token"]
+                    spt.token_info = new_token
+                    spt.save()
+                                
+                    token_info.update({"client_id":GOOGLE_OAUTH_CLIENT_ID, "client_secret": GOOGLE_OAUTH_CLIENT_SECRET})
+                    creds = Credentials.from_authorized_user_info(token_info, GOOGLE_OAUTH_SCOPE)
+                else:
+                    raise ValueError("Not authenticated!")
 
-    return creds
+    return creds, spt
 
 @task
-def provision_user(network_id, invite=False, provider='google'):
-    """Import user using the Admin SDK Directory API.
+def provision_user(network_id, invite=False, provider='google', sync=False):
+    """Import user from google workplace and AD.
     """
-    network = Network.objects.get(uid=network_id).only('admin', 'name')
+    
+    network = Network.objects.only('admin', 'name').get(uid=network_id)
 
     member_count = Member.objects.filter(network=network, state=Member.States.Active.value).count()
 
-    creds = get_creds(network_id, provider)
+    if provider == 'google':
+        provision_gsuite_users(network, invite, provider, member_count, sync)
+    else:
+        provision_ad_users(network, invite, provider, member_count, sync)
+
+
+def provision_ad_users(network, invite, provider, member_count, sync):
+    """Import users from Active directory.
+    """
+    creds,spt = get_creds(network.uid, provider)
+
+    print ("creds : ", creds)
+
+    if sync:
+        users_url = spt.delta_link
+    else:
+        users_url = "https://graph.microsoft.com/v1.0/users/delta"
+
+    headers = {
+    "Authorization": "Bearer {}".format(creds["token"])
+    }
+
+    res = requests.get(users_url, headers=headers).text
+    user_response_data = json.loads(res)
+
+    if not user_response_data["value"]:
+        print('No users in the domain.')
+    else:
+        # disconnecting from sending verification email
+        post_save.disconnect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+
+        for user in user_response_data["value"]:
+            print(u'{0}'.format(user['userPrincipalName']))
+            if "@removed" in user:
+                user = Profile.objects.filter(azure_ad_user_id=user["id"]).user
+                print("Removing user : ", user.username, user["id"])
+                user.delete()
+                continue
+
+            if not User.objects.filter(username=user['userPrincipalName']).exists():
+                print ("Creating user : {0}".format(user['userPrincipalName']))
+                print (user)
+                user["primaryEmail"] = user['userPrincipalName']
+                create_membership(user, network, member_count, invite)
+
+        if "@odata.deltaLink" in user_response_data:
+            spt.delta_link = user_response_data["@odata.deltaLink"]
+            spt.save()
+
+        while "@odata.nextLink" in user_response_data:
+            if "@odata.nextLink" in user_response_data: 
+                users_url = user_response_data["@odata.nextLink"]
+            user_response_data = json.loads(requests.get(users_url, headers=headers).text)
+
+            for user in user_response_data["value"]:
+                print(u'{0}'.format(user['userPrincipalName']))
+                if not User.objects.filter(username=user['userPrincipalName']).exists():
+                    print ("Creating user : {0}".format(user['userPrincipalName']))
+                    user["primaryEmail"] = user['userPrincipalName']
+                    create_membership(user, network, member_count, invite)
+            if "@odata.deltaLink" in user_response_data:
+                spt.delta_link = user_response_data["@odata.deltaLink"]
+                spt.save()
+                
+        print ("User import completed") 
+        
+        # connecting back
+        post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+
+        body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid), 
+            "success": True})
+
+    body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid), "success": False})
+    push_to_queue(body)
+
+
+def provision_gsuite_users(network, invite, provider, member_count, sync):
+    """Import user using the Admin SDK Directory API.
+    """
+    creds, spt = get_creds(network.uid, provider)
     if not creds:
         print('No credentials found!')
         return
@@ -268,6 +376,7 @@ def provision_user(network_id, invite=False, provider='google'):
 
     if not users:
         print('No users in the domain.')
+        body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid), "success": False})
     else:
         # disconnecting from sending verification email
         post_save.disconnect(notify_verification, sender=Member, dispatch_uid='member_post_save')
@@ -282,10 +391,9 @@ def provision_user(network_id, invite=False, provider='google'):
         # connecting back
         post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
 
-        body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network_id), 
+        body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid), 
             "success": True})
 
-    body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network_id), "success": False})
     push_to_queue(body)
 
 
@@ -297,10 +405,16 @@ def create_membership(user, network, member_count, invite):
         with transaction.atomic():
             # create user account
             new_user = User.objects.create(username=user['primaryEmail'])
-            first_name, last_name = user['name']['fullName'].split()
+            if 'name' in user:
+                first_name, last_name = user['name']['fullName'].split()
+            else:
+                first_name, last_name = user["displayName"], None
+
             new_user.email = user['primaryEmail']
             new_user.first_name = first_name
-            new_user.last_name = last_name
+            if last_name:
+                new_user.last_name = last_name
+            
             new_user.set_unusable_password()
             new_user.save() 
 
@@ -308,7 +422,11 @@ def create_membership(user, network, member_count, invite):
             # create network membership
             member = Member(user=new_user, network=network)
 
-            profile = new_user.profile
+            if 'id' in user:
+                profile = new_user.profile
+
+            profile.azure_ad_user_id = user["id"]
+            profile.save()
 
             if not invite:
                 member.save()

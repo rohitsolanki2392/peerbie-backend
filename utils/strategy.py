@@ -18,13 +18,15 @@ class JWTDjangoStrategy(DjangoStrategy):
                     value = force_str(value)
                 value = resolve_url(value)
         else:
-            network = self.request.GET.get('idp')
+            network = self.request.GET.get('idp') or self.request.POST.get('RelayState')
             value = NetworkSSOConfig.get_value_for_network(network)
         return value
 
     def redirect(self, url):
+        print(self.request.user, "------------->")
         if self.request.user.is_authenticated:
             refresh = RefreshToken.for_user(self.request.user)
             acccess_token = str(refresh.access_token)
-            url = f'{url}?ssocode={acccess_token}'
+            if url == getattr(settings, "SOCIAL_AUTH_LOGIN_REDIRECT_URL"):
+                url = f'{url}?ssocode={acccess_token}'
         return super().redirect(url)

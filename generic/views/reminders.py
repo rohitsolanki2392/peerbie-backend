@@ -56,9 +56,9 @@ class ReminderForUserListView(GenericForUserListView):
         obj.reminder_at = reminder_at
         obj.save()
         from issues.models import ToDo
-        if isinstance(obj, ToDo) and obj.assignee:
+        if isinstance(obj.content, ToDo) and obj.content.assignee:
             obj.pk = None
-            obj.user = obj.assignee
+            obj.user = obj.content.assignee
             obj.save()
 
 

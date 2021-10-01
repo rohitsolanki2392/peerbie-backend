@@ -60,9 +60,9 @@ class ReminderForUserListView(GenericForUserListView):
                 obj.end = False
                 obj.reminder_at = reminder_option[item]
                 obj.save()
-                if isinstance(obj, ToDo) and obj.assignee:
+                if isinstance(obj.content, ToDo) and obj.content.assignee:
                     obj.pk = None
-                    obj.user = obj.assignee
+                    obj.user = obj.content.assignee
                     obj.save()
 
         if event_reminder_option:
@@ -79,9 +79,9 @@ class ReminderForUserListView(GenericForUserListView):
                 obj.reminder_at = event_reminder_option[item]
                 obj.save()
 
-                if isinstance(obj, ToDo) and obj.assignee:
+                if isinstance(obj.content, ToDo) and obj.content.assignee:
                     obj.pk = None
-                    obj.user = obj.assignee
+                    obj.user = obj.content.assignee
                     obj.save()
         Reminder.objects.filter(pk=original_pk).delete()
 

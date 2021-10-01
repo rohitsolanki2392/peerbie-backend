@@ -465,6 +465,9 @@ class IssueDetailView(IssueViewBase):
         if issue.network:
             member = Member.objects.filter(user=self.user, network=issue.network).first()
 
+        if issue.channel and self.user == issue.channel.moderator:
+            return True
+
         if self.user == issue.user or (issue.network and self.user == issue.network.admin) or\
                 (member and member.type == Member.Types.Admin.value):
             return

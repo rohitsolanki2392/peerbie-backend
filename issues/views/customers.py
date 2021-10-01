@@ -526,6 +526,8 @@ class CustomerDetailView(CustomerListView):
         if customer.network:
             member = Member.objects.filter(user=self.user, network=customer.network).first()
 
+        if customer.channel and self.user == customer.channel.moderator:
+            return True
         if self.user == customer.user or (customer.network and self.user == customer.network.admin) or\
                 (member and member.type == Member.Types.Admin.value):
             return

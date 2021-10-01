@@ -585,6 +585,9 @@ class PostDetailView(PostViewBase):
         if post.network:
             member = Member.objects.filter(user=self.user, network=post.network).first()
 
+        if post.channel and self.user == post.channel.moderator:
+            return True
+
         if self.user == post.author or (post.network and self.user == post.network.admin) or\
                 (member and member.type == Member.Types.Admin.value):
             return

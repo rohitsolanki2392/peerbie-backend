@@ -2,6 +2,8 @@ from rest_framework import serializers
 
 from issues.models import Issue, Product, Project, ToDo
 from users.serializers import UserSerializer
+from django.contrib.contenttypes.models import ContentType
+
 from django.db.models import Q
 # from generic.models import Like
 # from generic.serializers import CommentSerializer, LikeSerializer
@@ -234,7 +236,14 @@ class ToDoSerializer(BaseModelSerializer):
         data = self._simplified(obj)
         data.update({
             'my_relations': obj.my_relations,
-            'comment_count': obj.comments.count()
+            'comment_count': obj.comments.count(),
+            'closed_sub_tasks': ToDo.sub_tasks.filter(
+                content_uid=obj.uid,
+                content_type=ContentType.objects.get_for_model(obj),
+                status=ToDo.Status.CLOSED.value).count(),
+            'total_sub_tasks': ToDo.sub_tasks.filter(
+                content_uid=obj.uid,
+                content_type=ContentType.objects.get_for_model(obj)).count()
         })
         return data
 

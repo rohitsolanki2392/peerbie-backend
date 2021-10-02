@@ -768,7 +768,6 @@ class PostForNetworkView(PostListView):
         # queryset = get_privacy_filtered_results(
         #     member, queryset, self.user, channel_uid, archived=archived)
         # queryset = queryset | author_posts
-        import ipdb; ipdb.set_trace()
         queryset = queryset.filter(visible_users=self.user)
 
         if member.member_role.role.slug == 'external':

@@ -20,7 +20,6 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
 
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     user = serializers.SerializerMethodField()
-    channel = serializers.SerializerMethodField()
     channel = serializers.JSONField(source='get_channel')
     total_count = serializers.SerializerMethodField()
 

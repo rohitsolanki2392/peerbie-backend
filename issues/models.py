@@ -16,12 +16,12 @@ from django.db.models.signals import post_save, post_delete
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.contrib.postgres.search import SearchVector, SearchQuery
+from django.template.defaultfilters import default
 
 from utils.cache.utils import cached
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import CustomEnum, SortedDict
 from utils.datastructures import formatted_privacy_settings
-
 from geo.models import Timezone
 from networks.models import Channel, Network
 from uploads.models import Upload
@@ -621,6 +621,24 @@ class ArchivedManager(models.Manager):
         return super(ArchivedManager, self).get_queryset().exclude(archived=False)
 
 
+def default_arrow_indicator_value():
+    return {
+                "open": 0,
+                "in_progress": 0,
+                "fixed": 0,
+                "closed": 0,
+                "pool": 0,
+                "released": 0
+            }
+
+def default_bar_indicator_value():
+    return {
+                "open": 0,
+                "fixed": 0,
+                "net": 0,
+            }
+
+
 class Product(models.Model):
     """
     Categories to sort the posts.
@@ -643,7 +661,11 @@ class Product(models.Model):
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
+
     archived = models.BooleanField(default=False)
+
+    bar_indicator = JSONField(default=default_bar_indicator_value)
+    arrow_indicator = JSONField(default=default_arrow_indicator_value)
 
     def __str__(self):
         return self.name
@@ -661,6 +683,56 @@ class Product(models.Model):
             return [{'id': user.id, 'name': get_user_full_name(user)} for user in
                     User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
+
+    def update_indicators(self):
+        """Update indicates based on issues"""
+        from utils.helpers import get_last_monday
+
+        last_monday = get_last_monday().date()
+        last_to_last_monday = last_monday - timedelta(days=7)
+
+        issues = Issue.objects.using('reportdb').filter(product=self)
+
+        # compare open issue count with previous week
+        current_open_count = issues.filter(status=Issue.Status.OPEN.value).count()
+        prev_open_count = issues.filter(status=Issue.Status.OPEN.value, created__lt=last_monday).count()
+
+        # compare fixed issue count with previous week
+        current_fixed_count = issues.filter(status=Issue.Status.FIXED.value, fix_date__gte=last_monday).count()
+        prev_fixed_count = issues.filter(status=Issue.Status.FIXED.value,
+                                         fix_date__gte=last_to_last_monday, fix_date__lt=last_monday).count()
+
+        self.bar_indicator = {
+            "open": int(current_open_count <= prev_open_count),
+            "fixed": int(current_fixed_count >= prev_fixed_count),
+            "net": int(current_fixed_count > current_open_count)
+        }
+
+        in_progress_current = issues.filter(status=Issue.Status.IN_PROGRESS.value).count()
+        in_progress_prev = issues.filter(status=Issue.Status.IN_PROGRESS.value, in_progress_date__lt=last_monday).count()
+
+        closed_current = issues.filter(status=Issue.Status.IN_PROGRESS.value).count()
+        closed_prev = issues.filter(status=Issue.Status.IN_PROGRESS.value, closed_date__lt=last_monday,
+                                    closed_date__gte=last_to_last_monday, ).count()
+
+        pool_current = issues.filter(status=Issue.Status.POOL.value).count()
+        pool_prev = issues.filter(status=Issue.Status.POOL.value,
+                                  modified__gte=last_to_last_monday, modified__lt=last_monday).count()
+
+        release_current = issues.filter(status=Issue.Status.RELEASED.value).count()
+        release_prev = issues.filter(status=Issue.Status.RELEASED.value,
+                                     modified__gte=last_to_last_monday, modified__lt=last_monday).count()
+
+        self.arrow_indicator = {
+            "open": int(current_open_count <= prev_open_count),
+            "fixed": int(current_fixed_count >= prev_fixed_count),
+            "in_progress": int(in_progress_current >= in_progress_prev),
+            "closed": int(closed_current >= closed_prev),
+            "pool": int(pool_current >= pool_prev),
+            "release": int(release_current >= release_prev)
+
+        }
+        self.save()
 
 
 class ProjectQuerySet(QuerySet):
@@ -1875,9 +1947,20 @@ def update_todo_report(sender, instance, **kwargs):
     connection.close()
 
 
+def update_issue_trend(sender, instance, **kwargs):
+    """Update product issue trend analysis whenever an issue
+    is added/updated/deleted
+    """
+    if instance.product_id:
+        Product.objects.get(uid=instance.product_id).update_indicators()
+
+
 post_save.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
 
 post_delete.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report_on_delete')
+
+post_save.connect(update_issue_trend, sender=Issue, dispatch_uid='update_issue_trend')
+post_delete.connect(update_issue_trend, sender=Issue, dispatch_uid='update_issue_trend_on_delete')
 
 
 @receiver(post_delete, sender=ToDo, dispatch_uid='todo_delete_signal')

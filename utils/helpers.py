@@ -564,3 +564,9 @@ def get_privacy_filtered_member(content_type, content_uid, archived=False):
             query = reduce(lambda q, value: q | Q(role_details__contains=value), values, Q())
             return queryset.filter(query)
     return Member.objects.filter(uid=None)
+
+
+def get_last_monday():
+    now = datetime.now()
+    monday = now - timedelta(days=now.weekday())
+    return monday

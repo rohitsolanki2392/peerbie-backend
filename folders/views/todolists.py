@@ -110,6 +110,9 @@ class ToDoListListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
 
+        if todolist.channel and self.user == todolist.channel.moderator:
+            return True
+
         # If the request is from web for preview the content then allow
         if web_user == self.user:
             return True

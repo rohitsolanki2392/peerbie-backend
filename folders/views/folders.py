@@ -62,6 +62,9 @@ class FolderListView(BaseView):
         if web_user == self.user:
             return True
 
+        if folder.channel and self.user == folder.channel.moderator:
+            return True
+
         # May need a work around here
         # if not folder.collaboration and folder.user != self.user:
         #     raise ErrorCredentials()
@@ -546,6 +549,8 @@ class IssueCollectionsListView(BaseView):
         # May need a work around here
         # if not folder.collaboration and folder.user != self.user:
         #     raise ErrorCredentials()
+        if folder.channel and self.user == folder.channel.moderator:
+            return True
         if folder.collaboration:
             if folder.custom_privacy and self.user.id not in folder.custom_privacy:
                 raise ErrorCredentials()

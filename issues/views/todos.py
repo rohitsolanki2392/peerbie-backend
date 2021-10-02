@@ -759,6 +759,9 @@ class ToDoDetailView(ToDoListView):
         if todo.network:
             member = Member.objects.filter(user=self.user, network=todo.network).first()
 
+        if todo.channel and self.user == todo.channel.moderator:
+            return True
+
         if self.user == todo.user or (todo.network and self.user == todo.network.admin) or\
                 (member and member.type == Member.Types.Admin.value):
             return

@@ -548,7 +548,7 @@ def get_privacy_filtered_member(content_type, content_uid, archived=False):
 
     if content:
         network = content.network
-        queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
+        queryset = Member.objects.filter(network=network)
         if content.custom_privacy:
             return queryset.filter(user_id__in=content.custom_privacy)
         if content.content_privacy:

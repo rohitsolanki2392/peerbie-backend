@@ -564,3 +564,9 @@ def get_privacy_filtered_member(content_type, content_uid, archived=False):
             return queryset.filter(uid__in=channel_member_uids)
         return queryset
     return Member.objects.filter(uid=None)
+
+
+def get_last_monday():
+    now = datetime.now()
+    monday = now - timedelta(days=now.weekday())
+    return monday

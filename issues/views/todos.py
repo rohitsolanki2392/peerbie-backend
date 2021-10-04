@@ -585,7 +585,7 @@ class ToDoDetailView(ToDoListView):
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todo_uid):
-        todo = get_object_or_404(ToDo, pk=todo_uid)
+        todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
         todolist = None
         assigned_user = None
         # old_status = todo.status

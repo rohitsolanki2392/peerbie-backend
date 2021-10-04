@@ -863,6 +863,11 @@ class ToDoManager(models.Manager):
     def get_queryset(self):
         return super(ToDoManager, self).get_queryset().filter(type=ToDo.Types.TODO.value)
 
+class AllToDoManager(models.Manager):
+    """Filter objects that are Promotions"""
+    def get_queryset(self):
+        return super(ToDoManager, self).get_queryset()
+
 
 class SubTaskManager(models.Manager):
     """Filter objects that are Promotions"""
@@ -929,6 +934,7 @@ class ToDo(models.Model, CacheableMixin):
 
     objects = ToDoManager.from_queryset(ToDoQuerySet)()
     sub_tasks = SubTaskManager.from_queryset(ToDoQuerySet)()
+    all_objects = AllToDoManager.from_queryset(ToDoQuerySet)()
 
     class Types(CustomEnum):
         TODO = 1

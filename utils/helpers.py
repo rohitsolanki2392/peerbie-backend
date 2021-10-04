@@ -570,3 +570,14 @@ def get_last_monday():
     now = datetime.now()
     monday = now - timedelta(days=now.weekday())
     return monday
+
+
+def update_visible_users(content):
+    if getattr(content, 'visible_users', None):
+        print ("xxxxxxxxxx")
+        content.visible_users.set([])
+        user_ids = get_privacy_filtered_member(
+            content.__class__.__name__.lower(),
+            content.pk).values_list('user_id', flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))
+        content.visible_users.add(content.user)

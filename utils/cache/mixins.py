@@ -1,6 +1,5 @@
 
 
-
 class CacheableMixin(object):
     """
     Mixin that allows to define at class level what objects related to the current
@@ -25,3 +24,8 @@ class CacheableMixin(object):
         # from utils.cache import delete
         from utils.cache import delete
         delete(self)
+
+    def save(self):
+        from utils.helpers import update_visible_users
+        update_visible_users(self)
+        return

@@ -16,7 +16,7 @@ from django.db.models.signals import post_save, post_delete
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.contrib.postgres.search import SearchVector, SearchQuery
-from django.template.defaultfilters import default
+# from django.template.defaultfilters import default
 
 from utils.cache.utils import cached
 from utils.cache.mixins import CacheableMixin
@@ -623,21 +623,21 @@ class ArchivedManager(models.Manager):
 
 def default_arrow_indicator_value():
     return {
-                "open": 0,
-                "in_progress": 0,
-                "fixed": 0,
-                "closed": 0,
-                "pool": 0,
-                "released": 0
-            }
+        "open": 0,
+        "in_progress": 0,
+        "fixed": 0,
+        "closed": 0,
+        "pool": 0,
+        "released": 0
+    }
 
 
 def default_bar_indicator_value():
     return {
-                "open": 0,
-                "fixed": 0,
-                "net": 0,
-            }
+        "open": 0,
+        "fixed": 0,
+        "net": 0,
+    }
 
 
 class Product(models.Model):
@@ -710,7 +710,8 @@ class Product(models.Model):
         }
 
         in_progress_current = issues.filter(status=Issue.Status.IN_PROGRESS.value).count()
-        in_progress_prev = issues.filter(status=Issue.Status.IN_PROGRESS.value, in_progress_date__lt=last_monday).count()
+        in_progress_prev = issues.filter(status=Issue.Status.IN_PROGRESS.value,
+                                         in_progress_date__lt=last_monday).count()
 
         closed_current = issues.filter(status=Issue.Status.IN_PROGRESS.value).count()
         closed_prev = issues.filter(status=Issue.Status.IN_PROGRESS.value, closed_date__lt=last_monday,
@@ -863,10 +864,11 @@ class ToDoManager(models.Manager):
     def get_queryset(self):
         return super(ToDoManager, self).get_queryset().filter(type=ToDo.Types.TODO.value)
 
+
 class AllToDoManager(models.Manager):
     """Filter objects that are Promotions"""
     def get_queryset(self):
-        return super(ToDoManager, self).get_queryset()
+        return super(AllToDoManager, self).get_queryset()
 
 
 class SubTaskManager(models.Manager):

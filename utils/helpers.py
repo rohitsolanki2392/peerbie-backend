@@ -548,14 +548,9 @@ def get_privacy_filtered_member(content_type, content_uid, archived=False):
 
     if content:
         network = content.network
-        queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
-        if content.channel:
-            channel_member_uids = ChannelMember.objects.filter(
-                channel=content.channel).values_list('member_id', flat=True)
-            return queryset.filter(uid__in=channel_member_uids)
+        queryset = Member.objects.filter(network=network)
         if content.custom_privacy:
             return queryset.filter(user_id__in=content.custom_privacy)
-
         if content.content_privacy:
             values = []
             for i in range(len(content.content_privacy)):
@@ -563,6 +558,11 @@ def get_privacy_filtered_member(content_type, content_uid, archived=False):
                     values.append(j)
             query = reduce(lambda q, value: q | Q(role_details__contains=value), values, Q())
             return queryset.filter(query)
+        if content.channel:
+            channel_member_uids = ChannelMember.objects.filter(
+                channel=content.channel).values_list('member_id', flat=True)
+            return queryset.filter(uid__in=channel_member_uids)
+        return queryset
     return Member.objects.filter(uid=None)
 
 

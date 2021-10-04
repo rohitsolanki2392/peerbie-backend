@@ -763,11 +763,12 @@ class PostForNetworkView(PostListView):
 
         queryset = Post.current_posts.filter(network=network, collection_post=False)
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
-        author_posts = queryset.filter(author=self.user)
+        # author_posts = queryset.filter(author=self.user)
 
-        queryset = get_privacy_filtered_results(
-            member, queryset, self.user, channel_uid, archived=archived)
-        queryset = queryset | author_posts
+        # queryset = get_privacy_filtered_results(
+        #     member, queryset, self.user, channel_uid, archived=archived)
+        # queryset = queryset | author_posts
+        queryset = queryset.filter(visible_users=self.user)
 
         if member.member_role.role.slug == 'external':
             queryset = queryset.exclude(welcome_post=True)

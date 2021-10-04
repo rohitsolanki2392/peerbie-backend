@@ -801,6 +801,7 @@ class Post(CacheableMixin, GeoObject):
         return None
 
     @property
+    @cached
     def get_serialized_data(self):
         from users.serializers import UserSerializer
         from generic.serializers import CommentSerializer

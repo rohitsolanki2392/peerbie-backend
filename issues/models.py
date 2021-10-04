@@ -631,6 +631,7 @@ def default_arrow_indicator_value():
                 "released": 0
             }
 
+
 def default_bar_indicator_value():
     return {
                 "open": 0,
@@ -729,7 +730,7 @@ class Product(models.Model):
             "in_progress": int(in_progress_current >= in_progress_prev),
             "closed": int(closed_current >= closed_prev),
             "pool": int(pool_current >= pool_prev),
-            "release": int(release_current >= release_prev)
+            "released": int(release_current >= release_prev)
 
         }
         self.save()

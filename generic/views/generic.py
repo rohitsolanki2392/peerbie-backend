@@ -5,6 +5,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
 
+from issues.models import ToDo
+
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -113,7 +115,7 @@ class GenericForUserListView(GenericListViewBase):
 
         if not content_pk:
             raise ContentError('content_uid')
-
+        print (content_pk, content_class, '..........')
         return (content_class, content_pk)
 
     def get(self, request, username):
@@ -190,7 +192,10 @@ class GenericForUserListView(GenericListViewBase):
             print (e)
             raise ErrorParameterNeeded(e)
 
-        content = get_object_or_404(content_class, pk=content_pk)
+        if content_class._meta.model_name == 'todo':
+            content = get_object_or_404(ToDo.all_objects.all(), pk=content_pk)
+        else:
+            content = get_object_or_404(content_class, pk=content_pk)
 
         # send to the create method & validate
         try:

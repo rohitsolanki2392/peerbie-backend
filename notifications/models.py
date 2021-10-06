@@ -420,7 +420,7 @@ class InAppNotifications(gismodels.Model):
 
         elif self.inappnotification_type.slug in ['post-comment', 'issue-comment']:
             post_body = None
-            if hasattr(self.content, 'content'):
+            if hasattr(self.content, 'content') and self.content.content:
                 if isinstance(self.content.content, Issue):
                     post_body = self.content.content.description
                 else:

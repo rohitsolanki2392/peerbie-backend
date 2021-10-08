@@ -117,8 +117,7 @@ class PostSerializer(BaseModelSerializer):
         data.update(self.generic_info(obj))
         if 'attachment_details' not in data:
             data['attachment_details'] = obj.attachment_details
-        if 'uid' not in data:
-            data.update(obj.get_serialized_data)
+        data.update(obj.get_serialized_data)
         return data
 
     @cached(timeout=600)

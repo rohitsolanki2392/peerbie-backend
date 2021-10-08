@@ -38,7 +38,7 @@ from utils.datastructures import CustomEnum
 from users.models import Profile
 from notifications.models import InAppNotifications, InAppNotificationType
 from posts.models import Post
-from issues.models import Issue, Customer
+from issues.models import Issue, Customer, ToDo
 # from search.utils.postgresql import generate_tsquery
 # from signals import generic_deleted
 
@@ -442,7 +442,7 @@ class CommentQuerySet(QuerySet):
 
 
 class Comment(CacheableMixin, GenericBase):
-    __supported_types__ = (Location, Post, GalleryItem, Issue, Customer)
+    __supported_types__ = (Location, Post, GalleryItem, Issue, Customer, ToDo)
     __detail_view_name__ = 'user-comments-detail'
     __form_for_fields__ = CommentForm
 

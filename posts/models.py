@@ -294,6 +294,11 @@ class Post(CacheableMixin, GeoObject):
     def url(self):
         return "bulaapp://%ss/%s" % (self.content_type.model, self.content_uid)
 
+    @property
+    @cached
+    def user(self):
+        return self.author
+
     @classmethod
     def create_welcome_post(cls, member):
         network = member.network
@@ -796,6 +801,7 @@ class Post(CacheableMixin, GeoObject):
         return None
 
     @property
+    @cached
     def get_serialized_data(self):
         from users.serializers import UserSerializer
         from generic.serializers import CommentSerializer

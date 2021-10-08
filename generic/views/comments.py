@@ -27,7 +27,7 @@ from api.views import BaseView
 from django.contrib.auth.models import User
 from posts.models import Post
 from hashtags.models import HashTag
-from issues.models import Issue, Customer
+from issues.models import Issue, Customer, ToDo
 
 
 # from questions.models import Question
@@ -471,3 +471,16 @@ class GenericForUserMultipleListView(BaseView):
             raise ErrorBadRequest('Missing comment data')
 
         return Response({}, status=status.HTTP_201_CREATED)
+
+
+class CommentForToDoListView(GenericForContentListView):
+    __generic_class__ = Comment
+    __content_class__ = ToDo
+    serializer_class = CommentSerializer
+
+    def get(self, request, content_pk):
+        # filter the queryset by content instance
+        content_type = ContentType.objects.get_for_model(Customer)
+        todo = get_object_or_404(ToDo.all_objects.all(), pk=content_pk)
+        queryset = Comment.objects.filter(content_type=content_type, content_uid=todo.uid)
+        return self.process_queryset(request, queryset)

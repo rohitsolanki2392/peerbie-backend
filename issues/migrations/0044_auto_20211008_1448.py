@@ -19,9 +19,6 @@ def update_data(apps, schema_editor):
             issue.released_date = issue.modified
         issue.save()
 
-    for i in Issue.objects.filter(product__isnull=False).distinct('product'):
-        i.product.update_indicators()
-
 
 class Migration(migrations.Migration):
 

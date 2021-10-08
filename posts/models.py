@@ -182,7 +182,7 @@ class CurrentPostQuerySet(PostQuerySet):
         return queryset.exclude(state=Post.States.ARCHIVED.value).order_by('-modified')
 
 
-class Post(CacheableMixin, GeoObject):
+class Post(GeoObject, CacheableMixin):
     # __supported_types__ = [Circle, ContactInformation]
 
     class States(CustomEnum):

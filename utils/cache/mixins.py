@@ -28,4 +28,4 @@ class CacheableMixin(object):
     def save(self):
         from utils.helpers import update_visible_users
         update_visible_users(self)
-        # return super(CacheableMixin, self).save(*args, **kwargs) 
+        return super(CacheableMixin, self).save()

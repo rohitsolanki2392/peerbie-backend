@@ -106,7 +106,7 @@ class ToDoListQueryset(FolderQuerySet):
     pass
 
 
-class Folder(CacheableMixin, models.Model):
+class Folder(models.Model, CacheableMixin):
 
     class RepeatCycles(CustomEnum):
         NONE = 0

@@ -2147,7 +2147,7 @@ class LocationQueryset(QuerySet):
 #         )
 
 
-class Location(CacheableMixin, GeoObject):
+class Location(GeoObject, CacheableMixin):
 
     objects = BaseManager.from_queryset(LocationQueryset)()
 

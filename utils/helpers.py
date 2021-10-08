@@ -23,10 +23,10 @@ from django.contrib.contenttypes.models import ContentType
 
 from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
-from folders.models import FolderContentsQuerySet, Folder
+from folders.models import FolderContentsQuerySet
 from geo.models import Address, GeoDataSource, City
-from posts.models import Post
-from issues.models import Issue, Customer, Project, Product
+# from posts.models import Post
+# from issues.models import Issue, Customer, Project, Product
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 
@@ -531,20 +531,20 @@ def get_privacy_settings_filtered_results(member, queryset, key='calendar'):
     return non_privacy_members | managers | privacy_filtered_members
 
 
-def get_privacy_filtered_member(content_type, content_uid, archived=False):
-    content = None
-    if content_type == 'post':
-        content = Post.objects.get(uid=content_uid)
-    elif content_type == 'issue':
-        content = Issue.objects.get(uid=content_uid)
-    elif content_type == 'folder':
-        content = Folder.objects.get(uid=content_uid)
-    elif content_type == 'product':
-        content = Product.objects.get(uid=content_uid)
-    elif content_type == 'project':
-        content = Project.objects.get(uid=content_uid)
-    elif content_type == 'customer':
-        content = Customer.objects.get(uid=content_uid)
+def get_privacy_filtered_member(content, archived=False):
+    # content = None
+    # if content_type == 'post':
+    #     content = Post.objects.filter(uid=content_uid)
+    # elif content_type == 'issue':
+    #     content = Issue.objects.filter(uid=content_uid)
+    # elif content_type == 'folder':
+    #     content = Folder.objects.filter(uid=content_uid)
+    # elif content_type == 'product':
+    #     content = Product.objects.filter(uid=content_uid)
+    # elif content_type == 'project':
+    #     content = Project.objects.filter(uid=content_uid)
+    # elif content_type == 'customer':
+    #     content = Customer.objects.filter(uid=content_uid)
 
     if content:
         network = content.network
@@ -574,10 +574,7 @@ def get_last_monday():
 
 def update_visible_users(content):
     if getattr(content, 'visible_users', None):
-        print ("xxxxxxxxxx")
         content.visible_users.set([])
-        user_ids = get_privacy_filtered_member(
-            content.__class__.__name__.lower(),
-            content.pk).values_list('user_id', flat=True)
+        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
         content.visible_users.add(content.user)

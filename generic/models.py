@@ -441,7 +441,7 @@ class CommentQuerySet(QuerySet):
             select_params=(comment_ct.pk, user.pk, comment_ct.pk, user.pk))
 
 
-class Comment(CacheableMixin, GenericBase):
+class Comment(GenericBase, CacheableMixin):
     __supported_types__ = (Location, Post, GalleryItem, Issue, Customer, ToDo)
     __detail_view_name__ = 'user-comments-detail'
     __form_for_fields__ = CommentForm

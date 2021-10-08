@@ -385,6 +385,10 @@ class IssueDetailView(IssueViewBase):
 
             issue.save()
             if old_status != issue.status:
+                if issue.status == Issue.Status.POOL.value:
+                    issue.pool_date = datetime.now()
+                if issue.status == Issue.Status.RELEASED.value:
+                    issue.released_date = datetime.now()
                 if issue.status == Issue.Status.IN_PROGRESS.value:
                     issue.assignee = self.user
                     issue.in_progress_date = datetime.now()

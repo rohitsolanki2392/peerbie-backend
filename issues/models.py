@@ -186,6 +186,8 @@ class Issue(models.Model, CacheableMixin):
     in_progress_date = models.DateTimeField(blank=True, null=True)
     fix_date = models.DateTimeField(blank=True, null=True)
     closed_date = models.DateTimeField(blank=True, null=True)
+    pool_date = models.DateTimeField(blank=True, null=True)
+    released_date = models.DateTimeField(blank=True, null=True)
     version_number = models.FloatField(default=0)
     share_url = models.URLField(max_length=255, blank=True, null=True)
     one_off = models.DateTimeField(null=True, blank=True)
@@ -716,13 +718,13 @@ class Product(models.Model):
         closed_prev = issues.filter(status=Issue.Status.IN_PROGRESS.value, closed_date__lt=last_monday,
                                     closed_date__gte=last_to_last_monday, ).count()
 
-        pool_current = issues.filter(status=Issue.Status.POOL.value).count()
+        pool_current = issues.filter(pool_date__gte=last_monday, status=Issue.Status.POOL.value).count()
         pool_prev = issues.filter(status=Issue.Status.POOL.value,
-                                  modified__gte=last_to_last_monday, modified__lt=last_monday).count()
+                                  pool_date__gte=last_to_last_monday, pool_date__lt=last_monday).count()
 
-        release_current = issues.filter(status=Issue.Status.RELEASED.value).count()
+        release_current = issues.filter(released_date__gte=last_monday, status=Issue.Status.RELEASED.value).count()
         release_prev = issues.filter(status=Issue.Status.RELEASED.value,
-                                     modified__gte=last_to_last_monday, modified__lt=last_monday).count()
+                                     released_date__gte=last_to_last_monday, released_date__lt=last_monday).count()
 
         self.arrow_indicator = {
             "open": int(current_open_count <= prev_open_count),

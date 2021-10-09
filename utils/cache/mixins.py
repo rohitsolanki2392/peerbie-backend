@@ -25,7 +25,6 @@ class CacheableMixin(object):
         from utils.cache import delete
         delete(self)
 
-    def save(self):
+    def save_visible_users(self):
         from utils.helpers import update_visible_users
         update_visible_users(self)
-        return super(CacheableMixin, self).save()

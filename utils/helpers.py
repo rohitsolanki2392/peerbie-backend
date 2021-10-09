@@ -25,6 +25,7 @@ from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
 from folders.models import FolderContentsQuerySet
 from geo.models import Address, GeoDataSource, City
+from folders.models import Folder
 # from posts.models import Post
 # from issues.models import Issue, Customer, Project, Product
 
@@ -548,6 +549,9 @@ def get_privacy_filtered_member(content, archived=False):
 
     if content:
         network = content.network
+        if isinstance(content, Folder):
+            if not content.visible and not content.collaboration:
+                return Member.objects.filter(uid=None)
         queryset = Member.objects.filter(network=network)
         if content.custom_privacy:
             return queryset.filter(user_id__in=content.custom_privacy)
@@ -573,7 +577,7 @@ def get_last_monday():
 
 
 def update_visible_users(content):
-    if getattr(content, 'visible_users', None):
+    if hasattr(content, 'visible_users'):
         content.visible_users.set([])
         user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))

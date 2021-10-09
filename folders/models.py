@@ -158,6 +158,10 @@ class Folder(models.Model, CacheableMixin):
     def __str__(self):
         return "%s - %s" % (self.user.get_username(), self.name)
 
+    def save(self, *args, **kwargs):
+        self.save_visible_users()
+        super(Folder, self).save(*args, **kwargs)
+
     @property
     def attachments(self):
         return FolderContents.objects.filter(folder=self).order_by('-modified')

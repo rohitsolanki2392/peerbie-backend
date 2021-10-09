@@ -603,7 +603,7 @@ class Issue(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-
+        self.save_visible_users()
         super().save(*args, **kwargs)
 
     # def delete(self, *args, **kwargs):
@@ -674,6 +674,10 @@ class Product(models.Model, CacheableMixin):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        self.save_visible_users()
+        super(Product, self).save(*args, **kwargs)
 
     class Meta:
         ordering = ['-created']
@@ -798,6 +802,10 @@ class Project(models.Model, CacheableMixin):
 
     class Meta:
         ordering = ['-created']
+
+    def save(self, *args, **kwargs):
+        self.save_visible_users()
+        super(Project, self).save(*args, **kwargs)
 
     @property
     def get_channel(self):
@@ -1447,7 +1455,7 @@ class ToDo(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-
+        self.save_visible_users()
         super().save(*args, **kwargs)
 
 
@@ -1621,6 +1629,10 @@ class Customer(models.Model, CacheableMixin):
             'muted': getattr(self, 'rel_muted', None),
             'reminder': getattr(self, 'rel_reminder', None)
         }
+
+    def save(self, *args, **kwargs):
+        self.save_visible_users()
+        super(Customer, self).save(*args, **kwargs)
 
     # @models.permalink
     # def get_api_uri(self):

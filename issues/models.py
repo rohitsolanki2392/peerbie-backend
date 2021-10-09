@@ -214,6 +214,7 @@ class Issue(models.Model, CacheableMixin):
 
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
     customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE)
+    visible_users = models.ManyToManyField(User, blank=True)
 
     def __str__(self):
         return self.title or self.description or '--'
@@ -642,7 +643,7 @@ def default_bar_indicator_value():
     }
 
 
-class Product(models.Model):
+class Product(models.Model, CacheableMixin):
     """
     Categories to sort the posts.
     """
@@ -669,6 +670,7 @@ class Product(models.Model):
 
     bar_indicator = JSONField(default=default_bar_indicator_value)
     arrow_indicator = JSONField(default=default_arrow_indicator_value)
+    visible_users = models.ManyToManyField(User, blank=True)
 
     def __str__(self):
         return self.name
@@ -789,6 +791,7 @@ class Project(models.Model, CacheableMixin):
     end_date = models.DateTimeField(null=True, blank=True)
 
     archived = models.BooleanField(default=False)
+    visible_users = models.ManyToManyField(User, blank=True)
 
     def __str__(self):
         return self.name
@@ -1052,6 +1055,7 @@ class ToDo(models.Model, CacheableMixin):
     content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE, null=True, blank=True)
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
+    visible_users = models.ManyToManyField(User, blank=True)
 
     @property
     def my_relations(self):
@@ -1606,6 +1610,7 @@ class Customer(models.Model, CacheableMixin):
 
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
     reference_id = models.UUIDField(null=True, blank=True)
+    visible_users = models.ManyToManyField(User, blank=True, related_name='visible_users')
 
     @property
     def my_relations(self):

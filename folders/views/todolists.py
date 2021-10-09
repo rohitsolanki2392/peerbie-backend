@@ -23,7 +23,7 @@ from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
 from posts.models import Post
 from utils.views.branchio import generate_branch_io_share_url
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
 from issues.models import ToDo
 from generic.models import Section
 
@@ -177,18 +177,18 @@ class ToDoListListView(BaseView):
         if not member:
             raise ErrorCredentials()
 
-        todolists = todolists.filter(network=network)
-        author_todolists = todolists.filter(user=self.user)
-        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = todolists.filter(network=network, visible_users=self.user)
+        # author_todolists = todolists.filter(user=self.user)
+        # queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
         params = self.request.GET
 
-        channel_uid = params.get("channel", None)
+        # channel_uid = params.get("channel", None)
         collaboration = params.get('collaboration', None)
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
-        queryset = author_todolists | queryset
+        # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        # queryset = author_todolists | queryset
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
@@ -374,7 +374,7 @@ class ToDoListDetailView(BaseView):
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
 
-        queryset = todolists.filter(uid=todolist_uid).annotate_for_user(self.user)
+        queryset = todolists.filter(uid=todolist_uid, visible_users=self.user).annotate_for_user(self.user)
         if todolist.user != self.user:
 
             if self.member:
@@ -385,8 +385,8 @@ class ToDoListDetailView(BaseView):
                     network__uid=todolist.network_id, user=self.user).select_related('user', 'network').first()
                 self.member = member
 
-            if member:
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # if member:
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
 
         todolist = queryset.first()
 
@@ -508,15 +508,15 @@ class ToDoListForUserListView(BaseView):
         else:
             todolists = ToDoList.active_objects
 
-        todolists = todolists.filter(issue_collection=True)
-        author_todolists = todolists.filter(user=user, issue_collection=True)
-        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = todolists.filter(issue_collection=True, visible_users=self.user)
+        # author_todolists = todolists.filter(user=user, issue_collection=True)
+        # queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
         queryset = queryset.filter(visible=True)
         params = self.request.GET
 
-        channel_uid = params.get("channel", None)
+        # channel_uid = params.get("channel", None)
         network = params.get('network', None)
         collaboration = params.get('collaboration', None)
         if network:
@@ -529,15 +529,15 @@ class ToDoListForUserListView(BaseView):
         if not network:
             raise ErrorBadRequest('network should be included')
         if network:
-            queryset = todolists.filter(network=network)
-            author_todolists = author_todolists.filter(network=network)
+            queryset = queryset.filter(network=network, visible_users=self.user)
+            # author_todolists = author_todolists.filter(network=network)
             queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
                 visible=True, collaboration=True)
             member = Member.objects.filter(user=self.user, network=network).first()
             if not member:
                 raise ErrorPermissions()
-            queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
-        queryset = author_todolists | queryset
+            # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        # queryset = author_todolists | queryset
 
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
@@ -606,7 +606,7 @@ class ToDoListCountsForUserListView(BaseView):
         # Fulltext filter
         params = self.request.GET
 
-        channel_uid = params.get("channel", None)
+        # channel_uid = params.get("channel", None)
         network = params.get('network', None)
         # collaboration = params.get('collaboration', None)
         if network:
@@ -618,14 +618,14 @@ class ToDoListCountsForUserListView(BaseView):
             network = self.network
         if not network:
             raise ErrorBadRequest('network should be included')
-        queryset = todolists.filter(network=network)
-        author_todolists = author_todolists.filter(network=network)
+        queryset = todolists.filter(network=network, visible_users=self.user)
+        # author_todolists = author_todolists.filter(network=network)
         queryset = queryset.exclude(~Q(user=user)) | queryset.filter(~Q(user=user)).filter(
             visible=True, collaboration=True)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
             raise ErrorPermissions()
-        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         queryset = author_todolists | queryset
 
         queryset = queryset.distinct()
@@ -685,14 +685,14 @@ class ToDoListForUserListCountView(BaseView):
 
         network = get_object_or_404(Network, uid=network_uid)
 
-        todolists = ToDoList.archived_objects.filter(network=network)
+        queryset = ToDoList.archived_objects.filter(network=network, visible_users=self.user)
 
-        author_todolists = todolists.filter(user=self.user, network=network)
-        queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        # author_todolists = todolists.filter(user=self.user, network=network)
+        # queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid=None)
-        queryset = author_todolists | queryset
+        # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid=None)
+        # queryset = author_todolists | queryset
         data = {'archived_counts': queryset.count()}
         return Response(data, status=status.HTTP_200_OK)
 

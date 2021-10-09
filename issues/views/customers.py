@@ -35,7 +35,7 @@ from ..models import Customer, Attachment, Product, ToDo
 from ..forms import CustomerForm
 from ..serializers import CustomerSerializer, ToDoSerializer
 
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
 from utils.views.branchio import generate_branch_io_share_url
 
 
@@ -65,8 +65,8 @@ class CustomerListView(BaseView):
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
         # contents_from = datetime.now() - timedelta(days=network.show_contents_from_period)
         # if member.posts_last_seen:
@@ -82,13 +82,13 @@ class CustomerListView(BaseView):
         # else:
         #     filtered_query = False
         #     self.paginator.filtered_query = False
-        queryset = Customer.objects.filter(network=network)
+        queryset = Customer.objects.filter(network=network, visible_users=self.user)
 
         # if limit and offset and int(limit) + int(offset) >= queryset.count() and \
         #         filtered_query or not queryset:
         #     self.paginator.filtered_query = False
         #     queryset = Customer.objects.filter(network=network, modified__lte=contents_from)
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = self.filter_results(queryset)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
@@ -391,17 +391,17 @@ class CustomerDetailView(CustomerListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = Customer.objects.filter(uid=customer_uid).annotate_for_user(self.user)
+            queryset = Customer.objects.filter(uid=customer_uid, visible_users=self.user).annotate_for_user(self.user)
             customer = queryset.first()
             if not customer:
                 raise ErrorNotFound()
-            if customer.user != self.user and customer.network and Member.objects.filter(
-                    network=customer.network, user=self.user).exists():
-                member = Member.objects.filter(network=customer.network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
-            customer = queryset.first()
-            if not customer:
-                raise ErrorPermissions()
+            # if customer.user != self.user and customer.network and Member.objects.filter(
+            #         network=customer.network, user=self.user).exists():
+            #     member = Member.objects.filter(network=customer.network, user=self.user).first()
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # customer = queryset.first()
+            # if not customer:
+            #     raise ErrorPermissions()
             serializer = CustomerSerializer(instance=customer)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -550,11 +550,11 @@ class CustomerStautsListView(CustomerListView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
-        queryset = Customer.objects.filter(network=network)
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = Customer.objects.filter(network=network, visible_users=self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.values('status').order_by('status').annotate(todos=Count('uid'))
         resp = []
         states = Customer.Status.as_values()
@@ -579,11 +579,11 @@ class CustomerDealTypeListView(CustomerListView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
-        queryset = Customer.objects.filter(network=network)
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = Customer.objects.filter(network=network, visible_users=self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.values('deal_type').order_by('deal_type').annotate(todos=Count('uid'))
         resp = []
         states = Customer.DealTypes.as_values()
@@ -608,11 +608,11 @@ class CustomersGroupedByStatusListView(CustomerListView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = Customer.objects.filter(network=network)
-        base_queryset = get_privacy_filtered_results(member, queryset, self.user)
+        base_queryset = queryset.filter(visible_users=self.user)
 
         resp = []
         if status == 'deal_type':
@@ -711,13 +711,14 @@ class CustomerSubTasksView(BaseView):
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
+            visible_users=self.user,
             content_type=ContentType.objects.get_for_model(customer),
             content_uid=customer_uid)
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)

@@ -19,7 +19,7 @@ from networks.models import Network, Member, Channel
 from generic.models import Reminder
 
 
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
 
 from ..models import Issue, Product
 from ..serializers import IssueSerializer, ProductSerializer
@@ -46,8 +46,8 @@ class ProductsListView(BaseView):
         else:
             products = Product.active_objects
 
-        queryset = products.filter(network=network)
-        author_queryset = queryset.filter(user=self.user)
+        queryset = products.filter(network=network, visible_users=self.user)
+        # author_queryset = queryset.filter(user=self.user)
 
         if self.member:
             member = self.member
@@ -57,9 +57,9 @@ class ProductsListView(BaseView):
         else:
             raise ErrorPermissions()
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
 
-        queryset = queryset | author_queryset
+        # queryset = queryset | author_queryset
         queryset = queryset.select_related('user', 'user__profile', 'user__profile__image').distinct()
         return self.paginate(queryset)
 
@@ -122,10 +122,10 @@ class ProductDetailView(BaseView):
 
             if product.network != network:
                 raise ErrorBadRequest()
-            queryset = products.filter(uid=product_uid)
-            if network and Member.objects.filter(network=network, user=self.user).exists():
-                member = Member.objects.filter(network=network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            queryset = products.filter(uid=product_uid, visible_users=self.user)
+            # if network and Member.objects.filter(network=network, user=self.user).exists():
+            #     member = Member.objects.filter(network=network, user=self.user).first()
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
             product = queryset.first()
             if not product:
                 raise ErrorPermissions()
@@ -201,12 +201,14 @@ class ProductIssueListView(BaseView):
         if not member:
             raise ErrorPermissions()
 
-        queryset = Issue.objects.filter(product=product, network=product.network)
+        queryset = Issue.objects.filter(
+            product=product, network=product.network,
+            visible_users=self.user)
 
-        author_queryset = queryset.filter(user=self.user)
+        # author_queryset = queryset.filter(user=self.user)
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
-        queryset = queryset | author_queryset
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = queryset | author_queryset
 
         queryset = self.filter_results(queryset=queryset)
         queryset = queryset.annotate_for_user(self.user)
@@ -412,16 +414,16 @@ class ProductListCountView(BaseView):
 
         network = get_object_or_404(Network, pk=network_uid)
 
-        queryset = Product.archived_objects.filter(network=network)
-        author_queryset = queryset.filter(user=self.user)
+        queryset = Product.archived_objects.filter(network=network, visible_users=self.user)
+        # author_queryset = queryset.filter(user=self.user)
 
-        if Member.objects.filter(network=network, user=self.user).exists():
-            member = Member.objects.filter(network=network, user=self.user).first()
-        else:
+        if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
 
-        queryset = queryset | author_queryset
+        # queryset = queryset | author_queryset
         queryset = queryset.distinct()
         data = {'archived_counts': queryset.count()}
         return Response(data, status=status.HTTP_200_OK)
@@ -447,13 +449,14 @@ class ProductIssueWithStatusListView(BaseView):
             raise ErrorPermissions()
 
         queryset = Issue.objects.filter(
+            visible_users=self.user,
             product=product, network=product.network,
             status=Issue.Status.from_slug(status))
 
-        author_queryset = queryset.filter(user=self.user)
+        # author_queryset = queryset.filter(user=self.user)
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
-        queryset = queryset | author_queryset
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = queryset | author_queryset
 
         queryset = self.filter_results(queryset=queryset)
         queryset = queryset.annotate_for_user(self.user)
@@ -671,44 +674,34 @@ class ProductCountsView(BaseView):
 
             product = get_object_or_404(products, pk=product_uid)
 
-            network = product.network
-            queryset = products.filter(uid=product_uid)
-            if network and Member.objects.filter(network=network, user=self.user).exists():
-                member = Member.objects.filter(network=network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # network = product.network
+            queryset = products.filter(uid=product_uid, visible_users=self.user)
+            # if network and Member.objects.filter(network=network, user=self.user).exists():
+            #     member = Member.objects.filter(network=network, user=self.user).first()
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
             product = queryset.first()
             if not product:
                 raise ErrorPermissions()
 
-            open_issues = Issue.objects.filter(
-                product=product, network=product.network,
-                status=Issue.Status.OPEN.value)
-            open_issues = get_privacy_filtered_results(member, open_issues, self.user)
+            issues = Issue.objects.filter(
+                visible_users=self.user,
+                product=product, network=product.network)
 
-            in_progress_issues = Issue.objects.filter(
-                product=product, network=product.network,
-                status=Issue.Status.IN_PROGRESS.value)
-            in_progress_issues = get_privacy_filtered_results(member, in_progress_issues, self.user)
+            open_issues = issues.filter(status=Issue.Status.OPEN.value)
 
-            fixed_issues = Issue.objects.filter(
-                product=product, network=product.network,
-                status=Issue.Status.FIXED.value)
-            fixed_issues = get_privacy_filtered_results(member, fixed_issues, self.user)
+            in_progress_issues = issues.filter(status=Issue.Status.IN_PROGRESS.value)
 
-            closed_issues = Issue.objects.filter(
-                product=product, network=product.network,
-                status=Issue.Status.CLOSED.value)
-            closed_issues = get_privacy_filtered_results(member, closed_issues, self.user)
+            fixed_issues = issues.filter(status=Issue.Status.FIXED.value)
+            # fixed_issues = get_privacy_filtered_results(member, fixed_issues, self.user)
 
-            pool_issues = Issue.objects.filter(
-                product=product, network=product.network,
-                status=Issue.Status.POOL.value)
-            pool_issues = get_privacy_filtered_results(member, pool_issues, self.user)
+            closed_issues = issues.filter(status=Issue.Status.CLOSED.value)
+            # closed_issues = get_privacy_filtered_results(member, closed_issues, self.user)
 
-            released_issues = Issue.objects.filter(
-                product=product, network=product.network,
-                status=Issue.Status.RELEASED.value)
-            released_issues = get_privacy_filtered_results(member, released_issues, self.user)
+            pool_issues = issues.filter(status=Issue.Status.POOL.value)
+            # pool_issues = get_privacy_filtered_results(member, pool_issues, self.user)
+
+            released_issues = issues.filter(status=Issue.Status.RELEASED.value)
+            # released_issues = get_privacy_filtered_results(member, released_issues, self.user)
 
             data = {
                 'open_count': open_issues.count(),

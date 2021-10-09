@@ -16,7 +16,7 @@ from api.views import BaseView
 from networks.models import Network, Member, Channel
 from generic.models import Reminder
 
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
 from folders.models import ToDoList
 from generic.models import Section
 
@@ -37,15 +37,15 @@ class ArchivedProjectsListView(BaseView):
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = Project.archived_objects.filter(network=network)
-        author_queryset = queryset.filter(user=self.user)
-        if Member.objects.filter(network=network, user=self.user).exists():
-            member = Member.objects.filter(network=network, user=self.user).first()
-        else:
+        queryset = Project.archived_objects.filter(network=network, visible_users=self.user)
+        # author_queryset = queryset.filter(user=self.user)
+        if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
-        queryset = queryset | author_queryset
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = queryset | author_queryset
         # queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 
@@ -70,8 +70,8 @@ class ProjectsListView(BaseView):
             projects = Project.archived_objects
         else:
             projects = Project.active_objects
-        queryset = projects.filter(network=network)
-        author_queryset = queryset.filter(user=self.user)
+        queryset = projects.filter(network=network, visible_users=self.user)
+        # author_queryset = queryset.filter(user=self.user)
 
         if self.member:
             member = self.member
@@ -81,8 +81,8 @@ class ProjectsListView(BaseView):
         else:
             raise ErrorPermissions()
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
-        queryset = queryset | author_queryset
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = queryset | author_queryset
         # queryset = queryset.annotate_for_user(self.user)
 
         query = request.GET.get('query', None)
@@ -153,10 +153,10 @@ class ProjectDetailView(BaseView):
             project = get_object_or_404(projects, pk=project_uid)
             if network != project.network:
                 raise ErrorBadRequest()
-            queryset = projects.filter(uid=project_uid).annotate_for_user(self.user)
-            if self.user != project.user and Member.objects.filter(network=network, user=self.user).exists():
-                member = Member.objects.filter(network=network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            queryset = projects.filter(uid=project_uid, visible_users=self.user).annotate_for_user(self.user)
+            # if self.user != project.user and Member.objects.filter(network=network, user=self.user).exists():
+            #     member = Member.objects.filter(network=network, user=self.user).first()
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
             project = queryset.first()
             if not project:
                 raise ErrorPermissions()
@@ -232,15 +232,15 @@ class ProjectsListCountView(BaseView):
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = Project.archived_objects.filter(network=network)
-        author_queryset = queryset.filter(user=self.user)
-        if Member.objects.filter(network=network, user=self.user).exists():
-            member = Member.objects.filter(network=network, user=self.user).first()
-        else:
+        queryset = Project.archived_objects.filter(network=network, visible_users=self.user)
+        # author_queryset = queryset.filter(user=self.user)
+        if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
-        queryset = queryset | author_queryset
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = queryset | author_queryset
         # queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 
@@ -270,19 +270,20 @@ class ProjectToDoListView(BaseView):
         if not member:
             raise ErrorPermissions()
 
-        todolists = todolists.filter(network=network)
-        author_todolists = todolists.filter(user=self.user, network=network)
-        todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        todolists = todolists.filter(network=network, visible_users=self.user)
+        # author_todolists = todolists.filter(user=self.user, network=network)
+        # todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
-        todolists = get_privacy_filtered_results(member, todolists, self.user)
-        todolists = author_todolists | todolists
+        # todolists = get_privacy_filtered_results(member, todolists, self.user)
+        # todolists = author_todolists | todolists
 
         queryset = ToDo.objects.filter(
+            visible_users=self.user,
             project=project, network=project.network).filter(Q(folder__in=todolists) | Q(folder__isnull=True))
 
-        author_queryset = queryset.filter(user=self.user)
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
-        queryset = queryset | author_queryset
+        # author_queryset = queryset.filter(user=self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = queryset | author_queryset
         queryset = self.filter_results(queryset=queryset)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)

@@ -12,7 +12,7 @@ from django.db.models import Q
 # from posts.serializers import ChoiceSerializer
 from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
 from folders.models import ToDoList
 
 
@@ -36,11 +36,7 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_total_count(self, obj):
         issues = Issue.objects.filter(product=obj, network_id=obj.network_id)
         if self.user:
-            if not self.member:
-                member = self.user.network_member.filter(network_id=obj.network_id).first()
-            else:
-                member = self.member
-            issues = get_privacy_filtered_results(member, issues, self.user)
+            issues = issues.filter(visible_users=self.user)
         return issues.count()
 
 
@@ -67,31 +63,31 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     def issues(self, obj):
         issues = ToDo.objects.filter(project=obj, network_id=obj.network_id)
         if self.user:
-            if not self.member:
-                member = self.user.network_member.filter(network_id=obj.network_id).first()
+            # if not self.member:
+            #     member = self.user.network_member.filter(network_id=obj.network_id).first()
+            # else:
+            #     member = self.member
+
+            # if member:
+
+            if obj.archived:
+                todolists = ToDoList.archived_objects
             else:
-                member = self.member
+                todolists = ToDoList.active_objects
 
-            if member:
+            todolists = todolists.filter(network_id=obj.network_id, visible_users=self.user)
+            # author_todolists = todolists.filter(user=self.user, network_id=obj.network_id)
+            # todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+            # todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
+            # todolists = get_privacy_filtered_results(member, todolists, self.user)
+            # todolists = author_todolists | todolists
+            queryset = issues.filter(folder__in=todolists, visible_users=self.user)
+            # author_queryset = queryset.filter(user=self.user)
+            # queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # queryset = queryset | author_queryset
+            queryset = queryset.annotate_for_user(self.user)
 
-                if obj.archived:
-                    todolists = ToDoList.archived_objects
-                else:
-                    todolists = ToDoList.active_objects
-
-                todolists = todolists.filter(network_id=obj.network_id)
-                author_todolists = todolists.filter(user=self.user, network_id=obj.network_id)
-                todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-                todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
-                todolists = get_privacy_filtered_results(member, todolists, self.user)
-                todolists = author_todolists | todolists
-                queryset = issues.filter(folder__in=todolists)
-                author_queryset = queryset.filter(user=self.user)
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
-                queryset = queryset | author_queryset
-                queryset = queryset.annotate_for_user(self.user)
-
-                return queryset
+            return queryset
 
         return issues.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=True))
 

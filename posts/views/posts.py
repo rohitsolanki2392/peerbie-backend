@@ -38,7 +38,7 @@ from generic.models import RSVP
 from ..models import Post, PostAttachment, Choice
 from ..forms import PostForm
 from ..serializers import PostSerializer
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
 from issues.serializers import ToDoSerializer
 from issues.models import ToDo
 
@@ -410,17 +410,17 @@ class PostDetailView(PostViewBase):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = Post.objects.filter(uid=post_uid).annotate_for_user(self.user)
+            queryset = Post.objects.filter(uid=post_uid, visible_users=self.user).annotate_for_user(self.user)
             post = queryset.first()
             if not post:
                 raise ErrorPermissions()
-            if post.author != self.user and post.network and Member.objects.filter(
-                    network=post.network, user=self.user).exists():
-                member = Member.objects.filter(network=post.network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
-            post = queryset.first()
-            if not post:
-                raise ErrorPermissions()
+            # if post.author != self.user and post.network and Member.objects.filter(
+            #         network=post.network, user=self.user).exists():
+            #     member = Member.objects.filter(network=post.network, user=self.user).first()
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # post = queryset.first()
+            # if not post:
+            #     raise ErrorPermissions()
             data = PostSerializer(instance=post, user=self.user).data
             data['state'] = Post.States.to_slug(post.state)
             return Response(data, status=status.HTTP_200_OK)
@@ -646,12 +646,12 @@ class PostForUserListView(PostListView):
                     raise ErrorBadRequest(_('contentUid is required'))
                 else:
                     content = get_object_or_404(Network, uid=content_uid)
-                    queryset = posts.filter(author=user, network=content)
+                    queryset = posts.filter(author=user, network=content, visible_users=self.user)
                     member = Member.objects.filter(user=self.user, network=content).first()
                     if not member:
                         raise ErrorPermissions()
-                    if user != self.user:
-                        queryset = get_privacy_filtered_results(member, queryset, self.user)
+                    # if user != self.user:
+                    #     queryset = get_privacy_filtered_results(member, queryset, self.user)
 
                     # queryset = queryset.filter(Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True))
             elif content_type == 'contacts':
@@ -660,6 +660,7 @@ class PostForUserListView(PostListView):
                 user_ids = [id for id in user_ids]
                 user_ids.extend(user.profile.contact.imported_users.all().values_list('id', flat=True))
                 queryset = queryset.filter(
+                    visible_users=self.user,
                     content_type=ContentType.objects.get_for_model(ContactInformation)) | posts.filter(
                     content_type=ContentType.objects.get_for_model(ContactInformation),
                     author__id__in=user_ids).filter(Q(custom_privacy__isnull=True) |
@@ -695,9 +696,9 @@ class PostForUserListView(PostListView):
         else:
             queryset = queryset.order_by('-modified')
         if user != self.user:
-            queryset = queryset.filter(collection_post=False)
-            if member:
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            queryset = queryset.filter(collection_post=False, visible_users=self.user)
+            # if member:
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
         # update_user_details = params.get('update_user_details', False)
         # if not update_user_details:
         #     update_last_seen.delay(str(user.profile.id), content_type='profile')
@@ -745,7 +746,7 @@ class PostForNetworkView(PostListView):
         owner = params.get("owner", None)
         role = params.get('role', None)
         near = params.get('near')
-        channel_uid = params.get("channel", None)
+        # channel_uid = params.get("channel", None)
         archived = request.GET.get('archived', False)
         archived = True if archived in ['True', 'true', True, 1, '1'] else False
         network = get_object_or_404(
@@ -1033,12 +1034,13 @@ class PostSubTasksView(BaseView):
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
+            visible_users=self.user,
             content_type=ContentType.objects.get_for_model(post),
             content_uid=post_uid)
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)

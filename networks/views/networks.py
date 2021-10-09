@@ -35,7 +35,7 @@ from django.conf import settings
 from validate_email import validate_email
 
 from payments.serializers import NetworkRewardSerializer, NetworkMemberRewardSerializer
-from utils.helpers import get_privacy_filtered_results, validate_assign_reward
+from utils.helpers import validate_assign_reward
 
 from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, HttpResponsePermanentRedirect
 from django.shortcuts import render
@@ -523,15 +523,19 @@ class PostCategoryListViewBase(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         queryset = network.post_category.all()
 
-        if Member.objects.filter(network=network, user=self.user).exists():
-            member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
-        else:
+        if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
 
-        products = Product.active_objects.filter(network=network).select_related('user', 'network')
-        products = get_privacy_filtered_results(member, products, self.user)
-        projects = Project.active_objects.filter(network=network).select_related('user', 'network')
-        projects = get_privacy_filtered_results(member, projects, self.user)
+        products = Product.active_objects.filter(
+            network=network, visible_users=self.user).select_related(
+            'user', 'network')
+        # products = get_privacy_filtered_results(member, products, self.user)
+        projects = Project.active_objects.filter(
+            network=network, visible_users=self.user).select_related(
+            'user', 'network')
+        # projects = get_privacy_filtered_results(member, projects, self.user)
         projects = projects.annotate_for_user(self.user)
 
         return Response({'meta': {'total_count': queryset.count()},
@@ -1950,7 +1954,7 @@ class UserItemsCountForDatesListView(BaseView):
 
         tasks = ToDo.objects.filter(Q(user=self.user) | Q(assignee=self.user)).filter(
             status=Issue.Status.OPEN.value, network=network).exclude(
-            ~Q(assignee=self.user)&Q(assignee__isnull=False))
+            ~Q(assignee=self.user) & Q(assignee__isnull=False))
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(
             date=TruncDay('created')).values("date").annotate(

@@ -1,29 +1,29 @@
-import base64
-import requests
-import json
+# import base64
+# import requests
+# import json
 # import ast
 from datetime import datetime, timedelta
 import dateutil.parser as dparser
-from dateutil.relativedelta import *
+from dateutil.relativedelta import relativedelta
 
-from django.conf import settings
-from django.db.models import Avg, Case, Count, F, Max, Min, Prefetch, Q, Sum, When, Exists, OuterRef, Subquery, \
-    ExpressionWrapper, fields
+# from django.conf import settings
+from django.db.models import Avg, Count, F, Q, Sum, ExpressionWrapper, fields
+# Case, Min, When, Max, OuterRef, Subquery, Prefetch, Exists
 from django.db.models.functions import ExtractWeek, ExtractYear, ExtractMonth
 
 from rest_framework.response import Response
 from rest_framework import status
 
 from api.views import BaseView
-from api.exceptions import ErrorBadRequest, ErrorPermissions
-from users.models import Profile
-from rest_framework.permissions import AllowAny
-from datetime import datetime, timedelta
+from api.exceptions import ErrorPermissions
+# from users.models import Profile
+# from rest_framework.permissions import AllowAny
+# from datetime import datetime, timedelta
 
 from reports.models import TodoReport
-from networks.models import UserActivityLog, Member
+from networks.models import UserActivityLog
 from issues.models import Issue, Product
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
 
 
 def convert(seconds):
@@ -341,9 +341,10 @@ class IssueReportView(BaseView):
 
         product_counts = None
         if request.GET.get('per_product', False):
-            products = Product.active_objects.filter(network_id=network_uid).values('uid', 'name')
-            products = get_privacy_filtered_results(
-                Member.objects.filter(user=self.user, network_id=network_uid).first(), products, self.user)
+            products = Product.active_objects.filter(
+                network_id=network_uid, visible_users=self.user).values('uid', 'name')
+            # products = get_privacy_filtered_results(
+            #     Member.objects.filter(user=self.user, network_id=network_uid).first(), products, self.user)
             product_counts = {p['uid']: {'name': p['name'], 'data': []} for p in products}
 
             if request.GET.get('p') == 'm':

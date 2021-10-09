@@ -45,7 +45,7 @@ from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
 # from posts.serializers import PostSerializer
-from utils.helpers import get_privacy_filtered_results, validate_assign_reward
+from utils.helpers import validate_assign_reward
 
 loger = logging.getLogger('todo')
 
@@ -109,16 +109,16 @@ class ToDoListView(BaseView):
 
             # author_todos = queryset.filter(user=self.user)
 
-            projects = get_privacy_filtered_results(
-                member, Project.active_objects.filter(network__pk=network), self.user) | Project.active_objects.filter(
-                network=network, user=self.user)
+            projects = Project.active_objects.filter(
+                network__pk=network, visible_users=self.user) | Project.active_objects.filter(
+                network=network, visible_users=self.user)
 
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects) | Q(user=self.user))
 
             # if author_todos.exists():
             # queryset = author_todos | queryset.exclude(user=self.user)
         else:
-            queryset = ToDo.objects.filter(folder=todolist)
+            queryset = ToDo.objects.filter(folder=todolist, visible_users=self.user)
 
         queryset = self.filter_results(queryset).select_related(
             'assignee', 'folder', 'user', 'user__profile', 'channel', "network").prefetch_related(
@@ -570,17 +570,17 @@ class ToDoDetailView(ToDoListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = ToDo.objects.filter(uid=todo_uid).annotate_for_user(self.user)
+            queryset = ToDo.objects.filter(uid=todo_uid, visible_users=self.user).annotate_for_user(self.user)
             todo = queryset.first()
             if not todo:
                 raise ErrorBadRequest()
-            if todo.user != self.user and todo.network and Member.objects.filter(
-                    network=todo.network, user=self.user).exists():
-                member = Member.objects.filter(network=todo.network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
-            todo = queryset.first()
-            if not todo:
-                raise ErrorPermissions()
+            # if todo.user != self.user and todo.network and Member.objects.filter(
+            #         network=todo.network, user=self.user).exists():
+            #     member = Member.objects.filter(network=todo.network, user=self.user).first()
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # todo = queryset.first()
+            # if not todo:
+            #     raise ErrorPermissions()
             serializer = ToDoSerializer(instance=todo)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -1481,13 +1481,14 @@ class ToDoSubTasksView(BaseView):
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
+            visible_users=self.user,
             content_type=ContentType.objects.get_for_model(todo),
             content_uid=todo_uid)
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
 

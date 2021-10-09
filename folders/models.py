@@ -153,6 +153,7 @@ class Folder(models.Model, CacheableMixin):
     open_count = models.IntegerField(null=True, blank=True)
     archived = models.BooleanField(default=False)
     status_post = models.BooleanField(default=False)
+    visible_users = models.ManyToManyField(User, blank=True)
 
     def __str__(self):
         return "%s - %s" % (self.user.get_username(), self.name)
@@ -197,21 +198,21 @@ class Folder(models.Model, CacheableMixin):
         return 0
 
     def post_count(self, user=None, member=None):
-        from utils.helpers import get_privacy_filtered_results
+        # from utils.helpers import get_privacy_filtered_results
 
-        issues = Issue.objects.filter(folder=self)
+        issues = Issue.objects.filter(folder=self, visible_users=user)
         post_uids = FolderContents.objects.filter(
             folder=self, content_type=ContentType.objects.get_for_model(Post)).values_list(
             'content_uid', flat=True)
-        posts = Post.objects.filter(uid__in=post_uids)
+        posts = Post.objects.filter(uid__in=post_uids, visible_users=user)
 
-        if not member and user and user.network_member.filter(network=self.network).first():
-            member = user.network_member.filter(network=self.network).first()
-        if not member:
-            member = self.user.network_member.filter(network=self.network).first()
+        # if not member and user and user.network_member.filter(network=self.network).first():
+        #     member = user.network_member.filter(network=self.network).first()
+        # if not member:
+        #     member = self.user.network_member.filter(network=self.network).first()
 
-        issues = get_privacy_filtered_results(member, issues, user)
-        posts = get_privacy_filtered_results(member, posts, user)
+        # issues = get_privacy_filtered_results(member, issues, user)
+        # posts = get_privacy_filtered_results(member, posts, user)
 
         return issues.count() + posts.count()
 

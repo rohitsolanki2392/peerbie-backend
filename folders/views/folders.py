@@ -95,27 +95,27 @@ class FolderListView(BaseView):
 
         if archived:
             folders = Folder.archived_objects.filter(issue_collection=False)
-            author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
+            # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
         else:
             folders = Folder.active_objects.filter(issue_collection=False)
-            author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
-        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+            # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
+        queryset = folders.filter(visible_users=self.user)
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         # Fulltext filter
         params = self.request.GET
 
         network = params.get('network', None)
-        channel_uid = params.get("channel", None)
+        # channel_uid = params.get("channel", None)
         collaboration = params.get('collaboration', None)
         if network:
             network = get_object_or_404(Network, uid=network)
-            queryset = queryset.filter(network=network)
-            author_folders = author_folders.filter(network=network)
+            queryset = queryset.filter(network=network, visible_users=self.user)
+            # author_folders = author_folders.filter(network=network)
             member = Member.objects.filter(user=self.user, network=network).first()
             if not member:
                 raise ErrorPermissions()
-            queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
-        queryset = author_folders | queryset
+            # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        # queryset = author_folders | queryset
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
@@ -323,11 +323,11 @@ class FolderDetailView(FolderListView):
         folder = get_object_or_404(folders, pk=folder_uid)
         if not self.check_folder_credentials(folder):
             raise ErrorCredentials()
-        queryset = folders.filter(uid=folder_uid).annotate_for_user(self.user)
-        if folder.network and Member.objects.filter(network=folder.network, user=self.user).exists():
-            member = Member.objects.filter(network=folder.network, user=self.user).first()
-            if folder.user != self.user:
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = folders.filter(uid=folder_uid, visible_users=self.user).annotate_for_user(self.user)
+        # if folder.network and Member.objects.filter(network=folder.network, user=self.user).exists():
+        #     member = Member.objects.filter(network=folder.network, user=self.user).first()
+        #     # if folder.user != self.user:
+        #     #     queryset = get_privacy_filtered_results(member, queryset, self.user)
         folder = queryset.first()
         if not folder:
             raise ErrorPermissions()
@@ -584,22 +584,22 @@ class IssueCollectionsListView(BaseView):
             folders = Folder.archived_objects
         else:
             folders = Folder.active_objects
-        folders = folders.filter(network=network, issue_collection=True)
-        author_folders = folders.filter(user=self.user)
-        queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        queryset = folders.filter(network=network, issue_collection=True, visible_users=self.user)
+        # author_folders = folders.filter(user=self.user)
+        # queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
 
         # Fulltext filter
         params = self.request.GET
 
         # network = params.get('network', None)
-        channel_uid = params.get("channel", None)
+        # channel_uid = params.get("channel", None)
         collaboration = params.get('collaboration', None)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
             raise ErrorPermissions()
-        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
-        queryset = queryset | author_folders
+        # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        # queryset = queryset | author_folders
 
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
@@ -649,10 +649,12 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
         folder = get_object_or_404(folders, pk=folder_uid)
         if self.check_folder_credentials(folder):
             post_uids = folder.attachments.values_list('content_uid', flat=True)
-            queryset = Issue.objects.filter(uid__in=post_uids) | Issue.objects.filter(folder=folder)
+            queryset = Issue.objects.filter(
+                uid__in=post_uids, visible_users=self.user) | Issue.objects.filter(
+                folder=folder, visible_users=self.user)
             params = self.request.GET
             query = params.get('query', None)
-            channel_uid = params.get("channel", None)
+            # channel_uid = params.get("channel", None)
             if query:
                 queryset = queryset.fulltext(query)
             member = None
@@ -662,21 +664,21 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
                 if not member:
                     raise ErrorCredentials()
 
-                queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+                # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
 
-            else:
-                queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
-                                           Q(custom_privacy__icontains=self.user.id) |
-                                           Q(user=self.user))
+            # else:
+            #     queryset = queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+            #                                Q(custom_privacy__icontains=self.user.id) |
+            #                                Q(user=self.user))
             if folder.archived:
-                product_qs = Product.archived_objects.all()
-                project_qs = Project.archived_objects.all()
+                products = Product.archived_objects.filter(visible_users=self.user)
+                projects = Project.archived_objects.filter(visible_users=self.user)
             else:
-                product_qs = Product.active_objects.all()
-                project_qs = Project.active_objects.all()
+                products = Product.active_objects.filter(visible_users=self.user)
+                projects = Project.active_objects.filter(visible_users=self.user)
 
-            products = get_privacy_filtered_results(member, product_qs, self.user, channel_uid)
-            projects = get_privacy_filtered_results(member, project_qs, self.user, channel_uid)
+            # products = get_privacy_filtered_results(member, product_qs, self.user, channel_uid)
+            # projects = get_privacy_filtered_results(member, project_qs, self.user, channel_uid)
             queryset = queryset.filter(Q(product__isnull=True) | Q(product__in=products))
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects))
             queryset = queryset.distinct()
@@ -817,20 +819,20 @@ class FoldersListCountView(BaseView):
             raise ErrorPermissions()
 
         network = get_object_or_404(Network.objects.only('uid'), uid=network_uid)
-        folders = Folder.archived_objects.filter(network=network)
+        folders = Folder.archived_objects.filter(network=network, visible_users=self.user)
         author_folders = folders.filter(user=self.user)
         queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         queryset = queryset.filter(visible=True)
 
         # Fulltext filter
-        params = self.request.GET
+        # params = self.request.GET
 
         # network = params.get('network', None)
-        channel_uid = params.get("channel", None)
+        # channel_uid = params.get("channel", None)
         member = Member.objects.filter(user=self.user, network=network).first()
         if not member:
             raise ErrorPermissions()
-        queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         queryset = queryset | author_folders
 
         data = {'archived_counts': queryset.count()}

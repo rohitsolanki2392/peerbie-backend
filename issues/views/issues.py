@@ -39,7 +39,7 @@ from generic.models import Reminder
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
-from utils.helpers import get_privacy_filtered_results, validate_assign_reward, remove_reward
+from utils.helpers import validate_assign_reward, remove_reward
 
 loger = logging.getLogger('commands')
 
@@ -302,13 +302,13 @@ class IssueDetailView(IssueViewBase):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = Issue.objects.filter(uid=issue_uid).annotate_for_user(self.user)
+            queryset = Issue.objects.filter(uid=issue_uid, visible_users=self.user).annotate_for_user(self.user)
             issue = queryset.first()
-            if issue.user != self.user and issue.network and Member.objects.filter(
-                    network=issue.network, user=self.user).exists():
-                member = Member.objects.filter(network=issue.network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
-            issue = queryset.first()
+            # if issue.user != self.user and issue.network and Member.objects.filter(
+            #         network=issue.network, user=self.user).exists():
+            #     member = Member.objects.filter(network=issue.network, user=self.user).first()
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # issue = queryset.first()
             if not issue:
                 raise ErrorPermissions()
             serializer = IssueSerializer(instance=issue)
@@ -618,12 +618,13 @@ class IssueSubTasksView(BaseView):
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
+            visible_users=self.user,
             content_type=ContentType.objects.get_for_model(issue),
             content_uid=issue_uid)
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)

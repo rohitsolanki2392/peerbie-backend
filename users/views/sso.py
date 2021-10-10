@@ -24,7 +24,7 @@ class SPoAuthView(BaseView):
     """
 
     def post(self, request):
-
+        print ("----------------------------------->", request.data)
         network = request.data['network']
         network = Network.objects.get(uid=network)
         provider = request.data.get("provider")

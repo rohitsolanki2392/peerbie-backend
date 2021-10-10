@@ -74,6 +74,7 @@ GOOGLE_OAUTH_REDIRECT_URI = "https://my.peerbie.com/oauth"
 GOOGLE_OAUTH_CLIENT_ID = "799824477656-jqj5s16vqlcv91nd0c3sh3orohhbfpee.apps.googleusercontent.com"
 GOOGLE_OAUTH_CLIENT_SECRET = "HugwRn-UuOttpsLw3zBonGsL"
 GOOGLE_OAUTH_SCOPE = ['https://www.googleapis.com/auth/admin.directory.user']
+GOOGLE_WEBHOOK_URL = "https://api.peerbie.com/alpha/gd-notifications/"
 
 # GOOGLE_OAUTH_AUTHORIZE_URL = ""
 
@@ -93,4 +94,3 @@ AZURE_CLIENT_SECRET = "SZX7Q~rrrcBvn5rr0WfRkqgPQrZAN1ZokDcfM"
 
 ACS_URL = "http://127.0.0.1:8000/complete/saml/"
 IDENTITY_URL = "https://my.peerbie.com/network"
-

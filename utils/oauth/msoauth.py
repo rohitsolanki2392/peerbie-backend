@@ -21,18 +21,15 @@ app = ClientApplication(client_id=CLIENT_ID, client_credential=SECRET_ID)
 
 def get_authorization_request_url():
     url = app.get_authorization_request_url(scopes=SCOPE, redirect_uri=REDIRECT_URI)
-    print(url)
     return url
 
 
 def authorize_tokens(code):
     token = app.acquire_token_by_authorization_code(code, SCOPE, REDIRECT_URI)
-    print(token)
     return token
 
 
 def refresh_token(token):
     token = app.acquire_token_by_refresh_token(token, SCOPE)
-    print(token)
     return token
 

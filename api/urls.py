@@ -9,7 +9,7 @@ from django.urls import include, path
 
 from generic.views.likes import LikeForCommentListView
 from generic.views.invites import InviteDetailView
-from utils.views.webhooks import AppRedirectView
+from utils.views.webhooks import AppRedirectView, GoogleDirectoryEventView
 from networks.views.roles import RoleDetailView
 from networks.views.members import MembershipVerification, MembershipReVerification,\
     MembershipDetailView
@@ -73,6 +73,8 @@ urlpatterns = [
     path('zoom-refresh/', ZoomTokenRefreshView.as_view(), name='zoom_refresh'),
     path('zoom-event/', ZoomEventView.as_view(), name='zoom_event'),
     path('zoom-event', ZoomEventView.as_view(), name='zoom_event'),
+    path('gd-notifications/', GoogleDirectoryEventView.as_view(), name='gd_event'),
+
 
     # Registration
     path('accounts/logout/', auth_views.LogoutView.as_view(),

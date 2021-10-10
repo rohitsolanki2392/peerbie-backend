@@ -62,13 +62,11 @@ IMAPFE and pass it as the second argument to the AUTHENTICATE command.
 
 import base64
 import json
-from optparse import OptionParser
-import sys
 import urllib.parse
 import urllib.request
 from django.conf import settings
+import requests
 
-from google.oauth2.credentials import Credentials
 
 # The URL root for accessing Google Accounts.
 GOOGLE_ACCOUNTS_BASE_URL = 'https://accounts.google.com'
@@ -137,8 +135,9 @@ def generate_permission_url():
     params['scope'] = SCOPE
     params['response_type'] = 'code'
     params['access_type'] = 'offline'
-    return '%s?%s' % (accounts_url('o/oauth2/auth'),
-                      format_url_params(params))
+    url = '%s?%s' % (accounts_url('o/oauth2/auth'), format_url_params(params))
+    print(url)
+    return url
 
 
 def authorize_tokens(client_id, client_secret, authorization_code):
@@ -225,3 +224,25 @@ def generate_oauth2_string(username, access_token, base64_encode=True):
     if base64_encode:
         auth_string = base64.b64encode(auth_string)
     return auth_string
+
+
+def stop_push_notification(token, uid, resource_id):
+    """
+    https://developers.google.com/admin-sdk/directory/v1/guides/push#stopping
+    """
+
+    url = "https://www.googleapis.com/admin/directory_v1/channels/stop"
+
+    payload = json.dumps({
+        "id": uid,
+        "resourceId": resource_id
+    })
+    headers = {
+        'Authorization': 'Bearer %s' % token,
+        'Content-Type': 'application/json'
+    }
+
+    res = requests.request("POST", url, headers=headers, data=payload)
+
+    if not res.status_code == 204:
+        print("Notification stop API Failed", uid, res.text)

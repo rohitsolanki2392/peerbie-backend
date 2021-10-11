@@ -161,6 +161,7 @@ class Folder(models.Model, CacheableMixin):
     def save(self, *args, **kwargs):
         super(Folder, self).save(*args, **kwargs)
         self.save_visible_users()
+        self.delete_from_cache()
 
     @property
     def attachments(self):

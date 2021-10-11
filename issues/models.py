@@ -605,6 +605,7 @@ class Issue(models.Model, CacheableMixin):
                 self.content_privacy = self.folder.content_privacy
         super().save(*args, **kwargs)
         self.save_visible_users()
+        self.delete_from_cache()
 
     # def delete(self, *args, **kwargs):
     #     InAppNotifications.objects.filter(
@@ -678,6 +679,7 @@ class Product(models.Model, CacheableMixin):
     def save(self, *args, **kwargs):
         super(Product, self).save(*args, **kwargs)
         self.save_visible_users()
+        self.delete_from_cache()
 
     class Meta:
         ordering = ['-created']
@@ -806,6 +808,7 @@ class Project(models.Model, CacheableMixin):
     def save(self, *args, **kwargs):
         super(Project, self).save(*args, **kwargs)
         self.save_visible_users()
+        self.delete_from_cache()
 
     @property
     def get_channel(self):
@@ -1457,6 +1460,7 @@ class ToDo(models.Model, CacheableMixin):
                 self.content_privacy = self.folder.content_privacy
         super().save(*args, **kwargs)
         self.save_visible_users()
+        self.delete_from_cache()
 
 
 class CustomerQueryset(QuerySet):
@@ -1633,6 +1637,7 @@ class Customer(models.Model, CacheableMixin):
     def save(self, *args, **kwargs):
         super(Customer, self).save(*args, **kwargs)
         self.save_visible_users()
+        self.delete_from_cache()
 
     # @models.permalink
     # def get_api_uri(self):

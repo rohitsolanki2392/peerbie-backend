@@ -701,8 +701,8 @@ class Post(GeoObject, CacheableMixin):
 
     def save(self, *args, **kwargs):
         from folders.models import FolderContents
-        self.save_visible_users()
         super(Post, self).save(*args, **kwargs)
+        self.save_visible_users()
         FolderContents.objects.filter(
             content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).update(
             modified=self.modified, content_privacy=self.content_privacy, custom_privacy=self.custom_privacy,

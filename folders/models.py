@@ -159,8 +159,8 @@ class Folder(models.Model, CacheableMixin):
         return "%s - %s" % (self.user.get_username(), self.name)
 
     def save(self, *args, **kwargs):
-        self.save_visible_users()
         super(Folder, self).save(*args, **kwargs)
+        self.save_visible_users()
 
     @property
     def attachments(self):

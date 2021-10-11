@@ -603,8 +603,8 @@ class Issue(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-        self.save_visible_users()
         super().save(*args, **kwargs)
+        self.save_visible_users()
 
     # def delete(self, *args, **kwargs):
     #     InAppNotifications.objects.filter(
@@ -676,8 +676,8 @@ class Product(models.Model, CacheableMixin):
         return self.name
 
     def save(self, *args, **kwargs):
-        self.save_visible_users()
         super(Product, self).save(*args, **kwargs)
+        self.save_visible_users()
 
     class Meta:
         ordering = ['-created']
@@ -804,8 +804,8 @@ class Project(models.Model, CacheableMixin):
         ordering = ['-created']
 
     def save(self, *args, **kwargs):
-        self.save_visible_users()
         super(Project, self).save(*args, **kwargs)
+        self.save_visible_users()
 
     @property
     def get_channel(self):
@@ -1455,8 +1455,8 @@ class ToDo(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-        self.save_visible_users()
         super().save(*args, **kwargs)
+        self.save_visible_users()
 
 
 class CustomerQueryset(QuerySet):
@@ -1631,8 +1631,8 @@ class Customer(models.Model, CacheableMixin):
         }
 
     def save(self, *args, **kwargs):
-        self.save_visible_users()
         super(Customer, self).save(*args, **kwargs)
+        self.save_visible_users()
 
     # @models.permalink
     # def get_api_uri(self):

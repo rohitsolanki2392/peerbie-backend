@@ -480,7 +480,7 @@ class CommentForToDoListView(GenericForContentListView):
 
     def get(self, request, content_pk):
         # filter the queryset by content instance
-        content_type = ContentType.objects.get_for_model(Customer)
+        content_type = ContentType.objects.get_for_model(ToDo)
         todo = get_object_or_404(ToDo.all_objects.all(), pk=content_pk)
         queryset = Comment.objects.filter(content_type=content_type, content_uid=todo.uid)
         return self.process_queryset(request, queryset)

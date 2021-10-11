@@ -1572,7 +1572,7 @@ class Share(GenericBase):
 
 
 class Reminder(GenericBase):
-    __supported_types__ = (Post, Issue, Customer)
+    __supported_types__ = (Post, Issue, Customer, ToDo)
     __detail_view_name__ = 'user-reminders-detail'
 
     class ReminderPeriod(CustomEnum):

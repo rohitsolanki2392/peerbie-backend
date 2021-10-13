@@ -9,7 +9,9 @@ class HashTag(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     name = models.CharField(max_length=60)
-    network = models.ForeignKey('networks.Network', related_name='hashtags', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(
+        'networks.Network', related_name='hashtags',
+        null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.name
@@ -39,7 +41,7 @@ class HashTag(models.Model):
     @property
     def get_comments(self):
         from generic.models import Comment
-        uids = list(self.tags_comments.all().values_list('uid',  flat=True))
+        uids = list(self.tags_comments.all().values_list('uid', flat=True))
         return Comment.objects.filter(uid__in=uids).distinct().order_by('-created')
 
     @property
@@ -53,12 +55,12 @@ class HashTag(models.Model):
 
     @property
     def get_todos(self):
-        from issues.models import Issue
+        from issues.models import ToDo
         from django.contrib.contenttypes.models import ContentType
-        uids = list(self.issue_set.filter(type=Issue.Types.TODO.value).values_list('uid', flat=True))
+        uids = list(self.todo_set .filter(type=ToDo.Types.TODO.value).values_list('uid', flat=True))
         uids.extend(list(self.tags_comments.filter(
-            content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)))
-        return Issue.objects.filter(uid__in=uids, type=Issue.Types.TODO.value).distinct().order_by('-created')
+            content_type=ContentType.objects.get_for_model(ToDo)).values_list('content_uid', flat=True)))
+        return ToDo.objects.filter(uid__in=uids).distinct().order_by('-created')
 
     @property
     def get_customers(self):

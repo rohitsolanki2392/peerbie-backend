@@ -25,7 +25,7 @@ from posts.models import Post
 from utils.views.branchio import generate_branch_io_share_url
 # from utils.helpers import get_privacy_filtered_results
 from issues.models import ToDo
-from generic.models import Section
+from generic.models import Section, SectionAttachments
 
 loger = logging.getLogger('commands')
 
@@ -701,6 +701,8 @@ class SectionToDoListView(BaseView):
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        queryset = section.todolists.all()
+        todolist_uids = SectionAttachments.filter(
+            section=section, todolist__isnull=False).order_by('order').values_list('todolist', flat=True)
+        queryset = ToDoList.objects.filter(uid__in=todolist_uids)
         serializer = FolderSerializer(queryset, network=self.network, user=self.user, many=True)
         return Response(serializer.data)

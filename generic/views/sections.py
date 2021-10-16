@@ -8,12 +8,12 @@ from rest_framework import status
 from api.views import BaseView
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
-from ..models import Section
+from ..models import Section, SectionAttachments
 # from payments.models import Reward, RewardTrigger
 from ..serializers import SectionSerializer
 from networks.models import Network, Member
 from issues.models import ToDo, Project
-from folders.models import Folder
+from folders.models import ToDoList
 
 
 class SectionsListView(BaseView):
@@ -77,22 +77,40 @@ class SectionDetailView(BaseView):
 
     def put(self, request, section_uid):
         data = self.data
-        todo_uids = data.get('todo_uids')
-        todolist_uids = data.get('todolist_uids')
-        project_uids = data.get('project_uids')
         section = get_object_or_404(Section, pk=section_uid)
-        if todo_uids:
-            section.todos.set(
-                ToDo.objects.filter(uid__in=ast.literal_eval(todo_uids),
-                                    network=section.network))
-        if todolist_uids:
-            section.todolists.set(
-                Folder.objects.filter(uid__in=ast.literal_eval(todo_uids),
-                                      network=section.network))
-        if project_uids:
-            section.projects.set(
-                Project.objects.filter(uid__in=ast.literal_eval(todo_uids),
-                                       network=section.network))
+        contents = data.get('contents', '{}')
+        contents = ast.literal_eval(contents)
+        if contents:
+            for item in contents:
+                if item['content_type'] == 'todo' and ToDo.objects.filter(
+                        content_uid=item['content_uid']).exists():
+                    todo = ToDo.objects.get(
+                        content_uid=item['content_uid'])
+                    attachment = SectionAttachments(
+                        network=section.network,
+                        section=section, todo=todo,
+                        order=int(item['order']))
+                    attachment.save()
+
+                if item['content_type'] == 'project' and Project.objects.filter(
+                        content_uid=item['content_uid']).exists():
+                    project = Project.objects.get(
+                        content_uid=item['content_uid'])
+                    attachment = SectionAttachments(
+                        network=section.network,
+                        section=section, project=project,
+                        order=int(item['order']))
+                    attachment.save()
+                if item['content_type'] == 'todolist' and ToDoList.objects.filter(
+                        content_uid=item['content_uid']).exists():
+                    todolist = ToDoList.objects.get(
+                        content_uid=item['content_uid'])
+                    attachment = SectionAttachments(
+                        network=section.network,
+                        section=section, todolist=todolist,
+                        order=int(item['order']))
+                    attachment.save()
+
         section.save()
         serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)

@@ -18,7 +18,7 @@ from generic.models import Reminder
 
 # from utils.helpers import get_privacy_filtered_results
 from folders.models import ToDoList
-from generic.models import Section
+from generic.models import Section, SectionAttachments
 
 from ..models import Issue, Project, ToDo
 from ..serializers import ProjectSerializer, ToDoSerializer
@@ -486,6 +486,9 @@ class SectionProjectListView(BaseView):
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        queryset = section.projects.all()
+        project_uids = SectionAttachments.filter(
+            section=section, project__isnull=False).order_by('order').values_list(
+            'project', flat=True)
+        queryset = Project.objects.filter(uid__in=project_uids)
         serializer = ProjectSerializer(queryset, network=self.network, user=self.user, many=True)
         return Response(serializer.data)

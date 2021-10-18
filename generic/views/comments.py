@@ -256,12 +256,13 @@ class CommentForUserListView(GenericForUserListView):
         # slug = 'comment'
         if isinstance(obj.content, Post):
             inappnotification_type = InAppNotificationType.objects.get(slug='post-comment')
-            post = obj.content
-            # post.last_comment = obj
-            post.summarized['last_comments'] = CommentSerializer(instance=obj).data
-            post.summarized['comment_count'] = post.comments.count()
-            post.modified = post.modified
-            post.save()
+            post = obj.post
+            if post:
+                # post.last_comment = obj
+                post.summarized['last_comments'] = CommentSerializer(instance=obj).data
+                post.summarized['comment_count'] = post.comments.count()
+                post.modified = post.modified
+                post.save()
 
             cache_key = "posts:Post:%s:get_last_comments" % post.uid
             cache.delete(cache_key)

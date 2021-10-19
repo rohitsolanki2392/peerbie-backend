@@ -362,6 +362,11 @@ class Reward(models.Model):
         # from questions.models import Question
         # from users.tasks import assign_credit_email
         create = True
+        if not network:
+            try:
+                network = instance.network
+            except:
+                pass
         if member and not network:
             network = member.network
         if not member and (network and user):
@@ -438,6 +443,7 @@ class Reward(models.Model):
                 if (datetime.utcnow().date() - existing_reward.created.date()).days < reward_trigger.period:
                     return None
 
+            # print('hes', user, reward_trigger, member, network, create)
             if create:
                 data_dict = {
                     'user': user,
@@ -467,9 +473,7 @@ class Reward(models.Model):
                 reward.description = description or ''
                 reward.save()
 
-
                 if reward_trigger.reward_type == RewardTrigger.Types.POINT.value:
-
                     week_date = WeeklyPoints.get_week_starting_day()
                     month_date = MonthlyPoints.get_month_starting_day()
                     daily_points, created = DailyPoints.objects.get_or_create(user=user, member=member,

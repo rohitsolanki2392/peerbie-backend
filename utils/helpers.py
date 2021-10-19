@@ -341,7 +341,7 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
         user = User.objects.get(id=user_id)
         member = Member.objects.filter(uid=member_id).first()
         try:
-            visible_members = get_privacy_filtered_member(instance_type.lower(), instance_id)
+            visible_members = get_privacy_filtered_member(instance)
             if not visible_members:
                 print('no person to view')
                 return
@@ -450,6 +450,19 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                         user=user, reward_trigger=reward_trigger, network=network, member=member,
                         context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance,
                         extra_points=extra_rewards)
+            elif isinstance(instance, Post):
+                slug = 'post-create' if not slug else slug
+                reward_trigger = network.reward_trigger.filter(trigger=slug).first()
+                if reward_trigger:
+                    extra_rewards = 0
+                    if reward_trigger.quick_action:
+                        if instance.created - instance.content.created < timedelta(
+                                minutes=reward_trigger.quick_action_time_minutes):
+                            extra_rewards = reward_trigger.quick_action_points
+                    credit = Reward.assign_to_user(
+                        user=user, reward_trigger=reward_trigger, network=network, member=member,
+                        context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance,
+                        extra_points=extra_rewards)
             return credit
     except Exception as e:
         # logger = logging.getLogger('commands')
@@ -541,31 +554,31 @@ def get_privacy_settings_filtered_results(member, queryset, key='calendar'):
     return non_privacy_members | managers | privacy_filtered_members
 
 
-def get_privacy_filtered_member(content_type, content_uid, archived=False):
-    content = None
-    if content_type == 'post':
-        content = Post.objects.filter(uid=content_uid).first()
-    elif content_type == 'issue':
-        content = Issue.objects.filter(uid=content_uid).first()
-    elif content_type == 'folder':
-        content = Folder.objects.filter(uid=content_uid).first()
-    elif content_type == 'product':
-        content = Product.objects.filter(uid=content_uid).first()
-    elif content_type == 'project':
-        content = Project.objects.filter(uid=content_uid).first()
-    elif content_type == 'customer':
-        content = Customer.objects.filter(uid=content_uid).first()
-    elif content_type == 'like':
-        content = Like.objects.filter(uid=content_uid).first()
-        # print('Like', content, content.content)
-        if content and isinstance(content.content, Comment):
-            content = content.content.content
-        else:
-            content = content.content
-    elif content_type == 'comment':
-        content = Comment.objects.filter(uid=content_uid).first()
-        if isinstance(content, Comment):
-            content = content.content
+def get_privacy_filtered_member(content, archived=False):
+    # content = None
+    # if content_type == 'post':
+    #     content = Post.objects.filter(uid=content_uid).first()
+    # elif content_type == 'issue':
+    #     content = Issue.objects.filter(uid=content_uid).first()
+    # elif content_type == 'folder':
+    #     content = Folder.objects.filter(uid=content_uid).first()
+    # elif content_type == 'product':
+    #     content = Product.objects.filter(uid=content_uid).first()
+    # elif content_type == 'project':
+    #     content = Project.objects.filter(uid=content_uid).first()
+    # elif content_type == 'customer':
+    #     content = Customer.objects.filter(uid=content_uid).first()
+    # elif content_type == 'like':
+    #     content = Like.objects.filter(uid=content_uid).first()
+    #     # print('Like', content, content.content)
+    #     if content and isinstance(content.content, Comment):
+    #         content = content.content.content
+    #     else:
+    #         content = content.content
+    # elif content_type == 'comment':
+    #     content = Comment.objects.filter(uid=content_uid).first()
+    #     if isinstance(content, Comment):
+    #         content = content.content
 
     if content:
         network = content.network
@@ -575,6 +588,10 @@ def get_privacy_filtered_member(content_type, content_uid, archived=False):
             channel_member_uids = ChannelMember.objects.filter(
                 channel=content.channel).values_list('member_id', flat=True)
             return queryset.filter(uid__in=channel_member_uids)
+        if isinstance(content, Folder):
+            if not content.visible and not content.collaboration:
+                return Member.objects.filter(uid=None)
+        queryset = Member.objects.filter(network=network)
         if content.custom_privacy:
             return queryset.filter(user_id__in=content.custom_privacy)
 
@@ -586,3 +603,17 @@ def get_privacy_filtered_member(content_type, content_uid, archived=False):
             query = reduce(lambda q, value: q | Q(role_details=value), values, Q())
             return queryset.filter(query)
     return Member.objects.filter(uid=None)
+
+
+def get_last_monday():
+    now = datetime.now()
+    monday = now - timedelta(days=now.weekday())
+    return monday
+
+
+def update_visible_users(content):
+    if hasattr(content, 'visible_users'):
+        content.visible_users.set([])
+        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))
+        content.visible_users.add(content.user)

@@ -964,16 +964,17 @@ class NetworkCurrentPlan(models.Model):
         subscription = self.get_subscription_from_stripe()
         charge_id = self.get_stripe_subscription_item_id()
         if subscription:
-            current_seats = self.get_current_seats()
+            if not new_quantity:
+                new_quantity = self.get_current_seats()
             if subscription:
                 parsed_subscription = self.get_plan_if_multiple(subscription)
-                seats = current_seats + new_quantity
+                # seats = current_seats + new_quantity
                 if self.subscription_template.fee_type == SubscriptionTemplate.FeeTypes.FIXED.value:
-                    seats = 1
+                    new_quantity = 1
                 response = stripe.Subscription.modify(
                     self.stripe_subscription_id,
                     items=[{'id': charge_id,
-                            'quantity': seats}])
+                            'quantity': new_quantity}])
                 if parsed_subscription.get('active'):
                     self.number_of_seats = response.get('quantity')
                     self.trial_end = datetime.fromtimestamp(response.get('trial_end', 0))

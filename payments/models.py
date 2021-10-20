@@ -362,6 +362,11 @@ class Reward(models.Model):
         # from questions.models import Question
         # from users.tasks import assign_credit_email
         create = True
+        if not network:
+            try:
+                network = instance.network
+            except:
+                pass
         if member and not network:
             network = member.network
         if not member and (network and user):
@@ -969,16 +974,17 @@ class NetworkCurrentPlan(models.Model):
         subscription = self.get_subscription_from_stripe()
         charge_id = self.get_stripe_subscription_item_id()
         if subscription:
-            current_seats = self.get_current_seats()
+            if not new_quantity:
+                new_quantity = self.get_current_seats()
             if subscription:
                 parsed_subscription = self.get_plan_if_multiple(subscription)
-                seats = current_seats + new_quantity
+                # seats = current_seats + new_quantity
                 if self.subscription_template.fee_type == SubscriptionTemplate.FeeTypes.FIXED.value:
-                    seats = 1
+                    new_quantity = 1
                 response = stripe.Subscription.modify(
                     self.stripe_subscription_id,
                     items=[{'id': charge_id,
-                            'quantity': seats}])
+                            'quantity': new_quantity}])
                 if parsed_subscription.get('active'):
                     self.number_of_seats = response.get('quantity')
                     self.trial_end = datetime.fromtimestamp(response.get('trial_end', 0))
@@ -1128,6 +1134,21 @@ class NetworkCurrentPlan(models.Model):
         response = {'transaction_id': data.get('transaction_id')}
         response.update(self.get_subscription_summarized())
         return response
+
+    @property
+    def latest_invoice(self):
+        invoice = self.get_invoice(self.get_parsed_subscription())
+        return invoice.get('invoice_pdf')
+
+    @property
+    def paid_amount(self):
+        parsed_subs = self.get_parsed_subscription()
+        amount = parsed_subs.get('amount', 0)
+        discount = parsed_subs.get('discount')
+        if discount:
+            amount = amount - (amount * discount / 100)
+        return "{0} {1}".format(amount/100, parsed_subs.get('currency', '').upper())
+
 
     @staticmethod
     def get_plan_if_multiple(subscription):

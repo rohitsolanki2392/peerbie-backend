@@ -133,3 +133,12 @@ class SectionDetailView(BaseView):
             raise ErrorPermissions()
         section.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ToDoSectionListView(BaseView):
+
+    def get(self, request, todo_uid):
+        todo = get_object_or_404(ToDo, pk=todo_uid)
+        queryset = Section.objects.filter(todo=todo)
+        serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
+        return Response(serializer.data)

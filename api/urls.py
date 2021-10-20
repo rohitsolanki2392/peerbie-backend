@@ -14,14 +14,12 @@ from networks.views.roles import RoleDetailView
 from networks.views.members import MembershipVerification, MembershipReVerification,\
     MembershipDetailView
 from generic.views.welcomes import WelcomeForMemberListView
-from generic.views.reminders import ReminderForToDoListView
-from generic.views.comments import CommentForToDoListView
+
 from generic.views.sections import SectionsListView, SectionDetailView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView, SectionToDoListView
-from issues.views.todos import ToDoListView, ToDoDetailView, \
-     ProjectToDoCountForDatesView, ToDoSubTasksView, SectionToDosListView
+from issues.views.todos import ToDoListView, ProjectToDoCountForDatesView, SectionToDosListView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
     set_password_custom, \
     PeerBiePasswordResetConfirmView
@@ -37,6 +35,8 @@ urlpatterns = [
     # path('contributors/', include('contributors.urls.accounts')),
     path('uploads/', include('uploads.urls.uploads')),
     path('issues/', include('issues.urls.issues')),
+    path('todos/', include('issues.urls.todos')),
+
     path('products/', include('issues.urls.products')),
     path('customers/', include('issues.urls.customers')),
     path('geo/', include('geo.urls')),
@@ -71,11 +71,6 @@ urlpatterns = [
          name='network-todo-count'),
     path('projects/<uuid:project_uid>/todo_count_dates/', ProjectToDoCountForDatesView.as_view(),
          name='project-todo-count'),
-
-    path('todos/<uuid:todo_uid>/', ToDoDetailView.as_view(), name='todo detail'),
-    path('todos/<uuid:content_pk>/reminders/', ReminderForToDoListView.as_view(), name='todos-reminders-root'),
-    path('todos/<uuid:todo_uid>/sub_tasks/', ToDoSubTasksView.as_view(), name='todo-subtasks'),
-    path('todos/<uuid:content_pk>/comments/', CommentForToDoListView.as_view(), name='todo-comments'),
 
     path('zoom-auth/', ZoomOauthView.as_view(), name='zoom_auth'),
     path('zoom-refresh/', ZoomTokenRefreshView.as_view(), name='zoom_refresh'),

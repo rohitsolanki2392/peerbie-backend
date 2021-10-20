@@ -357,7 +357,7 @@ class InviteSerializer(serializers.ModelSerializer, BaseSerializer):
         fields = "__all__"
 
 
-class SectionSerializer(BaseSerializer):
+class SectionSerializer(BaseModelSerializer):
 
     @cached
     def _summarized(self, obj):

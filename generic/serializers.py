@@ -374,7 +374,16 @@ class SectionSerializer(BaseSerializer):
 
     @cached
     def _simplified(self, obj):
-        return {}
+        return {
+            'uid': obj.uid,
+            'name': obj.name,
+            'user': self.get_user(obj),
+            'created': obj.created,
+            'network': obj.network_id,
+            'todo': obj.todo_id,
+            'project_count': obj.project_id,
+
+        }
 
     @cached
     def get_user(self, obj):

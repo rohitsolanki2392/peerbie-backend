@@ -43,6 +43,9 @@ class SectionsListView(BaseView):
         data = self.data
         name = data.get('name')
         network = data.get('network')
+        todo_uids = data.get('todos', None)
+        project_uids = data.get('projects', None)
+
         if not network:
             raise ErrorBadRequest('network is required')
         if not name:
@@ -57,6 +60,14 @@ class SectionsListView(BaseView):
             raise ErrorBadRequest('Section with same name already exists for user')
         section = Section(user=self.user, name=name, slug=slug, network=network)
         section.save()
+        if todo_uids:
+            todo_uids = [i.strip() for i in todo_uids.split(',')]
+            todos = ToDo.objects.filter(uid__in=todo_uids)
+            section.todos.set(todos)
+        if project_uids:
+            project_uids = [i.strip() for i in project_uids.split(',')]
+            projects = Project.objects.filter(uid__in=project_uids)
+            section.projects.set(projects)
         serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
         return Response(serializer.data)
 

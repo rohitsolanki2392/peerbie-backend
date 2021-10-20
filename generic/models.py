@@ -1916,8 +1916,8 @@ class Section(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=75)
     slug = models.SlugField(max_length=75, unique=True)
-    projects = models.ManyToManyField('issues.Project', blank=True)
-    todos = models.ManyToManyField('issues.ToDo', blank=True)
+    project = models.ForeignKey('issues.Project', blank=True, null=True, on_delete=models.CASCADE)
+    todo = models.ForeignKey('issues.ToDo', blank=True, null=True, on_delete=models.CASCADE)
 
 
 class SectionAttachments(models.Model):

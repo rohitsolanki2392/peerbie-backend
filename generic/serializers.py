@@ -367,8 +367,8 @@ class SectionSerializer(BaseSerializer):
             'user': self.get_user(obj),
             'created': obj.created,
             'network': obj.network_id,
-            'todos_count': obj.todos.all().count(),
-            'projects_count': obj.projects.all().count(),
+            'todo': obj.todo_id,
+            'project_count': obj.project_id,
 
         }
 

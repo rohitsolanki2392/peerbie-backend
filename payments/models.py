@@ -902,6 +902,7 @@ class NetworkCurrentPlan(models.Model):
             if parsed:
                 return parsed_subscription
             return subscription
+        return None
 
     def extend_trial(self, trial_expiry_date):
         data = {}

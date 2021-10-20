@@ -510,7 +510,10 @@ class ActiveTransactions(BaseView):
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
         network = get_object_or_404(Network, uid=network_uid)
-        status = current_plan.get_subscription_from_stripe().get('status')
+        subscription = current_plan.get_subscription_from_stripe()
+        if not subscription:
+            raise ErrorBadRequest(_("There is no subscription for this network"))
+        status = subscription.get('status')
         if status == 'canceled':
             raise ErrorBadRequest(_('Subscription is cancelled purchase a new plan'))
 

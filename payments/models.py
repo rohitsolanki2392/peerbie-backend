@@ -1142,11 +1142,9 @@ class NetworkCurrentPlan(models.Model):
 
     @property
     def paid_amount(self):
+        invoice = stripe.Invoice.upcoming(subscription=self.stripe_subscription_id)
         parsed_subs = self.get_parsed_subscription()
-        amount = parsed_subs.get('amount', 0)
-        discount = parsed_subs.get('discount')
-        if discount:
-            amount = amount - (amount * discount / 100)
+        amount = invoice.get('total', 0)
         return "{0} {1}".format(amount/100, parsed_subs.get('currency', '').upper())
 
 

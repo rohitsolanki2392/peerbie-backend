@@ -4,6 +4,7 @@ from django.contrib import admin, messages
 
 # Register your models here.
 from django.db.models import F
+from django.utils.safestring import mark_safe
 
 from payments.models import (Transaction, NetworkCurrentPlan, RewardTrigger,
                              Reward, PointTotal, DailyPoints, WeeklyPoints)
@@ -42,7 +43,7 @@ class NetworkPlanAdmin(admin.ModelAdmin):
     list_display = ['network', 'subscription_template', 'cancelled', 'get_network_type', 'status']
     search_fields = ['network__name']
     list_filter = ['renewable_date', 'subscription_template', StatusFilter]
-    readonly_fields = ['termination_request_date', 'created', 'network', 'user']
+    readonly_fields = ['termination_request_date', 'created', 'network', 'user', 'paid_amount', 'latest_invoice_pdf']
     fieldsets = (
         ('Basic', {
             'fields': ['created', 'network', 'user']
@@ -50,9 +51,17 @@ class NetworkPlanAdmin(admin.ModelAdmin):
         ('Subscription Details', {
             'fields': ['subscription_template', 'start_date', 'renewable_date',
                        # 'trial_end'
-                       'subscription_created_date', 'number_of_seats',
+                       'subscription_created_date', 'number_of_seats', 'paid_amount', 'latest_invoice_pdf',
                        'termination_request_date', 'termination_date', 'cancelled', 'stripe_subscription_id']})
     )
+
+    def latest_invoice_pdf(self, obj):
+        invoice_url = obj.latest_invoice
+        if invoice_url:
+            return mark_safe("<a href='%s' target='_blank'>View Latest invoice</a>" % invoice_url)
+        return mark_safe("<a href='#' > No invoice generated yet</a>")
+
+    latest_invoice_pdf.allow_tags = True
 
     def get_network_type(self, obj):
         return obj.network.get_network_type_display()

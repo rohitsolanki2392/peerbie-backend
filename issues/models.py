@@ -1460,6 +1460,8 @@ class ToDo(models.Model, CacheableMixin):
                 self.content_privacy = self.folder.content_privacy
         super().save(*args, **kwargs)
         self.save_visible_users()
+        if self.folder:
+            self.folder.delete_from_cache()
         self.delete_from_cache()
 
 

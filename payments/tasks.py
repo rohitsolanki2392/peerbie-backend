@@ -1,5 +1,5 @@
 from celery.decorators import task
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMessage, send_mail
 from django.template.loader import get_template
 
 
@@ -102,3 +102,22 @@ def send_invoice_email(data):
                            cc=['sales@peerbie.com'], from_email=from_email)
         msg.content_subtype = 'html'
         msg.send()
+
+@task
+def send_request_dump_email(host, request, response):
+    subject = "[Debug mail] Payment on {0}".format(host)
+    body = """
+    path - {0}
+    request headers - {1}
+    request body - {2}
+    response from server - {3}
+    """.format(request.path, request.META, request.POST, response)
+
+    from_email = 'no-reply@peerbie.com'
+    send_mail(
+        subject,
+        body,
+        from_email,
+        ['sudheerkdty@gmail.com', 'semih@peerbie.com', 'kishorekdty@gmail.com'],
+        fail_silently=False,
+    )

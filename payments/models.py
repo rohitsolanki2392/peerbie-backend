@@ -1273,6 +1273,14 @@ class NetworkCurrentPlan(models.Model):
                 'invoice_pdf': invoice.get('invoice_pdf')
             }
 
+    @property
+    def cancel_at(self):
+        parsed_subscription = self.get_parsed_subscription()
+        if parsed_subscription.get('cancel_at'):
+
+            return datetime.fromtimestamp(parsed_subscription.get('cancel_at'))
+        return None
+
     def update_from_stripe(self, subscription, parsed_subscription):
         self.number_of_seats = parsed_subscription.get('quantity')
         self.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))

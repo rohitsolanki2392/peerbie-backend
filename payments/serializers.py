@@ -63,7 +63,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
         return None
 
     def get_cancel_at(self, obj):
-        return obj.termination_date
+        return obj.cancel_at
 
     def get_subscription_plan(self, obj):
         if obj.subscription_template:
@@ -122,8 +122,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         return False
 
     def get_cancel_at(self, obj):
-        if obj.subscription_created_date != obj.termination_request_date:
-            return obj.termination_date
+        return obj.cancel_at
 
     def get_subscription_plan(self, obj):
         if obj.subscription_template:

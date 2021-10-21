@@ -1135,12 +1135,15 @@ class NetworkCurrentPlan(models.Model):
 
     @property
     def paid_amount(self):
-        parsed_subs = self.get_parsed_subscription()
-        amount = parsed_subs.get('amount', 0)
-        discount = parsed_subs.get('discount')
-        if discount:
-            amount = amount - (amount * discount / 100)
-        return "{0} {1}".format(amount/100, parsed_subs.get('currency', '').upper())
+        try:
+            parsed_subs = self.get_parsed_subscription()
+            amount = parsed_subs.get('amount', 0)
+            discount = parsed_subs.get('discount')
+            if discount:
+                amount = amount - (amount * discount / 100)
+            return "{0} {1}".format(amount/100, parsed_subs.get('currency', '').upper())
+        except:
+            return '-'
 
 
     @staticmethod

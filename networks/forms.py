@@ -971,6 +971,7 @@ class NetworkCreateForm(forms.Form):
                 _('On Break')]))
             network.points_earning = True
             network.status_change_notification = True
+            network.points_table_privacy = True
 
         for cr in network.networkrole_set.all():
             for service in network.service.all():

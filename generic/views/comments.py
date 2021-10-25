@@ -203,7 +203,7 @@ class CommentForUserListView(GenericForUserListView):
             if upload.exists():
                 upload = Upload.objects.filter(uid=id)[0]
             else:
-                if upload.filter(owner=instance.author).exists():
+                if upload.filter(owner=instance.user).exists():
                     upload = upload.filter(owner=instance.author)
                 upload = upload[0]
             attachment = CommentAttachment(comment=instance, upload=upload)

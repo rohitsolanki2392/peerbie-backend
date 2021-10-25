@@ -56,8 +56,8 @@ class SectionsListView(BaseView):
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
         slug = slugify(name)
-        if Section.objects.filter(slug=slug, network=network, user=self.user).exists():
-            raise ErrorBadRequest('Section with same name already exists for user')
+        # if Section.objects.filter(slug=slug, network=network, user=self.user).exists():
+        #     raise ErrorBadRequest('Section with same name already exists for user')
         section = Section(user=self.user, name=name, slug=slug, network=network)
         if todo_uid:
             # todo_uids = [i.strip() for i in todo_uids.split(',')]
@@ -91,6 +91,24 @@ class SectionDetailView(BaseView):
         section = get_object_or_404(Section, pk=section_uid)
         contents = data.get('contents', '{}')
         contents = ast.literal_eval(contents)
+        name = data.get('name')
+        slug = slugify(name)
+        todo_uid = data.get('todo', None)
+        project_uid = data.get('project', None)
+
+        # if Section.objects.filter(slug=slug, network=section.network, user=self.user).exists():
+        #     raise ErrorBadRequest('Section with same name already exists for user')
+        section.name = name
+        section.slug = slug
+        if todo_uid:
+            # todo_uids = [i.strip() for i in todo_uids.split(',')]
+            todo = ToDo.objects.filter(uid=todo_uid).first()
+            section.todo = todo
+        if project_uid:
+            # project_uids = [i.strip() for i in project_uids.split(',')]
+            project = Project.objects.filter(uid=project_uid).first()
+            section.project = project
+
         if contents:
             for item in contents:
                 if item['content_type'] == 'todo' and ToDo.objects.filter(

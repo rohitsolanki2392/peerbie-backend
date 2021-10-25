@@ -269,7 +269,7 @@ class ToDoSerializer(BaseModelSerializer):
         if obj.mentioned_users.exists():
             users = UserSerializer(
                 obj.mentioned_users.all(), many=True,
-                property='simplified', network=obj.network).data
+                property='_summarized', network=obj.network).data
             return users
         return None
 

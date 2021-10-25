@@ -969,6 +969,8 @@ class NetworkCreateForm(forms.Form):
             network.availability_choices.set(AvailabilityChoice.objects.filter(name__in=[
                 _('At lunch break'), _('At work'), _('Custom'), _('Not working now'),
                 _('On Break')]))
+            network.points_earning = True
+            network.status_change_notification = True
 
         for cr in network.networkrole_set.all():
             for service in network.service.all():

@@ -111,9 +111,9 @@ class SectionDetailView(BaseView):
 
         if contents:
             for item in contents:
-                if item['content_type'] == 'todo' and ToDo.objects.filter(
+                if item['content_type'] == 'todo' and ToDo.all_objects.filter(
                         content_uid=item['content_uid']).exists():
-                    todo = ToDo.objects.get(
+                    todo = ToDo.all_objects.get(
                         content_uid=item['content_uid'])
                     attachment = SectionAttachments(
                         network=section.network,

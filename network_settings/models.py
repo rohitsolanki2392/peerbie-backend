@@ -2772,14 +2772,31 @@ class SubscriptionTemplate(models.Model):
             else:
                 items = [{'price': self.get_price_id(interval), 'quantity': quantity}]
             # Create the subscription
-            subscription = stripe.Subscription.create(
-                customer=customer_id,
-                items=items,
-                expand=['latest_invoice.payment_intent'],
-                trial_end=end,
-                coupon=self.get_coupon(interval),
-                cancel_at_period_end=is_trial
-            )
+            if is_trial:
+                subscription = stripe.Subscription.create(
+                    customer=customer_id,
+                    items=items,
+                    expand=['latest_invoice.payment_intent'],
+                    trial_end=end,
+                    coupon=self.get_coupon(interval),
+                    cancel_at_period_end=is_trial
+                )
+            else:
+                subscription = stripe.Subscription.create(
+                    customer=customer_id,
+                    items=items,
+                    expand=['latest_invoice.payment_intent'],
+                    # trial_end=end,
+                    coupon=self.get_coupon(interval),
+                    # cancel_at_period_end=is_trial
+                )
+
+                stripe_subscription_id = subscription.get('id')
+                trial_days = end - datetime.now()
+                if subscription.get('billing_cycle_anchor') and (trial_days > timedelta(days=0)):
+                    updated_billing_anchor = datetime.fromtimestamp(subscription.get('billing_cycle_anchor')) + trial_days
+                    stripe.Subscription.modify(stripe_subscription_id, billing_cycle_anchor=updated_billing_anchor)
+
             # Create a transaction ends
             stripe_subscription_id = subscription.get('id')
             status = Transaction.MembershipStatus.Pending.value

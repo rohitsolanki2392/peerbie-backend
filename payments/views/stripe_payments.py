@@ -20,7 +20,7 @@ from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
 from payments.models import Transaction, Currency, NetworkCurrentPlan, UserSubscriptionPlan
 from payments.serializers import TransactionSerializer, CurrentPlanSerializer, CurrentPlanSerializerForNormalUser
-from payments.tasks import send_sales_mail, send_invoice_email
+from payments.tasks import send_sales_mail, send_invoice_email, send_request_dump_email
 from users.serializers import UserSerializer
 
 stripe.api_key = settings.STRIPE_SECRET_KEY  # new
@@ -565,7 +565,10 @@ class ActiveTransactions(BaseView):
                 admin_phone=user.username, admin_email=user.email,
                 purchase_type= "Existing",
                 frequency=subscription_period, seats=seats_count, plan=subscription_template.name,
-                amount=amount/100 )
+                amount=amount/100)
+
+            host = self.request.META.get('HTTP_HOST')
+            send_request_dump_email.delay(host=host, request=request, response=response.data)
             return response
         raise ErrorBadRequest(_('Incorrect Post'))
 
@@ -753,8 +756,13 @@ class SubscriptionViews(BaseView):
                     purchase_type="New" if not existing_plan else "Existing",
                     frequency=subscription_msg, seats=seats_count, plan=subscription_template.name,
                     amount=data.get('amount'))
+
+                host = self.request.META.get('HTTP_HOST')
+                send_request_dump_email.delay(host=host, request=request, response=data)
                 return JsonResponse(data, status=200)
             else:
+                host = self.request.META.get('HTTP_HOST')
+                send_request_dump_email.delay(host=host, request=request, response=response)
                 return JsonResponse({'errors': response}, status=400)
         return JsonResponse({'errors': error_list}, status=403)
 

@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from rest_framework import serializers
 
@@ -51,6 +51,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
     trial_end = serializers.SerializerMethodField()
     cancel_at = serializers.SerializerMethodField()
     purchased_plan = serializers.SerializerMethodField()
+    renewable_date = serializers.SerializerMethodField()
 
     class Meta:
         model = NetworkCurrentPlan
@@ -81,6 +82,12 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
     def get_purchased_plan(self, obj):
         return obj.subscription_created_date != obj.termination_request_date
 
+    def get_renewable_date(self, obj):
+        if obj.renewable_date:
+            return obj.renewable_date
+        else:
+            return datetime.now() + timedelta(days=1)
+
 
 class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
     user = serializers.SerializerMethodField()
@@ -92,6 +99,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
     is_cancelled = serializers.SerializerMethodField()
     canceled_at = serializers.SerializerMethodField()
     cancel_at = serializers.SerializerMethodField()
+    renewable_date = serializers.SerializerMethodField()
     cancelled = serializers.SerializerMethodField()
     payment_method = serializers.SerializerMethodField()
     purchased_plan = serializers.SerializerMethodField()
@@ -103,6 +111,12 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network',
                   'subscription_plan', 'trial_end', 'invoice', 'cancelled', 'canceled_at', 'is_cancelled',
                   'payment_method', 'cancel_at', 'subscription_stripe_data', 'purchased_plan')
+
+    def get_renewable_date(self, obj):
+        if obj.renewable_date:
+            return obj.renewable_date
+        else:
+            return datetime.now() + timedelta(days=1)
 
     def get_user(self, obj):
         return UserSerializer(instance=obj.user, network=obj.network, context={'network': obj.network}).data

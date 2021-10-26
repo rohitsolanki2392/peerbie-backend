@@ -1464,10 +1464,10 @@ class ToDo(models.Model, CacheableMixin):
             self.folder.delete_from_cache()
         self.delete_from_cache()
 
-    def delete(self, *args, **kwargs):
-        from generic.models import SectionAttachments
-        SectionAttachments.objects.filter(content_uid=self.uid).delete()
-        super(ToDo, self).delete(*args, **kwargs)
+    # def delete(self, *args, **kwargs):
+    #     from generic.models import SectionAttachments
+    #     SectionAttachments.objects.filter(todo=self).delete()
+    #     super(ToDo, self).delete(*args, **kwargs)
 
 
 class CustomerQueryset(QuerySet):

@@ -113,9 +113,9 @@ class SectionDetailView(BaseView):
         if contents:
             for item in contents:
                 if item['content_type'] == 'todo' and ToDo.all_objects.filter(
-                        content_uid=item['content_uid']).exists():
+                        uid=item['content_uid']).exists():
                     todo = ToDo.all_objects.get(
-                        content_uid=item['content_uid'])
+                        uid=item['content_uid'])
                     attachment = SectionAttachments(
                         network=section.network,
                         section=section, todo=todo,
@@ -123,18 +123,18 @@ class SectionDetailView(BaseView):
                     attachment.save()
 
                 if item['content_type'] == 'project' and Project.objects.filter(
-                        content_uid=item['content_uid']).exists():
+                        uid=item['content_uid']).exists():
                     project = Project.objects.get(
-                        content_uid=item['content_uid'])
+                        uid=item['content_uid'])
                     attachment = SectionAttachments(
                         network=section.network,
                         section=section, project=project,
                         order=int(item['order']))
                     attachment.save()
                 if item['content_type'] == 'todolist' and ToDoList.objects.filter(
-                        content_uid=item['content_uid']).exists():
+                        uid=item['content_uid']).exists():
                     todolist = ToDoList.objects.get(
-                        content_uid=item['content_uid'])
+                        uid=item['content_uid'])
                     attachment = SectionAttachments(
                         network=section.network,
                         section=section, todolist=todolist,

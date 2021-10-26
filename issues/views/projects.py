@@ -486,9 +486,9 @@ class SectionProjectListView(BaseView):
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        project_uids = SectionAttachments.filter(
+        project_uids = SectionAttachments.objects.filter(
             section=section, project__isnull=False).order_by('order').values_list(
-            'project', flat=True)
+            'project_id', flat=True)
         queryset = Project.objects.filter(uid__in=project_uids)
         serializer = ProjectSerializer(queryset, network=self.network, user=self.user, many=True)
         return Response(serializer.data)

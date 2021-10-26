@@ -1497,8 +1497,8 @@ class SectionToDosListView(BaseView):
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        todos_uids = SectionAttachments.filter(
-            section=section, todo__isnull=False).order_by('order').values_list('todo', flat=True)
-        queryset = ToDo.objects.filter(uid__in=todos_uids)
+        todos_uids = SectionAttachments.objects.filter(
+            section=section, todo__isnull=False).order_by('order').values_list('todo_id', flat=True)
+        queryset = ToDo.all_objects.filter(uid__in=todos_uids)
         serializer = ToDoSerializer(queryset, network=self.network, user=self.user, many=True)
         return Response(serializer.data)

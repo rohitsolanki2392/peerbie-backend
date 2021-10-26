@@ -98,8 +98,9 @@ class SectionDetailView(BaseView):
 
         # if Section.objects.filter(slug=slug, network=section.network, user=self.user).exists():
         #     raise ErrorBadRequest('Section with same name already exists for user')
-        section.name = name
-        section.slug = slug
+        if name:
+            section.name = name
+            section.slug = slug
         if todo_uid:
             # todo_uids = [i.strip() for i in todo_uids.split(',')]
             todo = ToDo.objects.filter(uid=todo_uid).first()

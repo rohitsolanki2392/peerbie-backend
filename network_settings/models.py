@@ -2852,7 +2852,8 @@ class SubscriptionTemplate(models.Model):
                     if created:
                         user_current_plan.start_date = transaction.start_date
                         user_current_plan.termination_request_date = transaction.termination_request_date
-                user_current_plan.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
+                if parsed_subscription.get('trial_end', 0):
+                    user_current_plan.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
                 if not user_current_plan.subscription_template:
                     user_current_plan.subscription_template = self
                 user_current_plan.stripe_subscription_id = stripe_subscription_id
@@ -2873,8 +2874,8 @@ class SubscriptionTemplate(models.Model):
                 'seats': number_of_seats,
                 'transaction_id': transaction.uid,
                 'trial_end': (datetime.fromtimestamp(parsed_subscription.get(
-                    'trial_end', datetime.today().toordinal())) - datetime.now()).days,
-                'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start', 0))
+                    'trial_end') or datetime.today().toordinal()) - datetime.now()).days,
+                'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start') or 0)
             }
         except Exception as e:
             return {'error': {'message': str(e), 'info': 'error while creating subscription'}}
@@ -2980,7 +2981,9 @@ class SubscriptionTemplate(models.Model):
                     if created:
                         user_current_plan.start_date = transaction.start_date
                         user_current_plan.termination_request_date = transaction.termination_request_date
-                    user_current_plan.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
+
+                    if parsed_subscription.get('trial_end', 0):
+                        user_current_plan.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
                     user_current_plan.stripe_subscription_id = stripe_subscription_id
                     user_current_plan.save()
                     transaction.stripe_response_details = json.dumps(user_current_plan.get_subscription_summarized(

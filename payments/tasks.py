@@ -112,7 +112,9 @@ def send_request_dump_email(host, request_path, request_headers, request_body, r
     request body - {2}
     response from server - {3}
     """.format(request_path, request_headers, request_body, response)
-
+    if '127.0.0.1' in host or 'localhost' in host:
+        print("Disabling for ", host)
+        return False
     from_email = 'no-reply@peerbie.com'
     send_mail(
         subject,

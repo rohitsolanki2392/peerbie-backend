@@ -1148,6 +1148,8 @@ class NetworkCurrentPlan(models.Model):
         if not subscription:
             subscription = self.get_subscription_from_stripe()
         trial_end = datetime.fromtimestamp(subscription.get('trial_start', 0))
+        if not self.had_trial:
+            trial_end = datetime.now() + timedelta(days=self.subscription_template.trial_period)
         stripe.Subscription.modify(self.stripe_subscription_id, trial_end='now')
         if trial_end > datetime.now():
             stripe.Subscription.modify(self.stripe_subscription_id, billing_cycle_anchor=trial_end)

@@ -83,10 +83,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
         return obj.subscription_created_date != obj.termination_request_date
 
     def get_renewable_date(self, obj):
-        if obj.renewable_date:
-            return obj.renewable_date
-        else:
-            return datetime.now() + timedelta(days=1)
+        return obj.get_renewable_date()
 
 
 class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -113,10 +110,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
                   'payment_method', 'cancel_at', 'subscription_stripe_data', 'purchased_plan')
 
     def get_renewable_date(self, obj):
-        if obj.renewable_date:
-            return obj.renewable_date
-        else:
-            return datetime.now() + timedelta(days=1)
+        return obj.get_renewable_date()
 
     def get_user(self, obj):
         return UserSerializer(instance=obj.user, network=obj.network, context={'network': obj.network}).data

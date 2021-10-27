@@ -1300,6 +1300,16 @@ class NetworkCurrentPlan(models.Model):
             return datetime.fromtimestamp(parsed_subscription.get('cancel_at'))
         return None
 
+    def get_renewable_date(self):
+        if self.renewable_date:
+            return self.renewable_date
+        else:
+            subscription = self.get_subscription_from_stripe()
+            renewable_date = subscription.get('current_period_end')
+            if renewable_date:
+                return datetime.fromtimestamp(renewable_date)
+        return datetime.now() + timedelta(days=1)
+
     def update_from_stripe(self, subscription, parsed_subscription):
         self.number_of_seats = parsed_subscription.get('quantity')
         self.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))

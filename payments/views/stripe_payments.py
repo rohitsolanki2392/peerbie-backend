@@ -568,12 +568,14 @@ class ActiveTransactions(BaseView):
             })
             user = updated_plan.user
             amount = summarized_subscription.get('amount', 0)
-            send_sales_mail.delay(
-                network_name=network.name, admin_name=user.get_full_name(),
-                admin_phone=user.username, admin_email=user.email,
-                purchase_type= "Existing",
-                frequency=subscription_period, seats=seats_count, plan=subscription_template.name,
-                amount=amount/100)
+            subscription_template = subscription_template or updated_plan.subscription_template
+            if action != 'cancel':
+                send_sales_mail.delay(
+                    network_name=network.name, admin_name=user.get_full_name(),
+                    admin_phone=user.username, admin_email=user.email,
+                    purchase_type= "Existing",
+                    frequency=subscription_period, seats=seats_count, plan=subscription_template.name,
+                    amount=amount/100)
 
             host = self.request.META.get('HTTP_HOST')
             meta = {key: str(self.request.META[key]) for key in self.request.META.keys()}
@@ -721,7 +723,7 @@ class SubscriptionViews(BaseView):
             active = False
             existing_plan = True
             try:
-                if current_plan and current_plan.get_subscription_from_stripe().get('status') != 'canceled':
+                if current_plan and current_plan.get_subscription_from_stripe().get('status') in ['trialing', 'active']:
                     active = True
             except Exception:
                 active = False
@@ -773,13 +775,13 @@ class SubscriptionViews(BaseView):
                 host = self.request.META.get('HTTP_HOST')
                 meta = {key: str(self.request.META[key]) for key in self.request.META.keys()}
                 send_request_dump_email.delay(host=host, request_body=request.POST, request_path=request.path,
-                                              request_headers=meta, response=response.data)
+                                              request_headers=meta, response=data)
                 return JsonResponse(data, status=200)
             else:
                 host = self.request.META.get('HTTP_HOST')
                 meta = {key: str(self.request.META[key]) for key in self.request.META.keys()}
                 send_request_dump_email.delay(host=host, request_body=request.POST, request_path=request.path,
-                                              request_headers=meta, response=response.data)
+                                              request_headers=meta, response=response)
                 return JsonResponse({'errors': response}, status=400)
         return JsonResponse({'errors': error_list}, status=403)
 

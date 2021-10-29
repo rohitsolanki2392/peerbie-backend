@@ -104,20 +104,22 @@ def send_invoice_email(data):
         msg.send()
 
 @task
-def send_request_dump_email(host, request, response):
+def send_request_dump_email(host, request_path, request_headers, request_body, response):
     subject = "[Debug mail] Payment on {0}".format(host)
     body = """
     path - {0}
     request headers - {1}
     request body - {2}
     response from server - {3}
-    """.format(request.path, request.META, request.POST, response)
-
+    """.format(request_path, request_headers, request_body, response)
+    if '127.0.0.1' in host or 'localhost' in host:
+        print("Disabling for ", host)
+        return False
     from_email = 'no-reply@peerbie.com'
     send_mail(
         subject,
         body,
         from_email,
-        ['sudheerkdty@gmail.com', 'semih@peerbie.com', 'kishorekdty@gmail.com'],
+        ['sudheerkdty@gmail.com', 'kishorekdty@gmail.com'],
         fail_silently=False,
     )

@@ -1903,7 +1903,7 @@ class Invite(models.Model):
         return msg
 
 
-class Section(models.Model):
+class Section(models.Model, CacheableMixin):
     class States(CustomEnum):
         ACTIVE = 0
         ARCHIVED = 1

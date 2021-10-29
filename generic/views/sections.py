@@ -142,6 +142,7 @@ class SectionDetailView(BaseView):
                     attachment.save()
 
         section.save()
+        section.delete_from_cache()
         serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

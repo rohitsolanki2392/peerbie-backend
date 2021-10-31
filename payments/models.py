@@ -472,9 +472,7 @@ class Reward(models.Model):
                 reward.description = description or ''
                 reward.save()
 
-
                 if reward_trigger.reward_type == RewardTrigger.Types.POINT.value:
-
                     week_date = WeeklyPoints.get_week_starting_day()
                     month_date = MonthlyPoints.get_month_starting_day()
                     daily_points, created = DailyPoints.objects.get_or_create(user=user, member=member,

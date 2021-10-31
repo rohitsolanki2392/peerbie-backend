@@ -20,13 +20,13 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.contrib.contenttypes.models import ContentType
 # from django_extensions import logging
-
+# from generic.models import Like, Comment
 from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
 from folders.models import FolderContentsQuerySet
 from geo.models import Address, GeoDataSource, City
 from folders.models import Folder
-# from posts.models import Post
+from posts.models import Post
 # from issues.models import Issue, Customer, Project, Product
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
@@ -327,28 +327,38 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
     try:
         instance = None
         if instance_type == 'Comment':
-            instance = Comment.objects.get(uid=instance_id)
+            instance = Comment.objects.filter(uid=instance_id).first()
         elif instance_type == 'Like':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         elif instance_type == 'Invite':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         elif instance_type == 'Post':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         elif instance_type == 'Issue':
-            instance = Issue.objects.get(uid=instance_id)
+            instance = Issue.objects.filter(uid=instance_id).first()
         elif instance_type == 'Member':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         network = Network.objects.get(uid=network_id)
         user = User.objects.get(id=user_id)
         member = Member.objects.filter(uid=member_id).first()
-        cp = getattr(instance, 'custom_privacy', []) if instance else None
-        if isinstance(cp, list) and len(cp) == 1:
-            if cp[0] == int(user_id):
-                print('custom privacy with myself')
+        try:
+            visible_members = get_privacy_filtered_member(instance)
+            if not visible_members:
+                print('no person to view')
                 return
-            elif len(cp) == 1:
+            if not visible_members or visible_members.count() == 1:
                 print('single person cp')
                 return
+        except:
+            cp = getattr(instance, 'custom_privacy', []) if instance else None
+            if isinstance(cp, list) and len(cp) == 1:
+                if cp[0] == int(user_id):
+                    print('custom privacy with myself')
+                    return
+                elif len(cp) == 1:
+                    print('single person cp')
+                    return
+
         if network and network.points_earning:
             if not member:
                 member = Member.objects.filter(network=network, user=user).first()
@@ -430,6 +440,19 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                         context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance)
             elif isinstance(instance, Like):
                 slug = 'like' if not slug else slug
+                reward_trigger = network.reward_trigger.filter(trigger=slug).first()
+                if reward_trigger:
+                    extra_rewards = 0
+                    if reward_trigger.quick_action:
+                        if instance.created - instance.content.created < timedelta(
+                                minutes=reward_trigger.quick_action_time_minutes):
+                            extra_rewards = reward_trigger.quick_action_points
+                    credit = Reward.assign_to_user(
+                        user=user, reward_trigger=reward_trigger, network=network, member=member,
+                        context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance,
+                        extra_points=extra_rewards)
+            elif isinstance(instance, Post):
+                slug = 'post-create' if not slug else slug
                 reward_trigger = network.reward_trigger.filter(trigger=slug).first()
                 if reward_trigger:
                     extra_rewards = 0
@@ -533,26 +556,20 @@ def get_privacy_settings_filtered_results(member, queryset, key='calendar'):
 
 
 def get_privacy_filtered_member(content, archived=False):
-    # content = None
-    # if content_type == 'post':
-    #     content = Post.objects.filter(uid=content_uid)
-    # elif content_type == 'issue':
-    #     content = Issue.objects.filter(uid=content_uid)
-    # elif content_type == 'folder':
-    #     content = Folder.objects.filter(uid=content_uid)
-    # elif content_type == 'product':
-    #     content = Product.objects.filter(uid=content_uid)
-    # elif content_type == 'project':
-    #     content = Project.objects.filter(uid=content_uid)
-    # elif content_type == 'customer':
-    #     content = Customer.objects.filter(uid=content_uid)
 
     if content:
         network = content.network
+        # # print(network)
+        # queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
+        queryset = Member.objects.filter(network=network)
+        if content.channel:
+            channel_member_uids = ChannelMember.objects.filter(
+                channel=content.channel).values_list('member_id', flat=True)
+            queryset = queryset.filter(uid__in=channel_member_uids)
+
         if isinstance(content, Folder):
             if not content.visible and not content.collaboration:
                 return Member.objects.filter(uid=None)
-        queryset = Member.objects.filter(network=network)
         if content.custom_privacy:
             return queryset.filter(user_id__in=content.custom_privacy)
         if content.content_privacy:

@@ -913,10 +913,9 @@ class PostForNetworkView(PostListView):
                     post.channel = channel
                     # if not post.content:
                     #     post.content = network
-                if Member.objects.filter(user=self.user, network=network).exists():
-                    member = Member.objects.filter(user=self.user, network=network)[0]
-                    if member.member_role:
-                        post.role_details = member.role_details
+                member = Member.objects.filter(user=self.user, network=network).first()
+                if member and member.member_role:
+                    post.role_details = member.role_details
 
                 post.network = network
                 post.save()
@@ -956,12 +955,6 @@ class PostForNetworkView(PostListView):
                                 ch = Choice(**choice_dict)
                                 ch.post = post
                                 ch.save()
-
-                if network.points_earning:
-                    if network.reward_trigger.filter(slug='network-post').exists():
-                        reward_trigger = RewardTrigger.objects.get(slug='network-post')
-                        Reward.assign_to_user(user=self.user,
-                                              context=network, reward_trigger=reward_trigger)
                 if post.type == Post.Types.EVENT.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-event')
                 elif post.type == Post.Types.OFFER.value:
@@ -977,6 +970,12 @@ class PostForNetworkView(PostListView):
                     post.create_inappnotifications(self.user, inappnotification_type)
                 post.summarized = post.get_serialized_data
                 post.save()
+                network = network or post.network
+                if network and network.points_earning:
+                    reward_trigger = network.reward_trigger.filter(trigger='post-create').first()
+                    if reward_trigger:
+                        Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
+                                              context=reward_trigger.context, condition_table=post, member=member)
                 post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
                 serializer = PostSerializer(instance=post)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)

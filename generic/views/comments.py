@@ -204,7 +204,7 @@ class CommentForUserListView(GenericForUserListView):
                 upload = Upload.objects.filter(uid=id)[0]
             else:
                 if upload.filter(owner=instance.user).exists():
-                    upload = upload.filter(owner=instance.author)
+                    upload = upload.filter(owner=instance.user)
                 upload = upload[0]
             attachment = CommentAttachment(comment=instance, upload=upload)
             attachment.type = CommentAttachment.AttachmentTypes.from_slug(
@@ -256,12 +256,15 @@ class CommentForUserListView(GenericForUserListView):
         # slug = 'comment'
         if isinstance(obj.content, Post):
             inappnotification_type = InAppNotificationType.objects.get(slug='post-comment')
-            post = obj.content
-            # post.last_comment = obj
-            post.summarized['last_comments'] = CommentSerializer(instance=obj).data
-            post.summarized['comment_count'] = post.comments.count()
-            post.modified = post.modified
-            post.save()
+            post = obj.post
+            if post:
+                # post.last_comment = obj
+                if not post.summarized:
+                    post.summarized = post.get_serialized_data
+                post.summarized['last_comments'] = CommentSerializer(instance=obj).data
+                post.summarized['comment_count'] = post.comments.count()
+                post.modified = post.modified
+                post.save()
 
             cache_key = "posts:Post:%s:get_last_comments" % post.uid
             cache.delete(cache_key)

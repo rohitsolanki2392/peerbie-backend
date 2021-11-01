@@ -1308,7 +1308,7 @@ class NetworkCurrentPlan(models.Model):
         else:
             subscription = self.get_subscription_from_stripe()
             if not subscription:
-                return datetime.fromtimestamp(0)
+                return None
             renewable_date = subscription.get('current_period_end')
             if renewable_date:
                 return datetime.fromtimestamp(renewable_date)

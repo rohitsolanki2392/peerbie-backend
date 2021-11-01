@@ -149,8 +149,10 @@ class SectionDetailView(BaseView):
 
 class ToDoSectionListView(BaseView):
 
+    serializer_class = SectionSerializer
+
     def get(self, request, todo_uid):
         todo = get_object_or_404(ToDo, pk=todo_uid)
         queryset = Section.objects.filter(todo=todo)
-        serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
-        return Response(serializer.data)
+        # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
+        return self.paginate(queryset)

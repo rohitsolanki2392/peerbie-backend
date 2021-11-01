@@ -369,6 +369,9 @@ class SectionSerializer(BaseModelSerializer):
             'network': obj.network_id,
             'todo': obj.todo_id,
             'project_count': obj.project_id,
+            'subTaskCount': obj.sub_tasks_count,
+            'projectCount': obj.project_count,
+            'todolistCount': obj.todolist_count,
 
         }
 

@@ -1919,6 +1919,18 @@ class Section(models.Model, CacheableMixin):
     project = models.ForeignKey('issues.Project', blank=True, null=True, on_delete=models.CASCADE)
     todo = models.ForeignKey('issues.ToDo', blank=True, null=True, on_delete=models.CASCADE)
 
+    @property
+    def sub_tasks_count(self):
+        return SectionAttachments.objects.filter(section=self, todo__isnull=False).count()
+
+    @property
+    def project_count(self):
+        return SectionAttachments.objects.filter(section=self, project__isnull=False).count()
+
+    @property
+    def todolist_count(self):
+        return SectionAttachments.objects.filter(section=self, todolist__isnull=False).count()
+
 
 class SectionAttachments(models.Model):
     network = models.ForeignKey(Network, on_delete=models.CASCADE)

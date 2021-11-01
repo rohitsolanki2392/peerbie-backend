@@ -29,15 +29,7 @@ class SectionsListView(BaseView):
     def get(self, request):
 
         queryset = Section.objects.filter(user=self.user)
-
-        page = self.paginate_queryset(queryset)
-        if page is not None:
-            serializer = self.serializer_class(page, many=True, network=self.network, user=self.user)
-            return self.get_paginated_response(serializer.data)
-        else:
-            serializer = self.serializer_class(
-                queryset, many=True, network=self.network, user=self.user)
-        return Response(serializer.data)
+        return self.paginate(queryset)
 
     def post(self, request):
         data = self.data

@@ -2858,7 +2858,8 @@ class SubscriptionTemplate(models.Model):
                     user_current_plan.subscription_template = self
                 user_current_plan.stripe_subscription_id = stripe_subscription_id
                 # Apply trial if possible
-                user_current_plan.handle_trial(subscription)
+                if not is_trial:
+                    user_current_plan.handle_trial(subscription)
                 # Apply trial if possible
                 user_current_plan.save()
                 transaction.stripe_response_details = json.dumps(user_current_plan.get_subscription_summarized(

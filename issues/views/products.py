@@ -80,7 +80,6 @@ class ProductsListView(BaseView):
                     channel = Channel.objects.filter(uid=data.get('channel')).first()
             if not Product.objects.filter(slug=slug).exists():
                 product = Product(name=name, slug=slug)
-                product.save()
             else:
                 product = Product.objects.filter(slug=slug).first()
 

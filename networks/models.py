@@ -352,7 +352,7 @@ class Network(GeoObject, CacheableMixin):
         current_plan = NetworkCurrentPlan.objects.filter(network=self).first()
         errors = []
         if current_plan and not force:
-            print('Existing Subscription {0} for {1}'.format(current_plan.subscription_template.name, self.name))
+            # print('Existing Subscription {0} for {1}'.format(current_plan.subscription_template.name, self.name))
             return False
         if not subscription_template:
             subscription_template = SubscriptionTemplate.objects.filter(Q(network_type__iexact=str(self.network_type)

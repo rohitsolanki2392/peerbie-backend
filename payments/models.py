@@ -1296,7 +1296,7 @@ class NetworkCurrentPlan(models.Model):
     @property
     def cancel_at(self):
         parsed_subscription = self.get_parsed_subscription()
-        if parsed_subscription.get('cancel_at'):
+        if parsed_subscription and parsed_subscription.get('cancel_at'):
 
             return datetime.fromtimestamp(parsed_subscription.get('cancel_at'))
         return None

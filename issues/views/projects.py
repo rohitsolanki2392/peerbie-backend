@@ -104,7 +104,6 @@ class ProjectsListView(BaseView):
 
             if not Project.active_objects.filter(slug=slug).exists():
                 project = Project(name=name, slug=slug)
-                project.save()
             else:
                 project = Project.active_objects.filter(slug=slug).first()
             if data.get('channel'):

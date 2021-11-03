@@ -968,7 +968,7 @@ class NetworkCurrentPlan(models.Model):
             return subscription.get('items').data[0]['quantity']
         return 0
 
-    def update_subscription(self, new_quantity, payment_method_id):
+    def update_subscription(self, new_quantity, payment_method_id, is_trial=False):
         subscription = self.get_subscription_from_stripe()
         charge_id = self.get_stripe_subscription_item_id()
         if subscription:
@@ -983,7 +983,8 @@ class NetworkCurrentPlan(models.Model):
                     self.stripe_subscription_id,
                     items=[{'id': charge_id,
                             'quantity': new_quantity}])
-                self.handle_trial(response)
+                if not is_trial:
+                    self.handle_trial(response)
                 if parsed_subscription.get('active'):
                     self.number_of_seats = response.get('quantity')
 
@@ -999,7 +1000,7 @@ class NetworkCurrentPlan(models.Model):
                                                action_string=action_string, payment_method_id=payment_method_id)
         return None
 
-    def update_yearly(self, payment_id):
+    def update_yearly(self, payment_id, is_trial=False):
         subscription_template = self.subscription_template
         subscription = self.get_subscription_from_stripe()
         parsed_subscription = self.get_plan_if_multiple(subscription)
@@ -1009,7 +1010,8 @@ class NetworkCurrentPlan(models.Model):
             subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
                                                           price=price_id,
                                                           quantity=seats)
-            self.handle_trial(subscription)
+            if not is_trial:
+                self.handle_trial(subscription)
             coupon_id = self.subscription_template.get_coupon(SubscriptionTemplate.RenewalFreequencies.to_slug(
                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value))
             stripe.Subscription.modify(self.stripe_subscription_id, coupon=coupon_id)
@@ -1023,7 +1025,7 @@ class NetworkCurrentPlan(models.Model):
             return response
         return {'error': 'Already on annual plan'}
 
-    def downgrade_monthly(self, payment_id):
+    def downgrade_monthly(self, payment_id, is_trial=False):
         subscription_template = self.subscription_template
         subscription = self.get_subscription_from_stripe()
         parsed_subscription = self.get_plan_if_multiple(subscription)
@@ -1034,7 +1036,8 @@ class NetworkCurrentPlan(models.Model):
                                                           price=price_id,
                                                           quantity=seats)
             stripe.Subscription.delete_discount(self.stripe_subscription_id)
-            self.handle_trial(subscription)
+            if not is_trial:
+                self.handle_trial(subscription)
             action_string = "Interval: Monthly"
             data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription_from_stripe(),
                                            subscription_template=self.subscription_template,
@@ -1092,7 +1095,7 @@ class NetworkCurrentPlan(models.Model):
                                     stripe_charge_id=price_id, seats=quantity,
                                     action_string=action_string, payment_method_id='')
 
-    def change_subscription_plan(self, subscription_template, subscription_period, payment_id, seats=None):
+    def change_subscription_plan(self, subscription_template, subscription_period, payment_id, seats=None, is_trial=False):
         self.subscription_template = subscription_template
         price_id = subscription_template.get_price_id(subscription_period)
         # trial_end = datetime.now() + timedelta(days=subscription_template.trial_period)
@@ -1125,7 +1128,8 @@ class NetworkCurrentPlan(models.Model):
         # if trial_end < datetime.now():
         #     trial_end = datetime.now() + timedelta(minutes=1)
         subscription = self.get_subscription_from_stripe()
-        self.handle_trial(subscription)
+        if not is_trial:
+            self.handle_trial(subscription)
         # if not self.had_trial:
         #     #  stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_end)
         #     if subscription_template.trial_period > 0 and subscription.get('billing_cycle_anchor'):

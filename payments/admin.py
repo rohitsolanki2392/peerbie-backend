@@ -81,7 +81,7 @@ class NetworkPlanAdmin(admin.ModelAdmin):
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value)
             response = obj.change_subscription_plan(
                 subscription_template=obj.subscription_template,
-                subscription_period=subscription_period, payment_id=None)
+                subscription_period=subscription_period, payment_id=None, is_trial=True)
 
             messages.info(request, response)
         if 'termination_date' in form.changed_data:

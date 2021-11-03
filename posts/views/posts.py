@@ -225,6 +225,10 @@ class PostListView(PostViewBase):
                 raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get('member'))
 
             duration = data.get('duration', 30)
+            hashtags = data.get('hashtags', '').split(',')
+            for hashtag in hashtags:
+                if len(hashtag) >= 60:
+                    raise ErrorBadRequest('hashtag %s cant be this long,' % hashtag)
 
             if form.is_valid():
                 post = form.save()
@@ -285,11 +289,10 @@ class PostListView(PostViewBase):
                 # Save 'content_privacy'
                 if self.data.get('content_privacy', None):
                     post.content_privacy = self.data.get('content_privacy')
-                if 'hashtags' in data:
-                    for hashtag in data['hashtags'].split(','):
-                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
-                        if hashtag not in post.tags.all():
-                            post.tags.add(hashtag)
+                for hashtag in hashtags:
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
+                    if hashtag not in post.tags.all():
+                        post.tags.add(hashtag)
 
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
@@ -478,6 +481,11 @@ class PostDetailView(PostViewBase):
         if title and post.category.name in title:
             data['title'] = title.replace('(%s) ' % post.category.name, '')
 
+        hashtags = data.get('hashtags', '').split(',')
+        for hashtag in hashtags:
+            if len(hashtag) >= 60:
+                raise ErrorBadRequest('hashtag %s cant be this long,' % hashtag)
+
         form = PostForm(data, instance=post)
         if form.is_valid():
             post = form.save()
@@ -489,11 +497,10 @@ class PostDetailView(PostViewBase):
                 post.channel = None
             post.save()
             post.tags.remove()
-            if 'hashtags' in data:
-                for hashtag in data['hashtags'].split(','):
-                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
-                    if hashtag not in post.tags.all():
-                        post.tags.add(hashtag)
+            for hashtag in hashtags:
+                hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
+                if hashtag not in post.tags.all():
+                    post.tags.add(hashtag)
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):
                     mentioned_user = mentioned_user.strip()

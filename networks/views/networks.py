@@ -1583,7 +1583,8 @@ class UsersForNetworkView(BaseView):
                 Q(user__last_name__icontains=query))
         else:
             queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
-        if member.role and member.role.slug == 'external':
+        channel = request.GET.get('channel', None)
+        if member.role and member.role.slug == 'external' and not channel:
             channel_uids = ChannelMember.objects.filter(
                 member=member).values_list('channel_id', flat=True)
             moderator_ids = Channel.objects.filter(uid__in=channel_uids).values_list(
@@ -1595,7 +1596,6 @@ class UsersForNetworkView(BaseView):
                 member_role__role__slug='external') | Member.objects.filter(
                 network=network, user_id__in=moderator_ids)
 
-        channel = request.GET.get('channel', None)
         if channel:
             channel = Channel.objects.filter(uid=channel).first()
             if channel:
@@ -1607,7 +1607,7 @@ class UsersForNetworkView(BaseView):
                 queryset = queryset.filter(uid__in=member_uids)
             else:
                 raise ErrorBadRequest(_("Please provide a valid channel"))
-        if not admin_member and member.role.slug != 'external':
+        if not admin_member and member.role.slug != 'external' and not channel:
             queryset = queryset.exclude(member_role__role__slug='external')
         if request.GET.get('custom_privacy'):
             custom_privacy = ast.literal_eval(request.GET['custom_privacy'].strip())

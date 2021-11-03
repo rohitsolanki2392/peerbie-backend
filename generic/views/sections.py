@@ -156,3 +156,29 @@ class ToDoSectionListView(BaseView):
         queryset = Section.objects.filter(todo=todo)
         # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
         return self.paginate(queryset)
+
+
+class SectionContentDetailView(BaseView):
+
+    def delete(self, request, section_uid, content_type, content_uid):
+
+        section = get_object_or_404(Section, pk=section_uid)
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        if content_type == 'todo' and ToDo.all_objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, todo=ToDo.all_objects.get(
+                    uid=content_uid)).delete()
+        if content_type == 'project' and Project.objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, project=Project.objects.get(
+                    uid=content_uid)).delete()
+        if content_type == 'todolist' and ToDoList.objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, todolist=ToDoList.objects.get(
+                    uid=content_uid)).delete()
+
+        return Response(status=status.HTTP_204_NO_CONTENT)

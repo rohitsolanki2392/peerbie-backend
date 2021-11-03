@@ -698,10 +698,11 @@ class ToDoListForUserListCountView(BaseView):
 
 class SectionToDoListView(BaseView):
 
+    serializer_class = FolderSerializer
+
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
         todolist_uids = SectionAttachments.objects.filter(
             section=section, todolist__isnull=False).order_by('order').values_list('todolist_id', flat=True)
         queryset = ToDoList.objects.filter(uid__in=todolist_uids)
-        serializer = FolderSerializer(queryset, network=self.network, user=self.user, many=True)
-        return Response(serializer.data)
+        return self.paginate(queryset)

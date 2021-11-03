@@ -1491,6 +1491,11 @@ class ToDoSubTasksView(BaseView):
             visible_users=self.user,
             content_type=ContentType.objects.get_for_model(todo),
             content_uid=todo_uid)
+        if request.GET.get('remove_section_tasks'):
+            sections = Section.objects.filter(todo=todo)
+            section_sub_tasks_uids = SectionAttachments.objects.filter(
+                section__in=sections).values_list('todo_id', flat=True)
+            queryset = queryset.exclude(uid__in=section_sub_tasks_uids)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)

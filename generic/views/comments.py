@@ -6,7 +6,6 @@ from bs4 import BeautifulSoup
 from django.utils.translation import ugettext as _
 
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
 from django.core.cache import cache
 
@@ -102,9 +101,9 @@ class CommentForUserListView(GenericForUserListView):
             try:
                 ret = requests.get(url)
             except:
-                raise ValidationError(_("'%s' is not a valid url") % url)
+                raise ErrorBadRequest(_("'%s' is not a valid url") % url)
             if ret.status_code != 200:
-                raise ValidationError(_("'%s' is not a valid url") % url)
+                raise ErrorBadRequest(_("'%s' is not a valid url") % url)
         return url
 
     def save_images(self, instance):
@@ -159,7 +158,7 @@ class CommentForUserListView(GenericForUserListView):
         location = self.data.get('location')
         if location:
             if not Location.objects.filter(uid=location).first():
-                raise ValidationError(_("'%s' is not a valid location") % location)
+                raise ErrorBadRequest(_("'%s' is not a valid location") % location)
             else:
                 CommentAttachment.objects.filter(comment=instance).delete()
                 attachment = CommentAttachment(comment=instance)
@@ -178,7 +177,7 @@ class CommentForUserListView(GenericForUserListView):
         CommentAttachment.objects.filter(comment=instance).delete()
         member = self.data.get('member')
         if member and not Member.objects.filter(uid=member).first():
-            raise ValidationError(_("'%s' is not a valid member uid") % member)
+            raise ErrorBadRequest(_("'%s' is not a valid member uid") % member)
         attachment = CommentAttachment(comment=instance)
         attachment.member = Member.objects.get(uid=member)
         attachment.type = CommentAttachment.AttachmentTypes.MEMBER.value

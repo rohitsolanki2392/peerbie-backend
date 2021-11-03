@@ -7,7 +7,6 @@ from django.shortcuts import get_object_or_404
 from django.db.models import Q
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import ValidationError
 
 from rest_framework.response import Response
 from rest_framework import status
@@ -221,7 +220,7 @@ class ToDoListListView(BaseView):
 
             if channel:
                 if not Channel.objects.filter(uid=channel).exists():
-                    raise ValidationError("'%s' is not a valid sub network" % channel)
+                    raise ErrorBadRequest("'%s' is not a valid sub network" % channel)
                 else:
                     channel = Channel.objects.get(uid=channel)
                     if not channel.network == network:
@@ -412,7 +411,7 @@ class ToDoListDetailView(BaseView):
         network = todolist.network
         if channel:
             if not Channel.objects.filter(uid=channel).exists():
-                raise ValidationError("'%s' is not a valid sub network" % channel)
+                raise ErrorBadRequest("'%s' is not a valid sub network" % channel)
             else:
                 channel = Channel.objects.get(uid=channel)
                 if not channel.network == network:

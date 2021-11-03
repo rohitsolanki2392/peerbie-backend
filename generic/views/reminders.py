@@ -9,8 +9,7 @@ from ..models import Reminder
 # from notifications.models import InAppNotificationType
 
 from django.utils.translation import ugettext as _
-
-from django.core.exceptions import ValidationError
+from api.exceptions import ErrorBadRequest
 
 from rest_framework.response import Response
 from rest_framework import status
@@ -53,7 +52,7 @@ class ReminderForUserListView(GenericForUserListView):
                 try:
                     reminder_option_key = Reminder.ReminderPeriod.from_slug(item)
                 except KeyError:
-                    raise ValidationError(_("Invalid 'reminder_option"))
+                    raise ErrorBadRequest(_("Invalid 'reminder_option"))
                 obj.pk = None
                 obj.reminder_option = reminder_option_key
                 obj.repeat = repeat
@@ -71,7 +70,7 @@ class ReminderForUserListView(GenericForUserListView):
                 try:
                     reminder_option_key = Reminder.EventReminderOptions.from_slug(item)
                 except KeyError:
-                    raise ValidationError(_("Invalid 'reminder_option"))
+                    raise ErrorBadRequest(_("Invalid 'reminder_option"))
                 obj.pk = None
                 obj.event_reminder_option = reminder_option_key
                 obj.repeat = repeat

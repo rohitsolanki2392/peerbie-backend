@@ -9,7 +9,6 @@ from django.shortcuts import get_object_or_404
 from django.db.models import Q
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import ValidationError
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
@@ -147,11 +146,11 @@ class FolderListView(BaseView):
             channel = data.get('channel', None)
             network = data.get('network', None)
             if network and not Network.objects.filter(uid=network).exists():
-                raise ValidationError("'%s' is not a valid network" % network)
+                raise ErrorBadRequest("'%s' is not a valid network" % network)
             network = Network.objects.get(uid=network)
             if channel:
                 if not Channel.objects.filter(uid=channel).exists():
-                    raise ValidationError("'%s' is not a valid sub network" % channel)
+                    raise ErrorBadRequest("'%s' is not a valid sub network" % channel)
                 else:
                     channel = Channel.objects.get(uid=channel)
                     if not channel.network == network:
@@ -351,7 +350,7 @@ class FolderDetailView(FolderListView):
         network = folder.network
         if channel:
             if not Channel.objects.filter(uid=channel).exists():
-                raise ValidationError("'%s' is not a valid sub network" % channel)
+                raise ErrorBadRequest("'%s' is not a valid sub network" % channel)
             else:
                 channel = Channel.objects.get(uid=channel)
                 if not channel.network == network:

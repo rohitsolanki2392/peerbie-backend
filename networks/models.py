@@ -523,6 +523,10 @@ class Member(models.Model, CacheableMixin):
         return {'flagged': getattr(self, 'rel_flagged', None)}
 
     @property
+    def contact(self):
+        return self.user.profile.contact
+
+    @property
     def serialized_data(self):
         from users.serializers import UserSerializer
         summarized = UserSerializer(instance=self.user, property='simplified').data

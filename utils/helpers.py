@@ -172,7 +172,7 @@ def update_role_details(member, role, data):
                             field_dict['related_field']).related_model.objects.filter(
                             pk=converted_val)[0]
                     else:
-                        if not getattr(content, field_dict['related_field']):
+                        if not getattr(content, field_dict['related_field'], None):
                             if content._meta.get_field(
                                     field_dict['related_field']).related_model.__name__ == 'City':
                                 if content._meta.get_field(
@@ -194,22 +194,22 @@ def update_role_details(member, role, data):
                                         field_dict['related_field']).related_model.objects.get(
                                         uid=data.get(result[item]['key'])).first()
                         else:
-                            first_related_obj = getattr(content, field_dict['related_field'])
+                            first_related_obj = getattr(content, field_dict['related_field'], None)
                     if first_related_obj:
                         if not getattr(first_related_obj, field_dict['field'], None):
                             setattr(first_related_obj, field_dict['field'], converted_val)
                             first_related_obj.save()
                         setattr(content, field_dict['related_field'], first_related_obj)
                 elif field_dict['level'] == 2:
-                    if not getattr(content, field_dict['related_field']):
+                    if not getattr(content, field_dict['related_field'], None):
                         first_related_obj = content._meta.get_field(
                             field_dict['related_field']).related_model()
                     else:
-                        first_related_obj = getattr(content, field_dict['related_field'])
+                        first_related_obj = getattr(content, field_dict['related_field'], None)
 
                     if first_related_obj._meta.get_field(field_dict['field']).related_model:
                         if getattr(first_related_obj, field_dict['field'], None):
-                            second_related_obj = getattr(first_related_obj, field_dict['field'])
+                            second_related_obj = getattr(first_related_obj, field_dict['field'], None)
                         else:
                             try:
                                 second_related_obj = first_related_obj._meta.get_field(
@@ -254,7 +254,7 @@ def update_role_details(member, role, data):
                     setattr(content, field_dict['related_field'], first_related_obj)
 
                 elif field_dict['level'] == 3:
-                    if not getattr(content, field_dict['related_field']):
+                    if not getattr(content, field_dict['related_field'], None):
                         first_related_obj = content._meta.get_field(
                             field_dict['related_field']).related_model()
                         if first_related_obj._meta.get_field(field_dict['field']).related_model:

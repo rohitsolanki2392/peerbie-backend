@@ -517,14 +517,11 @@ class Member(models.Model, CacheableMixin):
     paid = models.BooleanField(default=False)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
     privacy_settings = JSONField(null=True, blank=True)
+    contact = models.ForeignKey('users.ContactInformation', null=True, blank=True, on_delete=models.CASCADE)
 
     @property
     def my_relations(self):
         return {'flagged': getattr(self, 'rel_flagged', None)}
-
-    @property
-    def contact(self):
-        return self.user.profile.contact
 
     @property
     def serialized_data(self):
@@ -658,7 +655,7 @@ class Member(models.Model, CacheableMixin):
     @property
     @cached
     def contact_work_email(self):
-        return self.user.profile.contact.work_email
+        return self.contact.work_email
 
     def __init__(self, *args, **kwargs):
         super(Member, self).__init__(*args, **kwargs)

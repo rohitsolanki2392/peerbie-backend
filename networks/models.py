@@ -655,7 +655,7 @@ class Member(models.Model, CacheableMixin):
     @property
     @cached
     def contact_work_email(self):
-        return self.contact.work_email
+        return self.contact.work_email if self.contact else None
 
     def __init__(self, *args, **kwargs):
         super(Member, self).__init__(*args, **kwargs)

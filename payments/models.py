@@ -1149,14 +1149,17 @@ class NetworkCurrentPlan(models.Model):
         return response
 
     def handle_trial(self, subscription=None):
-        if not subscription:
-            subscription = self.get_subscription_from_stripe()
-        trial_end = datetime.fromtimestamp(subscription.get('trial_end') or 0)
-        if not self.had_trial:
-            trial_end = datetime.now() + timedelta(days=self.subscription_template.trial_period)
-        stripe.Subscription.modify(self.stripe_subscription_id, trial_end='now')
-        if trial_end > datetime.now():
-            stripe.Subscription.modify(self.stripe_subscription_id, billing_cycle_anchor=trial_end)
+        try:
+            if not subscription:
+                subscription = self.get_subscription_from_stripe()
+            trial_end = datetime.fromtimestamp(subscription.get('trial_end') or 0)
+            if not self.had_trial:
+                trial_end = datetime.now() + timedelta(days=self.subscription_template.trial_period)
+            stripe.Subscription.modify(self.stripe_subscription_id, trial_end='now')
+            if trial_end > datetime.now():
+                stripe.Subscription.modify(self.stripe_subscription_id, billing_cycle_anchor=trial_end)
+        except:
+            pass
 
     @property
     def latest_invoice(self):
@@ -1165,7 +1168,7 @@ class NetworkCurrentPlan(models.Model):
 
     @property
     def paid_amount(self):
-        if self.strip_subscription_id:
+        if self.stripe_subscription_id:
             invoice = stripe.Invoice.upcoming(subscription=self.stripe_subscription_id)
             parsed_subs = self.get_parsed_subscription()
             amount = invoice.get('total', 0)

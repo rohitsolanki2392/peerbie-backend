@@ -459,7 +459,7 @@ class ProductIssueWithStatusListView(BaseView):
 
         queryset = self.filter_results(queryset=queryset)
         queryset = queryset.annotate_for_user(self.user)
-        return self.paginate(queryset)
+        return self.paginate(queryset.order_by('priority', '-created'))
 
     def filter_results(self, queryset):
 

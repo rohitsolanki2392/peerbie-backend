@@ -2857,6 +2857,7 @@ class SubscriptionTemplate(models.Model):
                 if not user_current_plan.subscription_template:
                     user_current_plan.subscription_template = self
                 user_current_plan.stripe_subscription_id = stripe_subscription_id
+                user_current_plan.save()
                 # Apply trial if possible
                 if not is_trial:
                     user_current_plan.handle_trial(subscription)

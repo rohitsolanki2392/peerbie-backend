@@ -46,6 +46,12 @@ def send_invoice_email(data):
     invoice_number = data.get('object', {}).get('id')
     subscription_data = data.get('object', {}).get('subscription', {})
     invoice_obj = data.get('object', {})
+    amount_due = invoice_obj.get('amount_due', 0) or 0
+    amount_paid = invoice_obj.get('amount_paid', 0) or 0
+    amount_remaining = invoice_obj.get('amount_remaining', 0) or 0
+    if amount_remaining == 0 and amount_paid == 0:
+        print("Trial subscription")
+        return False
     if isinstance(subscription_data, dict):
         subscription_id = subscription_data.get('id')
     else:
@@ -70,9 +76,9 @@ def send_invoice_email(data):
             'Invoice Number': invoice_number,
             'Subscription Id': subscription_id,
             'Payment Method': invoice_obj.get('default_payment_method'),
-            'Amount Due': "{0} {1}".format(invoice_obj.get('amount_due', 0) / 100, invoice_obj.get('currency')),
-            'Amount Paid': "{0} {1}".format(invoice_obj.get('amount_paid', 0) / 100, invoice_obj.get('currency')),
-            'Amount Remaining': "{0} {1}".format(invoice_obj.get('amount_remaining', 0) / 100, invoice_obj.get('currency')),
+            'Amount Due': "{0} {1}".format(amount_due / 100, invoice_obj.get('currency')),
+            'Amount Paid': "{0} {1}".format(amount_paid / 100, invoice_obj.get('currency')),
+            'Amount Remaining': "{0} {1}".format(amount_remaining / 100, invoice_obj.get('currency')),
         }
 
         if network_plan.user.email:

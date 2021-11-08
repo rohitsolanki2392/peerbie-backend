@@ -33,16 +33,18 @@ class Command(BaseCommand):
             if subscription:
                 parsed_subscription = plan.get_plan_if_multiple(subscription)
                 plan.update_from_stripe(subscription, parsed_subscription)
-                if subscription and (subscription.get('trial_end') or subscription.get('ended_at')):
-                    diff_trial = date.today()
+                diff_trial = date.today() - date.fromtimestamp(subscription.get('trial_end') or 0)
+                diff_ended = date.today() - date.fromtimestamp(subscription.get('ended_at') or 0)
+                if subscription and (diff_trial or diff_ended):
+                    # diff_trial = date.today()
                     # diff_bill = date.today()
-                    if subscription.get('trial_end'):
-                        diff_trial = date.today() - date.fromtimestamp(subscription.get('trial_end'))
+                    # if subscription.get('trial_end'):
+                    #     diff_trial = date.today() - date.fromtimestamp(subscription.get('trial_end'))
                     # if subscription.get('current_period_end'):
                     #     diff_bill = date.today() - date.fromtimestamp(subscription.get('current_period_end'))
-                    diff_ended = date.today()
-                    if subscription.get('ended_at'):
-                        diff_ended = date.today() - date.fromtimestamp(subscription.get('ended_at'))
+                    # diff_ended = date.today()
+                    # if subscription.get('ended_at'):
+                    #     diff_ended = date.today() - date.fromtimestamp(subscription.get('ended_at'))
 
                     email = plan.user.email
                     try:

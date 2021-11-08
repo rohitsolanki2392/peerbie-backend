@@ -1,14 +1,14 @@
-# import math
+import math
 from functools import reduce
-# from decimal import Decimal
+from decimal import Decimal
 from django.http import JsonResponse
 
 
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 
-# from dateutil.relativedelta import relativedelta
-# from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
+from dateutil.relativedelta import relativedelta
+from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
 
 from django.utils.translation import ugettext as _
 
@@ -407,7 +407,7 @@ class CustomerDetailView(CustomerListView):
 
     def put(self, request, customer_uid):
         customer = get_object_or_404(Customer, pk=customer_uid)
-        # old_status = customer.status
+        old_status = customer.status
         data = self.data
 
         content_privacy = data.get('content_privacy', None)
@@ -475,41 +475,41 @@ class CustomerDetailView(CustomerListView):
                 Attachment.objects.filter(customer=customer).delete()
             customer.save()
 
-            # if old_status != customer.status:
-            #     if customer.status == Customer.Status.IN_PROGRESS.value:
-            #         customer.assignee = self.user
-            #         customer.in_progress_date = datetime.now()
-            #     if customer.status == Customer.Status.OPEN.value:
-            #         customer.open_date = datetime.now()
-            #         # remove_reward.delay(customer.uid, 'customer')
-            #         customer.number_of_opens += 1
+            if old_status != customer.status:
+                if customer.status == Customer.Status.IN_PROGRESS.value:
+                    customer.assignee = self.user
+                    customer.in_progress_date = datetime.now()
+                if customer.status == Customer.Status.OPEN.value:
+                    customer.open_date = datetime.now()
+                    # remove_reward.delay(customer.uid, 'customer')
+                    customer.number_of_opens += 1
 
-            #     if customer.status == Customer.Status.CLOSED.value:
-            #         customer.closed_date = datetime.now()
-            #         diff = customer.closed_date - customer.open_date
-            #         customer.elapsed_time += diff.days
+                if customer.status == Customer.Status.CLOSED.value:
+                    customer.closed_date = datetime.now()
+                    diff = customer.closed_date - customer.open_date
+                    customer.elapsed_time += diff.days
 
-            #     if customer.status == Customer.Status.FIXED.value:
-            #         customer.fix_date = datetime.now()
-            #         diff = relativedelta(customer.fix_date, customer.in_progress_date)
-            #         hours, minutes = diff.hours, diff.minutes
-            #         working_days = len(list(rrule(
-            #             DAILY, dtstart=customer.in_progress_date, until=customer.fix_date,
-            #             byweekday=(MO, TU, WE, TH, FR))))
-            #         if working_days:
-            #             working_days -= 1
-            #         total_hours = working_days * 8
-            #         if hours > 8:
-            #             total_hours += 8
-            #         else:
-            #             total_hours += hours
-            #         minutes = "0%s" % minutes if minutes <= 9 else minutes
-            #         development_time = Decimal(customer.development_time) + Decimal("%s.%s" % (total_hours, minutes))
-            #         frac, whole = math.modf(development_time)
-            #         if frac > 0.60:
-            #             customer.development_time = round(whole + 1 + frac - 0.60, 2)
-            #         else:
-            #             customer.development_time = development_time
+                if customer.status == Customer.Status.FIXED.value:
+                    customer.fix_date = datetime.now()
+                    diff = relativedelta(customer.fix_date, customer.in_progress_date)
+                    hours, minutes = diff.hours, diff.minutes
+                    working_days = len(list(rrule(
+                        DAILY, dtstart=customer.in_progress_date, until=customer.fix_date,
+                        byweekday=(MO, TU, WE, TH, FR))))
+                    if working_days:
+                        working_days -= 1
+                    total_hours = working_days * 8
+                    if hours > 8:
+                        total_hours += 8
+                    else:
+                        total_hours += hours
+                    minutes = "0%s" % minutes if minutes <= 9 else minutes
+                    development_time = Decimal(customer.development_time) + Decimal("%s.%s" % (total_hours, minutes))
+                    frac, whole = math.modf(development_time)
+                    if frac > 0.60:
+                        customer.development_time = round(whole + 1 + frac - 0.60, 2)
+                    else:
+                        customer.development_time = development_time
             customer.save()
             customer.delete_from_cache()
             customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()

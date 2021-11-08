@@ -1019,7 +1019,7 @@ class ToDoForm(forms.Form):
     products = forms.CharField(required=False)
     project = forms.CharField(required=False)
     status = forms.ChoiceField(
-        choices=Issue.Status.as_user_friendly_slugs(),
+        choices=ToDo.Status.as_user_friendly_slugs(),
         required=False
     )
     priority = forms.ChoiceField(
@@ -1054,7 +1054,8 @@ class ToDoForm(forms.Form):
         'one_off': 'one_off',
         'project': 'project',
         'estimated_time': 'estimated_time',
-        'repeat_freequency': 'repeat_freequency'
+        'repeat_freequency': 'repeat_freequency',
+        'status': 'status'
     }
 
     def get_preview(self, url):

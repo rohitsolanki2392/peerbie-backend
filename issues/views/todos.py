@@ -837,6 +837,7 @@ class ToDoForUserListView(BaseView):
 
         params = self.request.GET
         sorting = False
+        today = date.today()
 
         filter_name = params.get('type', None)
         filter_conditions = []
@@ -875,7 +876,6 @@ class ToDoForUserListView(BaseView):
 
             # queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
         if 'past' in params:
-            today = date.today()
             weekday = today.weekday()
             start_delta = timedelta(days=weekday, weeks=1)
             start_of_week = today - start_delta
@@ -965,6 +965,9 @@ class ToDoForUserListView(BaseView):
             filter_conditions.append(Q(assignee=self.user))
 
             # queryset = queryset.filter(assignee=self.user)
+        if 'start_day' in params:
+            # Add additional conditions here
+            filter_conditions.append(Q(one_off__date__lte=today))
 
         if 'assigned_user' in params:
             filter_conditions.append(Q(assignee__username=params.get('assigned_user')))

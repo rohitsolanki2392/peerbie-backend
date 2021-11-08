@@ -559,6 +559,8 @@ def get_privacy_filtered_member(content, archived=False):
 
     if content:
         network = content.network
+        if content.folder and not content.folder.visible:
+            return Member.objects.filter(uid=None)
         # # print(network)
         # queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
         queryset = Member.objects.filter(network=network)

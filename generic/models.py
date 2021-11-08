@@ -1915,7 +1915,7 @@ class Section(models.Model, CacheableMixin):
     network = models.ForeignKey(Network, on_delete=models.CASCADE)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     name = models.CharField(max_length=75)
-    slug = models.SlugField(max_length=75, unique=True)
+    slug = models.SlugField(max_length=75, null=True, blank=True)
     project = models.ForeignKey('issues.Project', blank=True, null=True, on_delete=models.CASCADE)
     todo = models.ForeignKey('issues.ToDo', blank=True, null=True, on_delete=models.CASCADE)
 

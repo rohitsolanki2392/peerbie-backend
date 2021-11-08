@@ -46,6 +46,12 @@ def send_invoice_email(data):
     invoice_number = data.get('object', {}).get('id')
     subscription_data = data.get('object', {}).get('subscription', {})
     invoice_obj = data.get('object', {})
+    amount_due = invoice_obj.get('amount_due', 0) or 0
+    amount_paid = invoice_obj.get('amount_paid', 0) or 0
+    amount_remaining = invoice_obj.get('amount_remaining', 0) or 0
+    if amount_remaining == 0 and amount_paid == 0:
+        print("Trial subscription")
+        return False
     if isinstance(subscription_data, dict):
         subscription_id = subscription_data.get('id')
     else:

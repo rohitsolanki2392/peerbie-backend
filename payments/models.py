@@ -1168,12 +1168,13 @@ class NetworkCurrentPlan(models.Model):
 
     @property
     def paid_amount(self):
-        if self.stripe_subscription_id:
+        try:
             invoice = stripe.Invoice.upcoming(subscription=self.stripe_subscription_id)
             parsed_subs = self.get_parsed_subscription()
             amount = invoice.get('total', 0)
             return "{0} {1}".format(amount/100, parsed_subs.get('currency', '').upper())
-        return "0 USD"
+        except:
+            return "0 USD"
 
     @staticmethod
     def get_plan_if_multiple(subscription):

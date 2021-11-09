@@ -570,17 +570,14 @@ class ToDoDetailView(ToDoListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
+            todo = ToDo.objects.get(uid=todo_uid)
+            if todo.user == self.user:
+                serializer = ToDoSerializer(instance=todo)
+                return Response(serializer.data, status=status.HTTP_200_OK)
             queryset = ToDo.objects.filter(uid=todo_uid, visible_users=self.user).annotate_for_user(self.user)
             todo = queryset.first()
             if not todo:
-                raise ErrorBadRequest()
-            # if todo.user != self.user and todo.network and Member.objects.filter(
-            #         network=todo.network, user=self.user).exists():
-            #     member = Member.objects.filter(network=todo.network, user=self.user).first()
-            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
-            # todo = queryset.first()
-            # if not todo:
-            #     raise ErrorPermissions()
+                raise ErrorPermissions()
             serializer = ToDoSerializer(instance=todo)
             return Response(serializer.data, status=status.HTTP_200_OK)
 

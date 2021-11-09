@@ -967,7 +967,7 @@ class ToDoForUserListView(BaseView):
             # queryset = queryset.filter(assignee=self.user)
         if 'start_day' in params:
             # Add additional conditions here
-            filter_conditions.append(Q(one_off__isnull=True), Q(one_off__date__lte=today))
+            filter_conditions.append(Q(one_off__isnull=True, one_off__date__lte=today))
 
         if 'assigned_user' in params:
             filter_conditions.append(Q(assignee__username=params.get('assigned_user')))

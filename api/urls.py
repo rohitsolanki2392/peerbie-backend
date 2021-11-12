@@ -16,7 +16,7 @@ from networks.views.members import MembershipVerification, MembershipReVerificat
 from generic.views.welcomes import WelcomeForMemberListView
 
 from generic.views.sections import SectionsListView, SectionDetailView,\
-    SectionContentDetailView
+    SectionContentDetailView, SectionsOrderView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView, SectionToDoListView
@@ -112,6 +112,7 @@ urlpatterns = [
 
 
     path('sections/', SectionsListView.as_view(), name='section-list'),
+    path('sections/order/', SectionsOrderView.as_view(), name='section-order'),
     path('sections/<uuid:section_uid>/', SectionDetailView.as_view(), name='section-detail'),
     path('sections/<uuid:section_uid>/projects/', SectionProjectListView.as_view(), name='section-project'),
     path('sections/<uuid:section_uid>/todos/', SectionToDosListView.as_view(), name='section-todos'),

@@ -1918,6 +1918,7 @@ class Section(models.Model, CacheableMixin):
     slug = models.SlugField(max_length=75, null=True, blank=True)
     project = models.ForeignKey('issues.Project', blank=True, null=True, on_delete=models.CASCADE)
     todo = models.ForeignKey('issues.ToDo', blank=True, null=True, on_delete=models.CASCADE)
+    order = models.SmallIntegerField(null=True, blank=True)
 
     @property
     def sub_tasks_count(self):

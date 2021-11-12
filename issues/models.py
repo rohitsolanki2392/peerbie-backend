@@ -1067,6 +1067,7 @@ class ToDo(models.Model, CacheableMixin):
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
     visible_users = models.ManyToManyField(User, blank=True)
+    order = models.SmallIntegerField(null=True, blank=True)
 
     @property
     def my_relations(self):

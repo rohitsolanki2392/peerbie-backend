@@ -37,6 +37,7 @@ class SectionsListView(BaseView):
         network = data.get('network')
         todo_uid = data.get('todo', None)
         project_uid = data.get('project', None)
+        order = data.get('order')
 
         if not network:
             raise ErrorBadRequest('network is required')
@@ -59,6 +60,9 @@ class SectionsListView(BaseView):
             # project_uids = [i.strip() for i in project_uids.split(',')]
             project = Project.objects.filter(uid=project_uid).first()
             section.project = project
+        if order:
+            section.order = int(order)
+
         section.save()
         serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
         return Response(serializer.data)
@@ -141,8 +145,11 @@ class SectionDetailView(BaseView):
     def delete(self, request, section_uid):
 
         section = get_object_or_404(Section, pk=section_uid)
+        params = self.request.GET
         if not self.user.is_authenticated:
             raise ErrorPermissions()
+        if 'delete_all' in params:
+            SectionAttachments.objects.filter(section=section).delete()
         section.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -153,12 +160,40 @@ class ToDoSectionListView(BaseView):
 
     def get(self, request, todo_uid):
         todo = get_object_or_404(ToDo, pk=todo_uid)
-        queryset = Section.objects.filter(todo=todo)
+        queryset = Section.objects.filter(todo=todo).order_by('order')
         # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
         return self.paginate(queryset)
 
 
 class SectionContentDetailView(BaseView):
+
+    def put(self, request, section_uid, content_type, content_uid):
+        data = self.data.copy()
+        section = get_object_or_404(Section, pk=section_uid)
+        new_section_uid = data.get('uid')
+        if not new_section_uid:
+            raise ErrorBadRequest('uid needs to be passed')
+        if new_section_uid and not Section.objects.filter(uid=new_section_uid).exists():
+            raise ErrorBadRequest('Invalid uid')
+        new_section = Section.objects.get(uid=new_section_uid)
+
+        if content_type == 'todo' and ToDo.all_objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, todo=ToDo.all_objects.get(
+                    uid=content_uid)).update(section=new_section)
+        if content_type == 'project' and Project.objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, project=Project.objects.get(
+                    uid=content_uid)).update(section=new_section)
+        if content_type == 'todolist' and ToDoList.objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, todolist=ToDoList.objects.get(
+                    uid=content_uid)).update(section=new_section)
+
+        return Response(status=status.HTTP_200_OK)
 
     def delete(self, request, section_uid, content_type, content_uid):
 
@@ -182,3 +217,18 @@ class SectionContentDetailView(BaseView):
                     uid=content_uid)).delete()
 
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SectionsOrderView(BaseView):
+
+    def post(self, request):
+        data = self.data.copy()
+        contents = data.get('contents', '{}')
+        contents = ast.literal_eval(contents)
+        if contents:
+            for item in contents:
+                if Section.objects.filter(uid=item['uid']).exists():
+                    section = Section.objects.get(uid=item['uid'])
+                    section.order = int(item['order'])
+                    section.save()
+        return Response(status=status.HTTP_200_OK)

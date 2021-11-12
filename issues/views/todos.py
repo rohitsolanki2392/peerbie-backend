@@ -1,5 +1,5 @@
 import logging
-# import ast
+import ast
 # import operator
 # import math
 from functools import reduce
@@ -1498,7 +1498,7 @@ class ToDoSubTasksView(BaseView):
             queryset = queryset.exclude(uid__in=section_sub_tasks_uids)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
-        return self.paginate(queryset)
+        return self.paginate(queryset.order_by('order'))
 
 
 class SectionToDosListView(BaseView):
@@ -1511,3 +1511,20 @@ class SectionToDosListView(BaseView):
             section=section, todo__isnull=False).order_by('order').values_list('todo_id', flat=True)
         queryset = ToDo.all_objects.filter(uid__in=todos_uids)
         return self.paginate(queryset)
+
+
+class ToDoSubTasksOrderView(BaseView):
+
+    def post(self, request, todo_uid):
+        todo = get_object_or_404(ToDo, pk=todo_uid)
+        data = self.data.copy()
+        contents = data.get('contents', '{}')
+        contents = ast.literal_eval(contents)
+        if contents:
+            for item in contents:
+                if ToDo.sub_tasks.filter(uid=item['uid']).exists():
+                    sub_task = ToDo.sub_tasks.get(uid=item['uid'])
+                    if sub_task.content == todo:
+                        sub_task.order = int(item['order'])
+                        sub_task.save()
+        return Response(status=status.HTTP_200_OK)

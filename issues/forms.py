@@ -1041,6 +1041,7 @@ class ToDoForm(forms.Form):
         choices=ToDo.RepeatFreequency.as_user_friendly_slugs(),
         required=False
     )
+    order = forms.IntegerField(required=False)
 
     FIELD_NAME_MAP = {
         'title': 'title',
@@ -1055,7 +1056,8 @@ class ToDoForm(forms.Form):
         'project': 'project',
         'estimated_time': 'estimated_time',
         'repeat_freequency': 'repeat_freequency',
-        'status': 'status'
+        'status': 'status',
+        'order': 'order'
     }
 
     def get_preview(self, url):

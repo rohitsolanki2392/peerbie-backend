@@ -42,6 +42,7 @@ def send_sales_mail(network_name, admin_name, admin_phone, admin_email,
 def send_invoice_email(data):
     from_email = 'no-reply@peerbie.com'
     template_name = 'email/email_template.html'
+    invoice_type = data.get('type')
     data = data.get('data') or data
     invoice_number = data.get('object', {}).get('id')
     subscription_data = data.get('object', {}).get('subscription', {})
@@ -49,6 +50,13 @@ def send_invoice_email(data):
     amount_due = invoice_obj.get('amount_due', 0) or 0
     amount_paid = invoice_obj.get('amount_paid', 0) or 0
     amount_remaining = invoice_obj.get('amount_remaining', 0) or 0
+    if amount_remaining == 0 and amount_paid == 0:
+        print("Trial subscription")
+        return False
+    amount_due = invoice_obj.get('amount_due', 0) or 0
+    amount_paid = invoice_obj.get('amount_paid', 0) or 0
+    amount_remaining = invoice_obj.get('amount_remaining', 0) or 0
+    payment_status = "Failed" if invoice_type == "invoice.payment_failed" else "Success"
     if amount_remaining == 0 and amount_paid == 0:
         print("Trial subscription")
         return False
@@ -76,18 +84,22 @@ def send_invoice_email(data):
             'Invoice Number': invoice_number,
             'Subscription Id': subscription_id,
             'Payment Method': invoice_obj.get('default_payment_method'),
-            'Amount Due': "{0} {1}".format(invoice_obj.get('amount_due', 0) / 100, invoice_obj.get('currency')),
-            'Amount Paid': "{0} {1}".format(invoice_obj.get('amount_paid', 0) / 100, invoice_obj.get('currency')),
-            'Amount Remaining': "{0} {1}".format(invoice_obj.get('amount_remaining', 0) / 100, invoice_obj.get('currency')),
+            'Amount Due': "{0} {1}".format(amount_due / 100, invoice_obj.get('currency')),
+            'Amount Paid': "{0} {1}".format(amount_paid / 100, invoice_obj.get('currency')),
+            'Amount Remaining': "{0} {1}".format(amount_remaining / 100, invoice_obj.get('currency')),
         }
 
         if network_plan.user.email:
             email = network_plan.user.email
 
-        subject = "PeerBie MyWork Payments"
+        message_body2 = "IMPORTANT: The balance will be automatically charged so you don’t need to take any action."
+
+        if payment_status == "Failed":
+            message_body2 = "IMPORTANT: Automatic Payment Was failed. Please update your card or pay using the link in the invoice attached."
+
+        subject = "PeerBie MyWork Payments {0}".format(payment_status)
         message_body1 = "Your PeerBie MyWork Workspace {0} invoice is available. " \
                         "Please find the PDF document <a href='{1}'>here</a> .".format(interval, invoice_url)
-        message_body2 = "IMPORTANT: The balance will be automatically charged so you don’t need to take any action."
         message_body3 = 'Have a billing question? <a href="mailto:sales@peerbie.com">Contact us</a> and include invoice number'
 
         context = {
@@ -105,7 +117,7 @@ def send_invoice_email(data):
         }
         message = get_template(template_name).render(context)
         msg = EmailMessage(subject, message, to=[email],
-                           cc=['sales@peerbie.com'], from_email=from_email)
+                           cc=['sales@peerbie.com'], bcc=['peerbie@googlegroups.com'], from_email=from_email)
         msg.content_subtype = 'html'
         msg.send()
 

@@ -10,7 +10,7 @@ from django.http import HttpResponse, JsonResponse, Http404
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
-# from django.views.generic import TemplateView
+from django.views.generic import TemplateView
 from rest_framework.response import Response
 # from stripe.error import InvalidRequestError
 
@@ -940,3 +940,26 @@ class IndividualSubscriptionViews(BaseView):
             else:
                 return JsonResponse({'errors': response}, status=400)
         return JsonResponse({'errors': error_list}, status=403)
+
+
+class InvoiceListView(LoginRequiredMixin, TemplateView):
+    template_name = 'invoice_payment_page.html'
+    network_current_plan = None
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_staff or request.user.is_superuser:
+            self.network_current_plan = get_object_or_404(NetworkCurrentPlan, uid=kwargs.get('uid'))
+            return super().dispatch(request, *args, **kwargs)
+        return Http404()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            "invoices": self.network_current_plan.get_invoices()
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        invoice_id = request.POST.get("invoice")
+        success, response = self.network_current_plan.mark_paid(invoice_id)
+        return JsonResponse({"success": success, "message": response})

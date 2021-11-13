@@ -588,6 +588,7 @@ class ToDoDetailView(ToDoListView):
         # old_status = todo.status
         # self.check_resource_ownership(todo)
         data = self.data
+        status = data.get('status')
         if 'products' in data:
             data.pop('products')
 
@@ -666,6 +667,8 @@ class ToDoDetailView(ToDoListView):
                 todo.content_type = ContentType.objects.get(model=parent_content_type)
                 todo.content_uid = parent_content_uid
                 todo.type = ToDo.Types.SUB_TASK.value
+            if status == 'closed':
+                todo.status = ToDo.Status.CLOSED.value
             todo.save()
             if todolist:
                 FolderContents.objects.filter(

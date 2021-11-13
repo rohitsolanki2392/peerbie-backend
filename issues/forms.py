@@ -1188,12 +1188,12 @@ class ToDoForm(forms.Form):
                 raise forms.ValidationError(_("Invalid project"))
         return project
 
-    def clean_status(self):
-        """Clean product."""
-        status = self.cleaned_data.get('status', None)
-        if status:
-            self.cleaned_data['status'] = ToDo.Status.from_slug(status)
-        return status
+    # def clean_status(self):
+    #     """Clean product."""
+    #     status = self.cleaned_data.get('status', None)
+    #     if status:
+    #         self.cleaned_data['status'] = ToDo.Status.from_slug(status)
+    #     return status
 
     def clean_url(self):
         url = self.cleaned_data.get('url', '')

@@ -50,6 +50,12 @@ def send_invoice_email(data):
     amount_due = invoice_obj.get('amount_due', 0) or 0
     amount_paid = invoice_obj.get('amount_paid', 0) or 0
     amount_remaining = invoice_obj.get('amount_remaining', 0) or 0
+    if amount_remaining == 0 and amount_paid == 0:
+        print("Trial subscription")
+        return False
+    amount_due = invoice_obj.get('amount_due', 0) or 0
+    amount_paid = invoice_obj.get('amount_paid', 0) or 0
+    amount_remaining = invoice_obj.get('amount_remaining', 0) or 0
     payment_status = "Failed" if invoice_type == "invoice.payment_failed" else "Success"
     if amount_remaining == 0 and amount_paid == 0:
         print("Trial subscription")
@@ -111,7 +117,7 @@ def send_invoice_email(data):
         }
         message = get_template(template_name).render(context)
         msg = EmailMessage(subject, message, to=[email],
-                           cc=['sales@peerbie.com'], from_email=from_email)
+                           cc=['sales@peerbie.com'], bcc=['peerbie@googlegroups.com'], from_email=from_email)
         msg.content_subtype = 'html'
         msg.send()
 

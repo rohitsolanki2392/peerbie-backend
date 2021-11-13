@@ -372,6 +372,7 @@ class SectionSerializer(BaseModelSerializer):
             'subTaskCount': obj.sub_tasks_count,
             'projectCount': obj.project_count,
             'todolistCount': obj.todolist_count,
+            'order': obj.order
 
         }
 

@@ -1019,7 +1019,7 @@ class ToDoForm(forms.Form):
     products = forms.CharField(required=False)
     project = forms.CharField(required=False)
     status = forms.ChoiceField(
-        choices=Issue.Status.as_user_friendly_slugs(),
+        choices=ToDo.Status.as_user_friendly_slugs(),
         required=False
     )
     priority = forms.ChoiceField(
@@ -1041,6 +1041,7 @@ class ToDoForm(forms.Form):
         choices=ToDo.RepeatFreequency.as_user_friendly_slugs(),
         required=False
     )
+    order = forms.IntegerField(required=False)
 
     FIELD_NAME_MAP = {
         'title': 'title',
@@ -1054,7 +1055,9 @@ class ToDoForm(forms.Form):
         'one_off': 'one_off',
         'project': 'project',
         'estimated_time': 'estimated_time',
-        'repeat_freequency': 'repeat_freequency'
+        'repeat_freequency': 'repeat_freequency',
+        'status': 'status',
+        'order': 'order'
     }
 
     def get_preview(self, url):
@@ -1185,12 +1188,12 @@ class ToDoForm(forms.Form):
                 raise forms.ValidationError(_("Invalid project"))
         return project
 
-    def clean_status(self):
-        """Clean product."""
-        status = self.cleaned_data.get('status', None)
-        if status:
-            self.cleaned_data['status'] = ToDo.Status.from_slug(status)
-        return status
+    # def clean_status(self):
+    #     """Clean product."""
+    #     status = self.cleaned_data.get('status', None)
+    #     if status:
+    #         self.cleaned_data['status'] = ToDo.Status.from_slug(status)
+    #     return status
 
     def clean_url(self):
         url = self.cleaned_data.get('url', '')

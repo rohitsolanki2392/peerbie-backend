@@ -16,7 +16,7 @@ from networks.views.members import MembershipVerification, MembershipReVerificat
 from generic.views.welcomes import WelcomeForMemberListView
 
 from generic.views.sections import SectionsListView, SectionDetailView,\
-    SectionContentDetailView
+    SectionContentDetailView, SectionsOrderView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView, SectionToDoListView
@@ -25,7 +25,7 @@ from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, Pee
     set_password_custom, \
     PeerBiePasswordResetConfirmView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
-from issues.views.projects import ProjectToDoListView, SectionProjectListView
+from issues.views.projects import ProjectToDoListView, SectionProjectListView, ProjectSectionListView
 from issues.views.todos import ToDoCountForDatesView
 
 urlpatterns = [
@@ -108,8 +108,11 @@ urlpatterns = [
     path('payments/', include('payments.urls', namespace='payments')),  # payments url
 
     path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
+    path('projects/<uuid:project_uid>/sections/', ProjectSectionListView.as_view(), name='project-sections'),
+
 
     path('sections/', SectionsListView.as_view(), name='section-list'),
+    path('sections/order/', SectionsOrderView.as_view(), name='section-order'),
     path('sections/<uuid:section_uid>/', SectionDetailView.as_view(), name='section-detail'),
     path('sections/<uuid:section_uid>/projects/', SectionProjectListView.as_view(), name='section-project'),
     path('sections/<uuid:section_uid>/todos/', SectionToDosListView.as_view(), name='section-todos'),

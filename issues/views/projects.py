@@ -15,6 +15,7 @@ from api.views import BaseView
 
 from networks.models import Network, Member, Channel
 from generic.models import Reminder
+from generic.serializers import SectionSerializer
 
 # from utils.helpers import get_privacy_filtered_results
 from folders.models import ToDoList
@@ -491,4 +492,15 @@ class SectionProjectListView(BaseView):
             section=section, project__isnull=False).order_by('order').values_list(
             'project_id', flat=True)
         queryset = Project.objects.filter(uid__in=project_uids)
+        return self.paginate(queryset)
+
+
+class ProjectSectionListView(BaseView):
+
+    serializer_class = SectionSerializer
+
+    def get(self, request, project_uid):
+        project = get_object_or_404(Project, pk=project_uid)
+        queryset = Section.objects.filter(project=project)
+        # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
         return self.paginate(queryset)

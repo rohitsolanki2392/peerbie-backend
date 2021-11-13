@@ -1,5 +1,5 @@
 import logging
-# import ast
+import ast
 # import operator
 # import math
 from functools import reduce
@@ -570,17 +570,14 @@ class ToDoDetailView(ToDoListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
+            todo = ToDo.objects.get(uid=todo_uid)
+            if todo.user == self.user:
+                serializer = ToDoSerializer(instance=todo)
+                return Response(serializer.data, status=status.HTTP_200_OK)
             queryset = ToDo.objects.filter(uid=todo_uid, visible_users=self.user).annotate_for_user(self.user)
             todo = queryset.first()
             if not todo:
-                raise ErrorBadRequest()
-            # if todo.user != self.user and todo.network and Member.objects.filter(
-            #         network=todo.network, user=self.user).exists():
-            #     member = Member.objects.filter(network=todo.network, user=self.user).first()
-            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
-            # todo = queryset.first()
-            # if not todo:
-            #     raise ErrorPermissions()
+                raise ErrorPermissions()
             serializer = ToDoSerializer(instance=todo)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
@@ -591,6 +588,7 @@ class ToDoDetailView(ToDoListView):
         # old_status = todo.status
         # self.check_resource_ownership(todo)
         data = self.data
+        status = data.get('status')
         if 'products' in data:
             data.pop('products')
 
@@ -669,6 +667,8 @@ class ToDoDetailView(ToDoListView):
                 todo.content_type = ContentType.objects.get(model=parent_content_type)
                 todo.content_uid = parent_content_uid
                 todo.type = ToDo.Types.SUB_TASK.value
+            if status == 'closed':
+                todo.status = ToDo.Status.CLOSED.value
             todo.save()
             if todolist:
                 FolderContents.objects.filter(
@@ -837,6 +837,7 @@ class ToDoForUserListView(BaseView):
 
         params = self.request.GET
         sorting = False
+        today = date.today()
 
         filter_name = params.get('type', None)
         filter_conditions = []
@@ -875,7 +876,6 @@ class ToDoForUserListView(BaseView):
 
             # queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
         if 'past' in params:
-            today = date.today()
             weekday = today.weekday()
             start_delta = timedelta(days=weekday, weeks=1)
             start_of_week = today - start_delta
@@ -965,6 +965,9 @@ class ToDoForUserListView(BaseView):
             filter_conditions.append(Q(assignee=self.user))
 
             # queryset = queryset.filter(assignee=self.user)
+        if 'start_day' in params:
+            # Add additional conditions here
+            filter_conditions.append(Q(Q(one_off__isnull=True) | Q(one_off__date__lte=today)))
 
         if 'assigned_user' in params:
             filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
@@ -997,7 +1000,7 @@ class ToDoForUserListView(BaseView):
                   repeat_cycle=Issue.RepeatCycles.WEEKLY.value) |
                 Q(closed_date__date=created_date.date()))
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.distinct().order_by('one_off', 'status', 'repeat_cycle', 'folder')
+            queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
         queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
         if 'reminder' in params:
@@ -1491,9 +1494,14 @@ class ToDoSubTasksView(BaseView):
             visible_users=self.user,
             content_type=ContentType.objects.get_for_model(todo),
             content_uid=todo_uid)
+        if request.GET.get('remove_section_tasks'):
+            sections = Section.objects.filter(todo=todo)
+            section_sub_tasks_uids = SectionAttachments.objects.filter(
+                section__in=sections).values_list('todo_id', flat=True)
+            queryset = queryset.exclude(uid__in=section_sub_tasks_uids)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
-        return self.paginate(queryset)
+        return self.paginate(queryset.order_by('order'))
 
 
 class SectionToDosListView(BaseView):
@@ -1506,3 +1514,20 @@ class SectionToDosListView(BaseView):
             section=section, todo__isnull=False).order_by('order').values_list('todo_id', flat=True)
         queryset = ToDo.all_objects.filter(uid__in=todos_uids)
         return self.paginate(queryset)
+
+
+class ToDoSubTasksOrderView(BaseView):
+
+    def post(self, request, todo_uid):
+        todo = get_object_or_404(ToDo, pk=todo_uid)
+        data = self.data.copy()
+        contents = data.get('contents', '{}')
+        contents = ast.literal_eval(contents)
+        if contents:
+            for item in contents:
+                if ToDo.sub_tasks.filter(uid=item['uid']).exists():
+                    sub_task = ToDo.sub_tasks.get(uid=item['uid'])
+                    if sub_task.content == todo:
+                        sub_task.order = int(item['order'])
+                        sub_task.save()
+        return Response(status=status.HTTP_200_OK)

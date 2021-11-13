@@ -1067,6 +1067,7 @@ class ToDo(models.Model, CacheableMixin):
     content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
     content = GenericForeignKey('content_type', 'content_uid')
     visible_users = models.ManyToManyField(User, blank=True)
+    order = models.SmallIntegerField(null=True, blank=True)
 
     @property
     def my_relations(self):
@@ -1596,8 +1597,8 @@ class Customer(models.Model, CacheableMixin):
     status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.OPEN.value)
     priority = models.IntegerField(choices=PriorityType.as_user_friendly(), default=PriorityType.NONE.value)
     # estimate = models.FloatField(default=0, blank=True, null=True)
-    # elapsed_time = models.FloatField(default=0, blank=True, null=True)
-    # development_time = models.FloatField(default=0, blank=True, null=True)
+    elapsed_time = models.FloatField(default=0, blank=True, null=True)
+    development_time = models.FloatField(default=0, blank=True, null=True)
     # number_of_opens = models.IntegerField(default=0, blank=True, null=True)
     open_date = models.DateTimeField(blank=True, null=True)
     in_progress_date = models.DateTimeField(blank=True, null=True)

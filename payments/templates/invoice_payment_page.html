@@ -1,0 +1,64 @@
+{% extends 'payment_base.html' %}
+{% block content %}
+
+
+    <div class="container">
+    <div class="row text-center">
+       <table class="table">
+  <thead>
+    <tr>
+      <th scope="col">#</th>
+      <th scope="col">Created</th>
+      <th scope="col">Amount Due</th>
+      <th scope="col">Amount Paid</th>
+      <th scope="col">Status</th>
+      <th scope="col">Billing Reason</th>
+      <th scope="col">View PDF</th>
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for invoice in invoices %}
+    <tr>
+        <td>{{invoice.number}}</td>
+        <td>{{ invoice.created|date:"D d M Y" }} {{ invoice.created|time:"H:i" }}</td>
+        <td>{{invoice.amount_due}} {{invoice.currency}}</td>
+        <td>{{invoice.amount_paid}}{{invoice.currency}}</td>
+        <td>{{invoice.status}} <small>(Attempts:-{{invoice.attempt_count}})</small></td>
+        <td>{{invoice.billing_reason}}</td>
+        <td><a href='{{invoice.invoice_pdf}}' target='_blank'>View PDF</a></td>
+        <td><button onclick="mark_paid('{{invoice.id}}')">Mark as Paid</button></td>
+
+    </tr>
+    {% endfor %}
+  <script>
+      function mark_paid(invoice_id){
+
+      var data = {
+            "invoice": invoice_id,
+            csrfmiddlewaretoken: '{{ csrf_token }}'
+         }
+         $.ajax({
+            type : "POST", // http method
+            data : data, // data sent with the post request
+
+            // handle a successful response
+            success : function(data) {
+                alert("Success "+ data.success+"\n"+data.message);
+            },
+
+            // handle a non-successful response
+            error:function (xhr, ajaxOptions, thrownError){
+                if(xhr.status==404) {
+                    alert(thrownError);
+                    }
+                }
+        });
+      }
+  </script>
+  </tbody>
+</table>
+
+	</div>
+      </div>
+{% endblock content %}

@@ -1152,19 +1152,54 @@ class NetworkCurrentPlan(models.Model):
         try:
             if not subscription:
                 subscription = self.get_subscription_from_stripe()
-            trial_end = datetime.fromtimestamp(subscription.get('trial_end') or 0)
-            if not self.had_trial:
-                trial_end = datetime.now() + timedelta(days=self.subscription_template.trial_period)
+            # trial_end = datetime.fromtimestamp(subscription.get('trial_end') or 0)
+            # if not self.had_trial:
+            #     trial_end = datetime.now() + timedelta(days=self.subscription_template.trial_period)
             stripe.Subscription.modify(self.stripe_subscription_id, trial_end='now')
-            if trial_end > datetime.now():
-                stripe.Subscription.modify(self.stripe_subscription_id, billing_cycle_anchor=trial_end)
-        except:
+            # if trial_end > datetime.now():
+            #     stripe.Subscription.modify(self.stripe_subscription_id, billing_cycle_anchor=trial_end)
+        except Exception as e:
+            print(e)
             pass
+
+    def mark_paid(self, invoice_id):
+        import stripe
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        success = True
+        try:
+            response = stripe.Invoice.pay(invoice_id, paid_out_of_band=True)
+        except Exception as e:
+            success = False
+            response = str(e)
+        return success, response
+
 
     @property
     def latest_invoice(self):
         invoice = self.get_invoice(self.get_parsed_subscription())
         return invoice.get('invoice_pdf')
+
+    def get_invoices(self):
+        import stripe
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        invoices_list = []
+        response = stripe.Invoice.list(subscription=self.stripe_subscription_id, status='open')
+        for invoice in response.get('data'):
+            invoices_list.append({
+                "id": invoice.get("id"),
+                "created": datetime.fromtimestamp(invoice.get("created"))if invoice.get("created") else None,
+                "period_start": datetime.fromtimestamp(invoice.get("period_start"))if invoice.get("period_start") else None,
+                "period_end": datetime.fromtimestamp(invoice.get("period_start"))if invoice.get("period_end") else None,
+                "amount_paid": invoice.get("amount_paid")/100,
+                "amount_due": invoice.get("amount_due")/100,
+                "currency": invoice.get("currency"),
+                "billing_reason": invoice.get("billing_reason"),
+                "number": invoice.get("number"),
+                "attempt_count": invoice.get("attempt_count"),
+                "status": invoice.get("status"),
+                "invoice_pdf": invoice.get("invoice_pdf"),
+            })
+        return invoices_list
 
     @property
     def paid_amount(self):
@@ -1436,6 +1471,7 @@ class NetworkCurrentPlan(models.Model):
         if subscription_template:
             change_plan = subscription_template != self.subscription_template
         self.check_and_reactivate()
+        self.handle_trial()
         if subscription_template and change_plan:
             if subscription_period:
                 response = Response(self.change_subscription_plan(subscription_template,

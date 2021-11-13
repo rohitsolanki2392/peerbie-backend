@@ -42,6 +42,7 @@ def send_sales_mail(network_name, admin_name, admin_phone, admin_email,
 def send_invoice_email(data):
     from_email = 'no-reply@peerbie.com'
     template_name = 'email/email_template.html'
+    invoice_type = data.get('type')
     data = data.get('data') or data
     invoice_number = data.get('object', {}).get('id')
     subscription_data = data.get('object', {}).get('subscription', {})
@@ -49,6 +50,7 @@ def send_invoice_email(data):
     amount_due = invoice_obj.get('amount_due', 0) or 0
     amount_paid = invoice_obj.get('amount_paid', 0) or 0
     amount_remaining = invoice_obj.get('amount_remaining', 0) or 0
+    payment_status = "Failed" if invoice_type == "invoice.payment_failed" else "Success"
     if amount_remaining == 0 and amount_paid == 0:
         print("Trial subscription")
         return False
@@ -84,10 +86,14 @@ def send_invoice_email(data):
         if network_plan.user.email:
             email = network_plan.user.email
 
-        subject = "PeerBie MyWork Payments"
+        message_body2 = "IMPORTANT: The balance will be automatically charged so you don’t need to take any action."
+
+        if payment_status == "Failed":
+            message_body2 = "IMPORTANT: Automatic Payment Was failed. Please update your card or pay using the link in the invoice attached."
+
+        subject = "PeerBie MyWork Payments {0}".format(payment_status)
         message_body1 = "Your PeerBie MyWork Workspace {0} invoice is available. " \
                         "Please find the PDF document <a href='{1}'>here</a> .".format(interval, invoice_url)
-        message_body2 = "IMPORTANT: The balance will be automatically charged so you don’t need to take any action."
         message_body3 = 'Have a billing question? <a href="mailto:sales@peerbie.com">Contact us</a> and include invoice number'
 
         context = {

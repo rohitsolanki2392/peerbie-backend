@@ -149,7 +149,14 @@ class SectionDetailView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         if 'delete_all' in params:
-            SectionAttachments.objects.filter(section=section).delete()
+            for sa in SectionAttachments.objects.filter(section=section):
+                if sa.project:
+                    sa.project.delete()
+                if sa.todolist:
+                    sa.todolist.delete()
+                if sa.todo:
+                    sa.todo.delete()
+                sa.delete()
         section.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

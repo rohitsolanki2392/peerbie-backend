@@ -107,6 +107,7 @@ class SectionDetailView(BaseView):
             section.project = project
 
         if contents:
+            SectionAttachments.objects.filter(section=section).delete()
             for item in contents:
                 if item['content_type'] == 'todo' and ToDo.all_objects.filter(
                         uid=item['content_uid']).exists():

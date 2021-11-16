@@ -1510,9 +1510,8 @@ class SectionToDosListView(BaseView):
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        todos_uids = SectionAttachments.objects.filter(
-            section=section, todo__isnull=False).order_by('order').values_list('todo_id', flat=True)
-        queryset = ToDo.all_objects.filter(uid__in=todos_uids)
+        queryset = [i.todo for i in SectionAttachments.objects.filter(
+            section=section).order_by('order') if i.todo]
         return self.paginate(queryset)
 
 

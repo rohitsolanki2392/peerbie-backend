@@ -589,6 +589,8 @@ class ToDoDetailView(ToDoListView):
         # self.check_resource_ownership(todo)
         data = self.data
         todo_status = data.get('status')
+        if not todo_status:
+            raise ErrorBadRequest('Please include status')
         if 'products' in data:
             data.pop('products')
 

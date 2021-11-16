@@ -583,6 +583,7 @@ class ToDoDetailView(ToDoListView):
 
     def put(self, request, todo_uid):
         todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
+        todo.delete_from_cache()
         todolist = None
         assigned_user = None
         # old_status = todo.status

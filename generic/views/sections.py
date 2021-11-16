@@ -29,7 +29,7 @@ class SectionsListView(BaseView):
     def get(self, request):
 
         queryset = Section.objects.filter(user=self.user)
-        return self.paginate(queryset)
+        return self.paginate(queryset.order_by('order'))
 
     def post(self, request):
         data = self.data

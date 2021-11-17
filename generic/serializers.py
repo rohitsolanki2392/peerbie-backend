@@ -360,7 +360,7 @@ class InviteSerializer(serializers.ModelSerializer, BaseSerializer):
 class SectionSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
-        data = self._simplified
+        data = self._simplified(obj)
         data.update({
             'subTaskCount': obj.sub_tasks_count,
             'projectCount': obj.project_count,

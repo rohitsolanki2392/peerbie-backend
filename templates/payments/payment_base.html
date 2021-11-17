@@ -29,6 +29,11 @@
                 <a class="btn btn-outline-primary" href="{% url 'auth_login' %}">Login</a>
             {% endif %}
         </div>
+         {% for message in messages %}
+    <li class="{{ message.tags }}">
+    {% if 'safe' in message.tags %}{{ message|safe }}{% else %}{{ message }}{% endif %}
+    </li>
+{% endfor %}
         {% block content %}
         {% endblock content %}
 

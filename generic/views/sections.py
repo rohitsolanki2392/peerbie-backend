@@ -86,7 +86,10 @@ class SectionDetailView(BaseView):
         data = self.data
         section = get_object_or_404(Section, pk=section_uid)
         contents = data.get('contents', '{}')
-        contents = ast.literal_eval(contents)
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
         name = data.get('name')
         slug = slugify(name)
         todo_uid = data.get('todo', None)
@@ -233,7 +236,10 @@ class SectionsOrderView(BaseView):
     def post(self, request):
         data = self.data.copy()
         contents = data.get('contents', '{}')
-        contents = ast.literal_eval(contents)
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
         if contents:
             for item in contents:
                 if Section.objects.filter(uid=item['uid']).exists():

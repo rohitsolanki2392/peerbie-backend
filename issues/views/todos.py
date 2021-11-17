@@ -1524,7 +1524,10 @@ class ToDoSubTasksOrderView(BaseView):
         todo = get_object_or_404(ToDo, pk=todo_uid)
         data = self.data.copy()
         contents = data.get('contents', '{}')
-        contents = ast.literal_eval(contents)
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
         if contents:
             for item in contents:
                 if ToDo.sub_tasks.filter(uid=item['uid']).exists():

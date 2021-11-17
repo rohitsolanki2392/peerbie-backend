@@ -359,22 +359,15 @@ class InviteSerializer(serializers.ModelSerializer, BaseSerializer):
 
 class SectionSerializer(BaseModelSerializer):
 
-    @cached
     def _summarized(self, obj):
-        return {
-            'uid': obj.uid,
-            'name': obj.name,
-            'user': self.get_user(obj),
-            'created': obj.created,
-            'network': obj.network_id,
-            'todo': obj.todo_id,
-            'project_count': obj.project_id,
+        data = self._simplified(obj)
+        data.update({
             'subTaskCount': obj.sub_tasks_count,
             'projectCount': obj.project_count,
             'todolistCount': obj.todolist_count,
             'order': obj.order
-
-        }
+        })
+        return data
 
     @cached
     def _simplified(self, obj):

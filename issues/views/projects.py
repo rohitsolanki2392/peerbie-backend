@@ -488,10 +488,8 @@ class SectionProjectListView(BaseView):
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        project_uids = SectionAttachments.objects.filter(
-            section=section, project__isnull=False).order_by('order').values_list(
-            'project_id', flat=True)
-        queryset = Project.objects.filter(uid__in=project_uids)
+        queryset = [i.project for i in SectionAttachments.objects.filter(
+            section=section).order_by('order') if i.project]
         return self.paginate(queryset)
 
 

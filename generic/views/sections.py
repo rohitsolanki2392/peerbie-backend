@@ -29,7 +29,7 @@ class SectionsListView(BaseView):
     def get(self, request):
 
         queryset = Section.objects.filter(user=self.user)
-        return self.paginate(queryset)
+        return self.paginate(queryset.order_by('order'))
 
     def post(self, request):
         data = self.data
@@ -86,7 +86,10 @@ class SectionDetailView(BaseView):
         data = self.data
         section = get_object_or_404(Section, pk=section_uid)
         contents = data.get('contents', '{}')
-        contents = ast.literal_eval(contents)
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
         name = data.get('name')
         slug = slugify(name)
         todo_uid = data.get('todo', None)
@@ -107,6 +110,8 @@ class SectionDetailView(BaseView):
             section.project = project
 
         if contents:
+            if 'update' not in data:
+                SectionAttachments.objects.filter(section=section).delete()
             for item in contents:
                 if item['content_type'] == 'todo' and ToDo.all_objects.filter(
                         uid=item['content_uid']).exists():
@@ -149,7 +154,14 @@ class SectionDetailView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         if 'delete_all' in params:
-            SectionAttachments.objects.filter(section=section).delete()
+            for sa in SectionAttachments.objects.filter(section=section):
+                if sa.project:
+                    sa.project.delete()
+                if sa.todolist:
+                    sa.todolist.delete()
+                if sa.todo:
+                    sa.todo.delete()
+                sa.delete()
         section.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -224,7 +236,10 @@ class SectionsOrderView(BaseView):
     def post(self, request):
         data = self.data.copy()
         contents = data.get('contents', '{}')
-        contents = ast.literal_eval(contents)
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
         if contents:
             for item in contents:
                 if Section.objects.filter(uid=item['uid']).exists():

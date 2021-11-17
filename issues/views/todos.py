@@ -583,12 +583,15 @@ class ToDoDetailView(ToDoListView):
 
     def put(self, request, todo_uid):
         todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
+        todo.delete_from_cache()
         todolist = None
         assigned_user = None
         # old_status = todo.status
         # self.check_resource_ownership(todo)
         data = self.data
-        status = data.get('status')
+        todo_status = data.get('status')
+        if not todo_status:
+            raise ErrorBadRequest('Please include status')
         if 'products' in data:
             data.pop('products')
 
@@ -667,7 +670,7 @@ class ToDoDetailView(ToDoListView):
                 todo.content_type = ContentType.objects.get(model=parent_content_type)
                 todo.content_uid = parent_content_uid
                 todo.type = ToDo.Types.SUB_TASK.value
-            if status == 'closed':
+            if todo_status == 'closed':
                 todo.status = ToDo.Status.CLOSED.value
             todo.save()
             if todolist:
@@ -1510,9 +1513,8 @@ class SectionToDosListView(BaseView):
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        todos_uids = SectionAttachments.objects.filter(
-            section=section, todo__isnull=False).order_by('order').values_list('todo_id', flat=True)
-        queryset = ToDo.all_objects.filter(uid__in=todos_uids)
+        queryset = [i.todo for i in SectionAttachments.objects.filter(
+            section=section).order_by('order') if i.todo]
         return self.paginate(queryset)
 
 
@@ -1522,7 +1524,10 @@ class ToDoSubTasksOrderView(BaseView):
         todo = get_object_or_404(ToDo, pk=todo_uid)
         data = self.data.copy()
         contents = data.get('contents', '{}')
-        contents = ast.literal_eval(contents)
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
         if contents:
             for item in contents:
                 if ToDo.sub_tasks.filter(uid=item['uid']).exists():

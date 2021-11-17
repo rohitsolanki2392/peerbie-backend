@@ -47,7 +47,10 @@ class ReminderForUserListView(GenericForUserListView):
         Reminder.objects.filter(
             content_uid=obj.content_uid, content_type=obj.content_type).delete()
         if reminder_option:
-            reminder_option = ast.literal_eval(reminder_option)
+            try:
+                reminder_option = ast.literal_eval(reminder_option)
+            except:
+                raise ErrorBadRequest('Invalid reminder_option')
             for item in reminder_option:
                 try:
                     reminder_option_key = Reminder.ReminderPeriod.from_slug(item)
@@ -65,7 +68,10 @@ class ReminderForUserListView(GenericForUserListView):
                     obj.save()
 
         if event_reminder_option:
-            event_reminder_option = ast.literal_eval(event_reminder_option)
+            try:
+                event_reminder_option = ast.literal_eval(event_reminder_option)
+            except:
+                raise ErrorBadRequest('Invalid event_reminder_option')
             for item in event_reminder_option:
                 try:
                     reminder_option_key = Reminder.EventReminderOptions.from_slug(item)

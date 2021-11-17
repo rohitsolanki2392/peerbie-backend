@@ -4,10 +4,12 @@ from datetime import datetime, timedelta
 
 import stripe
 from django.conf import settings  # new
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse, Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
+from django.urls import reverse
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView
@@ -18,6 +20,7 @@ from api.exceptions import ErrorBadRequest, ErrorPermissions
 from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
+from payments.forms import NetworkPlanForm
 from payments.models import Transaction, Currency, NetworkCurrentPlan, UserSubscriptionPlan
 from payments.serializers import TransactionSerializer, CurrentPlanSerializer, CurrentPlanSerializerForNormalUser
 from payments.tasks import send_sales_mail, send_invoice_email, send_request_dump_email
@@ -955,7 +958,8 @@ class InvoiceListView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update({
-            "invoices": self.network_current_plan.get_invoices()
+            "invoices": self.network_current_plan.get_invoices(),
+            'uid': kwargs.get('uid'),
         })
         return context
 
@@ -963,3 +967,34 @@ class InvoiceListView(LoginRequiredMixin, TemplateView):
         invoice_id = request.POST.get("invoice")
         success, response = self.network_current_plan.mark_paid(invoice_id)
         return JsonResponse({"success": success, "message": response})
+
+
+class InvoiceCreateView(LoginRequiredMixin, TemplateView):
+    template_name = 'invoice_create.html'
+    network_current_plan = None
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_staff or request.user.is_superuser:
+            self.network_current_plan = get_object_or_404(NetworkCurrentPlan, uid=kwargs.get('uid'))
+            return super().dispatch(request, *args, **kwargs)
+        return Http404()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            'uid': kwargs.get('uid'),
+            "form": NetworkPlanForm
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        form = NetworkPlanForm(request.POST)
+        print(form.is_valid())
+        subscription_template = form.cleaned_data.get('subscription_template')
+        seats_count = form.cleaned_data.get('seats')
+        subscription_period = form.cleaned_data.get('renewal_frequency')
+        response = self.network_current_plan.manage_plan(seats_count, subscription_template,
+                                                         subscription_period)
+
+        messages.add_message(request, messages.INFO, response)
+        return redirect(reverse('payments:subscriptions_invoice', kwargs={'uid': self.network_current_plan.uid}))

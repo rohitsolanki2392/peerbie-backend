@@ -1,0 +1,39 @@
+{% extends 'payment_base.html' %}
+{% block content %}
+
+
+    <div class="container">
+        <div class="row text-center">
+            <form action="" method="post">
+            {% csrf_token %}
+            <h2>Create New Invoice</h2>
+            <div class="form-group">
+
+                <label for="subscription_template">Select Plan</label>
+                <div class="form-control">
+
+                {{form.subscription_template}}
+                </div>
+            </div>
+            <div class="form-group">
+
+                <label for="seats">Select Seats</label>
+                <div class="form-control">
+
+                {{form.seats}}
+                </div>
+            </div>
+            <div class="form-group">
+
+                <label for="renewal_frequency">Select Interval</label>
+                <div class="form-control">
+                {{form.renewal_frequency}}
+
+                </div>
+            </div>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Create</button>
+            </form>
+
+        </div>
+      </div>
+{% endblock content %}

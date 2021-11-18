@@ -1,4 +1,6 @@
 from django import forms
+
+from network_settings.models import SubscriptionTemplate
 from uploads.fields import MultipleUploadField
 
 from payments.models import RewardTrigger
@@ -106,3 +108,10 @@ class RewardTriggerForm(forms.Form):
             reward_trigger = RewardTrigger()
         self.copy_values(reward_trigger)
         return reward_trigger
+
+
+class NetworkPlanForm(forms.Form):
+    subscription_template = forms.ModelChoiceField(queryset=SubscriptionTemplate.objects.filter(stripe_price_id__isnull=False))
+    seats = forms.IntegerField(min_value=1)
+    renewal_frequency = forms.ChoiceField(choices=SubscriptionTemplate.RenewalFreequencies.MONTHLY.as_user_friendly_slugs())
+

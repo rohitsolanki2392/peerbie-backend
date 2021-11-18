@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from celery.decorators import task
 from django.core.mail import EmailMessage, send_mail
 from django.template.loader import get_template
@@ -44,22 +46,18 @@ def send_invoice_email(data):
     template_name = 'email/email_template.html'
     invoice_type = data.get('type')
     data = data.get('data') or data
-    invoice_number = data.get('object', {}).get('id')
+    # invoice_number = data.get('object', {}).get('id')
+    invoice_number = data.get('object', {}).get('number')
     subscription_data = data.get('object', {}).get('subscription', {})
     invoice_obj = data.get('object', {})
     amount_due = invoice_obj.get('amount_due', 0) or 0
     amount_paid = invoice_obj.get('amount_paid', 0) or 0
+    is_paid = invoice_obj.get('paid')
     amount_remaining = invoice_obj.get('amount_remaining', 0) or 0
     if amount_remaining == 0 and amount_paid == 0:
         print("Trial subscription")
         return False
-    amount_due = invoice_obj.get('amount_due', 0) or 0
-    amount_paid = invoice_obj.get('amount_paid', 0) or 0
-    amount_remaining = invoice_obj.get('amount_remaining', 0) or 0
     payment_status = "Failed" if invoice_type == "invoice.payment_failed" else "Success"
-    if amount_remaining == 0 and amount_paid == 0:
-        print("Trial subscription")
-        return False
     if isinstance(subscription_data, dict):
         subscription_id = subscription_data.get('id')
     else:
@@ -77,12 +75,16 @@ def send_invoice_email(data):
         interval = 'Monthly' if interval == 'month' else 'Yearly' if interval == 'year' else ''
         invoice_url = invoice_obj.get('invoice_pdf')
         plan = "({0}) {1} seats {2} Package".format(interval, seats, network_plan.subscription_template.name)
+        if is_paid and payment_status != 'Failed':
+            amount_remaining = 0
+            amount_paid = amount_due
+
         table_data = {
             'Workspace Name': network_plan.network.name,
             'Plan': plan,
-            "Date": invoice_obj.get('created'),
+            "Date": datetime.fromtimestamp(invoice_obj.get('created')),
             'Invoice Number': invoice_number,
-            'Subscription Id': subscription_id,
+            # 'Subscription Id': subscription_id,
             'Payment Method': invoice_obj.get('default_payment_method'),
             'Amount Due': "{0} {1}".format(amount_due / 100, invoice_obj.get('currency')),
             'Amount Paid': "{0} {1}".format(amount_paid / 100, invoice_obj.get('currency')),

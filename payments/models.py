@@ -1371,18 +1371,22 @@ class NetworkCurrentPlan(models.Model):
         # else:
         #     self.network.points_earning = False
         # self.network.save()
-
-        if parsed_subscription.get('canceled_at'):
-            self.termination_request_date = datetime.fromtimestamp(parsed_subscription.get('canceled_at', 0))
-            self.termination_date = datetime.fromtimestamp(
-                parsed_subscription.get('cancel_at', 0) or parsed_subscription.get('ended_at', 0))
-        if not (parsed_subscription.get('cancel_at', 0) or parsed_subscription.get('ended_at', 0)):
+        cancelled_at = parsed_subscription.get('canceled_at')
+        cancel_at = parsed_subscription.get('cancel_at', 0)
+        ended_at = parsed_subscription.get('ended_at', 0)
+        if cancelled_at or ended_at:
+            self.termination_request_date = datetime.fromtimestamp(cancelled_at)
+            self.termination_date = datetime.fromtimestamp(cancel_at or ended_at)
+        if not (cancel_at and ended_at):
             self.termination_date = None
         self.save()
 
     def check_and_reactivate(self):
         if self.stripe_subscription_id:
-            stripe.Subscription.modify(self.stripe_subscription_id, cancel_at_period_end=False)
+            try:
+                stripe.Subscription.modify(self.stripe_subscription_id, cancel_at_period_end=False)
+            except InvalidRequestError:
+                pass
 
     def delete_stripe_subscription(self):
         """Delete a stripe subscription."""
@@ -1520,6 +1524,9 @@ def update_from_plan_from_stripe(plan_id, subscription, parsed_subscription):
         current_plan.termination_request_date = datetime.fromtimestamp(parsed_subscription.get('canceled_at', 0))
         current_plan.termination_date = datetime.fromtimestamp(parsed_subscription.get('cancel_at', 0))
         current_plan.cancelled = parsed_subscription.get('cancel_at_period_end', False)
+    if parsed_subscription.get('ended_at'):
+        current_plan.termination_date = datetime.fromtimestamp(parsed_subscription.get('ended_at', 0))
+
     # if subscription.get('plan', {}).get('active'):
     #     current_plan.termination_request_date = None
     current_plan.save()

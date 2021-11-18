@@ -5,7 +5,7 @@ from users.serializers import UserSerializer
 from django.contrib.contenttypes.models import ContentType
 
 from django.db.models import Q
-# from generic.models import Like
+from generic.models import Section
 # from generic.serializers import CommentSerializer, LikeSerializer
 # from users.models import get_user_full_name
 # from posts.models import Post
@@ -48,6 +48,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     open_count = serializers.SerializerMethodField()
     channel = serializers.JSONField(source='get_channel')
     total_count = serializers.SerializerMethodField()
+    section_count = serializers.SerializerMethodField()
 
     class Meta:
         """Defining serializer meta data."""
@@ -94,6 +95,10 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_total_count(self, obj):
         return self.issues(obj).count()
+
+    @cached
+    def get_section_count(self, obj):
+        return Section.objects.filter(project=obj).count(),
 
     @cached
     def get_open_count(self, obj):
@@ -216,7 +221,8 @@ class IssueSerializer(BaseIssueSerializer):
             'fix_date': obj.fix_date,
             'version_number': obj.version_number,
             'customer': obj.get_customer,
-            'comment_count': obj.comments.count()
+            'comment_count': obj.comments.count(),
+            'section_count': Section.objects.filter(todo=obj).count(),
         })
         return data
 

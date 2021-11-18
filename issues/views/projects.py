@@ -284,6 +284,12 @@ class ProjectToDoListView(BaseView):
         # author_queryset = queryset.filter(user=self.user)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         # queryset = queryset | author_queryset
+        if request.GET.get('remove_section_tasks'):
+            sections = Section.objects.filter(project=project)
+            section_sub_tasks_uids = SectionAttachments.objects.filter(
+                section__in=sections).values_list('todo_id', flat=True)
+            queryset = queryset.exclude(uid__in=section_sub_tasks_uids)
+
         queryset = self.filter_results(queryset=queryset)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
@@ -501,4 +507,4 @@ class ProjectSectionListView(BaseView):
         project = get_object_or_404(Project, pk=project_uid)
         queryset = Section.objects.filter(project=project)
         # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
-        return self.paginate(queryset)
+        return self.paginate(queryset.order_by('order'))

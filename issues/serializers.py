@@ -98,7 +98,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_section_count(self, obj):
-        return Section.objects.filter(project=obj).count(),
+        return Section.objects.filter(project=obj).count()
 
     @cached
     def get_open_count(self, obj):
@@ -222,7 +222,6 @@ class IssueSerializer(BaseIssueSerializer):
             'version_number': obj.version_number,
             'customer': obj.get_customer,
             'comment_count': obj.comments.count(),
-            'section_count': Section.objects.filter(todo=obj).count(),
         })
         return data
 
@@ -239,6 +238,7 @@ class ToDoSerializer(BaseModelSerializer):
             'order': obj.order,
             'my_relations': obj.my_relations,
             'comment_count': obj.comments.count(),
+            'section_count': Section.objects.filter(todo=obj).count(),
             'closed_sub_tasks': ToDo.sub_tasks.filter(
                 content_uid=obj.uid,
                 content_type=ContentType.objects.get_for_model(obj),

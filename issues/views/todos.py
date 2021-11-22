@@ -422,8 +422,8 @@ class ToDoListView(BaseView):
                     network = Network.objects.filter(uid=data.get('network')).first()
                     todo.network = network
                     self.network = network
-                if not data.get('status', None):
-                    todo.status = ToDo.Status.OPEN.value
+                # if not data.get('status', None):
+                #     todo.status = ToDo.Status.OPEN.value
                 todo.network = todolist.network
                 if data.get('closed_date'):
                     closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
@@ -1135,8 +1135,8 @@ class ToDoForUserListView(BaseView):
                     network = Network.objects.filter(uid=data.get('network')).first()
                     todo.network = network
                     self.network = network
-                if not data.get('status', None):
-                    todo.status = ToDo.Status.OPEN.value
+                # if not data.get('status', None):
+                #     todo.status = ToDo.Status.OPEN.value
                 if data.get('closed_date'):
                     closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
                     todo.closed_date = closed_date

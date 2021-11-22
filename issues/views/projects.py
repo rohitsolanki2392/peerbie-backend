@@ -1,3 +1,4 @@
+import ast
 from functools import reduce
 from datetime import datetime, date, timedelta
 import dateutil.parser as dparser
@@ -508,3 +509,22 @@ class ProjectSectionListView(BaseView):
         queryset = Section.objects.filter(project=project)
         # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
         return self.paginate(queryset.order_by('order'))
+
+
+class ProjectToDosOrderView(BaseView):
+    def post(self, request, project_uid):
+        project = get_object_or_404(Project, pk=project_uid)
+        data = self.data.copy()
+        contents = data.get('contents', '{}')
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
+        if contents:
+            for item in contents:
+                if ToDo.objects.filter(uid=item['uid']).exists():
+                    todo = ToDo.objects.get(uid=item['uid'])
+                    if todo.project == project:
+                        todo.order = int(item['order'])
+                        todo.save()
+        return Response(status=status.HTTP_200_OK)

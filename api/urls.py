@@ -25,7 +25,8 @@ from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, Pee
     set_password_custom, \
     PeerBiePasswordResetConfirmView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
-from issues.views.projects import ProjectToDoListView, SectionProjectListView, ProjectSectionListView
+from issues.views.projects import ProjectToDoListView, SectionProjectListView, \
+     ProjectSectionListView, ProjectToDosOrderView
 from issues.views.todos import ToDoCountForDatesView
 
 urlpatterns = [
@@ -70,8 +71,6 @@ urlpatterns = [
     path('todolists/<uuid:todolist_uid>/todos/', ToDoListView.as_view(), name='todolist-todos'),
     path('todolists/<uuid:todolist_uid>/todo_count_dates/', ToDoCountForDatesView.as_view(),
          name='network-todo-count'),
-    path('projects/<uuid:project_uid>/todo_count_dates/', ProjectToDoCountForDatesView.as_view(),
-         name='project-todo-count'),
 
     path('zoom-auth/', ZoomOauthView.as_view(), name='zoom_auth'),
     path('zoom-refresh/', ZoomTokenRefreshView.as_view(), name='zoom_refresh'),
@@ -106,6 +105,10 @@ urlpatterns = [
          name='registration-signup'),
 
     path('payments/', include('payments.urls', namespace='payments')),  # payments url
+
+    path('projects/<uuid:project_uid>/todo_count_dates/', ProjectToDoCountForDatesView.as_view(),
+         name='project-todo-count'),
+    path('projects/<uuid:project_uid>/todo_order/', ProjectToDosOrderView.as_view(), name='project-todos-order'),
 
     path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
     path('projects/<uuid:project_uid>/sections/', ProjectSectionListView.as_view(), name='project-sections'),

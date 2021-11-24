@@ -32,20 +32,20 @@ class ToDoAdmin(admin.ModelAdmin):
 class CustomerAdmin(admin.ModelAdmin):
     raw_id_fields = ('network', 'user')
 
-    fieldsets = (
-        ('Basic', {
-            'fields': ['user', 'assignee', 'title', 'description', 'network',
-                       'channel', 'status', 'priority']}),
-        ('Privacy', {
-            'fields': ['content_privacy', 'custom_privacy']}),  # project, product
-        ('Others', {
-            'fields': ['tags', 'mentioned_users', 'elapsed_time', 'development_time',
-                       'open_date', 'in_progress_date', 'fix_date', 'closed_date', 'share_url',
-                       'deal_size', 'currency', 'sales_channel', 'deal_type', 'customer_type', 'address',
-                       #one_off, , due_time estimated_time
-                    ]
-        })
-    )
+    # fieldsets = (
+    #     ('Basic', {
+    #         'fields': ['user', 'assignee', 'title', 'description', 'network',
+    #                    'channel', 'status', 'priority']}),
+    #     ('Privacy', {
+    #         'fields': ['content_privacy', 'custom_privacy']}),  # project, product
+    #     ('Others', {
+    #         'fields': ['tags', 'mentioned_users', 'elapsed_time', 'development_time',
+    #                    'open_date', 'in_progress_date', 'fix_date', 'closed_date', 'share_url',
+    #                    'deal_size', 'currency', 'sales_channel', 'deal_type', 'customer_type', 'address',
+    #                    #one_off, , due_time estimated_time
+    #                 ]
+    #     })
+    # )
 
     def get_urls(self):
         urls = super(CustomerAdmin, self).get_urls()

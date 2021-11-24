@@ -20,8 +20,6 @@ from django.contrib.staticfiles import finders
 from users.models import DailyLog, Profile
 from twilio.rest import Client, TwilioException
 
-
-
 PAYMENTS_SECRET = getattr(settings, 'PAYMENTS_SCRIPTS_SECRET')
 DEFAULT_RADIUS = D(mi=settings.DEFAULT_MAX_RADIUS_MI).m
 TWILIO_NO = settings.TWILIO_NO
@@ -29,7 +27,6 @@ TWILIO_ACCOUNT_SID = settings.TWILIO_ACCOUNT_SID
 TWILIO_AUTH_TOKEN = settings.TWILIO_AUTH_TOKEN
 
 logger = logging.getLogger('users.tasks')
-
 
 
 def call_email_script(url, name, data, on_success=""):
@@ -191,7 +188,7 @@ def send_welcome_email(user, network, password, country):
 @task
 def create_user_identity_in_mongo(user, insert=True):
     from users.serializers import ImageSerializer
-    
+
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
     db = client.PeerbieChatDB
     profile = Profile.objects.select_related('user', 'image').get(user_id=user)
@@ -222,19 +219,20 @@ def delete_user_info_from_mongo(user_id, network_id=None):
     """Remove user info from mongodb"""
 
     client = pymongo.MongoClient(settings.MONGO_MESSAGE_URI)
-    db = client.PeerbieChatDB 
+    db = client.PeerbieChatDB
 
     user = User.objects.get(id=user_id)
     mongo_user = db.users.find_one({"username": user.username})
 
-
     if not network_id:
         db.users.remove({"username": user.username})
-        db.conversations.update({ "participants": mongo_user['_id']}, 
-        {"$pull": {"participants": mongo_user['_id']}}, multi=True)
+        db.conversations.update(
+            {"participants": mongo_user['_id']},
+            {"$pull": {"participants": mongo_user['_id']}}, multi=True)
     else:
-        db.conversations.update({ "participants": mongo_user['_id'], "networkId": network_id}, 
-        {"$pull": {"participants": mongo_user['_id']}}, multi=True)
+        db.conversations.update(
+            {"participants": mongo_user['_id'], "networkId": network_id},
+            {"$pull": {"participants": mongo_user['_id']}}, multi=True)
 
         # db.conversations.remove({ "networkId": network_id, "user": mongo_user._id})
 
@@ -262,8 +260,9 @@ def send_no_activity_email(content, email, index):
 def unsubscribe_email(email):
     user = User.objects.filter(email=email).first()
     if user and user.profile:
-        user.profile.unsubscribe_mails=True
+        user.profile.unsubscribe_mails = True
         user.profile.save()
+
 
 @task
 def payment_reminder_email(email, language='tr'):
@@ -280,6 +279,7 @@ def payment_reminder_email(email, language='tr'):
     msg.content_subtype = 'html'
     msg.send()
 
+
 @task
 def account_deletion_reminder_email(email, language='tr'):
     """To remind users with networks whose plan expired 85 days ago."""
@@ -294,3 +294,11 @@ def account_deletion_reminder_email(email, language='tr'):
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()
+
+
+@task
+def send_info_email(data):
+    subject = 'Task updated by user' % data.get('updated_user')
+    message = 'Task %s has been updated from %s to %s' % (data.get('uid'), data.get('old_status'), data.get('status'))
+    email = EmailMessage(subject, message, to=['kishorekdty@gmail.com'])
+    email.send()

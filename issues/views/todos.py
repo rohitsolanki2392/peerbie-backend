@@ -752,11 +752,11 @@ class ToDoDetailView(ToDoListView):
             todo.delete_from_cache()
             serializer = ToDoSerializer(instance=todo)
             if old_status != todo_status:
-                send_info_email({
-                    'updated_user': self.user.get_full_name(),
-                    'uid': todo_uid,
-                    'old_status': old_status,
-                    'status': todo_status})
+                send_info_email.delay({
+                    'updated_user': str(self.user.get_full_name()),
+                    'uid': str(todo_uid),
+                    'old_status': str(old_status),
+                    'status': str(todo_status)})
 
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:

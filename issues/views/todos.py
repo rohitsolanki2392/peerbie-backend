@@ -40,7 +40,7 @@ from networks.models import Network, Member
 from network_settings.models import Location as NetworkLocation
 from folders.models import ToDoList, FolderContents
 # from users.models import Profile
-# from users.tasks import update_last_seen
+from users.tasks import send_info_email
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
@@ -586,7 +586,7 @@ class ToDoDetailView(ToDoListView):
         todo.delete_from_cache()
         todolist = None
         assigned_user = None
-        # old_status = todo.status
+        old_status = ToDo.Status.to_slug(todo.status)
         # self.check_resource_ownership(todo)
         data = self.data
         todo_status = data.get('status')
@@ -751,6 +751,13 @@ class ToDoDetailView(ToDoListView):
 
             todo.delete_from_cache()
             serializer = ToDoSerializer(instance=todo)
+            if old_status != todo_status:
+                send_info_email.delay({
+                    'updated_user': str(self.user.get_full_name()),
+                    'uid': str(todo_uid),
+                    'old_status': str(old_status),
+                    'status': str(todo_status)})
+
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)

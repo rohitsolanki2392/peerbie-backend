@@ -1751,7 +1751,7 @@ class ActiveMembersListView(BaseView):
                             created__date__range=[start_of_month, today]).first()
                 else:
                     post = Post.objects.filter(folder=todolist).first()
-                if not post:
+                if not post and todolist.status_post:
                     post = Post.create_todolist_post(todolist)
 
                 if UserActivityLog.objects.filter(

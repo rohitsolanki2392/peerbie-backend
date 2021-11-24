@@ -1402,7 +1402,7 @@ class RSVP(GenericBase):
 
 
 class Like(GenericBase):
-    __supported_types__ = (GalleryItem, Post, Comment, Location, Issue, Customer)
+    __supported_types__ = (GalleryItem, Post, Comment, Location, Issue, Customer, ToDo)
     __detail_view_name__ = 'user-likes-detail'
 
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)

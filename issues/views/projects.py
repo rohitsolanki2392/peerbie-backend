@@ -1,3 +1,4 @@
+import ast
 from functools import reduce
 from datetime import datetime, date, timedelta
 import dateutil.parser as dparser
@@ -284,7 +285,9 @@ class ProjectToDoListView(BaseView):
         # author_queryset = queryset.filter(user=self.user)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         # queryset = queryset | author_queryset
+        sort_by_order = False
         if request.GET.get('remove_section_tasks'):
+            sort_by_order = True
             sections = Section.objects.filter(project=project)
             section_sub_tasks_uids = SectionAttachments.objects.filter(
                 section__in=sections).values_list('todo_id', flat=True)
@@ -292,6 +295,8 @@ class ProjectToDoListView(BaseView):
 
         queryset = self.filter_results(queryset=queryset)
         queryset = queryset.annotate_for_user(self.user)
+        if sort_by_order:
+            queryset = queryset.order_by('order')
         return self.paginate(queryset)
 
     def filter_results(self, queryset):
@@ -455,7 +460,7 @@ class ProjectToDoListView(BaseView):
                   repeat_cycle=Issue.RepeatCycles.MONTHLY.value) |
                 Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=Issue.RepeatCycles.WEEKLY.value))
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.distinct().order_by('repeat_cycle')
+            queryset = queryset.distinct().order_by('repeat_cycle', 'order')
             return queryset
         queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
         if 'reminder' in params:
@@ -484,7 +489,7 @@ class ProjectToDoListView(BaseView):
             sorting = True
             queryset = queryset.order_by('title')
         if not sorting:
-            queryset = queryset.distinct().order_by('repeat_cycle')
+            queryset = queryset.distinct().order_by('order', 'repeat_cycle')
         return queryset
 
 
@@ -508,3 +513,22 @@ class ProjectSectionListView(BaseView):
         queryset = Section.objects.filter(project=project)
         # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
         return self.paginate(queryset.order_by('order'))
+
+
+class ProjectToDosOrderView(BaseView):
+    def post(self, request, project_uid):
+        project = get_object_or_404(Project, pk=project_uid)
+        data = self.data.copy()
+        contents = data.get('contents', '{}')
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
+        if contents:
+            for item in contents:
+                if ToDo.objects.filter(uid=item['uid']).exists():
+                    todo = ToDo.objects.get(uid=item['uid'])
+                    if todo.project == project:
+                        todo.order = int(item['order'])
+                        todo.save()
+        return Response(status=status.HTTP_200_OK)

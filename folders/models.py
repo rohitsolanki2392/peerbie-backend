@@ -139,7 +139,7 @@ class Folder(models.Model, CacheableMixin):
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     following_users = models.ManyToManyField(
-        User, related_name='following_users')
+        User, related_name='following_users', blank=True)
     description = models.TextField(null=True, blank=True)
     visible = models.BooleanField(default=True)
     channel = models.ForeignKey('networks.Channel', related_name='folder_channel',

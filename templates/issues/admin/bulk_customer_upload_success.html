@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+     <a href="../../../">{% trans "Home" %}</a> &rsaquo;
+     <a href="../../">Auth</a> &rsaquo;
+     <a href="../">Users</a> &rsaquo;
+     <a href="./">Upload CSV</a> &rsaquo;
+     {% trans 'Import CSV file for bulk user creation' %}
+</div>
+{% endblock %}
+
+{% block content %}
+
+<h5>Summary</h5> 
+Users added: {{ added_user_count }} <br />
+Existing users: {{ existing_user_count }} <br />
+Invalid emails: {{ invalid_email_count }} <br />
+
+{% if existing_users %}
+<h5>Existing Users</h5>
+{% for email in existing_users %}
+Line Number: {{ email.line_no }}, Email: {{ email.email }}<br />
+{% endfor %}
+{% endif %}
+
+{% if invalid_emails %}
+<h5>Invalid Emails</h5>
+{% for email in invalid_emails %}
+Line Number: {{ email.line_no }}, Email: {{ email.email }}<br />
+{% endfor %}
+{% endif %}
+
+{% endblock %}

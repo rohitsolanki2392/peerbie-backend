@@ -1,0 +1,59 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+{% load static %}
+{% load i18n admin_urls  admin_modify %}
+
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+     <a href="../../../">{% trans "Home" %}</a> &rsaquo;
+     <a href="../../">Issues</a> &rsaquo;
+     <a href="../">Customers</a> &rsaquo;
+     {% trans 'Import CSV file for bulk Customer creation' %}
+</div>
+
+{% endblock %}
+
+{% block content %}
+<!--<script src="https://ajax.googleapis.com/ajax/libs/jquery/2.2.4/jquery.min.js"></script>-->
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+<script>
+  django = django || {};
+  django.jQuery = django.jQuery || jQuery;
+  jQuery.noConflict();
+</script>
+{{ form.media }}
+
+<form action="" method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% for field in  form.visible_fields %}
+       {% if field.field.label == 'Network' %}
+       <p><label>{{field.field.label}}:</label> {{field}}
+           <a href="/admin/networks/network/?_to_field=uid&_popup=1" class="related-lookup" id="lookup_id_network" onclick="return showRelatedObjectLookupPopup(this);"> </a>&nbsp;<strong></strong>
+        {{field.errors}}</p>
+       {% else %}
+            <p><label>{{field.field.label}}:</label> {{field}} {{field.errors}}</p>
+        {% endif %}
+    {% endfor %}
+    <input type="submit" name="go" value="Go" />
+</form>
+<br>
+<h2>Info</h2>
+<table>
+<tr><th>Column name</th><th>Context</th><th>Explanation</th><th>Example</th></tr>
+  <tr><td>title</td><td>Generic</td><td>Title for Customer. </td><td>Radyo Sitesi Kurma</td></tr>
+  <tr><td>description</td><td>Generic</td><td>Description of Customer</td><td>Description Text</td></tr>
+  <tr><td>assignee</td><td>Generic</td><td>Username of assigned user</td><td>9012170121</td></tr>
+   <tr><td>priority</td><td>Generic</td><td>Priority p1/p2/p3/none</td><td>p1</td></tr>
+   <tr><td>products</td><td>Generic</td><td>List of uid products.<a href="/admin/issues/product/">Link</a></td><td>af94c031-382e-4b62-9171-cffd9620c131
+,af94c031-382e-4b62-9171-cffd9620c131</td></tr>
+   <tr><td>status</td><td>Generic</td><td>Status of customer open/in_progress/fixed/closed/pool/released</td><td>released</td></tr>
+   <tr><td>customer_type</td><td>Generic</td><td>Type of customer business/individual/non_profit/education/retail/health/government/municipality</td><td>business</td></tr>
+   <tr><td>deal_type</td><td>Generic</td><td>Type of deal none/post_sales/sales/services</td><td>post_sales</td></tr>
+   <tr><td>deal_size</td><td>Number</td><td>Deal size in decimal</td><td>10</td></tr>
+   <tr><td>currency</td><td>Currency Code</td><td>CODE of currency</td><td>USD</td></tr>
+   <tr><td>contact_number</td><td>Generic</td><td>Contact person number</td><td>9012170121</td></tr>
+   <tr><td>contact_name</td><td>Generic</td><td>Contact person  name</td><td>Semih Secer</td></tr>
+   <tr><td>contact_email</td><td>Contact person email</td><td>semih@peerbie.com</td></tr>
+</table>
+{% endblock %}

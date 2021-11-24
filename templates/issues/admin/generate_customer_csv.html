@@ -1,0 +1,89 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+{% load static %}
+{% load i18n admin_urls admin_modify %}
+
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+     <a href="../../../">{% trans "Home" %}</a> &rsaquo;
+     <a href="../../">Issue</a> &rsaquo;
+     <a href="../">Customers</a> &rsaquo;
+     {% trans 'Generate sample CSV file for bulk customer creation' %}
+</div>
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{{ form.media }}
+<form action="" method="post" >{% csrf_token %}
+    {% for field in  form.visible_fields %}
+       {% if field.field.label == 'Network' %}
+       <p><label>{{field.field.label}}:</label> {{field}}
+       <a href="/admin/networks/network/?_to_field=uid&_popup=1" class="related-lookup" id="lookup_id_network" onclick="return showRelatedObjectLookupPopup(this);"> </a>&nbsp;<strong></strong>
+        {{field.errors}}</p>
+       {% else %}
+            <p><label>{{field.label}}:</label> {{field}} {{field.errors}}</p>
+        {% endif %}
+    {% endfor %}
+    <input type="submit" name="go" value="Generate csv" />
+</form>
+<br>
+<div><i>The sample csv file contains dummy values for general fields except 'role_name'. Update it with real data or remove it before upload</i>.</div>
+<script >
+    function generic_drop_down(id){
+      var val = "#"+id;
+
+    }
+      setInterval(function() {
+          var data = $('#id_network').data("value"),
+              val = $('#id_network').val();
+
+          if (data !== val) {
+             $('#id_network').data("value", val);
+              $.ajax({
+                      url: '/admin/auth/user/get-roles/',
+                      data: {
+                        'network': val
+                      },
+                      dataType: 'json',
+                      success: function (data) {
+                              r = '<option value="">Select a Role</option>'
+                              $.each(data.roles, function (key, val) {
+                                  r+='<option  value="'+val.id+'">'+val.name+'</option>'
+                              });
+                              l = '<option value="">Select a Member Level</option>'
+                              $.each(data.levels, function (key, val) {
+                                  l+='<option value="'+val.id+'">'+val.name+'</option>'
+                              });
+                              $('#id_role').html(r)
+                              $('#id_level').html(l)
+
+                        }
+                    });
+              $.ajax({
+                      url: '/admin/auth/user/get-channels/',
+                      data: {
+                        'network': val
+                      },
+                      dataType: 'json',
+                      success: function (data) {
+                              channel = ''
+                              $.each(data.sub_networks, function (key, val) {
+                                  channel+='<option  value="'+val.uid+'">'+val.name+'</option>'
+                              });
+                              $('#id_channel').html(channel);
+
+                        }
+                    });
+          }
+      }, 100);
+      $("#select_all_channel_checkbox").change(function() {
+          if(this.checked) {
+            $("#id_channel option").prop('selected', true);
+          }else{
+            $("#id_channel option").prop('selected', false);
+          }
+      });
+    </script>
+{% endblock %}

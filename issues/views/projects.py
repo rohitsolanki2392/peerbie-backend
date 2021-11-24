@@ -456,7 +456,7 @@ class ProjectToDoListView(BaseView):
                   repeat_cycle=Issue.RepeatCycles.MONTHLY.value) |
                 Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=Issue.RepeatCycles.WEEKLY.value))
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.distinct().order_by('repeat_cycle')
+            queryset = queryset.distinct().order_by('repeat_cycle', 'order')
             return queryset
         queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
         if 'reminder' in params:
@@ -485,7 +485,7 @@ class ProjectToDoListView(BaseView):
             sorting = True
             queryset = queryset.order_by('title')
         if not sorting:
-            queryset = queryset.distinct().order_by('repeat_cycle')
+            queryset = queryset.distinct().order_by('order', 'repeat_cycle')
         return queryset
 
 

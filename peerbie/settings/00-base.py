@@ -50,7 +50,7 @@ INSTALLED_APPS = [
     'users',
     'utils',
     'reports',
-    'django_model_changes',
+    # 'django_model_changes',
 ]
 
 MIDDLEWARE = [

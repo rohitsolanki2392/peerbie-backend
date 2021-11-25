@@ -156,7 +156,7 @@ class Folder(models.Model, CacheableMixin):
     visible_users = models.ManyToManyField(User, blank=True)
 
     def __str__(self):
-        return "%s - %s" % (self.user.get_username(), self.name)
+        return "%s" % self.name
 
     def save(self, *args, **kwargs):
         super(Folder, self).save(*args, **kwargs)

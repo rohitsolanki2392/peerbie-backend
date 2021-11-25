@@ -20,6 +20,10 @@ class ToDoAdmin(admin.ModelAdmin):
     def get_user(self, obj):
         return obj.user.get_full_name()
 
+    class Meta:
+        model = ToDo
+        exclude = ('tags',)
+
 
 class CustomerAdmin(admin.ModelAdmin):
     raw_id_fields = ('network', 'user')

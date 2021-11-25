@@ -1643,6 +1643,7 @@ class Customer(models.Model, CacheableMixin):
             'reminder': getattr(self, 'rel_reminder', None)
         }
 
+
     def save(self, *args, **kwargs):
         super(Customer, self).save(*args, **kwargs)
         self.save_visible_users()

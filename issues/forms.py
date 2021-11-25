@@ -1,3 +1,5 @@
+import codecs
+
 import requests
 # import json
 import string
@@ -7,7 +9,7 @@ from bs4 import BeautifulSoup
 from django import forms
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
-from issues.models import Issue, Attachment, Project, Customer, ToDo
+from issues.models import Issue, Attachment, Project, Customer, ToDo, Product
 # from utils.forms.fields.datetime import TZAwareDateTimeField
 from uploads.fields import MultipleUploadField
 from uploads.models import Upload, Gallery
@@ -1370,3 +1372,75 @@ class ToDoForm(forms.Form):
             attachment = Attachment(todo=instance, upload=upload)
             attachment.type = Attachment.AttachmentTypes.from_slug(attachment_type)
             attachment.save()
+
+
+class CustomerCSVGenerateForm(forms.Form):
+
+    network = forms.CharField(label='Network', widget=forms.TextInput(
+        attrs={'class': 'vForeignKeyRawIdAdminField'}), required=True)
+
+    product = forms.ModelMultipleChoiceField(queryset=Product.objects.all(), label='product', required=False)
+    customer_type = forms.ChoiceField(choices=Customer.CustomerTypes.as_user_friendly_slugs(), label='customer_type', required=False)
+    customer_status = forms.ChoiceField(choices=Customer.Status.as_user_friendly_slugs(), label='customer_status', required=False)
+    deal_type = forms.ChoiceField(choices=Customer.DealTypes.as_user_friendly_slugs(), label='deal_type', required=False)
+    deal_size = forms.DecimalField(label='deal_size', required=False)
+    currency = forms.ModelMultipleChoiceField(queryset=Currency.objects.all(), label='currency', required=False)
+
+    class Media:
+        js = ('admin/js/admin/RelatedObjectLookups.js',)
+
+
+class CustomerAdminImportForm(forms.Form):
+    data_dict = {
+        'title': 'title',
+        'description': 'description',
+        'assignee': '9012345780',
+        'priority': 'P1',
+        'products': 'products',
+        'status': 'customer_status',
+        'customer_type': 'customer_type',
+        'deal_type': 'deal_type',
+        'deal_size': 'deal_size',
+        'currency': 'currency',
+        'contact_number': 'contact_number',
+        'contact_name': 'contact_name',
+        'contact_email': 'contact_email@example.com',
+    }
+    network = forms.CharField(label='Network', widget=forms.TextInput(
+        attrs={'class': 'vForeignKeyRawIdAdminField'}), required=True)
+    csv_file = forms.FileField(label='CSV File')
+
+    class Media:
+        js = ('admin/js/admin/RelatedObjectLookups.js',)
+
+    def clean_csv_file(self):
+        import csv
+        csv_file = self.cleaned_data['csv_file']
+
+        try:
+            csv.Sniffer().sniff(csv_file.read(102400).decode('UTF-8'))
+            csv_file.seek(0)
+        except Exception as e:
+            print(e)
+            raise forms.ValidationError("Upload a valid CSV file!")
+        try:
+            records = csv.DictReader(codecs.iterdecode(self.cleaned_data['csv_file'], 'utf-8'))
+        except Exception as e:
+            raise forms.ValidationError(e.message)
+        try:
+            no_of_fields = len(records.fieldnames)
+        except Exception as e:
+            raise forms.ValidationError(e.message)
+        if not all(i in records.fieldnames for i in list(self.data_dict.keys())):
+            raise forms.ValidationError(_("Please use the default CSV template!"))
+        for row in records:
+            if "".join(row.values()):
+                if len(row) > no_of_fields:
+                    raise forms.ValidationError(_("Line Number: %d :- Extra Column!!") % (records.line_num - 1,))
+                if len(row['contact_email']) > 75:
+                    raise forms.ValidationError(
+                        _("Line Number: %d :- Email length greater than 75!!") % (records.line_num - 1,))
+                if len(row['assignee']) <= 10:
+                    raise forms.ValidationError(
+                        _("Line Number: %d :- Invalid phone number(Should contain countrycode) Eg:19015145784, 1: country code, 19015145784 - phone no") % (records.line_num - 1,))
+        return csv_file

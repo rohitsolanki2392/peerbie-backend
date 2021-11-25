@@ -60,8 +60,10 @@ class Command(BaseCommand):
                     todo.created = todo.open_date = todo.modified = datetime.now()
                     todo.number_of_opens += 1
                     todo.closed_date = None
+                    todo.save()
                     todo.status = ToDo.Status.OPEN.value
                     todo.save()
+
             except Exception as e:
                 print (e)
                 pass

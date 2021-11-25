@@ -1686,7 +1686,7 @@ class ActiveMembersListView(BaseView):
 
             todos_uid = [str(uid) for uid in no_task_uids]
 
-            for todo in ToDo.objects.filter(uid__in=todos_uid):
+            for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                 if self.data.get('end'):
                     if todo.status != ToDo.Status.CLOSED.value:
                         todo.status = ToDo.Status.CLOSED.value
@@ -1788,7 +1788,7 @@ class ActiveMembersListView(BaseView):
                         _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
                         % {'total_time': total_time}
                 tasks_uids = []
-                for todo in ToDo.objects.filter(uid__in=todos_uid):
+                for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):
                         if todo.status != ToDo.Status.CLOSED.value:
                             todo.status = ToDo.Status.CLOSED.value

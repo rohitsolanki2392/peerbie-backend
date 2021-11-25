@@ -17,6 +17,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.contrib.postgres.search import SearchVector, SearchQuery
 # from django.template.defaultfilters import default
+# from django_model_changes import ChangesMixin
 
 from utils.cache.utils import cached
 from utils.cache.mixins import CacheableMixin

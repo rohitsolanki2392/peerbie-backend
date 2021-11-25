@@ -18,7 +18,7 @@ class PostAdmin(admin.ModelAdmin):
     search_fields = ('title', 'body', 'author__username', 'network__name')
     list_display = ('body', 'title', 'state', 'type', 'rating', 'created', 'modified')
     raw_id_fields = ['author', 'channel', 'network', 'city',
-                     'upload', 'folder', 'member', 'category']
+                     'upload', 'member', 'category']
     list_filter = ('type', 'network__network_type', 'state', Modified, Created, 'rating', 'welcome_post')
     # form = PostForm
 
@@ -28,7 +28,7 @@ class PostAdmin(admin.ModelAdmin):
         ('Details', {
             'fields': ['rating', 'channel', 'network', 'related_id',
                        'shareable', 'commentable', 'tags',
-                       'mentioned_users', 'member', 'folder']}),
+                       'mentioned_users', 'member']}),
         ('Privacy', {
             'fields': ['content_privacy', 'role_details', 'custom_privacy']
         }),

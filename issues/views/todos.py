@@ -840,6 +840,15 @@ class ToDoForUserListView(BaseView):
 
         queryset = queryset.distinct()
         queryset = self.filter_results(queryset=queryset)
+
+        if 'assigned' in params:
+            parent_uids = ToDo.sub_tasks.filter(
+                assignee=self.user, network=network).values_list(
+                'content_uid', flat=True)
+            parent_todos = ToDo.objects.filter(uid__in=parent_uids, network=network)
+            queryset = queryset | parent_todos
+            queryset = queryset.distinct()
+
         queryset = queryset.annotate_for_user(user)
         return self.paginate(queryset)
 

@@ -1915,11 +1915,18 @@ class UserStartDayTasks(BaseView):
                 tasks_uids.extend(user_log.tasks_uids)
         if not tasks_uids:
             raise ErrorBadRequest('User has not started day')
-        queryset = ToDo.objects.filter(network=network, open_date__lte=datetime.now()).filter(
+        queryset = ToDo.all_objects.filter(network=network, open_date__lte=datetime.now()).filter(
             Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
         queryset = queryset.order_by('folder', 'status')
-        return self.paginate(queryset)
+        resp = []
+        for i in queryset:
+            if i.content and i.content not in resp:
+                resp.append(i.content)
+            else:
+                resp.append(i)
+        # resp = [i for i in queryset if not i.content else i.content]
+        return self.paginate(resp)
 
 
 class UserItemsCountForDatesListView(BaseView):

@@ -1486,7 +1486,7 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
             return JsonResponse({"data": daily_tasks}, status=200)
 
 
-class ToDoSubTasksView(BaseView):
+class ToDoSubTasksView(ToDoListView, BaseView):
 
     serializer_class = ToDoSerializer
 
@@ -1510,7 +1510,11 @@ class ToDoSubTasksView(BaseView):
                 section__in=sections).values_list('todo_id', flat=True)
             queryset = queryset.exclude(uid__in=section_sub_tasks_uids)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = self.filter_results(queryset).select_related(
+            'assignee', 'folder', 'user', 'user__profile', 'channel', "network").prefetch_related(
+            'user__profile__image', 'assignee__profile__image')
         queryset = queryset.annotate_for_user(self.user)
+
         return self.paginate(queryset.order_by('order'))
 
 

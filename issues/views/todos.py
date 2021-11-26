@@ -3,6 +3,8 @@ import ast
 # import operator
 # import math
 from functools import reduce
+from itertools import chain
+
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 from django.db.models.functions.datetime import TruncDay
@@ -845,8 +847,8 @@ class ToDoForUserListView(BaseView):
             parent_uids = ToDo.sub_tasks.filter(
                 assignee=self.user, network=network).values_list(
                 'content_uid', flat=True)
-            parent_todos = ToDo.objects.filter(uid__in=parent_uids, network=network)
-            queryset = queryset | parent_todos
+            uids = chain(parent_uids, queryset.values_list('uid', flat=True))
+            queryset = ToDo.objects.filter(network=network, uid__in=uids)
             queryset = queryset.distinct()
 
         queryset = queryset.annotate_for_user(user)

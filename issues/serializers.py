@@ -96,7 +96,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_total_count(self, obj):
         return self.issues(obj).count()
 
-    @cached
+    # @cached
     def get_section_count(self, obj):
         return Section.objects.filter(project=obj).count()
 

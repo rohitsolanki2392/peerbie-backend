@@ -1923,9 +1923,9 @@ class UserStartDayTasks(BaseView):
         for i in queryset:
             if i.content and i.content not in resp:
                 resp.append(i.content)
-            else:
+            if not i.content:
                 resp.append(i)
-        # resp = [i for i in queryset if not i.content else i.content]
+        # resp = [i for i in resp if not i.content]
         return self.paginate(resp)
 
 

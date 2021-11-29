@@ -6,9 +6,11 @@ from django.contrib import admin, messages
 from django.db.models import F
 from django.urls import reverse
 from django.utils.safestring import mark_safe
+from stripe import Coupon
 
+from payments.forms import CouponCodeAdminForm
 from payments.models import (Transaction, NetworkCurrentPlan, RewardTrigger,
-                             Reward, PointTotal, DailyPoints, WeeklyPoints)
+                             Reward, PointTotal, DailyPoints, WeeklyPoints, CouponCode)
 
 admin.site.register([Transaction, RewardTrigger])
 
@@ -172,9 +174,16 @@ class UserPlanAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
 
+class CouponAdmin(admin.ModelAdmin):
+    list_display = ['code', 'network', 'active', 'expiry', 'stripe_coupon_code']
+    autocomplete_fields = ["network"]
+    form = CouponCodeAdminForm
+
+
 admin.site.register(Reward, RewardsAdmin)
 admin.site.register(PointTotal, TotalPointsAdmin)
 admin.site.register(DailyPoints, DailyPointsAdmin)
 admin.site.register(NetworkCurrentPlan, NetworkPlanAdmin)
 # admin.site.register(UsersCurrentPlan, UserPlanAdmin)
 admin.site.register(WeeklyPoints, WeeklyPointsAdmin)
+admin.site.register(CouponCode, CouponAdmin)

@@ -10,6 +10,7 @@ urlpatterns = [
     # path('cancel/', views.payment_cancel, name='payment_cancel'),
     # path('', views.PaymentView.as_view(), name='payment_home'),
     path('subscriptions/', views.SubscriptionViews.as_view(), name='subscriptions'),
+    path('coupons/', views.CouponValidateView.as_view(), name='coupons'),
     path('network_plans/<uuid:uid>/invoices/', views.InvoiceListView.as_view(), name='subscriptions_invoice'),
     path('network_plans/<uuid:uid>/invoices/add/', views.InvoiceCreateView.as_view(), name='create_invoice'),
     path('subscriptions/users/', views.IndividualSubscriptionViews.as_view(), name='user_subscriptions'),

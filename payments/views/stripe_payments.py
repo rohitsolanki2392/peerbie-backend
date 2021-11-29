@@ -21,7 +21,7 @@ from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
 from payments.forms import NetworkPlanForm
-from payments.models import Transaction, Currency, NetworkCurrentPlan, UserSubscriptionPlan
+from payments.models import Transaction, Currency, NetworkCurrentPlan, UserSubscriptionPlan, CouponCode
 from payments.serializers import TransactionSerializer, CurrentPlanSerializer, CurrentPlanSerializerForNormalUser
 from payments.tasks import send_sales_mail, send_invoice_email, send_request_dump_email
 from users.serializers import UserSerializer
@@ -517,10 +517,18 @@ class ActiveTransactions(BaseView):
         subscription_template_id = request.POST.get('subscription_template')
         payment_id = request.POST.get('payment_id')
         seats_count = request.POST.get('seats', 0)
+        coupon_code = request.POST.get('coupon')
         if not network_uid:
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
         network = get_object_or_404(Network, uid=network_uid)
+        stripe_coupon_code = None
+        coupon_obj = None
+        if coupon_code:
+            coupon_obj = get_object_or_404(CouponCode, code=coupon_code)
+            stripe_coupon_code = coupon_obj.stripe_coupon_code
+            if not coupon_obj.is_valid(network):
+                return JsonResponse({'error': 'Invalid Coupon'}, status=400)
         subscription = current_plan.get_subscription_from_stripe()
         if not subscription:
             raise ErrorBadRequest(_("There is no subscription for this network"))
@@ -552,7 +560,11 @@ class ActiveTransactions(BaseView):
         except ValueError:
             seats_count = 0
         actions_append, response = current_plan.manage_plan(seats_count, subscription_template,
-                                                            subscription_period, payment_id=payment_id)
+                                                            subscription_period, payment_id=payment_id,
+                                                            coupon_code=stripe_coupon_code)
+        if coupon_obj:
+            current_plan.save_coupon_transaction(seats=seats_count, coupon=coupon_obj,
+                                                 subscription_period=subscription_period)
         actions.append(actions_append)
         if action == 'cancel':
             if not current_plan.stripe_subscription_id:
@@ -647,6 +659,14 @@ class SubscriptionViews(BaseView):
         ).exists() or network.admin == self.user):
             raise ErrorPermissions()
         stripe_price_id = ''
+        coupon_code = request.POST.get('coupon')
+        coupon_obj = None
+        stripe_coupon_code = None
+        if coupon_code:
+            coupon_obj = get_object_or_404(CouponCode, code=coupon_code)
+            stripe_coupon_code = coupon_obj.stripe_coupon_code
+            if not coupon_obj.is_valid(network):
+                return JsonResponse({'error': 'Invalid Coupon'}, status=400)
         if not subscription_period or subscription_period not in SubscriptionTemplate.RenewalFreequencies.as_slugs():
 
             raise ErrorBadRequest(_("Renewal frequency is required"))
@@ -734,7 +754,11 @@ class SubscriptionViews(BaseView):
 
             if current_plan and active:
                 actions, response = current_plan.manage_plan(seats_count, subscription_template,
-                                                             subscription_period, payment_method_id)
+                                                             subscription_period, payment_method_id,
+                                                             coupon_code=stripe_coupon_code)
+                if coupon_obj:
+                    current_plan.save_coupon_transaction(seats=seats_count,coupon=coupon_obj,
+                                                         subscription_period=subscription_period)
                 if response:
                     response.data.update({'actions': actions})
                     return response
@@ -743,7 +767,8 @@ class SubscriptionViews(BaseView):
                                                                        payment_method_id=payment_method_id,
                                                                        currency=currency,
                                                                        seats_count=seats_count,
-                                                                       interval=subscription_period)
+                                                                       interval=subscription_period,
+                                                                       coupon_code=stripe_coupon_code)
                 existing_plan = False
             if response.get('subscription'):
                 data = {
@@ -763,6 +788,9 @@ class SubscriptionViews(BaseView):
                                                                  stripe_subscription_id__isnull=False
                                                                  ).first()
                 if current_plan:
+                    if coupon_obj:
+                        current_plan.save_coupon_transaction(seats=seats_count,coupon=coupon_obj,
+                                                             subscription_period=subscription_period)
                     summarized_data = current_plan.get_subscription_summarized() or {}
                     data.update({
                         'subscription_stripe_data': summarized_data,
@@ -998,3 +1026,18 @@ class InvoiceCreateView(LoginRequiredMixin, TemplateView):
 
         messages.add_message(request, messages.INFO, response)
         return redirect(reverse('payments:subscriptions_invoice', kwargs={'uid': self.network_current_plan.uid}))
+
+
+class CouponValidateView(BaseView):
+
+    def get(self, request, *args, **kwargs):
+        network_uid = request.GET.get('network')
+        coupon_code = request.GET.get('coupon')
+        network = get_object_or_404(Network, uid=network_uid)
+        coupon = get_object_or_404(CouponCode, code=coupon_code)
+        if coupon.is_valid(network):
+            return JsonResponse({
+                'valid': True,
+                'percent_off': coupon.get_percent_discount()
+            }, status=200)
+        return JsonResponse({'error': 'Invalid Coupon'}, status=400)

@@ -9,6 +9,7 @@ from uuid import UUID
 import datetime as dt
 from datetime import datetime, timedelta, date
 
+import stripe
 from django.db.models.functions import Cast
 from django.dispatch import receiver
 # from uuidfield import UUIDField
@@ -21,6 +22,7 @@ from django.db.models import Q, QuerySet, FloatField, Sum
 # from django.db.models import QuerySet
 
 from django.contrib.postgres.fields import ArrayField, JSONField
+from stripe.error import InvalidRequestError
 
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import SortedDict
@@ -242,6 +244,10 @@ class Network(GeoObject, CacheableMixin):
     privacy_settings = JSONField(null=True, blank=True)
     points_table_privacy = models.IntegerField(default=0, choices=PointsTablePrivacyChoices.as_user_friendly())
     notification_settings = models.IntegerField(default=1, choices=NotificationSettings.as_user_friendly())
+    # To handle stripe subscriptions.
+    stripe_customer_id = models.CharField(max_length=240, null=True, blank=True)
+    stripe_payments_dump = models.TextField(blank=True, null=True)
+    stripe_account_dump = models.TextField(blank=True, null=True)
 
     def __str__(self):
         return self.name
@@ -396,6 +402,130 @@ class Network(GeoObject, CacheableMixin):
         if not self.name_en and self.name_tr:
             self.name = self.name_tr
         super(Network, self).save(*args, **kwargs)
+
+    #  ### Moving stripe user account to network to handle deleted admin or multiple admins.
+
+    def get_stripe_customer_id(self):
+        if not self.stripe_customer_id:
+            user = self.admin
+            if not getattr(user, 'email', None):
+                admin = Member.objects.filter(network=self, type=Member.Types.Admin.value,
+                                              user__email__isnull=False).exclude(user__email='').first()
+                user = admin if admin else user
+            stripe.api_key = settings.STRIPE_SECRET_KEY
+            if user.email:
+                customer = stripe.Customer.create(
+                    email=user.email)
+                self.stripe_customer_id = customer.id
+                self.save()
+            else:
+                customer = stripe.Customer.create(
+                    email=f"{self.name}_test@peerbie.com")
+                self.stripe_customer_id = customer.id
+                self.save()
+        return self.stripe_customer_id
+
+    def get_stripe_account(self, use_cached=False):
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        if use_cached and self.stripe_account_dump:
+            try:
+                return json.loads(self.stripe_account_dump)
+            except json.JSONDecodeError:
+                pass
+            except TypeError:
+                pass
+        user_data = stripe.Customer.retrieve(id=self.get_stripe_customer_id())
+        self.stripe_account_dump = json.dumps(user_data)
+        self.save()
+        return user_data
+
+    def get_stripe_payment_method(self, payment_method_id=None, update=True):
+        if payment_method_id:
+            stripe.api_key = settings.STRIPE_SECRET_KEY
+            return stripe.PaymentMethod.retrieve(payment_method_id)
+        if not update and self.stripe_payments_dump:
+            try:
+                return json.loads(self.stripe_payments_dump)
+            except json.JSONDecodeError:
+                pass
+            except TypeError:
+                pass
+        if self.stripe_customer_id:
+            stripe.api_key = settings.STRIPE_SECRET_KEY
+            cards = stripe.PaymentMethod.list(
+                customer=self.stripe_customer_id,
+                type="card")
+            try:
+                card = cards.get('data')[0]
+                self.stripe_payments_dump = json.dumps(card)
+                self.save()
+                return card
+            except Exception:
+                return {}
+        return {}
+
+    def update_stripe_payment(self, payment_method_id):
+        if not self.stripe_customer_id:
+            res = self.get_stripe_account()
+        if self.stripe_customer_id:
+            stripe.api_key = settings.STRIPE_SECRET_KEY
+            # Attach the payment method to the customer
+            try:
+                stripe.PaymentMethod.attach(
+                    payment_method_id,
+                    customer=self.stripe_customer_id,
+                )
+                # Set the default payment method on the customer
+                stripe.Customer.modify(
+                    self.stripe_customer_id,
+                    invoice_settings={
+                        'default_payment_method': payment_method_id,
+                    },
+                )
+                return True, ''
+            except InvalidRequestError as e:
+                return False, e
+        return False, ''
+
+    def parse_stripe_data(self, response=None, use_cached=False):
+        valid_data = ['name', 'email', 'phone', 'address', 'shipping']
+        if not response and self.stripe_customer_id:
+            response = self.get_stripe_account(use_cached=use_cached)
+        response_data = {"id": response.get('id')}
+        for key in valid_data:
+            response_data[key] = response.get(key)
+        return response_data
+
+    def update_stripe_data(self, post_data):
+        valid_data = ['name', 'email', 'phone', 'address', 'shipping']
+        customer_id = self.get_stripe_customer_id()
+        try:
+            data = {}
+            for key in post_data.keys():
+                if key in valid_data:
+                    data[key] = post_data.get(key)
+
+            response = stripe.Customer.modify(customer_id, **data)
+            return self.parse_stripe_data(response)
+
+        except InvalidRequestError:
+            sample = {
+                "email": "email",
+                "name": "name",
+                "phone": "phone",
+                "address": {
+                    "city": "city",
+                    "country": "Two-letter country code (ISO 3166-1 alpha-2)",
+                    "line1": "line1",
+                    "line2": "line2",
+                    "postal_code": "postal_code",
+                    "state": "state"
+                },
+                "shipping": {
+                    "address": {}
+                }
+            }
+            return {"error": "Invalid Data", "sample": sample}
 
 
 class MemberQueryset(gismodels.QuerySet):

@@ -3,7 +3,7 @@ from django import forms
 from network_settings.models import SubscriptionTemplate
 from uploads.fields import MultipleUploadField
 
-from payments.models import RewardTrigger
+from payments.models import RewardTrigger, CouponCode
 
 
 class RewardTriggerForm(forms.Form):
@@ -114,4 +114,15 @@ class NetworkPlanForm(forms.Form):
     subscription_template = forms.ModelChoiceField(queryset=SubscriptionTemplate.objects.filter(stripe_price_id__isnull=False))
     seats = forms.IntegerField(min_value=1)
     renewal_frequency = forms.ChoiceField(choices=SubscriptionTemplate.RenewalFreequencies.MONTHLY.as_user_friendly_slugs())
+
+
+class CouponCodeAdminForm(forms.ModelForm):
+    stripe_coupon_code = forms.ChoiceField(choices=CouponCode.get_stripe_coupons())
+    code = forms.CharField(initial=CouponCode.generate_coupon_code)
+
+    class Meta:
+        model = CouponCode
+        fields = ['code', 'stripe_coupon_code', 'network', 'expiry', 'active', 'is_global']
+
+
 

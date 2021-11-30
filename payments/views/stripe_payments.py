@@ -7,12 +7,13 @@ from django.conf import settings  # new
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
+from django.forms import forms
 from django.http import HttpResponse, JsonResponse, Http404
 from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
-from django.views.generic import TemplateView
+from django.views.generic import TemplateView, FormView
 from rest_framework.response import Response
 # from stripe.error import InvalidRequestError
 
@@ -997,34 +998,58 @@ class InvoiceListView(LoginRequiredMixin, TemplateView):
         return JsonResponse({"success": success, "message": response})
 
 
-class InvoiceCreateView(LoginRequiredMixin, TemplateView):
+class InvoiceCreateView(LoginRequiredMixin, FormView):
     template_name = 'invoice_create.html'
     network_current_plan = None
+    form_class = NetworkPlanForm
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_staff or request.user.is_superuser:
-            self.network_current_plan = get_object_or_404(NetworkCurrentPlan, uid=kwargs.get('uid'))
-            return super().dispatch(request, *args, **kwargs)
-        return Http404()
+            if not self.network_current_plan:
+                self.network_current_plan = NetworkCurrentPlan.objects.filter(uid=kwargs.get('uid')).first()
+            return super(InvoiceCreateView, self).dispatch(request, *args, **kwargs)
+        # return Http404()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update({
             'uid': kwargs.get('uid'),
-            "form": NetworkPlanForm
+            # 'network': self.network
+            # "form": NetworkPlanForm
         })
         return context
 
-    def post(self, request, *args, **kwargs):
-        form = NetworkPlanForm(request.POST)
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['network'] = self.network_current_plan.network
+        return kwargs
+
+    def form_valid(self, form):
         print(form.is_valid())
         subscription_template = form.cleaned_data.get('subscription_template')
+        # coupon_code = form.cleaned_data.get('coupon_code')
         seats_count = form.cleaned_data.get('seats')
+        stripe_coupon_code = form.cleaned_data.get('coupon_code')
+        print(stripe_coupon_code)
+        # coupon_obj = None
+        # if coupon_code:
+        #     coupon_obj = CouponCode.objects.filter(code=coupon_code).first()
+        #     stripe_coupon_code = getattr(coupon_obj, 'stripe_coupon_code', None)
+        #     if not coupon_obj:
+        #         form.add_error('coupon_code', 'Invalid coupon code')
+        #         return render(request, template_name=self.template_name, context={
+        #             'uid': kwargs.get('uid'), "form": form})
+        #     if coupon_obj and not coupon_obj.is_valid(self.network_current_plan.network):
+        #         form.add_error('coupon_code', 'Invalid coupon code')
+        #         return render(request, template_name=self.template_name, context={
+        #             'uid': kwargs.get('uid'), "form": form})
         subscription_period = form.cleaned_data.get('renewal_frequency')
         response = self.network_current_plan.manage_plan(seats_count, subscription_template,
-                                                         subscription_period)
-
-        messages.add_message(request, messages.INFO, response)
+                                                         subscription_period, coupon_code=stripe_coupon_code)
+        if stripe_coupon_code:
+            self.network_current_plan.save_coupon_transaction(seats=seats_count, coupon=stripe_coupon_code,
+                                                              subscription_period=subscription_period)
+        messages.add_message(self.request, messages.INFO, response)
         return redirect(reverse('payments:subscriptions_invoice', kwargs={'uid': self.network_current_plan.uid}))
 
 

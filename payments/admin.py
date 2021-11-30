@@ -175,8 +175,8 @@ class UserPlanAdmin(admin.ModelAdmin):
 
 
 class CouponAdmin(admin.ModelAdmin):
-    list_display = ['code', 'network', 'active', 'expiry', 'stripe_coupon_code']
-    autocomplete_fields = ["network"]
+    list_display = ['code', 'name', 'network_type', 'country', 'active', 'expiry']
+    autocomplete_fields = ["network", "country"]
     form = CouponCodeAdminForm
 
 

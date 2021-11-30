@@ -15,7 +15,7 @@ from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 
 from django.conf import settings
-from django.db.models import QuerySet
+from django.db.models import QuerySet, Q
 # from django.dispatch import receiver
 from django.utils.translation import ugettext as _
 
@@ -984,6 +984,8 @@ class NetworkCurrentPlan(models.Model):
     def save_coupon_transaction(self, coupon, seats, subscription_period):
         if isinstance(subscription_period, str):
             subscription_period = SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period)
+        if isinstance(coupon, str):
+            coupon = CouponCode.objects.filter(Q(stripe_coupon_code=coupon) | Q(code=coupon)).first()
         CouponRedeem.objects.create(coupon=coupon, subscription_template=self.subscription_template,
                                     seats=seats, renewal_freequency=subscription_period,
                                     stripe_subscription_id=self.stripe_subscription_id,network_plan=self)
@@ -1206,29 +1208,35 @@ class NetworkCurrentPlan(models.Model):
 
     @property
     def latest_invoice(self):
-        invoice = self.get_invoice(self.get_parsed_subscription())
-        return invoice.get('invoice_pdf')
+        try:
+            invoice = self.get_invoice(self.get_parsed_subscription())
+            return invoice.get('invoice_pdf')
+        except:
+            pass
 
     def get_invoices(self):
         import stripe
         stripe.api_key = settings.STRIPE_SECRET_KEY
         invoices_list = []
-        response = stripe.Invoice.list(subscription=self.stripe_subscription_id, status='open')
-        for invoice in response.get('data'):
-            invoices_list.append({
-                "id": invoice.get("id"),
-                "created": datetime.fromtimestamp(invoice.get("created"))if invoice.get("created") else None,
-                "period_start": datetime.fromtimestamp(invoice.get("period_start"))if invoice.get("period_start") else None,
-                "period_end": datetime.fromtimestamp(invoice.get("period_start"))if invoice.get("period_end") else None,
-                "amount_paid": invoice.get("amount_paid")/100,
-                "amount_due": invoice.get("amount_due")/100,
-                "currency": invoice.get("currency"),
-                "billing_reason": invoice.get("billing_reason"),
-                "number": invoice.get("number"),
-                "attempt_count": invoice.get("attempt_count"),
-                "status": invoice.get("status"),
-                "invoice_pdf": invoice.get("invoice_pdf"),
-            })
+        try:
+            response = stripe.Invoice.list(subscription=self.stripe_subscription_id, status='open')
+            for invoice in response.get('data'):
+                invoices_list.append({
+                    "id": invoice.get("id"),
+                    "created": datetime.fromtimestamp(invoice.get("created"))if invoice.get("created") else None,
+                    "period_start": datetime.fromtimestamp(invoice.get("period_start"))if invoice.get("period_start") else None,
+                    "period_end": datetime.fromtimestamp(invoice.get("period_start"))if invoice.get("period_end") else None,
+                    "amount_paid": invoice.get("amount_paid")/100,
+                    "amount_due": invoice.get("amount_due")/100,
+                    "currency": invoice.get("currency"),
+                    "billing_reason": invoice.get("billing_reason"),
+                    "number": invoice.get("number"),
+                    "attempt_count": invoice.get("attempt_count"),
+                    "status": invoice.get("status"),
+                    "invoice_pdf": invoice.get("invoice_pdf"),
+                })
+        except:
+            pass
         return invoices_list
 
     @property
@@ -1542,9 +1550,28 @@ class NetworkCurrentPlan(models.Model):
                     actions.append('Seat Count Updated')
                 else:
                     raise ErrorBadRequest(_('Total Seats must be higher than zero'))
-            else:
+            else: # No change happens here. Just payment plan is updated
                 actions.append('No change in plan')
-                response = Response()
+                price_id = ''
+                try:
+                    if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                            SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+                        price_id = subscription_template.get_yearly_price_id()
+                    elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                            SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+                        price_id = subscription_template.get_monthly_price_id()
+                except:
+                    pass
+
+                action_string = "Updated payment method" if payment_id else "No change"
+                data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value,
+                                               self.get_subscription_from_stripe(),
+                                               subscription_template=self.subscription_template,
+                                               seats=0, stripe_charge_id=price_id,
+                                               action_string=action_string, payment_method_id=payment_id)
+                response_data = {'transaction_id': data.get('transaction_id')}
+                response_data.update(self.get_subscription_summarized())
+                response = Response(response_data)
         return actions, response
 
 
@@ -2327,10 +2354,16 @@ class UserSubscriptionPlan(models.Model):
 
 class CouponCode(models.Model):
     created = models.DateTimeField(default=datetime.utcnow)
+    name = models.CharField(max_length=128, null=True)
     code = models.CharField(max_length=128, unique=True)
     network = models.ForeignKey(
         'networks.Network', related_name='coupon_codes', null=True, blank=True,
         on_delete=models.CASCADE)
+    network_type = models.IntegerField(default=0, choices=[(settings.CONFIGURATIONS[i]['value'], i.title())
+                                                           for i in settings.CONFIGURATIONS.keys()],
+                                       verbose_name='Network Types')
+    country = models.ForeignKey(
+        'geo.Country', related_name='country_coupons', null=True, blank=True, on_delete=models.SET_NULL)
     expiry = models.DateTimeField(null=True, blank=True)
     stripe_coupon_code = models.CharField(max_length=240)
     active = models.BooleanField(default=True)
@@ -2347,10 +2380,14 @@ class CouponCode(models.Model):
     def is_valid(self, network):
         if self.active:
             if not self.is_global:
+                if network.network_type != self.network_type:
+                    return False
+                if self.country and network.country != self.country:
+                    return False
                 if self.network and self.network != network:
                     return False
                 if self.expiry:
-                    return self.expiry > datetime.now()
+                    return self.esxpiry > datetime.now()
             return True
         return False
 
@@ -2376,7 +2413,8 @@ class CouponRedeem(models.Model):
         'network_settings.SubscriptionTemplate', related_name='coupon_redeemed', null=True, blank=True,
         on_delete=models.CASCADE)
     seats = models.IntegerField(default=1)
-    renewal_freequency = models.IntegerField(default=0, choices=SubscriptionTemplate.RenewalFreequencies.as_user_friendly())
+    renewal_freequency = models.IntegerField(default=0, blank=True, null=True,
+                                             choices=SubscriptionTemplate.RenewalFreequencies.as_user_friendly())
     stripe_subscription_id = models.CharField(max_length=240, blank=True, null=True)
     network_plan = models.ForeignKey(NetworkCurrentPlan, related_name='coupon_redeemed', null=True, blank=True,
                                      on_delete=models.CASCADE)

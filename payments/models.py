@@ -1542,7 +1542,9 @@ class NetworkCurrentPlan(models.Model):
                     actions.append('Seat Count Updated')
                 else:
                     raise ErrorBadRequest(_('Total Seats must be higher than zero'))
-
+            else:
+                actions.append('No change in plan')
+                response = Response()
         return actions, response
 
 

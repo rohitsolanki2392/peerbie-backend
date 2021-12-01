@@ -342,17 +342,22 @@ class Folder(models.Model, CacheableMixin):
 
     @property
     def post_uid(self):
-        try:
-            return self.last_post_uid
-        except:
-            if Post.objects.filter(folder=self).exists():
-                return Post.objects.filter(folder=self).order_by('-created').values('uid').first()['uid']
+        if self.status_post:
+            try:
+                return self.last_post_uid
+            except:
+                if Post.objects.filter(folder=self).exists():
+                    return Post.objects.filter(
+                        folder=self).order_by('-created').values('uid').first()['uid']
         return None
 
     @property
     @cached(timeout=10)
     def post(self):
-        return Post.objects.filter(folder=self).order_by('-created').only('created', 'modified', 'uid', 'state').first()
+        if self.status_post:
+            return Post.objects.filter(
+                folder=self).order_by('-created').only('created', 'modified', 'uid', 'state').first()
+        return None
 
     @property
     def get_last_post_created(self):

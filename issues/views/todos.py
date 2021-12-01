@@ -844,9 +844,10 @@ class ToDoForUserListView(BaseView):
         queryset = self.filter_results(queryset=queryset)
 
         if 'assigned' in params:
-            parent_uids = ToDo.sub_tasks.filter(
-                assignee=self.user, network=network).values_list(
-                'content_uid', flat=True)
+            sub_tasks = ToDo.sub_tasks.filter(
+                assignee=self.user, network=network)
+            sub_tasks = self.filter_results(queryset=sub_tasks)
+            parent_uids = sub_tasks.values_list('content_uid', flat=True)
             uids = chain(parent_uids, queryset.values_list('uid', flat=True))
             queryset = ToDo.objects.filter(network=network, uid__in=uids)
             queryset = queryset.distinct()
@@ -1525,7 +1526,6 @@ class ToDoSubTasksView(ToDoListView, BaseView):
             'assignee', 'folder', 'user', 'user__profile', 'channel', "network").prefetch_related(
             'user__profile__image', 'assignee__profile__image')
         queryset = queryset.annotate_for_user(self.user)
-
         return self.paginate(queryset.order_by('order'))
 
 

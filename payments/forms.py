@@ -117,9 +117,7 @@ class NetworkPlanForm(forms.Form):
     renewal_frequency = forms.ChoiceField(choices=SubscriptionTemplate.RenewalFreequencies.MONTHLY.as_user_friendly_slugs())
 
     def __init__(self, *args, **kwargs):
-        """Initiate the form as if it was a ModelForm"""
         self.network = kwargs.pop('network', None)
-        # Do the normal initialization
         super().__init__(*args, **kwargs)
 
     def clean_renewal_frequency(self):

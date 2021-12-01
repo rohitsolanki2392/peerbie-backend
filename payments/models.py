@@ -1214,12 +1214,12 @@ class NetworkCurrentPlan(models.Model):
         except:
             pass
 
-    def get_invoices(self):
+    def get_invoices(self, status='open'):
         import stripe
         stripe.api_key = settings.STRIPE_SECRET_KEY
         invoices_list = []
         try:
-            response = stripe.Invoice.list(subscription=self.stripe_subscription_id, status='open')
+            response = stripe.Invoice.list(subscription=self.stripe_subscription_id, status=status)
             for invoice in response.get('data'):
                 invoices_list.append({
                     "id": invoice.get("id"),
@@ -1574,6 +1574,15 @@ class NetworkCurrentPlan(models.Model):
                 response = Response(response_data)
         return actions, response
 
+    def check_if_subscription_is_active(self):
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        if self.stripe_subscription_id:
+            try:
+                data = stripe.Subscription.retrieve(self.stripe_subscription_id)
+                return data.get('status') not in ['canceled', 'incomplete_expired']
+            except InvalidRequestError:
+                return False
+        return  False
 
 @task
 def update_from_plan_from_stripe(plan_id, subscription, parsed_subscription):
@@ -2387,7 +2396,7 @@ class CouponCode(models.Model):
                 if self.network and self.network != network:
                     return False
                 if self.expiry:
-                    return self.esxpiry > datetime.now()
+                    return self.expiry > datetime.now()
             return True
         return False
 

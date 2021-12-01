@@ -5,7 +5,13 @@
     <div class="container">
         <div class="row">
             <div class="pull-right">
+            <a  href="{{admin_url}}">Admin-NetworkCurrentPlan</a>
                 <a class="btn btn-primary" href="{% url 'payments:create_invoice' uid %}">Create Invoice</a>
+                {% if status %}
+                    <a class="btn btn-primary" href="{% url 'payments:subscriptions_invoice' uid %}?status=all">View paid</a>
+                {% else %}
+                    <a class="btn btn-primary" href="{% url 'payments:subscriptions_invoice' uid %}">View unpaid invoices</a>
+                {% endif %}
             </div>
         </div>
     <div class="row text-center">
@@ -32,7 +38,12 @@
         <td>{{invoice.status}} <small>(Attempts:-{{invoice.attempt_count}})</small></td>
         <td>{{invoice.billing_reason}}</td>
         <td><a href='{{invoice.invoice_pdf}}' target='_blank'>View PDF</a></td>
-        <td><button onclick="mark_paid('{{invoice.id}}')">Mark as Paid</button></td>
+        <td>
+            {% if  invoice.status == 'paid' %}
+            {% else %}
+                <button onclick="mark_paid('{{invoice.id}}')">Mark as Paid</button>
+            {% endif %}
+        </td>
 
     </tr>
     {% endfor %}

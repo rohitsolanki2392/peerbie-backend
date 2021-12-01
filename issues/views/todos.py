@@ -249,7 +249,7 @@ class ToDoListView(BaseView):
                   repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
                 Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.distinct().order_by('repeat_cycle')
+            queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
         if 'closed' in params:
             closed = params.get('closed')
@@ -854,7 +854,7 @@ class ToDoForUserListView(BaseView):
             queryset = ToDo.objects.filter(network=network, uid__in=uids)
             queryset = queryset.distinct()
             if 'date' in params:
-                queryset = queryset.order_by('repeat_cycle')
+                queryset = queryset.order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
 
         queryset = queryset.annotate_for_user(user)
         return self.paginate(queryset)

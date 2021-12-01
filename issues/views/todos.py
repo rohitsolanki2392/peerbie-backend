@@ -27,7 +27,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials, \
-    ErrorContentArchived
+    ErrorContentArchived, ErrorNotFound
 from api.views import BaseView
 
 from posts.models import Post
@@ -572,7 +572,9 @@ class ToDoDetailView(ToDoListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            todo = ToDo.objects.get(uid=todo_uid)
+            todo = ToDo.objects.filter(uid=todo_uid).first()
+            if not todo:
+                raise ErrorNotFound()
             if todo.user == self.user:
                 serializer = ToDoSerializer(instance=todo)
                 return Response(serializer.data, status=status.HTTP_200_OK)

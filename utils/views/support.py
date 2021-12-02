@@ -211,3 +211,8 @@ class SupportView(generics.GenericAPIView):
                                          (u'one_day_before', _('One Day Before')),
                                          (u'two_day_before', _('Two Day Before')),
                                          (u'one_week_before', _('One Week Before'))]}
+
+    @section
+    def Services(self):
+        from network_settings.models import Service
+        return [{"name": i.name, "slug": i.slug} for i in Service.objects.all()]

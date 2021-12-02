@@ -33,7 +33,7 @@ from issues.views.customers import CustomerListView, CustomerStautsListView, \
     CustomersGroupedByStatusListView
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
 from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView, \
-    NetworkDepartmentDetailView
+    NetworkDepartmentDetailView, NetworkServiceListView
 
 app_name = 'networks'
 
@@ -163,6 +163,8 @@ urlpatterns = [
          name='network-reward-triggers'),
     path('<uuid:network_uid>/reward_triggers/<uuid:reward_uid>/', RewardTriggerDetailView.as_view(),
          name='network-reward-triggers'),
+    path('<uuid:network_uid>/services/', NetworkServiceListView.as_view(),
+         name='network-services-list'),
     path('<uuid:network_uid>/services/<slug:slug>/', NetworkServiceView.as_view(),
          name='network-services'),
     path('<uuid:network_uid>/roles/<slug:slug>/', NetworkRoleView.as_view(),

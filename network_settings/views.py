@@ -100,6 +100,14 @@ class NetworkServiceView(BaseView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class NetworkServiceListView(BaseView):
+
+    def get(self, request, network_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        return Response([{"name": i.name, "slug": i.slug} for i in network.service.all()], status=status.HTTP_200_OK)
+
+
 class NetworkRoleView(BaseView):
     """
     Lists all the networks.

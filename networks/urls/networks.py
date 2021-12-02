@@ -32,7 +32,8 @@ from reports.views.point_reports import PointLadderReportView
 from issues.views.customers import CustomerListView, CustomerStautsListView, \
     CustomersGroupedByStatusListView
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
-from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView
+from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView, \
+    NetworkDepartmentDetailView
 
 app_name = 'networks'
 
@@ -88,6 +89,8 @@ urlpatterns = [
     path('<uuid:uid>/gallery/', GalleryForNetworkListView.as_view(),
          name='network-gallery-root'),
     path('<uuid:network_uid>/departments/', DepartmentListView.as_view(), name='networks-departments'),
+    path('<uuid:network_uid>/departments/<uuid:department_uid>/',
+         NetworkDepartmentDetailView.as_view(), name='networks-department-detail'),
     path('<uuid:network_uid>/postcategories/', PostCategoryListViewBase.as_view(), name='networks-postcategories'),
     path('<uuid:content_pk>/welcome/', WelcomeForNetworkListView.as_view(), name='network-welcome-root'),
     path('<uuid:network_uid>/users/', UsersForNetworkView.as_view(),

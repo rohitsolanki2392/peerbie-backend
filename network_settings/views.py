@@ -9,7 +9,7 @@ from api.views import BaseView
 
 from network_settings.forms import DepartmentForm
 from network_settings.serializers import DepartmentSerializer
-from network_settings.models import Service, Role, NetworkRole
+from network_settings.models import Service, Role, NetworkRole, Department
 
 from networks.models import Network
 from networks.serializers import NetworkSerializer
@@ -134,5 +134,16 @@ class NetworkRoleView(BaseView):
         service = get_object_or_404(Service, slug=slug)
         if service in network.service.all():
             network.service.remove(service)
+        network.delete_from_cache()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class NetworkDepartmentDetailView(BaseView):
+
+    def delete(self, request, network_uid, department_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        department = get_object_or_404(Department, pk=department_uid)
+        if department in network.department.all():
+            network.department.remove(department)
         network.delete_from_cache()
         return Response(status=status.HTTP_204_NO_CONTENT)

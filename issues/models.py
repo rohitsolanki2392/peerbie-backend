@@ -604,7 +604,7 @@ class Issue(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-        super().save(*args, **kwargs)
+        super(Issue, self).save(*args, **kwargs)
         self.save_visible_users()
         self.delete_from_cache()
 
@@ -1460,7 +1460,7 @@ class ToDo(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-        super().save(*args, **kwargs)
+        super(ToDo, self).save(*args, **kwargs)
         self.save_visible_users()
         if self.folder:
             self.folder.delete_from_cache()
@@ -1642,7 +1642,6 @@ class Customer(models.Model, CacheableMixin):
             'muted': getattr(self, 'rel_muted', None),
             'reminder': getattr(self, 'rel_reminder', None)
         }
-
 
     def save(self, *args, **kwargs):
         super(Customer, self).save(*args, **kwargs)

@@ -9,7 +9,7 @@ from django.db.models.signals import post_save
 # from django.dispatch import Signal
 
 from datetime import datetime
-from issues.models import ToDo, Issue, update_todo_report
+from issues.models import ToDo, update_todo_report
 
 
 def get_lock(process_name):
@@ -37,17 +37,17 @@ class Command(BaseCommand):
 
         get_lock('update_task_due_date')
 
-        for todo in ToDo.objects.filter(status=Issue.Status.OPEN.value):
-            if todo.repeat_cycle == Issue.RepeatCycles.ONE_OFF.value:
+        for todo in ToDo.objects.filter(status=ToDo.Status.OPEN.value):
+            if todo.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
                 if todo.one_off and todo.one_off < datetime.now():
                     due_days = datetime.now() - todo.one_off
                 else:
                     continue
             else:
                 due_days = datetime.now() - todo.created
-            if todo.repeat_cycle == Issue.RepeatCycles.WEEKLY.value:
+            if todo.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
                 due = due_days.days // 7
-            elif todo.repeat_cycle == Issue.RepeatCycles.MONTHLY.value:
+            elif todo.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
                 due = due_days.days // 30
             else:
                 due = due_days.days

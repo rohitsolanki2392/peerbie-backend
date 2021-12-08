@@ -2018,7 +2018,8 @@ def send_notification_todo_reopen(sender, instance, raw, using, **kwargs):
     """
 
     from users.tasks import send_info_email
-
+    if not instance.uid:
+        return None
     current = instance
     previous = ToDo.objects.get(uid=instance.uid)
     current_status = ToDo.Status.to_slug(current.status)

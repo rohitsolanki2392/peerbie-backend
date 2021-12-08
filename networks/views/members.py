@@ -563,6 +563,7 @@ class UserMembershipListView(BaseView):
                         todo.pk = None
                         todo.save()
                         todo.folder = todolist
+                        todo.saved_from = 'networks/views/members/ln:566'
                         todo.save()
                     member.todolist = todolist
                     if privacy_settings:

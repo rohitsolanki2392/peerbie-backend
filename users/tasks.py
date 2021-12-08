@@ -299,6 +299,7 @@ def account_deletion_reminder_email(email, language='tr'):
 @task
 def send_info_email(data):
     subject = 'Task updated by user: %s' % data.get('updated_user')
-    message = 'Task %s has been updated from %s to %s' % (data.get('uid'), data.get('old_status'), data.get('status'))
+    message = 'Task %s has been updated from %s to %s\nLine no: %s' % (
+        data.get('uid'), data.get('old_status'), data.get('status'), data.get('saved_from'))
     email = EmailMessage(subject, message, to=['kishorekdty@gmail.com'])
     email.send()

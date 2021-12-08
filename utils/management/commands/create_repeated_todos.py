@@ -62,7 +62,7 @@ class Command(BaseCommand):
                     todo.closed_date = None
                     todo.save()
                     todo.status = ToDo.Status.OPEN.value
-                    todo.saved_from = 'create repeat todo cron'
+                    todo.saved_from = 'create_repeated_todos/ln:65'
                     todo.save()
 
             except Exception as e:

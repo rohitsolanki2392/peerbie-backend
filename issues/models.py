@@ -2031,4 +2031,5 @@ def send_notification_todo_reopen(sender, instance, raw, using, **kwargs):
                 'updated_user': str(instance.user.get_full_name()),
                 'uid': str(instance.uid),
                 'old_status': str(old_status),
+                'saved_from': current.saved_from,
                 'status': str(current_status)})

@@ -530,5 +530,6 @@ class ProjectToDosOrderView(BaseView):
                     todo = ToDo.objects.get(uid=item['uid'])
                     if todo.project == project:
                         todo.order = int(item['order'])
+                        todo.saved_from = 'issues/views/projects/ln:533'
                         todo.save()
         return Response(status=status.HTTP_200_OK)

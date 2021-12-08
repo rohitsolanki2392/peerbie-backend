@@ -307,6 +307,7 @@ class NetworkListView(generics.GenericAPIView):
                 todo.pk = None
                 todo.save()
                 todo.folder = todolist
+                todo.saved_from = 'networks/views/networks/ln:310'
                 todo.save()
             member.todolist = todolist
             network_availability_statuses = member.network.availability_choices.all().first()
@@ -1691,6 +1692,7 @@ class ActiveMembersListView(BaseView):
                     if todo.status != ToDo.Status.CLOSED.value:
                         todo.status = ToDo.Status.CLOSED.value
                         todo.closed_date = datetime.now()
+                        todo.saved_from = 'networks/views/networks/ln:1695'
                         todo.save()
                         slug = 'closed-todo'
                         validate_assign_reward.delay(
@@ -1793,6 +1795,7 @@ class ActiveMembersListView(BaseView):
                         if todo.status != ToDo.Status.CLOSED.value:
                             todo.status = ToDo.Status.CLOSED.value
                             todo.closed_date = datetime.now()
+                            todo.saved_from = 'networks/views/networks/ln:1798'
                             todo.save()
                             slug = 'closed-todo'
                             tasks_uids.append(str(todo.uid))

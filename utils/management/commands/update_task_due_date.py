@@ -54,6 +54,7 @@ class Command(BaseCommand):
             todo.due_time = str(due)
 
             post_save.disconnect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
+            todo.saved_from = 'update_task_due_date'
             todo.save()
             print (todo.uid, todo.due_time)
             post_save.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')

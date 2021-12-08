@@ -1069,6 +1069,7 @@ class ToDo(models.Model, CacheableMixin):
     content = GenericForeignKey('content_type', 'content_uid')
     visible_users = models.ManyToManyField(User, blank=True)
     order = models.SmallIntegerField(null=True, blank=True)
+    saved_from = models.CharField(max_length=250, null=True, blank=True)
 
     @property
     def my_relations(self):
@@ -2021,12 +2022,13 @@ def send_notification_todo_reopen(sender, instance, raw, using, **kwargs):
     if not instance.uid:
         return None
     current = instance
-    previous = ToDo.objects.get(uid=instance.uid)
-    current_status = ToDo.Status.to_slug(current.status)
-    old_status = ToDo.Status.to_slug(previous.status)
-    if current_status == 'open' and old_status == 'closed':
-        send_info_email.delay({
-            'updated_user': str(instance.user.get_full_name()),
-            'uid': str(instance.uid),
-            'old_status': str(old_status),
-            'status': str(current_status)})
+    previous = ToDo.objects.filter(uid=instance.uid).first()
+    if previous:
+        current_status = ToDo.Status.to_slug(current.status)
+        old_status = ToDo.Status.to_slug(previous.status)
+        if current_status == 'open' and old_status == 'closed':
+            send_info_email.delay({
+                'updated_user': str(instance.user.get_full_name()),
+                'uid': str(instance.uid),
+                'old_status': str(old_status),
+                'status': str(current_status)})

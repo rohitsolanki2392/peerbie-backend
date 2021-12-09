@@ -37,7 +37,7 @@ class Command(BaseCommand):
 
         get_lock('update_task_due_date')
 
-        for todo in ToDo.objects.filter(due_time__isnull=True):
+        for todo in ToDo.objects.filter(status=ToDo.Status.OPEN.value):
             if todo.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
                 if todo.one_off and todo.one_off < datetime.now():
                     due_days = datetime.now() - todo.one_off
@@ -52,7 +52,6 @@ class Command(BaseCommand):
             else:
                 due = due_days.days
             todo.due_time = str(due)
-            todo.status = todo.Status
 
             post_save.disconnect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
             todo.saved_from = 'update_task_due_date'

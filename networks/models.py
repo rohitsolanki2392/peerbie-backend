@@ -1160,6 +1160,7 @@ class Channel(models.Model, CacheableMixin):
         return {
             'uid': str(self.uid),
             'name': self.name,
+            'moderator': self.moderator.username,
             'access': self.access
         }
 

@@ -661,9 +661,10 @@ class ToDoDetailView(ToDoListView):
             if data.get('closed_date'):
                 closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
                 todo.closed_date = closed_date
-            else:
-                if todo.status == ToDo.Status.OPEN.value:
-                    todo.closed_date = None
+
+            if todo.status == ToDo.Status.OPEN.value:
+                todo.update_due_time
+                todo.closed_date = None
             if todo.repeat_freequency:
                 todo.set_one_off
             else:

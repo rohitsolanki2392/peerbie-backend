@@ -1090,6 +1090,24 @@ class ToDo(models.Model, CacheableMixin):
         return self.description if self.description != self.title else None
 
     @property
+    def update_due_time(self):
+        due = None
+        if self.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
+            if self.one_off and self.one_off < datetime.now():
+                due_days = datetime.now() - self.one_off
+        else:
+            due_days = datetime.now() - self.created
+        if self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
+            due = due_days.days // 7
+        elif self.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
+            due = due_days.days // 30
+        else:
+            due = due_days.days
+        if due:
+            self.due_time = str(due)
+        return self
+
+    @property
     def status_label(self):
         return self.Status.to_slug(self.status)
 

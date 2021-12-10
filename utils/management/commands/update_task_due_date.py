@@ -8,7 +8,7 @@ from django.core.management.base import BaseCommand
 from django.db.models.signals import post_save
 # from django.dispatch import Signal
 
-from datetime import datetime
+# from datetime import datetime
 from issues.models import ToDo, update_todo_report
 
 
@@ -38,20 +38,7 @@ class Command(BaseCommand):
         get_lock('update_task_due_date')
 
         for todo in ToDo.objects.filter(status=ToDo.Status.OPEN.value):
-            if todo.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
-                if todo.one_off and todo.one_off < datetime.now():
-                    due_days = datetime.now() - todo.one_off
-                else:
-                    continue
-            else:
-                due_days = datetime.now() - todo.created
-            if todo.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
-                due = due_days.days // 7
-            elif todo.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
-                due = due_days.days // 30
-            else:
-                due = due_days.days
-            todo.due_time = str(due)
+            todo.update_due_time
 
             post_save.disconnect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
             todo.saved_from = 'update_task_due_date'

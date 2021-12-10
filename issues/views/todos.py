@@ -1563,3 +1563,17 @@ class ToDoSubTasksOrderView(BaseView):
                         sub_task.saved_from = 'networks/views/networks/ln:310'
                         sub_task.save()
         return Response(status=status.HTTP_200_OK)
+
+
+class ToDoDuplicateView(BaseView):
+
+    def put(self, request, todo_uid):
+        todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
+        todo.delete_from_cache()
+        # data = self.data
+        todo.pk = None
+        todo.save()
+        todo = ToDo.all_objects.get(uid=todo.uid)
+        serializer = ToDoSerializer(instance=todo)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)

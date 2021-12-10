@@ -533,3 +533,15 @@ class ProjectToDosOrderView(BaseView):
                         todo.saved_from = 'issues/views/projects/ln:533'
                         todo.save()
         return Response(status=status.HTTP_200_OK)
+
+
+class ProjectDuplicateView(BaseView):
+
+    def put(self, request, project_uid):
+        project = get_object_or_404(Project.objects.all(), pk=project_uid)
+        # data = self.data.copy()
+        project.pk = None
+        project.save()
+        project = Project.objects.get(uid=project.uid)
+        serializer = ProjectSerializer(instance=project)
+        return Response(serializer.data, status=status.HTTP_200_OK)

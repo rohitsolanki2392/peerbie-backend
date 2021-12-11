@@ -1092,11 +1092,11 @@ class ToDo(models.Model, CacheableMixin):
     @property
     def update_due_time(self):
         due = None
+        due_days = datetime.now() - self.created
         if self.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
             if self.one_off and self.one_off < datetime.now():
                 due_days = datetime.now() - self.one_off
-        else:
-            due_days = datetime.now() - self.created
+
         if self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
             due = due_days.days // 7
         elif self.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:

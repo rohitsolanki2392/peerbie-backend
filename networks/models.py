@@ -1155,7 +1155,7 @@ class Channel(models.Model, CacheableMixin):
     #         return None
 
     @property
-    @cached
+    # @cached
     def get_admins(self):
         admins = list(ChannelMember.objects.filter(
             channel=self, type=ChannelMember.Types.Admin.value).values_list(

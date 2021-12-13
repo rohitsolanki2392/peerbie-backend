@@ -663,7 +663,7 @@ class ToDoDetailView(ToDoListView):
                 todo.closed_date = closed_date
 
             if todo.status == ToDo.Status.OPEN.value:
-                todo.update_due_time
+                # todo.update_due_time
                 todo.closed_date = None
             if todo.repeat_freequency:
                 todo.set_one_off

@@ -120,7 +120,7 @@ class PostSerializer(BaseModelSerializer):
             data['attachment_details'] = obj.attachment_details
         return data
 
-    @cached(timeout=600)
+    # @cached(timeout=600)
     def generic_info(self, obj):
         data = obj.summarized or {}
         data['created'] = obj.created
@@ -134,7 +134,7 @@ class PostSerializer(BaseModelSerializer):
         data['state'] = obj.States.to_slug(obj.state)
         return data
 
-    @cached
+    # @cached
     def _simplified(self, obj):
         return {
             'uid': obj.uid,

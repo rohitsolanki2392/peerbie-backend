@@ -79,7 +79,7 @@ class Command(BaseCommand):
                     if email:
                         payment_reminder_email.delay(email, language)
                 # for reminding emails expired in 85 days before getting deleted
-                if diff_ended == timedelta(days=85):
+                if diff_ended.days == 85:  # == timedelta(days=85):
                     expired.append(plan)
                     subject_string_expired += "\n {0} - {1}".format(plan.network.name, email or 'No email')
                     self.stdout.write(self.style.WARNING('deletion' + plan.network.name))

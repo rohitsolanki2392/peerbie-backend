@@ -40,6 +40,8 @@ class Command(BaseCommand):
                 plan.update_from_stripe(subscription, parsed_subscription)
                 diff_trial = date.today() - date.fromtimestamp(subscription.get('trial_end') or 0)
                 diff_ended = date.today() - date.fromtimestamp(subscription.get('ended_at') or 0)
+                self.stdout.write(self.style.WARNING(str(diff_trial)+str(diff_ended)))
+                print(diff_trial, diff_ended)
                 # if subscription and (diff_trial or diff_ended):
                 # diff_trial = date.today()
                 # diff_bill = date.today()
@@ -69,16 +71,18 @@ class Command(BaseCommand):
                         ).exclude(user__email__isnull=True).first()
                         email = admin.user.email if admin else None
                 # for reminding emails expiring in 3 days
-                if diff_trial == timedelta(days=-3): # or diff_bill == timedelta(days=-3)
+                if diff_trial.days == -3:  # or diff_bill == timedelta(days=-3)
                     expiring_in_three_days.append(plan)
-                    subject_string_trail += "\n {0} - {1}".format(plan.network.name, email)
-                    print('deletion', plan.network.name)
+                    subject_string_trail += "\n {0} - {1}".format(plan.network.name, email or 'No email')
+                    self.stdout.write(self.style.WARNING('expired'+plan.network.name))
+                    print('expired', plan.network.name)
                     if email:
                         payment_reminder_email.delay(email, language)
                 # for reminding emails expired in 85 days before getting deleted
                 if diff_ended == timedelta(days=85):
                     expired.append(plan)
-                    subject_string_expired += "\n {0} - {1}".format(plan.network.name, email)
+                    subject_string_expired += "\n {0} - {1}".format(plan.network.name, email or 'No email')
+                    self.stdout.write(self.style.WARNING('deletion' + plan.network.name))
                     print('deletion', plan.network.name)
                     if email:
                         account_deletion_reminder_email.delay(email, language)

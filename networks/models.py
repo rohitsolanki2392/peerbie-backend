@@ -1160,9 +1160,9 @@ class Channel(models.Model, CacheableMixin):
         return {
             'uid': str(self.uid),
             'name': self.name,
-            'admins': ChannelMember.objects.filter(
+            'admins': list(ChannelMember.objects.filter(
                 channel=self, type=ChannelMember.Types.Admin.value).values_list(
-                'member__user__username', flat=True),
+                'member__user__username', flat=True)),
             'access': self.access
         }
 

@@ -1156,13 +1156,21 @@ class Channel(models.Model, CacheableMixin):
 
     @property
     @cached
+    def get_admins(self):
+        admins = list(ChannelMember.objects.filter(
+            channel=self, type=ChannelMember.Types.Admin.value).values_list(
+            'member__user__username', flat=True))
+        if self.moderator.username not in admins:
+            admins.append(self.moderator.username)
+        return admins
+
+    @property
+    @cached
     def simplified(self):
         return {
             'uid': str(self.uid),
             'name': self.name,
-            'admins': list(ChannelMember.objects.filter(
-                channel=self, type=ChannelMember.Types.Admin.value).values_list(
-                'member__user__username', flat=True)),
+            'admins': self.get_admins,
             'access': self.access
         }
 

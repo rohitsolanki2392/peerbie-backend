@@ -1096,6 +1096,8 @@ class ToDo(models.Model, CacheableMixin):
         if self.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
             if self.one_off and self.one_off < datetime.now():
                 due_days = datetime.now() - self.one_off
+            else:
+                due = None
 
         if self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
             due = due_days.days // 7

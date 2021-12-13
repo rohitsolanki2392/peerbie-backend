@@ -122,7 +122,7 @@ class PostSerializer(BaseModelSerializer):
 
     # @cached(timeout=600)
     def generic_info(self, obj):
-        data = obj.summarized or {}
+        data = obj.get_serialized_data
         data['created'] = obj.created
         data['starts'] = obj.starts
         data['ends'] = obj.ends

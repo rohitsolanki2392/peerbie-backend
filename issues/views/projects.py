@@ -509,6 +509,13 @@ class ProjectSectionListView(BaseView):
     serializer_class = SectionSerializer
 
     def get(self, request, project_uid):
+        archived = request.GET.get('archived', False)
+        if archived:
+            projects = Project.archived_objects
+        else:
+            projects = Project.active_objects
+
+        project = get_object_or_404(projects, pk=project_uid)
         project = get_object_or_404(Project, pk=project_uid)
         queryset = Section.objects.filter(project=project)
         # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)

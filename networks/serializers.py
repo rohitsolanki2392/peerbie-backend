@@ -46,7 +46,7 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
                   'subscription_templates', 'city_name', 'invite_only', 'name', 'points_earning',
                   'admin_username', 'membership_uid', 'share_url', 'sub_type', 'privacy_settings',
                   'points_table_privacy', 'points_table_privacy_as_slug', 'welcome', 'timezone',
-                  'coverage', 'status_change_notification')
+                  'coverage', 'status_change_notification', 'quick_messages')
 
     def get_logo(self, obj):
         return UploadSerializer(obj.logo).data if obj.logo_id else None

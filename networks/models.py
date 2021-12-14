@@ -242,6 +242,7 @@ class Network(GeoObject, CacheableMixin):
     privacy_settings = JSONField(null=True, blank=True)
     points_table_privacy = models.IntegerField(default=0, choices=PointsTablePrivacyChoices.as_user_friendly())
     notification_settings = models.IntegerField(default=1, choices=NotificationSettings.as_user_friendly())
+    quick_messages = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name

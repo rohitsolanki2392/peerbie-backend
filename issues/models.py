@@ -339,13 +339,13 @@ class Issue(models.Model, CacheableMixin):
         from posts.models import Post
         from posts.serializers import ChoiceSerializer
         result = {}
-        if self.linked_issue_id:
+        if self.linked_issue:
             result['attachment_details'] = self.linked_issue.attachment_details
             result['title'] = self.linked_issue.title
             result['type'] = Issue.Types.to_slug(self.linked_issue.type)
             result['content_uid'] = self.linked_issue.uid
             result['content_type'] = 'issue'
-        elif self.linked_post_id:
+        elif self.linked_post:
             result['attachment_details'] = self.linked_post.attachment_details
             result['title'] = self.linked_post.title
             result['type'] = Post.Types.to_slug(self.linked_post.type)

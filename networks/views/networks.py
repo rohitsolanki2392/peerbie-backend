@@ -31,6 +31,8 @@ from django.contrib.gis.geos import Point
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Count, OuterRef  # , Subquery  # , FloatField, Sum,
 from django.conf import settings
+from django.template.defaultfilters import slugify
+
 # from django.db import models
 from validate_email import validate_email
 
@@ -50,7 +52,7 @@ from users.models import get_user_full_name
 from notifications.models import InAppNotificationType, UserNetworkNotificationSetting
 
 # from users.forms import ExternalUserSignupForm
-from posts.models import Post
+from posts.models import Post, Category
 from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
 from network_settings.models import NetworkRole
 from ..forms import NetworkForm, NetworkCreateForm, LocationForm
@@ -550,6 +552,29 @@ class PostCategoryListViewBase(BaseView):
                          'issueProducts': ProductSerializer(products, many=True).data,
                          'issueProjects': ProjectSerializer(projects, many=True).data,
                          })
+
+    def post(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        name = self.data.get('name')
+        slug = slugify(name)
+        if network.post_category.filter(slug=slug).exists():
+            raise ErrorBadRequest('Category with same slug already exists')
+        category = Category(name=name, slug=slug, type=Post.Types.POST.value)
+        category.save()
+        network.post_category.add(category)
+        serializer = CategorySerializer(
+            instance=category, network=network, user=self.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class NetworkCategoryDetailView(BaseView):
+    def delete(self, request, network_uid, slug):
+        network = get_object_or_404(Network, pk=network_uid)
+        category = network.post_category.filter(slug=slug).first()
+        if not category:
+            raise ErrorBadRequest('Invalid slug')
+        network.post_category.remove(category)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class NetworksSearchListView(BaseView):

@@ -268,7 +268,9 @@ class ToDoSerializer(BaseModelSerializer):
                 'repeat_cycle': obj.repeat_cycle_slug, 'one_off': obj.one_off, 'related_content': obj.related_content,
                 'due_time': obj.due_time,
                 'post_uid': obj.post_uid, 'folder_details': obj.folder_details,
-                'number_of_opens': obj.number_of_opens, 'estimated_time': obj.estimated_time,
+                'number_of_opens': obj.number_of_opens,
+                'estimated_time': obj.estimated_time,
+                'start_time': obj.start_time,
                 'repeat_freequency': obj.repeat_freequency_slug, 'project': obj.get_project}
 
     @cached

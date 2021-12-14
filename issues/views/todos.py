@@ -673,6 +673,8 @@ class ToDoDetailView(ToDoListView):
                 todo.project = None
             if not data.get('estimated_time'):
                 todo.estimated_time = None
+            if not data.get('start_time'):
+                todo.start_time = None
             if parent_content_type and parent_content_uid:
                 todo.content_type = ContentType.objects.get(model=parent_content_type)
                 todo.content_uid = parent_content_uid

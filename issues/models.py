@@ -1070,6 +1070,7 @@ class ToDo(models.Model, CacheableMixin):
     visible_users = models.ManyToManyField(User, blank=True)
     order = models.SmallIntegerField(null=True, blank=True)
     saved_from = models.CharField(max_length=250, null=True, blank=True)
+    start_time = models.DateTimeField(null=True, blank=True)
 
     @property
     def my_relations(self):

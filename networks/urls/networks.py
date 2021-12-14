@@ -8,7 +8,8 @@ from ..views.networks import (
     get_user_details, get_user_membership_engagement_details, SubscriptionTemplateListViewBase,
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
     UserStartDayTasks, UserItemsCountForDatesListView, TeamMemberListView,
-    UserCalenderCountsListView, AwardRewardToTeamMemberView, NetworkPointsTableView
+    UserCalenderCountsListView, AwardRewardToTeamMemberView, NetworkPointsTableView,
+    NetworkCategoryDetailView
 )
 from ..views.members import MembershipListView, MembershipDetailView, \
     MembershipPrivacyListView
@@ -92,6 +93,9 @@ urlpatterns = [
     path('<uuid:network_uid>/departments/<uuid:department_uid>/',
          NetworkDepartmentDetailView.as_view(), name='networks-department-detail'),
     path('<uuid:network_uid>/postcategories/', PostCategoryListViewBase.as_view(), name='networks-postcategories'),
+    path('<uuid:network_uid>/postcategories/<slug:slug>/',
+         NetworkCategoryDetailView.as_view(), name='networks-postcategories-details'),
+
     path('<uuid:content_pk>/welcome/', WelcomeForNetworkListView.as_view(), name='network-welcome-root'),
     path('<uuid:network_uid>/users/', UsersForNetworkView.as_view(),
          name='network-users'),

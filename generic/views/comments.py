@@ -257,11 +257,11 @@ class CommentForUserListView(GenericForUserListView):
             inappnotification_type = InAppNotificationType.objects.get(slug='post-comment')
             post = obj.post
             if post:
-                # post.last_comment = obj
-                if not post.summarized:
-                    post.summarized = post.get_serialized_data
-                post.summarized['last_comments'] = CommentSerializer(instance=obj).data
-                post.summarized['comment_count'] = post.comments.count()
+                post.last_comment = obj
+                # if not post.summarized:
+                #     post.summarized = post.get_serialized_data
+                # post.summarized['last_comments'] = CommentSerializer(instance=obj).data
+                # post.summarized['comment_count'] = post.comments.count()
                 post.modified = post.modified
                 post.save()
 

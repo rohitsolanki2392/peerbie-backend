@@ -863,7 +863,7 @@ class Post(GeoObject, CacheableMixin):
             'post_type': self.Types.to_slug(self.type),
             'todolist': self.get_todolist,
             'location_name': self.get_location_name,
-            'last_comments': None,
+            'last_comments': CommentSerializer(instance=self.last_comment).data if self.last_comment else None,
             'comment_count': self.comments.count(),
             'active_members': self.get_active_members,
             'total_members': self.get_total_members,
@@ -875,9 +875,6 @@ class Post(GeoObject, CacheableMixin):
             'rsvp_yes_count': self.rsvps.filter(attending=1).count(),
 
         }
-        if self.last_comment:
-
-            data['last_comments'] = CommentSerializer(instance=self.last_comment).data
         return data
 
 

@@ -266,7 +266,7 @@ class ToDoSerializer(BaseModelSerializer):
                 'last_comments': obj.last_comments, 'last_likes': obj.last_likes, 'product': obj.get_product,
                 'likes_count': obj.likes_count,
                 'repeat_cycle': obj.repeat_cycle_slug, 'one_off': obj.one_off, 'related_content': obj.related_content,
-                'due_time': obj.due_time,
+                'due_time': obj.get_due_time,
                 'post_uid': obj.post_uid, 'folder_details': obj.folder_details,
                 'number_of_opens': obj.number_of_opens,
                 'estimated_time': obj.estimated_time,

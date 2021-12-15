@@ -4,7 +4,7 @@ import ast
 import json
 import uuid
 import calendar
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from dateutil.relativedelta import relativedelta
 from django.dispatch import receiver
 from django.db import models
@@ -1106,9 +1106,40 @@ class ToDo(models.Model, CacheableMixin):
             due = due_days.days // 30
         else:
             due = due_days.days
-        if due:
+        if due and self.is_past:
             self.due_time = str(due)
         return self
+
+    @property
+    def is_past(self):
+        past = True
+        today = date.today()
+        weekday = today.weekday()
+        start_delta = timedelta(days=weekday, weeks=1)
+        start_of_week = today - start_delta
+        end_of_week = start_of_week + timedelta(days=5)
+
+        end_of_month = today - timedelta(days=today.day)
+        if self.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
+            if self.one_off and self.one_off > datetime.now():
+                past = False
+        elif self.repeat_cycle == ToDo.RepeatCycles.DAILY.value:
+            if self.created.date() > today:
+                past = False
+        elif self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
+            if self.created.date() > end_of_week:
+                past = False
+        elif self.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
+            if self.created.date() > end_of_month:
+                past = False
+        return past
+
+    @property
+    def get_due_time(self):
+        if self.is_past:
+            return self.due_time
+        else:
+            return None
 
     @property
     def status_label(self):

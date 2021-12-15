@@ -292,9 +292,10 @@ class FCM(NotificationServiceBase):
                 report.save()
                 if report.status_message in [
                         'MissingRegistration',
-                        'MismatchSenderId', 'InternalServerError', 'MessageTooBig',
+                        'MismatchSenderId',
                         'NotRegistered', 'InvalidRegistration']:
                     self.device.delete()
+                    report.delete()
         except Exception as e:
             print ("some errors caused with report: ", e)
             pass

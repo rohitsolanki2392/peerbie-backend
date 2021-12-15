@@ -311,9 +311,9 @@ class CustomerListView(BaseView):
                 if self.data.get('content_privacy', None):
                     customer.content_privacy = self.data.get('content_privacy')
 
-                if valid_products:
-                    first_product = valid_products.pop()
-                    customer.product = first_product
+                # if valid_products:
+                #     first_product = valid_products.pop()
+                #     customer.product = first_product
 
                 customer.share_url = generate_branch_io_share_url(customer)
                 customer.save()

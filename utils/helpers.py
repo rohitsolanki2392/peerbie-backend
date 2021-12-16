@@ -322,7 +322,7 @@ def update_role_details(member, role, data):
 def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug=None, member_id=None):
     from payments.models import RewardTrigger, Reward
     from generic.models import Comment, Invite, Like
-    from issues.models import Issue
+    from issues.models import Issue, ToDo
     from networks.models import Network
     try:
         instance = None
@@ -338,6 +338,10 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
             instance = Issue.objects.filter(uid=instance_id).first()
         elif instance_type == 'Member':
             instance = Member.objects.filter(uid=instance_id).first()
+        elif instance_type == 'ToDo':
+            instance = ToDo.objects.filter(uid=instance_id).first()
+            if not instance:
+                instance = ToDo.sub_tasks.filter(uid=instance_id).first()
         network = Network.objects.get(uid=network_id)
         user = User.objects.get(id=user_id)
         member = Member.objects.filter(uid=member_id).first()

@@ -314,15 +314,15 @@ def update_visible_user_count(data):
     content_type = data.get('content_type')
     username = data.get('username')
     user = User.objects.get(username=username)
-    if content_type == 'Post':
-        content = Post.objects.get(uid=content_uid)
-        if user not in content.visited_users.all():
-            content.visited_users.add(user)
-        if content.last_comment:
-            comment = content.last_comment
-            if user not in comment.visited_users.all():
-                comment.visited_users.add(user)
-    if content_type == 'Comment':
-        comment = Comment.objects.get(uid=content_uid)
-        if user not in comment.visited_users.all():
-            comment.visited_users.add(user)
+    # if content_type == 'Post':
+    #     content = Post.objects.get(uid=content_uid)
+    #     if user not in content.visited_users.all():
+    #         content.visited_users.add(user)
+    #     if content.last_comment:
+    #         comment = content.last_comment
+    #         if user not in comment.visited_users.all():
+    #             comment.visited_users.add(user)
+    # if content_type == 'Comment':
+    #     comment = Comment.objects.get(uid=content_uid)
+    #     if user not in comment.visited_users.all():
+    #         comment.visited_users.add(user)

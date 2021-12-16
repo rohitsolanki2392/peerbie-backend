@@ -307,8 +307,9 @@ def send_info_email(data):
 
 
 @task
-@use_master
+# @use_master
 def update_visible_user_count(data):
+    return None
     from posts.models import Post
     from generic.models import Comment
 

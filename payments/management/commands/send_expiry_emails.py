@@ -86,12 +86,12 @@ class Command(BaseCommand):
                     print('deletion', plan.network.name)
                     if email:
                         account_deletion_reminder_email.delay(email, language)
-        subject_string = "{0}\n{1}".format(subject_string_trail, subject_string_expired)
+        subject_string = "{0}\n\n\n\n\n{1}".format(subject_string_trail, subject_string_expired)
         send_mail(
             'Networks subscriptions report {0} - {1} Expiring {2} Expired'.format(datetime.now(
             ).strftime("%d %B %Y"), len(expiring_in_three_days), len(expired)),
             subject_string,
             'no-reply@peerbie.com',
-            ['semih@peerbie.com ', 'sudheerkdty@gmail.com'],
+            ['semih@peerbie.com ', 'sales@peerbie.com', 'sudheerkdty@gmail.com'],
             fail_silently=True,
         )

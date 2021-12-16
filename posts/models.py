@@ -287,6 +287,7 @@ class Post(GeoObject, CacheableMixin):
     summarized = JSONField(null=True, blank=True)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL)
     visible_users = models.ManyToManyField(User, blank=True)
+    visited_users = models.ManyToManyField(User, blank=True, related_name='post_seen_users')
 
     @property
     @cached

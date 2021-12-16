@@ -132,6 +132,7 @@ class PostSerializer(BaseModelSerializer):
         data['votes_formatted'] = self.get_votes_formatted(obj)
         data['likes_count'] = self.get_likes_count(obj)
         data['state'] = obj.States.to_slug(obj.state)
+        data['view_count'] = obj.visited_users.all().count()
         return data
 
     @cached

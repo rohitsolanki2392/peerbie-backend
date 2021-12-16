@@ -10,8 +10,11 @@ from django.db.models.query import QuerySet
 
 from rest_framework import serializers
 from rest_framework.fields import DateTimeField
-from django.utils.functional import Promise
+# from django.utils.functional import Promise
 from django.contrib.gis.geos import Point
+from users.tasks import update_visible_user_count
+
+VISIBLE_COUNT_ENABLED_MODELS = ['Post', 'Comment']
 
 
 class BaseSerializer(serializers.Serializer):
@@ -40,7 +43,7 @@ class JSONEncoder(json.JSONEncoder):
             # Best-effort for binary blobs. See #4187.
             return obj.decode()
         elif isinstance(obj, Point):
-        	return str(obj)
+            return str(obj)
         return super(JSONEncoder, self).default(obj)
 
 
@@ -88,11 +91,37 @@ class BaseModelSerializer(ABC):
 
         if self.property_type == 'simplified':
             if self.many:
-                return self.jsonify([self._simplified(obj) for obj in self.instance])
+                resp = []
+                for obj in self.instance:
+                    if obj.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                        update_visible_user_count(
+                            {'content_type': obj.__class__.__name__,
+                             'content_uid': obj.pk,
+                             'username': self.user.username})
+                    resp.append(self._simplified(obj))
+                return self.jsonify(resp)
+            if self.instance.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                update_visible_user_count(
+                    {'content_type': self.instance.__class__.__name__,
+                     'content_uid': self.instance.pk,
+                     'username': self.user.username})
             return self.jsonify(self._simplified(self.instance))
         else:
             if self.many:
-                return self.jsonify([self._summarized(obj) for obj in self.instance])
+                resp = []
+                for obj in self.instance:
+                    if obj.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                        update_visible_user_count(
+                            {'content_type': obj.__class__.__name__,
+                             'content_uid': obj.pk,
+                             'username': self.user.username})
+                    resp.append(self._summarized(obj))
+                return self.jsonify(resp)
+            if self.instance.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                update_visible_user_count(
+                    {'content_type': self.instance.__class__.__name__,
+                     'content_uid': self.instance.pk,
+                     'username': self.user.username})
             return self.jsonify(self._summarized(self.instance))
 
     def __init__(self, *args, **kwargs):
@@ -107,4 +136,5 @@ class BaseModelSerializer(ABC):
             self.instance = args[0]
         else:
             self.instance = kwargs.pop('instance', None)
+
         # super(BaseModelSerializer, self).__init__(*args, **kwargs)

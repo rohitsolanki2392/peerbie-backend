@@ -16,6 +16,7 @@ from django.template.loader import get_template
 from django.utils.translation import ugettext as _
 from django.utils import translation
 from django.contrib.staticfiles import finders
+from django_replicated.decorators import use_master
 
 from users.models import DailyLog, Profile
 from twilio.rest import Client, TwilioException
@@ -306,7 +307,9 @@ def send_info_email(data):
 
 
 @task
+@use_master
 def update_visible_user_count(data):
+    return None
     from posts.models import Post
     from generic.models import Comment
 
@@ -314,15 +317,15 @@ def update_visible_user_count(data):
     content_type = data.get('content_type')
     username = data.get('username')
     user = User.objects.get(username=username)
-    # if content_type == 'Post':
-    #     content = Post.objects.get(uid=content_uid)
-    #     if user not in content.visited_users.all():
-    #         content.visited_users.add(user)
-    #     if content.last_comment:
-    #         comment = content.last_comment
-    #         if user not in comment.visited_users.all():
-    #             comment.visited_users.add(user)
-    # if content_type == 'Comment':
-    #     comment = Comment.objects.get(uid=content_uid)
-    #     if user not in comment.visited_users.all():
-    #         comment.visited_users.add(user)
+    if content_type == 'Post':
+        content = Post.objects.get(uid=content_uid)
+        if user not in content.visited_users.all():
+            content.visited_users.add(user)
+        if content.last_comment:
+            comment = content.last_comment
+            if user not in comment.visited_users.all():
+                comment.visited_users.add(user)
+    if content_type == 'Comment':
+        comment = Comment.objects.get(uid=content_uid)
+        if user not in comment.visited_users.all():
+            comment.visited_users.add(user)

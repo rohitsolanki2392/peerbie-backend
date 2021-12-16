@@ -121,7 +121,9 @@ class CommentSerializer(BaseModelSerializer):
                 'like_count': obj.likes.count(),
                 'children_count': obj.children.count(),
                 'children': self.get_children(obj),
-                'user': self.get_user(obj)
+                'user': self.get_user(obj),
+                'view_count': obj.visited_users.all().count()
+
                 }
 
     @cached

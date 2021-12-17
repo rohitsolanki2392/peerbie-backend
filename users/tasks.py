@@ -16,7 +16,6 @@ from django.template.loader import get_template
 from django.utils.translation import ugettext as _
 from django.utils import translation
 from django.contrib.staticfiles import finders
-from django_replicated.decorators import use_master
 
 from users.models import DailyLog, Profile
 from twilio.rest import Client, TwilioException
@@ -307,9 +306,7 @@ def send_info_email(data):
 
 
 @task
-# @use_master
 def update_visible_user_count(data):
-    return None
     from posts.models import Post
     from generic.models import Comment
 

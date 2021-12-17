@@ -94,14 +94,14 @@ class BaseModelSerializer(ABC):
                 resp = []
                 for obj in self.instance:
                     if obj.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
-                        update_visible_user_count(
+                        update_visible_user_count.delay(
                             {'content_type': obj.__class__.__name__,
                              'content_uid': obj.pk,
                              'username': self.user.username})
                     resp.append(self._simplified(obj))
                 return self.jsonify(resp)
             if self.instance.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
-                update_visible_user_count(
+                update_visible_user_count.delay(
                     {'content_type': self.instance.__class__.__name__,
                      'content_uid': self.instance.pk,
                      'username': self.user.username})
@@ -111,14 +111,14 @@ class BaseModelSerializer(ABC):
                 resp = []
                 for obj in self.instance:
                     if obj.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
-                        update_visible_user_count(
+                        update_visible_user_count.delay(
                             {'content_type': obj.__class__.__name__,
                              'content_uid': obj.pk,
                              'username': self.user.username})
                     resp.append(self._summarized(obj))
                 return self.jsonify(resp)
             if self.instance.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
-                update_visible_user_count(
+                update_visible_user_count.delay(
                     {'content_type': self.instance.__class__.__name__,
                      'content_uid': self.instance.pk,
                      'username': self.user.username})

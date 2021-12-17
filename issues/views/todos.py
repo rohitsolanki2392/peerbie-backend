@@ -1572,10 +1572,36 @@ class ToDoDuplicateView(BaseView):
     def put(self, request, todo_uid):
         todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
         todo.delete_from_cache()
-        # data = self.data
+        section_uid_maps = {}
+        sub_task_uids = []
+        for section in Section.objects.filter(todo=todo):
+            old_uid = section.pk
+            section.pk = None
+            section.name = section.name + '(Copy)'
+            section.slug = section.slug + '-copy'
+            section.save()
+            section_uid_maps[old_uid] = section.uid
+
+        for sub_task in ToDo.sub_tasks.filter(content_uid=todo.uid):
+            old_sub_task_id = sub_task.uid
+            sub_task.pk = None
+            sub_task.title = sub_task.title + '(Copy)'
+            sub_task.save()
+            sub_task_uids.append(sub_task.uid)
+            for sa in SectionAttachments.objects.filter(section__todo=todo, todo_id=old_sub_task_id):
+                if sa.section_id in section_uid_maps:
+                    sa.section_id = section_uid_maps[sa.section_id]
+                    sa.todo = sub_task
+                    sa.pk = None
+                    sa.save()
+
         todo.pk = None
+        todo.title = todo.title + '(Copy)'
         todo.save()
         todo = ToDo.all_objects.get(uid=todo.uid)
+        ToDo.sub_tasks.filter(content_uid=todo_uid, uid__in=sub_task_uids).update(content_uid=todo.uid)
+        Section.objects.filter(uid__in=section_uid_maps.values()).update(todo=todo)
+
         serializer = ToDoSerializer(instance=todo)
 
         return Response(serializer.data, status=status.HTTP_200_OK)

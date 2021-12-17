@@ -1476,7 +1476,7 @@ class NetworkCurrentPlan(models.Model):
         if subscription_template:
             change_plan = subscription_template != self.subscription_template
         self.check_and_reactivate()
-        self.handle_trial()
+        # self.handle_trial()
         if subscription_template and change_plan:
             if subscription_period:
                 response = Response(self.change_subscription_plan(subscription_template,

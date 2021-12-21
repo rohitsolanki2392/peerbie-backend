@@ -17,6 +17,7 @@ from generic.views.welcomes import WelcomeForMemberListView
 
 from generic.views.sections import SectionsListView, SectionDetailView,\
     SectionContentDetailView, SectionsOrderView
+from generic.views.comments import ViewForCommentListView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView, SectionToDoListView
@@ -122,5 +123,7 @@ urlpatterns = [
     path('sections/<uuid:section_uid>/todolists/', SectionToDoListView.as_view(), name='section-todolists'),
     path('sections/<uuid:section_uid>/<str:content_type>/<uuid:content_uid>/',
          SectionContentDetailView.as_view(), name='section-content-detail'),
+
+    path('comments/<uuid:comment_uid>/views/', ViewForCommentListView.as_view(), name='comment-views'),
 
 ]

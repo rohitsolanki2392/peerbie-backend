@@ -290,10 +290,11 @@ class FCM(NotificationServiceBase):
                 report.message_id = message_id[:49] if message_id and isinstance(message_id, str) else None
                 report.status_message = response['results'][0].get('error', None)
                 report.save()
-                if report.status_message in [
-                        'MissingRegistration',
-                        'MismatchSenderId',
-                        'NotRegistered', 'InvalidRegistration']:
+                if report.status_message == 'NotRegistered':
+                    # if report.status_message in [
+                    #         'MissingRegistration',
+                    #         'MismatchSenderId',
+                    #         'NotRegistered', 'InvalidRegistration']:
                     self.device.delete()
                     report.delete()
         except Exception as e:

@@ -15,12 +15,12 @@ from .generic import GenericForUserListView, GenericDetailView,\
     GenericForContentListView
 
 from ..models import Comment, CommentAttachment
-from api.exceptions import ErrorPermissions, ErrorBadRequest
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from rest_framework.response import Response
 from rest_framework import status
 
 from api.views import BaseView
-# from offers.models import Offer
+from users.serializers import UserSerializer
 # from events.models import Event
 
 from django.contrib.auth.models import User
@@ -486,3 +486,19 @@ class CommentForToDoListView(GenericForContentListView):
         todo = get_object_or_404(ToDo.all_objects.all(), pk=content_pk)
         queryset = Comment.objects.filter(content_type=content_type, content_uid=todo.uid)
         return self.process_queryset(request, queryset)
+
+
+class ViewForCommentListView(BaseView):
+
+    serializer_class = UserSerializer
+
+    def get(self, request, comment_uid):
+        comment = get_object_or_404(Comment, pk=comment_uid)
+
+        network = comment.network
+
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+
+        queryset = comment.visited_users.all()
+        return self.paginate(queryset)

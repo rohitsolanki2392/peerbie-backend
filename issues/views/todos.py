@@ -1535,14 +1535,29 @@ class ToDoSubTasksView(ToDoListView, BaseView):
         return self.paginate(queryset.order_by('order'))
 
 
-class SectionToDosListView(BaseView):
+class SectionToDosListView(ToDoListView):
 
     serializer_class = ToDoSerializer
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        queryset = [i.todo for i in SectionAttachments.objects.filter(
-            section=section).order_by('order') if i.todo]
+        params = request.GET
+        queryset = []
+        for i in SectionAttachments.objects.filter(section=section).order_by('order'):
+            append = False
+            if i.todo:
+                todo = i.todo
+                if 'assigned_user' in params and todo.assignee and \
+                        todo.assignee.username == params.get('assigned_user'):
+                    append = True
+                if 'status' in params:
+                    status = params.get('status')
+                    if todo.status == ToDo.Status.from_slug(status):
+                        append = True
+                if 'assigned' in params and todo.assignee == self.user:
+                    append = True
+                if append:
+                    queryset.append(i.todo)
         return self.paginate(queryset)
 
 

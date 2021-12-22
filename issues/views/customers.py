@@ -686,7 +686,7 @@ class CustomersGroupedByStatusListView(CustomerListView):
             for i in queryset.values('products__slug').order_by('products__slug').annotate(todos=Count('uid')):
                 resp.append({
                     'customerCount': i['todos'],
-                    'product': i['product__slug']})
+                    'product': i['products__slug']})
             return JsonResponse({"data": resp}, status=200)
         for i in queryset:
             if i[status] in states:

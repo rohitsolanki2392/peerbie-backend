@@ -611,7 +611,7 @@ class ProjectSectionCountsView(BaseView):
         if section.project != project:
             raise ErrorBadRequest()
         todo_uids = SectionAttachments.objects.filter(section=section).values_list('todo_id', flat=True)
-        queryset = ToDo.sub_tasks.filter(uid__in=todo_uids)
+        queryset = ToDo.all_objects.filter(uid__in=todo_uids)
         data = {
             'totalCount': queryset.count(),
             'openCount': queryset.filter(status=ToDo.Status.OPEN.value).count(),

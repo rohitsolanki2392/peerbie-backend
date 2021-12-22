@@ -601,3 +601,21 @@ class ProjectDuplicateView(BaseView):
 
         serializer = ProjectSerializer(instance=project)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ProjectSectionCountsView(BaseView):
+
+    def get(self, request, project_uid, section_uid):
+        section = get_object_or_404(Section, pk=section_uid)
+        project = get_object_or_404(Project, pk=project_uid)
+        if section.project != project:
+            raise ErrorBadRequest()
+        todo_uids = SectionAttachments.objects.filter(section=section).values_list('todo_id', flat=True)
+        queryset = ToDo.sub_tasks.filter(uid__in=todo_uids)
+        data = {
+            'totalCount': queryset.count(),
+            'openCount': queryset.filter(status=ToDo.Status.OPEN.value).count(),
+            'closedCount': queryset.filter(status=ToDo.Status.CLOSED.value).count(),
+            'userCount': queryset.filter(assignee=self.user).count(),
+        }
+        return Response(data, status=status.HTTP_200_OK)

@@ -760,6 +760,7 @@ class ToDoDetailView(ToDoListView):
                 todo.create_inappnotifications(self.user, inappnotification_type)
 
             todo.delete_from_cache()
+            todo.folder.delete_from_cache()
             serializer = ToDoSerializer(instance=todo)
 
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -1543,21 +1544,25 @@ class SectionToDosListView(ToDoListView):
         section = get_object_or_404(Section, pk=section_uid)
         params = request.GET
         queryset = []
-        for i in SectionAttachments.objects.filter(section=section).order_by('order'):
-            append = False
-            if i.todo:
-                todo = i.todo
-                if 'assigned_user' in params and todo.assignee and \
-                        todo.assignee.username == params.get('assigned_user'):
-                    append = True
-                if 'status' in params:
-                    status = params.get('status')
-                    if todo.status == ToDo.Status.from_slug(status):
+        items = ['assigned_user', 'status', 'assigned']
+        if any(x in items for x in params.keys()):
+            for i in SectionAttachments.objects.filter(section=section).order_by('order'):
+                append = False
+                if i.todo:
+                    todo = i.todo
+                    if 'assigned_user' in params and todo.assignee and \
+                            todo.assignee.username == params.get('assigned_user'):
                         append = True
-                if 'assigned' in params and todo.assignee == self.user:
-                    append = True
-                if append:
-                    queryset.append(i.todo)
+                    if 'status' in params:
+                        status = params.get('status')
+                        if todo.status == ToDo.Status.from_slug(status):
+                            append = True
+                    if 'assigned' in params and todo.assignee == self.user:
+                        append = True
+                    if append:
+                        queryset.append(i.todo)
+        else:
+            queryset = [i.todo for i in SectionAttachments.objects.filter(section=section).order_by('order') if i.todo]
         return self.paginate(queryset)
 
 

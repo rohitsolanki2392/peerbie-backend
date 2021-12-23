@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from datetime import date
 
 from issues.models import Issue, Product, Project, ToDo
 from users.serializers import UserSerializer
@@ -245,9 +246,16 @@ class ToDoSerializer(BaseModelSerializer):
                 status=ToDo.Status.CLOSED.value).count(),
             'total_sub_tasks': ToDo.sub_tasks.filter(
                 content_uid=obj.uid,
-                content_type=ContentType.objects.get_for_model(obj)).count()
+                content_type=ContentType.objects.get_for_model(obj)).count(),
+            'closed_sub_tasks_uids': self.get_closed_subtasks(obj),
         })
         return data
+
+    def get_closed_subtasks(self, obj):
+        today = date.today()
+        return list(ToDo.sub_tasks.objects.filter(
+            parent_uid=obj.uid, closed_date__date=today,
+            status=ToDo.Status.CLOSED.value).values_list('uid', flat=True))
 
     @cached
     def _simplified(self, obj):

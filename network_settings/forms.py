@@ -7,8 +7,7 @@ class DepartmentForm(forms.Form):
     # abbreviation = forms.CharField(required=True, max_length=10, label='Abbreviation')
 
     FIELD_NAME_MAP = {
-        'name': 'name',
-        'abbreviation': 'abbreviation'}
+        'name': 'name'}
 
     def _load_initial(self):
         """Extract data from the instance into a dictionary"""

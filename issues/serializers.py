@@ -253,7 +253,7 @@ class ToDoSerializer(BaseModelSerializer):
 
     def get_closed_subtasks(self, obj):
         today = date.today()
-        return list(ToDo.sub_tasks.objects.filter(
+        return list(ToDo.sub_tasks.filter(
             parent_uid=obj.uid, closed_date__date=today,
             status=ToDo.Status.CLOSED.value).values_list('uid', flat=True))
 

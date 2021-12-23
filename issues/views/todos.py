@@ -721,7 +721,7 @@ class ToDoDetailView(ToDoListView):
                 todolist.open_count = todolist.todos.filter(status=ToDo.Status.OPEN.value).count()
                 todolist.save()
                 todolist.delete_from_cache()
-                todo.folder.delete_from_cache()
+                # todo.folder.delete_from_cache()
                 post = todolist.post
                 post.summarized['todolist'] = post.get_todolist
                 post.modified = post.modified
@@ -757,10 +757,10 @@ class ToDoDetailView(ToDoListView):
             inappnotification_type = InAppNotificationType.objects.get(slug='todo')
 
             if todolist and todolist.visible and todo.status == ToDo.Status.CLOSED.value:
+                todolist.delete_from_cache()
                 todo.create_inappnotifications(self.user, inappnotification_type)
 
             todo.delete_from_cache()
-            todo.folder.delete_from_cache()
             serializer = ToDoSerializer(instance=todo)
 
             return Response(serializer.data, status=status.HTTP_200_OK)

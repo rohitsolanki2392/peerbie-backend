@@ -4,7 +4,7 @@ from network_settings.models import Department
 
 class DepartmentForm(forms.Form):
     name = forms.CharField(required=True, max_length=100, label='Name')
-    abbreviation = forms.CharField(required=True, max_length=10, label='Abbreviation')
+    # abbreviation = forms.CharField(required=True, max_length=10, label='Abbreviation')
 
     FIELD_NAME_MAP = {
         'name': 'name',

@@ -1544,25 +1544,28 @@ class SectionToDosListView(ToDoListView):
         section = get_object_or_404(Section, pk=section_uid)
         params = request.GET
         queryset = []
+        filter_conditions = []
         items = ['assigned_user', 'status', 'assigned']
+
         if any(x in items for x in params.keys()):
-            for i in SectionAttachments.objects.filter(section=section).order_by('order'):
-                append = False
-                if i.todo:
-                    todo = i.todo
-                    if 'assigned_user' in params and todo.assignee and \
-                            todo.assignee.username == params.get('assigned_user'):
-                        append = True
-                    if 'status' in params:
-                        status = params.get('status')
-                        if todo.status == ToDo.Status.from_slug(status):
-                            append = True
-                    if 'assigned' in params and todo.assignee == self.user:
-                        append = True
-                    if append:
-                        queryset.append(i.todo)
+            todo_uids = SectionAttachments.objects.filter(
+                section=section).order_by('order').values_list('todo_id', flat=True)
+            queryset = ToDo.all_objects.filter(uid__in=todo_uids)
+            if 'assigned' in params:
+                filter_conditions.append(Q(assignee=self.user))
+            if 'assigned_user' in params:
+                filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
+            if 'status' in params:
+                status = params.get('status')
+                filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
+            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            queryset = [i.todo for i in SectionAttachments.objects.filter(
+                section=section,
+                todo_id__in=queryset.values_list('uid',
+                                                 flat=True)).order_by('order') if i.todo]
         else:
-            queryset = [i.todo for i in SectionAttachments.objects.filter(section=section).order_by('order') if i.todo]
+            queryset = [i.todo for i in SectionAttachments.objects.filter(
+                section=section).order_by('order') if i.todo]
         return self.paginate(queryset)
 
 

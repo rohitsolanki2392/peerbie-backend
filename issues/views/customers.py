@@ -141,7 +141,7 @@ class CustomerListView(BaseView):
 
             # queryset = queryset.filter(project__slug=params.get('project'))
         if 'product' in params:
-            filter_conditions.append(Q(product__slug=params.get('product')))
+            filter_conditions.append(Q(products__slug=params.get('product')))
 
         if 'deal_type' in params:
             deal_type = params.get('deal_type')
@@ -449,7 +449,7 @@ class CustomerDetailView(CustomerListView):
             if 'number_of_opens' in data:
                 customer.number_of_opens = data.get('number_of_opens')
             if product and Product.active_objects.filter(network=customer.network, slug=product).exists():
-                customer.product = Product.active_objects.filter(network=customer.network, slug=product).first()
+                customer.products.add(Product.active_objects.filter(network=customer.network, slug=product).first())
             customer.save()
 
             image_saved = False
@@ -683,10 +683,10 @@ class CustomersGroupedByStatusListView(CustomerListView):
             return JsonResponse({"data": resp}, status=200)
 
         elif status == 'product':
-            for i in queryset.values('product__slug').order_by('product__slug').annotate(todos=Count('uid')):
+            for i in queryset.values('products__slug').order_by('products__slug').annotate(todos=Count('uid')):
                 resp.append({
                     'customerCount': i['todos'],
-                    'product': i['product__slug']})
+                    'product': i['products__slug']})
             return JsonResponse({"data": resp}, status=200)
         for i in queryset:
             if i[status] in states:

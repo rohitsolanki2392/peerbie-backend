@@ -1947,14 +1947,14 @@ class UserStartDayTasks(BaseView):
             Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
         queryset = queryset.order_by('folder', 'status')
-        resp = []
-        for i in queryset:
-            if i.content and i.content not in resp:
-                resp.append(i.content)
-            if not i.content:
-                resp.append(i)
-        # resp = [i for i in resp if not i.content]
-        return self.paginate(resp)
+        # resp = []
+        # for i in queryset:
+        #     if i.content and i.content not in resp:
+        #         resp.append(i.content)
+        #     if not i.content:
+        #         resp.append(i)
+        # # resp = [i for i in resp if not i.content]
+        return self.paginate(queryset)
 
 
 class UserItemsCountForDatesListView(BaseView):

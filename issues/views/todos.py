@@ -721,7 +721,7 @@ class ToDoDetailView(ToDoListView):
                 todolist.open_count = todolist.todos.filter(status=ToDo.Status.OPEN.value).count()
                 todolist.save()
                 todolist.delete_from_cache()
-                todo.folder.delete_from_cache()
+                # todo.folder.delete_from_cache()
                 post = todolist.post
                 post.summarized['todolist'] = post.get_todolist
                 post.modified = post.modified
@@ -757,6 +757,7 @@ class ToDoDetailView(ToDoListView):
             inappnotification_type = InAppNotificationType.objects.get(slug='todo')
 
             if todolist and todolist.visible and todo.status == ToDo.Status.CLOSED.value:
+                todolist.delete_from_cache()
                 todo.create_inappnotifications(self.user, inappnotification_type)
 
             todo.delete_from_cache()
@@ -1535,14 +1536,36 @@ class ToDoSubTasksView(ToDoListView, BaseView):
         return self.paginate(queryset.order_by('order'))
 
 
-class SectionToDosListView(BaseView):
+class SectionToDosListView(ToDoListView):
 
     serializer_class = ToDoSerializer
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        queryset = [i.todo for i in SectionAttachments.objects.filter(
-            section=section).order_by('order') if i.todo]
+        params = request.GET
+        queryset = []
+        filter_conditions = []
+        items = ['assigned_user', 'status', 'assigned']
+
+        if any(x in items for x in params.keys()):
+            todo_uids = SectionAttachments.objects.filter(
+                section=section).order_by('order').values_list('todo_id', flat=True)
+            queryset = ToDo.all_objects.filter(uid__in=todo_uids)
+            if 'assigned' in params:
+                filter_conditions.append(Q(assignee=self.user))
+            if 'assigned_user' in params:
+                filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
+            if 'status' in params:
+                status = params.get('status')
+                filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
+            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            queryset = [i.todo for i in SectionAttachments.objects.filter(
+                section=section,
+                todo_id__in=queryset.values_list('uid',
+                                                 flat=True)).order_by('order') if i.todo]
+        else:
+            queryset = [i.todo for i in SectionAttachments.objects.filter(
+                section=section).order_by('order') if i.todo]
         return self.paginate(queryset)
 
 

@@ -33,6 +33,7 @@ from users.models import Profile
 from users.tasks import update_last_seen
 from hashtags.models import HashTag
 from generic.models import RSVP
+from users.serializers import UserSerializer
 # from devices.models import Device
 
 from ..models import Post, PostAttachment, Choice
@@ -1049,4 +1050,20 @@ class PostSubTasksView(BaseView):
             content_uid=post_uid)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)
+
+
+class ViewForPostListView(BaseView):
+
+    serializer_class = UserSerializer
+
+    def get(self, request, post_uid):
+        post = get_object_or_404(Post, pk=post_uid)
+
+        network = post.network
+
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+
+        queryset = post.visited_users.all()
         return self.paginate(queryset)

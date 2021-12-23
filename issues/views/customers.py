@@ -141,7 +141,7 @@ class CustomerListView(BaseView):
 
             # queryset = queryset.filter(project__slug=params.get('project'))
         if 'product' in params:
-            filter_conditions.append(Q(product__slug=params.get('product')))
+            filter_conditions.append(Q(products__slug=params.get('product')))
 
         if 'deal_type' in params:
             deal_type = params.get('deal_type')
@@ -449,7 +449,7 @@ class CustomerDetailView(CustomerListView):
             if 'number_of_opens' in data:
                 customer.number_of_opens = data.get('number_of_opens')
             if product and Product.active_objects.filter(network=customer.network, slug=product).exists():
-                customer.product = Product.active_objects.filter(network=customer.network, slug=product).first()
+                customer.products.add(Product.active_objects.filter(network=customer.network, slug=product).first())
             customer.save()
 
             image_saved = False

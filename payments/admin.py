@@ -3,9 +3,14 @@ from datetime import datetime
 from django.contrib import admin, messages
 
 # Register your models here.
+from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.db.models import F
+from django.http import HttpResponseRedirect
 from django.urls import reverse
+from django.utils.html import format_html
+from django.utils.http import urlquote
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _, ngettext
 
 from payments.models import (Transaction, NetworkCurrentPlan, RewardTrigger,
                              Reward, PointTotal, DailyPoints, WeeklyPoints)
@@ -58,6 +63,14 @@ class NetworkPlanAdmin(admin.ModelAdmin):
                        'cancelled', 'stripe_subscription_id']})
     )
 
+    def render_change_form(self, request, context, *args, **kwargs):
+        """We need to update the context to show the button."""
+        context.update({
+            'show_cancel_plan': True,
+            'show_close': True,
+        })
+        return super().render_change_form(request, context, *args, **kwargs)
+
     def latest_invoice_pdf(self, obj):
         invoice_url = obj.latest_invoice
         if invoice_url:
@@ -76,6 +89,31 @@ class NetworkPlanAdmin(admin.ModelAdmin):
 
     def by_status(self, obj):
         return obj.status
+
+    def response_post_save_change(self, request, obj):
+        """This method is called by `self.changeform_view()` when the form
+        was submitted successfully and should return an HttpResponse.
+        """
+        # Check that you clicked the button `_save_and_copy`
+        if '_cancel_plan' in request.POST:
+            response = obj.delete_stripe_subscription()
+            messages.info(request, response)
+            opts = self.model._meta
+            preserved_filters = self.get_preserved_filters(request)
+
+            msg_dict = {
+                'name': opts.verbose_name,
+                'obj': format_html('<a href="{}">{}</a>', urlquote(request.path), obj),
+            }
+            msg = format_html(
+                _('The {name} “{obj}” was cancelled successfully.'),
+                **msg_dict
+            )
+            self.message_user(request, msg, messages.SUCCESS)
+            redirect_url = request.path
+            redirect_url = add_preserved_filters({'preserved_filters': preserved_filters, 'opts': opts}, redirect_url)
+            return HttpResponseRedirect(redirect_url)
+        return super().response_post_save_change(request, obj)
 
     def save_model(self, request, obj, form, change):
         from network_settings.models import SubscriptionTemplate

@@ -280,7 +280,8 @@ class SectionSerializer(BaseModelSerializer):
             'totalCount': queryset.count(),
             'openCount': queryset.filter(status=ToDo.Status.OPEN.value).count(),
             'closedCount': queryset.filter(status=ToDo.Status.CLOSED.value).count(),
-            'userCount': queryset.filter(assignee=self.user).count() if self.user else 0,
+            'userCount': queryset.filter(
+                assignee=self.user, status=ToDo.Status.OPEN.value).count() if self.user else 0,
         }
 
     @cached

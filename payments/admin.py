@@ -3,7 +3,14 @@ from datetime import datetime
 from django.contrib import admin, messages
 
 # Register your models here.
+from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.db.models import F
+from django.http import HttpResponseRedirect
+from django.urls import reverse
+from django.utils.html import format_html
+from django.utils.http import urlquote
+from django.utils.safestring import mark_safe
+from django.utils.translation import gettext as _, ngettext
 
 from payments.models import (Transaction, NetworkCurrentPlan, RewardTrigger,
                              Reward, PointTotal, DailyPoints, WeeklyPoints)
@@ -42,7 +49,8 @@ class NetworkPlanAdmin(admin.ModelAdmin):
     list_display = ['network', 'subscription_template', 'cancelled', 'get_network_type', 'status']
     search_fields = ['network__name']
     list_filter = ['renewable_date', 'subscription_template', StatusFilter]
-    readonly_fields = ['termination_request_date', 'created', 'network', 'user']
+    readonly_fields = ['termination_request_date', 'created', 'network', 'user', 'paid_amount', 'manage_invoices',
+                       'latest_invoice_pdf']
     fieldsets = (
         ('Basic', {
             'fields': ['created', 'network', 'user']
@@ -50,15 +58,64 @@ class NetworkPlanAdmin(admin.ModelAdmin):
         ('Subscription Details', {
             'fields': ['subscription_template', 'start_date', 'renewable_date',
                        # 'trial_end'
-                       'subscription_created_date', 'number_of_seats',
-                       'termination_request_date', 'termination_date', 'cancelled', 'stripe_subscription_id']})
+                       'subscription_created_date', 'number_of_seats', 'paid_amount', 'manage_invoices',
+                       'latest_invoice_pdf', 'termination_request_date', 'termination_date',
+                       'cancelled', 'stripe_subscription_id']})
     )
+
+    def render_change_form(self, request, context, *args, **kwargs):
+        """We need to update the context to show the button."""
+        context.update({
+            'show_cancel_plan': True,
+            'show_close': True,
+        })
+        return super().render_change_form(request, context, *args, **kwargs)
+
+    def latest_invoice_pdf(self, obj):
+        invoice_url = obj.latest_invoice
+        if invoice_url:
+            return mark_safe("<a href='%s' target='_blank'>View Latest invoice</a>" % invoice_url)
+        return mark_safe("<a href='#' > No invoice generated yet</a>")
+
+    def manage_invoices(self, obj):
+        url = reverse('payments:subscriptions_invoice', kwargs={"uid": obj.uid})
+        return mark_safe("<a href='%s' class='btn btn-primary' target='_blank'>Manage/Pay Invoice</a>" % url)
+
+    latest_invoice_pdf.allow_tags = True
+    manage_invoices.allow_tags = True
 
     def get_network_type(self, obj):
         return obj.network.get_network_type_display()
 
     def by_status(self, obj):
         return obj.status
+
+    def response_post_save_change(self, request, obj):
+        """This method is called by `self.changeform_view()` when the form
+        was submitted successfully and should return an HttpResponse.
+        """
+        # Check that you clicked the button `_save_and_copy`
+        if '_cancel_plan' in request.POST:
+            opts = self.model._meta
+            preserved_filters = self.get_preserved_filters(request)
+            try:
+                response = obj.delete_stripe_subscription()
+                msg_dict = {
+                    'name': opts.verbose_name,
+                    'obj': format_html('<a href="{}">{}</a>', urlquote(request.path), obj),
+                }
+                msg = format_html(
+                    _('The {name} “{obj}” was cancelled successfully.'),
+                    **msg_dict
+                )
+                messages.info(request, response)
+                self.message_user(request, msg, messages.SUCCESS)
+            except Exception as e:
+                messages.error(request, str(e))
+            redirect_url = request.path
+            redirect_url = add_preserved_filters({'preserved_filters': preserved_filters, 'opts': opts}, redirect_url)
+            return HttpResponseRedirect(redirect_url)
+        return super().response_post_save_change(request, obj)
 
     def save_model(self, request, obj, form, change):
         from network_settings.models import SubscriptionTemplate
@@ -72,7 +129,7 @@ class NetworkPlanAdmin(admin.ModelAdmin):
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value)
             response = obj.change_subscription_plan(
                 subscription_template=obj.subscription_template,
-                subscription_period=subscription_period, payment_id=None)
+                subscription_period=subscription_period, payment_id=None, is_trial=True)
 
             messages.info(request, response)
         if 'termination_date' in form.changed_data:

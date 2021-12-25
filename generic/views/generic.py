@@ -5,11 +5,14 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
 
+from issues.models import ToDo
+
 from rest_framework.response import Response
 from rest_framework import status
 
 from api.views import BaseView
 from api.exceptions import ErrorBadRequest, ErrorPermissions, ErrorParameterNeeded
+from utils.helpers import validate_assign_reward
 
 
 class GenericViewConfigurationError(Exception):
@@ -113,7 +116,7 @@ class GenericForUserListView(GenericListViewBase):
 
         if not content_pk:
             raise ContentError('content_uid')
-
+        print (content_pk, content_class, '..........')
         return (content_class, content_pk)
 
     def get(self, request, username):
@@ -190,12 +193,22 @@ class GenericForUserListView(GenericListViewBase):
             print (e)
             raise ErrorParameterNeeded(e)
 
-        content = get_object_or_404(content_class, pk=content_pk)
+        if content_class._meta.model_name == 'todo':
+            content = get_object_or_404(ToDo.all_objects.all(), pk=content_pk)
+        else:
+            content = get_object_or_404(content_class, pk=content_pk)
 
         # send to the create method & validate
         try:
             gen = self.generic_class.create(self.user, content, self.data)
             self.create_hook(gen)
+            try:
+                if self.network and self.network.points_earning and gen:
+                    validate_assign_reward.delay(instance_id=gen.uid,
+                                                 instance_type=self.generic_class.__name__,
+                                                 user_id=self.user.id, network_id=self.network.uid)
+            except:
+                pass
         except ValidationError as e:
             raise ErrorBadRequest(e)
         except db.IntegrityError:
@@ -283,6 +296,12 @@ class GenericForContentListView(GenericListViewBase):
         # result = gen.simplified
         # if credit:
         #     result['earnedCredit'] = credit.simplified_with_totalcredit
+        try:
+            if self.network and self.network.points_earning and gen:
+                credit = validate_assign_reward.delay(instance_id=gen.uid, instance_type=self.generic_class.__name__,
+                                                      user_id=self.user.id, network_id=self.network.uid)
+        except:
+            pass
         return Response(
             self.serializer_class(instance=gen, user=self.user, network=self.network).data,
             status=status.HTTP_201_CREATED)

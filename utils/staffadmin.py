@@ -431,6 +431,7 @@ class UserReportProxyModel(Network):
         verbose_name = 'User Reports'
         app_label = 'networks'
 
+
 class StatusFilter(admin.SimpleListFilter):
     title = 'subscription_status'
     parameter_name = 'subscription_status'
@@ -511,16 +512,18 @@ class NetworkPlanStaffAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         from network_settings.models import SubscriptionTemplate
         if 'subscription_template' in form.changed_data:
-            subscription = obj.get_subscription()
-            parsed_subscription = obj.get_plan_if_multiple(subscription)
+            # subscription = obj.get_subscription()
+            # parsed_subscription = obj.get_plan_if_multiple(subscription)
+            parsed_subscription = obj.get_parsed_subscription()
             subscription_period = SubscriptionTemplate.RenewalFreequencies.MONTHLY.to_slug(
-                    SubscriptionTemplate.RenewalFreequencies.MONTHLY.value)
+                SubscriptionTemplate.RenewalFreequencies.MONTHLY.value)
             if parsed_subscription.get('interval') == 'year':
                 subscription_period = SubscriptionTemplate.RenewalFreequencies.YEARLY.to_slug(
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value)
             response = obj.change_subscription_plan(
                 subscription_template=obj.subscription_template,
-                subscription_period=subscription_period, payment_id=None)
+                subscription_period=subscription_period, payment_id=None,
+                is_trial=True)
 
             messages.info(request, response)
         if 'termination_date' in form.changed_data:

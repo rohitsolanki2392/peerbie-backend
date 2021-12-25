@@ -4,13 +4,15 @@ from datetime import datetime, timedelta
 
 import stripe
 from django.conf import settings  # new
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import HttpResponse, JsonResponse, Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
+from django.urls import reverse
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
-# from django.views.generic import TemplateView
+from django.views.generic import TemplateView
 from rest_framework.response import Response
 # from stripe.error import InvalidRequestError
 
@@ -18,9 +20,10 @@ from api.exceptions import ErrorBadRequest, ErrorPermissions
 from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
+from payments.forms import NetworkPlanForm
 from payments.models import Transaction, Currency, NetworkCurrentPlan, UserSubscriptionPlan
 from payments.serializers import TransactionSerializer, CurrentPlanSerializer, CurrentPlanSerializerForNormalUser
-from payments.tasks import send_sales_mail, send_invoice_email
+from payments.tasks import send_sales_mail, send_invoice_email, send_request_dump_email
 from users.serializers import UserSerializer
 
 stripe.api_key = settings.STRIPE_SECRET_KEY  # new
@@ -72,48 +75,56 @@ class LoginRequiredMixin(object):
 #         # purchase_subscription
 
 
-class PaymentView(BaseView):
-    allowed_methods = ['get', 'post']
-
-    # authentication = (ApiKeyAuthentication, JWTAuthentication)
+# class PaymentView(TemplateView):
+#     allowed_methods = ['get', 'post']
+#     template_name = 'payments_test.html'
+#
+#     # authentication = (ApiKeyAuthentication, JWTAuthentication)
+#
+#     def get_context_data(self, **kwargs):  # new
+#         context = super(PaymentView, self).get_context_data(**kwargs)
+#         context.update({
+#             'stripe_key': settings.STRIPE_PUBLISHABLE_KEY
+#         })
+#         return context
 
     # def dispatch(self, request, *args, **kwargs):
     #     if not self.request.user.is_authenticated():
     #         raise ErrorPermissions()
     #     return super(PaymentView, self).dispatch(request, *args, **kwargs)
 
-    def get_session(self, amount, network, currency='USD', msg='', seats=1):
-        """Create a stripe session for payment."""
-        site_address = self.request.build_absolute_uri('/').strip("/")
-        success_url = site_address + '/alpha/payments/success/?session_id={CHECKOUT_SESSION_ID}'
-        cancel_url = site_address + '/alpha/payments/cancel/?session_id={CHECKOUT_SESSION_ID}'
-        description = '{0} subscription {1}'.format(msg, network)
-        if seats > 1:
-            description = description + "({0} seats)".format(seats)
-        print(success_url, cancel_url)
-        session = stripe.checkout.Session.create(
-            payment_method_types=['card'],
-            line_items=[{
-                'name': 'Susbcription',
-                'description': description,
-                'images': ['https://media.peerbie.com/media/peerbie_header.png'],
-                'amount': amount,
-                'currency': currency,
-                'quantity': 1,
-            }],
-
-            success_url=success_url,
-            cancel_url=cancel_url,
-        )
-        return session
-
-    def get_payment_intent(self, amount, currency='USD'):
-        return stripe.PaymentIntent.create(
-            amount=amount,
-            currency=currency.lower(),
-            # Verify your integration in this guide by including this parameter
-            metadata={'integration_check': 'accept_a_payment'},
-        )
+    # def get_session(self, amount, network, currency='USD', msg='', seats=1):
+    #     """Create a stripe session for payment."""
+    #     site_address = self.request.build_absolute_uri('/').strip("/")
+    #     success_url = site_address + '/alpha/payments/success/?session_id={CHECKOUT_SESSION_ID}'
+    #     cancel_url = site_address + '/alpha/payments/cancel/?session_id={CHECKOUT_SESSION_ID}'
+    #     description = '{0} subscription {1}'.format(msg, network)
+    #     if seats > 1:
+    #         description = description + "({0} seats)".format(seats)
+    #     print(success_url, cancel_url)
+    #     session = stripe.checkout.Session.create(
+    #         payment_method_types=['card'],
+    #         line_items=[{
+    #             'name': 'Susbcription',
+    #             'description': description,
+    #             'images': ['https://media.peerbie.com/media/peerbie_header.png'],
+    #             'amount': amount,
+    #             'currency': currency,
+    #             'quantity': 1,
+    #         }],
+    #
+    #         success_url=success_url,
+    #         cancel_url=cancel_url,
+    #     )
+    #     return session
+    #
+    # def get_payment_intent(self, amount, currency='USD'):
+    #     return stripe.PaymentIntent.create(
+    #         amount=amount,
+    #         currency=currency.lower(),
+    #         # Verify your integration in this guide by including this parameter
+    #         metadata={'integration_check': 'accept_a_payment'},
+    #     )
 
     # def get_context_data(self, **kwargs):  # new
     #     context = super(PaymentView, self).get_context_data(**kwargs)
@@ -125,15 +136,15 @@ class PaymentView(BaseView):
     #     })
     #     return context
 
-    def get(self, request, *args, **kwargs):
-        network_uid = request.GET.get('network')
-        network = get_object_or_404(Network, uid=network_uid)
-        subscription_templates = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type))
-        if subscription_templates:
-            return JsonResponse(
-                {'subscription_templates': [template.summarized for template in subscription_templates]}, status=200)
-        return JsonResponse({'error': 'No subscription_template found for given details',
-                             }, status=404)
+    # def get(self, request, *args, **kwargs):
+    #     network_uid = request.GET.get('network')
+    #     network = get_object_or_404(Network, uid=network_uid)
+    #     subscription_templates = SubscriptionTemplate.objects.filter(network_type__iexact=str(network.network_type))
+    #     if subscription_templates:
+    #         return JsonResponse(
+    #             {'subscription_templates': [template.summarized for template in subscription_templates]}, status=200)
+    #     return JsonResponse({'error': 'No subscription_template found for given details',
+    #                          }, status=404)
 
     @csrf_exempt
     def post(self, request, *args, **kwargs):
@@ -510,7 +521,10 @@ class ActiveTransactions(BaseView):
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
         network = get_object_or_404(Network, uid=network_uid)
-        status = current_plan.get_subscription_from_stripe().get('status')
+        subscription = current_plan.get_subscription_from_stripe()
+        if not subscription:
+            raise ErrorBadRequest(_("There is no subscription for this network"))
+        status = subscription.get('status')
         if status == 'canceled':
             raise ErrorBadRequest(_('Subscription is cancelled purchase a new plan'))
 
@@ -522,9 +536,9 @@ class ActiveTransactions(BaseView):
         response = None
         actions = []
         if payment_id:
-            success = self.user.profile.update_stripe_payment(payment_id)
+            success, message = self.user.profile.update_stripe_payment(payment_id)
             if not success:
-                return JsonResponse({'error': 'Attaching payment method failed'}, status=400)
+                return JsonResponse({'error': 'Attaching payment method failed' + str(message)}, status=400)
             else:
                 actions.append('Payment Method Updated')
 
@@ -557,12 +571,19 @@ class ActiveTransactions(BaseView):
             })
             user = updated_plan.user
             amount = summarized_subscription.get('amount', 0)
-            send_sales_mail.delay(
-                network_name=network.name, admin_name=user.get_full_name(),
-                admin_phone=user.username, admin_email=user.email,
-                purchase_type= "Existing",
-                frequency=subscription_period, seats=seats_count, plan=subscription_template.name,
-                amount=amount/100 )
+            subscription_template = subscription_template or updated_plan.subscription_template
+            if action != 'cancel':
+                send_sales_mail.delay(
+                    network_name=network.name, admin_name=user.get_full_name(),
+                    admin_phone=user.username, admin_email=user.email,
+                    purchase_type= "Existing",
+                    frequency=subscription_period, seats=seats_count, plan=subscription_template.name,
+                    amount=amount/100)
+
+            host = self.request.META.get('HTTP_HOST')
+            meta = {key: str(self.request.META[key]) for key in self.request.META.keys()}
+            send_request_dump_email.delay(host=host, request_body=request.POST, request_path=request.path,
+                                          request_headers=meta, response=response.data)
             return response
         raise ErrorBadRequest(_('Incorrect Post'))
 
@@ -626,6 +647,9 @@ class SubscriptionViews(BaseView):
         ).exists() or network.admin == self.user):
             raise ErrorPermissions()
         stripe_price_id = ''
+        if not subscription_period or subscription_period not in SubscriptionTemplate.RenewalFreequencies.as_slugs():
+
+            raise ErrorBadRequest(_("Renewal frequency is required"))
         if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
             fees = subscription_template.annual_fee
@@ -702,7 +726,7 @@ class SubscriptionViews(BaseView):
             active = False
             existing_plan = True
             try:
-                if current_plan and current_plan.get_subscription_from_stripe().get('status') != 'canceled':
+                if current_plan and current_plan.get_subscription_from_stripe().get('status') in ['trialing', 'active']:
                     active = True
             except Exception:
                 active = False
@@ -750,8 +774,17 @@ class SubscriptionViews(BaseView):
                     purchase_type="New" if not existing_plan else "Existing",
                     frequency=subscription_msg, seats=seats_count, plan=subscription_template.name,
                     amount=data.get('amount'))
+
+                host = self.request.META.get('HTTP_HOST')
+                meta = {key: str(self.request.META[key]) for key in self.request.META.keys()}
+                send_request_dump_email.delay(host=host, request_body=request.POST, request_path=request.path,
+                                              request_headers=meta, response=data)
                 return JsonResponse(data, status=200)
             else:
+                host = self.request.META.get('HTTP_HOST')
+                meta = {key: str(self.request.META[key]) for key in self.request.META.keys()}
+                send_request_dump_email.delay(host=host, request_body=request.POST, request_path=request.path,
+                                              request_headers=meta, response=response)
                 return JsonResponse({'errors': response}, status=400)
         return JsonResponse({'errors': error_list}, status=403)
 
@@ -910,3 +943,58 @@ class IndividualSubscriptionViews(BaseView):
             else:
                 return JsonResponse({'errors': response}, status=400)
         return JsonResponse({'errors': error_list}, status=403)
+
+
+class InvoiceListView(LoginRequiredMixin, TemplateView):
+    template_name = 'invoice_payment_page.html'
+    network_current_plan = None
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_staff or request.user.is_superuser:
+            self.network_current_plan = get_object_or_404(NetworkCurrentPlan, uid=kwargs.get('uid'))
+            return super().dispatch(request, *args, **kwargs)
+        return Http404()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            "invoices": self.network_current_plan.get_invoices(),
+            'uid': kwargs.get('uid'),
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        invoice_id = request.POST.get("invoice")
+        success, response = self.network_current_plan.mark_paid(invoice_id)
+        return JsonResponse({"success": success, "message": response})
+
+
+class InvoiceCreateView(LoginRequiredMixin, TemplateView):
+    template_name = 'invoice_create.html'
+    network_current_plan = None
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_staff or request.user.is_superuser:
+            self.network_current_plan = get_object_or_404(NetworkCurrentPlan, uid=kwargs.get('uid'))
+            return super().dispatch(request, *args, **kwargs)
+        return Http404()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            'uid': kwargs.get('uid'),
+            "form": NetworkPlanForm
+        })
+        return context
+
+    def post(self, request, *args, **kwargs):
+        form = NetworkPlanForm(request.POST)
+        print(form.is_valid())
+        subscription_template = form.cleaned_data.get('subscription_template')
+        seats_count = form.cleaned_data.get('seats')
+        subscription_period = form.cleaned_data.get('renewal_frequency')
+        response = self.network_current_plan.manage_plan(seats_count, subscription_template,
+                                                         subscription_period)
+
+        messages.add_message(request, messages.INFO, response)
+        return redirect(reverse('payments:subscriptions_invoice', kwargs={'uid': self.network_current_plan.uid}))

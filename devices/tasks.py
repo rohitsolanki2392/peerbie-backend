@@ -298,9 +298,16 @@ def send_layer_notification(username, conversation_id, message_type, message):
     db = client.PeerbieChatDB
 
     conversation = db.conversations.find_one({"_id": ObjectId(conversation_id)})
+    last_message = db.messages.find_one({"_id": ObjectId(conversation["lastMessage"])})
 
     if not conversation:
         return
+
+    if last_message:
+        sender = db.users.find_one({"_id": ObjectId(last_message["sender"])})
+        sender = User.objects.get(username=sender["username"])
+
+
     # participants = conversation['participants']
 
     conversation_name = conversation['conversationName']

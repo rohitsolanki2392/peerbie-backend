@@ -1,16 +1,19 @@
 from rest_framework import serializers
+from datetime import date
 
 from issues.models import Issue, Product, Project, ToDo
 from users.serializers import UserSerializer
+from django.contrib.contenttypes.models import ContentType
+
 from django.db.models import Q
-# from generic.models import Like
+from generic.models import Section
 # from generic.serializers import CommentSerializer, LikeSerializer
 # from users.models import get_user_full_name
 # from posts.models import Post
 # from posts.serializers import ChoiceSerializer
 from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
 from folders.models import ToDoList
 
 
@@ -18,8 +21,8 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
 
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
     user = serializers.SerializerMethodField()
-    channel = serializers.SerializerMethodField()
     channel = serializers.JSONField(source='get_channel')
+    total_count = serializers.SerializerMethodField()
 
     class Meta:
         """Defining serializer meta data."""
@@ -31,6 +34,12 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network or obj.network, user=obj.user).data
 
+    def get_total_count(self, obj):
+        issues = Issue.objects.filter(product=obj, network_id=obj.network_id)
+        if self.user:
+            issues = issues.filter(visible_users=self.user)
+        return issues.count()
+
 
 class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
@@ -40,6 +49,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     open_count = serializers.SerializerMethodField()
     channel = serializers.JSONField(source='get_channel')
     total_count = serializers.SerializerMethodField()
+    section_count = serializers.SerializerMethodField()
 
     class Meta:
         """Defining serializer meta data."""
@@ -55,37 +65,41 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     def issues(self, obj):
         issues = ToDo.objects.filter(project=obj, network_id=obj.network_id)
         if self.user:
-            if not self.member:
-                member = self.user.network_member.filter(network_id=obj.network_id).first()
+            # if not self.member:
+            #     member = self.user.network_member.filter(network_id=obj.network_id).first()
+            # else:
+            #     member = self.member
+
+            # if member:
+
+            if obj.archived:
+                todolists = ToDoList.archived_objects
             else:
-                member = self.member
+                todolists = ToDoList.active_objects
 
-            if member:
+            todolists = todolists.filter(network_id=obj.network_id, visible_users=self.user)
+            # author_todolists = todolists.filter(user=self.user, network_id=obj.network_id)
+            # todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+            # todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
+            # todolists = get_privacy_filtered_results(member, todolists, self.user)
+            # todolists = author_todolists | todolists
+            queryset = issues.filter(folder__in=todolists, visible_users=self.user)
+            # author_queryset = queryset.filter(user=self.user)
+            # queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # queryset = queryset | author_queryset
+            queryset = queryset.annotate_for_user(self.user)
 
-                if obj.archived:
-                    todolists = ToDoList.archived_objects
-                else:
-                    todolists = ToDoList.active_objects
-
-                todolists = todolists.filter(network_id=obj.network_id)
-                author_todolists = todolists.filter(user=self.user, network_id=obj.network_id)
-                todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-                todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
-                todolists = get_privacy_filtered_results(member, todolists, self.user)
-                todolists = author_todolists | todolists
-                queryset = issues.filter(folder__in=todolists)
-                author_queryset = queryset.filter(user=self.user)
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
-                queryset = queryset | author_queryset
-                queryset = queryset.annotate_for_user(self.user)
-
-                return queryset
+            return queryset
 
         return issues.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=True))
 
     @cached
     def get_total_count(self, obj):
         return self.issues(obj).count()
+
+    # @cached
+    def get_section_count(self, obj):
+        return Section.objects.filter(project=obj).count()
 
     @cached
     def get_open_count(self, obj):
@@ -208,7 +222,7 @@ class IssueSerializer(BaseIssueSerializer):
             'fix_date': obj.fix_date,
             'version_number': obj.version_number,
             'customer': obj.get_customer,
-            'comment_count': obj.comments.count()
+            'comment_count': obj.comments.count(),
         })
         return data
 
@@ -222,10 +236,26 @@ class ToDoSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
         data.update({
+            'order': obj.order,
             'my_relations': obj.my_relations,
-            'comment_count': obj.comments.count()
+            'comment_count': obj.comments.count(),
+            'section_count': Section.objects.filter(todo=obj).count(),
+            'closed_sub_tasks': ToDo.sub_tasks.filter(
+                content_uid=obj.uid,
+                content_type=ContentType.objects.get_for_model(obj),
+                status=ToDo.Status.CLOSED.value).count(),
+            'total_sub_tasks': ToDo.sub_tasks.filter(
+                content_uid=obj.uid,
+                content_type=ContentType.objects.get_for_model(obj)).count(),
+            'closed_sub_tasks_uids': self.get_closed_subtasks(obj),
         })
         return data
+
+    def get_closed_subtasks(self, obj):
+        today = date.today()
+        return list(ToDo.sub_tasks.filter(
+            parent_id=obj.uid, closed_date__date=today,
+            status=ToDo.Status.CLOSED.value).values_list('uid', flat=True))
 
     @cached
     def _simplified(self, obj):
@@ -237,22 +267,37 @@ class ToDoSerializer(BaseModelSerializer):
                 'custom_privacy': obj.formatted_custom_privacy,
                 'mentioned_users': self.get_mentioned_users(obj),
                 'hashtags': obj.hashtags,
-                'type': obj.type_label, 'attachment_details': obj.attachment_details,
-                'status': obj.status_label, 'closed_date': obj.closed_date, 'share_url': obj.share_url,
+                'type': obj.type_label,
+                'attachment_details': obj.attachment_details,
+                'status': obj.status_label,
+                'closed_date': obj.closed_date,
+                'share_url': obj.share_url,
                 'assigned_user': obj.assigned_user,
-                'author': obj.author, 'channel': obj.get_channel, 'priority': obj.priority_label,
-                'last_comments': obj.last_comments, 'last_likes': obj.last_likes, 'product': obj.get_product,
+                'author': obj.author,
+                'channel': obj.get_channel,
+                'priority': obj.priority_label,
+                'last_comments': obj.last_comments,
+                'last_likes': obj.last_likes,
+                'product': obj.get_product,
                 'likes_count': obj.likes_count,
-                'repeat_cycle': obj.repeat_cycle_slug, 'one_off': obj.one_off, 'related_content': obj.related_content,
-                'due_time': obj.due_time,
-                'post_uid': obj.post_uid, 'folder_details': obj.folder_details,
-                'number_of_opens': obj.number_of_opens, 'estimated_time': obj.estimated_time,
-                'repeat_freequency': obj.repeat_freequency_slug, 'project': obj.get_project}
+                'repeat_cycle': obj.repeat_cycle_slug,
+                'one_off': obj.one_off,
+                'related_content': obj.related_content,
+                'due_time': obj.get_due_time,
+                'post_uid': obj.post_uid,
+                'folder_details': obj.folder_details,
+                'number_of_opens': obj.number_of_opens,
+                'estimated_time': obj.estimated_time,
+                'start_time': obj.start_time,
+                'repeat_freequency': obj.repeat_freequency_slug,
+                'project': obj.get_project}
 
     @cached
     def get_mentioned_users(self, obj):
         if obj.mentioned_users.exists():
-            users = UserSerializer(obj.mentioned_users.all(), many=True, property='simplified').data
+            users = UserSerializer(
+                obj.mentioned_users.all(), many=True,
+                network=obj.network).data
             return users
         return None
 
@@ -350,8 +395,9 @@ class CustomerSerializer(BaseModelSerializer):
             'sales_channel': obj.sales_channel_slug,
             'customer_type': obj.customer_type_slug,
             'address': obj.address_serialized_data,
-            # 'development_time': obj.development_time,
-            # 'elapsed_time': obj.elapsed_time,
+            'development_time': obj.development_time,
+            'elapsed_time': obj.elapsed_time,
+            'closed_date': obj.closed_date,
             # 'number_of_opens': obj.number_of_opens,
             # 'estimate': obj.estimate,
             'open_date': obj.open_date,

@@ -38,7 +38,7 @@ from utils.datastructures import CustomEnum
 from users.models import Profile
 from notifications.models import InAppNotifications, InAppNotificationType
 from posts.models import Post
-from issues.models import Issue, Customer
+from issues.models import Issue, Customer, ToDo
 # from search.utils.postgresql import generate_tsquery
 # from signals import generic_deleted
 
@@ -441,8 +441,8 @@ class CommentQuerySet(QuerySet):
             select_params=(comment_ct.pk, user.pk, comment_ct.pk, user.pk))
 
 
-class Comment(CacheableMixin, GenericBase):
-    __supported_types__ = (Location, Post, GalleryItem, Issue, Customer)
+class Comment(GenericBase, CacheableMixin):
+    __supported_types__ = (Location, Post, GalleryItem, Issue, Customer, ToDo)
     __detail_view_name__ = 'user-comments-detail'
     __form_for_fields__ = CommentForm
 
@@ -456,6 +456,7 @@ class Comment(CacheableMixin, GenericBase):
     mentioned_users = models.ManyToManyField(User, related_name='comment_mentioned_users', blank=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
     post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+    visited_users = models.ManyToManyField(User, blank=True, related_name='comment_seen_users')
 
     def __str__(self):
         return self.text
@@ -642,56 +643,105 @@ class Flag(GenericBase):
         return {
             'Comment': {
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
                 'other': _('Something Else'),
             },
             'Location': {
                 'wrongname': _('Incorrect Name'),
                 'wrongaddress': _('Incorrect Address'),
                 'outofbusiness': _('Out Of Business'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
+                'other': _('Something Else'),
             },
             'Event': {
                 'wrongdate': _('Incorrect Date'),
                 'wronglocation': _('Incorrect Location'),
                 'wronginfo': _('No such event'),
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
                 'other': _('Something Else'),
             },
             'GalleryItem': {
                 'inappropriate': _('Inappropriate Image'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
+                'other': _('Something Else'),
             },
             'Post': {
                 'inappropriate': _('Incorrect Post'),
-                'other': _('Something Else'),
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
+                'other': _('Something Else'),
             },
             'Issue': {
                 'inappropriate': _('Incorrect Post'),
                 'other': _('Something Else'),
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
             },
             'Offer': {
                 'inappropriate': _('Incorrect Post'),
                 'other': _('Something Else'),
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
             },
             'Question': {
                 'inappropriate': _('Incorrect Question'),
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
                 'other': _('Something Else'),
             },
             'Network': {
                 'spam': _('Spam'),
                 'offensive': _('Offensive Information'),
-                'harassment': _('Harassment'),
-                'violence': _('Violence or Hate Content'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
                 'other': _('Something Else'),
             },
             'Member': {
                 'imitation': _('Imitating Someone Else'),
                 'offensive': _('Offensive Behavior'),
-                'fake': _('Fake Account Or Profile'),
                 'inaccurate': _('Inaccurate Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
                 'other': _('Something Else'),
+
             },
 
         }
@@ -1402,7 +1452,7 @@ class RSVP(GenericBase):
 
 
 class Like(GenericBase):
-    __supported_types__ = (GalleryItem, Post, Comment, Location, Issue, Customer)
+    __supported_types__ = (GalleryItem, Post, Comment, Location, Issue, Customer, ToDo)
     __detail_view_name__ = 'user-likes-detail'
 
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
@@ -1572,7 +1622,7 @@ class Share(GenericBase):
 
 
 class Reminder(GenericBase):
-    __supported_types__ = (Post, Issue, Customer)
+    __supported_types__ = (Post, Issue, Customer, ToDo)
     __detail_view_name__ = 'user-reminders-detail'
 
     class ReminderPeriod(CustomEnum):
@@ -1902,10 +1952,51 @@ class Invite(models.Model):
         msg.save()
         return msg
 
-    # def delete(self, *args, **kwargs):
-    #     InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
-    #                                       content_uid=self.pk).delete()
-    #     super(Invite, self).delete(*args, **kwargs)
+
+class Section(models.Model, CacheableMixin):
+    class States(CustomEnum):
+        ACTIVE = 0
+        ARCHIVED = 1
+        DELETED = 2
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    created = models.DateTimeField(auto_now_add=True)
+    network = models.ForeignKey(Network, on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    name = models.CharField(max_length=75)
+    slug = models.SlugField(max_length=75, null=True, blank=True)
+    project = models.ForeignKey('issues.Project', blank=True, null=True, on_delete=models.CASCADE)
+    todo = models.ForeignKey('issues.ToDo', blank=True, null=True, on_delete=models.CASCADE)
+    order = models.SmallIntegerField(null=True, blank=True)
+
+    @property
+    def sub_tasks_count(self):
+        return SectionAttachments.objects.filter(section=self, todo__isnull=False).count()
+
+    @property
+    def project_count(self):
+        return SectionAttachments.objects.filter(section=self, project__isnull=False).count()
+
+    @property
+    def todolist_count(self):
+        return SectionAttachments.objects.filter(section=self, todolist__isnull=False).count()
+
+
+class SectionAttachments(models.Model):
+    network = models.ForeignKey(Network, on_delete=models.CASCADE)
+    section = models.ForeignKey(Section, on_delete=models.CASCADE)
+    order = models.SmallIntegerField()
+    project = models.ForeignKey(
+        'issues.Project', blank=True, null=True,
+        on_delete=models.CASCADE)
+    todo = models.ForeignKey(
+        'issues.ToDo', blank=True, null=True,
+        on_delete=models.CASCADE)
+    todolist = models.ForeignKey(
+        'folders.Folder', blank=True, null=True,
+        on_delete=models.CASCADE)
+
 
 #
 # Utilities

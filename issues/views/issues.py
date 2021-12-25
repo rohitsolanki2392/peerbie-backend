@@ -24,9 +24,9 @@ from rest_framework import status
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
 
-from ..models import Issue, Attachment, Product, Customer
+from ..models import Issue, Attachment, Product, Customer, ToDo
 from ..forms import IssueForm
-from ..serializers import IssueSerializer
+from ..serializers import IssueSerializer, ToDoSerializer
 
 # from users.models import ContactInformation, Tag
 from notifications.models import InAppNotificationType
@@ -39,7 +39,7 @@ from generic.models import Reminder
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
-from utils.helpers import get_privacy_filtered_results, validate_assign_reward, remove_reward
+from utils.helpers import validate_assign_reward, remove_reward
 
 loger = logging.getLogger('commands')
 
@@ -302,13 +302,13 @@ class IssueDetailView(IssueViewBase):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = Issue.objects.filter(uid=issue_uid).annotate_for_user(self.user)
+            queryset = Issue.objects.filter(uid=issue_uid, visible_users=self.user).annotate_for_user(self.user)
             issue = queryset.first()
-            if issue.user != self.user and issue.network and Member.objects.filter(
-                    network=issue.network, user=self.user).exists():
-                member = Member.objects.filter(network=issue.network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
-            issue = queryset.first()
+            # if issue.user != self.user and issue.network and Member.objects.filter(
+            #         network=issue.network, user=self.user).exists():
+            #     member = Member.objects.filter(network=issue.network, user=self.user).first()
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # issue = queryset.first()
             if not issue:
                 raise ErrorPermissions()
             serializer = IssueSerializer(instance=issue)
@@ -385,6 +385,10 @@ class IssueDetailView(IssueViewBase):
 
             issue.save()
             if old_status != issue.status:
+                if issue.status == Issue.Status.POOL.value:
+                    issue.pool_date = datetime.now()
+                if issue.status == Issue.Status.RELEASED.value:
+                    issue.released_date = datetime.now()
                 if issue.status == Issue.Status.IN_PROGRESS.value:
                     issue.assignee = self.user
                     issue.in_progress_date = datetime.now()
@@ -464,6 +468,9 @@ class IssueDetailView(IssueViewBase):
         member = None
         if issue.network:
             member = Member.objects.filter(user=self.user, network=issue.network).first()
+
+        if issue.channel and self.user == issue.channel.moderator:
+            return True
 
         if self.user == issue.user or (issue.network and self.user == issue.network.admin) or\
                 (member and member.type == Member.Types.Admin.value):
@@ -598,3 +605,26 @@ class IssueForUserListView(BaseView):
 
         queryset = queryset.distinct().order_by('-closed_date')
         return queryset
+
+
+class IssueSubTasksView(BaseView):
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, issue_uid):
+        issue = get_object_or_404(Issue, pk=issue_uid)
+
+        network = issue.network
+
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
+
+        queryset = ToDo.sub_tasks.filter(
+            visible_users=self.user,
+            content_type=ContentType.objects.get_for_model(issue),
+            content_uid=issue_uid)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)

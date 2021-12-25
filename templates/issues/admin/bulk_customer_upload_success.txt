@@ -1,0 +1,8 @@
+Summary
+-------
+
+Customers added: {{ added_customer_count }}
+Customers failed to add : {{ failed_customers }}
+Log
+--------------
+{{message}}

@@ -4,38 +4,30 @@ import ast
 import json
 import uuid
 import calendar
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from dateutil.relativedelta import relativedelta
 from django.dispatch import receiver
-
-from geo.models import Timezone
-
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
-# from django.utils.translation import ugettext as _
-
-from django.db.models.signals import post_save, post_delete
-
+from django.db.models import Q
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.db.models.signals import post_save, post_delete, pre_save
 from django.contrib.contenttypes.models import ContentType
-
 from django.contrib.postgres.fields import ArrayField, JSONField
-from utils.cache.utils import cached
+from django.contrib.postgres.search import SearchVector, SearchQuery
+# from django.template.defaultfilters import default
+# from django_model_changes import ChangesMixin
 
-# from utils.models import ListField
+from utils.cache.utils import cached
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import CustomEnum, SortedDict
-# from search.utils.postgresql import generate_tsquery
 from utils.datastructures import formatted_privacy_settings
-
-
+from geo.models import Timezone
 from networks.models import Channel, Network
 from uploads.models import Upload
 from notifications.models import InAppNotifications
 from hashtags.models import HashTag
-
-from django.contrib.postgres.search import SearchVector, SearchQuery
-from django.db.models import Q
 
 from users.models import get_user_full_name
 
@@ -97,75 +89,6 @@ class IssueQuerySet(QuerySet):
             Q(search=SearchQuery(string)) | Q(title__icontains=string) |
             Q(description__icontains=string) | Q(user__username__icontains=string) |
             Q(user__first_name__icontains=string) | Q(user__last_name__icontains=string))
-
-    #     """Add SQL to do a full-text lookup on the tsvector fields"""
-    #     # If the string is empty, then do nothing
-
-    #     bits = generate_tsquery(string)
-
-    #     string = '%' + string + '%'
-
-    #     queryset = self.extra(
-
-    #         tables=['auth_user'],
-    #         where=[
-    #             "(((issues_issue.title_tsv @@ to_tsquery('simple', %s))\
-    #                 OR (issues_issue.description_tsv @@ to_tsquery('simple', %s)) \
-    #                 OR (issues_issue.title ilike %s)\
-    #                 OR (issues_issue.description ilike %s)\
-    #                 OR (auth_user.username ilike %s)\
-    #                 OR (auth_user.first_name ilike %s)\
-    #                 OR (auth_user.last_name ilike %s)) \
-    #             ) AND (issues_issue.user_id=auth_user.id)"
-    #         ],
-
-    #         params=[bits, bits, string, string, string, string, string]
-
-    #     )
-    #     issues = [p.uid for p in queryset]
-    #     comments = self.extra(
-
-    #         tables=['generic_comment'],
-
-    #         where=[
-
-    #             "(generic_comment.text ilike %s) AND (issues_issue.uid=generic_comment.content_uid)"
-
-    #         ],
-
-    #         params=[string]
-
-    #     )
-    #     issues.extend([c.uid for c in comments])
-    #     return Issue.objects.filter(uid__in=issues)
-
-
-class ToDoManager(models.Manager):
-    """Filter objects that are Promotions"""
-    def get_queryset(self):
-        return super(ToDoManager, self).get_queryset().filter(type=Issue.Types.TODO.value)
-
-
-# class CustomerManager(models.Manager):
-#     """Filter objects that are Promotions"""
-#     def get_queryset(self):
-#         return super(CustomerManager, self).get_queryset().filter(
-#             type=Issue.Types.CUSTOMER.value)
-
-
-# class ArchivedCustomerManager(models.Manager):
-#     """Filter objects that are Promotions"""
-#     def get_queryset(self):
-#         return super(CustomerManager, self).get_queryset().filter(
-#             type=Issue.Types.CUSTOMER.value, status=Issue.Status.ARCHIVED.value)
-
-
-class ToDoQueryset(IssueQuerySet):
-    pass
-
-
-# class CustomerQueryset(IssueQuerySet):
-#     pass
 
 
 class Issue(models.Model, CacheableMixin):
@@ -264,6 +187,8 @@ class Issue(models.Model, CacheableMixin):
     in_progress_date = models.DateTimeField(blank=True, null=True)
     fix_date = models.DateTimeField(blank=True, null=True)
     closed_date = models.DateTimeField(blank=True, null=True)
+    pool_date = models.DateTimeField(blank=True, null=True)
+    released_date = models.DateTimeField(blank=True, null=True)
     version_number = models.FloatField(default=0)
     share_url = models.URLField(max_length=255, blank=True, null=True)
     one_off = models.DateTimeField(null=True, blank=True)
@@ -272,7 +197,6 @@ class Issue(models.Model, CacheableMixin):
 
     linked_issue = models.ForeignKey('Issue', null=True, blank=True, on_delete=models.CASCADE)
     linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
-    # linked_customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE, related_name="related_customer")
     due_time = models.CharField(max_length=10, null=True, blank=True)
     folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
     estimated_time = models.DateTimeField(null=True, blank=True)
@@ -291,6 +215,7 @@ class Issue(models.Model, CacheableMixin):
 
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
     customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE)
+    visible_users = models.ManyToManyField(User, blank=True)
 
     def __str__(self):
         return self.title or self.description or '--'
@@ -414,13 +339,13 @@ class Issue(models.Model, CacheableMixin):
         from posts.models import Post
         from posts.serializers import ChoiceSerializer
         result = {}
-        if self.linked_issue_id:
+        if self.linked_issue:
             result['attachment_details'] = self.linked_issue.attachment_details
             result['title'] = self.linked_issue.title
             result['type'] = Issue.Types.to_slug(self.linked_issue.type)
             result['content_uid'] = self.linked_issue.uid
             result['content_type'] = 'issue'
-        elif self.linked_post_id:
+        elif self.linked_post:
             result['attachment_details'] = self.linked_post.attachment_details
             result['title'] = self.linked_post.title
             result['type'] = Post.Types.to_slug(self.linked_post.type)
@@ -679,8 +604,9 @@ class Issue(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-
-        super().save(*args, **kwargs)
+        super(Issue, self).save(*args, **kwargs)
+        self.save_visible_users()
+        self.delete_from_cache()
 
     # def delete(self, *args, **kwargs):
     #     InAppNotifications.objects.filter(
@@ -700,7 +626,26 @@ class ArchivedManager(models.Manager):
         return super(ArchivedManager, self).get_queryset().exclude(archived=False)
 
 
-class Product(models.Model):
+def default_arrow_indicator_value():
+    return {
+        "open": 0,
+        "in_progress": 0,
+        "fixed": 0,
+        "closed": 0,
+        "pool": 0,
+        "released": 0
+    }
+
+
+def default_bar_indicator_value():
+    return {
+        "open": 0,
+        "fixed": 0,
+        "net": 0,
+    }
+
+
+class Product(models.Model, CacheableMixin):
     """
     Categories to sort the posts.
     """
@@ -722,10 +667,20 @@ class Product(models.Model):
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
+
     archived = models.BooleanField(default=False)
+
+    bar_indicator = JSONField(default=default_bar_indicator_value)
+    arrow_indicator = JSONField(default=default_arrow_indicator_value)
+    visible_users = models.ManyToManyField(User, blank=True)
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        super(Product, self).save(*args, **kwargs)
+        self.save_visible_users()
+        self.delete_from_cache()
 
     class Meta:
         ordering = ['-created']
@@ -740,6 +695,57 @@ class Product(models.Model):
             return [{'id': user.id, 'name': get_user_full_name(user)} for user in
                     User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
         return None
+
+    def update_indicators(self):
+        """Update indicates based on issues"""
+        from utils.helpers import get_last_monday
+
+        last_monday = get_last_monday().date()
+        last_to_last_monday = last_monday - timedelta(days=7)
+
+        issues = Issue.objects.using('reportdb').filter(product=self)
+
+        # compare open issue count with previous week
+        current_open_count = issues.filter(status=Issue.Status.OPEN.value).count()
+        prev_open_count = issues.filter(status=Issue.Status.OPEN.value, created__lt=last_monday).count()
+
+        # compare fixed issue count with previous week
+        current_fixed_count = issues.filter(status=Issue.Status.FIXED.value, fix_date__gte=last_monday).count()
+        prev_fixed_count = issues.filter(status=Issue.Status.FIXED.value,
+                                         fix_date__gte=last_to_last_monday, fix_date__lt=last_monday).count()
+
+        self.bar_indicator = {
+            "open": int(current_open_count <= prev_open_count),
+            "fixed": int(current_fixed_count >= prev_fixed_count),
+            "net": int(current_fixed_count > current_open_count)
+        }
+
+        in_progress_current = issues.filter(status=Issue.Status.IN_PROGRESS.value).count()
+        in_progress_prev = issues.filter(status=Issue.Status.IN_PROGRESS.value,
+                                         in_progress_date__lt=last_monday).count()
+
+        closed_current = issues.filter(status=Issue.Status.IN_PROGRESS.value).count()
+        closed_prev = issues.filter(status=Issue.Status.IN_PROGRESS.value, closed_date__lt=last_monday,
+                                    closed_date__gte=last_to_last_monday, ).count()
+
+        pool_current = issues.filter(pool_date__gte=last_monday, status=Issue.Status.POOL.value).count()
+        pool_prev = issues.filter(status=Issue.Status.POOL.value,
+                                  pool_date__gte=last_to_last_monday, pool_date__lt=last_monday).count()
+
+        release_current = issues.filter(released_date__gte=last_monday, status=Issue.Status.RELEASED.value).count()
+        release_prev = issues.filter(status=Issue.Status.RELEASED.value,
+                                     released_date__gte=last_to_last_monday, released_date__lt=last_monday).count()
+
+        self.arrow_indicator = {
+            "open": int(current_open_count <= prev_open_count),
+            "fixed": int(current_fixed_count >= prev_fixed_count),
+            "in_progress": int(in_progress_current >= in_progress_prev),
+            "closed": int(closed_current >= closed_prev),
+            "pool": int(pool_current >= pool_prev),
+            "released": int(release_current >= release_prev)
+
+        }
+        self.save()
 
 
 class ProjectQuerySet(QuerySet):
@@ -792,12 +798,18 @@ class Project(models.Model, CacheableMixin):
     end_date = models.DateTimeField(null=True, blank=True)
 
     archived = models.BooleanField(default=False)
+    visible_users = models.ManyToManyField(User, blank=True)
 
     def __str__(self):
         return self.name
 
     class Meta:
         ordering = ['-created']
+
+    def save(self, *args, **kwargs):
+        super(Project, self).save(*args, **kwargs)
+        self.save_visible_users()
+        self.delete_from_cache()
 
     @property
     def get_channel(self):
@@ -832,6 +844,7 @@ class Attachment(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     issue = models.ForeignKey(Issue, on_delete=models.CASCADE, null=True, blank=True)
+    todo = models.ForeignKey('ToDo', on_delete=models.CASCADE, null=True, blank=True)
     customer = models.ForeignKey('Customer', on_delete=models.CASCADE, null=True, blank=True)
     type = models.IntegerField(default=AttachmentTypes.PHOTO, choices=AttachmentTypes.as_user_friendly())
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
@@ -863,12 +876,653 @@ class Attachment(models.Model):
     #     return summary
 
 
-class ToDo(Issue):
+class ToDoManager(models.Manager):
+    """Filter objects that are Promotions"""
+    def get_queryset(self):
+        return super(ToDoManager, self).get_queryset().filter(type=ToDo.Types.TODO.value)
 
-    objects = ToDoManager.from_queryset(ToDoQueryset)()
 
-    class Meta:
-        proxy = True
+class AllToDoManager(models.Manager):
+    """Filter objects that are Promotions"""
+    def get_queryset(self):
+        return super(AllToDoManager, self).get_queryset()
+
+
+class SubTaskManager(models.Manager):
+    """Filter objects that are Promotions"""
+    def get_queryset(self):
+        return super(SubTaskManager, self).get_queryset().filter(type=ToDo.Types.SUB_TASK.value)
+
+
+class ToDoQuerySet(QuerySet):
+
+    def annotate_for_user(self, user):
+        """Appends the relationships to the users to the results of the queryset"""
+
+        todo_ct = ContentType.objects.get_for_model(ToDo)
+
+        return self.extra(select=SortedDict([
+                         ('rel_like', 'select uid from generic_like where \
+                            generic_like.content_uid=issues_todo.uid \
+                            and generic_like.content_type_id=%s \
+                            and generic_like.user_id=%s limit 1'),
+                         ('rel_flagged', 'select uid from generic_flag where \
+                            generic_flag.content_uid=issues_todo.uid \
+                            and generic_flag.content_type_id=%s \
+                            and generic_flag.user_id=%s limit 1'),
+                         ('rel_muted', 'select uid from notifications_usercontentnotification where \
+                            notifications_usercontentnotification.content_uid=issues_todo.uid \
+                            and notifications_usercontentnotification.content_type_id=%s \
+                            and notifications_usercontentnotification.user_id=%s limit 1'),
+                         ('rel_reminder', 'select uid from generic_reminder where \
+                            generic_reminder.content_uid=issues_todo.uid \
+                            and generic_reminder.content_type_id=%s \
+                            and generic_reminder.user_id=%s limit 1'),
+                         ('user_items', '''select array_to_string(array_agg(distinct "uid"),', ') as uids from issues_todo where \
+                            issues_todo.user_id=%s \
+                            or issues_todo.assignee_id=%s'''),
+
+        ]),
+            select_params=(todo_ct.pk, user.pk, todo_ct.pk, user.pk,
+                           todo_ct.pk, user.pk, todo_ct.pk, user.pk,
+                           user.pk, user.pk))
+
+    def for_custom_users(self, user_ids):
+        """
+        Filters the queryset to only return those deals that belong to a merchant.
+        """
+        uids = []
+        for user_id in user_ids:
+            if self.filter(custom_privacy__icontains=user_id).exists():
+                uids.extend(self.filter(custom_privacy__icontains=user_id).values_list('uid', flat=True))
+        uids = set(uids)
+        return self.filter(uid__in=uids)
+
+    def fulltext(self, string):
+
+        if not string:
+            return self
+
+        return self.annotate(search=SearchVector('title', 'description')).filter(
+            Q(search=SearchQuery(string)) | Q(title__icontains=string) |
+            Q(description__icontains=string) | Q(user__username__icontains=string) |
+            Q(user__first_name__icontains=string) | Q(user__last_name__icontains=string))
+
+
+class ToDo(models.Model, CacheableMixin):
+
+    objects = ToDoManager.from_queryset(ToDoQuerySet)()
+    sub_tasks = SubTaskManager.from_queryset(ToDoQuerySet)()
+    all_objects = AllToDoManager.from_queryset(ToDoQuerySet)()
+
+    class Types(CustomEnum):
+        TODO = 1
+        SUB_TASK = 2
+
+    class Status(CustomEnum):
+        OPEN = 0
+        IN_PROGRESS = 1
+        FIXED = 2
+        CLOSED = 3
+        POOL = 4
+        RELEASED = 5
+
+    class PriorityType(CustomEnum):
+        P1 = 0
+        P2 = 1
+        P3 = 2
+        NONE = 4
+
+    class RepeatCycles(CustomEnum):
+        NONE = 0
+        DAILY = 1
+        WEEKLY = 2
+        MONTHLY = 3
+        ONE_OFF = 4
+
+    class RepeatFreequency(CustomEnum):
+        NONE = 0
+        DAILY = 1
+        WEEKLY = 2
+        MONTHLY = 3
+        YEARLY = 4
+
+    class CustomerTypes(CustomEnum):
+        NONE = 0
+        BUSINESS = 1
+        INDIVIDUAL = 2
+        NON_PROFIT = 3
+        EDUCATION = 4
+        RETAIL = 5
+        HEALTH = 6
+        GOVERNMENT = 7
+        MUNICIPALITY = 8
+
+    class SalesChannels(CustomEnum):
+        NONE = 0
+        ADS = 1
+        SEARCH = 2
+        SOCIAL_MEDIA = 3
+        REFERENCE = 4
+        PARTNER = 5
+
+    class DealTypes(CustomEnum):
+        NONE = 0
+        POST_SALES = 1
+        SALES = 2
+        SERVICES = 3
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    user = models.ForeignKey(User, related_name='user_todo', on_delete=models.CASCADE)
+    assignee = models.ForeignKey(
+        User, null=True, blank=True, related_name='user_assigned_todo',
+        on_delete=models.SET_NULL)
+    title = models.TextField(blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+    attachments = models.ManyToManyField("Attachment", related_name="attachments")
+    channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey(Network, related_name='network_todo', null=True, blank=True, on_delete=models.CASCADE)
+    # role_details = JSONField()
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
+    tags = models.ManyToManyField(HashTag, blank=True)
+    mentioned_users = models.ManyToManyField(User, related_name='mentioned_todo_users', blank=True)
+    type = models.IntegerField(default=Types.TODO.value, choices=Types.as_user_friendly())
+
+    # For issue
+    product = models.ForeignKey('Product', on_delete=models.CASCADE, null=True, blank=True)
+    project = models.ForeignKey('Project', on_delete=models.CASCADE, null=True, blank=True)
+
+    status = models.IntegerField(choices=Status.as_user_friendly())
+    priority = models.IntegerField(choices=PriorityType.as_user_friendly())
+    estimate = models.FloatField(default=0, blank=True, null=True)
+    elapsed_time = models.FloatField(default=0, blank=True, null=True)
+    development_time = models.FloatField(default=0, blank=True, null=True)
+    number_of_opens = models.IntegerField(default=0, blank=True, null=True)
+    open_date = models.DateTimeField(blank=True, null=True)
+    in_progress_date = models.DateTimeField(blank=True, null=True)
+    fix_date = models.DateTimeField(blank=True, null=True)
+    closed_date = models.DateTimeField(blank=True, null=True)
+    version_number = models.FloatField(default=0)
+    share_url = models.URLField(max_length=255, blank=True, null=True)
+    one_off = models.DateTimeField(null=True, blank=True)
+    repeat_cycle = models.IntegerField(
+        choices=RepeatCycles.as_user_friendly(), blank=True, null=True)
+
+    linked_issue = models.ForeignKey('Issue', null=True, blank=True, on_delete=models.CASCADE)
+    linked_post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+    due_time = models.CharField(max_length=10, null=True, blank=True)
+    folder = models.ForeignKey('folders.Folder', null=True, blank=True, on_delete=models.CASCADE)
+    estimated_time = models.DateTimeField(null=True, blank=True)
+    repeat_freequency = models.IntegerField(
+        choices=RepeatFreequency.as_user_friendly(), blank=True, null=True)
+    repeat_time = models.DateTimeField(null=True, blank=True)
+    parent = models.ForeignKey('Issue', null=True, blank=True, related_name='parent_todo', on_delete=models.CASCADE)
+    already_repeated = models.BooleanField(default=True)
+    customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE)
+
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE, null=True, blank=True)
+    content_uid = models.UUIDField(db_index=True, editable=False, null=True, blank=True)
+    content = GenericForeignKey('content_type', 'content_uid')
+    visible_users = models.ManyToManyField(User, blank=True)
+    order = models.SmallIntegerField(null=True, blank=True)
+    saved_from = models.CharField(max_length=250, null=True, blank=True)
+    start_time = models.DateTimeField(null=True, blank=True)
+
+    @property
+    def my_relations(self):
+        return {
+            'rsvp': getattr(self, 'rel_rsvp', None),
+            'like': getattr(self, 'rel_like', None),
+            'flagged': getattr(self, 'rel_flagged', None),
+            'muted': getattr(self, 'rel_muted', None),
+            'reminder': getattr(self, 'rel_reminder', None)
+        }
+
+    # @models.permalink
+    # def get_api_uri(self):
+    #     return ('issue-detail', (), {'issue_uid': self.uid})
+
+    @property
+    def get_description(self):
+        return self.description if self.description != self.title else None
+
+    @property
+    def update_due_time(self):
+        due = None
+        due_days = datetime.now() - self.created
+        if self.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
+            if self.one_off and self.one_off < datetime.now():
+                due_days = datetime.now() - self.one_off
+            else:
+                due = None
+
+        if self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
+            due = due_days.days // 7
+        elif self.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
+            due = due_days.days // 30
+        else:
+            due = due_days.days
+        if due and self.is_past:
+            self.due_time = str(due)
+        return self
+
+    @property
+    def is_past(self):
+        past = True
+        today = date.today()
+        weekday = today.weekday()
+        start_delta = timedelta(days=weekday, weeks=1)
+        start_of_week = today - start_delta
+        end_of_week = start_of_week + timedelta(days=5)
+
+        end_of_month = today - timedelta(days=today.day)
+        if self.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
+            if self.one_off and self.one_off > datetime.now():
+                past = False
+        elif self.repeat_cycle == ToDo.RepeatCycles.DAILY.value:
+            if self.created.date() > today:
+                past = False
+        elif self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
+            if self.created.date() > end_of_week:
+                past = False
+        elif self.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
+            if self.created.date() > end_of_month:
+                past = False
+        return past
+
+    @property
+    def get_due_time(self):
+        if self.is_past:
+            return self.due_time
+        else:
+            return None
+
+    @property
+    def status_label(self):
+        return self.Status.to_slug(self.status)
+
+    @property
+    def priority_label(self):
+        return self.PriorityType.to_slug(self.priority)
+
+    @property
+    def type_label(self):
+        return self.Types.to_slug(self.type)
+
+    @property
+    # @cached
+    def assigned_user(self):
+        from users.serializers import UserSerializer
+        return UserSerializer(self.assignee, property='simplified').data if self.assignee else None
+
+    @property
+    # @cached
+    def author(self):
+        from users.serializers import UserSerializer
+        return UserSerializer(self.user, property='simplified').data
+
+    @property
+    @cached
+    def address_serialized_data(self):
+        return self.address.serialized_data if self.address else {}
+
+    @property
+    def get_channel(self):
+        return self.channel.simplified if self.channel_id else None
+
+    @property
+    def attachment_type(self):
+        if self.attachments.exists():
+            return Attachment.AttachmentTypes.to_slug(self.attachments.values('type').first()['type'])
+        return None
+
+    @property
+    def member_id(self):
+        return self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).values('member__uid')['member__uid'] \
+            if self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).exists() else None
+
+    @property
+    def formatted_custom_privacy(self):
+        if self.custom_privacy and self.custom_privacy != []:
+            return [{'id': user.id, 'name': get_user_full_name(user)} for user in
+                    User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
+        return None
+
+    def next_weekday(self, d, weekday):
+        days_ahead = weekday - d.weekday()
+        if days_ahead <= 0:
+            days_ahead += 7
+        return d + timedelta(days_ahead)
+
+    @property
+    def set_one_off(self):
+        if self.network and self.network.reminder_settings:
+            settings = self.network.reminder_settings
+            if type(settings) == str:
+                settings = ast.literal_eval(settings)
+            if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
+                tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
+                one_off = datetime.now(tz_info.as_pytz_timezone)
+            else:
+                one_off = datetime.now()
+            hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
+            if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
+                one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
+            elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
+                start_week = settings.get('week_start', 'Monday')
+                week_day = list(calendar.day_name).index(start_week.capitalize())
+                one_off = self.next_weekday(one_off, week_day).replace(hour=hour, minute=0, second=0)
+            elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
+                month_start = settings.get('month_start', '1')
+                one_off = one_off.replace(
+                    day=int(month_start), hour=hour, minute=0, second=0) + relativedelta(months=1)
+            elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
+                one_off = one_off.replace(
+                    day=int(1), hour=hour, minute=0, second=0) + relativedelta(years=1, month=1)
+            self.repeat_time = one_off
+            self.already_repeated = False
+        return self
+
+    @property
+    @cached
+    def get_customer(self):
+        if self.customer:
+            return {"uid": self.customer_id, "title": self.customer.title}
+        return {}
+
+    @property
+    @cached
+    def related_content(self):
+        from posts.models import Post
+        from posts.serializers import ChoiceSerializer
+        result = {}
+        if self.linked_issue_id:
+            result['attachment_details'] = self.linked_issue.attachment_details
+            result['title'] = self.linked_issue.title
+            result['type'] = Issue.Types.to_slug(self.linked_issue.type)
+            result['content_uid'] = self.linked_issue.uid
+            result['content_type'] = 'issue'
+        elif self.linked_post_id:
+            result['attachment_details'] = self.linked_post.attachment_details
+            result['title'] = self.linked_post.title
+            result['type'] = Post.Types.to_slug(self.linked_post.type)
+            result['content_uid'] = self.linked_post.uid
+            result['content_type'] = 'post'
+            if self.linked_post.type == Post.Types.QUESTION.value:
+                result['choices'] = ChoiceSerializer(self.linked_post.choices.all(), many=True).data
+        elif self.customer:
+            result['attachment_details'] = self.customer.attachment_details
+            result['title'] = self.customer.title
+            result['type'] = result['content_type'] = 'customer'
+            result['content_uid'] = self.customer.uid
+        return result
+
+    @property
+    @cached(timeout=600)
+    def get_folder(self):
+        from folders.models import Folder
+        if self.folder_id:
+            return Folder.objects.filter(uid=self.folder_id).select_related("channel").only(
+                "uid", "name", "content_privacy", "custom_privacy",
+                "channel__uid", "channel__name", "channel__access").first()
+        return None
+
+    @property
+    @cached(timeout=600)
+    def folder_details(self):
+        # from folders.models import Folder
+        if self.folder_id and self.get_folder:
+            return self.get_folder.get_serialized_for_issue
+        return {}
+
+    @property
+    @cached(timeout=600)
+    def post_uid(self):
+        # from folders.models import Folder
+        if self.folder_id and self.get_folder:
+            return self.get_folder.post_uid
+        return None
+
+    @property
+    @cached
+    def repeat_cycle_slug(self):
+        return self.RepeatCycles.to_slug(self.repeat_cycle)
+
+    @property
+    @cached
+    def repeat_freequency_slug(self):
+        return self.RepeatFreequency.to_slug(self.repeat_freequency) if self.repeat_freequency else None
+
+    @property
+    @cached
+    def sales_channel_slug(self):
+        return self.SalesChannels.to_slug(self.sales_channel) if self.sales_channel else None
+
+    @property
+    @cached
+    def deal_type_slug(self):
+        return self.DealTypes.to_slug(self.deal_type) if self.deal_type else None
+
+    @property
+    @cached
+    def customer_type_slug(self):
+        return self.CustomerTypes.to_slug(self.customer_type) if self.customer_type else None
+
+    @property
+    @cached
+    def attachments(self):
+        return Attachment.objects.filter(todo=self)
+
+    @property
+    @cached
+    def photos(self):
+        return Upload.objects.filter(id__in=self.attachments.filter(
+            type=Attachment.AttachmentTypes.PHOTO.value,
+            upload__isnull=False).values_list('upload', flat=True))
+
+    @property
+    @cached
+    def photo_attachments(self):
+        return [{'image': photo.upload.serialized_data} for photo in self.attachments.filter(
+            type=Attachment.AttachmentTypes.PHOTO.value,
+            upload__isnull=False).select_related('upload')] \
+            if self.attachments.filter(
+                type=Attachment.AttachmentTypes.PHOTO.value,
+                upload__isnull=False).exists() \
+            else None
+
+    @property
+    @cached
+    def get_image(self):
+        if self.photos.exists():
+            return self.photos[0].serialized_data['thumbnails']['112']
+        elif self.upload_id:
+            return self.upload.serialized_data['thumbnails']['112']
+        return None
+
+    @property
+    @cached
+    def url_attachments(self):
+        if self.attachments.filter(
+                type=Attachment.AttachmentTypes.URL.value,
+                url__isnull=False).exists():
+            return [{'url': i['url'], 'preview': i['preview']} for i in self.attachments.filter(
+                type=Attachment.AttachmentTypes.URL.value,
+                url__isnull=False).values('url', 'preview')]
+        return None
+
+    @property
+    @cached
+    def member_attachments(self):
+        return self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).select_related(
+            'member').first().member.serialized_data \
+            if self.attachments.filter(
+            type=Attachment.AttachmentTypes.MEMBER.value).exists() else None
+
+    @property
+    @cached
+    def location_attachments(self):
+        return [self.attachments.filter(
+            type=Attachment.AttachmentTypes.LOCATION.value).select_related(
+            'location').first().location.serialized_data] \
+            if self.attachments.filter(
+                type=Attachment.AttachmentTypes.LOCATION.value).exists() \
+            else None
+
+    @property
+    @cached
+    def doc_attachments(self):
+        return [self.attachments.filter(
+            type=Attachment.AttachmentTypes.DOC.value).select_related(
+            'upload').first().upload.serialized_data] \
+            if self.attachments.filter(
+            type=Attachment.AttachmentTypes.DOC.value).exists() \
+            else None
+
+    @property
+    @cached
+    def audio_attachments(self):
+        return [self.attachments.filter(
+            type=Attachment.AttachmentTypes.AUDIO.value).select_related(
+            'upload').first().upload.serialized_data] \
+            if self.attachments.filter(
+            type=Attachment.AttachmentTypes.AUDIO.value).exists() \
+            else None
+
+    @property
+    @cached
+    def video_attachments(self):
+        return [self.attachments.filter(
+            type=Attachment.AttachmentTypes.VIDEO.value).first().select_related(
+            'upload').upload.serialized_data] \
+            if self.attachments.filter(
+            type=Attachment.AttachmentTypes.VIDEO.value).exists() \
+            else None
+
+    @property
+    @cached
+    def attachment_details(self):
+        response = {}
+        if not self.attachments.exists():
+            return response
+        if self.photo_attachments:
+            response['gallery'] = self.photo_attachments
+        elif self.url_attachments:
+            response['url'] = self.url_attachments
+        elif self.member_attachments:
+            response['member'] = self.member_attachments
+        elif self.location_attachments:
+            response['location'] = self.location_attachments
+        elif self.doc_attachments:
+            response['doc'] = self.doc_attachments
+        elif self.audio_attachments:
+            response['audio'] = self.audio_attachments
+        elif self.video_attachments:
+            response['video'] = self.video_attachments
+        return response
+
+    @property
+    def privacy(self):
+        return formatted_privacy_settings(self)
+
+    @property
+    def hashtags(self):
+        return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in self.tags.values('uid', 'name')]
+
+    @property
+    def likes_count(self):
+        rel_like = getattr(self, 'rel_like', None)
+        if rel_like and self.likes.exclude(uid=rel_like).exists():
+            like = self.likes.exclude(uid=rel_like).first()
+            return {'user': get_user_full_name(like.user), 'count': self.likes.count()}
+        else:
+            like = self.likes.first()
+            if like:
+                return {'user': get_user_full_name(like.user), 'count': self.likes.count()}
+        return {'count': self.likes.count()}
+
+    @property
+    def get_product(self):
+        if self.product:
+            return {'name': self.product.name, 'uid': self.product.uid,
+                    'slug': self.product.slug, 'archived': self.product.archived}
+        return None
+
+    @property
+    def get_project(self):
+        if self.project:
+            return {'name': self.project.name, 'uid': self.project.uid,
+                    'slug': self.project.slug, 'archived': self.project.archived}
+        return None
+
+    @property
+    def last_comments(self):
+        if self.comments.exists():
+            comment = self.comments.select_related('user').first()  # Comment.summary_for_user(self, user)
+            return comment.serialized_data
+        return None
+
+    @property
+    def last_likes(self):
+        like = self.likes.select_related('user').first()
+        if like:
+            return [like.serialized_data]
+        return None
+
+    # #
+    # # Generic models and counts
+    # #
+    @property
+    def comments(self):
+        from generic.models import Comment
+        return Comment.for_content(self).order_by('-created')
+
+    @property
+    def likes(self):
+        from generic.models import Like
+        return Like.for_content(self).order_by('-created')
+
+    @property
+    def flags(self):
+        from generic.models import Flag
+        return Flag.for_content(self)
+
+    def create_inappnotifications(self, user=None, inappnotification_type=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+        msg.save()
+
+    def save(self, *args, **kwargs):
+        if self.product:
+            if not self.content_privacy:
+                self.content_privacy = self.product.content_privacy
+            if not self.channel:
+                self.channel = self.product.channel
+            if not self.custom_privacy:
+                self.custom_privacy = self.product.custom_privacy
+        if self.folder:
+            if not self.channel:
+                self.channel = self.folder.channel
+            if not self.custom_privacy:
+                self.custom_privacy = self.folder.custom_privacy
+            if not self.content_privacy:
+                self.content_privacy = self.folder.content_privacy
+        super(ToDo, self).save(*args, **kwargs)
+        self.save_visible_users()
+        if self.folder:
+            self.folder.delete_from_cache()
+        self.delete_from_cache()
+
+    # def delete(self, *args, **kwargs):
+    #     from generic.models import SectionAttachments
+    #     SectionAttachments.objects.filter(todo=self).delete()
+    #     super(ToDo, self).delete(*args, **kwargs)
 
 
 class CustomerQueryset(QuerySet):
@@ -997,8 +1651,8 @@ class Customer(models.Model, CacheableMixin):
     status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.OPEN.value)
     priority = models.IntegerField(choices=PriorityType.as_user_friendly(), default=PriorityType.NONE.value)
     # estimate = models.FloatField(default=0, blank=True, null=True)
-    # elapsed_time = models.FloatField(default=0, blank=True, null=True)
-    # development_time = models.FloatField(default=0, blank=True, null=True)
+    elapsed_time = models.FloatField(default=0, blank=True, null=True)
+    development_time = models.FloatField(default=0, blank=True, null=True)
     # number_of_opens = models.IntegerField(default=0, blank=True, null=True)
     open_date = models.DateTimeField(blank=True, null=True)
     in_progress_date = models.DateTimeField(blank=True, null=True)
@@ -1030,6 +1684,7 @@ class Customer(models.Model, CacheableMixin):
 
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
     reference_id = models.UUIDField(null=True, blank=True)
+    visible_users = models.ManyToManyField(User, blank=True, related_name='visible_users')
 
     @property
     def my_relations(self):
@@ -1040,6 +1695,11 @@ class Customer(models.Model, CacheableMixin):
             'muted': getattr(self, 'rel_muted', None),
             'reminder': getattr(self, 'rel_reminder', None)
         }
+
+    def save(self, *args, **kwargs):
+        super(Customer, self).save(*args, **kwargs)
+        self.save_visible_users()
+        self.delete_from_cache()
 
     # @models.permalink
     # def get_api_uri(self):
@@ -1382,12 +2042,46 @@ def update_todo_report(sender, instance, **kwargs):
     connection.close()
 
 
+def update_issue_trend(sender, instance, **kwargs):
+    """Update product issue trend analysis whenever an issue
+    is added/updated/deleted
+    """
+    if instance.product_id:
+        Product.objects.get(uid=instance.product_id).update_indicators()
+
+
 post_save.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
 
 post_delete.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report_on_delete')
+
+post_save.connect(update_issue_trend, sender=Issue, dispatch_uid='update_issue_trend')
+post_delete.connect(update_issue_trend, sender=Issue, dispatch_uid='update_issue_trend_on_delete')
 
 
 @receiver(post_delete, sender=ToDo, dispatch_uid='todo_delete_signal')
 def remove_reward_for_todo(sender, instance, using, **kwargs):
     from payments.models import Reward
     Reward.remove_reward(instance.uid, ToDo)
+
+
+@receiver(pre_save, sender=ToDo, dispatch_uid='todo_pre_save')
+def send_notification_todo_reopen(sender, instance, raw, using, **kwargs):
+    """
+    Add the credit card as a "Customer" on Stripe
+    """
+
+    from users.tasks import send_info_email
+    if not instance.uid:
+        return None
+    current = instance
+    previous = ToDo.objects.filter(uid=instance.uid).first()
+    if previous:
+        current_status = ToDo.Status.to_slug(current.status)
+        old_status = ToDo.Status.to_slug(previous.status)
+        if current_status == 'open' and old_status == 'closed':
+            send_info_email.delay({
+                'updated_user': str(instance.user.get_full_name()),
+                'uid': str(instance.uid),
+                'old_status': str(old_status),
+                'saved_from': current.saved_from,
+                'status': str(current_status)})

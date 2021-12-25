@@ -244,6 +244,7 @@ class Network(GeoObject, CacheableMixin):
     privacy_settings = JSONField(null=True, blank=True)
     points_table_privacy = models.IntegerField(default=0, choices=PointsTablePrivacyChoices.as_user_friendly())
     notification_settings = models.IntegerField(default=1, choices=NotificationSettings.as_user_friendly())
+    quick_messages = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
@@ -354,7 +355,7 @@ class Network(GeoObject, CacheableMixin):
         current_plan = NetworkCurrentPlan.objects.filter(network=self).first()
         errors = []
         if current_plan and not force:
-            print('Existing Subscription {0} for {1}'.format(current_plan.subscription_template.name, self.name))
+            # print('Existing Subscription {0} for {1}'.format(current_plan.subscription_template.name, self.name))
             return False
         if not subscription_template:
             subscription_template = SubscriptionTemplate.objects.filter(Q(network_type__iexact=str(self.network_type)
@@ -519,6 +520,7 @@ class Member(models.Model, CacheableMixin):
     paid = models.BooleanField(default=False)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
     privacy_settings = JSONField(null=True, blank=True)
+    contact = models.ForeignKey('users.ContactInformation', null=True, blank=True, on_delete=models.CASCADE)
 
     @property
     def my_relations(self):
@@ -656,7 +658,7 @@ class Member(models.Model, CacheableMixin):
     @property
     @cached
     def contact_work_email(self):
-        return self.user.profile.contact.work_email
+        return self.contact.work_email if self.contact else None
 
     def __init__(self, *args, **kwargs):
         super(Member, self).__init__(*args, **kwargs)
@@ -1156,11 +1158,22 @@ class Channel(models.Model, CacheableMixin):
     #         return None
 
     @property
+    # @cached
+    def get_admins(self):
+        admins = list(ChannelMember.objects.filter(
+            channel=self, type=ChannelMember.Types.Admin.value).values_list(
+            'member__user__username', flat=True))
+        if self.moderator.username not in admins:
+            admins.append(self.moderator.username)
+        return admins
+
+    @property
     @cached
     def simplified(self):
         return {
             'uid': str(self.uid),
             'name': self.name,
+            'admins': self.get_admins,
             'access': self.access
         }
 

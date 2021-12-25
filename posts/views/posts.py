@@ -33,12 +33,15 @@ from users.models import Profile
 from users.tasks import update_last_seen
 from hashtags.models import HashTag
 from generic.models import RSVP
+from users.serializers import UserSerializer
 # from devices.models import Device
 
 from ..models import Post, PostAttachment, Choice
 from ..forms import PostForm
 from ..serializers import PostSerializer
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
+from issues.serializers import ToDoSerializer
+from issues.models import ToDo
 
 # from django.db.models import Prefetch
 
@@ -223,6 +226,10 @@ class PostListView(PostViewBase):
                 raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get('member'))
 
             duration = data.get('duration', 30)
+            hashtags = data.get('hashtags', '').split(',')
+            for hashtag in hashtags:
+                if len(hashtag) >= 60:
+                    raise ErrorBadRequest('hashtag %s cant be this long,' % hashtag)
 
             if form.is_valid():
                 post = form.save()
@@ -283,11 +290,10 @@ class PostListView(PostViewBase):
                 # Save 'content_privacy'
                 if self.data.get('content_privacy', None):
                     post.content_privacy = self.data.get('content_privacy')
-                if 'hashtags' in data:
-                    for hashtag in data['hashtags'].split(','):
-                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
-                        if hashtag not in post.tags.all():
-                            post.tags.add(hashtag)
+                for hashtag in hashtags:
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
+                    if hashtag not in post.tags.all():
+                        post.tags.add(hashtag)
 
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
@@ -408,17 +414,17 @@ class PostDetailView(PostViewBase):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = Post.objects.filter(uid=post_uid).annotate_for_user(self.user)
+            queryset = Post.objects.filter(uid=post_uid, visible_users=self.user).annotate_for_user(self.user)
             post = queryset.first()
             if not post:
                 raise ErrorPermissions()
-            if post.author != self.user and post.network and Member.objects.filter(
-                    network=post.network, user=self.user).exists():
-                member = Member.objects.filter(network=post.network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
-            post = queryset.first()
-            if not post:
-                raise ErrorPermissions()
+            # if post.author != self.user and post.network and Member.objects.filter(
+            #         network=post.network, user=self.user).exists():
+            #     member = Member.objects.filter(network=post.network, user=self.user).first()
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # post = queryset.first()
+            # if not post:
+            #     raise ErrorPermissions()
             data = PostSerializer(instance=post, user=self.user).data
             data['state'] = Post.States.to_slug(post.state)
             return Response(data, status=status.HTTP_200_OK)
@@ -476,6 +482,11 @@ class PostDetailView(PostViewBase):
         if title and post.category.name in title:
             data['title'] = title.replace('(%s) ' % post.category.name, '')
 
+        hashtags = data.get('hashtags', '').split(',')
+        for hashtag in hashtags:
+            if len(hashtag) >= 60:
+                raise ErrorBadRequest('hashtag %s cant be this long,' % hashtag)
+
         form = PostForm(data, instance=post)
         if form.is_valid():
             post = form.save()
@@ -487,11 +498,10 @@ class PostDetailView(PostViewBase):
                 post.channel = None
             post.save()
             post.tags.remove()
-            if 'hashtags' in data:
-                for hashtag in data['hashtags'].split(','):
-                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
-                    if hashtag not in post.tags.all():
-                        post.tags.add(hashtag)
+            for hashtag in hashtags:
+                hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
+                if hashtag not in post.tags.all():
+                    post.tags.add(hashtag)
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):
                     mentioned_user = mentioned_user.strip()
@@ -583,6 +593,9 @@ class PostDetailView(PostViewBase):
         if post.network:
             member = Member.objects.filter(user=self.user, network=post.network).first()
 
+        if post.channel and self.user == post.channel.moderator:
+            return True
+
         if self.user == post.author or (post.network and self.user == post.network.admin) or\
                 (member and member.type == Member.Types.Admin.value):
             return
@@ -641,12 +654,12 @@ class PostForUserListView(PostListView):
                     raise ErrorBadRequest(_('contentUid is required'))
                 else:
                     content = get_object_or_404(Network, uid=content_uid)
-                    queryset = posts.filter(author=user, network=content)
+                    queryset = posts.filter(author=user, network=content, visible_users=self.user)
                     member = Member.objects.filter(user=self.user, network=content).first()
                     if not member:
                         raise ErrorPermissions()
-                    if user != self.user:
-                        queryset = get_privacy_filtered_results(member, queryset, self.user)
+                    # if user != self.user:
+                    #     queryset = get_privacy_filtered_results(member, queryset, self.user)
 
                     # queryset = queryset.filter(Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True))
             elif content_type == 'contacts':
@@ -655,6 +668,7 @@ class PostForUserListView(PostListView):
                 user_ids = [id for id in user_ids]
                 user_ids.extend(user.profile.contact.imported_users.all().values_list('id', flat=True))
                 queryset = queryset.filter(
+                    visible_users=self.user,
                     content_type=ContentType.objects.get_for_model(ContactInformation)) | posts.filter(
                     content_type=ContentType.objects.get_for_model(ContactInformation),
                     author__id__in=user_ids).filter(Q(custom_privacy__isnull=True) |
@@ -690,9 +704,9 @@ class PostForUserListView(PostListView):
         else:
             queryset = queryset.order_by('-modified')
         if user != self.user:
-            queryset = queryset.filter(collection_post=False)
-            if member:
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
+            queryset = queryset.filter(collection_post=False, visible_users=self.user)
+            # if member:
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
         # update_user_details = params.get('update_user_details', False)
         # if not update_user_details:
         #     update_last_seen.delay(str(user.profile.id), content_type='profile')
@@ -740,7 +754,7 @@ class PostForNetworkView(PostListView):
         owner = params.get("owner", None)
         role = params.get('role', None)
         near = params.get('near')
-        channel_uid = params.get("channel", None)
+        # channel_uid = params.get("channel", None)
         archived = request.GET.get('archived', False)
         archived = True if archived in ['True', 'true', True, 1, '1'] else False
         network = get_object_or_404(
@@ -758,11 +772,12 @@ class PostForNetworkView(PostListView):
 
         queryset = Post.current_posts.filter(network=network, collection_post=False)
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
-        author_posts = queryset.filter(author=self.user)
+        # author_posts = queryset.filter(author=self.user)
 
-        queryset = get_privacy_filtered_results(
-            member, queryset, self.user, channel_uid, archived=archived)
-        queryset = queryset | author_posts
+        # queryset = get_privacy_filtered_results(
+        #     member, queryset, self.user, channel_uid, archived=archived)
+        # queryset = queryset | author_posts
+        queryset = queryset.filter(visible_users=self.user)
 
         if member.member_role.role.slug == 'external':
             queryset = queryset.exclude(welcome_post=True)
@@ -906,10 +921,9 @@ class PostForNetworkView(PostListView):
                     post.channel = channel
                     # if not post.content:
                     #     post.content = network
-                if Member.objects.filter(user=self.user, network=network).exists():
-                    member = Member.objects.filter(user=self.user, network=network)[0]
-                    if member.member_role:
-                        post.role_details = member.role_details
+                member = Member.objects.filter(user=self.user, network=network).first()
+                if member and member.member_role:
+                    post.role_details = member.role_details
 
                 post.network = network
                 post.save()
@@ -949,12 +963,6 @@ class PostForNetworkView(PostListView):
                                 ch = Choice(**choice_dict)
                                 ch.post = post
                                 ch.save()
-
-                if network.points_earning:
-                    if network.reward_trigger.filter(slug='network-post').exists():
-                        reward_trigger = RewardTrigger.objects.get(slug='network-post')
-                        Reward.assign_to_user(user=self.user,
-                                              context=network, reward_trigger=reward_trigger)
                 if post.type == Post.Types.EVENT.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-event')
                 elif post.type == Post.Types.OFFER.value:
@@ -970,6 +978,12 @@ class PostForNetworkView(PostListView):
                     post.create_inappnotifications(self.user, inappnotification_type)
                 post.summarized = post.get_serialized_data
                 post.save()
+                network = network or post.network
+                if network and network.points_earning:
+                    reward_trigger = network.reward_trigger.filter(trigger='post-create').first()
+                    if reward_trigger:
+                        Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
+                                              context=reward_trigger.context, condition_table=post, member=member)
                 post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
                 serializer = PostSerializer(instance=post)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -1013,4 +1027,43 @@ class UserPostCalenderView(BaseView):
         if 'date' in params:
             event_date = dparser.parse(params.get('date'), fuzzy=True)
             queryset = queryset.filter(starts__date=event_date.date())
+        return self.paginate(queryset)
+
+
+class PostSubTasksView(BaseView):
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, post_uid):
+        post = get_object_or_404(Post, pk=post_uid)
+
+        network = post.network
+
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
+
+        queryset = ToDo.sub_tasks.filter(
+            visible_users=self.user,
+            content_type=ContentType.objects.get_for_model(post),
+            content_uid=post_uid)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)
+
+
+class ViewForPostListView(BaseView):
+
+    serializer_class = UserSerializer
+
+    def get(self, request, post_uid):
+        post = get_object_or_404(Post, pk=post_uid)
+
+        network = post.network
+
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+
+        queryset = post.visited_users.all()
         return self.paginate(queryset)

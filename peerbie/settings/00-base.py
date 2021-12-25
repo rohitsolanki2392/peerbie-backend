@@ -50,7 +50,8 @@ INSTALLED_APPS = [
     'uploads',
     'users',
     'utils',
-    'reports'
+    'reports',
+    # 'django_model_changes',
 ]
 
 MIDDLEWARE = [
@@ -72,6 +73,7 @@ TEMPLATE_PATHS = [
     'templates/base',
     'templates/overrides',
     'templates/users',
+    'templates/issues',
     'templates/payments',
 ]
 

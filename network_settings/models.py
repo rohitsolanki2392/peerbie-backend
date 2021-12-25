@@ -2147,7 +2147,7 @@ class LocationQueryset(QuerySet):
 #         )
 
 
-class Location(CacheableMixin, GeoObject):
+class Location(GeoObject, CacheableMixin):
 
     objects = BaseManager.from_queryset(LocationQueryset)()
 
@@ -2772,14 +2772,31 @@ class SubscriptionTemplate(models.Model):
             else:
                 items = [{'price': self.get_price_id(interval), 'quantity': quantity}]
             # Create the subscription
-            subscription = stripe.Subscription.create(
-                customer=customer_id,
-                items=items,
-                expand=['latest_invoice.payment_intent'],
-                trial_end=end,
-                coupon=self.get_coupon(interval),
-                cancel_at_period_end=is_trial
-            )
+            if is_trial:
+                subscription = stripe.Subscription.create(
+                    customer=customer_id,
+                    items=items,
+                    expand=['latest_invoice.payment_intent'],
+                    trial_end=end,
+                    coupon=self.get_coupon(interval),
+                    cancel_at_period_end=is_trial
+                )
+            else:
+                subscription = stripe.Subscription.create(
+                    customer=customer_id,
+                    items=items,
+                    expand=['latest_invoice.payment_intent'],
+                    # trial_end=end,
+                    coupon=self.get_coupon(interval),
+                    # cancel_at_period_end=is_trial
+                )
+
+                stripe_subscription_id = subscription.get('id')
+                # trial_days = end - datetime.now()
+                # if subscription.get('billing_cycle_anchor') and (trial_days > timedelta(days=0)):
+                #     updated_billing_anchor = datetime.fromtimestamp(subscription.get('billing_cycle_anchor')) + trial_days
+                #     stripe.Subscription.modify(stripe_subscription_id, billing_cycle_anchor=updated_billing_anchor)
+
             # Create a transaction ends
             stripe_subscription_id = subscription.get('id')
             status = Transaction.MembershipStatus.Pending.value
@@ -2825,6 +2842,7 @@ class SubscriptionTemplate(models.Model):
                 if not user_current_plan:
                     user_current_plan, created = NetworkCurrentPlan.objects.get_or_create(
                         network=transaction.network, user=transaction.user)
+                user_current_plan.number_of_seats = seats_count
                 if transaction not in user_current_plan.transactions.all():
                     user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
                     if user_current_plan.renewable_date and \
@@ -2834,8 +2852,16 @@ class SubscriptionTemplate(models.Model):
                     if created:
                         user_current_plan.start_date = transaction.start_date
                         user_current_plan.termination_request_date = transaction.termination_request_date
-                user_current_plan.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
+                if parsed_subscription.get('trial_end', 0):
+                    user_current_plan.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
+                if not user_current_plan.subscription_template:
+                    user_current_plan.subscription_template = self
                 user_current_plan.stripe_subscription_id = stripe_subscription_id
+                user_current_plan.save()
+                # Apply trial if possible
+                if not is_trial:
+                    user_current_plan.handle_trial(subscription)
+                # Apply trial if possible
                 user_current_plan.save()
                 transaction.stripe_response_details = json.dumps(user_current_plan.get_subscription_summarized(
                     payment_method_id=payment_method_id))
@@ -2850,8 +2876,8 @@ class SubscriptionTemplate(models.Model):
                 'seats': number_of_seats,
                 'transaction_id': transaction.uid,
                 'trial_end': (datetime.fromtimestamp(parsed_subscription.get(
-                    'trial_end', datetime.today().toordinal())) - datetime.now()).days,
-                'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start', 0))
+                    'trial_end') or datetime.today().toordinal()) - datetime.now()).days,
+                'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start') or 0)
             }
         except Exception as e:
             return {'error': {'message': str(e), 'info': 'error while creating subscription'}}
@@ -2957,7 +2983,9 @@ class SubscriptionTemplate(models.Model):
                     if created:
                         user_current_plan.start_date = transaction.start_date
                         user_current_plan.termination_request_date = transaction.termination_request_date
-                    user_current_plan.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
+
+                    if parsed_subscription.get('trial_end', 0):
+                        user_current_plan.trial_end = datetime.fromtimestamp(parsed_subscription.get('trial_end', 0))
                     user_current_plan.stripe_subscription_id = stripe_subscription_id
                     user_current_plan.save()
                     transaction.stripe_response_details = json.dumps(user_current_plan.get_subscription_summarized(

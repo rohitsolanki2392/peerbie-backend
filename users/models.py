@@ -770,6 +770,8 @@ class Profile(models.Model, CacheableMixin):
         return {}
 
     def update_stripe_payment(self, payment_method_id):
+        if not self.stripe_customer_id:
+            res = self.get_stripe_account()
         if self.stripe_customer_id:
             stripe.api_key = settings.STRIPE_SECRET_KEY
             # Attach the payment method to the customer
@@ -785,10 +787,10 @@ class Profile(models.Model, CacheableMixin):
                         'default_payment_method': payment_method_id,
                     },
                 )
-                return True
-            except InvalidRequestError:
-                return False
-        return False
+                return True, ''
+            except InvalidRequestError as e:
+                return False, e
+        return False, ''
 
     def parse_stripe_data(self, response=None, use_cached=False):
         valid_data = ['name', 'email', 'phone', 'address', 'shipping']

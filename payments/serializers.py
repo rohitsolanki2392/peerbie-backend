@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from rest_framework import serializers
 
@@ -51,6 +51,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
     trial_end = serializers.SerializerMethodField()
     cancel_at = serializers.SerializerMethodField()
     purchased_plan = serializers.SerializerMethodField()
+    renewable_date = serializers.SerializerMethodField()
 
     class Meta:
         model = NetworkCurrentPlan
@@ -63,7 +64,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
         return None
 
     def get_cancel_at(self, obj):
-        return obj.termination_date
+        return obj.cancel_at
 
     def get_subscription_plan(self, obj):
         if obj.subscription_template:
@@ -71,7 +72,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
         return None
 
     def get_trial_end(self, obj):
-        if obj.subscription_template.trial_period == 0:
+        if obj.subscription_template and obj.subscription_template.trial_period == 0:
             return 0
         if obj.trial_end:
             if obj.trial_end > datetime.now():
@@ -80,6 +81,9 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
 
     def get_purchased_plan(self, obj):
         return obj.subscription_created_date != obj.termination_request_date
+
+    def get_renewable_date(self, obj):
+        return obj.get_renewable_date()
 
 
 class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -92,6 +96,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
     is_cancelled = serializers.SerializerMethodField()
     canceled_at = serializers.SerializerMethodField()
     cancel_at = serializers.SerializerMethodField()
+    renewable_date = serializers.SerializerMethodField()
     cancelled = serializers.SerializerMethodField()
     payment_method = serializers.SerializerMethodField()
     purchased_plan = serializers.SerializerMethodField()
@@ -103,6 +108,9 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network',
                   'subscription_plan', 'trial_end', 'invoice', 'cancelled', 'canceled_at', 'is_cancelled',
                   'payment_method', 'cancel_at', 'subscription_stripe_data', 'purchased_plan')
+
+    def get_renewable_date(self, obj):
+        return obj.get_renewable_date()
 
     def get_user(self, obj):
         return UserSerializer(instance=obj.user, network=obj.network, context={'network': obj.network}).data
@@ -122,8 +130,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         return False
 
     def get_cancel_at(self, obj):
-        if obj.subscription_created_date != obj.termination_request_date:
-            return obj.termination_date
+        return obj.cancel_at
 
     def get_subscription_plan(self, obj):
         if obj.subscription_template:
@@ -131,7 +138,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         return None
 
     def get_trial_end(self, obj):
-        if obj.subscription_template.trial_period == 0:
+        if obj.subscription_template and obj.subscription_template.trial_period == 0:
             return 0
         if obj.trial_end:
             if obj.trial_end > datetime.now():

@@ -20,13 +20,14 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.contrib.contenttypes.models import ContentType
 # from django_extensions import logging
-
+# from generic.models import Like, Comment
 from networks.models import ChannelMember, Channel, Member
 from rest_framework_simplejwt.tokens import RefreshToken
-from folders.models import FolderContentsQuerySet, Folder
+from folders.models import FolderContentsQuerySet
 from geo.models import Address, GeoDataSource, City
+from folders.models import Folder
 from posts.models import Post
-from issues.models import Issue, Customer, Project, Product
+# from issues.models import Issue, Customer, Project, Product
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 
@@ -171,7 +172,7 @@ def update_role_details(member, role, data):
                             field_dict['related_field']).related_model.objects.filter(
                             pk=converted_val)[0]
                     else:
-                        if not getattr(content, field_dict['related_field']):
+                        if not getattr(content, field_dict['related_field'], None):
                             if content._meta.get_field(
                                     field_dict['related_field']).related_model.__name__ == 'City':
                                 if content._meta.get_field(
@@ -193,22 +194,22 @@ def update_role_details(member, role, data):
                                         field_dict['related_field']).related_model.objects.get(
                                         uid=data.get(result[item]['key'])).first()
                         else:
-                            first_related_obj = getattr(content, field_dict['related_field'])
+                            first_related_obj = getattr(content, field_dict['related_field'], None)
                     if first_related_obj:
                         if not getattr(first_related_obj, field_dict['field'], None):
                             setattr(first_related_obj, field_dict['field'], converted_val)
                             first_related_obj.save()
                         setattr(content, field_dict['related_field'], first_related_obj)
                 elif field_dict['level'] == 2:
-                    if not getattr(content, field_dict['related_field']):
+                    if not getattr(content, field_dict['related_field'], None):
                         first_related_obj = content._meta.get_field(
                             field_dict['related_field']).related_model()
                     else:
-                        first_related_obj = getattr(content, field_dict['related_field'])
+                        first_related_obj = getattr(content, field_dict['related_field'], None)
 
                     if first_related_obj._meta.get_field(field_dict['field']).related_model:
                         if getattr(first_related_obj, field_dict['field'], None):
-                            second_related_obj = getattr(first_related_obj, field_dict['field'])
+                            second_related_obj = getattr(first_related_obj, field_dict['field'], None)
                         else:
                             try:
                                 second_related_obj = first_related_obj._meta.get_field(
@@ -253,7 +254,7 @@ def update_role_details(member, role, data):
                     setattr(content, field_dict['related_field'], first_related_obj)
 
                 elif field_dict['level'] == 3:
-                    if not getattr(content, field_dict['related_field']):
+                    if not getattr(content, field_dict['related_field'], None):
                         first_related_obj = content._meta.get_field(
                             field_dict['related_field']).related_model()
                         if first_related_obj._meta.get_field(field_dict['field']).related_model:
@@ -321,30 +322,47 @@ def update_role_details(member, role, data):
 def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug=None, member_id=None):
     from payments.models import RewardTrigger, Reward
     from generic.models import Comment, Invite, Like
-    from issues.models import Issue
+    from issues.models import Issue, ToDo
     from networks.models import Network
     try:
         instance = None
         if instance_type == 'Comment':
-            instance = Comment.objects.get(uid=instance_id)
+            instance = Comment.objects.filter(uid=instance_id).first()
         elif instance_type == 'Like':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         elif instance_type == 'Invite':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         elif instance_type == 'Post':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
         elif instance_type == 'Issue':
-            instance = Issue.objects.get(uid=instance_id)
+            instance = Issue.objects.filter(uid=instance_id).first()
         elif instance_type == 'Member':
-            instance = Member.objects.get(uid=instance_id)
+            instance = Member.objects.filter(uid=instance_id).first()
+        elif instance_type == 'ToDo':
+            instance = ToDo.objects.filter(uid=instance_id).first()
+            if not instance:
+                instance = ToDo.sub_tasks.filter(uid=instance_id).first()
         network = Network.objects.get(uid=network_id)
         user = User.objects.get(id=user_id)
         member = Member.objects.filter(uid=member_id).first()
-        cp = getattr(instance, 'custom_privacy', []) if instance else None
-        if isinstance(cp, list) and len(cp) == 1:
-            if cp[0] == int(user_id):
-                print('custom privacy with myself')
+        try:
+            visible_members = get_privacy_filtered_member(instance)
+            if not visible_members:
+                print('no person to view')
                 return
+            if not visible_members or visible_members.count() == 1:
+                print('single person cp')
+                return
+        except:
+            cp = getattr(instance, 'custom_privacy', []) if instance else None
+            if isinstance(cp, list) and len(cp) == 1:
+                if cp[0] == int(user_id):
+                    print('custom privacy with myself')
+                    return
+                elif len(cp) == 1:
+                    print('single person cp')
+                    return
+
         if network and network.points_earning:
             if not member:
                 member = Member.objects.filter(network=network, user=user).first()
@@ -426,6 +444,19 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                         context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance)
             elif isinstance(instance, Like):
                 slug = 'like' if not slug else slug
+                reward_trigger = network.reward_trigger.filter(trigger=slug).first()
+                if reward_trigger:
+                    extra_rewards = 0
+                    if reward_trigger.quick_action:
+                        if instance.created - instance.content.created < timedelta(
+                                minutes=reward_trigger.quick_action_time_minutes):
+                            extra_rewards = reward_trigger.quick_action_points
+                    credit = Reward.assign_to_user(
+                        user=user, reward_trigger=reward_trigger, network=network, member=member,
+                        context=RewardTrigger.Contexts.NETWORK.value, condition_table=instance,
+                        extra_points=extra_rewards)
+            elif isinstance(instance, Post):
+                slug = 'post-create' if not slug else slug
                 reward_trigger = network.reward_trigger.filter(trigger=slug).first()
                 if reward_trigger:
                     extra_rewards = 0
@@ -523,41 +554,56 @@ def remove_reward(instance_id, instance_type):
 def get_privacy_settings_filtered_results(member, queryset, key='calendar'):
     non_privacy_members = queryset.filter(privacy_settings__isnull=True)
     managers = queryset.filter(privacy_settings__icontains='manager', manager=member)
-    privacy_filtered_members = queryset.filter(member.privacy_settings_conditions(key=key))
+    if member.privacy_settings:
+        privacy_filtered_members = queryset.filter(member.privacy_settings_conditions(key=key))
 
-    return non_privacy_members | managers | privacy_filtered_members
+        return non_privacy_members | managers | privacy_filtered_members
+    return non_privacy_members | managers
 
 
-def get_privacy_filtered_member(content_type, content_uid, archived=False):
-    content = None
-    if content_type == 'post':
-        content = Post.objects.get(uid=content_uid)
-    elif content_type == 'issue':
-        content = Issue.objects.get(uid=content_uid)
-    elif content_type == 'folder':
-        content = Folder.objects.get(uid=content_uid)
-    elif content_type == 'product':
-        content = Product.objects.get(uid=content_uid)
-    elif content_type == 'project':
-        content = Project.objects.get(uid=content_uid)
-    elif content_type == 'customer':
-        content = Customer.objects.get(uid=content_uid)
+def get_privacy_filtered_member(content, archived=False):
 
     if content:
         network = content.network
-        queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
+        if getattr(content, 'folder', None) and not content.folder.visible:
+            return Member.objects.filter(uid=None)
+        # # print(network)
+        # queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
+        queryset = Member.objects.filter(network=network)
         if content.channel:
             channel_member_uids = ChannelMember.objects.filter(
                 channel=content.channel).values_list('member_id', flat=True)
-            return queryset.filter(uid__in=channel_member_uids)
+            queryset = queryset.filter(uid__in=channel_member_uids)
+
+        if isinstance(content, Folder):
+            if not content.visible and not content.collaboration:
+                return Member.objects.filter(uid=None)
         if content.custom_privacy:
             return queryset.filter(user_id__in=content.custom_privacy)
-
         if content.content_privacy:
             values = []
             for i in range(len(content.content_privacy)):
                 for j in map(dict, itertools.combinations(content.content_privacy.items(), i + 1)):
                     values.append(j)
-            query = reduce(lambda q, value: q | Q(role_details=value), values, Q())
+            query = reduce(lambda q, value: q | Q(role_details__contains=value), values, Q())
             return queryset.filter(query)
+        if content.channel:
+            channel_member_uids = ChannelMember.objects.filter(
+                channel=content.channel).values_list('member_id', flat=True)
+            return queryset.filter(uid__in=channel_member_uids)
+        return queryset
     return Member.objects.filter(uid=None)
+
+
+def get_last_monday():
+    now = datetime.now()
+    monday = now - timedelta(days=now.weekday())
+    return monday
+
+
+def update_visible_users(content):
+    if hasattr(content, 'visible_users'):
+        content.visible_users.set([])
+        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))
+        content.visible_users.add(content.user)

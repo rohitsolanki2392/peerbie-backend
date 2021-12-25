@@ -31,11 +31,13 @@ from django.contrib.gis.geos import Point
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Count, OuterRef  # , Subquery  # , FloatField, Sum,
 from django.conf import settings
+from django.template.defaultfilters import slugify
+
 # from django.db import models
 from validate_email import validate_email
 
 from payments.serializers import NetworkRewardSerializer, NetworkMemberRewardSerializer
-from utils.helpers import get_privacy_filtered_results, validate_assign_reward
+from utils.helpers import validate_assign_reward
 
 from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, HttpResponsePermanentRedirect
 from django.shortcuts import render
@@ -50,7 +52,7 @@ from users.models import get_user_full_name
 from notifications.models import InAppNotificationType, UserNetworkNotificationSetting
 
 # from users.forms import ExternalUserSignupForm
-from posts.models import Post
+from posts.models import Post, Category
 from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
 from network_settings.models import NetworkRole
 from ..forms import NetworkForm, NetworkCreateForm, LocationForm
@@ -307,6 +309,7 @@ class NetworkListView(generics.GenericAPIView):
                 todo.pk = None
                 todo.save()
                 todo.folder = todolist
+                todo.saved_from = 'networks/views/networks/ln:310'
                 todo.save()
             member.todolist = todolist
             network_availability_statuses = member.network.availability_choices.all().first()
@@ -523,15 +526,19 @@ class PostCategoryListViewBase(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         queryset = network.post_category.all()
 
-        if Member.objects.filter(network=network, user=self.user).exists():
-            member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
-        else:
+        if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
 
-        products = Product.active_objects.filter(network=network).select_related('user', 'network')
-        products = get_privacy_filtered_results(member, products, self.user)
-        projects = Project.active_objects.filter(network=network).select_related('user', 'network')
-        projects = get_privacy_filtered_results(member, projects, self.user)
+        products = Product.active_objects.filter(
+            network=network, visible_users=self.user).select_related(
+            'user', 'network')
+        # products = get_privacy_filtered_results(member, products, self.user)
+        projects = Project.active_objects.filter(
+            network=network, visible_users=self.user).select_related(
+            'user', 'network')
+        # projects = get_privacy_filtered_results(member, projects, self.user)
         projects = projects.annotate_for_user(self.user)
 
         return Response({'meta': {'total_count': queryset.count()},
@@ -545,6 +552,29 @@ class PostCategoryListViewBase(BaseView):
                          'issueProducts': ProductSerializer(products, many=True).data,
                          'issueProjects': ProjectSerializer(projects, many=True).data,
                          })
+
+    def post(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        name = self.data.get('name')
+        slug = slugify(name)
+        if network.post_category.filter(slug=slug).exists():
+            raise ErrorBadRequest('Category with same slug already exists')
+        category = Category(name=name, slug=slug, type=Post.Types.POST.value)
+        category.save()
+        network.post_category.add(category)
+        serializer = CategorySerializer(
+            instance=category, network=network, user=self.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class NetworkCategoryDetailView(BaseView):
+    def delete(self, request, network_uid, slug):
+        network = get_object_or_404(Network, pk=network_uid)
+        category = network.post_category.filter(slug=slug).first()
+        if not category:
+            raise ErrorBadRequest('Invalid slug')
+        network.post_category.remove(category)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class NetworksSearchListView(BaseView):
@@ -1579,7 +1609,8 @@ class UsersForNetworkView(BaseView):
                 Q(user__last_name__icontains=query))
         else:
             queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
-        if member.role and member.role.slug == 'external':
+        channel = request.GET.get('channel', None)
+        if member.role and member.role.slug == 'external' and not channel:
             channel_uids = ChannelMember.objects.filter(
                 member=member).values_list('channel_id', flat=True)
             moderator_ids = Channel.objects.filter(uid__in=channel_uids).values_list(
@@ -1591,7 +1622,6 @@ class UsersForNetworkView(BaseView):
                 member_role__role__slug='external') | Member.objects.filter(
                 network=network, user_id__in=moderator_ids)
 
-        channel = request.GET.get('channel', None)
         if channel:
             channel = Channel.objects.filter(uid=channel).first()
             if channel:
@@ -1603,7 +1633,7 @@ class UsersForNetworkView(BaseView):
                 queryset = queryset.filter(uid__in=member_uids)
             else:
                 raise ErrorBadRequest(_("Please provide a valid channel"))
-        if not admin_member and member.role.slug != 'external':
+        if not admin_member and member.role.slug != 'external' and not channel:
             queryset = queryset.exclude(member_role__role__slug='external')
         if request.GET.get('custom_privacy'):
             custom_privacy = ast.literal_eval(request.GET['custom_privacy'].strip())
@@ -1682,11 +1712,12 @@ class ActiveMembersListView(BaseView):
 
             todos_uid = [str(uid) for uid in no_task_uids]
 
-            for todo in ToDo.objects.filter(uid__in=todos_uid):
+            for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                 if self.data.get('end'):
                     if todo.status != ToDo.Status.CLOSED.value:
                         todo.status = ToDo.Status.CLOSED.value
                         todo.closed_date = datetime.now()
+                        todo.saved_from = 'networks/views/networks/ln:1695'
                         todo.save()
                         slug = 'closed-todo'
                         validate_assign_reward.delay(
@@ -1747,7 +1778,7 @@ class ActiveMembersListView(BaseView):
                             created__date__range=[start_of_month, today]).first()
                 else:
                     post = Post.objects.filter(folder=todolist).first()
-                if not post:
+                if not post and todolist.status_post:
                     post = Post.create_todolist_post(todolist)
 
                 if UserActivityLog.objects.filter(
@@ -1784,11 +1815,12 @@ class ActiveMembersListView(BaseView):
                         _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
                         % {'total_time': total_time}
                 tasks_uids = []
-                for todo in ToDo.objects.filter(uid__in=todos_uid):
+                for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):
                         if todo.status != ToDo.Status.CLOSED.value:
                             todo.status = ToDo.Status.CLOSED.value
                             todo.closed_date = datetime.now()
+                            todo.saved_from = 'networks/views/networks/ln:1798'
                             todo.save()
                             slug = 'closed-todo'
                             tasks_uids.append(str(todo.uid))
@@ -1911,10 +1943,17 @@ class UserStartDayTasks(BaseView):
                 tasks_uids.extend(user_log.tasks_uids)
         if not tasks_uids:
             raise ErrorBadRequest('User has not started day')
-        queryset = ToDo.objects.filter(network=network).filter(
+        queryset = ToDo.all_objects.filter(network=network, open_date__lte=datetime.now()).filter(
             Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
         queryset = queryset.order_by('folder', 'status')
+        # resp = []
+        # for i in queryset:
+        #     if i.content and i.content not in resp:
+        #         resp.append(i.content)
+        #     if not i.content:
+        #         resp.append(i)
+        # # resp = [i for i in resp if not i.content]
         return self.paginate(queryset)
 
 
@@ -1948,7 +1987,9 @@ class UserItemsCountForDatesListView(BaseView):
             raise ErrorPermissions()
         from_date, end_date = self.get_dates(request)
 
-        tasks = ToDo.objects.filter(user=self.user, status=Issue.Status.OPEN.value, network=network)
+        tasks = ToDo.objects.filter(Q(user=self.user) | Q(assignee=self.user)).filter(
+            status=Issue.Status.OPEN.value, network=network).exclude(
+            ~Q(assignee=self.user) & Q(assignee__isnull=False))
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(
             date=TruncDay('created')).values("date").annotate(
@@ -2097,7 +2138,10 @@ class UserCalenderCountsListView(BaseView):
             raise ErrorPermissions()
         from_date, end_date = self.get_dates(request)
 
-        tasks = ToDo.objects.filter(user=user, status=Issue.Status.OPEN.value, network=network)
+        tasks = ToDo.objects.filter(
+            Q(user=user) | Q(assignee=user)).filter(
+            status=Issue.Status.OPEN.value, network=network).exclude(
+            ~Q(assignee=user) & Q(assignee__isnull=False))
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(
             date=TruncDay('created')).values("date").annotate(

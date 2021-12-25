@@ -1,5 +1,7 @@
+from datetime import datetime
+
 from celery.decorators import task
-from django.core.mail import EmailMessage
+from django.core.mail import EmailMessage, send_mail
 from django.template.loader import get_template
 
 
@@ -42,10 +44,20 @@ def send_sales_mail(network_name, admin_name, admin_phone, admin_email,
 def send_invoice_email(data):
     from_email = 'no-reply@peerbie.com'
     template_name = 'email/email_template.html'
+    invoice_type = data.get('type')
     data = data.get('data') or data
-    invoice_number = data.get('object', {}).get('id')
+    # invoice_number = data.get('object', {}).get('id')
+    invoice_number = data.get('object', {}).get('number')
     subscription_data = data.get('object', {}).get('subscription', {})
     invoice_obj = data.get('object', {})
+    amount_due = invoice_obj.get('amount_due', 0) or 0
+    amount_paid = invoice_obj.get('amount_paid', 0) or 0
+    is_paid = invoice_obj.get('paid')
+    amount_remaining = invoice_obj.get('amount_remaining', 0) or 0
+    if amount_remaining == 0 and amount_paid == 0:
+        print("Trial subscription")
+        return False
+    payment_status = "Failed" if invoice_type == "invoice.payment_failed" else "Success"
     if isinstance(subscription_data, dict):
         subscription_id = subscription_data.get('id')
     else:
@@ -63,25 +75,33 @@ def send_invoice_email(data):
         interval = 'Monthly' if interval == 'month' else 'Yearly' if interval == 'year' else ''
         invoice_url = invoice_obj.get('invoice_pdf')
         plan = "({0}) {1} seats {2} Package".format(interval, seats, network_plan.subscription_template.name)
+        if is_paid and payment_status != 'Failed':
+            amount_remaining = 0
+            amount_paid = amount_due
+
         table_data = {
             'Workspace Name': network_plan.network.name,
             'Plan': plan,
-            "Date": invoice_obj.get('created'),
+            "Date": datetime.fromtimestamp(invoice_obj.get('created')),
             'Invoice Number': invoice_number,
-            'Subscription Id': subscription_id,
+            # 'Subscription Id': subscription_id,
             'Payment Method': invoice_obj.get('default_payment_method'),
-            'Amount Due': "{0} {1}".format(invoice_obj.get('amount_due', 0) / 100, invoice_obj.get('currency')),
-            'Amount Paid': "{0} {1}".format(invoice_obj.get('amount_paid', 0) / 100, invoice_obj.get('currency')),
-            'Amount Remaining': "{0} {1}".format(invoice_obj.get('amount_remaining', 0) / 100, invoice_obj.get('currency')),
+            'Amount Due': "{0} {1}".format(amount_due / 100, invoice_obj.get('currency')),
+            'Amount Paid': "{0} {1}".format(amount_paid / 100, invoice_obj.get('currency')),
+            'Amount Remaining': "{0} {1}".format(amount_remaining / 100, invoice_obj.get('currency')),
         }
 
         if network_plan.user.email:
             email = network_plan.user.email
 
-        subject = "PeerBie MyWork Payments"
+        message_body2 = "IMPORTANT: The balance will be automatically charged so you don’t need to take any action."
+
+        if payment_status == "Failed":
+            message_body2 = "IMPORTANT: Automatic Payment Was failed. Please update your card or pay using the link in the invoice attached."
+
+        subject = "PeerBie MyWork Payments {0}".format(payment_status)
         message_body1 = "Your PeerBie MyWork Workspace {0} invoice is available. " \
                         "Please find the PDF document <a href='{1}'>here</a> .".format(interval, invoice_url)
-        message_body2 = "IMPORTANT: The balance will be automatically charged so you don’t need to take any action."
         message_body3 = 'Have a billing question? <a href="mailto:sales@peerbie.com">Contact us</a> and include invoice number'
 
         context = {
@@ -99,6 +119,27 @@ def send_invoice_email(data):
         }
         message = get_template(template_name).render(context)
         msg = EmailMessage(subject, message, to=[email],
-                           cc=['sales@peerbie.com'], from_email=from_email)
+                           cc=['sales@peerbie.com'], bcc=['peerbie@googlegroups.com'], from_email=from_email)
         msg.content_subtype = 'html'
         msg.send()
+
+@task
+def send_request_dump_email(host, request_path, request_headers, request_body, response):
+    subject = "[Debug mail] Payment on {0}".format(host)
+    body = """
+    path - {0}
+    request headers - {1}
+    request body - {2}
+    response from server - {3}
+    """.format(request_path, request_headers, request_body, response)
+    if '127.0.0.1' in host or 'localhost' in host:
+        print("Disabling for ", host)
+        return False
+    from_email = 'no-reply@peerbie.com'
+    send_mail(
+        subject,
+        body,
+        from_email,
+        ['sudheerkdty@gmail.com', 'kishorekdty@gmail.com'],
+        fail_silently=False,
+    )

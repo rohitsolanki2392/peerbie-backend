@@ -150,6 +150,7 @@ def prod_deploy():
 @roles('staging')
 def staging_deploy():
     staging()
+    log_file_permission_reset()
 
     require('dest_path')
     with cd(env.dest_path):

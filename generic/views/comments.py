@@ -6,7 +6,6 @@ from bs4 import BeautifulSoup
 from django.utils.translation import ugettext as _
 
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
 from django.core.cache import cache
 
@@ -16,18 +15,18 @@ from .generic import GenericForUserListView, GenericDetailView,\
     GenericForContentListView
 
 from ..models import Comment, CommentAttachment
-from api.exceptions import ErrorPermissions, ErrorBadRequest
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from rest_framework.response import Response
 from rest_framework import status
 
 from api.views import BaseView
-# from offers.models import Offer
+from users.serializers import UserSerializer
 # from events.models import Event
 
 from django.contrib.auth.models import User
 from posts.models import Post
 from hashtags.models import HashTag
-from issues.models import Issue, Customer
+from issues.models import Issue, Customer, ToDo
 
 
 # from questions.models import Question
@@ -102,9 +101,9 @@ class CommentForUserListView(GenericForUserListView):
             try:
                 ret = requests.get(url)
             except:
-                raise ValidationError(_("'%s' is not a valid url") % url)
+                raise ErrorBadRequest(_("'%s' is not a valid url") % url)
             if ret.status_code != 200:
-                raise ValidationError(_("'%s' is not a valid url") % url)
+                raise ErrorBadRequest(_("'%s' is not a valid url") % url)
         return url
 
     def save_images(self, instance):
@@ -159,7 +158,7 @@ class CommentForUserListView(GenericForUserListView):
         location = self.data.get('location')
         if location:
             if not Location.objects.filter(uid=location).first():
-                raise ValidationError(_("'%s' is not a valid location") % location)
+                raise ErrorBadRequest(_("'%s' is not a valid location") % location)
             else:
                 CommentAttachment.objects.filter(comment=instance).delete()
                 attachment = CommentAttachment(comment=instance)
@@ -178,7 +177,7 @@ class CommentForUserListView(GenericForUserListView):
         CommentAttachment.objects.filter(comment=instance).delete()
         member = self.data.get('member')
         if member and not Member.objects.filter(uid=member).first():
-            raise ValidationError(_("'%s' is not a valid member uid") % member)
+            raise ErrorBadRequest(_("'%s' is not a valid member uid") % member)
         attachment = CommentAttachment(comment=instance)
         attachment.member = Member.objects.get(uid=member)
         attachment.type = CommentAttachment.AttachmentTypes.MEMBER.value
@@ -203,8 +202,8 @@ class CommentForUserListView(GenericForUserListView):
             if upload.exists():
                 upload = Upload.objects.filter(uid=id)[0]
             else:
-                if upload.filter(owner=instance.author).exists():
-                    upload = upload.filter(owner=instance.author)
+                if upload.filter(owner=instance.user).exists():
+                    upload = upload.filter(owner=instance.user)
                 upload = upload[0]
             attachment = CommentAttachment(comment=instance, upload=upload)
             attachment.type = CommentAttachment.AttachmentTypes.from_slug(
@@ -256,12 +255,15 @@ class CommentForUserListView(GenericForUserListView):
         # slug = 'comment'
         if isinstance(obj.content, Post):
             inappnotification_type = InAppNotificationType.objects.get(slug='post-comment')
-            post = obj.content
-            # post.last_comment = obj
-            post.summarized['last_comments'] = CommentSerializer(instance=obj).data
-            post.summarized['comment_count'] = post.comments.count()
-            post.modified = post.modified
-            post.save()
+            post = obj.post
+            if post:
+                post.last_comment = obj
+                # if not post.summarized:
+                #     post.summarized = post.get_serialized_data
+                # post.summarized['last_comments'] = CommentSerializer(instance=obj).data
+                # post.summarized['comment_count'] = post.comments.count()
+                post.modified = post.modified
+                post.save()
 
             cache_key = "posts:Post:%s:get_last_comments" % post.uid
             cache.delete(cache_key)
@@ -471,3 +473,32 @@ class GenericForUserMultipleListView(BaseView):
             raise ErrorBadRequest('Missing comment data')
 
         return Response({}, status=status.HTTP_201_CREATED)
+
+
+class CommentForToDoListView(GenericForContentListView):
+    __generic_class__ = Comment
+    __content_class__ = ToDo
+    serializer_class = CommentSerializer
+
+    def get(self, request, content_pk):
+        # filter the queryset by content instance
+        content_type = ContentType.objects.get_for_model(ToDo)
+        todo = get_object_or_404(ToDo.all_objects.all(), pk=content_pk)
+        queryset = Comment.objects.filter(content_type=content_type, content_uid=todo.uid)
+        return self.process_queryset(request, queryset)
+
+
+class ViewForCommentListView(BaseView):
+
+    serializer_class = UserSerializer
+
+    def get(self, request, comment_uid):
+        comment = get_object_or_404(Comment, pk=comment_uid)
+
+        network = comment.network
+
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+
+        queryset = comment.visited_users.all()
+        return self.paginate(queryset)

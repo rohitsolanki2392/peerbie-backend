@@ -21,7 +21,7 @@ from django.contrib.gis.db import models as gismodels
 from django.db.models.signals import post_save, post_delete
 
 # from api.interfaces import ISerializable
-from networks.models import Channel, Network
+from networks.models import Channel, Network, UserActivityLog
 # from cache.mixins import CacheableMixin
 # from utils.models import ListField
 from notifications.models import InAppNotifications
@@ -31,7 +31,6 @@ from utils.cache.utils import cached
 # from geo.models import Timezone
 from users.models import get_user_full_name
 from utils.datastructures import formatted_privacy_settings
-
 
 # from users.models import ContactInformation
 # from search.utils.postgresql import generate_tsquery
@@ -182,7 +181,7 @@ class CurrentPostQuerySet(PostQuerySet):
         return queryset.exclude(state=Post.States.ARCHIVED.value).order_by('-modified')
 
 
-class Post(CacheableMixin, GeoObject):
+class Post(GeoObject, CacheableMixin):
     # __supported_types__ = [Circle, ContactInformation]
 
     class States(CustomEnum):
@@ -287,11 +286,18 @@ class Post(CacheableMixin, GeoObject):
         related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
     summarized = JSONField(null=True, blank=True)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL)
+    visible_users = models.ManyToManyField(User, blank=True)
+    visited_users = models.ManyToManyField(User, blank=True, related_name='post_seen_users')
 
     @property
     @cached
     def url(self):
         return "bulaapp://%ss/%s" % (self.content_type.model, self.content_uid)
+
+    @property
+    @cached
+    def user(self):
+        return self.author
 
     @classmethod
     def create_welcome_post(cls, member):
@@ -696,6 +702,8 @@ class Post(CacheableMixin, GeoObject):
     def save(self, *args, **kwargs):
         from folders.models import FolderContents
         super(Post, self).save(*args, **kwargs)
+        self.save_visible_users()
+        self.delete_from_cache()
         FolderContents.objects.filter(
             content_uid=self.uid, content_type=ContentType.objects.get_for_model(self)).update(
             modified=self.modified, content_privacy=self.content_privacy, custom_privacy=self.custom_privacy,
@@ -795,6 +803,24 @@ class Post(CacheableMixin, GeoObject):
         return None
 
     @property
+    @cached
+    def get_active_members(self):
+        if not UserActivityLog.objects.filter(post=self).exists():
+            return 0
+        return UserActivityLog.objects.filter(
+            post=self, start_time__date=self.created.date(),
+            network=self.network, end_time__isnull=True).count()
+
+    @property
+    @cached
+    def get_total_members(self):
+        if not UserActivityLog.objects.filter(post=self).exists():
+            return 0
+        return UserActivityLog.objects.filter(
+            post=self, start_time__date=self.created.date(), network=self.network).count()
+
+    @property
+    @cached
     def get_serialized_data(self):
         from users.serializers import UserSerializer
         from generic.serializers import CommentSerializer
@@ -838,10 +864,10 @@ class Post(CacheableMixin, GeoObject):
             'post_type': self.Types.to_slug(self.type),
             'todolist': self.get_todolist,
             'location_name': self.get_location_name,
-            'last_comments': None,
+            'last_comments': CommentSerializer(instance=self.last_comment).data if self.last_comment else None,
             'comment_count': self.comments.count(),
-            'active_members': 0,
-            'total_members': 0,
+            'active_members': self.get_active_members,
+            'total_members': self.get_total_members,
             'total_vote_count': self.choices.aggregate(sum_votes=Sum('votes'))['sum_votes'],
             'choices': ChoiceSerializer(self.choices.all(), many=True).data,
             'rsvp_count': self.rsvps.count(),
@@ -850,9 +876,6 @@ class Post(CacheableMixin, GeoObject):
             'rsvp_yes_count': self.rsvps.filter(attending=1).count(),
 
         }
-        if self.last_comment:
-
-            data['last_comments'] = CommentSerializer(instance=self.last_comment).data
         return data
 
 

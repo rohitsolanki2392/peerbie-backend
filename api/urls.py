@@ -14,16 +14,20 @@ from networks.views.roles import RoleDetailView
 from networks.views.members import MembershipVerification, MembershipReVerification,\
     MembershipDetailView
 from generic.views.welcomes import WelcomeForMemberListView
+
+from generic.views.sections import SectionsListView, SectionDetailView,\
+    SectionContentDetailView, SectionsOrderView
+from generic.views.comments import ViewForCommentListView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
-from folders.views.todolists import ToDoListDetailView
-from issues.views.todos import ToDoListView, ToDoDetailView, ProjectToDoCountForDatesView
+from folders.views.todolists import ToDoListDetailView, SectionToDoListView
+from issues.views.todos import ToDoListView, ProjectToDoCountForDatesView, SectionToDosListView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
     set_password_custom, PeerBiePasswordResetConfirmView
 from users.views.sso import SPoAuthView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
-from issues.views.projects import ProjectToDoListView
-from issues.views.products import ProductIssueListView
+from issues.views.projects import ProjectToDoListView, SectionProjectListView, \
+    ProjectSectionListView, ProjectToDosOrderView, ProjectDuplicateView, ProjectSectionCountsView
 from issues.views.todos import ToDoCountForDatesView
 
 urlpatterns = [
@@ -34,6 +38,9 @@ urlpatterns = [
     # path('contributors/', include('contributors.urls.accounts')),
     path('uploads/', include('uploads.urls.uploads')),
     path('issues/', include('issues.urls.issues')),
+    path('todos/', include('issues.urls.todos')),
+
+    path('products/', include('issues.urls.products')),
     path('customers/', include('issues.urls.customers')),
     path('geo/', include('geo.urls')),
     path('_support/', include('utils.urls')),
@@ -65,10 +72,7 @@ urlpatterns = [
     path('todolists/<uuid:todolist_uid>/todos/', ToDoListView.as_view(), name='todolist-todos'),
     path('todolists/<uuid:todolist_uid>/todo_count_dates/', ToDoCountForDatesView.as_view(),
          name='network-todo-count'),
-    path('projects/<uuid:project_uid>/todo_count_dates/', ProjectToDoCountForDatesView.as_view(),
-         name='project-todo-count'),
 
-    path('todos/<uuid:todo_uid>/', ToDoDetailView.as_view(), name='todo detail'),
     path('zoom-auth/', ZoomOauthView.as_view(), name='zoom_auth'),
     path('zoom-refresh/', ZoomTokenRefreshView.as_view(), name='zoom_refresh'),
     path('zoom-event/', ZoomEventView.as_view(), name='zoom_event'),
@@ -105,10 +109,29 @@ urlpatterns = [
 
     path('payments/', include('payments.urls', namespace='payments')),  # payments url
 
+    path('projects/<uuid:project_uid>/todo_count_dates/', ProjectToDoCountForDatesView.as_view(),
+         name='project-todo-count'),
+    path('projects/<uuid:project_uid>/todo_order/', ProjectToDosOrderView.as_view(), name='project-todos-order'),
+
     path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
-    path('products/<uuid:product_uid>/issues/', ProductIssueListView.as_view(), name='product-isses'),
+
+    path('projects/<uuid:project_uid>/sections/', ProjectSectionListView.as_view(), name='project-sections'),
+    path('projects/<uuid:project_uid>/duplicate/', ProjectDuplicateView.as_view(), name='project-duplicate'),
+    path('projects/<uuid:project_uid>/sections/<uuid:section_uid>/tasks_count/',
+         ProjectSectionCountsView.as_view(), name='project-sections-counts'),
+
+    path('sections/', SectionsListView.as_view(), name='section-list'),
+    path('sections/order/', SectionsOrderView.as_view(), name='section-order'),
+    path('sections/<uuid:section_uid>/', SectionDetailView.as_view(), name='section-detail'),
+    path('sections/<uuid:section_uid>/projects/', SectionProjectListView.as_view(), name='section-project'),
+    path('sections/<uuid:section_uid>/todos/', SectionToDosListView.as_view(), name='section-todos'),
+    path('sections/<uuid:section_uid>/todolists/', SectionToDoListView.as_view(), name='section-todolists'),
+    path('sections/<uuid:section_uid>/<str:content_type>/<uuid:content_uid>/',
+         SectionContentDetailView.as_view(), name='section-content-detail'),
+
+    path('comments/<uuid:comment_uid>/views/', ViewForCommentListView.as_view(), name='comment-views'),
+
 
     #sso oauth
     path('oauth/', SPoAuthView.as_view(), name='user-oauth'),
-
 ]

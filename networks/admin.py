@@ -273,6 +273,7 @@ class NetworkAdmin(admin.ModelAdmin):
                     todo.pk = None
                     todo.save()
                     todo.folder = todolist
+                    todo.saved_from = 'networks/admin/ln:276'
                     todo.save()
                 member.todolist = todolist
                 member.save()

@@ -106,7 +106,7 @@ class ToDoListQueryset(FolderQuerySet):
     pass
 
 
-class Folder(CacheableMixin, models.Model):
+class Folder(models.Model, CacheableMixin):
 
     class RepeatCycles(CustomEnum):
         NONE = 0
@@ -139,7 +139,7 @@ class Folder(CacheableMixin, models.Model):
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     following_users = models.ManyToManyField(
-        User, related_name='following_users')
+        User, related_name='following_users', blank=True)
     description = models.TextField(null=True, blank=True)
     visible = models.BooleanField(default=True)
     channel = models.ForeignKey('networks.Channel', related_name='folder_channel',
@@ -153,9 +153,15 @@ class Folder(CacheableMixin, models.Model):
     open_count = models.IntegerField(null=True, blank=True)
     archived = models.BooleanField(default=False)
     status_post = models.BooleanField(default=False)
+    visible_users = models.ManyToManyField(User, blank=True)
 
     def __str__(self):
-        return "%s - %s" % (self.user.get_username(), self.name)
+        return "%s" % self.name
+
+    def save(self, *args, **kwargs):
+        super(Folder, self).save(*args, **kwargs)
+        self.save_visible_users()
+        self.delete_from_cache()
 
     @property
     def attachments(self):
@@ -197,21 +203,21 @@ class Folder(CacheableMixin, models.Model):
         return 0
 
     def post_count(self, user=None, member=None):
-        from utils.helpers import get_privacy_filtered_results
+        # from utils.helpers import get_privacy_filtered_results
 
-        issues = Issue.objects.filter(folder=self)
+        issues = Issue.objects.filter(folder=self, visible_users=user)
         post_uids = FolderContents.objects.filter(
             folder=self, content_type=ContentType.objects.get_for_model(Post)).values_list(
             'content_uid', flat=True)
-        posts = Post.objects.filter(uid__in=post_uids)
+        posts = Post.objects.filter(uid__in=post_uids, visible_users=user)
 
-        if not member and user and user.network_member.filter(network=self.network).first():
-            member = user.network_member.filter(network=self.network).first()
-        if not member:
-            member = self.user.network_member.filter(network=self.network).first()
+        # if not member and user and user.network_member.filter(network=self.network).first():
+        #     member = user.network_member.filter(network=self.network).first()
+        # if not member:
+        #     member = self.user.network_member.filter(network=self.network).first()
 
-        issues = get_privacy_filtered_results(member, issues, user)
-        posts = get_privacy_filtered_results(member, posts, user)
+        # issues = get_privacy_filtered_results(member, issues, user)
+        # posts = get_privacy_filtered_results(member, posts, user)
 
         return issues.count() + posts.count()
 
@@ -336,17 +342,22 @@ class Folder(CacheableMixin, models.Model):
 
     @property
     def post_uid(self):
-        try:
-            return self.last_post_uid
-        except:
-            if Post.objects.filter(folder=self).exists():
-                return Post.objects.filter(folder=self).order_by('-created').values('uid').first()['uid']
+        if self.status_post:
+            try:
+                return self.last_post_uid
+            except:
+                if Post.objects.filter(folder=self).exists():
+                    return Post.objects.filter(
+                        folder=self).order_by('-created').values('uid').first()['uid']
         return None
 
     @property
     @cached(timeout=10)
     def post(self):
-        return Post.objects.filter(folder=self).order_by('-created').only('created', 'modified', 'uid', 'state').first()
+        if self.status_post:
+            return Post.objects.filter(
+                folder=self).order_by('-created').only('created', 'modified', 'uid', 'state').first()
+        return None
 
     @property
     def get_last_post_created(self):

@@ -1,14 +1,14 @@
-# import math
+import math
 from functools import reduce
-# from decimal import Decimal
+from decimal import Decimal
 from django.http import JsonResponse
 
 
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 
-# from dateutil.relativedelta import relativedelta
-# from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
+from dateutil.relativedelta import relativedelta
+from dateutil.rrule import DAILY, rrule, MO, TU, WE, TH, FR
 
 from django.utils.translation import ugettext as _
 
@@ -31,11 +31,11 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest, \
 from rest_framework.response import Response
 from rest_framework import status
 
-from ..models import Customer, Attachment, Product
+from ..models import Customer, Attachment, Product, ToDo
 from ..forms import CustomerForm
-from ..serializers import CustomerSerializer
+from ..serializers import CustomerSerializer, ToDoSerializer
 
-from utils.helpers import get_privacy_filtered_results
+# from utils.helpers import get_privacy_filtered_results
 from utils.views.branchio import generate_branch_io_share_url
 
 
@@ -65,8 +65,8 @@ class CustomerListView(BaseView):
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
         # contents_from = datetime.now() - timedelta(days=network.show_contents_from_period)
         # if member.posts_last_seen:
@@ -82,13 +82,13 @@ class CustomerListView(BaseView):
         # else:
         #     filtered_query = False
         #     self.paginator.filtered_query = False
-        queryset = Customer.objects.filter(network=network)
+        queryset = Customer.objects.filter(network=network, visible_users=self.user)
 
         # if limit and offset and int(limit) + int(offset) >= queryset.count() and \
         #         filtered_query or not queryset:
         #     self.paginator.filtered_query = False
         #     queryset = Customer.objects.filter(network=network, modified__lte=contents_from)
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = self.filter_results(queryset)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
@@ -141,7 +141,7 @@ class CustomerListView(BaseView):
 
             # queryset = queryset.filter(project__slug=params.get('project'))
         if 'product' in params:
-            filter_conditions.append(Q(product__slug=params.get('product')))
+            filter_conditions.append(Q(products__slug=params.get('product')))
 
         if 'deal_type' in params:
             deal_type = params.get('deal_type')
@@ -311,9 +311,9 @@ class CustomerListView(BaseView):
                 if self.data.get('content_privacy', None):
                     customer.content_privacy = self.data.get('content_privacy')
 
-                if valid_products:
-                    first_product = valid_products.pop()
-                    customer.product = first_product
+                # if valid_products:
+                #     first_product = valid_products.pop()
+                #     customer.product = first_product
 
                 customer.share_url = generate_branch_io_share_url(customer)
                 customer.save()
@@ -391,23 +391,23 @@ class CustomerDetailView(CustomerListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = Customer.objects.filter(uid=customer_uid).annotate_for_user(self.user)
+            queryset = Customer.objects.filter(uid=customer_uid, visible_users=self.user).annotate_for_user(self.user)
             customer = queryset.first()
             if not customer:
                 raise ErrorNotFound()
-            if customer.user != self.user and customer.network and Member.objects.filter(
-                    network=customer.network, user=self.user).exists():
-                member = Member.objects.filter(network=customer.network, user=self.user).first()
-                queryset = get_privacy_filtered_results(member, queryset, self.user)
-            customer = queryset.first()
-            if not customer:
-                raise ErrorPermissions()
+            # if customer.user != self.user and customer.network and Member.objects.filter(
+            #         network=customer.network, user=self.user).exists():
+            #     member = Member.objects.filter(network=customer.network, user=self.user).first()
+            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
+            # customer = queryset.first()
+            # if not customer:
+            #     raise ErrorPermissions()
             serializer = CustomerSerializer(instance=customer)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, customer_uid):
         customer = get_object_or_404(Customer, pk=customer_uid)
-        # old_status = customer.status
+        old_status = customer.status
         data = self.data
 
         content_privacy = data.get('content_privacy', None)
@@ -449,7 +449,7 @@ class CustomerDetailView(CustomerListView):
             if 'number_of_opens' in data:
                 customer.number_of_opens = data.get('number_of_opens')
             if product and Product.active_objects.filter(network=customer.network, slug=product).exists():
-                customer.product = Product.active_objects.filter(network=customer.network, slug=product).first()
+                customer.products.add(Product.active_objects.filter(network=customer.network, slug=product).first())
             customer.save()
 
             image_saved = False
@@ -475,41 +475,41 @@ class CustomerDetailView(CustomerListView):
                 Attachment.objects.filter(customer=customer).delete()
             customer.save()
 
-            # if old_status != customer.status:
-            #     if customer.status == Customer.Status.IN_PROGRESS.value:
-            #         customer.assignee = self.user
-            #         customer.in_progress_date = datetime.now()
-            #     if customer.status == Customer.Status.OPEN.value:
-            #         customer.open_date = datetime.now()
-            #         # remove_reward.delay(customer.uid, 'customer')
-            #         customer.number_of_opens += 1
+            if old_status != customer.status:
+                if customer.status == Customer.Status.IN_PROGRESS.value:
+                    customer.assignee = self.user
+                    customer.in_progress_date = datetime.now()
+                if customer.status == Customer.Status.OPEN.value:
+                    customer.open_date = datetime.now()
+                    # remove_reward.delay(customer.uid, 'customer')
+                    customer.number_of_opens += 1
 
-            #     if customer.status == Customer.Status.CLOSED.value:
-            #         customer.closed_date = datetime.now()
-            #         diff = customer.closed_date - customer.open_date
-            #         customer.elapsed_time += diff.days
+                if customer.status == Customer.Status.CLOSED.value:
+                    customer.closed_date = datetime.now()
+                    diff = customer.closed_date - customer.open_date
+                    customer.elapsed_time += diff.days
 
-            #     if customer.status == Customer.Status.FIXED.value:
-            #         customer.fix_date = datetime.now()
-            #         diff = relativedelta(customer.fix_date, customer.in_progress_date)
-            #         hours, minutes = diff.hours, diff.minutes
-            #         working_days = len(list(rrule(
-            #             DAILY, dtstart=customer.in_progress_date, until=customer.fix_date,
-            #             byweekday=(MO, TU, WE, TH, FR))))
-            #         if working_days:
-            #             working_days -= 1
-            #         total_hours = working_days * 8
-            #         if hours > 8:
-            #             total_hours += 8
-            #         else:
-            #             total_hours += hours
-            #         minutes = "0%s" % minutes if minutes <= 9 else minutes
-            #         development_time = Decimal(customer.development_time) + Decimal("%s.%s" % (total_hours, minutes))
-            #         frac, whole = math.modf(development_time)
-            #         if frac > 0.60:
-            #             customer.development_time = round(whole + 1 + frac - 0.60, 2)
-            #         else:
-            #             customer.development_time = development_time
+                if customer.status == Customer.Status.FIXED.value:
+                    customer.fix_date = datetime.now()
+                    diff = relativedelta(customer.fix_date, customer.in_progress_date)
+                    hours, minutes = diff.hours, diff.minutes
+                    working_days = len(list(rrule(
+                        DAILY, dtstart=customer.in_progress_date, until=customer.fix_date,
+                        byweekday=(MO, TU, WE, TH, FR))))
+                    if working_days:
+                        working_days -= 1
+                    total_hours = working_days * 8
+                    if hours > 8:
+                        total_hours += 8
+                    else:
+                        total_hours += hours
+                    minutes = "0%s" % minutes if minutes <= 9 else minutes
+                    development_time = Decimal(customer.development_time) + Decimal("%s.%s" % (total_hours, minutes))
+                    frac, whole = math.modf(development_time)
+                    if frac > 0.60:
+                        customer.development_time = round(whole + 1 + frac - 0.60, 2)
+                    else:
+                        customer.development_time = development_time
             customer.save()
             customer.delete_from_cache()
             customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
@@ -526,6 +526,8 @@ class CustomerDetailView(CustomerListView):
         if customer.network:
             member = Member.objects.filter(user=self.user, network=customer.network).first()
 
+        if customer.channel and self.user == customer.channel.moderator:
+            return True
         if self.user == customer.user or (customer.network and self.user == customer.network.admin) or\
                 (member and member.type == Member.Types.Admin.value):
             return
@@ -548,11 +550,11 @@ class CustomerStautsListView(CustomerListView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
-        queryset = Customer.objects.filter(network=network)
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = Customer.objects.filter(network=network, visible_users=self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.values('status').order_by('status').annotate(todos=Count('uid'))
         resp = []
         states = Customer.Status.as_values()
@@ -577,11 +579,11 @@ class CustomerDealTypeListView(CustomerListView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
-        queryset = Customer.objects.filter(network=network)
-        queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = Customer.objects.filter(network=network, visible_users=self.user)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.values('deal_type').order_by('deal_type').annotate(todos=Count('uid'))
         resp = []
         states = Customer.DealTypes.as_values()
@@ -606,11 +608,11 @@ class CustomersGroupedByStatusListView(CustomerListView):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorCredentials()
-        else:
-            member = Member.objects.filter(network=network, user=self.user).first()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = Customer.objects.filter(network=network)
-        base_queryset = get_privacy_filtered_results(member, queryset, self.user)
+        base_queryset = queryset.filter(visible_users=self.user)
 
         resp = []
         if status == 'deal_type':
@@ -681,10 +683,10 @@ class CustomersGroupedByStatusListView(CustomerListView):
             return JsonResponse({"data": resp}, status=200)
 
         elif status == 'product':
-            for i in queryset.values('product__slug').order_by('product__slug').annotate(todos=Count('uid')):
+            for i in queryset.values('products__slug').order_by('products__slug').annotate(todos=Count('uid')):
                 resp.append({
                     'customerCount': i['todos'],
-                    'product': i['product__slug']})
+                    'product': i['products__slug']})
             return JsonResponse({"data": resp}, status=200)
         for i in queryset:
             if i[status] in states:
@@ -699,20 +701,24 @@ class CustomersGroupedByStatusListView(CustomerListView):
         return JsonResponse({"data": resp}, status=200)
 
 
-# class ArchivedCustomerListView(BaseView):
+class CustomerSubTasksView(BaseView):
 
-#     serializer_class = CustomerSerializer
+    serializer_class = ToDoSerializer
 
-#     def get(self, request, network_uid):
-#         network = get_object_or_404(Network, pk=network_uid)
+    def get(self, request, customer_uid):
+        customer = get_object_or_404(Customer, pk=customer_uid)
+        network = customer.network
 
-#         if not Member.objects.filter(network=network, user=self.user).exists():
-#             raise ErrorCredentials()
-#         else:
-#             member = Member.objects.filter(network=network, user=self.user).first()
+        if not Member.objects.filter(network=network, user=self.user).exists():
+            raise ErrorCredentials()
+        # else:
+        #     member = Member.objects.filter(network=network, user=self.user).first()
 
-#         queryset = Customer.archived_objects.filter(network=network)
+        queryset = ToDo.sub_tasks.filter(
+            visible_users=self.user,
+            content_type=ContentType.objects.get_for_model(customer),
+            content_uid=customer_uid)
 
-#         queryset = get_privacy_filtered_results(member, queryset, self.user)
-#         queryset = queryset.annotate_for_user(self.user)
-#         return self.paginate(queryset)
+        # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)

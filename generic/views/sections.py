@@ -1,0 +1,249 @@
+import ast
+from django.shortcuts import get_object_or_404
+from django.template.defaultfilters import slugify
+
+from rest_framework.response import Response
+from rest_framework import status
+
+from api.views import BaseView
+
+from api.exceptions import ErrorPermissions, ErrorBadRequest
+from ..models import Section, SectionAttachments
+# from payments.models import Reward, RewardTrigger
+from ..serializers import SectionSerializer
+from networks.models import Network, Member
+from issues.models import ToDo, Project
+from folders.models import ToDoList
+
+
+class SectionsListView(BaseView):
+    """
+    Lists all the inivitations of the user.
+
+
+    url: alpha/sections/
+    """
+
+    serializer_class = SectionSerializer
+
+    def get(self, request):
+
+        queryset = Section.objects.filter(user=self.user)
+        return self.paginate(queryset.order_by('order'))
+
+    def post(self, request):
+        data = self.data
+        name = data.get('name')
+        network = data.get('network')
+        todo_uid = data.get('todo', None)
+        project_uid = data.get('project', None)
+        order = data.get('order')
+
+        if not network:
+            raise ErrorBadRequest('network is required')
+        if not name:
+            raise ErrorBadRequest('name is required')
+        if network and not Network.objects.filter(uid=network).exists():
+            raise ErrorBadRequest('Invalid network')
+        network = Network.objects.get(uid=network)
+        if not Member.objects.filter(user=self.user, network=network).exists():
+            raise ErrorPermissions()
+        slug = slugify(name)
+        # if Section.objects.filter(slug=slug, network=network, user=self.user).exists():
+        #     raise ErrorBadRequest('Section with same name already exists for user')
+        section = Section(user=self.user, name=name, slug=slug, network=network)
+        if todo_uid:
+            # todo_uids = [i.strip() for i in todo_uids.split(',')]
+            todo = ToDo.objects.filter(uid=todo_uid).first()
+            section.todo = todo
+        if project_uid:
+            # project_uids = [i.strip() for i in project_uids.split(',')]
+            project = Project.objects.filter(uid=project_uid).first()
+            section.project = project
+        if order:
+            section.order = int(order)
+
+        section.save()
+        serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
+        return Response(serializer.data)
+
+
+class SectionDetailView(BaseView):
+    """
+    Endpoint to get the details of invitation and to delete the invitation
+
+    url: alpha/sections/<section_uid>/
+    """
+    serializer_class = SectionSerializer
+
+    def get(self, request, section_uid):
+        section = get_object_or_404(Section, pk=section_uid)
+
+        serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
+        return Response(serializer.data)
+
+    def put(self, request, section_uid):
+        data = self.data
+        section = get_object_or_404(Section, pk=section_uid)
+        contents = data.get('contents', '{}')
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
+        name = data.get('name')
+        slug = slugify(name)
+        todo_uid = data.get('todo', None)
+        project_uid = data.get('project', None)
+
+        # if Section.objects.filter(slug=slug, network=section.network, user=self.user).exists():
+        #     raise ErrorBadRequest('Section with same name already exists for user')
+        if name:
+            section.name = name
+            section.slug = slug
+        if todo_uid:
+            # todo_uids = [i.strip() for i in todo_uids.split(',')]
+            todo = ToDo.objects.filter(uid=todo_uid).first()
+            section.todo = todo
+        if project_uid:
+            # project_uids = [i.strip() for i in project_uids.split(',')]
+            project = Project.objects.filter(uid=project_uid).first()
+            section.project = project
+
+        if contents:
+            if 'update' not in data:
+                SectionAttachments.objects.filter(section=section).delete()
+            for item in contents:
+                if item['content_type'] == 'todo' and ToDo.all_objects.filter(
+                        uid=item['content_uid']).exists():
+                    todo = ToDo.all_objects.get(
+                        uid=item['content_uid'])
+                    attachment = SectionAttachments(
+                        network=section.network,
+                        section=section, todo=todo,
+                        order=int(item['order']))
+                    attachment.save()
+
+                if item['content_type'] == 'project' and Project.objects.filter(
+                        uid=item['content_uid']).exists():
+                    project = Project.objects.get(
+                        uid=item['content_uid'])
+                    attachment = SectionAttachments(
+                        network=section.network,
+                        section=section, project=project,
+                        order=int(item['order']))
+                    attachment.save()
+                if item['content_type'] == 'todolist' and ToDoList.objects.filter(
+                        uid=item['content_uid']).exists():
+                    todolist = ToDoList.objects.get(
+                        uid=item['content_uid'])
+                    attachment = SectionAttachments(
+                        network=section.network,
+                        section=section, todolist=todolist,
+                        order=int(item['order']))
+                    attachment.save()
+
+        section.save()
+        section.delete_from_cache()
+        serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, section_uid):
+
+        section = get_object_or_404(Section, pk=section_uid)
+        params = self.request.GET
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        if 'delete_all' in params:
+            for sa in SectionAttachments.objects.filter(section=section):
+                if sa.project:
+                    sa.project.delete()
+                if sa.todolist:
+                    sa.todolist.delete()
+                if sa.todo:
+                    sa.todo.delete()
+                sa.delete()
+        section.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ToDoSectionListView(BaseView):
+
+    serializer_class = SectionSerializer
+
+    def get(self, request, todo_uid):
+        todo = get_object_or_404(ToDo, pk=todo_uid)
+        queryset = Section.objects.filter(todo=todo).order_by('order')
+        # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
+        return self.paginate(queryset)
+
+
+class SectionContentDetailView(BaseView):
+
+    def put(self, request, section_uid, content_type, content_uid):
+        data = self.data.copy()
+        section = get_object_or_404(Section, pk=section_uid)
+        new_section_uid = data.get('uid')
+        if not new_section_uid:
+            raise ErrorBadRequest('uid needs to be passed')
+        if new_section_uid and not Section.objects.filter(uid=new_section_uid).exists():
+            raise ErrorBadRequest('Invalid uid')
+        new_section = Section.objects.get(uid=new_section_uid)
+
+        if content_type == 'todo' and ToDo.all_objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, todo=ToDo.all_objects.get(
+                    uid=content_uid)).update(section=new_section)
+        if content_type == 'project' and Project.objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, project=Project.objects.get(
+                    uid=content_uid)).update(section=new_section)
+        if content_type == 'todolist' and ToDoList.objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, todolist=ToDoList.objects.get(
+                    uid=content_uid)).update(section=new_section)
+
+        return Response(status=status.HTTP_200_OK)
+
+    def delete(self, request, section_uid, content_type, content_uid):
+
+        section = get_object_or_404(Section, pk=section_uid)
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        if content_type == 'todo' and ToDo.all_objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, todo=ToDo.all_objects.get(
+                    uid=content_uid)).delete()
+        if content_type == 'project' and Project.objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, project=Project.objects.get(
+                    uid=content_uid)).delete()
+        if content_type == 'todolist' and ToDoList.objects.filter(
+                uid=content_uid).exists():
+            SectionAttachments.objects.filter(
+                section=section, todolist=ToDoList.objects.get(
+                    uid=content_uid)).delete()
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class SectionsOrderView(BaseView):
+
+    def post(self, request):
+        data = self.data.copy()
+        contents = data.get('contents', '{}')
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
+        if contents:
+            for item in contents:
+                if Section.objects.filter(uid=item['uid']).exists():
+                    section = Section.objects.get(uid=item['uid'])
+                    section.order = int(item['order'])
+                    section.save()
+        return Response(status=status.HTTP_200_OK)

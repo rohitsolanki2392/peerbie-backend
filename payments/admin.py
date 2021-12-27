@@ -96,20 +96,22 @@ class NetworkPlanAdmin(admin.ModelAdmin):
         """
         # Check that you clicked the button `_save_and_copy`
         if '_cancel_plan' in request.POST:
-            response = obj.delete_stripe_subscription()
-            messages.info(request, response)
             opts = self.model._meta
             preserved_filters = self.get_preserved_filters(request)
-
-            msg_dict = {
-                'name': opts.verbose_name,
-                'obj': format_html('<a href="{}">{}</a>', urlquote(request.path), obj),
-            }
-            msg = format_html(
-                _('The {name} “{obj}” was cancelled successfully.'),
-                **msg_dict
-            )
-            self.message_user(request, msg, messages.SUCCESS)
+            try:
+                response = obj.delete_stripe_subscription()
+                msg_dict = {
+                    'name': opts.verbose_name,
+                    'obj': format_html('<a href="{}">{}</a>', urlquote(request.path), obj),
+                }
+                msg = format_html(
+                    _('The {name} “{obj}” was cancelled successfully.'),
+                    **msg_dict
+                )
+                messages.info(request, response)
+                self.message_user(request, msg, messages.SUCCESS)
+            except Exception as e:
+                messages.error(request, str(e))
             redirect_url = request.path
             redirect_url = add_preserved_filters({'preserved_filters': preserved_filters, 'opts': opts}, redirect_url)
             return HttpResponseRedirect(redirect_url)

@@ -33,7 +33,6 @@ from users.models import get_system_user
 # from users.models import Profile
 from generic.models import Purchase
 
-
 # from uploads.models import Upload
 # from notifications.models import InAppNotifications
 
@@ -447,7 +446,7 @@ class Reward(models.Model):
                 data_dict = {
                     'user': user,
                     'granted_by': get_system_user(),
-                    'description': reward_trigger.title,
+                    'description': description or reward_trigger.title or '',
                     'currency': Currency.objects.get_default_currency(),
                     'reward_trigger': reward_trigger,
                     'reward_type': reward_trigger.reward_type,
@@ -469,7 +468,7 @@ class Reward(models.Model):
                     pass
                 if awarded_by and isinstance(awarded_by, User):
                     reward.granted_by = awarded_by
-                reward.description = description or ''
+                reward.description = description or reward_trigger.title or ''
                 reward.save()
 
                 if reward_trigger.reward_type == RewardTrigger.Types.POINT.value:

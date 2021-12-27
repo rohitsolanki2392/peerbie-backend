@@ -20,6 +20,7 @@ from django.contrib.auth.models import User
 from django.contrib.gis.db import models as gismodels
 # from search.utils.postgresql import generate_tsquery
 # from utils.models import ListField
+from utils.constants import BONUS_REWARD_SLUG
 from utils.datastructures import CustomEnum
 # from uuidfield.fields import UUIDField
 from django.contrib.contenttypes.fields import GenericForeignKey
@@ -311,6 +312,9 @@ class InAppNotifications(gismodels.Model):
             follow_url = FOLLOW_URL % {'intent': 'folders', 'data': str(self.content_uid)}
         elif self.inappnotification_type.slug in ['start-day', 'end-day']:
             follow_url = FOLLOW_URL % {'intent': 'posts', 'data': str(self.content.post_id)}
+
+        elif self.inappnotification_type.slug == BONUS_REWARD_SLUG:
+            follow_url = FOLLOW_URL % {'intent': 'rewards', 'data': 'points_ladder'}
         else:
             try:
                 follow_url = FOLLOW_URL % {'intent': engine.plural(str(self.content_type.model)),
@@ -364,6 +368,8 @@ class InAppNotifications(gismodels.Model):
         from network_settings.models import Role
         if self.inappnotification_type.slug == 'new-device-login':
             title = "<b>Unrecognised login from a new device</b>"
+        elif self.inappnotification_type.slug == BONUS_REWARD_SLUG:
+            title = _('Good job!  points rewarded!')
         elif self.network:
             if self.role_details:
                 role_details = self.role_details
@@ -697,6 +703,8 @@ class InAppNotifications(gismodels.Model):
                 'user': self.safe_user_name,
                 'hour': self.content.working_hours,
                 'task': str(self.content.total_tasks)}
+        elif self.inappnotification_type.slug == BONUS_REWARD_SLUG:
+            body = self.content.description
 
         return body
 

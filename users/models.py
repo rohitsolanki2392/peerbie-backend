@@ -506,6 +506,19 @@ class Profile(models.Model, CacheableMixin):
     #     from generic.models import Comment
     #     return Comment.for_user(self.user)
 
+    @property
+    def promo_conditions_in_order(self):
+        """Get order of promo emails."""
+        return [
+            self.ActivityEmailStatuses.NO_NETWORK.value,
+            self.ActivityEmailStatuses.NO_ZOOM.value,
+            self.ActivityEmailStatuses.NO_MEMBERS.value,
+            self.ActivityEmailStatuses.NOT_ACTIVE.value,
+            self.ActivityEmailStatuses.NO_.value,
+            self.ActivityEmailStatuses.NO_ISSUES.value,
+            self.ActivityEmailStatuses.NO_TODO.value
+        ]
+
     def send_promotion_email(self, email_condition: int, circulate=False):
         """Send Promo emails."""
         if self.unsubscribe_mails:
@@ -515,15 +528,6 @@ class Profile(models.Model, CacheableMixin):
 
         # if self.country.code != 'TR':
         #     return
-        conditions_in_order = [
-            self.ActivityEmailStatuses.NO_NETWORK.value,
-            self.ActivityEmailStatuses.NO_ZOOM.value,
-            self.ActivityEmailStatuses.NO_MEMBERS.value,
-            self.ActivityEmailStatuses.NOT_ACTIVE.value,
-            self.ActivityEmailStatuses.NO_.value,
-            self.ActivityEmailStatuses.NO_ISSUES.value,
-            self.ActivityEmailStatuses.NO_TODO.value
-        ]
         mail_subjects = [
             'Şimdi Ağa Bağlanın!',
             'Şimdi hesabını bağla!',
@@ -542,16 +546,24 @@ class Profile(models.Model, CacheableMixin):
         #     else:
         #         index = current_index + 1
         index = email_condition
-        self.last_sent_activity_mail = conditions_in_order[index]
+        self.last_sent_activity_mail = self.promo_conditions_in_order[index]
         self.save()
-        print(self.user.email, mail_subjects[index], 'email/promo_{0}.html'.format(index + 1))
+        email = self.user.email
+        print(email, self.promo_conditions_in_order[index], 'email/promo_{0}.html'.format(index + 1))
         from users.tasks import send_no_activity_email
         send_no_activity_email(
             content={'subject': mail_subjects[index],
-                     'email': self.user.email,
+                     'email': email,
                      'template': 'email/promo_{0}.html'.format(index + 1),
                      },
-            index=index, email=self.user.email)
+            index=index, email=email)
+
+    def selected_promo_already_sent(self, index):
+        try:
+            curr_index = self.promo_conditions_in_order.index(self.last_sent_activity_mail)
+        except ValueError:
+            curr_index = -1
+        return curr_index >= index
 
     @property
     def comments_filtered(self):

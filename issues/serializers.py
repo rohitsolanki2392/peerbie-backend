@@ -252,10 +252,15 @@ class ToDoSerializer(BaseModelSerializer):
         return data
 
     def get_closed_subtasks(self, obj):
+        if not self.user:
+            return []
         today = date.today()
         return list(ToDo.sub_tasks.filter(
-            parent_id=obj.uid, closed_date__date=today,
-            status=ToDo.Status.CLOSED.value).values_list('uid', flat=True))
+            parent_id=obj.uid, closed_date__date=today, folder=obj.folder,
+            status=ToDo.Status.CLOSED.value).filter(
+            Q(user=self.user) | Q(assignee=self.user)).exclude(
+            ~Q(assignee=self.user) & Q(assignee__isnull=False)
+        ).values_list('uid', flat=True))
 
     @cached
     def _simplified(self, obj):

@@ -3,9 +3,9 @@
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
-from generic.models import (Rating, Comment, CommentAttachment, Flag, RSVP,
-                            Like, Share, Reminder, Request, Welcome, Invite, Follow,
-                            Purchase, Voucher)
+from generic.models import Rating, Comment, CommentAttachment, Flag, RSVP, \
+    Like, Share, Reminder, Request, Welcome, Invite, Follow, \
+    Purchase, Voucher, SectionAttachments
 # from hashtags.models import HashTag
 from network_settings.models import Location
 from networks.models import Member, Network
@@ -13,6 +13,7 @@ from uploads.models import Upload
 from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
 from users.models import get_user_full_name
+from issues.models import ToDo
 
 
 class GenericBaseSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -67,33 +68,6 @@ class CommentParentSerializer(BaseModelSerializer):
         return UserSerializer(obj.user, network=obj.network).data
 
 
-# class CommentParentSerializer(serializers.ModelSerializer, BaseSerializer):
-
-#     #parent_username = serializers.SerializerMethodField()
-#     parent_username = serializers.CharField(source='user.profile.get_full_name')
-
-#     content_type = serializers.SerializerMethodField()
-#     user = serializers.SerializerMethodField()
-
-#     class Meta:
-#         model = Comment
-#         fields = ('parent_username', 'content_type', 'content_uid',
-#                   'uid', 'text', 'user', 'created', 'attachment_details')
-
-#     def get_content_type(self, obj):
-#         return obj.content_type.model if obj.content_type else None
-
-#     @cached
-#     def get_user(self, obj):
-#         from users.serializers import UserSerializer
-#         return UserSerializer(obj.user).data
-
-#         # return UserSerializer(instance=obj.user).data
-
-#     # def get_parent_username(self, obj):
-#     #     return self.get_user(self.user)['name']
-
-
 class CommentSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
@@ -121,7 +95,9 @@ class CommentSerializer(BaseModelSerializer):
                 'like_count': obj.likes.count(),
                 'children_count': obj.children.count(),
                 'children': self.get_children(obj),
-                'user': self.get_user(obj)
+                'user': self.get_user(obj),
+                'view_count': obj.visited_users.all().count()
+
                 }
 
     @cached
@@ -166,79 +142,6 @@ class CommentSerializer(BaseModelSerializer):
             'like': getattr(obj, 'rel_like', None),
             'flag': getattr(obj, 'rel_flagged', None),
         }
-
-
-# class CommentSerializer(serializers.ModelSerializer, BaseSerializer):
-
-#     parent = serializers.SerializerMethodField()
-#     mentioned_users = serializers.SerializerMethodField()
-#     content_type = serializers.SerializerMethodField()
-#     hashtags = serializers.SerializerMethodField(method_name='get_tags')
-#     like_count = serializers.SerializerMethodField()
-#     user = serializers.SerializerMethodField()
-#     children_count = serializers.SerializerMethodField()
-#     children = serializers.SerializerMethodField()
-#     my_relations = serializers.SerializerMethodField(read_only=True)
-
-#     class Meta:
-#         model = Comment
-#         fields = ('uid', 'text', 'parent', 'mentioned_users', 'content_type', 'content_uid',
-#                   'created', 'hashtags', 'attachment_details', 'like_count', 'children_count',
-#                   'children', 'user', 'my_relations')
-
-#     def get_my_relations(self, obj):
-#         return obj.my_relations(self.user) if self.user else None
-
-#     @cached
-#     def get_parent(self, obj):
-#         if obj.parent_id:
-#             data = CommentParentSerializer(instance=obj.parent, read_only=True).data
-#             # data['parent'] = True
-#             return data
-#         return None
-
-#     def get_content_type(self, obj):
-#         return obj.content_type.model if obj.content_type_id else None
-
-#     @cached
-#     def get_mentioned_users(self, obj):
-#         from users.serializers import SimplifiedUserSerializer
-#         network = obj.network
-#         if obj.mentioned_users.exists():
-#             # return UserSerializer(
-#             #     obj.mentioned_users.select_related('profile').prefetch_related(
-#             #         'profile__images').all(), network=network, many=True, read_only=True).data
-#             return [SimplifiedUserSerializer.get_serialized_user(user) for user in obj.mentioned_users.select_related('profile').prefetch_related(
-#                     'profile__images').all()]
-#         else:
-#             return None
-
-#     @cached
-#     def get_tags(self, obj):
-#         return [{'uid': str(tag['uid']), 'name': tag['name']} for tag in obj.tags.values('uid', 'name')]
-
-#     def get_like_count(self, obj):
-#         return obj.likes.count()
-
-#     def get_children_count(self, obj):
-#         return obj.children.count()
-
-#     @cached
-#     def get_children(self, obj):
-#         from users.serializers import UserSerializer
-#         network = self.network or obj.network
-#         return [{'uid': child.uid, 'text': child.text,
-#                  'user': UserSerializer(child.user, network=network).data} for child in obj.comment_set.select_related(
-#                 'user', 'user__profile').prefetch_related('user__profile__images').only(
-#                 'uid', 'text', 'user', 'user__profile', 'user__profile__images')]
-
-#     @cached
-#     def get_user(self, obj):
-#         from users.serializers import UserSerializer
-#         network = obj.network
-#         return UserSerializer(obj.user, network=network).data
-
-#         # return UserSerializer(instance=obj.user, network=network, read_only=True).data
 
 
 class FlagSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -367,7 +270,19 @@ class SectionSerializer(BaseModelSerializer):
             'todolistCount': obj.todolist_count,
             'order': obj.order
         })
+        data.update(self.get_counts(obj))
         return data
+
+    def get_counts(self, obj):
+        todo_uids = SectionAttachments.objects.filter(section=obj).values_list('todo_id', flat=True)
+        queryset = ToDo.all_objects.filter(uid__in=todo_uids)
+        return {
+            'totalCount': queryset.count(),
+            'openCount': queryset.filter(status=ToDo.Status.OPEN.value).count(),
+            'closedCount': queryset.filter(status=ToDo.Status.CLOSED.value).count(),
+            'userCount': queryset.filter(
+                assignee=self.user, status=ToDo.Status.OPEN.value).count() if self.user else 0,
+        }
 
     @cached
     def _simplified(self, obj):

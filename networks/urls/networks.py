@@ -8,7 +8,8 @@ from ..views.networks import (
     get_user_details, get_user_membership_engagement_details, SubscriptionTemplateListViewBase,
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
     UserStartDayTasks, UserItemsCountForDatesListView, TeamMemberListView,
-    UserCalenderCountsListView, AwardRewardToTeamMemberView, NetworkPointsTableView
+    UserCalenderCountsListView, AwardRewardToTeamMemberView, NetworkPointsTableView,
+    NetworkCategoryDetailView
 )
 from ..views.members import MembershipListView, MembershipDetailView, \
     MembershipPrivacyListView
@@ -32,7 +33,8 @@ from reports.views.point_reports import PointLadderReportView
 from issues.views.customers import CustomerListView, CustomerStautsListView, \
     CustomersGroupedByStatusListView
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
-from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView
+from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView, \
+    NetworkDepartmentDetailView, NetworkServiceListView
 
 app_name = 'networks'
 
@@ -88,7 +90,12 @@ urlpatterns = [
     path('<uuid:uid>/gallery/', GalleryForNetworkListView.as_view(),
          name='network-gallery-root'),
     path('<uuid:network_uid>/departments/', DepartmentListView.as_view(), name='networks-departments'),
+    path('<uuid:network_uid>/departments/<uuid:department_uid>/',
+         NetworkDepartmentDetailView.as_view(), name='networks-department-detail'),
     path('<uuid:network_uid>/postcategories/', PostCategoryListViewBase.as_view(), name='networks-postcategories'),
+    path('<uuid:network_uid>/postcategories/<slug:slug>/',
+         NetworkCategoryDetailView.as_view(), name='networks-postcategories-details'),
+
     path('<uuid:content_pk>/welcome/', WelcomeForNetworkListView.as_view(), name='network-welcome-root'),
     path('<uuid:network_uid>/users/', UsersForNetworkView.as_view(),
          name='network-users'),
@@ -160,6 +167,8 @@ urlpatterns = [
          name='network-reward-triggers'),
     path('<uuid:network_uid>/reward_triggers/<uuid:reward_uid>/', RewardTriggerDetailView.as_view(),
          name='network-reward-triggers'),
+    path('<uuid:network_uid>/services/', NetworkServiceListView.as_view(),
+         name='network-services-list'),
     path('<uuid:network_uid>/services/<slug:slug>/', NetworkServiceView.as_view(),
          name='network-services'),
     path('<uuid:network_uid>/roles/<slug:slug>/', NetworkRoleView.as_view(),

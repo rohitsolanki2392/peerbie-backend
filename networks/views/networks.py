@@ -31,10 +31,13 @@ from django.contrib.gis.geos import Point
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Count, OuterRef  # , Subquery  # , FloatField, Sum,
 from django.conf import settings
+from django.template.defaultfilters import slugify
+
 # from django.db import models
 from validate_email import validate_email
 
 from payments.serializers import NetworkRewardSerializer, NetworkMemberRewardSerializer
+from utils.constants import BONUS_REWARD_SLUG
 from utils.helpers import validate_assign_reward
 
 from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, HttpResponsePermanentRedirect
@@ -47,10 +50,10 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from users.models import get_user_full_name
-from notifications.models import InAppNotificationType, UserNetworkNotificationSetting
+from notifications.models import InAppNotificationType, UserNetworkNotificationSetting, InAppNotifications
 
 # from users.forms import ExternalUserSignupForm
-from posts.models import Post
+from posts.models import Post, Category
 from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
 from network_settings.models import NetworkRole
 from ..forms import NetworkForm, NetworkCreateForm, LocationForm
@@ -307,6 +310,7 @@ class NetworkListView(generics.GenericAPIView):
                 todo.pk = None
                 todo.save()
                 todo.folder = todolist
+                todo.saved_from = 'networks/views/networks/ln:310'
                 todo.save()
             member.todolist = todolist
             network_availability_statuses = member.network.availability_choices.all().first()
@@ -549,6 +553,29 @@ class PostCategoryListViewBase(BaseView):
                          'issueProducts': ProductSerializer(products, many=True).data,
                          'issueProjects': ProjectSerializer(projects, many=True).data,
                          })
+
+    def post(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        name = self.data.get('name')
+        slug = slugify(name)
+        if network.post_category.filter(slug=slug).exists():
+            raise ErrorBadRequest('Category with same slug already exists')
+        category = Category(name=name, slug=slug, type=Post.Types.POST.value)
+        category.save()
+        network.post_category.add(category)
+        serializer = CategorySerializer(
+            instance=category, network=network, user=self.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class NetworkCategoryDetailView(BaseView):
+    def delete(self, request, network_uid, slug):
+        network = get_object_or_404(Network, pk=network_uid)
+        category = network.post_category.filter(slug=slug).first()
+        if not category:
+            raise ErrorBadRequest('Invalid slug')
+        network.post_category.remove(category)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class NetworksSearchListView(BaseView):
@@ -1686,11 +1713,12 @@ class ActiveMembersListView(BaseView):
 
             todos_uid = [str(uid) for uid in no_task_uids]
 
-            for todo in ToDo.objects.filter(uid__in=todos_uid):
+            for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                 if self.data.get('end'):
                     if todo.status != ToDo.Status.CLOSED.value:
                         todo.status = ToDo.Status.CLOSED.value
                         todo.closed_date = datetime.now()
+                        todo.saved_from = 'networks/views/networks/ln:1695'
                         todo.save()
                         slug = 'closed-todo'
                         validate_assign_reward.delay(
@@ -1788,11 +1816,12 @@ class ActiveMembersListView(BaseView):
                         _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
                         % {'total_time': total_time}
                 tasks_uids = []
-                for todo in ToDo.objects.filter(uid__in=todos_uid):
+                for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):
                         if todo.status != ToDo.Status.CLOSED.value:
                             todo.status = ToDo.Status.CLOSED.value
                             todo.closed_date = datetime.now()
+                            todo.saved_from = 'networks/views/networks/ln:1798'
                             todo.save()
                             slug = 'closed-todo'
                             tasks_uids.append(str(todo.uid))
@@ -1915,10 +1944,17 @@ class UserStartDayTasks(BaseView):
                 tasks_uids.extend(user_log.tasks_uids)
         if not tasks_uids:
             raise ErrorBadRequest('User has not started day')
-        queryset = ToDo.objects.filter(network=network, open_date__lte=datetime.now()).filter(
+        queryset = ToDo.all_objects.filter(network=network, open_date__lte=datetime.now()).filter(
             Q(assignee=self.user) | Q(assignee__isnull=True))
         queryset = queryset.filter(Q(uid__in=tasks_uids) | Q(closed_date__date=datetime.now().date()))
         queryset = queryset.order_by('folder', 'status')
+        # resp = []
+        # for i in queryset:
+        #     if i.content and i.content not in resp:
+        #         resp.append(i.content)
+        #     if not i.content:
+        #         resp.append(i)
+        # # resp = [i for i in resp if not i.content]
         return self.paginate(queryset)
 
 
@@ -2233,13 +2269,17 @@ class AwardRewardToTeamMemberView(BaseView):
             if member.manager != manager:
                 raise ErrorPermissions()
             from payments.models import Reward, RewardTrigger
-            reward_trigger = RewardTrigger.objects.filter(slug='bonus-rewards').first()
+            reward_trigger = RewardTrigger.objects.filter(slug=BONUS_REWARD_SLUG).first()
             if reward_trigger and points:
-                Reward.assign_to_user(
+                reward = Reward.assign_to_user(
                     user=member.user, reward_trigger=reward_trigger, network=network, member=member,
                     context=RewardTrigger.Contexts.NETWORK.value, condition_table=manager, extra_points=points,
                     description=description, awarded_by=self.user
                 )
+                if reward:
+                    in_app_notification_type = InAppNotificationType.objects.filter(slug=BONUS_REWARD_SLUG).first()
+                    InAppNotifications.objects.create(inappnotification_type=in_app_notification_type, content=reward,
+                                                      user=member.user)
                 return JsonResponse(status=200, data={"success": True, 'message': 'Bonus reward granted to user'})
             else:
                 return JsonResponse(status=400, data={"success": False, 'message': 'Bonus reward is not supported'})
@@ -2319,13 +2359,17 @@ class NetworkPointsTableView(BaseView):
             if member.manager != manager:
                 raise ErrorPermissions()
             from payments.models import Reward, RewardTrigger
-            reward_trigger = RewardTrigger.objects.filter(slug='bonus-rewards').first()
+            reward_trigger = RewardTrigger.objects.filter(slug=BONUS_REWARD_SLUG).first()
             if reward_trigger and points:
-                Reward.assign_to_user(
+                reward = Reward.assign_to_user(
                     user=member.user, reward_trigger=reward_trigger, network=network, member=member,
                     context=RewardTrigger.Contexts.NETWORK.value, condition_table=manager, extra_points=points,
                     description=description, awarded_by=self.user
                 )
+                if reward:
+                    in_app_notification_type = InAppNotificationType.objects.filter(slug=BONUS_REWARD_SLUG).first()
+                    InAppNotifications.objects.create(inappnotification_type=in_app_notification_type, content=reward,
+                                                      user=member.user)
                 return JsonResponse(status=200, data={"success": True, 'message': 'Bonus reward granted to user'})
             else:
                 return JsonResponse(status=400, data={"success": False, 'message': 'Bonus reward is not supported'})

@@ -3,6 +3,8 @@ import ast
 # import operator
 # import math
 from functools import reduce
+from itertools import chain
+
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 from django.db.models.functions.datetime import TruncDay
@@ -25,7 +27,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials, \
-    ErrorContentArchived
+    ErrorContentArchived, ErrorNotFound
 from api.views import BaseView
 
 from posts.models import Post
@@ -40,7 +42,6 @@ from networks.models import Network, Member
 from network_settings.models import Location as NetworkLocation
 from folders.models import ToDoList, FolderContents
 # from users.models import Profile
-from users.tasks import send_info_email
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
@@ -247,7 +248,7 @@ class ToDoListView(BaseView):
                   repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
                 Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.distinct().order_by('repeat_cycle')
+            queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
         if 'closed' in params:
             closed = params.get('closed')
@@ -432,6 +433,7 @@ class ToDoListView(BaseView):
                     todo.priority = ToDo.PriorityType.NONE.value
                 if 'number_of_opens' in data:
                     todo.number_of_opens = data.get('number_of_opens')
+                todo.saved_from = 'issues/views/todos/ln:436'
                 todo.save()
                 image_saved = False
                 if data.get('images', None):
@@ -478,7 +480,7 @@ class ToDoListView(BaseView):
                 if valid_assigned_users:
                     assigned_user = valid_assigned_users.pop()
                     todo.assignee = assigned_user
-
+                    todo.saved_from = 'issues/views/todos/ln:483'
                     todo.save()
                     if todo.assignee != self.user:
                         inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
@@ -492,6 +494,7 @@ class ToDoListView(BaseView):
                 validate_assign_reward.delay(instance_id=todo.uid, instance_type='ToDo', slug='add-todo',
                                              member_id=member_id, user_id=self.user.id,
                                              network_id=todo.network_id)
+                todo.saved_from = 'issues/views/todos/ln:497'
                 todo.save()
 
                 for assigned_user in valid_assigned_users:
@@ -500,6 +503,7 @@ class ToDoListView(BaseView):
                     new_todo.assignee = assigned_user
                     new_todo.save()
                     new_todo.share_url = generate_branch_io_share_url(new_todo)
+                    new_todo.saved_from = 'issues/views/todos/ln:506'
                     new_todo.save()
                     image_saved = False
                     attachment_type = data.get('attachment_type', None)
@@ -570,7 +574,9 @@ class ToDoDetailView(ToDoListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            todo = ToDo.objects.get(uid=todo_uid)
+            todo = ToDo.objects.filter(uid=todo_uid).first()
+            if not todo:
+                raise ErrorNotFound()
             if todo.user == self.user:
                 serializer = ToDoSerializer(instance=todo)
                 return Response(serializer.data, status=status.HTTP_200_OK)
@@ -586,7 +592,7 @@ class ToDoDetailView(ToDoListView):
         todo.delete_from_cache()
         todolist = None
         assigned_user = None
-        old_status = ToDo.Status.to_slug(todo.status)
+        # old_status = ToDo.Status.to_slug(todo.status)
         # self.check_resource_ownership(todo)
         data = self.data
         todo_status = data.get('status')
@@ -655,9 +661,10 @@ class ToDoDetailView(ToDoListView):
             if data.get('closed_date'):
                 closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
                 todo.closed_date = closed_date
-            else:
-                if todo.status == ToDo.Status.OPEN.value:
-                    todo.closed_date = None
+
+            if todo.status == ToDo.Status.OPEN.value:
+                # todo.update_due_time
+                todo.closed_date = None
             if todo.repeat_freequency:
                 todo.set_one_off
             else:
@@ -666,12 +673,15 @@ class ToDoDetailView(ToDoListView):
                 todo.project = None
             if not data.get('estimated_time'):
                 todo.estimated_time = None
+            if not data.get('start_time'):
+                todo.start_time = None
             if parent_content_type and parent_content_uid:
                 todo.content_type = ContentType.objects.get(model=parent_content_type)
                 todo.content_uid = parent_content_uid
                 todo.type = ToDo.Types.SUB_TASK.value
             if todo_status == 'closed':
                 todo.status = ToDo.Status.CLOSED.value
+            todo.saved_from = 'issues/views/todos/ln:681'
             todo.save()
             if todolist:
                 FolderContents.objects.filter(
@@ -711,13 +721,13 @@ class ToDoDetailView(ToDoListView):
                 todolist.open_count = todolist.todos.filter(status=ToDo.Status.OPEN.value).count()
                 todolist.save()
                 todolist.delete_from_cache()
-                todo.folder.delete_from_cache()
+                # todo.folder.delete_from_cache()
                 post = todolist.post
                 post.summarized['todolist'] = post.get_todolist
                 post.modified = post.modified
                 post.save()
                 post.delete_from_cache()
-
+            todo.saved_from = 'issues/views/todos/ln:727'
             todo.save()
 
             if todo.project:
@@ -747,16 +757,11 @@ class ToDoDetailView(ToDoListView):
             inappnotification_type = InAppNotificationType.objects.get(slug='todo')
 
             if todolist and todolist.visible and todo.status == ToDo.Status.CLOSED.value:
+                todolist.delete_from_cache()
                 todo.create_inappnotifications(self.user, inappnotification_type)
 
             todo.delete_from_cache()
             serializer = ToDoSerializer(instance=todo)
-            if old_status != todo_status:
-                send_info_email.delay({
-                    'updated_user': str(self.user.get_full_name()),
-                    'uid': str(todo_uid),
-                    'old_status': str(old_status),
-                    'status': str(todo_status)})
 
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
@@ -840,6 +845,18 @@ class ToDoForUserListView(BaseView):
 
         queryset = queryset.distinct()
         queryset = self.filter_results(queryset=queryset)
+
+        if 'assigned' in params:
+            sub_tasks = ToDo.sub_tasks.filter(
+                assignee=self.user, network=network)
+            sub_tasks = self.filter_results(queryset=sub_tasks)
+            parent_uids = sub_tasks.values_list('content_uid', flat=True)
+            uids = chain(parent_uids, queryset.values_list('uid', flat=True))
+            queryset = ToDo.objects.filter(network=network, uid__in=uids)
+            queryset = queryset.distinct()
+            if 'date' in params:
+                queryset = queryset.order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
+
         queryset = queryset.annotate_for_user(user)
         return self.paginate(queryset)
 
@@ -1155,7 +1172,7 @@ class ToDoForUserListView(BaseView):
                     todo.content_type = ContentType.objects.get(model=parent_content_type)
                     todo.content_uid = parent_content_uid
                     todo.type = ToDo.Types.SUB_TASK.value
-
+                todo.saved_from = 'issues/views/todos/ln:1171'
                 todo.save()
                 image_saved = False
                 if data.get('images', None):
@@ -1202,7 +1219,7 @@ class ToDoForUserListView(BaseView):
                 if valid_assigned_users:
                     assigned_user = valid_assigned_users.pop()
                     todo.assignee = assigned_user
-
+                    todo.saved_from = 'issues/views/todos/ln:1218'
                     todo.save()
                     if todo.assignee != self.user:
                         inappnotification_type = InAppNotificationType.objects.get(slug='todo-assigned')
@@ -1213,6 +1230,7 @@ class ToDoForUserListView(BaseView):
                 validate_assign_reward.delay(instance_id=todo.uid, instance_type='ToDo', slug='add-todo',
                                              member_id=member_id, user_id=self.user.id,
                                              network_id=todo.network_id)
+                todo.saved_from = 'issues/views/todos/ln:1229'
                 todo.save()
 
                 for assigned_user in valid_assigned_users:
@@ -1221,6 +1239,7 @@ class ToDoForUserListView(BaseView):
                     new_todo.assignee = assigned_user
                     new_todo.save()
                     new_todo.share_url = generate_branch_io_share_url(new_todo)
+                    new_todo.saved_from = 'issues/views/todos/ln:1238'
                     new_todo.save()
                     image_saved = False
                     attachment_type = data.get('attachment_type', None)
@@ -1486,7 +1505,7 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
             return JsonResponse({"data": daily_tasks}, status=200)
 
 
-class ToDoSubTasksView(BaseView):
+class ToDoSubTasksView(ToDoListView, BaseView):
 
     serializer_class = ToDoSerializer
 
@@ -1510,18 +1529,43 @@ class ToDoSubTasksView(BaseView):
                 section__in=sections).values_list('todo_id', flat=True)
             queryset = queryset.exclude(uid__in=section_sub_tasks_uids)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
+        queryset = self.filter_results(queryset).select_related(
+            'assignee', 'folder', 'user', 'user__profile', 'channel', "network").prefetch_related(
+            'user__profile__image', 'assignee__profile__image')
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset.order_by('order'))
 
 
-class SectionToDosListView(BaseView):
+class SectionToDosListView(ToDoListView):
 
     serializer_class = ToDoSerializer
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        queryset = [i.todo for i in SectionAttachments.objects.filter(
-            section=section).order_by('order') if i.todo]
+        params = request.GET
+        queryset = []
+        filter_conditions = []
+        items = ['assigned_user', 'status', 'assigned']
+
+        if any(x in items for x in params.keys()):
+            todo_uids = SectionAttachments.objects.filter(
+                section=section).order_by('order').values_list('todo_id', flat=True)
+            queryset = ToDo.all_objects.filter(uid__in=todo_uids)
+            if 'assigned' in params:
+                filter_conditions.append(Q(assignee=self.user))
+            if 'assigned_user' in params:
+                filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
+            if 'status' in params:
+                status = params.get('status')
+                filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
+            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            queryset = [i.todo for i in SectionAttachments.objects.filter(
+                section=section,
+                todo_id__in=queryset.values_list('uid',
+                                                 flat=True)).order_by('order') if i.todo]
+        else:
+            queryset = [i.todo for i in SectionAttachments.objects.filter(
+                section=section).order_by('order') if i.todo]
         return self.paginate(queryset)
 
 
@@ -1541,5 +1585,46 @@ class ToDoSubTasksOrderView(BaseView):
                     sub_task = ToDo.sub_tasks.get(uid=item['uid'])
                     if sub_task.content == todo:
                         sub_task.order = int(item['order'])
+                        sub_task.saved_from = 'networks/views/networks/ln:310'
                         sub_task.save()
         return Response(status=status.HTTP_200_OK)
+
+
+class ToDoDuplicateView(BaseView):
+
+    def put(self, request, todo_uid):
+        todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
+        todo.delete_from_cache()
+        section_uid_maps = {}
+        sub_task_uids = []
+        for section in Section.objects.filter(todo=todo):
+            old_uid = section.pk
+            section.pk = None
+            section.name = section.name + '(Copy)'
+            section.slug = section.slug + '-copy'
+            section.save()
+            section_uid_maps[old_uid] = section.uid
+
+        for sub_task in ToDo.sub_tasks.filter(content_uid=todo.uid):
+            old_sub_task_id = sub_task.uid
+            sub_task.pk = None
+            sub_task.title = sub_task.title + '(Copy)'
+            sub_task.save()
+            sub_task_uids.append(sub_task.uid)
+            for sa in SectionAttachments.objects.filter(section__todo=todo, todo_id=old_sub_task_id):
+                if sa.section_id in section_uid_maps:
+                    sa.section_id = section_uid_maps[sa.section_id]
+                    sa.todo = sub_task
+                    sa.pk = None
+                    sa.save()
+
+        todo.pk = None
+        todo.title = todo.title + '(Copy)'
+        todo.save()
+        todo = ToDo.all_objects.get(uid=todo.uid)
+        ToDo.sub_tasks.filter(content_uid=todo_uid, uid__in=sub_task_uids).update(content_uid=todo.uid)
+        Section.objects.filter(uid__in=section_uid_maps.values()).update(todo=todo)
+
+        serializer = ToDoSerializer(instance=todo)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)

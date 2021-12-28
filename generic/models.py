@@ -456,6 +456,7 @@ class Comment(GenericBase, CacheableMixin):
     mentioned_users = models.ManyToManyField(User, related_name='comment_mentioned_users', blank=True)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
     post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
+    visited_users = models.ManyToManyField(User, blank=True, related_name='comment_seen_users')
 
     def __str__(self):
         return self.text
@@ -642,56 +643,105 @@ class Flag(GenericBase):
         return {
             'Comment': {
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
                 'other': _('Something Else'),
             },
             'Location': {
                 'wrongname': _('Incorrect Name'),
                 'wrongaddress': _('Incorrect Address'),
                 'outofbusiness': _('Out Of Business'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
+                'other': _('Something Else'),
             },
             'Event': {
                 'wrongdate': _('Incorrect Date'),
                 'wronglocation': _('Incorrect Location'),
                 'wronginfo': _('No such event'),
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
                 'other': _('Something Else'),
             },
             'GalleryItem': {
                 'inappropriate': _('Inappropriate Image'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
+                'other': _('Something Else'),
             },
             'Post': {
                 'inappropriate': _('Incorrect Post'),
-                'other': _('Something Else'),
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
+                'other': _('Something Else'),
             },
             'Issue': {
                 'inappropriate': _('Incorrect Post'),
                 'other': _('Something Else'),
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
             },
             'Offer': {
                 'inappropriate': _('Incorrect Post'),
                 'other': _('Something Else'),
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
             },
             'Question': {
                 'inappropriate': _('Incorrect Question'),
                 'offensive': _('Offensive Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
                 'other': _('Something Else'),
             },
             'Network': {
                 'spam': _('Spam'),
                 'offensive': _('Offensive Information'),
-                'harassment': _('Harassment'),
-                'violence': _('Violence or Hate Content'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
                 'other': _('Something Else'),
             },
             'Member': {
                 'imitation': _('Imitating Someone Else'),
                 'offensive': _('Offensive Behavior'),
-                'fake': _('Fake Account Or Profile'),
                 'inaccurate': _('Inaccurate Information'),
+                'spam': _('Spam'),
+                'harassment': _('Bullying, threatening or harassing'),
+                'violence': _('Violent, pornographic or sexually explicit'),
+                'fake': _('Pretending to be someone else'),
+                'illegal': _('Illegal'),
                 'other': _('Something Else'),
+
             },
 
         }

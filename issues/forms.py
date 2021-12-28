@@ -1044,6 +1044,7 @@ class ToDoForm(forms.Form):
         required=False
     )
     order = forms.IntegerField(required=False)
+    start_time = forms.DateTimeField(required=False)
 
     FIELD_NAME_MAP = {
         'title': 'title',
@@ -1057,6 +1058,7 @@ class ToDoForm(forms.Form):
         'one_off': 'one_off',
         'project': 'project',
         'estimated_time': 'estimated_time',
+        'start_time': 'start_time',
         'repeat_freequency': 'repeat_freequency',
         'status': 'status',
         'order': 'order'
@@ -1380,9 +1382,12 @@ class CustomerCSVGenerateForm(forms.Form):
         attrs={'class': 'vForeignKeyRawIdAdminField'}), required=True)
 
     product = forms.ModelMultipleChoiceField(queryset=Product.objects.all(), label='product', required=False)
-    customer_type = forms.ChoiceField(choices=Customer.CustomerTypes.as_user_friendly_slugs(), label='customer_type', required=False)
-    customer_status = forms.ChoiceField(choices=Customer.Status.as_user_friendly_slugs(), label='customer_status', required=False)
-    deal_type = forms.ChoiceField(choices=Customer.DealTypes.as_user_friendly_slugs(), label='deal_type', required=False)
+    customer_type = forms.ChoiceField(
+        choices=Customer.CustomerTypes.as_user_friendly_slugs(), label='customer_type', required=False)
+    customer_status = forms.ChoiceField(
+        choices=Customer.Status.as_user_friendly_slugs(), label='customer_status', required=False)
+    deal_type = forms.ChoiceField(
+        choices=Customer.DealTypes.as_user_friendly_slugs(), label='deal_type', required=False)
     deal_size = forms.DecimalField(label='deal_size', required=False)
     currency = forms.ModelMultipleChoiceField(queryset=Currency.objects.all(), label='currency', required=False)
 

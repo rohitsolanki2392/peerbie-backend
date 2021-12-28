@@ -1,6 +1,7 @@
 from django.urls import path
 
-from ..views.todos import ToDoDetailView, ToDoSubTasksView, ToDoSubTasksOrderView
+from ..views.todos import ToDoDetailView, ToDoSubTasksView, ToDoSubTasksOrderView, \
+    ToDoDuplicateView
 
 from generic.views.reminders import ReminderForToDoListView
 from generic.views.comments import CommentForToDoListView
@@ -13,5 +14,6 @@ urlpatterns = [
     path('<uuid:todo_uid>/sections/', ToDoSectionListView.as_view(), name='todo-sections'),
     path('<uuid:content_pk>/comments/', CommentForToDoListView.as_view(), name='todo-comments'),
     path('<uuid:todo_uid>/sub_tasks_order/', ToDoSubTasksOrderView.as_view(), name='todo-subtasks-order'),
+    path('<uuid:todo_uid>/duplicate/', ToDoDuplicateView.as_view(), name='todo-duplicate'),
 
 ]

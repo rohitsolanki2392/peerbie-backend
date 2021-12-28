@@ -244,10 +244,12 @@ class Network(GeoObject, CacheableMixin):
     privacy_settings = JSONField(null=True, blank=True)
     points_table_privacy = models.IntegerField(default=0, choices=PointsTablePrivacyChoices.as_user_friendly())
     notification_settings = models.IntegerField(default=1, choices=NotificationSettings.as_user_friendly())
+
     # To handle stripe subscriptions.
     stripe_customer_id = models.CharField(max_length=240, null=True, blank=True)
     stripe_payments_dump = models.TextField(blank=True, null=True)
     stripe_account_dump = models.TextField(blank=True, null=True)
+    quick_messages = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name
@@ -1285,11 +1287,22 @@ class Channel(models.Model, CacheableMixin):
     #         return None
 
     @property
+    # @cached
+    def get_admins(self):
+        admins = list(ChannelMember.objects.filter(
+            channel=self, type=ChannelMember.Types.Admin.value).values_list(
+            'member__user__username', flat=True))
+        if self.moderator.username not in admins:
+            admins.append(self.moderator.username)
+        return admins
+
+    @property
     @cached
     def simplified(self):
         return {
             'uid': str(self.uid),
             'name': self.name,
+            'admins': self.get_admins,
             'access': self.access
         }
 

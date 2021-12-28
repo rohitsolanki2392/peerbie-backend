@@ -31,6 +31,7 @@ from django.contrib.staticfiles import finders
 from email.mime.image import MIMEImage
 from generic.models import Like, Share, Comment, Rating, Flag, Follow, \
     Purchase, RSVP, Dislike, Reminder, Welcome
+from utils.constants import BONUS_REWARD_SLUG
 from utils.helpers import get_privacy_filtered_results
 
 
@@ -118,6 +119,9 @@ def send_notifications(content):
 
         if content.inappnotification_type.slug == 'todo-assigned':
             user = content.content.assignee
+
+        if content.inappnotification_type.slug == BONUS_REWARD_SLUG:
+            user = content.user
 
         log_notification(user, content)
 

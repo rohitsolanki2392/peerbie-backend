@@ -299,6 +299,30 @@ def account_deletion_reminder_email(email, language='tr'):
 @task
 def send_info_email(data):
     subject = 'Task updated by user: %s' % data.get('updated_user')
-    message = 'Task %s has been updated from %s to %s' % (data.get('uid'), data.get('old_status'), data.get('status'))
+    message = 'Task %s has been updated from %s to %s\nLine no: %s' % (
+        data.get('uid'), data.get('old_status'), data.get('status'), data.get('saved_from'))
     email = EmailMessage(subject, message, to=['kishorekdty@gmail.com'])
     email.send()
+
+
+@task
+def update_visible_user_count(data):
+    from posts.models import Post
+    from generic.models import Comment
+
+    content_uid = data.get('content_uid')
+    content_type = data.get('content_type')
+    username = data.get('username')
+    user = User.objects.get(username=username)
+    if content_type == 'Post':
+        content = Post.objects.get(uid=content_uid)
+        if user not in content.visited_users.all():
+            content.visited_users.add(user)
+        if content.last_comment:
+            comment = content.last_comment
+            if user not in comment.visited_users.all():
+                comment.visited_users.add(user)
+    if content_type == 'Comment':
+        comment = Comment.objects.get(uid=content_uid)
+        if user not in comment.visited_users.all():
+            comment.visited_users.add(user)

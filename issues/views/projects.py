@@ -509,6 +509,13 @@ class ProjectSectionListView(BaseView):
     serializer_class = SectionSerializer
 
     def get(self, request, project_uid):
+        archived = request.GET.get('archived', False)
+        if archived:
+            projects = Project.archived_objects
+        else:
+            projects = Project.active_objects
+
+        project = get_object_or_404(projects, pk=project_uid)
         project = get_object_or_404(Project, pk=project_uid)
         queryset = Section.objects.filter(project=project)
         # serializer = SectionSerializer(queryset, many=True, network=self.network, user=self.user)
@@ -530,5 +537,85 @@ class ProjectToDosOrderView(BaseView):
                     todo = ToDo.objects.get(uid=item['uid'])
                     if todo.project == project:
                         todo.order = int(item['order'])
+                        todo.saved_from = 'issues/views/projects/ln:533'
                         todo.save()
         return Response(status=status.HTTP_200_OK)
+
+
+class ProjectDuplicateView(BaseView):
+
+    def put(self, request, project_uid):
+        project = get_object_or_404(Project.objects.all(), pk=project_uid)
+
+        project_section_uid_maps = {}
+        project_todo_uid_maps = {}
+        sub_task_uids = []
+        for section in Section.objects.filter(project=project):
+            old_uid = section.pk
+            section.pk = None
+            section.name = section.name + '(Copy)'
+            section.slug = section.slug + '-copy'
+            section.save()
+            project_section_uid_maps[old_uid] = section.uid
+
+        for todo in ToDo.all_objects.filter(project=project):
+            section_uid_maps = {}
+            sub_task_uids = []
+            for section in Section.objects.filter(todo=todo):
+                old_uid = section.pk
+                section.pk = None
+                section.name = section.name + '(Copy)'
+                section.slug = section.slug + '-copy'
+                section.save()
+                section_uid_maps[old_uid] = section.uid
+
+            for sub_task in ToDo.sub_tasks.filter(content_uid=todo.uid):
+                old_sub_task_id = sub_task.uid
+                sub_task.pk = None
+                sub_task.title = sub_task.title + '(Copy)'
+                sub_task.save()
+                sub_task_uids.append(sub_task.uid)
+                for sa in SectionAttachments.objects.filter(section__todo=todo, todo_id=old_sub_task_id):
+                    if sa.section_id in section_uid_maps:
+                        sa.section_id = section_uid_maps[sa.section_id]
+                        sa.todo = sub_task
+                        sa.pk = None
+                        sa.save()
+            old_uid = todo.uid
+            todo.pk = None
+            todo.title = todo.title + '(Copy)'
+            todo.save()
+            todo = ToDo.all_objects.get(uid=todo.uid)
+            project_todo_uid_maps[old_uid] = todo.uid
+            ToDo.sub_tasks.filter(content_uid=old_uid, uid__in=sub_task_uids).update(content_uid=todo.uid)
+            Section.objects.filter(uid__in=section_uid_maps.values()).update(todo=todo)
+
+        # data = self.data.copy()
+        project.pk = None
+        project.name = project.name + '(Copy)'
+        project.save()
+        project = Project.objects.get(uid=project.uid)
+
+        Section.objects.filter(uid__in=project_section_uid_maps.values()).update(project=project)
+        ToDo.objects.filter(uid__in=project_todo_uid_maps.values()).update(project=project)
+
+        serializer = ProjectSerializer(instance=project)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ProjectSectionCountsView(BaseView):
+
+    def get(self, request, project_uid, section_uid):
+        section = get_object_or_404(Section, pk=section_uid)
+        project = get_object_or_404(Project, pk=project_uid)
+        if section.project != project:
+            raise ErrorBadRequest()
+        todo_uids = SectionAttachments.objects.filter(section=section).values_list('todo_id', flat=True)
+        queryset = ToDo.all_objects.filter(uid__in=todo_uids)
+        data = {
+            'totalCount': queryset.count(),
+            'openCount': queryset.filter(status=ToDo.Status.OPEN.value).count(),
+            'closedCount': queryset.filter(status=ToDo.Status.CLOSED.value).count(),
+            'userCount': queryset.filter(assignee=self.user).count(),
+        }
+        return Response(data, status=status.HTTP_200_OK)

@@ -4,7 +4,7 @@ import ast
 import json
 import uuid
 import calendar
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from dateutil.relativedelta import relativedelta
 from django.dispatch import receiver
 from django.db import models
@@ -12,11 +12,12 @@ from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
 from django.db.models import Q
 from django.contrib.contenttypes.fields import GenericForeignKey
-from django.db.models.signals import post_save, post_delete
+from django.db.models.signals import post_save, post_delete, pre_save
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.contrib.postgres.search import SearchVector, SearchQuery
 # from django.template.defaultfilters import default
+# from django_model_changes import ChangesMixin
 
 from utils.cache.utils import cached
 from utils.cache.mixins import CacheableMixin
@@ -338,13 +339,13 @@ class Issue(models.Model, CacheableMixin):
         from posts.models import Post
         from posts.serializers import ChoiceSerializer
         result = {}
-        if self.linked_issue_id:
+        if self.linked_issue:
             result['attachment_details'] = self.linked_issue.attachment_details
             result['title'] = self.linked_issue.title
             result['type'] = Issue.Types.to_slug(self.linked_issue.type)
             result['content_uid'] = self.linked_issue.uid
             result['content_type'] = 'issue'
-        elif self.linked_post_id:
+        elif self.linked_post:
             result['attachment_details'] = self.linked_post.attachment_details
             result['title'] = self.linked_post.title
             result['type'] = Post.Types.to_slug(self.linked_post.type)
@@ -603,7 +604,7 @@ class Issue(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-        super().save(*args, **kwargs)
+        super(Issue, self).save(*args, **kwargs)
         self.save_visible_users()
         self.delete_from_cache()
 
@@ -1068,6 +1069,8 @@ class ToDo(models.Model, CacheableMixin):
     content = GenericForeignKey('content_type', 'content_uid')
     visible_users = models.ManyToManyField(User, blank=True)
     order = models.SmallIntegerField(null=True, blank=True)
+    saved_from = models.CharField(max_length=250, null=True, blank=True)
+    start_time = models.DateTimeField(null=True, blank=True)
 
     @property
     def my_relations(self):
@@ -1086,6 +1089,57 @@ class ToDo(models.Model, CacheableMixin):
     @property
     def get_description(self):
         return self.description if self.description != self.title else None
+
+    @property
+    def update_due_time(self):
+        due = None
+        due_days = datetime.now() - self.created
+        if self.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
+            if self.one_off and self.one_off < datetime.now():
+                due_days = datetime.now() - self.one_off
+            else:
+                due = None
+
+        if self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
+            due = due_days.days // 7
+        elif self.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
+            due = due_days.days // 30
+        else:
+            due = due_days.days
+        if due and self.is_past:
+            self.due_time = str(due)
+        return self
+
+    @property
+    def is_past(self):
+        past = True
+        today = date.today()
+        weekday = today.weekday()
+        start_delta = timedelta(days=weekday, weeks=1)
+        start_of_week = today - start_delta
+        end_of_week = start_of_week + timedelta(days=5)
+
+        end_of_month = today - timedelta(days=today.day)
+        if self.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
+            if self.one_off and self.one_off > datetime.now():
+                past = False
+        elif self.repeat_cycle == ToDo.RepeatCycles.DAILY.value:
+            if self.created.date() > today:
+                past = False
+        elif self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
+            if self.created.date() > end_of_week:
+                past = False
+        elif self.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
+            if self.created.date() > end_of_month:
+                past = False
+        return past
+
+    @property
+    def get_due_time(self):
+        if self.is_past:
+            return self.due_time
+        else:
+            return None
 
     @property
     def status_label(self):
@@ -1459,7 +1513,7 @@ class ToDo(models.Model, CacheableMixin):
                 self.custom_privacy = self.folder.custom_privacy
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
-        super().save(*args, **kwargs)
+        super(ToDo, self).save(*args, **kwargs)
         self.save_visible_users()
         if self.folder:
             self.folder.delete_from_cache()
@@ -1641,7 +1695,6 @@ class Customer(models.Model, CacheableMixin):
             'muted': getattr(self, 'rel_muted', None),
             'reminder': getattr(self, 'rel_reminder', None)
         }
-
 
     def save(self, *args, **kwargs):
         super(Customer, self).save(*args, **kwargs)
@@ -2009,3 +2062,26 @@ post_delete.connect(update_issue_trend, sender=Issue, dispatch_uid='update_issue
 def remove_reward_for_todo(sender, instance, using, **kwargs):
     from payments.models import Reward
     Reward.remove_reward(instance.uid, ToDo)
+
+
+@receiver(pre_save, sender=ToDo, dispatch_uid='todo_pre_save')
+def send_notification_todo_reopen(sender, instance, raw, using, **kwargs):
+    """
+    Add the credit card as a "Customer" on Stripe
+    """
+
+    from users.tasks import send_info_email
+    if not instance.uid:
+        return None
+    current = instance
+    previous = ToDo.objects.filter(uid=instance.uid).first()
+    if previous:
+        current_status = ToDo.Status.to_slug(current.status)
+        old_status = ToDo.Status.to_slug(previous.status)
+        if current_status == 'open' and old_status == 'closed':
+            send_info_email.delay({
+                'updated_user': str(instance.user.get_full_name()),
+                'uid': str(instance.uid),
+                'old_status': str(old_status),
+                'saved_from': current.saved_from,
+                'status': str(current_status)})

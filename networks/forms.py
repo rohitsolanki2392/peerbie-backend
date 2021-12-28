@@ -60,6 +60,8 @@ class NetworkForm(forms.Form):
     title = forms.CharField(max_length=100, required=False)
     static_locations = forms.BooleanField(required=False, initial=False)
     list_locations = forms.BooleanField(required=False, initial=False)
+    status_change_notification = forms.BooleanField(required=False, initial=False)
+    quick_messages = forms.BooleanField(required=False, initial=False)
 
     FIELD_NAME_MAP = {
         'name': 'name',
@@ -74,9 +76,11 @@ class NetworkForm(forms.Form):
         'website': 'website',
         'about': 'about',
         'title': 'title',
+        'quick_messages': 'quick_messages',
         'static_locations': 'static_locations',
         'list_locations': 'list_locations',
-        'points_table_privacy': 'points_table_privacy'
+        'points_table_privacy': 'points_table_privacy',
+        'status_change_notification': 'status_change_notification'
     }
 
     def _load_initial(self):

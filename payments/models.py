@@ -35,7 +35,6 @@ from users.models import get_system_user
 # from users.models import Profile
 from generic.models import Purchase
 
-
 # from uploads.models import Upload
 # from notifications.models import InAppNotifications
 
@@ -449,7 +448,7 @@ class Reward(models.Model):
                 data_dict = {
                     'user': user,
                     'granted_by': get_system_user(),
-                    'description': reward_trigger.title,
+                    'description': description or reward_trigger.title or '',
                     'currency': Currency.objects.get_default_currency(),
                     'reward_trigger': reward_trigger,
                     'reward_type': reward_trigger.reward_type,
@@ -471,7 +470,7 @@ class Reward(models.Model):
                     pass
                 if awarded_by and isinstance(awarded_by, User):
                     reward.granted_by = awarded_by
-                reward.description = description or ''
+                reward.description = description or reward_trigger.title or ''
                 reward.save()
 
                 if reward_trigger.reward_type == RewardTrigger.Types.POINT.value:
@@ -1412,10 +1411,12 @@ class NetworkCurrentPlan(models.Model):
         cancelled_at = parsed_subscription.get('canceled_at')
         cancel_at = parsed_subscription.get('cancel_at', 0)
         ended_at = parsed_subscription.get('ended_at', 0)
+        if parsed_subscription.get('status') == 'canceled':
+            self.cancelled = True
         if cancelled_at or ended_at:
             self.termination_request_date = datetime.fromtimestamp(cancelled_at)
             self.termination_date = datetime.fromtimestamp(cancel_at or ended_at)
-        if not (cancel_at and ended_at):
+        if not (cancel_at and ended_at) and parsed_subscription.get('status') != 'canceled':
             self.termination_date = None
         self.save()
 
@@ -1515,7 +1516,7 @@ class NetworkCurrentPlan(models.Model):
             change_plan = subscription_template != self.subscription_template
         change_interval = self.check_changed_interval(subscription_period)
         self.check_and_reactivate()
-        self.handle_trial()
+        # self.handle_trial()
         if subscription_template and change_plan:
             if subscription_period:
                 response = Response(self.change_subscription_plan(subscription_template,

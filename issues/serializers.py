@@ -1,4 +1,5 @@
 from rest_framework import serializers
+from datetime import date
 
 from issues.models import Issue, Product, Project, ToDo
 from users.serializers import UserSerializer
@@ -96,7 +97,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_total_count(self, obj):
         return self.issues(obj).count()
 
-    @cached
+    # @cached
     def get_section_count(self, obj):
         return Section.objects.filter(project=obj).count()
 
@@ -245,9 +246,21 @@ class ToDoSerializer(BaseModelSerializer):
                 status=ToDo.Status.CLOSED.value).count(),
             'total_sub_tasks': ToDo.sub_tasks.filter(
                 content_uid=obj.uid,
-                content_type=ContentType.objects.get_for_model(obj)).count()
+                content_type=ContentType.objects.get_for_model(obj)).count(),
+            'closed_sub_tasks_uids': self.get_closed_subtasks(obj),
         })
         return data
+
+    def get_closed_subtasks(self, obj):
+        if not self.user:
+            return []
+        today = date.today()
+        return list(ToDo.sub_tasks.filter(
+            parent_id=obj.uid, closed_date__date=today, folder=obj.folder,
+            status=ToDo.Status.CLOSED.value).filter(
+            Q(user=self.user) | Q(assignee=self.user)).exclude(
+            ~Q(assignee=self.user) & Q(assignee__isnull=False)
+        ).values_list('uid', flat=True))
 
     @cached
     def _simplified(self, obj):
@@ -259,17 +272,30 @@ class ToDoSerializer(BaseModelSerializer):
                 'custom_privacy': obj.formatted_custom_privacy,
                 'mentioned_users': self.get_mentioned_users(obj),
                 'hashtags': obj.hashtags,
-                'type': obj.type_label, 'attachment_details': obj.attachment_details,
-                'status': obj.status_label, 'closed_date': obj.closed_date, 'share_url': obj.share_url,
+                'type': obj.type_label,
+                'attachment_details': obj.attachment_details,
+                'status': obj.status_label,
+                'closed_date': obj.closed_date,
+                'share_url': obj.share_url,
                 'assigned_user': obj.assigned_user,
-                'author': obj.author, 'channel': obj.get_channel, 'priority': obj.priority_label,
-                'last_comments': obj.last_comments, 'last_likes': obj.last_likes, 'product': obj.get_product,
+                'author': obj.author,
+                'channel': obj.get_channel,
+                'priority': obj.priority_label,
+                'last_comments': obj.last_comments,
+                'last_likes': obj.last_likes,
+                'product': obj.get_product,
                 'likes_count': obj.likes_count,
-                'repeat_cycle': obj.repeat_cycle_slug, 'one_off': obj.one_off, 'related_content': obj.related_content,
-                'due_time': obj.due_time,
-                'post_uid': obj.post_uid, 'folder_details': obj.folder_details,
-                'number_of_opens': obj.number_of_opens, 'estimated_time': obj.estimated_time,
-                'repeat_freequency': obj.repeat_freequency_slug, 'project': obj.get_project}
+                'repeat_cycle': obj.repeat_cycle_slug,
+                'one_off': obj.one_off,
+                'related_content': obj.related_content,
+                'due_time': obj.get_due_time,
+                'post_uid': obj.post_uid,
+                'folder_details': obj.folder_details,
+                'number_of_opens': obj.number_of_opens,
+                'estimated_time': obj.estimated_time,
+                'start_time': obj.start_time,
+                'repeat_freequency': obj.repeat_freequency_slug,
+                'project': obj.get_project}
 
     @cached
     def get_mentioned_users(self, obj):

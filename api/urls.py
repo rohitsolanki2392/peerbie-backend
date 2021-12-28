@@ -17,6 +17,7 @@ from generic.views.welcomes import WelcomeForMemberListView
 
 from generic.views.sections import SectionsListView, SectionDetailView,\
     SectionContentDetailView, SectionsOrderView
+from generic.views.comments import ViewForCommentListView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView, SectionToDoListView
@@ -26,7 +27,7 @@ from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, Pee
     PeerBiePasswordResetConfirmView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
 from issues.views.projects import ProjectToDoListView, SectionProjectListView, \
-     ProjectSectionListView, ProjectToDosOrderView
+    ProjectSectionListView, ProjectToDosOrderView, ProjectDuplicateView, ProjectSectionCountsView
 from issues.views.todos import ToDoCountForDatesView
 
 urlpatterns = [
@@ -112,7 +113,9 @@ urlpatterns = [
 
     path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
     path('projects/<uuid:project_uid>/sections/', ProjectSectionListView.as_view(), name='project-sections'),
-
+    path('projects/<uuid:project_uid>/duplicate/', ProjectDuplicateView.as_view(), name='project-duplicate'),
+    path('projects/<uuid:project_uid>/sections/<uuid:section_uid>/tasks_count/',
+         ProjectSectionCountsView.as_view(), name='project-sections-counts'),
 
     path('sections/', SectionsListView.as_view(), name='section-list'),
     path('sections/order/', SectionsOrderView.as_view(), name='section-order'),
@@ -122,5 +125,7 @@ urlpatterns = [
     path('sections/<uuid:section_uid>/todolists/', SectionToDoListView.as_view(), name='section-todolists'),
     path('sections/<uuid:section_uid>/<str:content_type>/<uuid:content_uid>/',
          SectionContentDetailView.as_view(), name='section-content-detail'),
+
+    path('comments/<uuid:comment_uid>/views/', ViewForCommentListView.as_view(), name='comment-views'),
 
 ]

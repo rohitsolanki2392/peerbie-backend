@@ -122,7 +122,7 @@ class PostSerializer(BaseModelSerializer):
 
     @cached(timeout=600)
     def generic_info(self, obj):
-        data = obj.summarized or {}
+        data = obj.get_serialized_data
         data['created'] = obj.created
         data['starts'] = obj.starts
         data['ends'] = obj.ends
@@ -132,6 +132,7 @@ class PostSerializer(BaseModelSerializer):
         data['votes_formatted'] = self.get_votes_formatted(obj)
         data['likes_count'] = self.get_likes_count(obj)
         data['state'] = obj.States.to_slug(obj.state)
+        data['view_count'] = obj.visited_users.all().count()
         return data
 
     @cached

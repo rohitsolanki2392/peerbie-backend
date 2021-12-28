@@ -612,7 +612,9 @@ class Post(GeoObject, CacheableMixin):
         return self.attachments.filter(
             type=PostAttachment.AttachmentTypes.MEMBER.value).select_related(
                 'member').only('member').first().member.serialized_data if self.attachments.filter(
-            type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
+            type=PostAttachment.AttachmentTypes.MEMBER.value).exists() and self.attachments.filter(
+            type=PostAttachment.AttachmentTypes.MEMBER.value).select_related(
+                'member').only('member').first().member else None
 
     @property
     @cached

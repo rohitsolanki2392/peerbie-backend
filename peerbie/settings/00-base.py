@@ -533,6 +533,6 @@ SOCIAL_AUTH_SAML_SECURITY_CONFIG = {
 }
 
 
-SOCIAL_AUTH_LOGIN_REDIRECT_URL = 'http://my.peerbie.com/sso-auth'
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = 'https://my.peerbie.com/sso-auth'
 
 SOCIAL_AUTH_STRATEGY = 'utils.strategy.JWTDjangoStrategy'

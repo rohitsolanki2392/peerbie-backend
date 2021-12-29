@@ -92,5 +92,5 @@ AZURE_SCOPE = ["https://graph.microsoft.com/Directory.Read.All"]
 AZURE_TENANT_ID = "e85c6c72-0f18-4845-9085-93907e35a230"
 AZURE_CLIENT_SECRET = "SZX7Q~rrrcBvn5rr0WfRkqgPQrZAN1ZokDcfM"
 
-ACS_URL = "http://127.0.0.1:8000/complete/saml/"
+ACS_URL = "https://api.peerbie.com/complete/saml/"
 IDENTITY_URL = "https://my.peerbie.com/network"

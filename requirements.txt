@@ -92,3 +92,7 @@ whois==0.9.7
 zc.lockfile==2.0
 zipp==3.1.0
 inflect==4.1.0
+google-api-python-client==2.15.0 
+googleapis-common-protos==1.53.0 
+google-api-core==1.31.1
+msal==1.14.0

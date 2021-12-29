@@ -80,6 +80,8 @@ class ImportUserView(BaseView):
         network = get_object_or_404(Network.objects.only('admin'), pk=network_uid)
 
         provider = request.data.get("provider")
+        
+        member = Member.objects.get(network=network, user=request.user)
 
         is_admin = member.member_type == "admin"
 

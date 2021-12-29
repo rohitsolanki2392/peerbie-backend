@@ -9,7 +9,7 @@ from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from rest_framework import status
 from rest_framework.response import Response
-from users.models import ServiceProvideroAuth
+from users.models import IdentityProvider
 from networks.models import Member, Network
 from networks.tasks import provision_user
 from utils.oauth.googleoauth import authorize_tokens
@@ -35,11 +35,11 @@ class SPoAuthView(BaseView):
         authorization_code = request.data['code']
         try:
             if provider == 'google':
-                provider = ServiceProvideroAuth.Providers.GOOGLE.value
+                provider = IdentityProvider.Providers.GOOGLE.value
                 authorize_data = authorize_tokens(settings.GOOGLE_OAUTH_CLIENT_ID,
                                                   settings.GOOGLE_OAUTH_CLIENT_SECRET, authorization_code)
-            elif provider == 'ms':
-                provider = ServiceProvideroAuth.Providers.AZURE_AD.value
+            elif provider == 'azure':
+                provider = IdentityProvider.Providers.AZURE_AD.value
                 authorize_data = ms_authorize_tokens(authorization_code)
             else:
                 raise ErrorBadRequest("Undefined provider")
@@ -47,10 +47,10 @@ class SPoAuthView(BaseView):
 
             # user_email = get_token_info(authorize_data['id_token'])['email']
 
-            sp, _ = ServiceProvideroAuth.objects.get_or_create(
+            ip, _ = IdentityProvider.objects.get_or_create(
                 user=self.user, network=network
             )
-            sp.provider = provider
+            ip.provider = provider
 
             if not isinstance(authorize_data, dict):
                 token_info = json.loads(authorize_data.decode())
@@ -60,10 +60,11 @@ class SPoAuthView(BaseView):
             token_info["expiry"] = (datetime.now() + timedelta(
                 seconds=token_info["expires_in"])).strftime("%Y-%m-%dT%H:%M:%S")
             token_info["token"] = token_info["access_token"]
-            sp.token_info = token_info
-            sp.save()
+            ip.token_info = token_info
+            ip.config = {"connect": True}
+            ip.save()
 
-            res = {'success': True, 'Message': "Successfully connected", 'sp': sp.id}
+            res = {'success': True, 'Message': "Successfully connected", 'sp': ip.id}
         except Exception as e:
             print("Failed : ", e)
             res = {'success': False, 'Error': "Error in connecting account, try again"}

@@ -35,7 +35,7 @@ from issues.views.customers import CustomerListView, CustomerStautsListView, \
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
 from users.views.sso import ImportUserView
 
-from ..views.sso import DomainViewSet, NetworkSSOConfigViewSet
+from ..views.sso import DomainViewSet, NetworkSSOConfigViewSet, NetworkIdentityProviderViewSet
 from rest_framework.routers import SimpleRouter
 from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView, \
     NetworkDepartmentDetailView, NetworkServiceListView
@@ -45,7 +45,7 @@ app_name = 'networks'
 router = SimpleRouter()
 router.register('domains', DomainViewSet, basename='network-domain')
 router.register('sso-configs', NetworkSSOConfigViewSet, basename='network-sso-config')
-
+router.register(r'identity-provider', NetworkIdentityProviderViewSet, basename='network-identity-provider')
 
 
 urlpatterns = [

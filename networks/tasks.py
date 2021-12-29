@@ -25,7 +25,7 @@ from networks.models import Member, Network, push_to_queue, notify_verification
 from notifications.models import InAppNotificationType, InAppNotifications
 from payments.models import RewardTrigger, Reward
 from posts.models import Post
-from users.models import ServiceProvideroAuth, Profile
+from users.models import IdentityProvider, Profile
 from utils.oauth import googleoauth, msoauth
 
 TWILIO_NO = settings.TWILIO_NO
@@ -225,10 +225,10 @@ def get_creds(network_id, provider):
     """Get the token from db"""
     creds = None
     spt = None
-    if provider == 'azure_ad':
-        provider = ServiceProvideroAuth.Providers.AZURE_AD.value
-        if ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).exists():
-            spt = ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).first()
+    if provider == 'azure':
+        provider = IdentityProvider.Providers.AZURE_AD.value
+        if IdentityProvider.objects.filter(network_id=network_id, provider=provider).exists():
+            spt = IdentityProvider.objects.filter(network_id=network_id, provider=provider).first()
             token_info = spt.token_info
             # If there are no (valid) credentials available, let the user log in.
             expires_in = datetime.strptime(token_info["expiry"], "%Y-%m-%dT%H:%M:%S")
@@ -237,7 +237,7 @@ def get_creds(network_id, provider):
                     token = token_info["refresh_token"]
                     token_info = msoauth.refresh_token(token)
 
-                    spt = ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).first()
+                    spt = IdentityProvider.objects.filter(network_id=network_id, provider=provider).first()
                     creds = spt.token_info
                     creds["expiry"] = (datetime.now() + timedelta(seconds=token_info["expires_in"])).strftime(
                         "%Y-%m-%dT%H:%M:%S")
@@ -250,9 +250,9 @@ def get_creds(network_id, provider):
             else:
                 creds = token_info
     else:
-        provider = ServiceProvideroAuth.Providers.GOOGLE.value
-        if ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).exists():
-            spt = ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).first()
+        provider = IdentityProvider.Providers.GOOGLE.value
+        if IdentityProvider.objects.filter(network_id=network_id, provider=provider).exists():
+            spt = IdentityProvider.objects.filter(network_id=network_id, provider=provider).first()
             token_info = spt.token_info
             token_info.update({"client_id": GOOGLE_OAUTH_CLIENT_ID, "client_secret": GOOGLE_OAUTH_CLIENT_SECRET})
             creds = Credentials.from_authorized_user_info(token_info, GOOGLE_OAUTH_SCOPE)
@@ -263,7 +263,7 @@ def get_creds(network_id, provider):
                     print (token)
                     token_info = googleoauth.refresh_token(GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, token)
 
-                    spt = ServiceProvideroAuth.objects.filter(network_id=network_id, provider=provider).first()
+                    spt = IdentityProvider.objects.filter(network_id=network_id, provider=provider).first()
                     new_token = spt.token_info
                     new_token["expiry"] = (datetime.now() + timedelta(seconds=token_info["expires_in"])).strftime(
                         "%Y-%m-%dT%H:%M:%S")
@@ -315,6 +315,8 @@ def provision_ad_users(network, invite, provider, member_count, sync):
 
     if not user_response_data["value"]:
         print('No users in the domain.')
+        body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
+                           "success": False})
     else:
         # disconnecting from sending verification email
         post_save.disconnect(notify_verification, sender=Member, dispatch_uid='member_post_save')
@@ -357,6 +359,9 @@ def provision_ad_users(network, invite, provider, member_count, sync):
                 spt.delta_link = user_response_data["@odata.deltaLink"]
                 spt.save()
 
+        spt.last_sync = datetime.now()
+        spt.save()
+
         print("User import completed")
 
         # connecting back
@@ -365,8 +370,6 @@ def provision_ad_users(network, invite, provider, member_count, sync):
         body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
                            "success": True})
 
-    body = json.dumps(
-        {"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid), "success": False})
     push_to_queue(body)
 
 
@@ -377,56 +380,59 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
     creds, spt = get_creds(network.uid, provider)
     if not creds:
         print('No credentials found!')
-        return
-
-    service = build('admin', 'directory_v1', credentials=creds)
-
-    # Call the Admin SDK Directory API
-    print('Network {0} [{1}] : Getting all users in the domain'.format(network.name, network.uid))
-    results = service.users().list(customer='my_customer', orderBy='email').execute()
-    users = results.get('users', [])
-
-    if not users:
-        print('No users in the domain.')
         body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
                            "success": False})
     else:
-        # disconnecting from sending verification email
-        post_save.disconnect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+        service = build('admin', 'directory_v1', credentials=creds)
 
-        for user in users:
-            print(u'{0}'.format(user['primaryEmail']))
-            if not User.objects.filter(username=user['primaryEmail']).exists():
-                print("Creating user : {0}".format(user['primaryEmail']))
-                create_membership(user, network, member_count, invite)
-        print("User import completed")
+        # Call the Admin SDK Directory API
+        print('Network {0} [{1}] : Getting all users in the domain'.format(network.name, network.uid))
+        results = service.users().list(customer='my_customer', orderBy='email').execute()
+        users = results.get('users', [])
 
-        if not sync:
-            # Enable change event webhook to get the changes in users
-            payload = {
-              "id": str(network.uid),
-              "type": "web_hook",
-              "address": GOOGLE_WEBHOOK_URL,
-              "kind": "api#channel"
-            }
-            res = service.users().watch(body=payload, domain=network.domain.name).execute()
-            print(res)
-            # Response Eg:
-            # {'kind': 'api#channel',
-            #  'id': 'f1f72d60-33d7-448d-b3a0-8df514895727',
-            #  'resourceId': 'OXoBQyjm5c2p9gNKpmW75YVPH_Y',
-            #  'resourceUri': 'https://admin.googleapis.com/admin/directory/v1/users?alt=json&domain=peerbie.com',
-            #  'expiration': '1634021031000'}
+        if not users:
+            print('No users in the domain.')
+            body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
+                               "success": False})
+        else:
+            # disconnecting from sending verification email
+            post_save.disconnect(notify_verification, sender=Member, dispatch_uid='member_post_save')
 
-            spt.delta_link = res
+            for user in users:
+                print(u'{0}'.format(user['primaryEmail']))
+                if not User.objects.filter(username=user['primaryEmail']).exists():
+                    print("Creating user : {0}".format(user['primaryEmail']))
+                    create_membership(user, network, member_count, invite)
+            print("User import completed")
+
+            if not sync:
+                # Enable change event webhook to get the changes in users
+                payload = {
+                  "id": str(network.uid),
+                  "type": "web_hook",
+                  "address": GOOGLE_WEBHOOK_URL,
+                  "kind": "api#channel"
+                }
+                res = service.users().watch(body=payload, domain=network.domain.name).execute()
+                print(res)
+                # Response Eg:
+                # {'kind': 'api#channel',
+                #  'id': 'f1f72d60-33d7-448d-b3a0-8df514895727',
+                #  'resourceId': 'OXoBQyjm5c2p9gNKpmW75YVPH_Y',
+                #  'resourceUri': 'https://admin.googleapis.com/admin/directory/v1/users?alt=json&domain=peerbie.com',
+                #  'expiration': '1634021031000'}
+
+                spt.delta_link = res
+                spt.save()
+
+            # connecting back
+            post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
+
+            body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
+                               "success": True})
+
+            spt.last_sync = datetime.now()
             spt.save()
-
-        # connecting back
-        post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
-
-        body = json.dumps({"type": "user-provision", "userId": str(network.admin_id), "networkId": str(network.uid),
-                           "success": True})
-
     push_to_queue(body)
 
 

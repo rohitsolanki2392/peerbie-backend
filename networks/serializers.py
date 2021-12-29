@@ -14,6 +14,7 @@ from uploads.serializers import UploadSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
 from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
+from users.models import IdentityProvider
 
 
 class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -539,3 +540,17 @@ class NetworkSSOConfigSerializer(BaseSerializer, serializers.ModelSerializer):
             uid=self.context.get('view').kwargs.get('network_uid')).only('uid').first()
         instance = super().create(validated_data)
         return instance
+
+
+class NetworkIdentityProviderSerializer(BaseSerializer, serializers.ModelSerializer):
+
+    class Meta:
+        model = IdentityProvider
+        exclude = ["token_info", "delta_link"]
+
+
+class NetworkIdentityProviderUpdateSerializer(BaseSerializer, serializers.ModelSerializer):
+
+    class Meta:
+        model = IdentityProvider
+        fields = ["config"]

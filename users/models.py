@@ -901,17 +901,20 @@ class PasswordResetToken(models.Model):
     #     db_table = 'users_password_token'
 
 
-class ServiceProvideroAuth(models.Model):
+class IdentityProvider(models.Model):
 
     class Providers(CustomEnum):
         GOOGLE = 'google'
-        AZURE_AD = 'azure_ad'
+        AZURE_AD = 'azure'
 
     provider = models.CharField(max_length=50, blank=True, choices=Providers.as_user_friendly(), default='-')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     network = models.ForeignKey('networks.Network', on_delete=models.CASCADE)
     token_info = JSONField(null=True, blank=True)
     delta_link = models.TextField(null=True, blank=True)
+    config = JSONField(null=True, blank=True)
+    last_sync = models.DateTimeField(null=True, blank=True)
+    in_progress = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

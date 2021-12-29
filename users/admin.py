@@ -34,7 +34,7 @@ from django.db.models import Q
 from relationships.models import Relationship
 from users.models import Profile, UserAddress,\
     Work, Education, ContactInformation, Family, Club, Tag,\
-    NetworkLeave, ServiceProvideroAuth
+    NetworkLeave, IdentityProvider
 
 from users.forms import BulkUploadForm, CSVGenerateForm
 from users.models import create_profile, create_signup_credit
@@ -1264,11 +1264,10 @@ class TagAdmin(admin.ModelAdmin):
     raw_id_fields = ['user']
 
 
-class ServiceProvideroAuthAdmin(admin.ModelAdmin):
+class IdentityProviderAdmin(admin.ModelAdmin):
     raw_id_fields = ["user", "network"]
 
     list_display = ('user', 'network', 'provider')
-
 
 
 admin.site.register(Profile, ProfileAdmin)
@@ -1285,7 +1284,7 @@ admin.site.register(Family, FamilyAdmin)
 admin.site.register(ContactInformation, ContactInformationAdmin)
 admin.site.register(Tag, TagAdmin)
 admin.site.register(NetworkLeave, NetworkLeaveAdmin)
-admin.site.register(ServiceProvideroAuth, ServiceProvideroAuthAdmin)
+admin.site.register(IdentityProvider, IdentityProviderAdmin)
 
 # admin.site.unregister(TaskState)
 # admin.site.unregister(WorkerState)

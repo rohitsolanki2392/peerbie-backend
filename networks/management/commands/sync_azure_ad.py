@@ -15,4 +15,4 @@ class Command(BaseCommand):
     def handle(self, **options):
         for ad in ServiceProvideroAuth.objects.filter(provider=ServiceProvideroAuth.Providers.AZURE_AD.value):
             logger.info("Syncing AD of network", ad.network_id)
-            provision_user(ad.network_id, invite=False, provider='azure_ad', sync=True)
+            provision_user(ad.network_id, invite=False, provider='azure', sync=True)

@@ -18,7 +18,7 @@ class IsNetworkAdmin(permissions.BasePermission):
 
     def has_permission(self, request, view):
         network_id = view.kwargs.get('network_uid')
-        member = Member.objects.filter(network_id=network_id, user=request.user)
+        member = Member.objects.filter(network_id=network_id, user=request.user).first()
         is_admin = member.member_type == "admin"
         return is_admin or request.user.is_superuser
 

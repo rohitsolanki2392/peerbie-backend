@@ -466,6 +466,7 @@ def create_membership(user, network, member_count, invite):
                 profile.save()
 
             if not invite:
+                member.invite_status = Member.InviteStatus.Uninvited.value
                 member.save()
                 return
 
@@ -508,12 +509,9 @@ def create_membership(user, network, member_count, invite):
             member.verification_expires = datetime.utcnow() + timedelta(hours=expiry_in_hours)
             member.verification_code = verification_code
             member.verification_email = new_user.email
+            member.invite_status = Member.InviteStatus.Invited.value
             member.save()
             member.delete_from_cache()
-
-            profile.invited = True
-            profile.save()
-            profile.delete_from_cache()
 
             membership_invite_email.delay(context, new_user.email)
 

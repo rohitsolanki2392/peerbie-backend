@@ -471,6 +471,12 @@ class Member(models.Model, CacheableMixin):
         Admin = 1
         Lead = 2
 
+    class InviteStatus(CustomEnum):
+        Invited = 0
+        Uninvited = 1
+        Accepted = 2
+
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     network = models.ForeignKey(Network, related_name='member_network', on_delete=models.CASCADE)
@@ -521,6 +527,9 @@ class Member(models.Model, CacheableMixin):
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
     privacy_settings = JSONField(null=True, blank=True)
     contact = models.ForeignKey('users.ContactInformation', null=True, blank=True, on_delete=models.CASCADE)
+
+    # User import :- i
+    invite_status = models.IntegerField(default=0, choices=InviteStatus.as_user_friendly())
 
     @property
     def my_relations(self):

@@ -810,6 +810,9 @@ class MembershipVerification(GenericView):
             message = _("Sorry, Invalid request.")
         else:
             member = Member.objects.get(uid=member_uid)
+            # Set invite status to accepted
+            member.invite_status = Member.InviteStatus.Invited.value
+            member.save()
             # if member.user != user:
             #     success = True
             #     message = _("Sorry, Invalid User")

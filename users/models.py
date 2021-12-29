@@ -493,8 +493,7 @@ class Profile(models.Model, CacheableMixin):
     timezone = models.CharField(max_length=30, null=True, blank=True)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
 
-    # gsuite/AD import with ivite email
-    invited = models.BooleanField(default=False)
+    # AD user provisioning
     azure_ad_user_id = models.TextField(blank=True, null=True)
 
     # def __str__(self):

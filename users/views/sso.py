@@ -24,12 +24,13 @@ class SPoAuthView(BaseView):
     """
 
     def post(self, request):
-        print ("----------------------------------->", request.data)
+        # print ("----------------------------------->", request.data)
         network = request.data['network']
         network = Network.objects.get(uid=network)
         provider = request.data.get("provider")
-
-        if not Member.objects.filter(user=self.user, network=network, network__admin=self.user).exists():
+        member = Member.objects.get(network=network, user=request.user)
+        
+        if not member.member_type == "admin":
             raise ErrorPermissions("Only network admin can do this operation")
 
         authorization_code = request.data['code']
@@ -43,7 +44,7 @@ class SPoAuthView(BaseView):
                 authorize_data = ms_authorize_tokens(authorization_code)
             else:
                 raise ErrorBadRequest("Undefined provider")
-            print(authorize_data)
+            # print(authorize_data)
 
             # user_email = get_token_info(authorize_data['id_token'])['email']
 
@@ -80,7 +81,9 @@ class ImportUserView(BaseView):
 
         provider = request.data.get("provider")
 
-        if not network.admin_id == request.user.id:
+        is_admin = member.member_type == "admin"
+
+        if not is_admin:
             raise ErrorPermissions()
 
         if not provider:

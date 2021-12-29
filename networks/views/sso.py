@@ -18,7 +18,9 @@ class IsNetworkAdmin(permissions.BasePermission):
 
     def has_permission(self, request, view):
         network_id = view.kwargs.get('network_uid')
-        return (request.user == Network.objects.only("admin").get(uid=network_id).admin) or request.user.is_superuser
+        member = Member.objects.filter(network_id=network_id, user=request.user)
+        is_admin = member.member_type == "admin"
+        return is_admin or request.user.is_superuser
 
 
 class DomainViewSet(viewsets.ModelViewSet):

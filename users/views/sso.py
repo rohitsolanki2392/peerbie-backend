@@ -24,7 +24,7 @@ class SPoAuthView(BaseView):
     """
 
     def post(self, request):
-        # print ("----------------------------------->", request.data)
+        print ("----------------------------------->", request.data)
         network = request.data['network']
         network = Network.objects.get(uid=network)
         provider = request.data.get("provider")
@@ -41,10 +41,10 @@ class SPoAuthView(BaseView):
                                                   settings.GOOGLE_OAUTH_CLIENT_SECRET, authorization_code)
             elif provider == 'azure':
                 provider = IdentityProvider.Providers.AZURE_AD.value
-                authorize_data = ms_authorize_tokens(authorization_code)
+                # authorize_data = ms_authorize_tokens(authorization_code)
             else:
                 raise ErrorBadRequest("Undefined provider")
-            # print(authorize_data)
+            print(authorize_data)
 
             # user_email = get_token_info(authorize_data['id_token'])['email']
 
@@ -57,7 +57,7 @@ class SPoAuthView(BaseView):
                 token_info = json.loads(authorize_data.decode())
             else:
                 token_info = authorize_data
-                
+            print (token_info,"===============>")
             token_info["expiry"] = (datetime.now() + timedelta(
                 seconds=token_info["expires_in"])).strftime("%Y-%m-%dT%H:%M:%S")
             token_info["token"] = token_info["access_token"]

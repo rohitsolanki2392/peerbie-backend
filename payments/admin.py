@@ -10,10 +10,12 @@ from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.http import urlquote
 from django.utils.safestring import mark_safe
-from django.utils.translation import gettext as _, ngettext
+# from stripe import Coupon
+from django.utils.translation import gettext as _
 
+from payments.forms import CouponCodeAdminForm
 from payments.models import (Transaction, NetworkCurrentPlan, RewardTrigger,
-                             Reward, PointTotal, DailyPoints, WeeklyPoints)
+                             Reward, PointTotal, DailyPoints, WeeklyPoints, CouponCode)
 
 admin.site.register([Transaction, RewardTrigger])
 
@@ -49,11 +51,11 @@ class NetworkPlanAdmin(admin.ModelAdmin):
     list_display = ['network', 'subscription_template', 'cancelled', 'get_network_type', 'status']
     search_fields = ['network__name']
     list_filter = ['renewable_date', 'subscription_template', StatusFilter]
-    readonly_fields = ['termination_request_date', 'created', 'network', 'user', 'paid_amount', 'manage_invoices',
+    readonly_fields = ['termination_request_date', 'created', 'network_name', 'user', 'paid_amount', 'manage_invoices',
                        'latest_invoice_pdf']
     fieldsets = (
         ('Basic', {
-            'fields': ['created', 'network', 'user']
+            'fields': ['created', 'network_name', 'user']
         }),
         ('Subscription Details', {
             'fields': ['subscription_template', 'start_date', 'renewable_date',
@@ -62,6 +64,12 @@ class NetworkPlanAdmin(admin.ModelAdmin):
                        'latest_invoice_pdf', 'termination_request_date', 'termination_date',
                        'cancelled', 'stripe_subscription_id']})
     )
+
+    def network_name(self, obj):
+        url = reverse('admin:networks_network_change', args=(obj.network.uid if obj.network else None,))
+        return mark_safe("<a href='%s'>%s</a>" % (url, obj.network.name))
+
+    network_name.allow_tags = True
 
     def render_change_form(self, request, context, *args, **kwargs):
         """We need to update the context to show the button."""
@@ -212,9 +220,16 @@ class UserPlanAdmin(admin.ModelAdmin):
         super().save_model(request, obj, form, change)
 
 
+class CouponAdmin(admin.ModelAdmin):
+    list_display = ['code', 'name', 'network_type', 'country', 'active', 'expiry']
+    autocomplete_fields = ["network", "country"]
+    form = CouponCodeAdminForm
+
+
 admin.site.register(Reward, RewardsAdmin)
 admin.site.register(PointTotal, TotalPointsAdmin)
 admin.site.register(DailyPoints, DailyPointsAdmin)
 admin.site.register(NetworkCurrentPlan, NetworkPlanAdmin)
 # admin.site.register(UsersCurrentPlan, UserPlanAdmin)
 admin.site.register(WeeklyPoints, WeeklyPointsAdmin)
+admin.site.register(CouponCode, CouponAdmin)

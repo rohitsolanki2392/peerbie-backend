@@ -1,6 +1,8 @@
 # import pytz
 # import logging
 import json
+import random
+import string
 import uuid
 from datetime import datetime, date, timedelta
 # from decimal import Decimal
@@ -13,7 +15,7 @@ from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 
 from django.conf import settings
-from django.db.models import QuerySet
+from django.db.models import QuerySet, Q
 # from django.dispatch import receiver
 from django.utils.translation import ugettext as _
 
@@ -32,7 +34,6 @@ from network_settings.models import Account, SubscriptionTemplate
 from users.models import get_system_user
 # from users.models import Profile
 from generic.models import Purchase
-
 
 # from uploads.models import Upload
 # from notifications.models import InAppNotifications
@@ -447,7 +448,7 @@ class Reward(models.Model):
                 data_dict = {
                     'user': user,
                     'granted_by': get_system_user(),
-                    'description': reward_trigger.title,
+                    'description': description or reward_trigger.title or '',
                     'currency': Currency.objects.get_default_currency(),
                     'reward_trigger': reward_trigger,
                     'reward_type': reward_trigger.reward_type,
@@ -469,7 +470,7 @@ class Reward(models.Model):
                     pass
                 if awarded_by and isinstance(awarded_by, User):
                     reward.granted_by = awarded_by
-                reward.description = description or ''
+                reward.description = description or reward_trigger.title or ''
                 reward.save()
 
                 if reward_trigger.reward_type == RewardTrigger.Types.POINT.value:
@@ -968,7 +969,27 @@ class NetworkCurrentPlan(models.Model):
             return subscription.get('items').data[0]['quantity']
         return 0
 
-    def update_subscription(self, new_quantity, payment_method_id, is_trial=False):
+    def apply_coupon(self, coupon_code=None):
+        if coupon_code:
+            try:
+                stripe.Subscription.delete_discount(self.stripe_subscription_id)
+            except InvalidRequestError:
+                pass
+            try:
+                stripe.Subscription.modify(self.stripe_subscription_id, coupon=coupon_code)
+            except InvalidRequestError:
+                pass
+
+    def save_coupon_transaction(self, coupon, seats, subscription_period):
+        if isinstance(subscription_period, str):
+            subscription_period = SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period)
+        if isinstance(coupon, str):
+            coupon = CouponCode.objects.filter(Q(stripe_coupon_code=coupon) | Q(code=coupon)).first()
+        CouponRedeem.objects.create(coupon=coupon, subscription_template=self.subscription_template,
+                                    seats=seats, renewal_freequency=subscription_period,
+                                    stripe_subscription_id=self.stripe_subscription_id,network_plan=self)
+
+    def update_subscription(self, new_quantity, payment_method_id, is_trial=False, coupon_code=None):
         subscription = self.get_subscription_from_stripe()
         charge_id = self.get_stripe_subscription_item_id()
         if subscription:
@@ -983,6 +1004,7 @@ class NetworkCurrentPlan(models.Model):
                     self.stripe_subscription_id,
                     items=[{'id': charge_id,
                             'quantity': new_quantity}])
+                self.apply_coupon(coupon_code)
                 if not is_trial:
                     self.handle_trial(response)
                 if parsed_subscription.get('active'):
@@ -1000,21 +1022,33 @@ class NetworkCurrentPlan(models.Model):
                                                action_string=action_string, payment_method_id=payment_method_id)
         return None
 
-    def update_yearly(self, payment_id, is_trial=False):
+    def check_changed_interval(self, subscription_period):
+        subscription = self.get_subscription_from_stripe()
+        parsed_subscription = self.get_plan_if_multiple(subscription)
+        if isinstance(subscription_period, str):
+            subscription_period = SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period)
+        if subscription_period == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+            return parsed_subscription.get('interval') != 'year'
+        elif subscription_period == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+            return parsed_subscription.get('interval') != 'month'
+
+    def update_yearly(self, payment_id, is_trial=False, seats_count=0, coupon_code=None):
         subscription_template = self.subscription_template
         subscription = self.get_subscription_from_stripe()
         parsed_subscription = self.get_plan_if_multiple(subscription)
         if not parsed_subscription.get('interval') == 'year':
             price_id = subscription_template.get_yearly_price_id()
-            seats = self.get_current_seats()
+            if seats_count == 0:
+                seats_count = self.get_current_seats()
             subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
                                                           price=price_id,
-                                                          quantity=seats)
+                                                          quantity=seats_count)
             if not is_trial:
                 self.handle_trial(subscription)
-            coupon_id = self.subscription_template.get_coupon(SubscriptionTemplate.RenewalFreequencies.to_slug(
-                SubscriptionTemplate.RenewalFreequencies.YEARLY.value))
-            stripe.Subscription.modify(self.stripe_subscription_id, coupon=coupon_id)
+            if not coupon_code:
+                coupon_code = self.subscription_template.get_coupon(SubscriptionTemplate.RenewalFreequencies.to_slug(
+                    SubscriptionTemplate.RenewalFreequencies.YEARLY.value))
+            self.apply_coupon(coupon_code)
             action_string = "Interval: Annual"
             data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription_from_stripe(),
                                            subscription_template=self.subscription_template,
@@ -1025,17 +1059,18 @@ class NetworkCurrentPlan(models.Model):
             return response
         return {'error': 'Already on annual plan'}
 
-    def downgrade_monthly(self, payment_id, is_trial=False):
+    def downgrade_monthly(self, payment_id, is_trial=False, seats_count=0, coupon_code=None):
         subscription_template = self.subscription_template
         subscription = self.get_subscription_from_stripe()
         parsed_subscription = self.get_plan_if_multiple(subscription)
         if not parsed_subscription.get('interval') == 'month':
             price_id = subscription_template.get_monthly_price_id()
-            seats = self.get_current_seats()
+            if seats_count == 0:
+                seats_count = self.get_current_seats()
             subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
                                                           price=price_id,
-                                                          quantity=seats)
-            stripe.Subscription.delete_discount(self.stripe_subscription_id)
+                                                          quantity=seats_count)
+            self.apply_coupon(coupon_code)
             if not is_trial:
                 self.handle_trial(subscription)
             action_string = "Interval: Monthly"
@@ -1095,7 +1130,8 @@ class NetworkCurrentPlan(models.Model):
                                     stripe_charge_id=price_id, seats=quantity,
                                     action_string=action_string, payment_method_id='')
 
-    def change_subscription_plan(self, subscription_template, subscription_period, payment_id, seats=None, is_trial=False):
+    def change_subscription_plan(self, subscription_template, subscription_period, payment_id, seats=None, is_trial=False,
+                                 coupon_code=None):
         self.subscription_template = subscription_template
         price_id = subscription_template.get_price_id(subscription_period)
         # trial_end = datetime.now() + timedelta(days=subscription_template.trial_period)
@@ -1116,14 +1152,9 @@ class NetworkCurrentPlan(models.Model):
                 self.get_stripe_subscription_item_id(),
                 price=price_id,
                 quantity=seats)
-            if subscription_template.get_coupon(subscription_period):
-                stripe.Subscription.modify(self.stripe_subscription_id, coupon=subscription_template.get_coupon(
-                    subscription_period))
-            else:
-                try:
-                    stripe.Subscription.delete_discount(self.stripe_subscription_id)
-                except InvalidRequestError:
-                    pass
+            if not coupon_code:
+                coupon_code = subscription_template.get_coupon(subscription_period)
+            self.apply_coupon(coupon_code)
 
         # if trial_end < datetime.now():
         #     trial_end = datetime.now() + timedelta(minutes=1)
@@ -1176,29 +1207,35 @@ class NetworkCurrentPlan(models.Model):
 
     @property
     def latest_invoice(self):
-        invoice = self.get_invoice(self.get_parsed_subscription())
-        return invoice.get('invoice_pdf')
+        try:
+            invoice = self.get_invoice(self.get_parsed_subscription())
+            return invoice.get('invoice_pdf')
+        except:
+            pass
 
-    def get_invoices(self):
+    def get_invoices(self, status='open'):
         import stripe
         stripe.api_key = settings.STRIPE_SECRET_KEY
         invoices_list = []
-        response = stripe.Invoice.list(subscription=self.stripe_subscription_id, status='open')
-        for invoice in response.get('data'):
-            invoices_list.append({
-                "id": invoice.get("id"),
-                "created": datetime.fromtimestamp(invoice.get("created"))if invoice.get("created") else None,
-                "period_start": datetime.fromtimestamp(invoice.get("period_start"))if invoice.get("period_start") else None,
-                "period_end": datetime.fromtimestamp(invoice.get("period_start"))if invoice.get("period_end") else None,
-                "amount_paid": invoice.get("amount_paid")/100,
-                "amount_due": invoice.get("amount_due")/100,
-                "currency": invoice.get("currency"),
-                "billing_reason": invoice.get("billing_reason"),
-                "number": invoice.get("number"),
-                "attempt_count": invoice.get("attempt_count"),
-                "status": invoice.get("status"),
-                "invoice_pdf": invoice.get("invoice_pdf"),
-            })
+        try:
+            response = stripe.Invoice.list(subscription=self.stripe_subscription_id, status=status)
+            for invoice in response.get('data'):
+                invoices_list.append({
+                    "id": invoice.get("id"),
+                    "created": datetime.fromtimestamp(invoice.get("created"))if invoice.get("created") else None,
+                    "period_start": datetime.fromtimestamp(invoice.get("period_start"))if invoice.get("period_start") else None,
+                    "period_end": datetime.fromtimestamp(invoice.get("period_start"))if invoice.get("period_end") else None,
+                    "amount_paid": invoice.get("amount_paid")/100,
+                    "amount_due": invoice.get("amount_due")/100,
+                    "currency": invoice.get("currency"),
+                    "billing_reason": invoice.get("billing_reason"),
+                    "number": invoice.get("number"),
+                    "attempt_count": invoice.get("attempt_count"),
+                    "status": invoice.get("status"),
+                    "invoice_pdf": invoice.get("invoice_pdf"),
+                })
+        except:
+            pass
         return invoices_list
 
     @property
@@ -1469,7 +1506,7 @@ class NetworkCurrentPlan(models.Model):
             return data
 
     def manage_plan(self, seats_count, subscription_template, subscription_period,
-                    payment_id=None):
+                    payment_id=None, coupon_code=None):
         actions = []
         payment_id = payment_id or True
         response = None
@@ -1477,39 +1514,76 @@ class NetworkCurrentPlan(models.Model):
         current_seats = self.get_current_seats()
         if subscription_template:
             change_plan = subscription_template != self.subscription_template
+        change_interval = self.check_changed_interval(subscription_period)
         self.check_and_reactivate()
         # self.handle_trial()
         if subscription_template and change_plan:
             if subscription_period:
                 response = Response(self.change_subscription_plan(subscription_template,
-                                                                  subscription_period, payment_id, seats_count))
+                                                                  subscription_period, payment_id, seats_count,
+                                                                  coupon_code=coupon_code))
 
                 actions.append('Subscription Plan Updated')
         else:
-            if seats_count and current_seats != seats_count:
+            if change_interval:
+                if subscription_period and self.stripe_subscription_id and not change_plan:
+                    if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                            SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+                        response = Response(self.update_yearly(payment_id, seats_count=seats_count,
+                                                               coupon_code=coupon_code))
+                        if response.data.get('error'):
+                            actions.append('Change Subscription Frequency Failed:' + response.data.get('error'))
+                        else:
+                            actions.append('Change Subscription Frequency to Yearly')
+
+                    elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                            SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+                        response = Response(self.downgrade_monthly(payment_id, seats_count=seats_count,
+                                                                   coupon_code=coupon_code))
+                        if response.data.get('error'):
+                            actions.append('Change Subscription Frequency Failed:' + response.data.get('error'))
+                        else:
+                            actions.append('Change Subscription Frequency to Monthly')
+            elif seats_count and current_seats != seats_count:
                 if seats_count > 0:
-                    response = Response(self.update_subscription(seats_count, payment_id))
+                    response = Response(self.update_subscription(seats_count, payment_id,
+                                                                 coupon_code=coupon_code))
                     actions.append('Seat Count Updated')
                 else:
                     raise ErrorBadRequest(_('Total Seats must be higher than zero'))
-            if subscription_period and self.stripe_subscription_id and not change_plan:
-                if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-                        SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-                    response = Response(self.update_yearly(payment_id))
-                    if response.data.get('error'):
-                        actions.append('Change Subscription Frequency Failed:' + response.data.get('error'))
-                    else:
-                        actions.append('Change Subscription Frequency to Yearly')
+            else: # No change happens here. Just payment plan is updated
+                actions.append('No change in plan')
+                price_id = ''
+                try:
+                    if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                            SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+                        price_id = subscription_template.get_yearly_price_id()
+                    elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+                            SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+                        price_id = subscription_template.get_monthly_price_id()
+                except:
+                    pass
 
-                elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-                        SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-                    response = Response(self.downgrade_monthly(payment_id))
-                    if response.data.get('error'):
-                        actions.append('Change Subscription Frequency Failed:' + response.data.get('error'))
-                    else:
-                        actions.append('Change Subscription Frequency to Monthly')
+                action_string = "Updated payment method" if payment_id else "No change"
+                data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value,
+                                               self.get_subscription_from_stripe(),
+                                               subscription_template=self.subscription_template,
+                                               seats=0, stripe_charge_id=price_id,
+                                               action_string=action_string, payment_method_id=payment_id)
+                response_data = {'transaction_id': data.get('transaction_id')}
+                response_data.update(self.get_subscription_summarized())
+                response = Response(response_data)
         return actions, response
 
+    def check_if_subscription_is_active(self):
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        if self.stripe_subscription_id:
+            try:
+                data = stripe.Subscription.retrieve(self.stripe_subscription_id)
+                return data.get('status') not in ['canceled', 'incomplete_expired']
+            except InvalidRequestError:
+                return False
+        return  False
 
 @task
 def update_from_plan_from_stripe(plan_id, subscription, parsed_subscription):
@@ -2286,3 +2360,71 @@ class UserSubscriptionPlan(models.Model):
                     else:
                         actions.append('Change Subscription Frequency to Monthly')
         return actions, response
+
+
+class CouponCode(models.Model):
+    created = models.DateTimeField(default=datetime.utcnow)
+    name = models.CharField(max_length=128, null=True)
+    code = models.CharField(max_length=128, unique=True)
+    network = models.ForeignKey(
+        'networks.Network', related_name='coupon_codes', null=True, blank=True,
+        on_delete=models.CASCADE)
+    network_type = models.IntegerField(default=0, choices=[(settings.CONFIGURATIONS[i]['value'], i.title())
+                                                           for i in settings.CONFIGURATIONS.keys()],
+                                       verbose_name='Network Types')
+    country = models.ForeignKey(
+        'geo.Country', related_name='country_coupons', null=True, blank=True, on_delete=models.SET_NULL)
+    expiry = models.DateTimeField(null=True, blank=True)
+    stripe_coupon_code = models.CharField(max_length=240)
+    active = models.BooleanField(default=True)
+    is_global = models.BooleanField(default=False)
+
+    def get_percent_discount(self):
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        try:
+            response = stripe.Coupon.retrieve(self.stripe_coupon_code)
+            return response.get('percent_off')
+        except:
+            return 0
+
+    def is_valid(self, network):
+        if self.active:
+            if not self.is_global:
+                if network.network_type != self.network_type:
+                    return False
+                if self.country and network.country != self.country:
+                    return False
+                if self.network and self.network != network:
+                    return False
+                if self.expiry:
+                    return self.expiry > datetime.now()
+            return True
+        return False
+
+
+    @staticmethod
+    def get_stripe_coupons():
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        response = stripe.Coupon.list()
+        return [(coupon.get('id'), f"{coupon.get('percent_off')}% OFF") for coupon in response.get('data', [])]
+
+    @staticmethod
+    def generate_coupon_code():
+        return ''.join(random.SystemRandom().choice(string.ascii_uppercase + string.digits) for _ in range(15))
+
+    def __str__(self):
+        return self.code
+
+
+class CouponRedeem(models.Model):
+    created = models.DateTimeField(default=datetime.utcnow)
+    coupon = models.ForeignKey(CouponCode, on_delete=models.CASCADE)
+    subscription_template = models.ForeignKey(
+        'network_settings.SubscriptionTemplate', related_name='coupon_redeemed', null=True, blank=True,
+        on_delete=models.CASCADE)
+    seats = models.IntegerField(default=1)
+    renewal_freequency = models.IntegerField(default=0, blank=True, null=True,
+                                             choices=SubscriptionTemplate.RenewalFreequencies.as_user_friendly())
+    stripe_subscription_id = models.CharField(max_length=240, blank=True, null=True)
+    network_plan = models.ForeignKey(NetworkCurrentPlan, related_name='coupon_redeemed', null=True, blank=True,
+                                     on_delete=models.CASCADE)

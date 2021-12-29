@@ -7,12 +7,14 @@ from django.conf import settings  # new
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
+from django.forms import forms
 from django.http import HttpResponse, JsonResponse, Http404
 from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse
+from django.utils.decorators import method_decorator
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
-from django.views.generic import TemplateView
+from django.views.generic import TemplateView, FormView
 from rest_framework.response import Response
 # from stripe.error import InvalidRequestError
 
@@ -21,7 +23,7 @@ from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
 from payments.forms import NetworkPlanForm
-from payments.models import Transaction, Currency, NetworkCurrentPlan, UserSubscriptionPlan
+from payments.models import Transaction, Currency, NetworkCurrentPlan, UserSubscriptionPlan, CouponCode
 from payments.serializers import TransactionSerializer, CurrentPlanSerializer, CurrentPlanSerializerForNormalUser
 from payments.tasks import send_sales_mail, send_invoice_email, send_request_dump_email
 from users.serializers import UserSerializer
@@ -146,102 +148,102 @@ class LoginRequiredMixin(object):
     #     return JsonResponse({'error': 'No subscription_template found for given details',
     #                          }, status=404)
 
-    @csrf_exempt
-    def post(self, request, *args, **kwargs):
-        # subscription_uid = self.request.POST.get('subscription')
-        # seats_count = self.request.POST.get('seats_count')
-        network_uid = request.POST.get('network')
-        subscription_template_id = request.POST.get('subscription_template')
-        network = get_object_or_404(Network, uid=network_uid)
-        subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
-        seats_count = request.POST.get('seats', 0)
-        subscription_period = request.POST.get('renewal_frequency')
-        currency_code = request.POST.get('currency')
-        # response_type = request.POST.get('response_type')
-        subscription_msg = ''
-        if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-                SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-            fees = subscription_template.annual_fee
-            subscription_msg = "Annual"
-        elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-                SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-            fees = subscription_template.monthly_fee
-            subscription_msg = "Monthly"
-        else:
-            fees = 0
-            subscription_msg = "Not Defined"
-
-        user = self.user
-
-        error_list = []
-        seats_params = 1
-        if subscription_template.fee_type == SubscriptionTemplate.FeeTypes.PER_SEAT.value:
-            try:
-                seats_count = int(seats_count)
-                if seats_count > 0:
-                    fees = int(fees) * int(seats_count)
-                    seats_params = seats_count
-                else:
-                    fees = 0
-                    error_list.append('Invalid Seat Count')
-
-            except TypeError:
-                seats_count = None
-                seats_params = 1
-                error_list.append('Invalid Seat Count')
-        if not network:
-            error_list.append('Invalid Network')
-        if not subscription_template:
-            error_list.append('Invalid Subscription template')
-        if currency_code and not Currency.objects.filter(symbol__iexact=currency_code).exists():
-            error_list.append('Invalid Currency Code')
-        if fees < 0.5:
-            error_list.append('Payment amount is too low')
-
-        if not error_list:
-            # fees = int(subscription_template.fee) if subscription_template.fee else 0
-            total_fees = fees * 100
-            if not currency_code:
-                try:
-                    currency_code = user.profile.country.currency_code
-                except AttributeError:
-                    currency_code = 'USD'
-            # session = self.get_session(total_fees, network.name, currency_code.lower(),
-            #                            subscription_msg, seats_params)
-            # session_id = session.get('id')
-            payment_intent = self.get_payment_intent(total_fees, currency_code.lower())
-            payment_intent_id = payment_intent.get('id')
-            member = Member.objects.filter(user=self.user, network=network).first()
-            currency = Currency.objects.filter(symbol__iexact=currency_code).first()
-            # print(session_id)
-            Transaction.objects.create(stripe_charge_id=payment_intent_id,
-
-                                       member=member, status=Transaction.MembershipStatus.Pending.value,
-                                       amount=total_fees, currency=currency,
-                                       processed=datetime.now(), number_of_seats=seats_count,
-                                       user=user,
-                                       state=Transaction.States.PROCESSING.value,
-                                       subscription_template=subscription_template,
-                                       network=network
-                                       )
-            # if response_type and response_type.lower() == 'html':
-            #     return TemplateResponse(request, 'checkout_page.html', {
-            #         'CHECKOUT_SESSION_ID': session.get('id'),
-            #         'key': settings.STRIPE_PUBLISHABLE_KEY
-            #     })
-
-            description = '{0} subscription {1}'.format(subscription_msg, network)
-            if seats_params > 1:
-                description = description + "({0} seats)".format(seats_params)
-            return JsonResponse({
-                'CLIENT_SECRET': payment_intent.get('client_secret'),
-                'PAYMENT_INTENT_ID': payment_intent_id,
-                # 'CHECKOUT_SESSION_ID': session.get('id'),
-                'STRIPE_PUBLISHABLE_KEY': settings.STRIPE_PUBLISHABLE_KEY,
-                'amount': fees,
-                'description': description,
-            }, status=200)
-        return JsonResponse({'errors': error_list}, status=403)
+    # @csrf_exempt
+    # def post(self, request, *args, **kwargs):
+    #     # subscription_uid = self.request.POST.get('subscription')
+    #     # seats_count = self.request.POST.get('seats_count')
+    #     network_uid = request.POST.get('network')
+    #     subscription_template_id = request.POST.get('subscription_template')
+    #     network = get_object_or_404(Network, uid=network_uid)
+    #     subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
+    #     seats_count = request.POST.get('seats', 0)
+    #     subscription_period = request.POST.get('renewal_frequency')
+    #     currency_code = request.POST.get('currency')
+    #     # response_type = request.POST.get('response_type')
+    #     subscription_msg = ''
+    #     if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+    #             SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+    #         fees = subscription_template.annual_fee
+    #         subscription_msg = "Annual"
+    #     elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+    #             SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+    #         fees = subscription_template.monthly_fee
+    #         subscription_msg = "Monthly"
+    #     else:
+    #         fees = 0
+    #         subscription_msg = "Not Defined"
+    #
+    #     user = self.user
+    #
+    #     error_list = []
+    #     seats_params = 1
+    #     if subscription_template.fee_type == SubscriptionTemplate.FeeTypes.PER_SEAT.value:
+    #         try:
+    #             seats_count = int(seats_count)
+    #             if seats_count > 0:
+    #                 fees = int(fees) * int(seats_count)
+    #                 seats_params = seats_count
+    #             else:
+    #                 fees = 0
+    #                 error_list.append('Invalid Seat Count')
+    #
+    #         except TypeError:
+    #             seats_count = None
+    #             seats_params = 1
+    #             error_list.append('Invalid Seat Count')
+    #     if not network:
+    #         error_list.append('Invalid Network')
+    #     if not subscription_template:
+    #         error_list.append('Invalid Subscription template')
+    #     if currency_code and not Currency.objects.filter(symbol__iexact=currency_code).exists():
+    #         error_list.append('Invalid Currency Code')
+    #     if fees < 0.5:
+    #         error_list.append('Payment amount is too low')
+    #
+    #     if not error_list:
+    #         # fees = int(subscription_template.fee) if subscription_template.fee else 0
+    #         total_fees = fees * 100
+    #         if not currency_code:
+    #             try:
+    #                 currency_code = user.profile.country.currency_code
+    #             except AttributeError:
+    #                 currency_code = 'USD'
+    #         # session = self.get_session(total_fees, network.name, currency_code.lower(),
+    #         #                            subscription_msg, seats_params)
+    #         # session_id = session.get('id')
+    #         payment_intent = self.get_payment_intent(total_fees, currency_code.lower())
+    #         payment_intent_id = payment_intent.get('id')
+    #         member = Member.objects.filter(user=self.user, network=network).first()
+    #         currency = Currency.objects.filter(symbol__iexact=currency_code).first()
+    #         # print(session_id)
+    #         Transaction.objects.create(stripe_charge_id=payment_intent_id,
+    #
+    #                                    member=member, status=Transaction.MembershipStatus.Pending.value,
+    #                                    amount=total_fees, currency=currency,
+    #                                    processed=datetime.now(), number_of_seats=seats_count,
+    #                                    user=user,
+    #                                    state=Transaction.States.PROCESSING.value,
+    #                                    subscription_template=subscription_template,
+    #                                    network=network
+    #                                    )
+    #         # if response_type and response_type.lower() == 'html':
+    #         #     return TemplateResponse(request, 'checkout_page.html', {
+    #         #         'CHECKOUT_SESSION_ID': session.get('id'),
+    #         #         'key': settings.STRIPE_PUBLISHABLE_KEY
+    #         #     })
+    #
+    #         description = '{0} subscription {1}'.format(subscription_msg, network)
+    #         if seats_params > 1:
+    #             description = description + "({0} seats)".format(seats_params)
+    #         return JsonResponse({
+    #             'CLIENT_SECRET': payment_intent.get('client_secret'),
+    #             'PAYMENT_INTENT_ID': payment_intent_id,
+    #             # 'CHECKOUT_SESSION_ID': session.get('id'),
+    #             'STRIPE_PUBLISHABLE_KEY': settings.STRIPE_PUBLISHABLE_KEY,
+    #             'amount': fees,
+    #             'description': description,
+    #         }, status=200)
+    #     return JsonResponse({'errors': error_list}, status=403)
 
 
 # class SelectPlanView(LoginRequiredMixin, TemplateView):
@@ -517,10 +519,18 @@ class ActiveTransactions(BaseView):
         subscription_template_id = request.POST.get('subscription_template')
         payment_id = request.POST.get('payment_id')
         seats_count = request.POST.get('seats', 0)
+        coupon_code = request.POST.get('coupon')
         if not network_uid:
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
         network = get_object_or_404(Network, uid=network_uid)
+        stripe_coupon_code = None
+        coupon_obj = None
+        if coupon_code:
+            coupon_obj = get_object_or_404(CouponCode, code=coupon_code)
+            stripe_coupon_code = coupon_obj.stripe_coupon_code
+            if not coupon_obj.is_valid(network):
+                return JsonResponse({'error': 'Invalid Coupon'}, status=400)
         subscription = current_plan.get_subscription_from_stripe()
         if not subscription:
             raise ErrorBadRequest(_("There is no subscription for this network"))
@@ -552,7 +562,11 @@ class ActiveTransactions(BaseView):
         except ValueError:
             seats_count = 0
         actions_append, response = current_plan.manage_plan(seats_count, subscription_template,
-                                                            subscription_period, payment_id=payment_id)
+                                                            subscription_period, payment_id=payment_id,
+                                                            coupon_code=stripe_coupon_code)
+        if coupon_obj:
+            current_plan.save_coupon_transaction(seats=seats_count, coupon=coupon_obj,
+                                                 subscription_period=subscription_period)
         actions.append(actions_append)
         if action == 'cancel':
             if not current_plan.stripe_subscription_id:
@@ -647,6 +661,14 @@ class SubscriptionViews(BaseView):
         ).exists() or network.admin == self.user):
             raise ErrorPermissions()
         stripe_price_id = ''
+        coupon_code = request.POST.get('coupon')
+        coupon_obj = None
+        stripe_coupon_code = None
+        if coupon_code:
+            coupon_obj = get_object_or_404(CouponCode, code=coupon_code)
+            stripe_coupon_code = coupon_obj.stripe_coupon_code
+            if not coupon_obj.is_valid(network):
+                return JsonResponse({'error': 'Invalid Coupon'}, status=400)
         if not subscription_period or subscription_period not in SubscriptionTemplate.RenewalFreequencies.as_slugs():
 
             raise ErrorBadRequest(_("Renewal frequency is required"))
@@ -734,7 +756,11 @@ class SubscriptionViews(BaseView):
 
             if current_plan and active:
                 actions, response = current_plan.manage_plan(seats_count, subscription_template,
-                                                             subscription_period, payment_method_id)
+                                                             subscription_period, payment_method_id,
+                                                             coupon_code=stripe_coupon_code)
+                if coupon_obj:
+                    current_plan.save_coupon_transaction(seats=seats_count,coupon=coupon_obj,
+                                                         subscription_period=subscription_period)
                 if response:
                     response.data.update({'actions': actions})
                     return response
@@ -743,7 +769,8 @@ class SubscriptionViews(BaseView):
                                                                        payment_method_id=payment_method_id,
                                                                        currency=currency,
                                                                        seats_count=seats_count,
-                                                                       interval=subscription_period)
+                                                                       interval=subscription_period,
+                                                                       coupon_code=stripe_coupon_code)
                 existing_plan = False
             if response.get('subscription'):
                 data = {
@@ -763,6 +790,9 @@ class SubscriptionViews(BaseView):
                                                                  stripe_subscription_id__isnull=False
                                                                  ).first()
                 if current_plan:
+                    if coupon_obj:
+                        current_plan.save_coupon_transaction(seats=seats_count,coupon=coupon_obj,
+                                                             subscription_period=subscription_period)
                     summarized_data = current_plan.get_subscription_summarized() or {}
                     data.update({
                         'subscription_stripe_data': summarized_data,
@@ -957,9 +987,14 @@ class InvoiceListView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        status = 'open'
+        if self.request.GET.get('status'):
+            status = None
         context.update({
-            "invoices": self.network_current_plan.get_invoices(),
+            "invoices": self.network_current_plan.get_invoices(status=status),
+            "status": status,
             'uid': kwargs.get('uid'),
+            'admin_url': reverse('admin:payments_networkcurrentplan_change', args=(kwargs.get('uid'),))
         })
         return context
 
@@ -969,13 +1004,13 @@ class InvoiceListView(LoginRequiredMixin, TemplateView):
         return JsonResponse({"success": success, "message": response})
 
 
-class InvoiceCreateView(LoginRequiredMixin, TemplateView):
+class InvoiceCreateView(LoginRequiredMixin, FormView):
     template_name = 'invoice_create.html'
     network_current_plan = None
+    form_class = NetworkPlanForm
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_staff or request.user.is_superuser:
-            self.network_current_plan = get_object_or_404(NetworkCurrentPlan, uid=kwargs.get('uid'))
             return super().dispatch(request, *args, **kwargs)
         return Http404()
 
@@ -983,18 +1018,46 @@ class InvoiceCreateView(LoginRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context.update({
             'uid': kwargs.get('uid'),
-            "form": NetworkPlanForm
+            'admin_url': reverse('admin:payments_networkcurrentplan_change', args=(self.kwargs.get('uid'),)),
+            'invoice_list': reverse('payments:create_invoice', kwargs={'uid': self.kwargs.get('uid')}),
+            # 'network': self.network
+            # "form": NetworkPlanForm
         })
         return context
 
-    def post(self, request, *args, **kwargs):
-        form = NetworkPlanForm(request.POST)
-        print(form.is_valid())
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if not self.network_current_plan:
+            self.network_current_plan = NetworkCurrentPlan.objects.filter(uid=self.kwargs.get('uid')).first()
+        kwargs['network'] = self.network_current_plan.network
+        return kwargs
+
+    def form_valid(self, form):
         subscription_template = form.cleaned_data.get('subscription_template')
         seats_count = form.cleaned_data.get('seats')
+        stripe_coupon_code = form.cleaned_data.get('coupon_code')
         subscription_period = form.cleaned_data.get('renewal_frequency')
+        if not self.network_current_plan.check_if_subscription_is_active():
+            self.network_current_plan.network.create_trial_subscription(force=True)
         response = self.network_current_plan.manage_plan(seats_count, subscription_template,
-                                                         subscription_period)
-
-        messages.add_message(request, messages.INFO, response)
+                                                         subscription_period, coupon_code=stripe_coupon_code)
+        if stripe_coupon_code:
+            self.network_current_plan.save_coupon_transaction(seats=seats_count, coupon=stripe_coupon_code,
+                                                              subscription_period=subscription_period)
+        messages.add_message(self.request, messages.INFO, response)
         return redirect(reverse('payments:subscriptions_invoice', kwargs={'uid': self.network_current_plan.uid}))
+
+
+class CouponValidateView(BaseView):
+
+    def get(self, request, *args, **kwargs):
+        network_uid = request.GET.get('network')
+        coupon_code = request.GET.get('coupon')
+        network = get_object_or_404(Network, uid=network_uid)
+        coupon = get_object_or_404(CouponCode, code=coupon_code)
+        if coupon.is_valid(network):
+            return JsonResponse({
+                'valid': True,
+                'percent_off': coupon.get_percent_discount()
+            }, status=200)
+        return JsonResponse({'error': 'Invalid Coupon'}, status=400)

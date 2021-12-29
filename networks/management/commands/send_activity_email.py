@@ -78,7 +78,7 @@ class Command(BaseCommand):
         logger.debug('Promo Emails For users without Network {0}'.format(users_without_network.count()))
         actions += '\nPromo Emails For users without Network {0}'.format(users_without_network.count())
         for user in users_without_network:
-            if user.email in email_sent_users_list or user.profile.last_sent_activity_mail == 0:
+            if user.email in email_sent_users_list or user.profile.selected_promo_already_sent(0):
                 continue
             email_sent_users_list.append(user.email)
             user.profile.send_promotion_email(0)
@@ -90,7 +90,7 @@ class Command(BaseCommand):
         actions += '\nPromo Emails For users without Zoom {0}'.format(users_without_zoom.count())
         logger.debug('Promo Emails For users without Zoom {0}'.format(users_without_zoom.count()))
         for user in users_without_zoom:
-            if user.email in email_sent_users_list or user.profile.last_sent_activity_mail == 1:
+            if user.email in email_sent_users_list or user.profile.selected_promo_already_sent(1):
                 continue
 
             email_sent_users_list.append(user.email)
@@ -103,7 +103,7 @@ class Command(BaseCommand):
         actions += '\nPromo Emails For users With network without members {0}'.format(single_member_users.count())
         logger.debug('Promo Emails For users With network without members {0}'.format(single_member_users.count()))
         for user in single_member_users:
-            if user.email in email_sent_users_list  or user.profile.last_sent_activity_mail == 2:
+            if user.email in email_sent_users_list  or user.profile.selected_promo_already_sent(2):
                 continue
             email_sent_users_list.append(user.email)
             user.profile.send_promotion_email(2)
@@ -111,12 +111,12 @@ class Command(BaseCommand):
         # 4) a) has a network b) have not been ACTIVE last 3 days
         day_filter = datetime.now() - timedelta(days=3)
         inactive_users = all_users.annotate(member_count=Count('network_member')).filter(
-            member_count__gte=1, last_login__gte=day_filter)
+            member_count__gte=1, last_login__lte=day_filter)
         print('Promo Emails For Inactive users {0}'.format(inactive_users.count()))
         actions += '\nPromo Emails For Inactive users {0}'.format(inactive_users.count())
         logger.debug('Promo Emails For Inactive users {0}'.format(inactive_users.count()))
         for user in inactive_users:
-            if user.email in email_sent_users_list  or user.profile.last_sent_activity_mail == 3:
+            if user.email in email_sent_users_list  or user.profile.selected_promo_already_sent(3):
                 continue
             email_sent_users_list.append(user.email)
             user.profile.send_promotion_email(3)
@@ -130,7 +130,7 @@ class Command(BaseCommand):
         actions += '\nPromo Emails For users without Issue {0}'.format(users_with_network_no_issue.count())
         logger.debug('Promo Emails For users without Issue {0}'.format(users_with_network_no_issue.count()))
         for user in users_with_network_no_issue:
-            if user.email in email_sent_users_list or user.profile.last_sent_activity_mail == 4:
+            if user.email in email_sent_users_list or user.profile.selected_promo_already_sent(4):
                 continue
             email_sent_users_list.append(user.email)
             user.profile.send_promotion_email(4)
@@ -144,7 +144,7 @@ class Command(BaseCommand):
         actions += '\nPromo Emails For users without ToDo {0}'.format(users_without_todo.count())
         logger.debug('Promo Emails For users without ToDo {0}'.format(users_without_todo.count()))
         for user in users_without_todo:
-            if user.email in email_sent_users_list or user.profile.last_sent_activity_mail == 5:
+            if user.email in email_sent_users_list or user.profile.selected_promo_already_sent(5):
                 continue
             email_sent_users_list.append(user.email)
             user.profile.send_promotion_email(5)

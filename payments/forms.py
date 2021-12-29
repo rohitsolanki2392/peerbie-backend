@@ -3,7 +3,7 @@ from django import forms
 from network_settings.models import SubscriptionTemplate
 from uploads.fields import MultipleUploadField
 
-from payments.models import RewardTrigger
+from payments.models import RewardTrigger, CouponCode
 
 
 class RewardTriggerForm(forms.Form):
@@ -113,5 +113,40 @@ class RewardTriggerForm(forms.Form):
 class NetworkPlanForm(forms.Form):
     subscription_template = forms.ModelChoiceField(queryset=SubscriptionTemplate.objects.filter(stripe_price_id__isnull=False))
     seats = forms.IntegerField(min_value=1)
+    coupon_code = forms.CharField(max_length=100, required=False)
     renewal_frequency = forms.ChoiceField(choices=SubscriptionTemplate.RenewalFreequencies.MONTHLY.as_user_friendly_slugs())
+
+    def __init__(self, *args, **kwargs):
+        self.network = kwargs.pop('network', None)
+        super().__init__(*args, **kwargs)
+
+    def clean_renewal_frequency(self):
+        renewal_frequency = self.cleaned_data['renewal_frequency']
+        if renewal_frequency == 'null' or renewal_frequency == SubscriptionTemplate.RenewalFreequencies.NULL.value:
+            raise forms.ValidationError("renewal_frequency must not be Null")
+        return renewal_frequency
+
+    def clean_coupon_code(self):
+        coupon_code = self.cleaned_data.get('coupon_code')
+        if not coupon_code:
+            return coupon_code
+        coupon_obj = CouponCode.objects.filter(code=coupon_code).first()
+        stripe_coupon_code = getattr(coupon_obj, 'stripe_coupon_code', None)
+        if not coupon_obj:
+            raise forms.ValidationError('Invalid coupon code')
+        if coupon_obj and not coupon_obj.is_valid(self.network):
+            raise forms.ValidationError('Invalid coupon code')
+        return stripe_coupon_code
+
+
+class CouponCodeAdminForm(forms.ModelForm):
+    stripe_coupon_code = forms.ChoiceField(choices=CouponCode.get_stripe_coupons())
+    code = forms.CharField(initial=CouponCode.generate_coupon_code)
+
+    class Meta:
+        model = CouponCode
+        fields = ['name', 'code', 'stripe_coupon_code', 'network', 'network_type',
+                  'country', 'expiry', 'active', 'is_global']
+
+
 

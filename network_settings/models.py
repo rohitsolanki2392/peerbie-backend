@@ -2732,7 +2732,7 @@ class SubscriptionTemplate(models.Model):
         }
 
     def purchase_subscription(self, member, customer_id, payment_method_id, currency, interval, seats_count=1,
-                              is_trial=False):
+                              is_trial=False, coupon_code=None):
         """Pay to subscription."""
 
         from payments.models import Transaction, NetworkCurrentPlan
@@ -2772,13 +2772,15 @@ class SubscriptionTemplate(models.Model):
             else:
                 items = [{'price': self.get_price_id(interval), 'quantity': quantity}]
             # Create the subscription
+            if not coupon_code:
+                coupon_code = self.get_coupon(interval)
             if is_trial:
                 subscription = stripe.Subscription.create(
                     customer=customer_id,
                     items=items,
                     expand=['latest_invoice.payment_intent'],
                     trial_end=end,
-                    coupon=self.get_coupon(interval),
+                    coupon=coupon_code,
                     cancel_at_period_end=is_trial
                 )
             else:
@@ -2787,7 +2789,7 @@ class SubscriptionTemplate(models.Model):
                     items=items,
                     expand=['latest_invoice.payment_intent'],
                     # trial_end=end,
-                    coupon=self.get_coupon(interval),
+                    coupon=coupon_code,
                     # cancel_at_period_end=is_trial
                 )
 

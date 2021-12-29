@@ -3,7 +3,7 @@ from rest_framework.response import Response
 from rest_framework.decorators import action
 from networks.serializers import (DomainSerializer, NetworkSSOConfigSerializer, NetworkIdentityProviderSerializer, 
         NetworkIdentityProviderUpdateSerializer)
-from networks.models import Domain, NetworkSSOConfig, Network
+from networks.models import Domain, NetworkSSOConfig, Network, Member
 from users.models import IdentityProvider
 from networks.tasks import provision_user
 

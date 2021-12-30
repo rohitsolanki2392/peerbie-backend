@@ -38,6 +38,8 @@ GOOGLE_OAUTH_CLIENT_SECRET = settings.GOOGLE_OAUTH_CLIENT_SECRET
 GOOGLE_OAUTH_SCOPE = '+'.join(settings.GOOGLE_OAUTH_SCOPE)
 GOOGLE_WEBHOOK_URL = settings.GOOGLE_WEBHOOK_URL
 
+BASE_URL = settings.BASE_URL
+
 
 logger = logging.getLogger('networks.tasks')
 
@@ -472,8 +474,8 @@ def create_membership(user, network, member_count, invite):
 
             verification_code = str(randint(100000, 999999))
             verify_link = \
-                "http://api.peerbie.com/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" % \
-                (verification_code, str(member.uid), user['primaryEmail'])
+                "%s/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" % \
+                (BASE_URL, verification_code, str(member.uid), user['primaryEmail'])
             expiry_in_hours = 48
 
             language = 'en'

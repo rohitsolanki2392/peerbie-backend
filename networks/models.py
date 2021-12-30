@@ -916,14 +916,14 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def user_items(self):
-        from issues.models import Issue
+        from issues.models import Issue, ToDo, Customer
         return {
-            'tasksExists': Issue.objects.filter(
-                type=Issue.Types.TODO.value, user=self.user, network=self.network).exists(),
+            'tasksExists': ToDo.objects.filter(
+                user=self.user, network=self.network).exists(),
             'issuesExists': Issue.objects.filter(
-                type=Issue.Types.ISSUE.value, user=self.user, network=self.network).exists(),
-            'customerExists': Issue.objects.filter(
-                type=Issue.Types.CUSTOMER.value, user=self.user, network=self.network).exists(),
+                user=self.user, network=self.network).exists(),
+            'customerExists': Customer.objects.filter(
+                user=self.user, network=self.network).exists(),
         }
 
     @property

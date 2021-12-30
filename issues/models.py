@@ -95,8 +95,8 @@ class Issue(models.Model, CacheableMixin):
 
     class Types(CustomEnum):
         ISSUE = 0
-        TODO = 1
-        CUSTOMER = 2
+        ENHANCEMENT = 1
+        FEATURE = 2
 
     class Status(CustomEnum):
         OPEN = 0

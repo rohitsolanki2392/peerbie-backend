@@ -74,7 +74,7 @@ from generic.serializers import CommentSerializer
 from uploads.views.uploads import GalleryListView
 # from uploads.models import Upload
 from folders.models import Folder, ToDoList
-from issues.models import Product, Project, ToDo, Issue
+from issues.models import Product, Project, ToDo, Issue, Customer
 from payments.models import NetworkCurrentPlan
 
 from networks.serializers import NetworkSerializer, MemberBaseSerializer
@@ -425,14 +425,16 @@ class NetworkDetailView(BaseView):
             result['membership'] = None
             if self.user and member_exists:
                 issues = Issue.objects.filter(user=OuterRef("user"), network=network)
+                todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
+                customers = Customer.objects.filter(user=OuterRef("user"), network=network)
                 activities = UserActivityLog.objects.filter(user=OuterRef("user"), network=network)
                 member = Member.objects.filter(user=self.user, network=network).select_related('member_role',
                                                                                                'member_role__role',
                                                                                                'network')
                 member = member.annotate(**{
-                    "tasksExists": Count(issues.filter(type=Issue.Types.TODO.value).only('pk')[:1]),
-                    "issuesExists": Count(issues.filter(type=Issue.Types.ISSUE.value).only('pk')[:1]),
-                    "customerExists": Count(issues.filter(type=Issue.Types.CUSTOMER.value).only('pk')[:1]),
+                    "tasksExists": Count(todos.only('pk')[:1]),
+                    "issuesExists": Count(issues.only('pk')[:1]),
+                    "customerExists": Count(customers.only('pk')[:1]),
                     "start_day": Count(activities.filter(start_time__date=date.today()).only('pk')[:1]),
                     "end_day": Count(activities.filter(end_time__date=date.today()).only('pk')[:1])
                 }).first()

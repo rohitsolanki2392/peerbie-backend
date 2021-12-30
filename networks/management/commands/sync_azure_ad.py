@@ -14,5 +14,6 @@ class Command(BaseCommand):
 
     def handle(self, **options):
         for ad in ServiceProvideroAuth.objects.filter(provider=ServiceProvideroAuth.Providers.AZURE_AD.value):
-            logger.info("Syncing AD of network", ad.network_id)
-            provision_user(ad.network_id, invite=False, provider='azure', sync=True)
+            if ad.config and "create" in ad.config:
+                logger.info("Syncing AD of network", ad.network_id)
+                provision_user(ad.network_id, invite=ad.config["invite"], provider='azure', sync=True)

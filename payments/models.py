@@ -31,7 +31,7 @@ from utils.datastructures import CustomEnum
 from geo.models import Country
 from generic.models import Voucher
 from network_settings.models import Account, SubscriptionTemplate
-from users.models import get_system_user
+from users.models import get_system_user, Profile
 # from users.models import Profile
 from generic.models import Purchase
 
@@ -884,6 +884,31 @@ class NetworkCurrentPlan(models.Model):
 
         return 'Expired'
 
+    def get_payment_method(self):
+        subscription = self.get_subscription_from_stripe() or {}
+        customer_id = subscription.get('customer')
+        profile = Profile.objects.filter(stripe_customer_id=customer_id).first()
+        if profile:
+            return profile.get_stripe_payment_method(update=True)
+        return None
+
+    def get_customer_id(self):
+        subscription = self.get_parsed_subscription()
+        return subscription.get('customer')
+
+    def set_payment_method(self, token, customer_id=None):
+        if not customer_id:
+            customer_id = self.get_customer_id()
+        stripe.api_key = settings.STRIPE_SECRET_KEY
+        try:
+            stripe.Customer.create_source(
+                customer_id,
+                source=token,
+            )
+            return True, ''
+        except InvalidRequestError as e:
+            return False, e
+
     def get_parsed_subscription(self):
         if self.subscription_cached:
             try:
@@ -1263,6 +1288,7 @@ class NetworkCurrentPlan(models.Model):
             'trial_end': subscription.get('trial_end', 0),
             'trial_start': subscription.get('trial_start', 0),
             'status': subscription.get('status'),
+            'customer': subscription.get('customer'),
             'cancel_at_period_end': subscription.get('cancel_at_period_end', False)
         }
 
@@ -1583,7 +1609,8 @@ class NetworkCurrentPlan(models.Model):
                 return data.get('status') not in ['canceled', 'incomplete_expired']
             except InvalidRequestError:
                 return False
-        return  False
+        return False
+
 
 @task
 def update_from_plan_from_stripe(plan_id, subscription, parsed_subscription):

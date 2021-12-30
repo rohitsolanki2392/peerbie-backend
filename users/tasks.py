@@ -1,4 +1,3 @@
-
 import requests
 import logging
 import pymongo
@@ -50,7 +49,7 @@ def remove_duplicate_messages(messages):
     "Remove duplicates based on same content and action"
     # from offers.models import Offer
     # from events.models import Event
-    from network_settings.models import Location    # contents = []
+    from network_settings.models import Location  # contents = []
     message_list = []
     users_list = []
     message_slugs = {}
@@ -96,12 +95,12 @@ def send_daily_digest_email(context, user_email, network=False):
         msg.content_subtype = 'html'
         msg.send()
         log.save()
-        print ("DD email succefully sent for %s" % user_email)
+        print("DD email succefully sent for %s" % user_email)
     except Exception as e:
         if network:
-            print ("%s, %s - Error while sending email for email %s" % (context['user_data']['network'], e, user_email))
+            print("%s, %s - Error while sending email for email %s" % (context['user_data']['network'], e, user_email))
         else:
-            print ("%s, Error while sending email for email %s" % (e, user_email))
+            print("%s, Error while sending email for email %s" % (e, user_email))
 
 
 @task()
@@ -131,12 +130,12 @@ def password_reset_sms(message, phone_number):
         client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
         message = client.api.account.messages.create(
             body=message,
-            to=phone_number,    # Replace with your phone number
-            from_=TWILIO_NO)    # Replace with your Twilio number
-        print ('password reset sms sent to', phone_number)
+            to=phone_number,  # Replace with your phone number
+            from_=TWILIO_NO)  # Replace with your Twilio number
+        print('password reset sms sent to', phone_number)
         return {"status": "success", "message": "Text message sent successfully"}
     except TwilioException as e:
-        print ('password reset sms  sending failed to', phone_number)
+        print('password reset sms  sending failed to', phone_number)
         return {"status": "failed", "error": e.msg}
 
 
@@ -162,7 +161,7 @@ def send_welcome_email(user, network, password, country):
         'password': password,
         'message_intro': _("Thanks for registering with %(network)s.") % {'network': network.name},
         'message_text': _("In order to get the most out of your app, be sure to download it and sign in.") +
-        _("Android and IOS store links."),
+                        _("Android and IOS store links."),
         'password_text_message': _("In order to sign in to your app, use the following."),
         'username_text': _("username"),
         'password_text': _("password"),
@@ -239,7 +238,6 @@ def delete_user_info_from_mongo(user_id, network_id=None):
 
 @task
 def send_no_activity_email(content, email, index):
-
     subject = content.get('subject')
     template = content.get('template')
     from_email = 'no-reply@peerbie.com'

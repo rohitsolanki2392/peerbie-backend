@@ -23,7 +23,7 @@ from networks.views.members import UserMembershipListView, UserMembershipDetailV
 
 # from questions.views.questions import QuestionForUserListView
 from posts.views.posts import PostForUserListView
-from users.views.users import ContactsListView
+from users.views.users import ContactsListView, CurrentUserView
 from users.views.tags import TagsListView, TagDetailView
 from relationships.views.relationships import RelationShipListView, RelationshipUpdateView
 from networks.views.channels import ChannelMemberUserListView, ChannelsListCountView
@@ -37,6 +37,7 @@ from issues.views.issues import IssueForUserListView
 urlpatterns = [
     path('', UserListView.as_view(), name='users-root'),
     path('unsubscribe/', UnsubscribeView.as_view(), name='unsubscribe-emails'),
+    path('current-user/', CurrentUserView.as_view(), name='current-user-detail'),
     path('<str:username>/', UserDetailView.as_view(), name='users-detail'),
     path('<str:username>/mute/', UserMuteView.as_view(), name='users-mute'),
     path('<str:username>/visibility/', UserVisibilityView.as_view(), name='user-visibility'),
@@ -91,5 +92,4 @@ urlpatterns = [
     path('<str:username>/todos/', ToDoForUserListView.as_view(), name='user-todos'),
     path('<str:username>/multiple_comments/', GenericForUserMultipleListView.as_view(), name='user-multiple-comments'),
     path('<str:username>/issues/', IssueForUserListView.as_view(), name='user-issues'),
-
 ]

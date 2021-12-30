@@ -1020,6 +1020,8 @@ class InvoiceCreateView(LoginRequiredMixin, FormView):
             'uid': kwargs.get('uid'),
             'admin_url': reverse('admin:payments_networkcurrentplan_change', args=(self.kwargs.get('uid'),)),
             'invoice_list': reverse('payments:create_invoice', kwargs={'uid': self.kwargs.get('uid')}),
+            'no_card': True if not self.network_current_plan.get_payment_method() else False,
+            'stripe_pk': settings.STRIPE_PUBLISHABLE_KEY
             # 'network': self.network
             # "form": NetworkPlanForm
         })
@@ -1039,6 +1041,10 @@ class InvoiceCreateView(LoginRequiredMixin, FormView):
         subscription_period = form.cleaned_data.get('renewal_frequency')
         if not self.network_current_plan.check_if_subscription_is_active():
             self.network_current_plan.network.create_trial_subscription(force=True)
+        if self.request.POST.get('stripeToken'):
+            success, message = self.network_current_plan.set_payment_method(self.request.POST.get('stripeToken'))
+            if not success:
+                messages.add_message(self.request, messages.ERROR, f'Adding Card Failed: {message}')
         response = self.network_current_plan.manage_plan(seats_count, subscription_template,
                                                          subscription_period, coupon_code=stripe_coupon_code)
         if stripe_coupon_code:

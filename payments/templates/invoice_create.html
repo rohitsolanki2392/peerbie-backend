@@ -2,13 +2,14 @@
 {% block content %}
 
 
-    <div class="container">
-        <div class="pull-right">
-            <a  href="{{admin_url}}">Admin-NetworkCurrentPlan</a>/
-            <a href="{{invoice_list}}">Invoices</a>
-        </div>
-        <div class="row text-center">
-            <form action="" method="post">
+<div class="container">
+    <div class="pull-right">
+        <a  href="{{admin_url}}">Admin-NetworkCurrentPlan</a>/
+        <a href="{{invoice_list}}">Invoices</a>
+    </div>
+      <div class="row">
+        <div class="text-center">
+            <form action="" method="post" id="invoice-form">
             {% csrf_token %}
             <h2>Create New Invoice</h2>
             <div class="form-group">
@@ -19,34 +20,109 @@
                 <span class="help-block">{{form.subscription_template.errors}}</span>
             </div>
             <div class="form-group">
-
                 <label for="seats">Select Seats</label>
                 <div class="form-control">
-
                 {{form.seats}}
                 </div>
                 <span class="help-block">{{form.seats.errors}}</span>
             </div>
             <div class="form-group ">
-
                 <label for="renewal_frequency">Select Interval</label>
                 <div class="form-control">
                 {{form.renewal_frequency}}
-
                 </div>
                 <span class="help-block">{{form.renewal_frequency.errors}}</span>
             </div>
             <div class="form-group {% if form.coupon_code.errors %}has-error{% endif %}">
-
                 <label for="coupon_code">Coupon Code</label>
                 <div class="form-control">
                 {{form.coupon_code}}
                 </div>
                 <span class="help-block">{{form.coupon_code.errors}}</span>
             </div>
-        <button class="btn btn-primary btn-lg btn-block" type="submit">Create</button>
+            <button id="invoice_create_btn" class="btn btn-primary btn-lg btn-block" type="submit">Create</button>
             </form>
-
         </div>
       </div>
+      <div class="row">
+        <div class="text-center">
+            {% if no_card %}
+            <form action="/charge" method="post" id="payment-form">
+              <div class="form-group ">
+                <label for="card-element">
+                  Credit or debit card
+                </label>
+                  <div class="form-control">
+                    <div id="card-element">
+                      <!-- A Stripe Element will be inserted here. -->
+                    </div>
+                  </div>
+
+                <!-- Used to display Element errors. -->
+                <div id="card-errors" role="alert"></div>
+              </div>
+
+              <button class="btn btn-primary btn-lg btn-block">Add Payment method</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+  </div>
 {% endblock content %}
+
+{% block extra_js %}
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+{% if no_card %}
+  $("#invoice_create_btn").hide();
+  var stripe = Stripe('{{stripe_pk}}');
+  var elements = stripe.elements();
+  // Custom styling can be passed to options when creating an Element.
+  var style = {
+    base: {
+      // Add your base input styles here. For example:
+      fontSize: '16px',
+      color: '#32325d',
+    },
+  };
+
+  // Create an instance of the card Element.
+  var card = elements.create('card', {style: style});
+
+  // Add an instance of the card Element into the `card-element` <div>.
+  card.mount('#card-element');
+  // Create a token or display an error when the form is submitted.
+  var card_form = document.getElementById('payment-form');
+  card_form.addEventListener('submit', function(event) {
+        var errorElement = document.getElementById('card-errors');
+        errorElement.textContent = '';
+    event.preventDefault();
+
+    stripe.createToken(card).then(function(result) {
+      if (result.error) {
+        // Inform the customer that there was an error.
+        errorElement.textContent = result.error.message;
+      } else {
+        // Send the token to your server.
+        stripeTokenHandler(result.token);
+      }
+
+    });
+
+  });
+  function stripeTokenHandler(token) {
+  // Insert the token ID into the form so it gets submitted to the server
+    var form = document.getElementById('invoice-form');
+    var hiddenInput = document.createElement('input');
+    hiddenInput.setAttribute('type', 'hidden');
+    hiddenInput.setAttribute('name', 'stripeToken');
+    hiddenInput.setAttribute('value', token.id);
+    form.appendChild(hiddenInput);
+    $("#invoice_create_btn").show();
+  // Submit the form
+
+}
+
+{% endif %}
+</script>
+{% endblock extra_js %}

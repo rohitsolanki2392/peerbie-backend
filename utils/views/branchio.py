@@ -72,7 +72,7 @@ def generate_branch_io_share_url(content):
         content_type = 'ToDo'
         # desktop_url = "https://my.peerbie.com/network/todos?id=%s" % content_uid
         description = content.description
-        upload = Attachment.objects.filter(issue=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
+        upload = Attachment.objects.filter(todo=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
 
     if isinstance(content, Customer):
@@ -81,7 +81,7 @@ def generate_branch_io_share_url(content):
         content_type = 'Customer'
         # desktop_url = "https://my.peerbie.com/network/customers?id=%s" % content_uid
         description = content.description
-        upload = Attachment.objects.filter(issue=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
+        upload = Attachment.objects.filter(customer=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
 
     url = 'https://api2.branch.io/v1/url'

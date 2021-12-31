@@ -91,7 +91,7 @@ class ImportUserView(BaseView):
         if not ip:
             raise ErrorBadRequest("No Identity Provider configured. Please connect to your identity provider first")
         
-        provision_user.delay(network_uid, provider=ip.provider, invite=ip["config"]["invite"], sync=True)
+        provision_user.delay(network_uid, provider=ip.provider, invite=ip.config["invite"], sync=True)
         return Response({"success": True, "message": "Import process initiated"}, status=status.HTTP_200_OK)
 
 

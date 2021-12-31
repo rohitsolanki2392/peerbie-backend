@@ -71,7 +71,7 @@ class NetworkIdentityProviderViewSet(viewsets.ModelViewSet):
         data = serializer.data
         print (data)
         if "create" in data["config"] and data["config"]["create"]:
-            provision_user(network_uid, provider=instance.provider, invite=data["config"]["invite"])
+            provision_user.delay(network_uid, provider=instance.provider, invite=data["config"]["invite"])
 
         return Response(data, status=status.HTTP_200_OK)
 

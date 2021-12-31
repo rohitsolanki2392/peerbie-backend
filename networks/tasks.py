@@ -415,7 +415,8 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
                   "address": GOOGLE_WEBHOOK_URL,
                   "kind": "api#channel"
                 }
-                res = service.users().watch(body=payload, domain=network.domain.name).execute()
+                domain = network.domain_set.filter(verified=True).first() or users[0]['primaryEmail'].split('@')[1]
+                res = service.users().watch(body=payload, domain=domain.name).execute()
                 print(res)
                 # Response Eg:
                 # {'kind': 'api#channel',

@@ -57,7 +57,7 @@ class SPoAuthView(BaseView):
                 token_info = json.loads(authorize_data.decode())
             else:
                 token_info = authorize_data
-            print (token_info,"===============>")
+            # print (token_info,"===============>")
             token_info["expiry"] = (datetime.now() + timedelta(
                 seconds=token_info["expires_in"])).strftime("%Y-%m-%dT%H:%M:%S")
             token_info["token"] = token_info["access_token"]
@@ -79,7 +79,7 @@ class ImportUserView(BaseView):
     def post(self, request, network_uid):
         network = get_object_or_404(Network.objects.only('admin'), pk=network_uid)
 
-        provider = request.data.get("provider")
+        ip = network.identityprovider_set.first()
         
         member = Member.objects.get(network=network, user=request.user)
 
@@ -88,10 +88,10 @@ class ImportUserView(BaseView):
         if not is_admin:
             raise ErrorPermissions()
 
-        if not provider:
-            raise ErrorBadRequest("provider required")
+        if not ip:
+            raise ErrorBadRequest("No Identity Provider configured. Please connect to your identity provider first")
         
-        provision_user.delay(network_uid, provider)
+        provision_user.delay(network_uid, provider=ip.provider, invite=ip.invite, sync=True)
         return Response({"success": True, "message": "Import process initiated"}, status=status.HTTP_200_OK)
 
 

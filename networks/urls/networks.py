@@ -36,13 +36,13 @@ from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListVie
 from users.views.sso import ImportUserView
 
 from ..views.sso import DomainViewSet, NetworkSSOConfigViewSet, NetworkIdentityProviderViewSet
-from rest_framework.routers import SimpleRouter
+from rest_framework.routers import SimpleRouter, DefaultRouter
 from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView, \
     NetworkDepartmentDetailView, NetworkServiceListView
 
 app_name = 'networks'
 
-router = SimpleRouter()
+router = DefaultRouter()
 router.register('domains', DomainViewSet, basename='network-domain')
 router.register('sso-configs', NetworkSSOConfigViewSet, basename='network-sso-config')
 router.register(r'identity-provider', NetworkIdentityProviderViewSet, basename='network-identity-provider')

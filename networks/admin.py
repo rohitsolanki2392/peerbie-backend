@@ -465,7 +465,7 @@ class MemberAdmin(admin.ModelAdmin):
             'fields': ['network', 'user', 'state', 'expires', 'joined',
                        'referred_by_content_type', 'referred_by_id', 'referred_by_member',
                        'validated', 'formatted_role', 'bio_line', 'availability_status', 'type',
-                       'manager']
+                       'manager', 'invite_status']
         }),
         ('Advanced', {
             'fields': ['role_details', 'member_role', 'current_location', 'hometown_location']}),
@@ -533,9 +533,17 @@ class ChannelMemberAdmin(admin.ModelAdmin):
         return obj.member.user
 
 
+class DomainAdmin(admin.ModelAdmin):
+    raw_id_fields = ['created_by', 'network']
+
+
+class NetworkSSOConfigAdmin(admin.ModelAdmin):
+    raw_id_fields = ['created_by', 'network']
+
+
 admin.site.register(Network, NetworkAdmin)
 admin.site.register(Member, MemberAdmin)
 admin.site.register(Channel, ChannelAdmin)
 admin.site.register(ChannelMember, ChannelMemberAdmin)
-admin.site.register(NetworkSSOConfig)
-admin.site.register(Domain)
+admin.site.register(NetworkSSOConfig, NetworkSSOConfigAdmin)
+admin.site.register(Domain, DomainAdmin)

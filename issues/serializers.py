@@ -93,7 +93,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_total_count(self, obj):
-        return self.issues(obj).count()
+        return self.todos(obj).count()
 
     # @cached
     def get_section_count(self, obj):
@@ -101,7 +101,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
     @cached
     def get_open_count(self, obj):
-        return self.issues(obj).filter(status=Issue.Status.OPEN.value).count()
+        return self.todos(obj).filter(status=Issue.Status.OPEN.value).count()
         # uids = None
         # if getattr(obj, 'user_items', None):
         #     uids = obj.user_items.split(', ')

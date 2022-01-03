@@ -104,17 +104,21 @@ class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
     pending_membership_count = serializers.SerializerMethodField()
     sub_type = serializers.CharField(source='get_sub_type')
     active_members_count = serializers.SerializerMethodField()
+    city_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Network
         fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
                   'invite_only', 'validation_value', 'admin_username', 'roles', 'share_url',
                   'pending_membership_count', 'email', 'sub_type', 'active_members_count',
-                  'points_earning', 'privacy_settings',
+                  'points_earning', 'privacy_settings', 'city_name', 'city_id',
                   )
 
     def __init__(self, *args, **kwargs):
         super(NetworkBaseSerializer, self).__init__(*args, **kwargs)
+
+    def get_city_name(self, obj):
+        return obj.city.name if obj.city_id else None
 
     def get_logo(self, obj):
         return UploadSerializer(obj.logo).data if obj.logo_id else None

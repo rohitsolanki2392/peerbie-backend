@@ -426,10 +426,7 @@ class IssueForm(forms.Form):
         if self.cleaned_data.get('status'):
             issue.status = Issue.Status.from_slug(self.cleaned_data['status'])
             if issue.status == Issue.Status.CLOSED.value:
-                if issue.type == Issue.Types.TODO.value:
-                    slug = 'closed-todo'
-                else:
-                    slug = 'closed-issue'
+                slug = 'closed-issue'
                 validate_assign_reward.delay(instance_id=issue.uid, instance_type='Issue', slug=slug,
                                              user_id=issue.user_id, network_id=issue.network_id)
 

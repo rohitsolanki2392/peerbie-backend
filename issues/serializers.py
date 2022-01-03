@@ -6,7 +6,7 @@ from users.serializers import UserSerializer
 from django.contrib.contenttypes.models import ContentType
 
 from django.db.models import Q
-from generic.models import Section
+from generic.models import Section, SectionAttachments
 # from generic.serializers import CommentSerializer, LikeSerializer
 # from users.models import get_user_full_name
 # from posts.models import Post
@@ -62,8 +62,12 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserSerializer(obj.user, network=self.network or obj.network, user=obj.user).data
 
     # @cached
-    def issues(self, obj):
-        issues = ToDo.objects.filter(project=obj, network_id=obj.network_id)
+    def todos(self, obj):
+        todos = ToDo.objects.filter(project=obj, network_id=obj.network_id)
+        sections = Section.objects.filter(project=obj)
+        todo_uids = SectionAttachments.objects.filter(
+            section__in=sections, todo_id__isnull=False).values_list('todo_id', flat=True)
+        section_todos = ToDo.objects.filter(uid__in=todo_uids)
         if self.user:
             # if not self.member:
             #     member = self.user.network_member.filter(network_id=obj.network_id).first()
@@ -78,20 +82,14 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
                 todolists = ToDoList.active_objects
 
             todolists = todolists.filter(network_id=obj.network_id, visible_users=self.user)
-            # author_todolists = todolists.filter(user=self.user, network_id=obj.network_id)
-            # todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-            # todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
-            # todolists = get_privacy_filtered_results(member, todolists, self.user)
-            # todolists = author_todolists | todolists
-            queryset = issues.filter(folder__in=todolists, visible_users=self.user)
-            # author_queryset = queryset.filter(user=self.user)
-            # queryset = get_privacy_filtered_results(member, queryset, self.user)
-            # queryset = queryset | author_queryset
+            queryset = todos.filter(folder__in=todolists, visible_users=self.user)
+            queryset = queryset | section_todos.filter(visible_users=self.user)
             queryset = queryset.annotate_for_user(self.user)
 
             return queryset
+        queryset = todos | section_todos
 
-        return issues.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=True))
+        return queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=True))
 
     @cached
     def get_total_count(self, obj):

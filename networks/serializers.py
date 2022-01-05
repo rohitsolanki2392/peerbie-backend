@@ -538,6 +538,7 @@ class NetworkSSOConfigSerializer(BaseSerializer, serializers.ModelSerializer):
         validated_data["created_by"] = self.context.get('request').user
         validated_data["network"] = Network.objects.filter(
             uid=self.context.get('view').kwargs.get('network_uid')).only('uid').first()
+        validated_data["attributes"] = {"attr_email": "name_id", "attr_username": "name_id", "attr_user_permanent_id": "name_id"}
         instance = super().create(validated_data)
         return instance
 

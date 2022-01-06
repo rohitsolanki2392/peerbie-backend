@@ -24,7 +24,7 @@ from folders.views.todolists import ToDoListDetailView, SectionToDoListView
 from issues.views.todos import ToDoListView, ProjectToDoCountForDatesView, SectionToDosListView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
     set_password_custom, PeerBiePasswordResetConfirmView
-from users.views.sso import SPoAuthView
+from users.views.sso import SPoAuthView, GetSSOUrlView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
 from issues.views.projects import ProjectToDoListView, SectionProjectListView, \
     ProjectSectionListView, ProjectToDosOrderView, ProjectDuplicateView, ProjectSectionCountsView
@@ -134,4 +134,5 @@ urlpatterns = [
 
     #sso oauth
     path('oauth/', SPoAuthView.as_view(), name='user-oauth'),
+    path('sso/network/', GetSSOUrlView.as_view(), name="get-sso-network")
 ]

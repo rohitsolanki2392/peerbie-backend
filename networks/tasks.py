@@ -163,7 +163,7 @@ def send_welcome_mail(email, language='tr'):
         "message_body1": '',
         "message_body2": '',
         "btn_text": btn_text,
-        "btn_url": 'https://my.peerbie.com/',
+        "btn_url": settings.WEB_URL,
         "image1": image1,
         "image2": image2,
     }
@@ -262,7 +262,6 @@ def get_creds(network_id, provider):
             if not creds or not creds.valid:
                 if creds and creds.expired and creds.refresh_token:
                     token = creds.refresh_token
-                    print (token)
                     token_info = googleoauth.refresh_token(GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, token)
 
                     spt = IdentityProvider.objects.filter(network_id=network_id, provider=provider).first()
@@ -417,7 +416,8 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
                 }
                 domain = network.domain_set.filter(verified=True).first() or users[0]['primaryEmail'].split('@')[1]
                 res = service.users().watch(body=payload, domain=domain.name).execute()
-                print(res)
+                logger.info("Setting google webhook--------------")
+                logger.info(str(res))
                 # Response Eg:
                 # {'kind': 'api#channel',
                 #  'id': 'f1f72d60-33d7-448d-b3a0-8df514895727',
@@ -425,7 +425,7 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
                 #  'resourceUri': 'https://admin.googleapis.com/admin/directory/v1/users?alt=json&domain=peerbie.com',
                 #  'expiration': '1634021031000'}
 
-                spt.delta_link = res
+                spt.delta_link = str(res)
                 spt.save()
 
             # connecting back

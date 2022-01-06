@@ -414,8 +414,12 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
                   "address": GOOGLE_WEBHOOK_URL,
                   "kind": "api#channel"
                 }
-                domain = network.domain_set.filter(verified=True).first() or users[0]['primaryEmail'].split('@')[1]
-                res = service.users().watch(body=payload, domain=domain.name).execute()
+                domain = network.domain_set.filter(verified=True).first()
+                if domain:
+                    domain_name = domain.name
+                else:
+                    domain_name = users[0]['primaryEmail'].split('@')[1]
+                res = service.users().watch(body=payload, domain=domain_name).execute()
                 logger.info("Setting google webhook--------------")
                 logger.info(str(res))
                 # Response Eg:

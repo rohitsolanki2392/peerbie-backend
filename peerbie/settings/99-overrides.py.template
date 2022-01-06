@@ -19,3 +19,5 @@ ACS_URL = "http://127.0.0.1:8000/complete/saml/"
 IDENTITY_URL = "http://localhost:4200/network"
 
 BASE_URL = "https://staging.peerbie.com"
+
+WEB_URL = 'https://dev.peerbie.com'

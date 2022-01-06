@@ -9,8 +9,10 @@ from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from rest_framework import status
 from rest_framework.response import Response
+from rest_framework.permissions import AllowAny
+
 from users.models import IdentityProvider
-from networks.models import Member, Network
+from networks.models import Member, Network, Domain
 from networks.tasks import provision_user
 from utils.oauth.googleoauth import authorize_tokens
 from utils.oauth.msoauth import authorize_tokens as ms_authorize_tokens
@@ -96,5 +98,15 @@ class ImportUserView(BaseView):
 
 
 class GetSSOUrlView(BaseView):
-    def get(self, request):
-        email = request.GET.get("email")
+    permission_classes = (AllowAny,)
+
+    def post(self, request):
+        email = request.POST.get("email")
+
+        domain = email.split('@')[1]
+        domain = Domain.objects.filter(name=domain).values('id', 'network_id').first()
+        if domain:
+            return Response({"network": domain["network_id"], "message": "Success"}, status=status.HTTP_200_OK)
+        else:
+            return Response({"network": None, "message": "Domain not found"}, status=status.HTTP_404_NOT_FOUND)
+

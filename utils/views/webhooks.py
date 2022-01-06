@@ -211,8 +211,11 @@ class GoogleDirectoryEventView(BaseView):
         from networks.tasks import create_membership
         data = request.data
         headers = request.headers
+
         print("Event for X-Goog-Channel-ID [network-uid]", headers["X-Goog-Channel-ID"])
         network = Network.objects.get(uid=headers["X-Goog-Channel-ID"])
+        ip = network.identityprovider_set.first()
+
         member_count = Member.objects.filter(network=network, state=Member.States.Active.value).count()
         if headers["X-Goog-Resource-State"] == "delete":
             if User.objects.filter(email=data["primaryEmail"]).exists():
@@ -227,6 +230,6 @@ class GoogleDirectoryEventView(BaseView):
                 print("Removing User: User not found - ", data["primaryEmail"])
         elif headers["X-Goog-Resource-State"] == "added":
             print("Add User: ", data["primaryEmail"])
-            create_membership(data, network, member_count, False)
+            create_membership.delay(data, network, member_count, invite=ip.config["invite"])
 
         return Response({'message': "Success"}, status=status.HTTP_200_OK)

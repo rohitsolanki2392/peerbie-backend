@@ -126,7 +126,7 @@ class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
         current_plan = NetworkCurrentPlan.objects.filter(network=obj).first()
 
         trial_end = 0
-        if current_plan.subscription_template and obj.subscription_template.trial_period == 0:
+        if current_plan.subscription_template and current_plan.subscription_template.trial_period == 0:
             trial_end = 0
         if current_plan.trial_end:
             if current_plan.trial_end > datetime.now():

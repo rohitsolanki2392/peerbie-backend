@@ -124,6 +124,8 @@ class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
 
     def get_subscription(self, obj):
         current_plan = NetworkCurrentPlan.objects.filter(network=obj).first()
+        if not current_plan:
+            return {}
 
         trial_end = 0
         if current_plan.subscription_template and current_plan.subscription_template.trial_period == 0:

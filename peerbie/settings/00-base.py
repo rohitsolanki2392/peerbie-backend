@@ -500,33 +500,6 @@ SOCIAL_AUTH_SAML_SUPPORT_CONTACT = {
     "emailAddress": "hello@peerbie.com"
 }
 
-SOCIAL_AUTH_SAML_ENABLED_IDPS = {
-    "f1f72d60-33d7-448d-b3a0-8df514895727": {
-        "entity_id": "https://accounts.google.com/o/saml2?idpid=C016ib4rl",
-        "url": "https://accounts.google.com/o/saml2/idp?idpid=C016ib4rl",
-        'attr_user_permanent_id': 'name_id',
-        'attr_username': 'name_id',
-        'attr_email': 'name_id',
-        "x509cert": """-----BEGIN CERTIFICATE-----
-MIIDdDCCAlygAwIBAgIGAXscLeAJMA0GCSqGSIb3DQEBCwUAMHsxFDASBgNVBAoTC0dvb2dsZSBJ
-bmMuMRYwFAYDVQQHEw1Nb3VudGFpbiBWaWV3MQ8wDQYDVQQDEwZHb29nbGUxGDAWBgNVBAsTD0dv
-b2dsZSBGb3IgV29yazELMAkGA1UEBhMCVVMxEzARBgNVBAgTCkNhbGlmb3JuaWEwHhcNMjEwODA2
-MTU1NjEyWhcNMjYwODA1MTU1NjEyWjB7MRQwEgYDVQQKEwtHb29nbGUgSW5jLjEWMBQGA1UEBxMN
-TW91bnRhaW4gVmlldzEPMA0GA1UEAxMGR29vZ2xlMRgwFgYDVQQLEw9Hb29nbGUgRm9yIFdvcmsx
-CzAJBgNVBAYTAlVTMRMwEQYDVQQIEwpDYWxpZm9ybmlhMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A
-MIIBCgKCAQEA4zASa/hQCWLI0ZXd+I2K4i5XYHPn0ZQxYBGAUNpt/6bvyoDaOYzZXBDHGXxVh0kp
-5Uon1v3oQg9SMwGEftXdDnl6sTNnXRiTg4Fak2fowWuPGnTvFrIyZPLyannEGXseehZwM7kfbU7+
-tF34vB++0rh21XbtkqOLN7+6x+6u7SLHixRMBXwIAE5sGjxyOytXG3nHyNuHp8N6r+v/W8mDvTRf
-HJMIBSRc2mc0nMpfsQNBk+0Vt/gtMo98bwcjJDGWc5lohVw8i0o6obiwSlbcSWTmCxyet+FDByP2
-rwCdu8Pv9SFECgEvF7pZkwXoI6Na/7VIj40bWoiJB0/JQlEKkQIDAQABMA0GCSqGSIb3DQEBCwUA
-A4IBAQAuSdvmx1qXataE3wTlonv0v6zYBciKkEP2Z+lL1cuxV5mf1xK/ebSWsbDAjmnJ+f96UfML
-c3l82nPHM5VjMSqqX8jV1D+QLHXFrJtP5kDxy05kpPrHIfBk3ZQYCMFtK0Huqdl0cNxP2t7KDw3U
-K5HjOTlxGZlpe/UvtnjeBu2Nr9QeNRc6EjaD4gzVAWMNSLdy5BMVL1lNeWS02jY7suQZ5Se6xFUQ
-ltluijFkOXCAEDfEOr93vp5NkIqcCzkVNqBEH/+mlnXQbj1wLPcifSlCGZ0wqjR1VHmlnX8iUdHp
-INMJcsdCubQsF/IU5i+XNwjTkTXXnyanS2t8oGSMcH3B
------END CERTIFICATE-----""",
-    }
-}
 
 SOCIAL_AUTH_SAML_SECURITY_CONFIG = {
     "wantAttributeStatement": False
@@ -540,3 +513,16 @@ SOCIAL_AUTH_STRATEGY = 'utils.strategy.JWTDjangoStrategy'
 BASE_URL = "https://api.peerbie.com"
 
 WEB_URL = "https://my.peerbie.com"
+
+
+# Overriding pipeline to skip user auto registration 
+
+SOCIAL_AUTH_PIPELINE = (
+    'social_core.pipeline.social_auth.social_details',
+    'social_core.pipeline.social_auth.social_uid',
+    'social_core.pipeline.social_auth.auth_allowed',
+    'social_core.pipeline.social_auth.social_user',
+    'social_core.pipeline.social_auth.associate_user',
+    'social_core.pipeline.social_auth.load_extra_data',
+    'social_core.pipeline.user.user_details',
+)

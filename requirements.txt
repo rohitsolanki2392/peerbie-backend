@@ -21,7 +21,7 @@ django-modeltranslation==0.15
 django-storages==1.9.1
 djangorestframework==3.11.0
 djangorestframework-camel-case==1.1.2
-djangorestframework-simplejwt==4.4.0
+djangorestframework-simplejwt==4.5.0
 dnspython==1.16.0
 docx==0.2.4
 easy-thumbnails==2.7
@@ -92,7 +92,10 @@ whois==0.9.7
 zc.lockfile==2.0
 zipp==3.1.0
 inflect==4.1.0
-google-api-python-client==2.15.0 
-googleapis-common-protos==1.53.0 
-google-api-core==1.31.1
-msal==1.14.0
+google-api-core-2.3.2 
+google-api-python-client-2.33.0 
+google-auth-2.3.3
+msal==1.16.0
+python3-saml==1.12.0
+social-auth-app-django==5.0.0
+social-auth-core==4.1.0

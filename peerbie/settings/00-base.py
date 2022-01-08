@@ -97,9 +97,9 @@ TEMPLATES = [
 
 # Social Auth settings
 AUTHENTICATION_BACKENDS = [
+    'social_core.backends.saml.SAMLAuth',
     'django.contrib.auth.backends.ModelBackend',
     'users.auth.backend.CaseInsensitiveModelBackend',
-    'social_core.backends.saml.SAMLAuth',
 ]
 
 
@@ -506,7 +506,7 @@ SOCIAL_AUTH_SAML_SECURITY_CONFIG = {
 }
 
 
-SOCIAL_AUTH_LOGIN_REDIRECT_URL = 'https://my.peerbie.com/sso-auth'
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = 'https://my.peerbie.com/'
 
 SOCIAL_AUTH_STRATEGY = 'utils.strategy.JWTDjangoStrategy'
 
@@ -516,6 +516,7 @@ WEB_URL = "https://my.peerbie.com"
 
 
 # Overriding pipeline to skip user auto registration 
+
 
 SOCIAL_AUTH_PIPELINE = (
     'social_core.pipeline.social_auth.social_details',

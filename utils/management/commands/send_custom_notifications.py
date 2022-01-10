@@ -208,9 +208,11 @@ class Command(BaseCommand):
                             total_minutes = (time_diff.seconds // 60) % 60
                             if len(str(total_minutes)) == 1:
                                 total_minutes = '0%s' % total_minutes
-                            total_time = "%s.%s" % (total_hours, total_minutes)
+                            total_time = "%s.%s hours" % (total_hours, total_minutes)
+                            if total_hours == 0:
+                                total_time = "%s minutes" % total_minutes
                             comment_text = \
-                                _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
+                                _("Good Bye! I worked for %(total_time)s today and I have completed following tasks:") \
                                 % {'total_time': total_time}
                             # for todo in ToDo.objects.filter(uid__in=user_log.tasks_uids):
                             #     if todo.status != ToDo.Status.CLOSED.value:

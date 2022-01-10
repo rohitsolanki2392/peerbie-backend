@@ -551,7 +551,9 @@ class ToDoListView(BaseView):
                         if not p.assignee:
                             p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = ToDoSerializer(instance=todo)
-                return Response(serializer.data, status=status.HTTP_201_CREATED)
+                response = serializer.data
+                response['multiple_todos'] = [str(i.uid) for i in multiple_todos]
+                return Response(response, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
         else:

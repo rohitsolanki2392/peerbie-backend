@@ -1813,9 +1813,11 @@ class ActiveMembersListView(BaseView):
 
                     total_hours = time_diff.seconds // 3600
                     total_minutes = (time_diff.seconds // 60) % 60
-                    total_time = "%s.%s" % (total_hours, total_minutes)
+                    total_time = "%s.%s hours" % (total_hours, total_minutes)
+                    if total_hours == 0:
+                        total_time = "%s minutes" % total_minutes
                     comment_text = \
-                        _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
+                        _("Good Bye! I worked for %(total_time)s today and I have completed following tasks:") \
                         % {'total_time': total_time}
                 tasks_uids = []
                 for todo in ToDo.all_objects.filter(uid__in=todos_uid):

@@ -103,11 +103,7 @@ class ProjectsListView(BaseView):
             name = data.get('name')
             slug = slugify(name)
             archived = data.get('archived', False)
-
-            if not Project.active_objects.filter(slug=slug).exists():
-                project = Project(name=name, slug=slug)
-            else:
-                project = Project.active_objects.filter(slug=slug).first()
+            project = Project(name=name, slug=slug)
             if data.get('channel'):
                 if not Channel.objects.filter(uid=data.get('channel')).exists():
                     raise ErrorBadRequest("Invalid Channel")

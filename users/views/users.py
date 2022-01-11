@@ -973,3 +973,66 @@ class UnsubscribeView(TemplateView):
                 user.profile.save()
         messages.success(request, 'Abonelik iptali Başarılı')
         return self.get(request, *args, **kwargs)
+
+
+class PeerBieEmailConfirmView(TemplateView):
+    template_name = 'registration/password_reset_confirm.html'
+    token_generator = default_token_generator
+
+    @method_decorator(sensitive_post_parameters())
+    @method_decorator(never_cache)
+    def dispatch(self, *args, **kwargs):
+        assert 'uidb64' in kwargs and 'token' in kwargs
+
+        language = translation.get_language_from_request(self.request)
+        translation.activate(language)
+        self.request.LANGUAGE_CODE = translation.get_language()
+        self.validlink = False
+        self.user = self.get_user(kwargs['uidb64'])
+
+        if self.user is not None:
+            try:
+                if self.user.profile:
+                    language = self.user.profile.language.code
+                    if language not in ['en', 'tr']:
+                        language = 'tr'
+                    translation.activate(language)
+                    self.request.session[LANGUAGE_SESSION_KEY] = language
+                    self.request.LANGUAGE_CODE = language
+            except:
+                pass
+            token = kwargs['token']
+
+            if self.token_generator.check_token(self.user, token):
+                # Store the token in the session and redirect to the
+                # password reset form at a URL without the token. That
+                # avoids the possibility of leaking the token in the
+                # HTTP Referer header.
+                self.validlink = True
+                # redirect_url = self.request.path.replace(token, self.reset_url_token)
+                # return HttpResponseRedirect(redirect_url)
+
+        # Display the "Password reset unsuccessful" page.
+        return self.render_to_response(self.get_context_data())
+
+    def get_user(self, uidb64):
+        try:
+            # urlsafe_base64_decode() decodes to bytestring
+            uid = urlsafe_base64_decode(uidb64).decode()
+            user = UserModel._default_manager.get(pk=uid)
+        except (TypeError, ValueError, OverflowError, UserModel.DoesNotExist, ValidationError):
+            user = None
+        return user
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.validlink:
+            context['validlink'] = True
+        else:
+            context.update({
+                'form': None,
+                'title': _('Email Verification unsuccessful'),
+                'validlink': False,
+            })
+        return context
+

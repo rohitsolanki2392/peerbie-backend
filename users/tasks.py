@@ -9,9 +9,15 @@ from celery.task import task
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.contrib.gis.measure import D
+from django.contrib.sites.models import Site
+from django.contrib.sites.shortcuts import get_current_site
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
+from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from django.utils.translation import ugettext as _
 from django.utils import translation
 from django.contrib.staticfiles import finders
@@ -324,3 +330,58 @@ def update_visible_user_count(data):
         comment = Comment.objects.get(uid=content_uid)
         if user not in comment.visited_users.all():
             comment.visited_users.add(user)
+
+
+@task
+def send_email_re_verify_mail(username, email, language='tr'):
+
+    from_email = 'no-reply@peerbie.com'
+    user = User.objects.filter(username=username).first()
+    token_generator = PasswordResetTokenGenerator()
+    current_site = Site.objects.all()[0]
+    base_url = current_site.domain
+    site_name = current_site.name
+    domain = current_site.domain
+    c = {
+        'email': user.email,
+        'domain': domain,
+        'site_name': site_name,
+        'uid': urlsafe_base64_encode(force_bytes(user.pk)),
+        'user': user,
+        'token': token_generator.make_token(user),
+        'protocol': 'https',
+        'language': language
+    }
+    reset_url = reverse('email_reverify', kwargs={'uidb64': c.get('uid'), 'token': c.get('token')})
+    reset_url = '{0}?l={1}'.format(reset_url, language)
+    reset_url = "{0}{1}".format(domain, reset_url)
+    if not reset_url.startswith('http'):
+        reset_url = 'https://' + reset_url
+    template_name = 'email/email_template.html'
+    subject = "Eposta adresinizi doğrulayın"
+    image1 = 'https://media.peerbie.com/static/img/welcome_mail_1.png'
+    # image2 = 'https://media.peerbie.com/static/img/welcome_mail_2.png'
+    message_body2 = 'Yakın zamanda e-postanızı değiştirdiniz. Lütfen e-posta adresinizi buradan doğrulayın.'
+    btn_text = 'Şimdi doğrulayın'
+    en = language == 'en'
+    if en:
+        subject = "Verify Your Email!"
+        # image2 = 'https://media.peerbie.com/static/img/welcome_mail_2_en.png'
+        btn_text = 'Verify now'
+        message_body2 = 'You have changed your email recently. Please verify your email here.'
+
+    data = {
+        "en": en,
+        "email": email,
+        "title_message": subject,
+        "message_body1": '',
+        "message_body2": message_body2,
+        "btn_text": btn_text,
+        "btn_url": reset_url,
+        "image1": image1,
+        "image2": None,
+    }
+    message = get_template(template_name).render(data)
+    msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()

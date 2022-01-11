@@ -23,7 +23,7 @@ from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEve
 from folders.views.todolists import ToDoListDetailView, SectionToDoListView
 from issues.views.todos import ToDoListView, ProjectToDoCountForDatesView, SectionToDosListView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
-    set_password_custom, PeerBiePasswordResetConfirmView
+    set_password_custom, PeerBiePasswordResetConfirmView, PeerBieEmailConfirmView
 from users.views.sso import SPoAuthView, GetSSOUrlView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
 from issues.views.projects import ProjectToDoListView, SectionProjectListView, \
@@ -101,6 +101,9 @@ urlpatterns = [
          name='password_reset_complete'),
     path('accounts/password/reset/done/', auth_views.PasswordResetDoneView.as_view(),
          name='password_reset_done'),
+
+    path('accounts/email/confirm/<uidb64>/<token>/', PeerBieEmailConfirmView.as_view(),
+         name='email_reverify'),
 
     path('accounts/presignup/', PreSignUpView.as_view(), name='pre-sign-up'),
     path('accounts/check_user/', CheckUserView.as_view(), name='check-user-exists'),

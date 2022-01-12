@@ -850,7 +850,7 @@ class PostForNetworkView(PostListView):
                 queryset = queryset.filter(content_privacy__icontains=search_pattern)
         # if offset == 0 and network.pinned_post_id and network.pinned_post not in queryset:
         #     queryset = Post.objects.filter(uid=network.pinned_post_id) | queryset
-        queryset = self.filter_results(queryset).with_pinned_post(network_uid)
+        queryset = self.filter_results(queryset).with_pinned_post(network_uid).filter(visible_users=self.user)
 
         if near:
             try:

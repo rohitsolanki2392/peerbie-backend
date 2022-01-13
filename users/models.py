@@ -492,6 +492,7 @@ class Profile(models.Model, CacheableMixin):
     stripe_account_dump = models.TextField(blank=True, null=True)
     timezone = models.CharField(max_length=30, null=True, blank=True)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
+    email_verified = models.BooleanField(default=True)
 
     # AD user provisioning
     azure_ad_user_id = models.TextField(blank=True, null=True)
@@ -1002,10 +1003,28 @@ def clean_mongo_entry(sender, instance, *args, **kwargs):
     delete_user_info_from_mongo.delay(instance.id)
 
 
+def send_email_verification(sender, instance, created, raw, **kwargs):
+    """Send a verification email if users email is changed"""
+    if created:
+        changed_email = True
+    else:
+        user = User.objects.get(id=instance.id)
+        changed_email = user.email == instance.email
+    if changed_email and hasattr(instance, 'profile'):
+        from users.tasks import send_email_re_verify_mail
+        try:
+            instance.profile.email_verified = False
+            instance.profile.save()
+            language = instance.profile.language.code if instance.profile and instance.profile.language else "tr"
+            send_email_re_verify_mail.delay(instance.username, instance.email, language)
+        except  :
+            pass
+
 
 post_save.connect(create_profile, sender=User, dispatch_uid='users.models.create_profile')
 post_save.connect(assign_to_group, sender=User, dispatch_uid='users.models.assign_to_group')
 post_save.connect(create_signup_credit, sender=User, dispatch_uid='users.models.create_signup_credit')
+post_save.connect(send_email_verification, sender=User, dispatch_uid='users.models.verify_changed_email')
 post_delete.connect(clean_mongo_entry, sender=User, dispatch_uid='users.models.clean_mongo_entry')
 
 

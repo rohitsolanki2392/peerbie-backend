@@ -43,7 +43,7 @@ from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, PasswordResetToken
 from networks.models import Member, Network
 from users.forms import ProfileForm, PeerPasswordResetForm, UserModel
-from users.tasks import create_user_identity_in_mongo
+from users.tasks import create_user_identity_in_mongo, verify_email
 from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
 
@@ -976,7 +976,7 @@ class UnsubscribeView(TemplateView):
 
 
 class PeerBieEmailConfirmView(TemplateView):
-    template_name = 'registration/password_reset_confirm.html'
+    template_name = 'registration/email_verification_done.html'
     token_generator = default_token_generator
 
     @method_decorator(sensitive_post_parameters())
@@ -1009,6 +1009,7 @@ class PeerBieEmailConfirmView(TemplateView):
                 # avoids the possibility of leaking the token in the
                 # HTTP Referer header.
                 self.validlink = True
+                verify_email.delay(self.user.id)
                 # redirect_url = self.request.path.replace(token, self.reset_url_token)
                 # return HttpResponseRedirect(redirect_url)
 
@@ -1027,11 +1028,17 @@ class PeerBieEmailConfirmView(TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         if self.validlink:
-            context['validlink'] = True
+            context.update({
+                'form': None,
+                'title': _('Email Verification Success'),
+                'message': _('You have successfully verified the email.'),
+                'validlink': False,
+            })
         else:
             context.update({
                 'form': None,
                 'title': _('Email Verification unsuccessful'),
+                'message': _('Please check the link. The verification link is broken or expired.'),
                 'validlink': False,
             })
         return context

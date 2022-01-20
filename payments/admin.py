@@ -140,13 +140,15 @@ class NetworkPlanAdmin(admin.ModelAdmin):
                 subscription_period=subscription_period, payment_id=None, is_trial=True)
 
             messages.info(request, response)
-        if 'termination_date' in form.changed_data:
+        elif 'termination_date' in form.changed_data:
             response = obj.extend_trial(obj.termination_date)
             messages.info(request, response)
-        if 'renewable_date' in form.changed_data:
+        elif 'renewable_date' in form.changed_data:
             response = obj.extend_trial(obj.renewable_date)
             messages.info(request, response)
-
+        elif 'number_of_seats' in form.changed_data:
+            response = obj.update_subscription(obj.number_of_seats, None)
+            messages.info(request, response)
         super().save_model(request, obj, form, change)
 
     def queryset(self, request):

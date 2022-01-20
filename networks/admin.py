@@ -27,6 +27,7 @@ from issues.models import ToDo
 from folders.models import Folder
 from geo.models import Timezone, Country, City
 from utils.views.branchio import generate_branch_io_share_url
+from utils.helpers import update_visible_users_with_member_creation
 
 DEFAULT_FROM_EMAIL = getattr(settings, 'DEFAULT_FROM_EMAIL')
 logger = logging.getLogger('important')
@@ -252,6 +253,7 @@ class NetworkAdmin(admin.ModelAdmin):
                 form.save_m2m_relations(network)
                 member = Member(user=network.admin, network=network, state=Member.States.Active.value)
                 member.save()
+                update_visible_users_with_member_creation.delay(member.uid, channel_uid=None)
                 folder = Folder.objects.get_or_create(
                     name=_('My Favorites'), network=member.network,
                     user=member.user, collaboration=False, visible=False)[0]

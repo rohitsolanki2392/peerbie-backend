@@ -18,7 +18,7 @@ from ..models import Network, Member, Channel, ChannelMember
 from ..forms import ChannelForm
 # from users.models import ContactInformation, Tag
 from ..serializers import ChannelSerializer, ChannelMemberSerializer, MemberSerializer
-# from utils.helpers import get_privacy_filtered_results
+from utils.helpers import update_visible_users_with_member_creation
 
 
 WEBUSERNAME = settings.WEBUSERNAME
@@ -152,6 +152,7 @@ class ChannelListView(BaseView):
             channel_member.delete_from_cache()
             channel_member.member.delete_from_cache()
             channel_member.member.user.profile.delete_from_cache()
+            update_visible_users_with_member_creation.delay(member.uid, channel_uid=channel.uid)
             Post.create_channel_post(channel)
             # inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
             # channel_member.create_inappnotifications(inappnotification_type, user=self.user)
@@ -328,6 +329,7 @@ class ChannelMemberListView(BaseView):
                             channel_member = ChannelMember(
                                 channel=channel, member=member, state=ChannelMember.States.Active.value, type=action)
                             channel_member.save()
+                            update_visible_users_with_member_creation.delay(member.uid, channel_uid=channel.uid)
 
                             if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
                                                      context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
@@ -388,6 +390,7 @@ class ChannelMemberListView(BaseView):
                         channel_member = ChannelMember(channel=channel, member=member,
                                                        state=ChannelMember.States.Active.value, type=action)
                         channel_member.save()
+                        update_visible_users_with_member_creation.delay(member.uid, channel_uid=channel.uid)
                         inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
                         channel_member.create_inappnotifications(inappnotification_type, user=self.user)
                     else:
@@ -399,6 +402,8 @@ class ChannelMemberListView(BaseView):
                     channel_member = ChannelMember(channel=channel, member=member,
                                                    state=ChannelMember.States.Active.value)
                     channel_member.save()
+                    update_visible_users_with_member_creation.delay(member.uid, channel_uid=channel.uid)
+
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
                     channel_member.create_inappnotifications(inappnotification_type, user=self.user)
                 else:
@@ -408,6 +413,8 @@ class ChannelMemberListView(BaseView):
                     channel_member = ChannelMember(channel=channel, member=member,
                                                    state=ChannelMember.States.Requested.value)
                     channel_member.save()
+                    update_visible_users_with_member_creation.delay(member.uid, channel_uid=channel.uid)
+
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member-request')
                     channel_member.create_inappnotifications(inappnotification_type, user=self.user)
                 else:
@@ -418,6 +425,8 @@ class ChannelMemberListView(BaseView):
                     channel_member = ChannelMember(channel=channel, member=member,
                                                    state=ChannelMember.States.Active.value)
                     channel_member.save()
+                    update_visible_users_with_member_creation.delay(member.uid, channel_uid=channel.uid)
+
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
                     channel_member.create_inappnotifications(inappnotification_type, user=self.user)
                 else:
@@ -504,6 +513,8 @@ class ChannelMemberUserListView(BaseView):
             raise ErrorContentArchived()
         channel_member = ChannelMember(channel=channel, member=member)
         channel_member.save()
+        update_visible_users_with_member_creation.delay(member.uid, channel_uid=channel.uid)
+
         if channel_member.state == ChannelMember.States.Active.value:
             inappnotification_type = InAppNotificationType.objects.get(slug='new-channel-member')
             channel_member.create_inappnotifications(inappnotification_type, user=self.user)

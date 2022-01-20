@@ -45,6 +45,7 @@ from network_settings.models import GROUP_ROLES
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from users.models import get_user_full_name
 from utils.cache.utils import cached
+# from networks.signals import update_new_member, update_new_channel_member
 
 # SERVICES_ORDER = list(Service.objects.all().values_list('slug', flat=True))
 
@@ -1486,3 +1487,7 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
 
     delete_user_info_from_mongo.delay(member.user_id, str(member.network_id))
     create_user_identity_in_mongo.delay(member.user_id, insert=False)
+
+
+# post_save.connect(update_new_member, sender=Member)
+# post_save.connect(update_new_channel_member, sender=ChannelMember)

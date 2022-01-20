@@ -19,6 +19,7 @@ from django.urls import reverse
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.contrib.contenttypes.models import ContentType
+from django.db.models.expressions import F
 # from django_extensions import logging
 # from generic.models import Like, Comment
 from networks.models import ChannelMember, Channel, Member
@@ -607,3 +608,52 @@ def update_visible_users(content):
         user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
         content.visible_users.add(content.user)
+
+
+@task
+def update_visible_users_with_member_creation(member_uid, channel_uid):
+    member = Member.objects.get(uid=member_uid)
+    network = member.network
+    posts = network.posts_network.exclude(visible_users=member.user)
+    posts = get_privacy_filtered_results(member, posts, member.user, channel_uid)
+
+    for content in posts:
+        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))
+        posts.update(modifed=F('created'))
+
+    folders = network.folders.exclude(visible_users=member.user)
+    folders = get_privacy_filtered_results(member, folders, member.user, channel_uid)
+    for content in folders:
+        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))
+
+    issues = network.network_issue.exclude(visible_users=member.user)
+    issues = get_privacy_filtered_results(member, issues, member.user, channel_uid)
+    for content in issues:
+        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))
+
+    products = network.network_products.exclude(visible_users=member.user)
+    products = get_privacy_filtered_results(member, products, member.user, channel_uid)
+    for content in products:
+        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))
+
+    projects = network.network_project.exclude(visible_users=member.user)
+    projects = get_privacy_filtered_results(member, projects, member.user, channel_uid)
+    for content in projects:
+        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))
+
+    todos = network.network_todo.exclude(visible_users=member.user)
+    todos = get_privacy_filtered_results(member, todos, member.user, channel_uid)
+    for content in todos:
+        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))
+
+    customers = network.network_customer.exclude(visible_users=member.user)
+    customers = get_privacy_filtered_results(member, customers, member.user, channel_uid)
+    for content in customers:
+        user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
+        content.visible_users.set(User.objects.filter(id__in=user_ids))

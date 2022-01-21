@@ -475,6 +475,7 @@ class ToDoListView(BaseView):
                             user = User.objects.get(username=mentioned_user)
                             if user not in todo.mentioned_users.all():
                                 todo.mentioned_users.add(user)
+                multiple_todos_uids = [todo.uid]
 
                 multiple_todos = [todo]
                 if valid_assigned_users:
@@ -505,6 +506,7 @@ class ToDoListView(BaseView):
                     new_todo.share_url = generate_branch_io_share_url(new_todo)
                     new_todo.saved_from = 'issues/views/todos/ln:506'
                     new_todo.save()
+                    multiple_todos_uids.append(new_todo.uid)
                     image_saved = False
                     attachment_type = data.get('attachment_type', None)
                     if data.get('images', None):
@@ -552,7 +554,7 @@ class ToDoListView(BaseView):
                             p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = ToDoSerializer(instance=todo)
                 response = serializer.data
-                response['multiple_todos'] = set([str(i.uid) for i in multiple_todos])
+                response['multiple_todos'] = multiple_todos_uids
                 return Response(response, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -1218,6 +1220,7 @@ class ToDoForUserListView(BaseView):
                                 todo.mentioned_users.add(user)
 
                 multiple_todos = [todo]
+                multiple_todos_uids = [todo.uid]
                 if valid_assigned_users:
                     assigned_user = valid_assigned_users.pop()
                     todo.assignee = assigned_user
@@ -1243,6 +1246,7 @@ class ToDoForUserListView(BaseView):
                     new_todo.share_url = generate_branch_io_share_url(new_todo)
                     new_todo.saved_from = 'issues/views/todos/ln:1238'
                     new_todo.save()
+                    multiple_todos_uids.append(new_todo.uid)
                     image_saved = False
                     attachment_type = data.get('attachment_type', None)
                     if data.get('images', None):
@@ -1280,7 +1284,7 @@ class ToDoForUserListView(BaseView):
                         p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = ToDoSerializer(instance=todo)
                 response = serializer.data
-                response['multiple_todos'] = set([str(i.uid) for i in multiple_todos])
+                response['multiple_todos'] = multiple_todos_uids
                 return Response(response, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

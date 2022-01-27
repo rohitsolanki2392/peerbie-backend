@@ -233,6 +233,7 @@ class PreSignUpView(BaseView):
             else:
                 peerbie_url = '"https://peerbie.com/'
             context = {
+                'email': email,
                 'subject': _('Membership, email verification'),
                 'confirm_text': _("Please confirm your email address."),
                 'thanks': _("- Thanks"),

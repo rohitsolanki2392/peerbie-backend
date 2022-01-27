@@ -8,6 +8,8 @@ from datetime import datetime
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
 from django.db.models import Q
+from validate_email import validate_email
+
 
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
@@ -23,6 +25,7 @@ from notifications.models import InAppNotificationType
 from users.serializers import ProfileSerializer
 from networks.tasks import membership_verification_sms
 from rest_framework_simplejwt.tokens import RefreshToken
+from users.tasks import send_verification_email
 
 
 logger = logging.getLogger('user registration')
@@ -197,6 +200,8 @@ class PreSignUpView(BaseView):
         country_code = self.data.get('country_code', None)
         phone_number = self.data.get('phone', None)
         email = self.data.get('email', None)
+        if email:
+            platform = 'web'
         if platform == 'phone':
             if not (phone_number and country_code):
                 raise ErrorBadRequest(_("Invalid Phone number"))
@@ -216,6 +221,28 @@ class PreSignUpView(BaseView):
         else:
             if not email:
                 raise ErrorBadRequest(_("Invalid email"))
+            if not validate_email(email):
+                raise ErrorBadRequest(_("Please provide a valid email adddress. (validation failed)"))
+            if User.objects.filter(username=email).exists():
+                raise ErrorBadRequest(_("User with email already exists"))
+            verification_code = str(randint(100000, 999999))
+            from django.utils.safestring import mark_safe
+            language = self.data.get('l')
+            if language and 'tr' in language:
+                peerbie_url = 'https://tr.peerbie.com/'
+            else:
+                peerbie_url = '"https://peerbie.com/'
+            context = {
+                'subject': _('Membership, email verification'),
+                'confirm_text': _("Please confirm your email address."),
+                'thanks': _("- Thanks"),
+                'verification_code': verification_code,
+                'find_more': _("By the way if you're wondering where you can find more of this"),
+                'visit': mark_safe(_("visit %(peerbie_url)s ") % {'peerbie_url': ''}),
+                'peerbie_url': peerbie_url,
+                'footer': _("Sent by Peerbie app %(email)s ") % {'email': 'hello@peerbie.com'},
+            }
+            send_verification_email.delay(context, email)
             return Response({'status': 'success'})
 
 

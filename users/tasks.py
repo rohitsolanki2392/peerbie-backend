@@ -326,3 +326,13 @@ def update_visible_user_count(data):
         comment = Comment.objects.get(uid=content_uid)
         if user not in comment.visited_users.all():
             comment.visited_users.add(user)
+
+
+@task
+def send_verification_email(context, email):
+    from_email = 'no-reply@peerbie.com'
+
+    message = get_template('email/email_otp.html').render(context)
+    msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()

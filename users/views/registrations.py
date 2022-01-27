@@ -18,7 +18,7 @@ from api.views import BaseView
 from api.exceptions import ErrorBadRequest
 from geo.models import Locale, City, Country
 from users.forms import UserSignupForm
-from users.models import Profile, ContactInformation
+from users.models import Profile, ContactInformation, PartnerStackProfile
 from generic.models import Invite
 from notifications.models import InAppNotificationType
 
@@ -263,3 +263,17 @@ class CheckUserView(BaseView):
                 message = _("User doesn't exists")
 
         return Response({'message': message})
+
+
+class PatnerStackSignUpView(BaseView):
+    permission_classes = (AllowAny,)
+
+    def post(self, request):
+        first_name = self.data.get('first_name', None)
+        last_name = self.data.get('last_name', None)
+        email = self.data.get('email', None)
+
+        if email and not PartnerStackProfile.objects.filter(email=email).exists():
+            profile = PartnerStackProfile(email=email, first_name=first_name, last_name=last_name)
+            profile.save()
+        return Response({'status': 'success'})

@@ -907,6 +907,14 @@ class PasswordResetToken(models.Model):
     #     db_table = 'users_password_token'
 
 
+class PartnerStackProfile(models.Model):
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    email = models.EmailField()
+    first_name = models.CharField(null=True, blank=True, max_length=256)
+    last_name = models.CharField(null=True, blank=True, max_length=256)
+
+
 # Signal handling
 def create_profile(sender, instance, created, raw, **kwargs):
     """Fleshes out the profile for the newly created user"""
@@ -974,7 +982,6 @@ def clean_mongo_entry(sender, instance, *args, **kwargs):
     from users.tasks import delete_user_info_from_mongo
 
     delete_user_info_from_mongo.delay(instance.id)
-
 
 
 post_save.connect(create_profile, sender=User, dispatch_uid='users.models.create_profile')

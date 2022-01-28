@@ -84,7 +84,7 @@ from issues.serializers import ProductSerializer, ProjectSerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
 from generic.serializers import RequestSerializer
 from utils.views.branchio import generate_branch_io_share_url
-from utils.helpers import get_tokens_for_user
+from utils.helpers import get_tokens_for_user, update_visible_users_with_member_creation
 from issues.serializers import ToDoSerializer
 from payments.serializers import CurrentPlanSerializer, \
     CurrentPlanSerializerForNormalUser
@@ -288,6 +288,7 @@ class NetworkListView(generics.GenericAPIView):
             elif state and state.isdigit() and int(state) in Member.States.as_values():
                 member.state = int(state)
             member.save()
+            update_visible_users_with_member_creation.delay(member.uid, channel_uid=None)
 
             folder = Folder.objects.get_or_create(
                 name=_('My Favorites'), network=member.network,

@@ -4,6 +4,8 @@ from celery.decorators import task
 from django.core.mail import EmailMessage, send_mail
 from django.template.loader import get_template
 
+from payments.partnerstack_helpers import PartnerStack
+
 
 @task
 def send_sales_mail(network_name, admin_name, admin_phone, admin_email,
@@ -98,7 +100,13 @@ def send_invoice_email(data):
 
         if payment_status == "Failed":
             message_body2 = "IMPORTANT: Automatic Payment Was failed. Please update your card or pay using the link in the invoice attached."
-
+        else:
+            try:
+                PartnerStack().create_transaction(user_email=email,
+                                                  amount=amount_paid, product=subscription_id,
+                                                  currency=invoice_obj.get('currency'))
+            except:
+                pass
         subject = "PeerBie MyWork Payments {0}".format(payment_status)
         message_body1 = "Your PeerBie MyWork Workspace {0} invoice is available. " \
                         "Please find the PDF document <a href='{1}'>here</a> .".format(interval, invoice_url)

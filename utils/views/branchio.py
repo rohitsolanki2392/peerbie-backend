@@ -3,7 +3,7 @@ from django.conf import settings
 from folders.models import Folder
 from posts.models import Post, PostAttachment
 from networks.models import Channel, Network
-from issues.models import Issue, Attachment
+from issues.models import Issue, Attachment, ToDo, Customer
 
 
 def generate_branch_io_share_url(content):
@@ -16,7 +16,7 @@ def generate_branch_io_share_url(content):
         network = content
         network_id = str(content.uid)
 
-    branch_key = canonical_identifier = name = description = image_url = desktop_url = None
+    branch_key = canonical_identifier = name = description = image_url = None
     if network_id in settings.BRANCH_IO:
         branch_key = settings.BRANCH_IO[network_id]
     else:
@@ -34,7 +34,7 @@ def generate_branch_io_share_url(content):
         description = content.body
         upload = PostAttachment.objects.filter(post=content, type=PostAttachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
-        desktop_url = "https://my.peerbie.com/posts/%s" % content_uid
+        # desktop_url = "https://my.peerbie.com/posts/%s" % content_uid
     if isinstance(content, Folder):
         canonical_identifier = "collections/%s" % content_uid
         name = content.name
@@ -44,34 +44,44 @@ def generate_branch_io_share_url(content):
         else:
             content_type = 'Collections'
         image_url = None
-        desktop_url = "https://my.peerbie.com/network/collection?id=%s" % content_uid
+        # desktop_url = "https://my.peerbie.com/network/collection?id=%s" % content_uid
     if isinstance(content, Channel):
         if int(content.access) == Channel.AccessTypes.External.value:
             canonical_identifier = "external-channels/%s" % content_uid
             content_type = 'External-Channels'
-            desktop_url = "https://my.peerbie.com/network/view-external-channel?id=%s" % content_uid
+            # desktop_url = "https://my.peerbie.com/network/view-external-channel?id=%s" % content_uid
         else:
             canonical_identifier = "channels/%s" % content_uid
             content_type = 'Channels'
-            desktop_url = "https://my.peerbie.com/network/view-channel?id=%s" % content_uid
+            # desktop_url = "https://my.peerbie.com/network/view-channel?id=%s" % content_uid
         name = content.name
         description = content.description
         image_url = content.logo.url if content.logo else None
     if isinstance(content, Issue):
         canonical_identifier = "issues/%s" % content_uid
         name = content.title
-        if content.type == Issue.Types.TODO.value:
-            content_type = 'ToDo'
-            desktop_url = "https://my.peerbie.com/network/issue?id=%s" % content_uid
-        elif content.type == Issue.Types.CUSTOMER.value:
-            content_type = 'Customer'
-            desktop_url = "https://my.peerbie.com/network/customers?id=%s" % content_uid
-        else:
-            content_type = 'Issue'
-            desktop_url = "https://my.peerbie.com/network/issue?id=%s" % content_uid
-
+        content_type = 'Issue'
+        # desktop_url = "https://my.peerbie.com/network/issue?id=%s" % content_uid
         description = content.description
         upload = Attachment.objects.filter(issue=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
+        image_url = upload.url if upload else None
+
+    if isinstance(content, ToDo):
+        canonical_identifier = "todos/%s" % content_uid
+        name = content.title
+        content_type = 'ToDo'
+        # desktop_url = "https://my.peerbie.com/network/todos?id=%s" % content_uid
+        description = content.description
+        upload = Attachment.objects.filter(todo=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
+        image_url = upload.url if upload else None
+
+    if isinstance(content, Customer):
+        canonical_identifier = "customers/%s" % content_uid
+        name = content.title
+        content_type = 'Customer'
+        # desktop_url = "https://my.peerbie.com/network/customers?id=%s" % content_uid
+        description = content.description
+        upload = Attachment.objects.filter(customer=content, type=Attachment.AttachmentTypes.PHOTO.value).first()
         image_url = upload.url if upload else None
 
     url = 'https://api2.branch.io/v1/url'
@@ -86,8 +96,8 @@ def generate_branch_io_share_url(content):
             "$og_image_url": image_url,
             "$og_image_width": 300,
             "$og_image_hight": 300,
-            #"$desktop_url": desktop_url,
-            #"$fallback_url": desktop_url,
+            # "$desktop_url": desktop_url,
+            # "$fallback_url": desktop_url,
             "$desktop_url": None,
             "$fallback_url": None,
             "contentType": content_type,

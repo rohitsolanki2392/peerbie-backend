@@ -932,6 +932,13 @@ class IdentityProvider(models.Model):
     def __str__(self):
         return "SP: %s User: %s Network: %s" % (self.provider, self.user, self.network)
 
+class PartnerStackProfile(models.Model):
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    email = models.EmailField()
+    first_name = models.CharField(null=True, blank=True, max_length=256)
+    last_name = models.CharField(null=True, blank=True, max_length=256)
+
 
 # Signal handling
 def create_profile(sender, instance, created, raw, **kwargs):

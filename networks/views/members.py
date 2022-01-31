@@ -33,7 +33,8 @@ from ..forms import NetworkMemberForm
 from ..tasks import membership_verification_email, membership_verification_sms, update_membership
 from payments.models import Reward, RewardTrigger, Transaction  # , DailyPoints
 from networks.serializers import MemberSerializer, MemberListSerializer, MemberBaseSerializer
-from utils.helpers import update_role_details, get_privacy_settings_filtered_results
+from utils.helpers import update_role_details, get_privacy_settings_filtered_results, \
+    update_visible_users_with_member_creation
 
 
 class MembershipListView(BaseView):
@@ -391,6 +392,7 @@ class UserMembershipDetailView(BaseView):
         member.user.profile.delete_from_cache()
         update_membership(str(member.uid))
         member.delete_from_cache()
+        update_visible_users_with_member_creation.delay(member.uid, channel_uid=None)
         # member = Member.objects.get(uid=member.uid)
         serializer = MemberSerializer(instance=member, network=member.network, user=member.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -637,6 +639,7 @@ class UserMembershipListView(BaseView):
                 member.delete_from_cache()
                 member.user.profile.delete_from_cache()
                 update_membership.delay(str(member.uid))
+                update_visible_users_with_member_creation.delay(member.uid, channel_uid=None)
                 serializer = MemberSerializer(instance=member, network=member.network, user=member.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:

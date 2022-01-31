@@ -74,7 +74,7 @@ from generic.serializers import CommentSerializer
 from uploads.views.uploads import GalleryListView
 # from uploads.models import Upload
 from folders.models import Folder, ToDoList
-from issues.models import Product, Project, ToDo, Issue
+from issues.models import Product, Project, ToDo, Issue, Customer
 from payments.models import NetworkCurrentPlan
 
 from networks.serializers import NetworkSerializer, MemberBaseSerializer
@@ -84,7 +84,7 @@ from issues.serializers import ProductSerializer, ProjectSerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
 from generic.serializers import RequestSerializer
 from utils.views.branchio import generate_branch_io_share_url
-from utils.helpers import get_tokens_for_user
+from utils.helpers import get_tokens_for_user, update_visible_users_with_member_creation
 from issues.serializers import ToDoSerializer
 from payments.serializers import CurrentPlanSerializer, \
     CurrentPlanSerializerForNormalUser
@@ -288,6 +288,7 @@ class NetworkListView(generics.GenericAPIView):
             elif state and state.isdigit() and int(state) in Member.States.as_values():
                 member.state = int(state)
             member.save()
+            update_visible_users_with_member_creation.delay(member.uid, channel_uid=None)
 
             folder = Folder.objects.get_or_create(
                 name=_('My Favorites'), network=member.network,
@@ -425,14 +426,16 @@ class NetworkDetailView(BaseView):
             result['membership'] = None
             if self.user and member_exists:
                 issues = Issue.objects.filter(user=OuterRef("user"), network=network)
+                todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
+                customers = Customer.objects.filter(user=OuterRef("user"), network=network)
                 activities = UserActivityLog.objects.filter(user=OuterRef("user"), network=network)
                 member = Member.objects.filter(user=self.user, network=network).select_related('member_role',
                                                                                                'member_role__role',
                                                                                                'network')
                 member = member.annotate(**{
-                    "tasksExists": Count(issues.filter(type=Issue.Types.TODO.value).only('pk')[:1]),
-                    "issuesExists": Count(issues.filter(type=Issue.Types.ISSUE.value).only('pk')[:1]),
-                    "customerExists": Count(issues.filter(type=Issue.Types.CUSTOMER.value).only('pk')[:1]),
+                    "tasksExists": Count(todos.only('pk')[:1]),
+                    "issuesExists": Count(issues.only('pk')[:1]),
+                    "customerExists": Count(customers.only('pk')[:1]),
                     "start_day": Count(activities.filter(start_time__date=date.today()).only('pk')[:1]),
                     "end_day": Count(activities.filter(end_time__date=date.today()).only('pk')[:1])
                 }).first()
@@ -1811,9 +1814,11 @@ class ActiveMembersListView(BaseView):
 
                     total_hours = time_diff.seconds // 3600
                     total_minutes = (time_diff.seconds // 60) % 60
-                    total_time = "%s.%s" % (total_hours, total_minutes)
+                    total_time = "%s.%s hours" % (total_hours, total_minutes)
+                    if total_hours == 0:
+                        total_time = "%s minutes" % total_minutes
                     comment_text = \
-                        _("Good Bye! I worked for %(total_time)s hours today and I have completed following tasks:") \
+                        _("Good Bye! I worked for %(total_time)s today and I have completed following tasks:") \
                         % {'total_time': total_time}
                 tasks_uids = []
                 for todo in ToDo.all_objects.filter(uid__in=todos_uid):

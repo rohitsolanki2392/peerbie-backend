@@ -1,7 +1,7 @@
 # from django.contrib.auth.models import User
 from django.contrib.postgres import fields
 from rest_framework import serializers
-from datetime import date
+from datetime import date, datetime
 
 from network_settings.models import Role
 from networks.models import Network, Member, ChannelMember, UserActivityLog, NetworkSSOConfig, Domain
@@ -15,6 +15,7 @@ from network_settings.serializers import SubscriptionTemplateSerializer
 from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
 from users.models import IdentityProvider
+from payments.models import NetworkCurrentPlan
 
 
 class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -48,7 +49,7 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
                   'subscription_templates', 'city_name', 'invite_only', 'name', 'points_earning',
                   'admin_username', 'membership_uid', 'share_url', 'sub_type', 'privacy_settings',
                   'points_table_privacy', 'points_table_privacy_as_slug', 'welcome', 'timezone',
-                  'coverage', 'status_change_notification', 'quick_messages')
+                  'coverage', 'status_change_notification', 'quick_messages', 'city_id', 'reminder_settings')
 
     def get_logo(self, obj):
         return UploadSerializer(obj.logo).data if obj.logo_id else None
@@ -106,17 +107,43 @@ class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
     pending_membership_count = serializers.SerializerMethodField()
     sub_type = serializers.CharField(source='get_sub_type')
     active_members_count = serializers.SerializerMethodField()
+    city_name = serializers.SerializerMethodField()
+    subscription = serializers.SerializerMethodField()
 
     class Meta:
         model = Network
         fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
                   'invite_only', 'validation_value', 'admin_username', 'roles', 'share_url',
                   'pending_membership_count', 'email', 'sub_type', 'active_members_count',
-                  'points_earning', 'privacy_settings',
+                  'points_earning', 'privacy_settings', 'city_name', 'city_id', 'subscription',
                   )
 
     def __init__(self, *args, **kwargs):
         super(NetworkBaseSerializer, self).__init__(*args, **kwargs)
+
+    def get_city_name(self, obj):
+        return obj.city.name if obj.city_id else None
+
+    def get_subscription(self, obj):
+        current_plan = NetworkCurrentPlan.objects.filter(network=obj).first()
+        if not current_plan:
+            return {}
+
+        trial_end = 0
+        if current_plan.subscription_template and current_plan.subscription_template.trial_period == 0:
+            trial_end = 0
+        if current_plan.trial_end:
+            if current_plan.trial_end > datetime.now():
+                trial_end = (current_plan.trial_end - datetime.now()).days
+
+        return {
+            'subscription_plan': current_plan.subscription_template.summarized
+            if current_plan.subscription_template else None,
+            'trial_end': trial_end,
+            'cancel_at': current_plan.cancel_at,
+            'purchased_plan': current_plan.subscription_created_date != current_plan.termination_request_date,
+            'renewable_date': current_plan.get_renewable_date()
+        }
 
     def get_logo(self, obj):
         return UploadSerializer(obj.logo).data if obj.logo_id else None
@@ -196,54 +223,6 @@ class MemberListSerializer(BaseModelSerializer):
             end_time__date=date.today()).exists()
 
 
-# class MemberListSerializer(serializers.ModelSerializer, BaseSerializer):
-#
-#     favorite_id = serializers.CharField(source='folder_id')
-#     role_slug = serializers.SerializerMethodField()
-#     # member_type = serializers.CharField(source='get_type_display')
-#     role = serializers.SerializerMethodField()
-#     my_todo_list_id = serializers.CharField(source='todolist_id')
-#     validation_method = serializers.SerializerMethodField()
-#     network = NetworkBaseSerializer()
-#     manager = serializers.SerializerMethodField()
-#     start_day = serializers.SerializerMethodField()
-#     end_day = serializers.SerializerMethodField()
-#
-#     def __init__(self, *args, **kwargs):
-#         self.network = kwargs.pop('network', None)
-#         self.user = kwargs.pop('user', None)
-#         super(MemberListSerializer, self).__init__(*args, **kwargs)
-#
-#     class Meta:
-#         model = Member
-#         fields = ('favorite_id', 'bio_line', 'uid', 'activity_notification_count',
-#                   'role_slug', 'member_type', 'visibility', 'state', 'role',
-#                   'my_todo_list_id', 'account_notification_count', 'availability_status',
-#                   'validation_method', 'network', 'paid', 'manager', 'start_day', 'end_day')
-#
-#     def get_role_slug(self, obj):
-#         return obj.member_role.role.slug if (obj.member_role and obj.member_role.role) else None
-#
-#     def get_role(self, obj):
-#         return obj.role.name if obj.role else None
-#
-#     def get_validation_method(self, obj):
-#         return obj.role.validation_method if obj.role else None
-#
-#     def get_manager(self, obj):
-#         return True if Member.objects.filter(manager=obj).exists() else False
-#
-#     def get_start_day(self, obj):
-#         return UserActivityLog.objects.filter(
-#             user=obj.user, network=obj.network,
-#             start_time__date=date.today()).exists()
-#
-#     def get_end_day(self, obj):
-#         return UserActivityLog.objects.filter(
-#             user=obj.user, network=obj.network,
-#             end_time__date=date.today()).exists()
-
-
 class MemberSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
@@ -309,64 +288,6 @@ class MemberSerializer(BaseModelSerializer):
         return UserActivityLog.objects.filter(
             user=obj.user, network=obj.network,
             end_time__date=date.today()).exists()
-
-
-# class MemberSerializer(serializers.ModelSerializer, BaseSerializer):
-#
-#     user = serializers.SerializerMethodField()
-#     # availabilityStatusChoices = serializers.SerializerMethodField(method_name='availability_status_choices')
-#     my_todo_list_id = serializers.CharField(source='todolist_id')
-#     member_role = serializers.SerializerMethodField(method_name='get_member_role')
-#     favorite_id = serializers.CharField(source='folder_id')
-#     # member_type = serializers.CharField(source='get_type_display')
-#     validation_method = serializers.SerializerMethodField()
-#     network = NetworkBaseSerializer()
-#     manager = serializers.SerializerMethodField()
-#     start_day = serializers.SerializerMethodField()
-#     end_day = serializers.SerializerMethodField()
-#
-#     def __init__(self, *args, **kwargs):
-#         self.network = kwargs.pop('network', None)
-#         self.user = kwargs.pop('user', None)
-#         super(MemberSerializer, self).__init__(*args, **kwargs)
-#
-#     class Meta:
-#         model = Member
-#         fields = ['uid', 'bio_line', 'formatted_role', 'member_role', 'my_relations',
-#                   'todolist_id', 'state', 'user', 'my_todo_list_id',
-#                   'favorite_id', 'member_type', 'availability_status', 'verification_email',
-#                   'validated', 'visibility', 'joined', 'posts_last_seen',
-#                   'validation_method', 'network', 'paid', 'manager', 'start_day', 'end_day', 'user',
-#                   'user_items'
-#                   ]
-#
-#     def get_user(self, obj):
-#         return UserSerializer(obj.user).data
-#
-#     @cached
-#     def get_member_role(self, obj):
-#         data = {}
-#         if obj.member_role:
-#             data = obj.member_role.role.summarized_for_user(obj.user, obj)
-#         data['info'] = obj.role_details
-#         return data
-#
-#     @cached
-#     def get_validation_method(self, obj):
-#         return obj.role.validation_method if obj.role else None
-#
-#     def get_manager(self, obj):
-#         return True if Member.objects.filter(manager=obj).exists() else False
-#
-#     def get_start_day(self, obj):
-#         return UserActivityLog.objects.filter(
-#             user=obj.user, network=obj.network,
-#             start_time__date=date.today()).exists()
-#
-#     def get_end_day(self, obj):
-#         return UserActivityLog.objects.filter(
-#             user=obj.user, network=obj.network,
-#             end_time__date=date.today()).exists()
 
 
 class MemberBaseSerializer(BaseModelSerializer):

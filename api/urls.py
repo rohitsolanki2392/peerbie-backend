@@ -25,7 +25,7 @@ from issues.views.todos import ToDoListView, ProjectToDoCountForDatesView, Secti
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
     set_password_custom, PeerBiePasswordResetConfirmView, PeerBieEmailConfirmView
 from users.views.sso import SPoAuthView, GetSSOUrlView
-from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView
+from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView, PatnerStackSignUpView
 from issues.views.projects import ProjectToDoListView, SectionProjectListView, \
     ProjectSectionListView, ProjectToDosOrderView, ProjectDuplicateView, ProjectSectionCountsView
 from issues.views.todos import ToDoCountForDatesView
@@ -109,6 +109,7 @@ urlpatterns = [
     path('accounts/check_user/', CheckUserView.as_view(), name='check-user-exists'),
     path('accounts/signup/', RegistrationView.as_view(),
          name='registration-signup'),
+    path('accounts/partnerstack/', PatnerStackSignUpView.as_view(), name='partnerstack-sign-up'),
 
     path('payments/', include('payments.urls', namespace='payments')),  # payments url
 

@@ -56,6 +56,11 @@ class DepartmentListView(BaseView):
             department.save()
             network.department.add(department)
 
+            queryset = network.department.all().order_by('name')
+            key = '%s_department_qs' % str(network_uid)
+            if key in cache:
+                cache.set(key, queryset)
+
             return Response(DepartmentSerializer(instance=department).data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)

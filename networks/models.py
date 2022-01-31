@@ -46,6 +46,7 @@ from network_settings.models import GROUP_ROLES, Domain
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from users.models import get_user_full_name
 from utils.cache.utils import cached
+# from networks.signals import update_new_member, update_new_channel_member
 
 # SERVICES_ORDER = list(Service.objects.all().values_list('slug', flat=True))
 
@@ -926,14 +927,14 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def user_items(self):
-        from issues.models import Issue
+        from issues.models import Issue, ToDo, Customer
         return {
-            'tasksExists': Issue.objects.filter(
-                type=Issue.Types.TODO.value, user=self.user, network=self.network).exists(),
+            'tasksExists': ToDo.objects.filter(
+                user=self.user, network=self.network).exists(),
             'issuesExists': Issue.objects.filter(
-                type=Issue.Types.ISSUE.value, user=self.user, network=self.network).exists(),
-            'customerExists': Issue.objects.filter(
-                type=Issue.Types.CUSTOMER.value, user=self.user, network=self.network).exists(),
+                user=self.user, network=self.network).exists(),
+            'customerExists': Customer.objects.filter(
+                user=self.user, network=self.network).exists(),
         }
 
     @property
@@ -1543,3 +1544,7 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
 
     delete_user_info_from_mongo.delay(member.user_id, str(member.network_id))
     create_user_identity_in_mongo.delay(member.user_id, insert=False)
+
+
+# post_save.connect(update_new_member, sender=Member)
+# post_save.connect(update_new_channel_member, sender=ChannelMember)

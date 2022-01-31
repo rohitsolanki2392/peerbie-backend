@@ -390,3 +390,11 @@ def send_email_re_verify_mail(username, email, language='tr'):
 def verify_email(user_id):
     """Verify email of a user."""
     Profile.objects.filter(user__id=user_id).update(email_verified=True)
+
+def send_verification_email(context, email):
+    from_email = 'no-reply@peerbie.com'
+
+    message = get_template('email/email_otp.html').render(context)
+    msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()

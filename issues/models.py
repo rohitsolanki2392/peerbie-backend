@@ -95,8 +95,8 @@ class Issue(models.Model, CacheableMixin):
 
     class Types(CustomEnum):
         ISSUE = 0
-        TODO = 1
-        CUSTOMER = 2
+        ENHANCEMENT = 1
+        FEATURE = 2
 
     class Status(CustomEnum):
         OPEN = 0
@@ -1124,13 +1124,13 @@ class ToDo(models.Model, CacheableMixin):
             if self.one_off and self.one_off > datetime.now():
                 past = False
         elif self.repeat_cycle == ToDo.RepeatCycles.DAILY.value:
-            if self.created.date() > today:
+            if self.created.date() >= today:
                 past = False
         elif self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
-            if self.created.date() > end_of_week:
+            if self.created.date() >= end_of_week:
                 past = False
         elif self.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
-            if self.created.date() > end_of_month:
+            if self.created.date() >= end_of_month:
                 past = False
         return past
 

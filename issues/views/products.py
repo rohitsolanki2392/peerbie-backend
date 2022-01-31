@@ -78,11 +78,7 @@ class ProductsListView(BaseView):
                     raise ErrorBadRequest("Invalid Channel")
                 else:
                     channel = Channel.objects.filter(uid=data.get('channel')).first()
-            if not Product.objects.filter(slug=slug).exists():
-                product = Product(name=name, slug=slug)
-            else:
-                product = Product.objects.filter(slug=slug).first()
-
+            product = Product(name=name, slug=slug)
             if data.get('custom_privacy'):
                 product.custom_privacy = data.get('custom_privacy')
 

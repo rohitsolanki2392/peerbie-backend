@@ -1016,7 +1016,7 @@ def send_email_verification(sender, instance, created, raw, **kwargs):
         changed_email = True
     else:
         user = User.objects.get(id=instance.id)
-        changed_email = user.email == instance.email
+        changed_email = user.email != instance.email
     if changed_email and hasattr(instance, 'profile'):
         from users.tasks import send_email_re_verify_mail
         try:

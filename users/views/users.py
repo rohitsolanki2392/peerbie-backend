@@ -27,6 +27,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from rest_framework_simplejwt.tokens import AccessToken
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework.permissions import AllowAny
 
 
 from api.views import BaseView
@@ -41,7 +43,7 @@ from notifications.models import UserNotification, UserContentNotification
 from users.models import Profile, ContactInformation, PasswordResetToken
 from networks.models import Member, Network
 from users.forms import ProfileForm, PeerPasswordResetForm, UserModel
-from users.tasks import create_user_identity_in_mongo
+from users.tasks import create_user_identity_in_mongo, verify_email
 from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
 
@@ -652,6 +654,22 @@ class ContactsListView(BaseView):
         return Response({'associated': len(associated), 'disassociated': len(disassociated)}, status=status.HTTP_200_OK)
 
 
+
+class CurrentUserView(BaseView):
+    """
+    Return logged in user info. This view is basically used in after sso loggin
+    """
+    permission_classes = (AllowAny,)
+
+    def get(self, request):
+        refresh = RefreshToken.for_user(request.user)
+        data = ProfileSerializer(instance=request.user.profile).data
+        data['refresh'] = str(refresh)
+        data['access'] = str(refresh.access_token)
+        data['expires'] = (datetime.now() + refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
+        return Response(data)
+
+
 class AuthTokenObtainPairView(TokenObtainPairView):
     serializer_class = AuthTokenObtainPairSerializer
 
@@ -955,3 +973,73 @@ class UnsubscribeView(TemplateView):
                 user.profile.save()
         messages.success(request, 'Abonelik iptali Başarılı')
         return self.get(request, *args, **kwargs)
+
+
+class PeerBieEmailConfirmView(TemplateView):
+    template_name = 'registration/email_verification_done.html'
+    token_generator = default_token_generator
+
+    @method_decorator(sensitive_post_parameters())
+    @method_decorator(never_cache)
+    def dispatch(self, *args, **kwargs):
+        assert 'uidb64' in kwargs and 'token' in kwargs
+
+        language = translation.get_language_from_request(self.request)
+        translation.activate(language)
+        self.request.LANGUAGE_CODE = translation.get_language()
+        self.validlink = False
+        self.user = self.get_user(kwargs['uidb64'])
+
+        if self.user is not None:
+            try:
+                if self.user.profile:
+                    language = self.user.profile.language.code
+                    if language not in ['en', 'tr']:
+                        language = 'tr'
+                    translation.activate(language)
+                    self.request.session[LANGUAGE_SESSION_KEY] = language
+                    self.request.LANGUAGE_CODE = language
+            except:
+                pass
+            token = kwargs['token']
+
+            if self.token_generator.check_token(self.user, token):
+                # Store the token in the session and redirect to the
+                # password reset form at a URL without the token. That
+                # avoids the possibility of leaking the token in the
+                # HTTP Referer header.
+                self.validlink = True
+                verify_email.delay(self.user.id)
+                # redirect_url = self.request.path.replace(token, self.reset_url_token)
+                # return HttpResponseRedirect(redirect_url)
+
+        # Display the "Password reset unsuccessful" page.
+        return self.render_to_response(self.get_context_data())
+
+    def get_user(self, uidb64):
+        try:
+            # urlsafe_base64_decode() decodes to bytestring
+            uid = urlsafe_base64_decode(uidb64).decode()
+            user = UserModel._default_manager.get(pk=uid)
+        except (TypeError, ValueError, OverflowError, UserModel.DoesNotExist, ValidationError):
+            user = None
+        return user
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.validlink:
+            context.update({
+                'form': None,
+                'title': _('Email Verification Success'),
+                'message': _('You have successfully verified the email.'),
+                'validlink': False,
+            })
+        else:
+            context.update({
+                'form': None,
+                'title': _('Email Verification unsuccessful'),
+                'message': _('Please check the link. The verification link is broken or expired.'),
+                'validlink': False,
+            })
+        return context
+

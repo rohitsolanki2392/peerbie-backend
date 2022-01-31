@@ -68,3 +68,29 @@ BRANCH_IO = {
 
 
 PAYMENTS_SCRIPTS_SECRET = '41e027c946a0437b8eb0978976800289'
+
+
+GOOGLE_OAUTH_REDIRECT_URI = "https://my.peerbie.com/oauth"
+GOOGLE_OAUTH_CLIENT_ID = "799824477656-jqj5s16vqlcv91nd0c3sh3orohhbfpee.apps.googleusercontent.com"
+GOOGLE_OAUTH_CLIENT_SECRET = "HugwRn-UuOttpsLw3zBonGsL"
+GOOGLE_OAUTH_SCOPE = ['https://www.googleapis.com/auth/admin.directory.user']
+GOOGLE_WEBHOOK_URL = "https://api.peerbie.com/alpha/gd-notifications/"
+
+# GOOGLE_OAUTH_AUTHORIZE_URL = ""
+
+AZURE_OAUTH_REDIRECT_URI = "https://my.peerbie.com/oauth"
+# AZURE_CLIENT_ID = "0a0e83e5-af1f-4997-80f0-d3ee0739214f"
+# AZURE_OBJECT_ID = "b273132d-8cfd-4c59-b3a3-b05114f1e83e"
+# AZURE_SCOPE = ["https://graph.microsoft.com/Directory.Read.All"]
+# AZURE_TENANT_ID = "e85c6c72-0f18-4845-9085-93907e35a230"
+# AZURE_CLIENT_SECRET = "aaJ7Q~y.uiyMtDq6iRoM4oYkFgeiDhhN9nh7O"
+
+
+AZURE_CLIENT_ID = "69ea8cde-afc9-44a6-8e2f-98822b061c37"
+AZURE_OBJECT_ID = "59f8740e-0907-46d7-920a-728440b30627"
+AZURE_SCOPE = ["https://graph.microsoft.com/Directory.Read.All"]
+AZURE_TENANT_ID = "e85c6c72-0f18-4845-9085-93907e35a230"
+AZURE_CLIENT_SECRET = "SZX7Q~rrrcBvn5rr0WfRkqgPQrZAN1ZokDcfM"
+
+ACS_URL = "https://api.peerbie.com/complete/saml/"
+IDENTITY_URL = "https://my.peerbie.com/network"

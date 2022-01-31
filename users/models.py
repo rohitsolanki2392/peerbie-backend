@@ -3,6 +3,7 @@ import json
 import uuid
 from datetime import datetime, timedelta
 from enum import Enum
+from googleapiclient import model
 
 import stripe
 from django.db import models
@@ -13,6 +14,7 @@ from utils.cache.mixins import CacheableMixin
 from utils.datastructures import SortedDict
 from django.db.models.signals import post_delete, post_save
 from django.utils.translation import ugettext as _
+from django.db.utils import DataError
 
 # from django.db.models.expressions import F
 from django.contrib.auth.models import User, Group
@@ -490,6 +492,10 @@ class Profile(models.Model, CacheableMixin):
     stripe_account_dump = models.TextField(blank=True, null=True)
     timezone = models.CharField(max_length=30, null=True, blank=True)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
+    email_verified = models.BooleanField(default=True)
+
+    # AD user provisioning
+    azure_ad_user_id = models.TextField(blank=True, null=True)
 
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username
@@ -907,6 +913,25 @@ class PasswordResetToken(models.Model):
     #     db_table = 'users_password_token'
 
 
+class IdentityProvider(models.Model):
+
+    class Providers(CustomEnum):
+        GOOGLE = 'google'
+        AZURE_AD = 'azure'
+
+    provider = models.CharField(max_length=50, blank=True, choices=Providers.as_user_friendly(), default='-')
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    network = models.ForeignKey('networks.Network', on_delete=models.CASCADE)
+    token_info = JSONField(null=True, blank=True)
+    delta_link = models.TextField(null=True, blank=True)
+    config = JSONField(null=True, blank=True)
+    last_sync = models.DateTimeField(null=True, blank=True)
+    in_progress = models.BooleanField(default=False)
+    created = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return "SP: %s User: %s Network: %s" % (self.provider, self.user, self.network)
+
 class PartnerStackProfile(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
@@ -938,8 +963,9 @@ def create_profile(sender, instance, created, raw, **kwargs):
             contact.last_name = instance.last_name
         contact.save()
         if not instance.first_name and not instance.last_name:
-            instance.first_name = instance.username.replace(instance.username[:8], '*' * 8)
-            instance.save()
+            if len(instance.username) < 31:
+                instance.first_name = instance.username.replace(instance.username[:8], '*' * 8)
+                instance.save()
 
         profile = Profile(user=instance, contact=contact)
         profile.save()
@@ -984,9 +1010,28 @@ def clean_mongo_entry(sender, instance, *args, **kwargs):
     delete_user_info_from_mongo.delay(instance.id)
 
 
+def send_email_verification(sender, instance, created, raw, **kwargs):
+    """Send a verification email if users email is changed"""
+    if created:
+        changed_email = True
+    else:
+        user = User.objects.get(id=instance.id)
+        changed_email = user.email == instance.email
+    if changed_email and hasattr(instance, 'profile'):
+        from users.tasks import send_email_re_verify_mail
+        try:
+            instance.profile.email_verified = False
+            instance.profile.save()
+            language = instance.profile.language.code if instance.profile and instance.profile.language else "tr"
+            send_email_re_verify_mail.delay(instance.username, instance.email, language)
+        except  :
+            pass
+
+
 post_save.connect(create_profile, sender=User, dispatch_uid='users.models.create_profile')
 post_save.connect(assign_to_group, sender=User, dispatch_uid='users.models.assign_to_group')
 post_save.connect(create_signup_credit, sender=User, dispatch_uid='users.models.create_signup_credit')
+post_save.connect(send_email_verification, sender=User, dispatch_uid='users.models.verify_changed_email')
 post_delete.connect(clean_mongo_entry, sender=User, dispatch_uid='users.models.clean_mongo_entry')
 
 

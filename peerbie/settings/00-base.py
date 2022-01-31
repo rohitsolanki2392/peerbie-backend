@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.gis',
     'django.contrib.sites',
+    'social_django',
     'modeltranslation',
     'rest_framework',
     'corsheaders',
@@ -96,9 +97,11 @@ TEMPLATES = [
 
 # Social Auth settings
 AUTHENTICATION_BACKENDS = [
+    'social_core.backends.saml.SAMLAuth',
     'django.contrib.auth.backends.ModelBackend',
     'users.auth.backend.CaseInsensitiveModelBackend',
 ]
+
 
 REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
@@ -420,3 +423,108 @@ PAYMENTS_DEFAULT_VOUCHER_REFUND_DAYS = 7
 CORS_ORIGIN_ALLOW_ALL = True
 
 SERIALIZER_VERSIONS = [1, 2, 3, 4, 5]
+
+# Social auth saml sso settings
+
+
+SOCIAL_AUTH_URL_NAMESPACE = 'social'
+
+SOCIAL_AUTH_SAML_SP_ENTITY_ID = "https://my.peerbie.com/network"
+
+SOCIAL_AUTH_SAML_SP_PUBLIC_CERT = """
+MIIDazCCAlOgAwIBAgIUFR1ahqkn8e/9GPJPiTi/km2Rb5cwDQYJKoZIhvcNAQEL
+BQAwRTELMAkGA1UEBhMCVVMxFDASBgNVBAoMC1BlZXJiaWUgSW5jMSAwHgYJKoZI
+hvcNAQkBFhFoZWxsb0BwZWVyYmllLmNvbTAeFw0yMTA4MDcxNjEyMDhaFw0zMTA4
+MDcxNjEyMDhaMEUxCzAJBgNVBAYTAlVTMRQwEgYDVQQKDAtQZWVyYmllIEluYzEg
+MB4GCSqGSIb3DQEJARYRaGVsbG9AcGVlcmJpZS5jb20wggEiMA0GCSqGSIb3DQEB
+AQUAA4IBDwAwggEKAoIBAQDLaCxlhC8wYadZxOQwnjASZgilK4b8ksMQfd/vrvlE
+V/7YnIYSc+1ZYvsEChIzMwzWILTq7+x/dGZSPoOZoTiSSpdVwToDuUThbYXTXfYB
+B/NLzMF6pnkf66Xb8etMcPh1S3r/XkxOxFbLy2YdPWcyj/9k6WPBFu6lrGLaMXZm
+5B8WAUoIKrykAJzl9moEwMyNT/FNGeYXUP980TRg8iElfCsGfxoMPzOxbt9tD9oH
+rp6pV8iS6ilOgs4hyjVIgXOHfax9BXl8CXo8cpppI0FKd82HvvoPWPQ+f/sB/7Nx
+GO5Rh7D3+fmVLegAkOrMY3OupF4kKDjDOLkaVUmKoOWtAgMBAAGjUzBRMB0GA1Ud
+DgQWBBRQv14senDn6CL7hmdsgVEFse9gUDAfBgNVHSMEGDAWgBRQv14senDn6CL7
+hmdsgVEFse9gUDAPBgNVHRMBAf8EBTADAQH/MA0GCSqGSIb3DQEBCwUAA4IBAQBT
+YHymX1hMsNxskkn0zW9Bc1FoJ8SjR0oXpgdPa6XlF+idHM3rl6QosxUwah+5jm/K
+R48ZDmqXEIRTBSLQ6iHXKMv9OulrgrdkDkU5XNla+fsu/iYG5zY6GrjDHzaKVvf8
+02xJEbGgqW81kzI6FiSIroDD3cPPChHGH7aa0xg2QG3cisTTVktYrXDHvZLxUwP2
++SjRgVUJVvCFYwXRQE1RmMHNL7qJxUYfHop56LPp+5lw9tdkhOWX3sOYvDfI7nlC
+RGu7mlAbCDiBm/1oXoVzlHmUeRBHhjer54LFCGCRdxY4y6nvW7uQyQCr45fq4ApP
+zhuL8q2E+HNMg2wuTdCH
+"""
+
+SOCIAL_AUTH_SAML_SP_PRIVATE_KEY = """
+MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDLaCxlhC8wYadZ
+xOQwnjASZgilK4b8ksMQfd/vrvlEV/7YnIYSc+1ZYvsEChIzMwzWILTq7+x/dGZS
+PoOZoTiSSpdVwToDuUThbYXTXfYBB/NLzMF6pnkf66Xb8etMcPh1S3r/XkxOxFbL
+y2YdPWcyj/9k6WPBFu6lrGLaMXZm5B8WAUoIKrykAJzl9moEwMyNT/FNGeYXUP98
+0TRg8iElfCsGfxoMPzOxbt9tD9oHrp6pV8iS6ilOgs4hyjVIgXOHfax9BXl8CXo8
+cpppI0FKd82HvvoPWPQ+f/sB/7NxGO5Rh7D3+fmVLegAkOrMY3OupF4kKDjDOLka
+VUmKoOWtAgMBAAECggEAX8oUNk50ppUmaWkGiTrFqrRwV9BSxnka8ZZFsis1ahEC
+i+HSZbhASzsIuRNBFOlynxhR+t24AyG+2fZkpSG+cW49LH5NotlJ7dtVDYAPTNcA
+pW6souTo37ZqqlSYGayN5TcBmmc/Ckz+DwUfdp+nDLGxdUVP2+u/wTeYaeanOrZW
+K0P+T/IO/iWlgJrW6LU6qS4uEoSyB1xf2tatR99fAfKbVJiqYidwTVH9Qwiiw5oU
+RZKxzqqCHybNPi4SgqMRI76tLS4z4REHkntjmeQudPSzILlHbyTch6Z+EKl1n8bU
+pdIwwBfeJLiP6XHeIczazR2o5Q5m5vFjFFFefi/bJQKBgQDuAQjWE7IZtDVbM05l
+Yb9NykRoR2SCo6iXFtxREZSfhrGxYDYRXPQuUn2P91eQleTQkW3/UurHXPzpWiTH
+WxkG4gtvkowu0Q7QBH0M+0np2uhmDS4twsO2Y9uu9v25UWpOGmdKDLdsVWR51g6p
+YW3IDlceP+XY6RwT/ZQQHE3z4wKBgQDayXQ69ELDRI+LvAbKEkuDosNpGTHc4tQi
+wybUV385sbCCqgr29d2zeIVoZuGng1D8NOdPp5iWfksbD4iw1cNenPh2uzcy5roP
+cXEihB9DXqVcEeygqlgUPDZgtDDZIBn0vc8vBLx5UgNFwQ0yFWhyoiXMvyVvOkDt
+B662S4qVLwKBgHj7qaQ4ytXqFx1PDVDXyUkfwnpHoD4QN0jmZAQJrcUR0Q3bXGCj
+IbTSVeVy0945c+DZrFKXsaS6Dg4Itp1oH2ayTSHgGsZJmv/+6BpLOp1Xm78UgB7e
+3GHAjRF5mCw1yJX/MfYgVLULC1Irj7RmREnnkD1eOdZzWMSIqFUwLigFAoGBAMhZ
+XnR2JYUHDaRaRKVa54fdzrA5gC3UEYrbxn0AuuKsUwT0jiHkuGaW4SPfwphRaiHq
+mD+bK+H0OPbI3NWCiuvjNqwTeNLF8nAd5ApFjxN0YlzTlSrzksDE+s7Hc0wBV4OF
+JWrbHXTDo3eG93x7mjAPSCociD04zSfBtz38IyXFAoGAON57is3MwXoKzEfQbguo
+NZma8VqkVOWpqBJlj71JIKObzVzP0wA9z5i1OcVdU+nYJV36FxGVGbuJV0srx+9A
+UfHzBZuUAjDQq0U/rcnrQwaycVUUjUI24lusgLiz6znV0IPYPTolmbTRbKoLxVOZ
+jARv0X8/87tz/Bgp943kuyg="""
+
+
+SOCIAL_AUTH_SAML_ORG_INFO = {
+    "en-US": {
+        "name": "Peerbie Inc",
+        "displayname": "Peerbie Inc.",
+        "url": "https://peerbie.com"
+    }
+}
+
+SOCIAL_AUTH_SAML_TECHNICAL_CONTACT = {
+    "givenName": "Peerbie Inc",
+    "emailAddress": "hello@peerbie.com"
+}
+
+SOCIAL_AUTH_SAML_SUPPORT_CONTACT = {
+    "givenName": "Peerbie Support",
+    "emailAddress": "hello@peerbie.com"
+}
+
+
+SOCIAL_AUTH_SAML_SECURITY_CONFIG = {
+    "wantAttributeStatement": False
+}
+
+
+SOCIAL_AUTH_LOGIN_REDIRECT_URL = 'https://my.peerbie.com/'
+
+SOCIAL_AUTH_STRATEGY = 'utils.strategy.JWTDjangoStrategy'
+
+BASE_URL = "https://api.peerbie.com"
+
+WEB_URL = "https://my.peerbie.com"
+
+
+# Overriding pipeline to skip user auto registration 
+
+
+SOCIAL_AUTH_PIPELINE = (
+    'social_core.pipeline.social_auth.social_details',
+    'social_core.pipeline.social_auth.social_uid',
+    'social_core.pipeline.social_auth.auth_allowed',
+    'peerbie.pipeline.load_user',
+    'social_core.pipeline.social_auth.social_user',
+    'social_core.pipeline.social_auth.associate_user',
+    'social_core.pipeline.social_auth.load_extra_data',
+    'social_core.pipeline.user.user_details',
+)

@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, include
 from ..views.networks import (
     NetworkListView, NetworkDetailView,
     GalleryForNetworkListView, PostCategoryListViewBase, NetworksSearchListView,
@@ -33,10 +33,19 @@ from reports.views.point_reports import PointLadderReportView
 from issues.views.customers import CustomerListView, CustomerStautsListView, \
     CustomersGroupedByStatusListView
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
+from users.views.sso import ImportUserView
+
+from ..views.sso import DomainViewSet, NetworkSSOConfigViewSet, NetworkIdentityProviderViewSet
+from rest_framework.routers import SimpleRouter, DefaultRouter
 from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView, \
     NetworkDepartmentDetailView, NetworkServiceListView
 
 app_name = 'networks'
+
+router = DefaultRouter()
+router.register('domains', DomainViewSet, basename='network-domain')
+router.register('sso-configs', NetworkSSOConfigViewSet, basename='network-sso-config')
+router.register(r'identity-provider', NetworkIdentityProviderViewSet, basename='network-identity-provider')
 
 
 urlpatterns = [
@@ -179,4 +188,11 @@ urlpatterns = [
          MembershipPrivacyListView.as_view(), name='list-privacy-members'),
     path('<uuid:network_uid>/<str:username>/items_count/', UserCalenderCountsListView.as_view(),
          name='network-user-calenderitem-count'),
+    path('<uuid:network_uid>/import-users/', ImportUserView.as_view(), name='network-import-users'),
+    path('<uuid:network_uid>/', include((router.urls, 'sso'))),
+
 ]
+
+
+
+

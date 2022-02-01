@@ -1,9 +1,10 @@
 # from django.contrib.auth.models import User
+from django.contrib.postgres import fields
 from rest_framework import serializers
 from datetime import date, datetime
 
 from network_settings.models import Role
-from networks.models import Network, Member, ChannelMember, UserActivityLog
+from networks.models import Network, Member, ChannelMember, UserActivityLog, NetworkSSOConfig, Domain
 from notifications.models import UserNetworkNotificationSetting, UserNotification
 # from uploads.models import Upload
 # from users.models import Profile
@@ -13,6 +14,7 @@ from uploads.serializers import UploadSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
 from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
+from users.models import IdentityProvider
 from payments.models import NetworkCurrentPlan
 
 
@@ -425,37 +427,52 @@ class ChannelSerializer(BaseModelSerializer):
     def get_logo(self, obj):
         return UploadSerializer(obj.logo).data if obj.logo_id else None
 
-# class ChannelSerializer(serializers.ModelSerializer, BaseSerializer):
-#
-#     membership = serializers.SerializerMethodField(method_name='get_memberships')
-#     moderator = serializers.SerializerMethodField(method_name='get_moderator')
-#     network = serializers.CharField(source='network.name')
-#     network_uid = serializers.CharField(source='network.uid')
-#     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
-#     muted = serializers.SerializerMethodField()
-#     logo = UploadSerializer()
-#
-#     class Meta:
-#         model = Channel
-#         fields = ['access', 'network', 'network_uid', 'content_privacy', 'custom_privacy',
-#                   'description', 'logo', 'member_count', 'moderator', 'name',
-#                   'post_count', 'request_count', 'share_url', 'uid', 'user_ids',
-#                   'membership', 'muted'
-#
-#                   ]
-#
-#     # @cached
-#     def get_memberships(self, obj):
-#         if getattr(obj, 'channel_member_id', None):
-#             membership = ChannelMember.objects.get(uid=obj.channel_member_id)
-#             return ChannelMemberSerializer(instance=membership).data if membership else {}
-#         return {}
-#
-#     def get_muted(self, obj):
-#         return getattr(obj, 'rel_muted', None)
-#
-#     @cached
-#     def get_moderator(self, obj):
-#         return UserSerializer(obj.moderator, network=obj.network, user=obj.moderator).data
-#
-#         # return UserSerializer(instance=obj.moderator, context={'network': obj.network, 'user': self.user}).data
+
+class DomainSerializer(BaseSerializer, serializers.ModelSerializer):
+
+    class Meta:
+        model = Domain
+        fields = [f.name for f in Domain._meta.get_fields() if f.name not in ['created_by', 'network']]
+
+    def create(self, validated_data):
+        validated_data["created_by"] = self.context.get('request').user
+        validated_data["network"] = Network.objects.filter(
+            uid=self.context.get('view').kwargs.get('network_uid')).only('uid').first()
+        instance = super().create(validated_data)
+        return instance
+
+
+class NetworkSSOConfigSerializer(BaseSerializer, serializers.ModelSerializer):
+
+    class Meta:
+        model = NetworkSSOConfig
+        fields = [f.name for f in NetworkSSOConfig._meta.get_fields() if f.name not in ['created_by', 'network']]
+
+    def validate(self, attrs):
+
+        if self.context.get("view").action == "create":
+            if NetworkSSOConfig.objects.filter(network_id=self.context.get('view').kwargs.get('network_uid')).exists():
+                raise serializers.ValidationError("SSO configuration already exists for this network", code='invalid')
+        return attrs
+
+    def create(self, validated_data):
+        validated_data["created_by"] = self.context.get('request').user
+        validated_data["network"] = Network.objects.filter(
+            uid=self.context.get('view').kwargs.get('network_uid')).only('uid').first()
+        validated_data["attributes"] = {"attr_email": "name_id", "attr_username": "name_id", "attr_user_permanent_id": "name_id"}
+        instance = super().create(validated_data)
+        return instance
+
+
+class NetworkIdentityProviderSerializer(BaseSerializer, serializers.ModelSerializer):
+
+    class Meta:
+        model = IdentityProvider
+        exclude = ["token_info", "delta_link"]
+
+
+class NetworkIdentityProviderUpdateSerializer(BaseSerializer, serializers.ModelSerializer):
+
+    class Meta:
+        model = IdentityProvider
+        fields = ["config"]

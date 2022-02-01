@@ -9,7 +9,7 @@ from django.urls import include, path
 
 from generic.views.likes import LikeForCommentListView
 from generic.views.invites import InviteDetailView
-from utils.views.webhooks import AppRedirectView
+from utils.views.webhooks import AppRedirectView, GoogleDirectoryEventView
 from networks.views.roles import RoleDetailView
 from networks.views.members import MembershipVerification, MembershipReVerification,\
     MembershipDetailView
@@ -23,8 +23,8 @@ from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEve
 from folders.views.todolists import ToDoListDetailView, SectionToDoListView
 from issues.views.todos import ToDoListView, ProjectToDoCountForDatesView, SectionToDosListView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
-    set_password_custom, \
-    PeerBiePasswordResetConfirmView
+    set_password_custom, PeerBiePasswordResetConfirmView, PeerBieEmailConfirmView
+from users.views.sso import SPoAuthView, GetSSOUrlView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView, PatnerStackSignUpView
 from issues.views.projects import ProjectToDoListView, SectionProjectListView, \
     ProjectSectionListView, ProjectToDosOrderView, ProjectDuplicateView, ProjectSectionCountsView
@@ -77,6 +77,8 @@ urlpatterns = [
     path('zoom-refresh/', ZoomTokenRefreshView.as_view(), name='zoom_refresh'),
     path('zoom-event/', ZoomEventView.as_view(), name='zoom_event'),
     path('zoom-event', ZoomEventView.as_view(), name='zoom_event'),
+    path('gd-notifications/', GoogleDirectoryEventView.as_view(), name='gd_event'),
+
 
     # Registration
     path('accounts/logout/', auth_views.LogoutView.as_view(),
@@ -100,6 +102,9 @@ urlpatterns = [
     path('accounts/password/reset/done/', auth_views.PasswordResetDoneView.as_view(),
          name='password_reset_done'),
 
+    path('accounts/email/confirm/<uidb64>/<token>/', PeerBieEmailConfirmView.as_view(),
+         name='email_reverify'),
+
     path('accounts/presignup/', PreSignUpView.as_view(), name='pre-sign-up'),
     path('accounts/check_user/', CheckUserView.as_view(), name='check-user-exists'),
     path('accounts/signup/', RegistrationView.as_view(),
@@ -113,6 +118,7 @@ urlpatterns = [
     path('projects/<uuid:project_uid>/todo_order/', ProjectToDosOrderView.as_view(), name='project-todos-order'),
 
     path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
+
     path('projects/<uuid:project_uid>/sections/', ProjectSectionListView.as_view(), name='project-sections'),
     path('projects/<uuid:project_uid>/duplicate/', ProjectDuplicateView.as_view(), name='project-duplicate'),
     path('projects/<uuid:project_uid>/sections/<uuid:section_uid>/tasks_count/',
@@ -129,4 +135,8 @@ urlpatterns = [
 
     path('comments/<uuid:comment_uid>/views/', ViewForCommentListView.as_view(), name='comment-views'),
 
+
+    #sso oauth
+    path('oauth/', SPoAuthView.as_view(), name='user-oauth'),
+    path('sso/network/', GetSSOUrlView.as_view(), name="get-sso-network")
 ]

@@ -813,6 +813,9 @@ class MembershipVerification(GenericView):
             message = _("Sorry, Invalid request.")
         else:
             member = Member.objects.get(uid=member_uid)
+            # Set invite status to accepted
+            member.invite_status = Member.InviteStatus.Invited.value
+            member.save()
             # if member.user != user:
             #     success = True
             #     message = _("Sorry, Invalid User")
@@ -831,9 +834,9 @@ class MembershipVerification(GenericView):
                 send_welcome_mail.delay(email, lang)
             verify_member.delay(member_uid)
             if agent.is_mobile:
-                url = member.network.app_url or 'https://my.peerbie.com/'
+                url = member.network.app_url or settings.WEB_URL
             else:
-                url = 'https://my.peerbie.com/'
+                url = settings.WEB_URL
         # request_format = data.get('format')
         result = {'success': success, 'message': message,
                   'url': url, 'verified': verified

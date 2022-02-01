@@ -200,3 +200,36 @@ class GetFolderView(BaseView):
             serializer = FolderSerializer(instance=folder, network=network, user=member.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         return Response({}, status=status.HTTP_200_OK)
+
+
+class GoogleDirectoryEventView(BaseView):
+    allowed_methods = ['post']
+    permission_classes = (AllowAny,)
+
+    def post(self, request):
+        from users.models import Profile
+        from networks.tasks import create_membership
+        data = request.data
+        headers = request.headers
+
+        print("Event for X-Goog-Channel-ID [network-uid]", headers["X-Goog-Channel-ID"])
+        network = Network.objects.get(uid=headers["X-Goog-Channel-ID"])
+        ip = network.identityprovider_set.first()
+
+        member_count = Member.objects.filter(network=network, state=Member.States.Active.value).count()
+        if headers["X-Goog-Resource-State"] == "delete":
+            if User.objects.filter(email=data["primaryEmail"]).exists():
+                user = User.objects.filter(username=data["primaryEmail"]).first()
+                print("Removing user : ", user.username, data["id"])
+                user.delete()
+            elif Profile.objects.filter(azure_ad_user_id=data["id"]).exists():
+                user = Profile.objects.filter(azure_ad_user_id=data["id"]).first().user
+                print("Removing user : ", user.username, data["id"])
+                user.delete()
+            else:
+                print("Removing User: User not found - ", data["primaryEmail"])
+        elif headers["X-Goog-Resource-State"] == "added":
+            print("Add User: ", data["primaryEmail"])
+            create_membership.delay(data, network, member_count, invite=ip.config["invite"])
+
+        return Response({'message': "Success"}, status=status.HTTP_200_OK)

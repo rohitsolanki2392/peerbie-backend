@@ -1,4 +1,3 @@
-
 import requests
 import logging
 import pymongo
@@ -10,9 +9,15 @@ from celery.task import task
 
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
 from django.contrib.gis.measure import D
+from django.contrib.sites.models import Site
+from django.contrib.sites.shortcuts import get_current_site
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
+from django.urls import reverse
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from django.utils.translation import ugettext as _
 from django.utils import translation
 from django.contrib.staticfiles import finders
@@ -50,7 +55,7 @@ def remove_duplicate_messages(messages):
     "Remove duplicates based on same content and action"
     # from offers.models import Offer
     # from events.models import Event
-    from network_settings.models import Location    # contents = []
+    from network_settings.models import Location  # contents = []
     message_list = []
     users_list = []
     message_slugs = {}
@@ -96,12 +101,12 @@ def send_daily_digest_email(context, user_email, network=False):
         msg.content_subtype = 'html'
         msg.send()
         log.save()
-        print ("DD email succefully sent for %s" % user_email)
+        print("DD email succefully sent for %s" % user_email)
     except Exception as e:
         if network:
-            print ("%s, %s - Error while sending email for email %s" % (context['user_data']['network'], e, user_email))
+            print("%s, %s - Error while sending email for email %s" % (context['user_data']['network'], e, user_email))
         else:
-            print ("%s, Error while sending email for email %s" % (e, user_email))
+            print("%s, Error while sending email for email %s" % (e, user_email))
 
 
 @task()
@@ -131,12 +136,12 @@ def password_reset_sms(message, phone_number):
         client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
         message = client.api.account.messages.create(
             body=message,
-            to=phone_number,    # Replace with your phone number
-            from_=TWILIO_NO)    # Replace with your Twilio number
-        print ('password reset sms sent to', phone_number)
+            to=phone_number,  # Replace with your phone number
+            from_=TWILIO_NO)  # Replace with your Twilio number
+        print('password reset sms sent to', phone_number)
         return {"status": "success", "message": "Text message sent successfully"}
     except TwilioException as e:
-        print ('password reset sms  sending failed to', phone_number)
+        print('password reset sms  sending failed to', phone_number)
         return {"status": "failed", "error": e.msg}
 
 
@@ -162,7 +167,7 @@ def send_welcome_email(user, network, password, country):
         'password': password,
         'message_intro': _("Thanks for registering with %(network)s.") % {'network': network.name},
         'message_text': _("In order to get the most out of your app, be sure to download it and sign in.") +
-        _("Android and IOS store links."),
+                        _("Android and IOS store links."),
         'password_text_message': _("In order to sign in to your app, use the following."),
         'username_text': _("username"),
         'password_text': _("password"),
@@ -239,7 +244,6 @@ def delete_user_info_from_mongo(user_id, network_id=None):
 
 @task
 def send_no_activity_email(content, email, index):
-
     subject = content.get('subject')
     template = content.get('template')
     from_email = 'no-reply@peerbie.com'
@@ -329,6 +333,64 @@ def update_visible_user_count(data):
 
 
 @task
+def send_email_re_verify_mail(username, email, language='tr'):
+
+    from_email = 'no-reply@peerbie.com'
+    user = User.objects.filter(username=username).first()
+    token_generator = PasswordResetTokenGenerator()
+    current_site = Site.objects.all()[0]
+    base_url = current_site.domain
+    site_name = current_site.name
+    domain = current_site.domain
+    c = {
+        'email': user.email,
+        'domain': domain,
+        'site_name': site_name,
+        'uid': urlsafe_base64_encode(force_bytes(user.pk)),
+        'user': user,
+        'token': token_generator.make_token(user),
+        'protocol': 'https',
+        'language': language
+    }
+    reset_url = reverse('email_reverify', kwargs={'uidb64': c.get('uid'), 'token': c.get('token')})
+    reset_url = '{0}?l={1}'.format(reset_url, language)
+    reset_url = "{0}{1}".format(domain, reset_url)
+    if not reset_url.startswith('http'):
+        reset_url = 'https://' + reset_url
+    template_name = 'email/email_template.html'
+    subject = "Eposta adresinizi doğrulayın"
+    image1 = 'https://media.peerbie.com/static/img/welcome_mail_1.png'
+    # image2 = 'https://media.peerbie.com/static/img/welcome_mail_2.png'
+    message_body2 = 'Yakın zamanda e-postanızı değiştirdiniz. Lütfen e-posta adresinizi buradan doğrulayın.'
+    btn_text = 'Şimdi doğrulayın'
+    en = language == 'en'
+    if en:
+        subject = "Verify Your Email!"
+        # image2 = 'https://media.peerbie.com/static/img/welcome_mail_2_en.png'
+        btn_text = 'Verify now'
+        message_body2 = 'You have changed your email recently. Please verify your email here.'
+
+    data = {
+        "en": en,
+        "email": email,
+        "title_message": subject,
+        "message_body1": '',
+        "message_body2": message_body2,
+        "btn_text": btn_text,
+        "btn_url": reset_url,
+        "image1": image1,
+        "image2": None,
+    }
+    message = get_template(template_name).render(data)
+    msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()
+
+@task
+def verify_email(user_id):
+    """Verify email of a user."""
+    Profile.objects.filter(user__id=user_id).update(email_verified=True)
+
 def send_verification_email(context, email):
     from_email = 'no-reply@peerbie.com'
 

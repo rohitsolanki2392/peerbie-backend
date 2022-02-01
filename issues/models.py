@@ -2046,7 +2046,7 @@ def update_issue_trend(sender, instance, **kwargs):
     """Update product issue trend analysis whenever an issue
     is added/updated/deleted
     """
-    if instance.product_id:
+    if instance.product_id and Product.objects.filter(uid=instance.product_id).exists():
         Product.objects.get(uid=instance.product_id).update_indicators()
 
 

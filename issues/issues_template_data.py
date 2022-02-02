@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from celery.decorators import task
+from celery.task import task
 from django.utils import translation
 from django.utils.text import slugify
 from django.utils.translation import ugettext as _
@@ -8,8 +8,6 @@ from folders.models import ToDoList
 from generic.models import Section, SectionAttachments
 from issues.models import Project, ToDo
 from networks.models import Member
-
-from peerbie.celery import app
 
 WELCOME_TASKS_KEY = 0
 START_END_DAY_KEY = 1
@@ -148,7 +146,7 @@ SECTION_MAPS = {
 }
 PROJECT_TITLE = _("Learning PeerBie Project")
 
-@task
+@task()
 def create_assign_member_tasks(member_uid):
     """Create preset tasks for member."""
     member = Member.objects.get(pk=member_uid)
@@ -206,7 +204,7 @@ def create_assign_member_tasks(member_uid):
 
     translation.deactivate()
 
-@task
+@task()
 def create_assign_admin_tasks(member_uid):
     """Create preset tasks for admin."""
 

@@ -1551,10 +1551,12 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
     if created and instance.network:
         if instance.type == Member.Types.Admin.value or instance.network.admin == instance.user:
             from issues.issues_template_data import create_assign_admin_tasks
-            create_assign_admin_tasks(instance.uid)
+            create_assign_admin_tasks.delay(instance.uid)
+            print(f'creating admin tasks for {instance.network.name} {instance.user.username}')
         else:
             from issues.issues_template_data import create_assign_member_tasks
-            create_assign_member_tasks(instance.uid)
+            create_assign_member_tasks.delay(instance.uid)
+            print(f'creating user tasks for {instance.network.name} {instance.user.username}')
         pass
     else:
         print("updated")

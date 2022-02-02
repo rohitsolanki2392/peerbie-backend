@@ -445,8 +445,9 @@ class NetworkAdmin(admin.ModelAdmin):
 class MemberAdminForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super(MemberAdminForm, self).__init__(*args, **kwargs)
-        self.fields['membership_level'].queryset = self.instance.network.subscriptions.all()
-        self.fields['manager'].queryset = Member.objects.filter(network=self.instance.network
+        if getattr(self.instance, 'network', None):
+            self.fields['membership_level'].queryset = self.instance.network.subscriptions.all()
+            self.fields['manager'].queryset = Member.objects.filter(network=self.instance.network
                                                                 ).exclude(uid=self.instance.uid)
 
     class Meta:

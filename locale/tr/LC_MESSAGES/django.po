@@ -9,6 +9,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2022-02-01 14:11+0000\n"
+"POT-Creation-Date: 2022-02-01 14:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1207,6 +1208,12 @@ msgstr "Lütfen geçerli bir e-posta adresi girin."
 msgid "Provided email doesn't match with network validation value."
 msgstr ""
 
+#: networks/views/members.py:715
+#, python-format
+msgid "Hi %(fullname)s "
+msgstr "Merhaba %(fullname)s "
+
+#: networks/views/members.py:716
 #: networks/views/members.py:716
 #, python-format
 msgid "Welcome to %(network_name)s"
@@ -1226,6 +1233,11 @@ msgstr ""
 msgid "Click here to confirm"
 msgstr "Buradan doğrula"
 
+#: networks/views/members.py:722 users/views/registrations.py:239
+msgid "- Thanks"
+msgstr "- Sevgiler"
+
+#: networks/views/members.py:723 users/views/registrations.py:241
 #: networks/views/members.py:723 users/views/registrations.py:241
 msgid "By the way if you're wondering where you can find more of this"
 msgstr "PeerBie ile ilgili daha fazla bilgi edinmek için"
@@ -1257,6 +1269,7 @@ msgstr "Geçersiz istek"
 msgid "Sorry, Invalid request."
 msgstr "Geçersiz istek"
 
+#: networks/views/members.py:825
 #: networks/views/members.py:828
 msgid "Your request has been successfully processed"
 msgstr "Talebiniz başarıyla işlendi"
@@ -1299,6 +1312,8 @@ msgstr ""
 msgid "Points is required and must be a number greater than Zero"
 msgstr ""
 
+#: networks/views/networks.py:2292 networks/views/networks.py:2382
+#: users/views/users.py:352
 #: networks/views/networks.py:2292 networks/views/networks.py:2382
 #: users/views/users.py:354
 msgid "memberUid is not found"
@@ -1977,11 +1992,13 @@ msgstr "Şifreniz değiştirildi. Devam edebilir ve şimdi giriş yapabilirsiniz
 
 #: templates/overrides/registration/password_reset_confirm.html:4
 #: users/views/users.py:811
+#: users/views/users.py:798
 msgid "Password reset"
 msgstr "Parola sıfırla"
 
 #: templates/overrides/registration/password_reset_confirm.html:10
 #: users/views/users.py:876
+#: users/views/users.py:863
 msgid "Enter new password"
 msgstr "Yeni bir şifre girin"
 
@@ -2003,6 +2020,7 @@ msgstr "Parolayı Onayla:"
 
 #: templates/overrides/registration/password_reset_confirm.html:54
 #: users/views/users.py:951
+#: users/views/users.py:938
 msgid "Password reset unsuccessful"
 msgstr "Parola sıfırla başarısız olmuştur"
 
@@ -2070,6 +2088,7 @@ msgstr ""
 
 #: templates/overrides/registration/password_reset_form.html:57
 #: templates/overrides/registration/password_reset_form.html:97
+#: users/views/users.py:756
 #: users/views/users.py:769
 msgid "Reset my password"
 msgstr "Parolamı sıfırla"
@@ -2237,11 +2256,21 @@ msgstr "%s' geçerli bir URL değildir"
 msgid "Invalid Request"
 msgstr "Geçersiz istek"
 
+#: users/views/users.py:664
+msgid "Invalid username."
+msgstr "Hatalı kullanıcı adı"
+
+#: users/views/users.py:
+msgid "Invalid password."
+msgstr "Hatalı parola."
+
+#: users/views/users.py:754
 #: users/views/users.py:767
 msgid "Security alert"
 msgstr "Güvenlik alarmı"
 
 #: users/views/users.py:768
+#: users/views/users.py:755
 msgid ""
 "You received this email to let you know about important changes to your "
 "PeerBie account."
@@ -2250,10 +2279,12 @@ msgstr ""
 "vermekiçin gönderdik. "
 
 #: users/views/users.py:774
+#: users/views/users.py:761
 msgid "New device signed in to"
 msgstr "Yeni cihaz oturum açtı"
 
 #: users/views/users.py:775
+#: users/views/users.py:762
 msgid "Your Peerbie Account was just signed in to from a new device."
 msgstr "PeerBie hesabınıza ile giris yapılmıştır."
 

@@ -146,7 +146,7 @@ SECTION_MAPS = {
 }
 PROJECT_TITLE = _("Learning PeerBie Project")
 
-@task()
+@task
 def create_assign_member_tasks(member_uid):
     """Create preset tasks for member."""
     member = Member.objects.get(pk=member_uid)
@@ -204,7 +204,7 @@ def create_assign_member_tasks(member_uid):
 
     translation.deactivate()
 
-@task()
+@task
 def create_assign_admin_tasks(member_uid):
     """Create preset tasks for admin."""
 

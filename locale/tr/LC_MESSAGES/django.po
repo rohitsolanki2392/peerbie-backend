@@ -1056,11 +1056,6 @@ msgstr ""
 msgid "Join Today"
 msgstr "Bugün"
 
-#: networks/tasks.py:506 networks/views/members.py:722
-#: users/views/registrations.py:239
-msgid "- Thanks"
-msgstr "- Sevgiler"
-
 #: networks/tasks.py:508
 msgid ""
 "Please check the below details, in case you're having trouble recogonizing "
@@ -1208,11 +1203,6 @@ msgstr "Lütfen geçerli bir e-posta adresi girin."
 msgid "Provided email doesn't match with network validation value."
 msgstr ""
 
-#: networks/views/members.py:715
-#, python-format
-msgid "Hi %(fullname)s "
-msgstr "Merhaba %(fullname)s "
-
 #: networks/views/members.py:716
 #: networks/views/members.py:716
 #, python-format
@@ -1237,7 +1227,6 @@ msgstr "Buradan doğrula"
 msgid "- Thanks"
 msgstr "- Sevgiler"
 
-#: networks/views/members.py:723 users/views/registrations.py:241
 #: networks/views/members.py:723 users/views/registrations.py:241
 msgid "By the way if you're wondering where you can find more of this"
 msgstr "PeerBie ile ilgili daha fazla bilgi edinmek için"

@@ -9,6 +9,8 @@ from generic.models import Section, SectionAttachments
 from issues.models import Project, ToDo
 from networks.models import Member
 
+from peerbie.celery import app
+
 WELCOME_TASKS_KEY = 0
 START_END_DAY_KEY = 1
 TEAMS_KEY = 2

@@ -1,6 +1,5 @@
 from datetime import datetime, timedelta
 
-from celery.task import task
 from django.utils import translation
 from django.utils.text import slugify
 from django.utils.translation import ugettext as _
@@ -146,8 +145,8 @@ SECTION_MAPS = {
 }
 PROJECT_TITLE = _("Learning PeerBie Project")
 
-@task
-def create_assign_member_tasks(member_uid):
+
+def create_sample_project_tasks_member(member_uid):
     """Create preset tasks for member."""
     member = Member.objects.get(pk=member_uid)
     user = member.user
@@ -204,8 +203,8 @@ def create_assign_member_tasks(member_uid):
 
     translation.deactivate()
 
-@task
-def create_assign_admin_tasks(member_uid):
+
+def create_sample_project_tasks_admin(member_uid):
     """Create preset tasks for admin."""
 
     member = Member.objects.get(pk=member_uid)

@@ -36,7 +36,7 @@ from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListVie
 from users.views.sso import ImportUserView
 
 from ..views.sso import DomainViewSet, NetworkSSOConfigViewSet, NetworkIdentityProviderViewSet
-from rest_framework.routers import SimpleRouter, DefaultRouter
+from rest_framework.routers import DefaultRouter
 from network_settings.views import DepartmentListView, NetworkServiceView, NetworkRoleView, \
     NetworkDepartmentDetailView, NetworkServiceListView
 
@@ -145,7 +145,7 @@ urlpatterns = [
     path('<uuid:network_uid>/projects/<uuid:project_uid>/', ProjectDetailView.as_view(),
          name='network-projects-details'),
     path('<uuid:network_uid>/active_members/', ActiveMembersListView.as_view(),
-         name='network-projects-details'),
+         name='network-active-members'),
     path('<uuid:network_uid>/todo-reports/', ToDoReportView.as_view(),
          name='network-todo-reports'),
     path('<uuid:network_uid>/timesheet-reports/', TimeSheetReportView.as_view(),
@@ -192,7 +192,3 @@ urlpatterns = [
     path('<uuid:network_uid>/', include((router.urls, 'sso'))),
 
 ]
-
-
-
-

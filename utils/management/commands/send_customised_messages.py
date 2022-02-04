@@ -56,6 +56,7 @@ class Command(BaseCommand):
                             "user": profile.get_full_name})
                         body = json.dumps({
                             "type": "custom-message", "message": message,
+                            "userId": user.id,
                             "message2": "",
                             "url": reverse('networks:network-active-members', args=[str(member.network.uid)]),
                             "networkId": str(member.network_id)})
@@ -73,6 +74,7 @@ class Command(BaseCommand):
                         message = _("Good Morning %(user)s! Add some tasks?" % {"user": profile.get_full_name})
                         body = json.dumps({
                             "type": "custom-message", "message": message,
+                            "userId": user.id,
                             "message2": "",
                             "url": reverse('user-todos',
                                            args=[str(user.username)]) + '?network=' + str(member.network.uid),
@@ -119,6 +121,7 @@ class Command(BaseCommand):
                             message2 = ""
                         body = json.dumps({
                             "type": "custom-message", "message": message,
+                            "userId": user.id,
                             "message2": message2,
                             "url": "",
                             "networkId": str(member.network_id)})
@@ -153,6 +156,7 @@ class Command(BaseCommand):
                                 "user": profile.get_full_name})
                             body = json.dumps({
                                 "type": "custom-message", "message": message,
+                                "userId": user.id,
                                 "message2": "",
                                 "url": reverse(
                                     'user-todos',
@@ -200,6 +204,7 @@ class Command(BaseCommand):
                                 message2 = ""
                             body = json.dumps({
                                 "type": "custom-message", "message": message,
+                                "userId": user.id,
                                 "message2": message2,
                                 "url": "",
                                 "networkId": str(member.network_id)})
@@ -251,6 +256,7 @@ class Command(BaseCommand):
                             message = _("Good Evening %(user)s! Forgot to End Day?" % {"user": profile.get_full_name})
                             body = json.dumps({
                                 "type": "custom-message", "message": message,
+                                "userId": user.id,
                                 "message2": "",
                                 "url": reverse('networks:network-active-members', args=[str(member.network.uid)]),
                                 "networkId": str(member.network_id)})
@@ -269,6 +275,7 @@ class Command(BaseCommand):
                                 "user": profile.get_full_name})
                             body = json.dumps({
                                 "type": "custom-message", "message": message,
+                                "userId": user.id,
                                 "message2": "",
                                 "url": reverse(
                                     'user-todos',
@@ -288,6 +295,7 @@ class Command(BaseCommand):
                             message = _("Good Evening %(user)s! Great Job!" % {"user": profile.get_full_name})
                             body = json.dumps({
                                 "type": "custom-message", "message": message,
+                                "userId": user.id,
                                 "message2": "",
                                 "url": reverse(
                                     'user-todos',
@@ -307,6 +315,7 @@ class Command(BaseCommand):
                                 "user": profile.get_full_name})
                             body = json.dumps({
                                 "type": "custom-message", "message": message,
+                                "userId": user.id,
                                 "message2": "",
                                 "url": reverse(
                                     'user-todos',
@@ -358,6 +367,7 @@ class Command(BaseCommand):
                         message = _("%(user)s, add some tasks for tomorrow?" % {"user": profile.get_full_name})
                         body = json.dumps({
                             "type": "custom-message", "message": message,
+                            "userId": user.id,
                             "message2": "",
                             "url": reverse(
                                 'user-todos', args=[str(user.username)]) + '?network=' + str(member.network.uid),
@@ -377,6 +387,7 @@ class Command(BaseCommand):
                         message2 = _("%(user)s, good night!" % {"user": profile.get_full_name})
                         body = json.dumps({
                             "type": "custom-message", "message": message,
+                            "userId": user.id,
                             "message2": message2,
                             "url": reverse(
                                 'user-todos', args=[str(user.username)]) + '?network=' + str(member.network.uid),

@@ -585,10 +585,10 @@ class ToDoDetailView(ToDoListView):
                 serializer = ToDoSerializer(instance=todo)
                 return Response(serializer.data, status=status.HTTP_200_OK)
             queryset = ToDo.objects.filter(uid=todo_uid, visible_users=self.user).annotate_for_user(self.user)
-            todo = queryset.first()
+            annotated_todo = queryset.first()
             if not todo:
                 raise ErrorPermissions()
-            serializer = ToDoSerializer(instance=todo)
+            serializer = ToDoSerializer(instance=annotated_todo)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todo_uid):

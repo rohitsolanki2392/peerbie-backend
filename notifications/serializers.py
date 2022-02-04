@@ -4,7 +4,7 @@ from rest_framework import serializers
 from notifications.models import UserNotification, InAppNotifications, UserNetworkNotificationSetting,\
     UserContentNotification, InAppNotificationType
 from users.serializers import UserSerializer
-from networks.serializers import ChannelSerializer
+# from networks.serializers import ChannelSerializer
 from users.models import get_user_full_name
 from folders.models import ToDoList
 from issues.models import ToDo
@@ -40,25 +40,25 @@ class InAppNotificationSerializer(BaseModelSerializer):
     @cached
     def _simplified(self, obj):
         return {
-                'uid': obj.uid, 
-                'body': self.get_body(obj),
-                'title':self.get_title(obj), 
-                'content_type': self.get_content_type(obj),
-                'collection_id': obj.collection_id,
-                'url': obj.follow_url, 
-                'created': obj.created, 
-                'common_title': obj.get_common_title, 
-                'post_uid': self.get_post_uid(obj), 
-                'slug': obj.inappnotification_type.slug if obj.inappnotification_type_id else None,
-                'state': self.get_state(obj), 
-                'user': self.get_user(obj), 
-                'channel': self.get_channel(obj), 
-                'network_id': obj.network_id, 
-                'type': self.get_type(obj), 
-                'public': obj.public, 
-                'content_uid': obj.content_uid,
-                'parent_type': self.get_parent_type(obj), 
-                'parent_uid': self.get_parent_uid(obj)
+            'uid': obj.uid,
+            'body': self.get_body(obj),
+            'title': self.get_title(obj),
+            'content_type': self.get_content_type(obj),
+            'collection_id': obj.collection_id,
+            'url': obj.follow_url,
+            'created': obj.created,
+            'common_title': obj.get_common_title,
+            'post_uid': self.get_post_uid(obj),
+            'slug': obj.inappnotification_type.slug if obj.inappnotification_type_id else None,
+            'state': self.get_state(obj),
+            'user': self.get_user(obj),
+            'channel': self.get_channel(obj),
+            'network_id': obj.network_id,
+            'type': self.get_type(obj),
+            'public': obj.public,
+            'content_uid': obj.content_uid,
+            'parent_type': self.get_parent_type(obj),
+            'parent_uid': self.get_parent_uid(obj)
         }
 
     @cached
@@ -66,7 +66,9 @@ class InAppNotificationSerializer(BaseModelSerializer):
         content_type = obj.content_type.model if obj.content_type_id else None
         if content_type:
             if content_type == 'folder' and ToDoList.objects.filter(uid=obj.content_uid).exists():
-                return 'todolist'
+                todolist = ToDoList.objects.get(uid=obj.content_uid)
+                if todolist.collection_type == ToDoList.CollectionTypes.TODOLIST.value:
+                    return 'todolist'
             if content_type == 'issue' and ToDo.objects.filter(uid=obj.content_uid).exists():
                 return 'todo'
         if obj.inappnotification_type.slug in ['forgot-end-day', 'forgot-start-day']:

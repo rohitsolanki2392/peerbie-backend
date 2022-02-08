@@ -654,7 +654,6 @@ class ContactsListView(BaseView):
         return Response({'associated': len(associated), 'disassociated': len(disassociated)}, status=status.HTTP_200_OK)
 
 
-
 class CurrentUserView(BaseView):
     """
     Return logged in user info. This view is basically used in after sso loggin
@@ -1048,3 +1047,96 @@ class PeerBieEmailConfirmView(TemplateView):
             })
         return context
 
+
+class UserSampleResponseView(BaseView):
+    """Docstring."""
+
+    def get(self, request, username, network_uid, slug):
+        """Get the user's details"""
+        import json
+        import pika
+        user = get_object_or_404(User.objects.only('id'), username=username)
+        # network = get_object_or_404(Network, pk=network_uid)
+        profile = user.profile
+        if slug == "forgot-start-day":
+            message = _("Good Morning %(user)s! Forgot to start your day?" % {"user": profile.get_full_name})
+            body = json.dumps({
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "message2": "",
+                "slug": "forgot-start-day",
+                "networkId": str(network_uid)})
+        elif slug == "create-todo-tasks":
+            message = _("Good Morning %(user)s! Add some tasks?" % {"user": profile.get_full_name})
+            body = json.dumps({
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "message2": "",
+                "slug": "create-todo-tasks",
+                "networkId": str(network_uid)})
+        elif slug == "start-day-done":
+            message = _("Good Morning %(user)s! Great start :-)" % {"user": profile.get_full_name})
+            message2 = _("%(user)s, you have %(count)s tasks today" % {
+                "user": profile.get_full_name, "count": 10})
+            body = json.dumps({
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "message2": message2,
+                "slug": "start-day-done",
+                "networkId": str(network_uid)})
+        elif slug == "pending-tasks-complete":
+            message = _("Good Afternoon %(user)s! Forgot to complete tasks?" % {
+                "user": profile.get_full_name})
+            body = json.dumps({
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "message2": "",
+                "slug": "pending-tasks-complete",
+                "networkId": str(network_uid)})
+        elif slug == "tasks-completed":
+            message = _("Good Afternoon %(user)s! Going great so far!" % {
+                "user": profile.get_full_name})
+            message2 = _("%(user)s, you have %(count)s tasks today" % {
+                "user": profile.get_full_name, "count": 10})
+            body = json.dumps({
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "message2": message2,
+                "slug": "tasks-completed",
+                "networkId": str(network_uid)})
+        elif slug == "forgot-end-day":
+            message = _("Good Evening %(user)s! Forgot to End Day?" % {"user": profile.get_full_name})
+            body = json.dumps({
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "message2": "",
+                "slug": "forgot-end-day",
+                "networkId": str(network_uid)})
+        elif slug == "congrats-end-day":
+            message = _("Good Evening %(user)s! Great Job!" % {"user": profile.get_full_name})
+            body = json.dumps({
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "message2": "",
+                "slug": "congrats-end-day",
+                "networkId": str(network_uid)})
+        elif slug == "tomorrow-tasks":
+            message = _("%(user)s, you have %(count)s tasks tomorrow!" % {
+                "user": profile.get_full_name, "count": 10})
+            message2 = _("%(user)s, good night!" % {"user": profile.get_full_name})
+            body = json.dumps({
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "message2": message2,
+                "slug": "tomorrow-tasks",
+                "networkId": str(network_uid)})
+        else:
+            raise ErrorBadRequest("Invalid request")
+
+        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+        connection = pika.BlockingConnection(parameters)
+        channel = connection.channel()
+        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+        channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+        connection.close()
+        return JsonResponse({"success": True, "data": {}}, status=200)

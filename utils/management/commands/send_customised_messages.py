@@ -58,7 +58,7 @@ class Command(BaseCommand):
                             "type": "custom-message", "message": message,
                             "userId": user.id,
                             "message2": "",
-                            "url": reverse('networks:network-active-members', args=[str(member.network.uid)]),
+                            "slug": "forgot-start-day",
                             "networkId": str(member.network_id)})
                         channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
                         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
@@ -76,8 +76,7 @@ class Command(BaseCommand):
                             "type": "custom-message", "message": message,
                             "userId": user.id,
                             "message2": "",
-                            "url": reverse('user-todos',
-                                           args=[str(user.username)]) + '?network=' + str(member.network.uid),
+                            "slug": "create-todo-tasks",
                             "networkId": str(member.network_id)})
                         channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
                         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
@@ -123,7 +122,7 @@ class Command(BaseCommand):
                             "type": "custom-message", "message": message,
                             "userId": user.id,
                             "message2": message2,
-                            "url": "",
+                            "slug": "start-day-done",
                             "networkId": str(member.network_id)})
                         channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
                         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
@@ -158,9 +157,7 @@ class Command(BaseCommand):
                                 "type": "custom-message", "message": message,
                                 "userId": user.id,
                                 "message2": "",
-                                "url": reverse(
-                                    'user-todos',
-                                    args=[str(user.username)]) + '?open=true&network=' + str(member.network.uid),
+                                "slug": "pending-tasks-complete",
                                 "networkId": str(member.network_id)})
                             channel.queue_declare(
                                 queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
@@ -206,7 +203,7 @@ class Command(BaseCommand):
                                 "type": "custom-message", "message": message,
                                 "userId": user.id,
                                 "message2": message2,
-                                "url": "",
+                                "slug": "tasks-completed",
                                 "networkId": str(member.network_id)})
                             channel.queue_declare(
                                 queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
@@ -258,7 +255,7 @@ class Command(BaseCommand):
                                 "type": "custom-message", "message": message,
                                 "userId": user.id,
                                 "message2": "",
-                                "url": reverse('networks:network-active-members', args=[str(member.network.uid)]),
+                                "slug": "forgot-end-day",
                                 "networkId": str(member.network_id)})
                             channel.queue_declare(
                                 queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
@@ -277,9 +274,7 @@ class Command(BaseCommand):
                                 "type": "custom-message", "message": message,
                                 "userId": user.id,
                                 "message2": "",
-                                "url": reverse(
-                                    'user-todos',
-                                    args=[str(user.username)]) + '?open=true&network=' + str(member.network.uid),
+                                "slug": "pending-tasks-complete",
                                 "networkId": str(member.network_id)})
                             channel.queue_declare(
                                 queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
@@ -297,9 +292,7 @@ class Command(BaseCommand):
                                 "type": "custom-message", "message": message,
                                 "userId": user.id,
                                 "message2": "",
-                                "url": reverse(
-                                    'user-todos',
-                                    args=[str(user.username)]) + '?open=true&network=' + str(member.network.uid),
+                                "slug": "congrats-end-day",
                                 "networkId": str(member.network_id)})
                             channel.queue_declare(
                                 queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
@@ -317,9 +310,7 @@ class Command(BaseCommand):
                                 "type": "custom-message", "message": message,
                                 "userId": user.id,
                                 "message2": "",
-                                "url": reverse(
-                                    'user-todos',
-                                    args=[str(user.username)]) + '?open=true&network=' + str(member.network.uid),
+                                "slug": "pending-tasks-complete",
                                 "networkId": str(member.network_id)})
                             channel.queue_declare(
                                 queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
@@ -369,8 +360,7 @@ class Command(BaseCommand):
                             "type": "custom-message", "message": message,
                             "userId": user.id,
                             "message2": "",
-                            "url": reverse(
-                                'user-todos', args=[str(user.username)]) + '?network=' + str(member.network.uid),
+                            "slug": "create-todo-tasks",
                             "networkId": str(member.network_id)})
                         channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
                         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
@@ -389,8 +379,7 @@ class Command(BaseCommand):
                             "type": "custom-message", "message": message,
                             "userId": user.id,
                             "message2": message2,
-                            "url": reverse(
-                                'user-todos', args=[str(user.username)]) + '?network=' + str(member.network.uid),
+                            "slug": "tomorrow-tasks",
                             "networkId": str(member.network_id)})
                         channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
                         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
@@ -398,6 +387,7 @@ class Command(BaseCommand):
 
             # for member in Member.objects.filter(network__network_type=5).exclude(
             #             member_role__role__slug='external'):
+            # slug "Upcoming-tasks"
         except Exception as e:
             logger.error('Admin Command Error: %s', ' '.join(sys.argv), exc_info=sys.exc_info())
             # Raise the exception again so it gets logged in standard error also.

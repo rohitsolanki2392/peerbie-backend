@@ -34,7 +34,7 @@ from django.db.models import Q
 from relationships.models import Relationship
 from users.models import Profile, UserAddress,\
     Work, Education, ContactInformation, Family, Club, Tag,\
-    NetworkLeave, IdentityProvider
+    NetworkLeave, IdentityProvider, PartnerStackProfile
 
 from users.forms import BulkUploadForm, CSVGenerateForm
 from users.models import create_profile, create_signup_credit
@@ -1286,7 +1286,7 @@ admin.site.register(Tag, TagAdmin)
 admin.site.register(NetworkLeave, NetworkLeaveAdmin)
 admin.site.register(IdentityProvider, IdentityProviderAdmin)
 
-# admin.site.unregister(TaskState)
+admin.site.register(PartnerStackProfile)
 # admin.site.unregister(WorkerState)
 # admin.site.unregister(IntervalSchedule)
 # admin.site.unregister(CrontabSchedule)

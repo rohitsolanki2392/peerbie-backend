@@ -76,7 +76,8 @@ def send_invoice_email(data):
         seats = cached_subscription.get('number_of_seats')
         interval = 'Monthly' if interval == 'month' else 'Yearly' if interval == 'year' else ''
         invoice_url = invoice_obj.get('invoice_pdf')
-        plan = "({0}) {1} seats {2} Package".format(interval, seats, network_plan.subscription_template.name)
+        plan_name = network_plan.subscription_template.name
+        plan = "({0}) {1} seats {2} Package".format(interval, seats, plan_name)
         if is_paid and payment_status != 'Failed':
             amount_remaining = 0
             amount_paid = amount_due
@@ -102,10 +103,20 @@ def send_invoice_email(data):
             message_body2 = "IMPORTANT: Automatic Payment Was failed. Please update your card or pay using the link in the invoice attached."
         else:
             try:
+                from networks.models import Member
+                emails = list(Member.objects.filter(
+                    network_id=network_plan.network.uid, type=Member.Types.Admin.value
+                ).values_list('user__email', flat=True))
+                if network_plan.network.admin:
+                    emails.append(network_plan.network.admin.email)
                 PartnerStack().create_transaction(user_email=email,
                                                   amount=amount_paid, product=subscription_id,
-                                                  currency=invoice_obj.get('currency'))
-            except:
+                                                  currency=invoice_obj.get('currency'),
+                                                  network_uid=network_plan.network.uid,
+                                                  emails=emails, subscription_name=plan_name
+                                                  )
+            except Exception as e:
+                print(e)
                 pass
         subject = "PeerBie MyWork Payments {0}".format(payment_status)
         message_body1 = "Your PeerBie MyWork Workspace {0} invoice is available. " \

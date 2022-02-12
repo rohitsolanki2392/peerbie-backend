@@ -269,32 +269,32 @@ def unsubscribe_email(email):
 
 
 @task
-def payment_reminder_email(email, language='tr'):
+def payment_reminder_email(email, network, language='tr'):
     from_email = 'no-reply@peerbie.com'
 
     template_name = 'email/subscription_reminder.html'
-    subject = "Deneme sürenizin bitmesine 3 gün kaldı!"
+    subject = f"{network} için deneme sürenizin bitmesine 3 gün kaldı!"
     if language == 'en':
         template_name = 'email/subscription_reminder_en.html'
-        subject = "Your free trial is expiring in 3 days!"
+        subject = f"Your free trial for {network} is expiring in 3 days!"
 
-    message = get_template(template_name).render({'email': email})
+    message = get_template(template_name).render({'email': email, 'network': network})
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()
 
 
 @task
-def account_deletion_reminder_email(email, language='tr'):
+def account_deletion_reminder_email(email, network, language='tr'):
     """To remind users with networks whose plan expired 85 days ago."""
     from_email = 'no-reply@peerbie.com'
     template_name = 'email/account_deletion.html'
-    subject = "Hesabınız 5 gün içerisinde silinecektir!"
+    subject = f"{network} hesabınız 5 gün içinde silinecek!"
     if language == 'en':
         template_name = 'email/account_deletion_en.html'
-        subject = "Your account will be deleted in 5 days."
+        subject = f"Your {network} account will be deleted in 5 days."
 
-    message = get_template(template_name).render({'email': email})
+    message = get_template(template_name).render({'email': email, 'network': network})
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()

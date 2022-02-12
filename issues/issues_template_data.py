@@ -150,12 +150,14 @@ def create_sample_project_tasks_member(member_uid):
     """Create preset tasks for member."""
     member = Member.objects.get(pk=member_uid)
     user = member.user
-    todo_list = ToDoList.objects.get(uid=member.todolist_id)
+    todo_list = ToDoList.objects.filter(uid=member.todolist_id).first()
     network = member.network
     translation.activate(user.profile.language.code)
     start_date = datetime.now()
     end_date = start_date + timedelta(days=30)
-
+    if Project.objects.filter(name=PROJECT_TITLE, network=network, user=user).exists():
+        print("Template exits.")
+        return
     project = Project(name=PROJECT_TITLE, slug=slugify(PROJECT_TITLE))
     project.start_date = start_date
     project.end_date = end_date
@@ -192,8 +194,9 @@ def create_sample_project_tasks_member(member_uid):
             todo.save()
             todo.visible_users.add(user)
             todo.save()
-            todo_list.todo_set.add(todo)
-            todo_list.save()
+            if todo_list:
+                todo_list.todo_set.add(todo)
+                todo_list.save()
             attachment = SectionAttachments(
                 network=network, section=section, todo=todo,
                 order=todo_order, project=project)
@@ -209,12 +212,14 @@ def create_sample_project_tasks_admin(member_uid):
 
     member = Member.objects.get(pk=member_uid)
     user = member.user
-    todo_list = ToDoList.objects.get(uid=member.todolist_id)
+    todo_list = ToDoList.objects.filter(uid=member.todolist_id).first()
     network = member.network
     translation.activate(user.profile.language.code)
     start_date = datetime.now()
     end_date = start_date + timedelta(days=30)
-
+    if Project.objects.filter(name=PROJECT_TITLE, network=network, user=user).exists():
+        print("Template exits.")
+        return
     project = Project(name=PROJECT_TITLE, slug=slugify(PROJECT_TITLE))
     project.start_date = start_date
     project.end_date = end_date
@@ -252,8 +257,9 @@ def create_sample_project_tasks_admin(member_uid):
             todo.save()
             todo.visible_users.add(user)
             todo.save()
-            todo_list.todo_set.add(todo)
-            todo_list.save()
+            if todo_list:
+                todo_list.todo_set.add(todo)
+                todo_list.save()
             attachment = SectionAttachments(
                 network=network, section=section, todo=todo,
                 order=todo_order, project=project)

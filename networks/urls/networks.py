@@ -9,7 +9,7 @@ from ..views.networks import (
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
     UserStartDayTasks, UserItemsCountForDatesListView, TeamMemberListView,
     UserCalenderCountsListView, AwardRewardToTeamMemberView, NetworkPointsTableView,
-    NetworkCategoryDetailView
+    NetworkCategoryDetailView, UserDailyMessageListView
 )
 from ..views.members import MembershipListView, MembershipDetailView, \
     MembershipPrivacyListView
@@ -190,5 +190,7 @@ urlpatterns = [
          name='network-user-calenderitem-count'),
     path('<uuid:network_uid>/import-users/', ImportUserView.as_view(), name='network-import-users'),
     path('<uuid:network_uid>/', include((router.urls, 'sso'))),
+    path('<uuid:network_uid>/<str:username>/daily_messages/', UserDailyMessageListView.as_view(),
+         name='network-user-daily-messages'),
 
 ]

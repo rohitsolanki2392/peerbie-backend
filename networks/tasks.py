@@ -527,3 +527,51 @@ def create_membership(user, network, member_count, invite):
     except IntegrityError as e:
         print("IntegrityError in import user :", user['primaryEmail'], e)
         logger.error("IntegrityError in import user :", user['primaryEmail'], e)
+
+
+def send_reminder_invite_email(member):
+
+    if not member:
+        return
+    if member and (member.invite_status != Member.InviteStatus.Invited.value or member.verification_expires < datetime.utcnow()):
+        return
+    verification_code = member.verification_code
+    email = member.verification_email
+    network = member.network
+    profile = member.user.profile
+    member_count = 1
+    verify_link = \
+        "%s/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" % \
+        (BASE_URL, verification_code, str(member.uid), email)
+    expiry_in_hours = 48
+
+    language = profile.language.code or 'en'
+
+    translation.activate(language)
+
+    if language == 'tr':
+        site_url = 'https://tr.peerbie.com/'
+    else:
+        site_url = '"https://peerbie.com/'
+
+    context = {
+        'subject': _('%(network_name)s created an account for you') %
+                   {'network_name': network.formatted_name},
+        'full_name': _("Hi %(fullname)s ") % {'fullname': profile.get_full_name},
+        'welcome_to': _("You are invited to Peerbie MyWork") %
+                      {'network_name': network.formatted_name},
+        'body': _("%(network_name)s has set up your Peerbie MyWork profile. Log in to get started.") %
+                {'network_name': network.formatted_name},
+        "memberships": _("%(members)s members") % {"members": member_count},
+        'button_text_1': _("Join Your Team"),
+        'button_text_2': _("Join Today"),
+        'thanks': _("- Thanks"),
+        'more_info': _(
+            "Please check the below details, in case you're having trouble recogonizing this organization."),
+        'peerbie_url': site_url,
+        'verification_link': verify_link,
+        'expiry_in_hours': expiry_in_hours,
+        'network_name': network.formatted_name,
+        'footer': _("Sent by Peerbie MyWork %(email)s ") % {'email': 'hello@peerbie.com'},
+    }
+    membership_invite_email.delay(context, email)

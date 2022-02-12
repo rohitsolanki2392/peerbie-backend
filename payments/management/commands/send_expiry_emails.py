@@ -77,7 +77,7 @@ class Command(BaseCommand):
                     self.stdout.write(self.style.WARNING('expired'+plan.network.name))
                     print('expired', plan.network.name)
                     if email:
-                        payment_reminder_email.delay(email, language)
+                        payment_reminder_email.delay(email, network=plan.network.name, language=language)
                 # for reminding emails expired in 85 days before getting deleted
                 if diff_ended.days == 85:  # == timedelta(days=85):
                     expired.append(plan)
@@ -85,7 +85,7 @@ class Command(BaseCommand):
                     self.stdout.write(self.style.WARNING('deletion' + plan.network.name))
                     print('deletion', plan.network.name)
                     if email:
-                        account_deletion_reminder_email.delay(email, language)
+                        account_deletion_reminder_email.delay(email, network=plan.network.name, language=language)
         subject_string = "{0}\n\n\n\n\n{1}".format(subject_string_trail, subject_string_expired)
         send_mail(
             'Networks subscriptions report {0} - {1} Expiring {2} Expired'.format(datetime.now(

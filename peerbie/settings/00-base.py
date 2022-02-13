@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     'corsheaders',
     'easy_thumbnails',
     # 'rest_framework_swagger',
+    'scim',
     'api',
     'devices',
     'folders',
@@ -528,3 +529,16 @@ SOCIAL_AUTH_PIPELINE = (
     'social_core.pipeline.social_auth.load_extra_data',
     'social_core.pipeline.user.user_details',
 )
+
+
+# SCIM
+
+SCIM_SERVICE_PROVIDER = {
+    'USER_ADAPTER': 'users.adapters.SCIMUser',
+    'SERVICE_PROVIDER_CONFIG_MODEL': 'scim.models.SCIMServiceProviderConfig',
+    'SCHEMAS_GETTER': 'scim.schemas.default_schemas_getter',
+    'DOCUMENTATION_URI': None,
+    'SCHEME': 'https',
+    # use default value, this will be overridden by value returned by BASE_LOCATION_GETTER
+    'NETLOC': 'api.peerbie.com',
+}

@@ -138,5 +138,9 @@ urlpatterns = [
 
     #sso oauth
     path('oauth/', SPoAuthView.as_view(), name='user-oauth'),
-    path('sso/network/', GetSSOUrlView.as_view(), name="get-sso-network")
+    path('sso/network/', GetSSOUrlView.as_view(), name="get-sso-network"),
+
+    # SCIM endpoints for user provisioning
+    path('scim/v2/', include('scim.urls')),
+
 ]

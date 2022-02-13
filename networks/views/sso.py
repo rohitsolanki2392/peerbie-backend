@@ -87,6 +87,22 @@ class SCIMTokenView(BaseView):
     """
     permission_classes = [permissions.IsAuthenticated, IsNetworkAdmin]
 
+    def get(self, request, network_uid):
+        network = Network.objects.get(uid=network_uid)
+        if SCIMApplication.objects.filter(network=network).exists():
+            sa = SCIMApplication.objects.get(network=network)
+            refresh = RefreshToken(token=sa.refresh_token)
+            access_token = refresh.access_token
+            data = {
+                "access": str(access_token),
+                "expires": sa.expiry,
+                "invite": sa.invite
+            }
+        else:
+            data = {}
+
+        return Response(data, status=status.HTTP_200_OK)
+
     def post(self, request, network_uid):
         invite = request.POST.get("invite", False)
         network = Network.objects.get(uid=network_uid)
@@ -105,7 +121,6 @@ class SCIMTokenView(BaseView):
             sa.save()
 
             data = {
-                "refresh": str(refresh),
                 "access": str(access_token),
                 "expires": expiry,
                 "invite": sa.invite
@@ -129,7 +144,6 @@ class SCIMTokenRefreshView(BaseView):
         expiry = get_datetime_from_ts(access_token.get("exp"))
 
         data = {
-            "refresh": str(refresh),
             "access": str(access_token),
             "expires": expiry,
             "invite": sa.invite
@@ -148,10 +162,10 @@ class SCIMInviteSettingView(BaseView):
     """
     permission_classes = [permissions.IsAuthenticated, IsNetworkAdmin]
 
-    def put(self, request, network_uid, scim_app_id):
+    def put(self, request, network_uid):
         invite = request.data.get("invite", None)
         if invite:
-            SCIMApplication.objects.get(id=scim_app_id).update(invite=invite)
+            SCIMApplication.objects.filter(network_id=network_uid).update(invite=invite)
 
         return Response({"message": "Updated Successfully"}, status=status.HTTP_200_OK)
 

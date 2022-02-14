@@ -339,7 +339,7 @@ def provision_ad_users(network, invite, provider, member_count, sync):
                 print("Creating user : {0}".format(user['userPrincipalName']))
                 print(user)
                 user["primaryEmail"] = user['userPrincipalName']
-                create_membership(user, network, member_count, invite)
+                create_user_account(user, network, member_count, invite)
 
         if "@odata.deltaLink" in user_response_data:
             spt.delta_link = user_response_data["@odata.deltaLink"]
@@ -355,7 +355,7 @@ def provision_ad_users(network, invite, provider, member_count, sync):
                 if not User.objects.filter(username=user['userPrincipalName']).exists():
                     print("Creating user : {0}".format(user['userPrincipalName']))
                     user["primaryEmail"] = user['userPrincipalName']
-                    create_membership(user, network, member_count, invite)
+                    create_user_account(user, network, member_count, invite)
             if "@odata.deltaLink" in user_response_data:
                 spt.delta_link = user_response_data["@odata.deltaLink"]
                 spt.save()
@@ -403,7 +403,7 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
                 print(u'{0}'.format(user['primaryEmail']))
                 if not User.objects.filter(username=user['primaryEmail']).exists():
                     print("Creating user : {0}".format(user['primaryEmail']))
-                    create_membership(user, network, member_count, invite)
+                    create_user_account(user, network, member_count, invite)
             print("User import completed")
 
             if not sync:
@@ -443,8 +443,65 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
     push_to_queue(body)
 
 
-@transaction.atomic
 def create_membership(user, network, member_count, invite):
+    # create network membership
+    member = Member(user=user, network=network)
+
+    if not invite:
+        member.invite_status = Member.InviteStatus.Uninvited.value
+        member.save()
+        return
+
+    verification_code = str(randint(100000, 999999))
+    verify_link = \
+        "%s/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" % \
+        (BASE_URL, verification_code, str(member.uid), user['primaryEmail'])
+    expiry_in_hours = 48
+
+    language = 'en'
+
+    translation.activate(language)
+
+    if language == 'tr':
+        site_url = 'https://tr.peerbie.com/'
+    else:
+        site_url = '"https://peerbie.com/'
+
+    context = {
+        'subject': _('%(network_name)s created an account for you') %
+                   {'network_name': network.formatted_name},
+        'full_name': _("Hi %(fullname)s ") % {'fullname': user.profile.get_full_name},
+        'welcome_to': _("You are invited to Peerbie MyWork") %
+                      {'network_name': network.formatted_name},
+        'body': _("%(network_name)s has set up your Peerbie MyWork profile. Log in to get started.") %
+                {'network_name': network.formatted_name},
+        "memberships": _("%(members)s members") % {"members": member_count},
+        'button_text_1': _("Join Your Team"),
+        'button_text_2': _("Join Today"),
+        'thanks': _("- Thanks"),
+        'more_info': _(
+            "Please check the below details, in case you're having trouble recogonizing this organization."),
+        'peerbie_url': site_url,
+        'verification_link': verify_link,
+        'expiry_in_hours': expiry_in_hours,
+        'network_name': network.formatted_name,
+        'footer': _("Sent by Peerbie MyWork %(email)s ") % {'email': 'hello@peerbie.com'},
+    }
+
+    member.verification_expires = datetime.utcnow() + timedelta(hours=expiry_in_hours)
+    member.verification_code = verification_code
+    member.verification_email = user.email
+    member.invite_status = Member.InviteStatus.Invited.value
+    member.save()
+    member.delete_from_cache()
+
+    membership_invite_email.delay(context, user.email)
+
+    print(verify_link)
+
+
+@transaction.atomic
+def create_user_account(user, network, member_count, invite):
     """Create user account"""
 
     try:
@@ -464,65 +521,12 @@ def create_membership(user, network, member_count, invite):
             new_user.set_unusable_password()
             new_user.save()
 
-            # create network membership
-            member = Member(user=new_user, network=network)
-
             if 'id' in user:
                 profile = new_user.profile
                 profile.azure_ad_user_id = user["id"]
                 profile.save()
 
-            if not invite:
-                member.invite_status = Member.InviteStatus.Uninvited.value
-                member.save()
-                return
-
-            verification_code = str(randint(100000, 999999))
-            verify_link = \
-                "%s/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" % \
-                (BASE_URL, verification_code, str(member.uid), user['primaryEmail'])
-            expiry_in_hours = 48
-
-            language = 'en'
-
-            translation.activate(language)
-
-            if language == 'tr':
-                site_url = 'https://tr.peerbie.com/'
-            else:
-                site_url = '"https://peerbie.com/'
-
-            context = {
-                'subject': _('%(network_name)s created an account for you') %
-                           {'network_name': network.formatted_name},
-                'full_name': _("Hi %(fullname)s ") % {'fullname': profile.get_full_name},
-                'welcome_to': _("You are invited to Peerbie MyWork") %
-                              {'network_name': network.formatted_name},
-                'body': _("%(network_name)s has set up your Peerbie MyWork profile. Log in to get started.") %
-                        {'network_name': network.formatted_name},
-                "memberships": _("%(members)s members") % {"members": member_count},
-                'button_text_1': _("Join Your Team"),
-                'button_text_2': _("Join Today"),
-                'thanks': _("- Thanks"),
-                'more_info': _(
-                    "Please check the below details, in case you're having trouble recogonizing this organization."),
-                'peerbie_url': site_url,
-                'verification_link': verify_link,
-                'expiry_in_hours': expiry_in_hours,
-                'network_name': network.formatted_name,
-                'footer': _("Sent by Peerbie MyWork %(email)s ") % {'email': 'hello@peerbie.com'},
-            }
-
-            member.verification_expires = datetime.utcnow() + timedelta(hours=expiry_in_hours)
-            member.verification_code = verification_code
-            member.verification_email = new_user.email
-            member.invite_status = Member.InviteStatus.Invited.value
-            member.save()
-            member.delete_from_cache()
-
-            membership_invite_email.delay(context, new_user.email)
-
-            print(verify_link)
+            create_membership(new_user, network, member_count, invite)
 
     except IntegrityError as e:
         print("IntegrityError in import user :", user['primaryEmail'], e)

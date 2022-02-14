@@ -1068,12 +1068,12 @@ class NetworkCurrentPlan(models.Model):
             subscription = stripe.SubscriptionItem.modify(self.get_stripe_subscription_item_id(),
                                                           price=price_id,
                                                           quantity=seats_count)
-            if not is_trial:
-                self.handle_trial(subscription)
             if not coupon_code:
                 coupon_code = self.subscription_template.get_coupon(SubscriptionTemplate.RenewalFreequencies.to_slug(
                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value))
             self.apply_coupon(coupon_code)
+            if not is_trial:
+                self.handle_trial(subscription)
             action_string = "Interval: Annual"
             data = self.update_transaction(Transaction.Action.CHANGEINTERVAL.value, self.get_subscription_from_stripe(),
                                            subscription_template=self.subscription_template,

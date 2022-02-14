@@ -674,10 +674,15 @@ class AuthTokenObtainPairView(TokenObtainPairView):
     serializer_class = AuthTokenObtainPairSerializer
 
     def post(self, request, *args, **kwargs):
-        result = super().post(request, *args, **kwargs)
-        username = result.data.get('username')
-        user = User.objects.filter(username=username).first()
         data = request.POST.copy()
+        username = data.get('username')
+        password = data.get('password')
+        user = User.objects.filter(username=username).first()
+        if not user:
+            raise ErrorBadRequest(_("Invalid username."))
+        if user and not user.check_password(password):
+            raise ErrorBadRequest(_("Invalid password."))
+        result = super().post(request, *args, **kwargs)
         if user:
             update_last_login(None, user)
             device_token = request.POST.get('device_token') or request.POST.get('deviceToken')

@@ -216,6 +216,7 @@ class Issue(models.Model, CacheableMixin):
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
     customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE)
     visible_users = models.ManyToManyField(User, blank=True)
+    order = models.SmallIntegerField(null=True, blank=True)
 
     def __str__(self):
         return self.title or self.description or '--'

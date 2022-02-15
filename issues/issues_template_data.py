@@ -155,10 +155,10 @@ def create_sample_project_tasks_member(member_uid):
     translation.activate(user.profile.language.code)
     start_date = datetime.now()
     end_date = start_date + timedelta(days=30)
-    if Project.objects.filter(name=PROJECT_TITLE, network=network, user=user).exists():
+    if Project.objects.filter(name=_(PROJECT_TITLE), network=network, user=user).exists():
         print("Template exits.")
         return
-    project = Project(name=PROJECT_TITLE, slug=slugify(PROJECT_TITLE))
+    project = Project(name=_(PROJECT_TITLE), slug=slugify(PROJECT_TITLE))
     project.start_date = start_date
     project.end_date = end_date
     project.network = network
@@ -173,7 +173,7 @@ def create_sample_project_tasks_member(member_uid):
 
         name = SECTION_TITLES[section_key]
         slug = slugify(name)
-        section = Section(user=user, name=name, slug=slug, network=network)
+        section = Section(user=user, name=_(name), slug=slug, network=network)
         # section.todo = todo
         section.project = project
         section.order = order
@@ -183,7 +183,7 @@ def create_sample_project_tasks_member(member_uid):
         todo_order = 0
         for todo_name in SECTION_MAPS[section_key]:
             due_days = get_key_from_values_list(TASK_DUE_DAYS, section_key)
-            todo = ToDo(title=todo_name, type=ToDo.Types.TODO.value,
+            todo = ToDo(title=_(todo_name), type=ToDo.Types.TODO.value,
                         network=network, content_privacy=[user.id],
                         order=todo_order, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
                         status=ToDo.Status.OPEN.value, priority=ToDo.PriorityType.NONE.value,
@@ -217,10 +217,10 @@ def create_sample_project_tasks_admin(member_uid):
     translation.activate(user.profile.language.code)
     start_date = datetime.now()
     end_date = start_date + timedelta(days=30)
-    if Project.objects.filter(name=PROJECT_TITLE, network=network, user=user).exists():
+    if Project.objects.filter(name=_(PROJECT_TITLE), network=network, user=user).exists():
         print("Template exits.")
         return
-    project = Project(name=PROJECT_TITLE, slug=slugify(PROJECT_TITLE))
+    project = Project(name=_(PROJECT_TITLE), slug=slugify(PROJECT_TITLE))
     project.start_date = start_date
     project.end_date = end_date
     project.network = network
@@ -236,7 +236,7 @@ def create_sample_project_tasks_admin(member_uid):
 
         name = SECTION_TITLES[section_key]
         slug = slugify(name)
-        section = Section(user=user, name=name, slug=slug, network=network)
+        section = Section(user=user, name=_(name), slug=slug, network=network)
         # section.todo = todo
         section.project = project
         section.order = order
@@ -246,7 +246,7 @@ def create_sample_project_tasks_admin(member_uid):
         todo_order = 0
         for todo_name in SECTION_MAPS[section_key]:
             due_days = get_key_from_values_list(TASK_DUE_DAYS, section_key)
-            todo = ToDo(title=todo_name, type=ToDo.Types.TODO.value,
+            todo = ToDo(title=_(todo_name), type=ToDo.Types.TODO.value,
                         network=network, content_privacy=[user.id],
                         order=todo_order, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
                         status=ToDo.Status.OPEN.value, priority=ToDo.PriorityType.NONE.value,

@@ -4,16 +4,11 @@ from urllib.parse import urljoin
 
 from django import db
 from django.contrib.auth import get_user_model
-from django.db import transaction
 
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import MultipleObjectsReturned, ObjectDoesNotExist
 from django.db import transaction
 from django.http import HttpResponse
 from django.urls import reverse
-from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import csrf_exempt
-from django.views.generic import View
 from api.views import BaseView
 
 from scim2_filter_parser.parser import SCIMParserError
@@ -40,9 +35,27 @@ from networks.models import SCIMApplication
 logger = logging.getLogger(__name__)
 
 
+from rest_framework.negotiation import BaseContentNegotiation
+
+
+class SCIMJsonContentNegotiation(BaseContentNegotiation):
+    def select_parser(self, request, parsers):
+        """
+        Select the first parser in the `.parser_classes` list.
+        """
+        return parsers[0]
+
+    def select_renderer(self, request, renderers, format_suffix):
+        """
+        Select the first renderer in the `.renderer_classes` list.
+        """
+        return renderers[0], renderers[0].media_type
+
+
 class SCIMView(BaseView):
     lookup_url_kwarg = 'uuid'  # argument in django URL pattern
     implemented = True
+    content_negotiation_class = SCIMJsonContentNegotiation
 
     @property
     def lookup_field(self):

@@ -222,6 +222,10 @@ class Profile(models.Model, CacheableMixin):
         MALE = 'm'
         FEMALE = 'f'
 
+    class Sources(CustomEnum):
+        PEERBIE = 0
+        PARTNERSTACK = 1
+
     def get_default_language():
         return Locale.objects.get(lcid='en-us')
 
@@ -317,6 +321,22 @@ class Profile(models.Model, CacheableMixin):
         db_index=True,
         help_text=_("A service provider's unique identifier for the user"),
     )
+    source = models.IntegerField(default=0, choices=Sources.as_user_friendly())
+
+    # def __str__(self):
+    #     return "Profile for: %s" % self.user.username
+
+    # @models.permalink
+    # def get_api_uri(self):
+    #     return ('users-detail', (), {'username': self.user.username})
+
+    # #
+    # # Relations
+    # #
+    # @property
+    # def comments(self):
+    #     from generic.models import Comment
+    #     return Comment.for_user(self.user)
 
     @property
     def promo_conditions_in_order(self):

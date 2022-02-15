@@ -1,3 +1,4 @@
+import ast
 from functools import reduce
 
 from datetime import datetime, timedelta, date
@@ -708,3 +709,25 @@ class ProductCountsView(BaseView):
             }
 
             return Response(data, status=status.HTTP_200_OK)
+
+
+class ProductIssuesOrderingView(BaseView):
+
+    serializer_class = IssueSerializer
+
+    def post(self, request, product_uid):
+        product = get_object_or_404(Product, pk=product_uid)
+        data = self.data.copy()
+        contents = data.get('contents', '{}')
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
+        if contents:
+            for item in contents:
+                if Issue.objects.filter(uid=item['uid']).exists():
+                    issue = Issue.objects.get(uid=item['uid'])
+                    if issue.product == product:
+                        issue.order = int(item['order'])
+                        issue.save()
+        return Response(status=status.HTTP_200_OK)

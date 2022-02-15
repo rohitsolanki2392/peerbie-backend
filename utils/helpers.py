@@ -592,7 +592,7 @@ def get_privacy_filtered_member(content, archived=False):
             channel_member_uids = ChannelMember.objects.filter(
                 channel=content.channel).values_list('member_id', flat=True)
             return queryset.filter(uid__in=channel_member_uids)
-        return queryset
+        return queryset.exclude(member_role__role__slug='external')
     return Member.objects.filter(uid=None)
 
 

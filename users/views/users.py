@@ -100,6 +100,7 @@ class UserDetailView(BaseView):
         mobile = self.data.get('mobile', None)
         work_email = self.data.get('work_email', None)
         work_phone = self.data.get('work_phone', None)
+        partnerstack = self.data.get('partnerstack', None)
 
         last_name = self.data.get('last_name', None)
         first_name = self.data.get('first_name', None)
@@ -139,6 +140,8 @@ class UserDetailView(BaseView):
             profile.phone_number = self.data.get('phone_number')
         if self.data.get('gender'):
             profile.gender = self.data.get('gender')
+        if partnerstack:
+            profile.source = Profile.Sources.PARTNERSTACK.value
         profile.save()
 
         # Change user network mute settings

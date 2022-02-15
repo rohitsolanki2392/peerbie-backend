@@ -429,6 +429,10 @@ class Profile(models.Model, CacheableMixin):
         MALE = 'm'
         FEMALE = 'f'
 
+    class Sources(CustomEnum):
+        PEERBIE = 0
+        PARTNERSTACK = 1
+
     def get_default_language():
         return Locale.objects.get(lcid='en-us')
 
@@ -496,6 +500,7 @@ class Profile(models.Model, CacheableMixin):
 
     # AD user provisioning
     azure_ad_user_id = models.TextField(blank=True, null=True)
+    source = models.IntegerField(default=0, choices=Sources.as_user_friendly())
 
     # def __str__(self):
     #     return "Profile for: %s" % self.user.username

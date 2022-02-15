@@ -7,7 +7,7 @@ import logging
 
 import requests
 
-from users.models import PartnerStackProfile
+from users.models import PartnerStackProfile, Profile
 
 logger = logging.getLogger(__name__)
 
@@ -25,8 +25,16 @@ class PartnerStack:
     }
 
     def create_transaction(self, user_email, amount, product, currency, network_uid, emails, subscription_name):
-        """Create a transaction in partnerstack."""
+        """Create a transaction in partner stack."""
         print(user_email, amount, product, currency, network_uid, emails)
+        if not Profile.objects.filter(user__email='sudheerkdty@gmail.com', source=Profile.Sources.PARTNERSTACK.value).exists():
+            qs = Profile.objects.filter(user__email__in=emails, source=Profile.Sources.PARTNERSTACK.value).first()
+            if qs:
+                user_email = qs.user.email
+            else:
+                logger.warning(f"Skipped partnerstack transaction creation {user_email} {amount} {product}")
+                return False
+
         if not PartnerStackProfile.objects.filter(email=user_email).exists():
             qs = PartnerStackProfile.objects.filter(email__in=emails).first()
             if qs:
@@ -35,11 +43,11 @@ class PartnerStack:
                 logger.warning(f"Skipped partnerstack transaction creation {user_email} {amount} {product}")
                 return False
         payload = {
-            "amount": amount,
+            "amount": amount * 100,
             "customer_email": user_email,
             # "customer_key": "customer_key",
             # "category_key": "id",
-            "currency": currency,
+            "currency": currency.upper(),
             "product_key": subscription_name
         }
         response = requests.request("POST", self.url, json=payload,  headers=self.headers)

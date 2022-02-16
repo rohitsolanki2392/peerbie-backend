@@ -1460,6 +1460,20 @@ class Domain(models.Model):
         return "{}-{}".format(self.name, self.network.name)
 
 
+class SCIMApplication(models.Model):
+    """SCIM authenticated user and network relation"""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="scim_user")
+    network = models.ForeignKey(Network, on_delete=models.CASCADE, related_name="scim_network")
+    invite = models.BooleanField(default=False)
+    refresh_token = models.TextField(null=True, blank=True)
+    expiry = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return "{}-{}".format(self.user_id, self.network.name)
+
+
 class UUIDEncoder(json.JSONEncoder):
     def default(self, obj):
         if isinstance(obj, UUID):

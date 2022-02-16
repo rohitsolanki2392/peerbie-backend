@@ -15,7 +15,7 @@ from django.contrib.auth.models import User
 from utils.forms.widgets.location import LocationFormField
 from uploads.models import Upload
 from .filters import JoinedDateFilter, LastSignInUserFilter, CountryFilter, Created
-from networks.models import Network, Member, Channel, ChannelMember, NetworkSSOConfig, Domain
+from networks.models import Network, Member, Channel, ChannelMember, NetworkSSOConfig, Domain, SCIMApplication
 from network_settings.models import NetworkRole, Department, Role, Service
 from networks.forms import NetworkCreateForm
 from notifications.models import InAppNotificationType
@@ -544,9 +544,14 @@ class NetworkSSOConfigAdmin(admin.ModelAdmin):
     raw_id_fields = ['created_by', 'network']
 
 
+class SCIMApplicationAdmin(admin.ModelAdmin):
+    raw_id_fields = ['network', 'user']
+
+
 admin.site.register(Network, NetworkAdmin)
 admin.site.register(Member, MemberAdmin)
 admin.site.register(Channel, ChannelAdmin)
 admin.site.register(ChannelMember, ChannelMemberAdmin)
 admin.site.register(NetworkSSOConfig, NetworkSSOConfigAdmin)
 admin.site.register(Domain, DomainAdmin)
+admin.site.register(SCIMApplication, SCIMApplicationAdmin)

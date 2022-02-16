@@ -10,30 +10,21 @@ from django.db import models
 from django.db.models import QuerySet, Q
 from stripe.error import InvalidRequestError
 
-from utils.cache.mixins import CacheableMixin
-from utils.datastructures import SortedDict
 from django.db.models.signals import post_delete, post_save
 from django.utils.translation import ugettext as _
-from django.db.utils import DataError
 
-# from django.db.models.expressions import F
 from django.contrib.auth.models import User, Group
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.gis.db import models as gismodels
 from django.contrib.postgres.fields import JSONField
 from django.conf import settings
-
-# from django.db.models.signals import pre_delete
-
+from utils.cache.mixins import CacheableMixin
+from utils.datastructures import SortedDict
 from utils.datastructures import CustomEnum
-# from uuidfield.fields import UUIDField
-
 from utils.cache.utils import cached
-# from cache.mixins import CacheableMixin
-# from taggit.managers import TaggableManager
 from uploads.models import Upload
-from geo.models import City, Address, Locale, Timezone
+from geo.models import City, Address, Locale
 
 
 # Constants
@@ -97,119 +88,6 @@ class ContactInformation(models.Model):
     def __str__(self):
         return "%s - %s" % (self.first_name, self.last_name)
 
-    # @models.permalink
-    # def get_api_uri(self):
-    #     return ('contact-detail', (), {'contact_uid': self.uid})
-
-    # @property
-    # def name(self):
-    #     return "%s - %s" % (self.first_name, self.last_name)
-
-    # @property
-    # def simplified(self):
-    #     simplified = {
-    #         'firstName': self.first_name,
-    #         'lastName': self.last_name,
-    #         'phone': self.phone1,
-    #         'phone2': self.phone2
-    #     }
-    #     if self.profile:
-    #         simplified['user'] = self.profile.summarized_with_image_list_view
-    #     return simplified
-
-    # @property
-    # @cached
-    # def profile(self):
-    #     return self.user.profile if self.user else None
-
-    # def summarized_for_user(self, user):
-    #     from relationships.models import Relationship, RelationshipStatus
-    #     if self.user:
-    #         name = self.profile.get_full_name
-    #     else:
-    #         name = None
-    #     annotated = {
-    #         'uid': self.uid,
-    #         'phoneNumber': self.phone1,
-    #         'email': self.email,
-    #         'username': self.user.username if self.user else None,
-    #         'tags': [tag.label for tag in self.tags.all()],
-    #         'images': [self.profile.get_recent_author_image] if self.profile else [],
-    #         'name': name,
-    #         'status': self.profile.availability_status if self.profile else None
-    #     }
-    #     annotated['myRelations'] = {
-    #         'following': True if Relationship.objects.filter(
-    #             from_user=user, to_user=self.user, follow=True).exists() else False,
-    #         'followed': True if Relationship.objects.filter(
-    #             from_user=self.user, to_user=user, follow=True).exists() else False,
-    #     }
-    #     relationship = Relationship.objects.filter(from_user=user, to_user=self.user).exclude(
-    #         state=Relationship.States.Denied).exclude(
-    #         status=RelationshipStatus.objects.following()).order_by('-created').first()
-    #     if relationship:
-    #         annotated['myRelations']['contacts'] = {
-    #             'slug': relationship.status.to_slug,
-    #             'label': relationship.label,
-    #             'state': relationship.state
-    #         }
-    #     if self.profile:
-    #         annotated['user'] = self.profile.summarized_with_image_list_view
-    #     return annotated
-
-    # def simplified_for_user(self, user):
-    #     return self.summarized_for_user(user)
-
-
-# class Login(models.Model):
-#     "Helper table to keep track of User logins"
-#     user = models.ForeignKey(User, related_name='logins')
-#     ip = models.CharField(max_length=16, blank=True)
-#     created = models.DateTimeField(auto_now_add=True)
-
-#     class Meta:
-#         db_table = 'auth_login'
-
-# def __str__(self):
-#     t = self.created.strftime("%Y-%m-%d %H:%M:%S")
-#     ip = self.ip if self.ip else "Unknown"
-#     return "%s@%s (IP: %s)" % (self.user.username, t, ip)
-
-# def save(self, *args, **kwargs):
-#     for field in [i.name for i in self._meta.get_fields() if
-#                   (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
-#         try:
-#             value = getattr(self, field).astimezone(pytz.utc)
-#         except:
-#             value = getattr(self, field)
-#         setattr(self, field, value)
-#     super(Login, self).save(*args, **kwargs)
-
-
-# class AdminLog(models.Model):
-#     text = models.TextField(blank=True)
-#     created = models.DateTimeField(auto_now_add=True)
-#     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
-#                            editable=False)
-#     user = models.ForeignKey(User)
-
-# class Meta:
-#     db_table = 'admin_log'
-
-# def __str__(self):
-#     t = self.created.strftime("%Y-%m-%d %H:%M:%S")
-#     return "%s@%s" % (self.user.username, t)
-
-# def save(self, *args, **kwargs):
-#     for field in [i.name for i in self._meta.get_fields() if
-#                   (isinstance(i, models.DateTimeField) and getattr(self, i.name))]:
-#         try:
-#             value = getattr(self, field).astimezone(pytz.utc)
-#         except:
-#             value = getattr(self, field)
-#         setattr(self, field, value)
-#     super(AdminLog, self).save(*args, **kwargs)
-
 
 class UserAddress(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
@@ -226,20 +104,6 @@ class UserAddress(models.Model):
 
     def __str__(self):
         return str(self.uid)
-
-    # @property
-    # @cached
-    # def summarized(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'start': self.start,
-    #         'end': self.end,
-    #         'address': self.address.simplified if self.address else None,
-    #     }
-
-    # @property
-    # def simplified(self):
-    #     return self.summarized
 
 
 class Work(models.Model):
@@ -261,7 +125,6 @@ class Work(models.Model):
     industry = models.CharField(max_length=250, null=True, blank=True)
 
     @property
-    # @cached
     def department_name(self):
         return self.department.name if self.department else None
 
@@ -275,25 +138,6 @@ class Work(models.Model):
 
     class Meta:
         verbose_name_plural = 'Work'
-
-    # @property
-    # def summarized(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'user': self.user.profile.summarized,
-    #         'start': self.start,
-    #         'end': self.end,
-    #         'department': self.department.simplified,
-    #         'current': self.current,
-    #         'employeeId': self.employee_id,
-    #         'name': self.name,
-    #         'title': self.title,
-    #         'location': self.location.simplified if self.location else None
-    #     }
-
-    # @property
-    # def simplified(self):
-    #     return self.summarized
 
 
 class Education(models.Model):
@@ -310,32 +154,11 @@ class Education(models.Model):
     high_school_name = models.CharField(max_length=250, null=True, blank=True)
 
     @property
-    # @cached
     def department_name(self):
         return self.department.name if self.department else None
 
     def __str__(self):
         return "%s" % self.name
-
-    # class Meta:
-    #     verbose_name_plural = 'Education'
-
-    # @property
-    # def summarized(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'user': self.user.profile.summarized,
-    #         'start': self.start,
-    #         'end': self.end,
-    #         'department': self.department.simplified,
-    #         'current': self.current,
-    #         'studentId': self.student_id,
-    #         'name': self.name
-    #     }
-
-    # @property
-    # def simplified(self):
-    #     return self.summarized
 
 
 class Family(models.Model):
@@ -376,21 +199,6 @@ class Family(models.Model):
     class Meta:
         verbose_name_plural = 'Families'
 
-    # @property
-    # def summarized(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'user': self.user.profile.summarized,
-    #         'dob': self.dob,
-    #         'relationship': self.relationship,
-    #         'name': self.name,
-    #         'gender': self.gender,
-    #     }
-
-    # @property
-    # def simplified(self):
-    #     return self.summarized
-
 
 class Club(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
@@ -404,21 +212,6 @@ class Club(models.Model):
 
     def __str__(self):
         return "%s" % self.name
-
-    # @property
-    # def summarized(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'user': self.user.profile.summarized,
-    #         'joined': self.joined,
-    #         'name': self.name,
-    #         'level': self.level,
-    #         'clubId': self.club_id,
-    #     }
-
-    # @property
-    # def simplified(self):
-    #     return self.summarized
 
 
 class Profile(models.Model, CacheableMixin):
@@ -500,6 +293,34 @@ class Profile(models.Model, CacheableMixin):
 
     # AD user provisioning
     azure_ad_user_id = models.TextField(blank=True, null=True)
+    scim_id = models.CharField(
+        _('SCIM ID'),
+        max_length=254,
+        null=True,
+        blank=True,
+        default=None,
+        unique=True,
+        help_text=_('A unique identifier for a SCIM resource as defined by the service provider.'),
+    )
+    scim_external_id = models.CharField(
+        _('SCIM External ID'),
+        max_length=254,
+        null=True,
+        blank=True,
+        default=None,
+        db_index=True,
+        help_text=_('A string that is an identifier for the resource as defined by the provisioning client.'),
+    )
+
+    scim_username = models.CharField(
+        _('SCIM Username'),
+        max_length=254,
+        null=True,
+        blank=True,
+        default=None,
+        db_index=True,
+        help_text=_("A service provider's unique identifier for the user"),
+    )
     source = models.IntegerField(default=0, choices=Sources.as_user_friendly())
 
     # def __str__(self):
@@ -548,14 +369,7 @@ class Profile(models.Model, CacheableMixin):
             'Şimdi hata yonetimini deneyimle',
             'Şimdi yapılacaklar listesi oluşturma!'
         ]
-        # if self.last_sent_activity_mail not in conditions_in_order:
-        #     index = email_condition
-        # else:
-        #     current_index = conditions_in_order.index(self.last_sent_activity_mail)
-        #     if current_index == len(conditions_in_order) - 1:
-        #         return
-        #     else:
-        #         index = current_index + 1
+
         index = email_condition
         self.last_sent_activity_mail = self.promo_conditions_in_order[index]
         self.save()
@@ -584,10 +398,6 @@ class Profile(models.Model, CacheableMixin):
         content_type = ContentType.objects.get_for_model(Post)
         return Comment.for_user(self.user).filter(content_type=content_type)
 
-    # @property
-    # def posts(self):
-    #     return self.user.posts
-
     @property
     def get_full_name(self):
         full_name = self.user.get_full_name() or self.user.username
@@ -603,11 +413,6 @@ class Profile(models.Model, CacheableMixin):
         except:
             pass
         return locale
-
-    # @property
-    # def bookmarks(self):
-    #     from generic.models import Bookmark
-    #     return Bookmark.for_user(self.user)
 
     @property
     def active_bookmarks(self):
@@ -631,43 +436,12 @@ class Profile(models.Model, CacheableMixin):
         from generic.models import Purchase
         return Purchase.for_user(self.user)
 
-    # @property
-    # def rsvps(self):
-    #     from generic.models import RSVP
-    #     return RSVP.for_user(self.user)
-
     @property
     def active_event_rsvps(self):
         from generic.models import RSVP
         from posts.models import Post
         return RSVP.objects.filter(user=self.user). \
             filter(content_uid__in=Post.objects.filter(state=Post.States.ACTIVE.value))
-
-    # @property
-    # def accounts(self):
-    #     return self.user.accounts
-
-    # @property
-    # def networks(self):
-    #     return self.user.network_admin
-
-    # def has_enabled_dd(self, network):
-    #     if self.user.user_notification.filter(network=network, daily_digest=True).exists():
-    #         return True
-    #     return False
-
-    # @property
-    # @cached
-    # def get_safe_user_name(self):
-    #     if self.networks.count():
-    #         network = self.networks.all()[0]
-    #         name = network.name
-    #     elif self.accounts.exists():
-    #         account = self.accounts.all()[0]
-    #         name = account.name
-    #     else:
-    #         name = self.user.profile.get_full_name or self.user.username
-    #     return name
 
     @property
     def availability_status_choices(self):
@@ -862,19 +636,6 @@ class Tag(models.Model):
     class Meta:
         unique_together = ('label', 'user')
 
-    # @property
-    # def simplified(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'label': self.label,
-    #         'users': ContactInformation.objects.filter(
-    #             user_contact__isnull=False, tags=self).annotate(
-    #             username=F('user_contact__user__username'), contactUid=F('uid'),
-    #             firstName=F('user_contact__user__first_name'),
-    #             lastName=F('user_contact__user__last_name')).values(
-    #         'username', 'contactUid', 'firstName', 'lastName'),
-    #     }
-
 
 class DailyLog(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -882,9 +643,6 @@ class DailyLog(models.Model):
     log_type = models.CharField(max_length=100)
     date = models.DateField()
     send = models.BooleanField(default=False)
-
-    # class Meta:
-    #     db_table = 'users_daily_log'
 
 
 class NetworkLeave(models.Model):
@@ -897,25 +655,14 @@ class NetworkLeave(models.Model):
     username = models.CharField(null=True, blank=True, max_length=50)
     created = models.DateTimeField(auto_now_add=True)
 
-    # class Meta:
-    #     db_table = 'users_network_leave'
-
     def __str__(self):
         return "%s left at %s" % (self.user, self.left)
-
-    # def save(self, *args, **kwargs):
-    #     if self.user:
-    #         self.username = self.user.username
-    #     super(NetworkLeave, self).save(*args, **kwargs)
 
 
 class PasswordResetToken(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     token = models.CharField(max_length=256)
-
-    # class Meta:
-    #     db_table = 'users_password_token'
 
 
 class IdentityProvider(models.Model):
@@ -937,12 +684,57 @@ class IdentityProvider(models.Model):
     def __str__(self):
         return "SP: %s User: %s Network: %s" % (self.provider, self.user, self.network)
 
+
 class PartnerStackProfile(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     email = models.EmailField()
     first_name = models.CharField(null=True, blank=True, max_length=256)
     last_name = models.CharField(null=True, blank=True, max_length=256)
+
+
+class SCIMGroup(models.Model):
+    scim_id = models.CharField(
+        _('SCIM ID'),
+        max_length=254,
+        null=True,
+        blank=True,
+        default=None,
+        unique=True,
+        help_text=_('A unique identifier for a SCIM resource as defined by the service provider.'),
+    )
+    scim_external_id = models.CharField(
+        _('SCIM External ID'),
+        max_length=254,
+        null=True,
+        blank=True,
+        default=None,
+        db_index=True,
+        help_text=_('A string that is an identifier for the resource as defined by the provisioning client.'),
+    )
+
+    scim_display_name = models.CharField(
+        _('SCIM Display Name'),
+        max_length=254,
+        null=True,
+        blank=True,
+        default=None,
+        db_index=True,
+        help_text=_("A human-readable name for the Group."),
+    )
+    modified = models.DateTimeField(auto_now=True)
+
+    scim_group = models.OneToOneField(Group, on_delete=models.CASCADE)
+
+    def set_scim_id(self, is_new):
+        if is_new:
+            self.__class__.objects.filter(id=self.id).update(scim_id=self.id)
+            self.scim_id = str(self.id)
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        is_new = self.id is None
+        self.set_scim_id(is_new)
 
 
 # Signal handling
@@ -1001,12 +793,6 @@ def create_signup_credit(sender, instance, created, raw, **kwargs):
             # reward.create_messages()
             # signup_credit_email.apply_async([str(credit.pk)], countdown=30)
 
-
-# def log_deleted_question(sender, instance, using, **kwargs):
-#     if instance.contact_id and ContactInformation.objects.filter(pk=instance.contact_id).exists():
-#         instance.contact.delete()
-
-# pre_delete.connect(log_deleted_question, sender=Profile)
 
 def clean_mongo_entry(sender, instance, *args, **kwargs):
     """delete user from mongo db"""

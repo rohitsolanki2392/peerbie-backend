@@ -657,3 +657,7 @@ def update_visible_users_with_member_creation(member_uid, channel_uid):
     for content in customers:
         user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
+
+
+def get_datetime_from_ts(ts):
+    return datetime.utcfromtimestamp(ts).strftime('%Y-%m-%d %H:%M:%S+0000')

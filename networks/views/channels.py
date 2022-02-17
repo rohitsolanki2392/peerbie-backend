@@ -712,7 +712,7 @@ class ChannelsListCountView(BaseView):
         admin_channels = channels.filter(network=network, moderator=self.user).count()
         channels_uids = ChannelMember.objects.filter(
             state=ChannelMember.States.Active.value, channel__network=network,
-            member__user=self.user).count()
+            member__user=self.user).values_list('channel_id', flat=True)
         member_channels = channels.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
             uid__in=channels_uids).count()
         other_channels = queryset.filter(

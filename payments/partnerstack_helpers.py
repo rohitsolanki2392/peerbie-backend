@@ -36,7 +36,7 @@ class PartnerStack:
         #         return False
 
         payload = {
-            "amount": amount * 100,
+            "amount": amount,
             "customer_email": user_email,
             # "customer_key": "customer_key",
             # "category_key": "id",

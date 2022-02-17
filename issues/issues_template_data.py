@@ -101,10 +101,12 @@ CUSTOMER_MANAGEMENT_SECTION = [
 
 ]
 #  ADMIN TASKS ENDS
-CUSTOMER_SECTIONS_LIST = [WELCOME_TASKS_KEY, START_END_DAY_KEY, TEAMS_KEY, TASKS_KEY,
-                     PROJECTS_SECTION_KEY, COLLECTIONS_SECTION_KEY, FINAL_TASKS_SECTION_KEY]
-ADMIN_SECTIONS_LIST = [BASIC_ADMIN_KEY, USER_PROVISIONING_KEY,
-                  PRODUCT_MANAGEMENT_KEY, CUSTOMER_MANAGEMENT_KEY]
+CUSTOMER_SECTIONS_LIST = [
+    WELCOME_TASKS_KEY, START_END_DAY_KEY, TEAMS_KEY, TASKS_KEY,
+    PROJECTS_SECTION_KEY, COLLECTIONS_SECTION_KEY, FINAL_TASKS_SECTION_KEY]
+ADMIN_SECTIONS_LIST = [
+    BASIC_ADMIN_KEY, USER_PROVISIONING_KEY,
+    PRODUCT_MANAGEMENT_KEY, CUSTOMER_MANAGEMENT_KEY]
 
 TASK_DUE_DAYS = {
     0: [WELCOME_TASKS_KEY, START_END_DAY_KEY, BASIC_ADMIN_KEY],
@@ -143,7 +145,7 @@ SECTION_MAPS = {
     PRODUCT_MANAGEMENT_KEY: PRODUCT_MANAGEMENT_SECTION,
     CUSTOMER_MANAGEMENT_KEY: CUSTOMER_MANAGEMENT_SECTION
 }
-PROJECT_TITLE = _("Learning PeerBie Project")
+PROJECT_TITLE = "Learning PeerBie Project"
 
 
 def create_sample_project_tasks_member(member_uid):
@@ -155,7 +157,7 @@ def create_sample_project_tasks_member(member_uid):
     translation.activate(user.profile.language.code)
     start_date = datetime.now()
     end_date = start_date + timedelta(days=30)
-    if Project.objects.filter(name=_(PROJECT_TITLE), network=network, user=user).exists():
+    if Project.objects.filter(slug=slugify(PROJECT_TITLE), network=network, user=user).exists():
         print("Template exits.")
         return
     project = Project(name=_(PROJECT_TITLE), slug=slugify(PROJECT_TITLE))
@@ -189,7 +191,7 @@ def create_sample_project_tasks_member(member_uid):
                         status=ToDo.Status.OPEN.value, priority=ToDo.PriorityType.NONE.value,
                         user=network.admin or user, assignee=user
                         )
-            todo.one_off = start_date+timedelta(days=due_days)
+            todo.one_off = start_date + timedelta(days=due_days)
             todo.custom_privacy = [user.id]
             todo.save()
             todo.visible_users.add(user)
@@ -217,7 +219,7 @@ def create_sample_project_tasks_admin(member_uid):
     translation.activate(user.profile.language.code)
     start_date = datetime.now()
     end_date = start_date + timedelta(days=30)
-    if Project.objects.filter(name=_(PROJECT_TITLE), network=network, user=user).exists():
+    if Project.objects.filter(slug=slugify(PROJECT_TITLE), network=network, user=user).exists():
         print("Template exits.")
         return
     project = Project(name=_(PROJECT_TITLE), slug=slugify(PROJECT_TITLE))
@@ -252,7 +254,7 @@ def create_sample_project_tasks_admin(member_uid):
                         status=ToDo.Status.OPEN.value, priority=ToDo.PriorityType.NONE.value,
                         user=network.admin or user, assignee=user
                         )
-            todo.one_off = start_date+timedelta(days=due_days)
+            todo.one_off = start_date + timedelta(days=due_days)
             todo.custom_privacy = [user.id]
             todo.save()
             todo.visible_users.add(user)

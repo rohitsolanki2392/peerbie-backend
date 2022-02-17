@@ -2414,6 +2414,8 @@ class UserDailyMessageListView(BaseView):
                     status=ToDo.Status.OPEN.value).exists():
                 # - No start day... no tasks
                 print("- No start day... no tasks")
+                message = _("Good Morning %(user)s! Add some tasks?" % {
+                            "user": profile.get_full_name})
                 body = {
                     "type": "custom-message", "message": message,
                     "message2": "",

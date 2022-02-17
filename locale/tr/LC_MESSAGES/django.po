@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-02-16 16:17+0000\n"
+"POT-Creation-Date: 2022-02-17 08:10+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -610,53 +610,49 @@ msgstr "Tablo görüntünü aç web uygulamasından"
 msgid "Drag and drop customer."
 msgstr "Yeni müşteriler ekle"
 
-#: issues/issues_template_data.py:121
+#: issues/issues_template_data.py:123
 msgid "Welcome Tasks"
 msgstr "Hoşgeldin Görevleri"
 
-#: issues/issues_template_data.py:122
+#: issues/issues_template_data.py:124
 msgid "Start and End Day"
 msgstr "Güne Başla & Bitir"
 
-#: issues/issues_template_data.py:123
+#: issues/issues_template_data.py:125
 msgid "Teams"
 msgstr "Takımlar"
 
-#: issues/issues_template_data.py:124
+#: issues/issues_template_data.py:126
 msgid "Tasks"
 msgstr "Görevler"
 
-#: issues/issues_template_data.py:125
+#: issues/issues_template_data.py:127
 msgid "Projects"
 msgstr "Projeler"
 
-#: issues/issues_template_data.py:126
+#: issues/issues_template_data.py:128
 msgid "Collections"
 msgstr "Koleksiyonlar"
 
-#: issues/issues_template_data.py:127
+#: issues/issues_template_data.py:129
 msgid "Final Tasks"
 msgstr "Son Görevler:"
 
-#: issues/issues_template_data.py:128
+#: issues/issues_template_data.py:130
 msgid "Basic Admin"
 msgstr "Basit Admin"
 
-#: issues/issues_template_data.py:129
+#: issues/issues_template_data.py:131
 msgid "User Provisioning"
 msgstr "Kullanıcı Yönetimi"
 
-#: issues/issues_template_data.py:130
+#: issues/issues_template_data.py:132
 msgid "Product Management"
 msgstr "Ürün Yönetimi"
 
-#: issues/issues_template_data.py:131
+#: issues/issues_template_data.py:133
 msgid "Customer Management:"
 msgstr "Müşteri Yönetimi"
-
-#: issues/issues_template_data.py:146
-msgid "Learning PeerBie Project"
-msgstr "PeerBie Öğrenme Projesi"
 
 #: network_settings/models.py:129 network_settings/models.py:187
 #: network_settings/models.py:283 network_settings/models.py:473
@@ -1312,51 +1308,59 @@ msgstr "Belirtilen platform bulunamadı"
 msgid "Good Morning %(user)s! Forgot to start your day?"
 msgstr "Günaydın %(user)s! Güne başlamayı unutma!"
 
-#: networks/views/networks.py:2446 users/views/users.py:1081
+#: networks/views/networks.py:2417 users/views/users.py:1073
+#, python-format
+msgid "Good Morning %(user)s! Add some tasks?"
+msgstr "Günaydın %(user)s! Görev ekle?"
+
+#: networks/views/networks.py:2448 users/views/users.py:1081
 #, python-format
 msgid "Good Morning %(user)s! Great start :-)"
 msgstr "Günaydın %(user)s! Harika başlangıç :-)"
 
-#: networks/views/networks.py:2448 networks/views/networks.py:2501
+#: networks/views/networks.py:2450 networks/views/networks.py:2503
 #: users/views/users.py:1082 users/views/users.py:1102
+#, python-format
 msgid "%(user)s, you have %(count)s tasks today"
 msgstr "%(user)s, bugün %(count)s görevin var"
 
-#: networks/views/networks.py:2468 users/views/users.py:1091
+#: networks/views/networks.py:2470 users/views/users.py:1091
 #, python-format
 msgid "Good Afternoon %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görev kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:2498 users/views/users.py:1100
+#: networks/views/networks.py:2500 users/views/users.py:1100
 #, python-format
 msgid "Good Afternoon %(user)s! Going great so far!"
 msgstr "%(user)s! verimli bir gün geçiriyorsun!"
 
-#: networks/views/networks.py:2536 users/views/users.py:1111
+#: networks/views/networks.py:2538 users/views/users.py:1111
 #, python-format
 msgid "Good Evening %(user)s! Forgot to End Day?"
 msgstr "%(user)s, günü bitirmeyi unutma!"
 
-#: networks/views/networks.py:2544 networks/views/networks.py:2558
+#: networks/views/networks.py:2546 networks/views/networks.py:2560
 #, python-format
 msgid "Good Evening %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görevlerini kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:2553 users/views/users.py:1119
+#: networks/views/networks.py:2555 users/views/users.py:1119
 #, python-format
 msgid "Good Evening %(user)s! Great Job!"
 msgstr "%(user)s, harika bir gün bitirdin!"
 
-#: networks/views/networks.py:2589
+#: networks/views/networks.py:2591
 #, python-format
 msgid "%(user)s, add some tasks for tomorrow?"
 msgstr "%(user)s, yarın için görev ekle!"
 
-#: networks/views/networks.py:2594 users/views/users.py:1127
+#: networks/views/networks.py:2596 users/views/users.py:1127
+#, python-format
 msgid "%(user)s, you have %(count)s tasks tomorrow!"
 msgstr "%(user)s, yarına %(count)s görevin var!"
 
-#: networks/views/networks.py:2597 users/views/users.py:1129
+#: networks/views/networks.py:2599 users/views/users.py:1129
+#, python-format
 msgid "%(user)s, good night!"
 msgstr "%(user)s, iyi geceler "
 
@@ -2167,6 +2171,8 @@ msgid "Reset my password"
 msgstr "Parolamı sıfırla"
 
 #: templates/overrides/registration/password_reset_subject.txt:2
+#, fuzzy, python-format
+#| msgid "Password reset on %(site_name)s."
 msgid "Password reset on %(site_name)s."
 msgstr "Parola sıfırla bitti"
 
@@ -2452,10 +2458,6 @@ msgstr "Geçersiz doğrulama kodu"
 msgid "Please check the link. The verification link is broken or expired."
 msgstr ""
 
-#: users/views/users.py:1073
-msgid "Good Morning %(user)s! Add some tasks?"
-msgstr "Günaydın %(user)s! Görev ekle?"
-
 #: utils/datastructures/__init__.py:140
 msgid "Everyone"
 msgstr "Herkes"
@@ -2598,6 +2600,9 @@ msgstr "2 gün önce"
 #: utils/views/support.py:213
 msgid "One Week Before"
 msgstr "1 hafta önce"
+
+#~ msgid "Learning PeerBie Project"
+#~ msgstr "PeerBie Öğrenme Projesi"
 
 #~ msgid "Please correct the errors below."
 #~ msgstr "Lütfen aşağıdaki hatayı düzeltin."

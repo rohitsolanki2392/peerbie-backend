@@ -708,17 +708,19 @@ class ChannelsListCountView(BaseView):
             queryset = queryset.filter(
                 Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                 Q(custom_privacy__icontains=self.user.id) | Q(moderator=self.user))
-
-        admin_channels = channels.filter(network=network, moderator=self.user).count()
+        admin_channels = channels.filter(network=network, moderator=self.user).select_related(
+            'logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
         channels_uids = ChannelMember.objects.filter(
             state=ChannelMember.States.Active.value, channel__network=network,
             member__user=self.user).values_list('channel_id', flat=True)
         member_channels = channels.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
-            uid__in=channels_uids).count()
+            uid__in=channels_uids).select_related(
+            'logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
         other_channels = queryset.filter(
             access__in=[Channel.AccessTypes.Open.value, Channel.AccessTypes.Closed.value]).exclude(
             uid__in=admin_channels.values_list('uid', flat=True)).exclude(
-            uid__in=member_channels.values_list('uid', flat=True)).count()
+            uid__in=member_channels.values_list('uid', flat=True)).select_related(
+            'logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
 
-        data = {'archived_counts': admin_channels + member_channels + other_channels}
+        data = {'archived_counts': admin_channels.count() + member_channels.count() + other_channels.count()}
         return Response(data, status=status.HTTP_200_OK)

@@ -27,21 +27,14 @@ class PartnerStack:
     def create_transaction(self, user_email, amount, product, currency, network_uid, emails, subscription_name):
         """Create a transaction in partner stack."""
         print(user_email, amount, product, currency, network_uid, emails)
-        if not Profile.objects.filter(user__email='sudheerkdty@gmail.com', source=Profile.Sources.PARTNERSTACK.value).exists():
-            qs = Profile.objects.filter(user__email__in=emails, source=Profile.Sources.PARTNERSTACK.value).first()
-            if qs:
-                user_email = qs.user.email
-            else:
-                logger.warning(f"Skipped partnerstack transaction creation {user_email} {amount} {product}")
-                return False
+        # if not Profile.objects.filter(user__email=user_email, source=Profile.Sources.PARTNERSTACK.value).exists():
+        #     qs = Profile.objects.filter(user__email__in=emails, source=Profile.Sources.PARTNERSTACK.value).first()
+        #     if qs:
+        #         user_email = qs.user.email
+        #     else:
+        #         logger.warning(f"Skipped partnerstack transaction creation {user_email} {amount} {product}")
+        #         return False
 
-        if not PartnerStackProfile.objects.filter(email=user_email).exists():
-            qs = PartnerStackProfile.objects.filter(email__in=emails).first()
-            if qs:
-                user_email = qs.email
-            else:
-                logger.warning(f"Skipped partnerstack transaction creation {user_email} {amount} {product}")
-                return False
         payload = {
             "amount": amount * 100,
             "customer_email": user_email,

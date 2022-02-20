@@ -2171,8 +2171,6 @@ msgid "Reset my password"
 msgstr "Parolamı sıfırla"
 
 #: templates/overrides/registration/password_reset_subject.txt:2
-#, fuzzy, python-format
-#| msgid "Password reset on %(site_name)s."
 msgid "Password reset on %(site_name)s."
 msgstr "Parola sıfırla bitti"
 

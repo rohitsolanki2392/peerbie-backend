@@ -2403,8 +2403,8 @@ class UserDailyMessageListView(BaseView):
                 user=user, network=member.network, start_time__date=today).exists()
             if ToDo.objects.filter(user=user, network=member.network, status=ToDo.Status.OPEN.value).exists() \
                     and not start_day:
-                message = _("Good Morning %(user)s! Forgot to start your day?" % {
-                            "user": profile.get_full_name})
+                message = _("Good Morning %(user)s! Forgot to start your day?") % {
+                    "user": profile.get_full_name}
                 body = {
                     "type": "custom-message", "message": message,
                     "message2": "",
@@ -2414,8 +2414,8 @@ class UserDailyMessageListView(BaseView):
                     status=ToDo.Status.OPEN.value).exists():
                 # - No start day... no tasks
                 print("- No start day... no tasks")
-                message = _("Good Morning %(user)s! Add some tasks?" % {
-                            "user": profile.get_full_name})
+                message = _("Good Morning %(user)s! Add some tasks?") % {
+                    "user": profile.get_full_name}
                 body = {
                     "type": "custom-message", "message": message,
                     "message2": "",
@@ -2445,11 +2445,11 @@ class UserDailyMessageListView(BaseView):
                     reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
                 task_count = queryset.count()
 
-                message = _("Good Morning %(user)s! Great start :-)" % {"user": profile.get_full_name})
+                message = _("Good Morning %(user)s! Great start :-)") % {"user": profile.get_full_name}
                 if task_count:
-                    message2 = _("%(user)s, you have %(count)s tasks today" % {
+                    message2 = _("%(user)s, you have %(count)s tasks today") % {
                         "user": profile.get_full_name,
-                        "count": task_count})
+                        "count": task_count}
                 else:
                     message2 = ""
                 body = {
@@ -2467,8 +2467,8 @@ class UserDailyMessageListView(BaseView):
                 if not ToDo.objects.filter(user=user, network=network, closed_date__date=today).exists():
                     # - No completed tasks...
                     print("Good Afternoon Semih! Forgot to complete tasks?")
-                    message = _("Good Afternoon %(user)s! Forgot to complete tasks?" % {
-                                "user": profile.get_full_name})
+                    message = _("Good Afternoon %(user)s! Forgot to complete tasks?") % {
+                        "user": profile.get_full_name}
                     body = {"type": "custom-message", "message": message,
                             "message2": "",
                             "slug": "pending-tasks-complete"}
@@ -2497,12 +2497,12 @@ class UserDailyMessageListView(BaseView):
                     task_count = queryset.count()
 
                     print("Good Afternoon Semih! Going great so far!")
-                    message = _("Good Afternoon %(user)s! Going great so far!" % {
-                                "user": profile.get_full_name})
+                    message = _("Good Afternoon %(user)s! Going great so far!") % {
+                        "user": profile.get_full_name}
                     if task_count:
-                        message2 = _("%(user)s, you have %(count)s tasks today" % {
-                                     "user": profile.get_full_name,
-                                     "count": task_count})
+                        message2 = _("%(user)s, you have %(count)s tasks today") % {
+                            "user": profile.get_full_name,
+                            "count": task_count}
                     else:
                         message2 = ""
                     body = {"type": "custom-message", "message": message,
@@ -2535,7 +2535,7 @@ class UserDailyMessageListView(BaseView):
             if not end_day:
                 if queryset.exists() and not queryset.filter(status=ToDo.Status.OPEN.value).exists():
                     print ("Good Evening Semih! Forgot to End Day?")
-                    message = _("Good Evening %(user)s! Forgot to End Day?" % {"user": profile.get_full_name})
+                    message = _("Good Evening %(user)s! Forgot to End Day?") % {"user": profile.get_full_name}
                     body = {
                         "type": "custom-message", "message": message,
                         "message2": "",
@@ -2543,8 +2543,8 @@ class UserDailyMessageListView(BaseView):
                     }
                 elif queryset.exists() and queryset.filter(status=ToDo.Status.OPEN.value).exists():
                     print ("Good Evening Semih! Forgot to complete tasks?")
-                    message = _("Good Evening %(user)s! Forgot to complete tasks?" % {
-                                "user": profile.get_full_name})
+                    message = _("Good Evening %(user)s! Forgot to complete tasks?") % {
+                        "user": profile.get_full_name}
                     body = {
                         "type": "custom-message", "message": message,
                         "message2": "", "slug": "pending-tasks-complete",
@@ -2552,13 +2552,13 @@ class UserDailyMessageListView(BaseView):
                 else:
                     if queryset.exists() and not queryset.filter(status=ToDo.Status.OPEN.value).exists():
                         print("Good Evening Semih! Great Job!")
-                        message = _("Good Evening %(user)s! Great Job!" % {"user": profile.get_full_name})
+                        message = _("Good Evening %(user)s! Great Job!") % {"user": profile.get_full_name}
                         body = {"type": "custom-message", "message": message,
                                 "message2": "", "slug": "congrats-end-day"}
                     elif queryset.exists() and queryset.filter(status=ToDo.Status.OPEN.value).exists():
                         print ("Good Evening Semih! Forgot to complete tasks?")
-                        message = _("Good Evening %(user)s! Forgot to complete tasks?" % {
-                                    "user": profile.get_full_name})
+                        message = _("Good Evening %(user)s! Forgot to complete tasks?") % {
+                            "user": profile.get_full_name}
                         body = {"type": "custom-message", "message": message,
                                 "message2": "", "slug": "pending-tasks-complete"}
         elif user_time == '19':
@@ -2588,15 +2588,15 @@ class UserDailyMessageListView(BaseView):
             queryset = queryset.filter(status=ToDo.Status.OPEN.value)
             if not queryset.exists():
                 print("Semih, add some tasks for tomorrow?")
-                message = _("%(user)s, add some tasks for tomorrow?" % {"user": profile.get_full_name})
+                message = _("%(user)s, add some tasks for tomorrow?") % {"user": profile.get_full_name}
                 body = {"type": "custom-message", "message": message,
                         "message2": "", "slug": "create-todo-tasks"}
             else:
                 print("Semih, you have X tasks tomorrow!")
-                message = _("%(user)s, you have %(count)s tasks tomorrow!" % {
+                message = _("%(user)s, you have %(count)s tasks tomorrow!") % {
                     "user": profile.get_full_name,
-                    "count": queryset.count()})
-                message2 = _("%(user)s, good night!" % {"user": profile.get_full_name})
+                    "count": queryset.count()}
+                message2 = _("%(user)s, good night!") % {"user": profile.get_full_name}
                 body = {"type": "custom-message", "message": message,
                         "message2": message2, "slug": "tomorrow-tasks"}
         return JsonResponse({"data": body}, status=200)

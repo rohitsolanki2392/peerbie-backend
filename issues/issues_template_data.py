@@ -146,6 +146,7 @@ SECTION_MAPS = {
     CUSTOMER_MANAGEMENT_KEY: CUSTOMER_MANAGEMENT_SECTION
 }
 PROJECT_TITLE = "Learning PeerBie Project"
+TRANSLATED_PROJ_TITLE = _('Learning PeerBie Project')
 
 
 def create_sample_project_tasks_member(member_uid):

@@ -341,9 +341,7 @@ class PostListView(PostViewBase):
                         old_post.delete_from_cache()
 
                 if post.network and post.network.points_earning:
-                    reward_trigger = RewardTrigger.objects.filter(
-                        context_uid=str(post.network.uid), trigger='post-create',
-                        context=RewardTrigger.Contexts.NETWORK.value).first()
+                    reward_trigger = post.network.reward_trigger.filter(trigger='post-create').first()
                     member = Member.objects.filter(user=self.user, network=post.network).first()
                 else:
                     reward_trigger = RewardTrigger.objects.filter(

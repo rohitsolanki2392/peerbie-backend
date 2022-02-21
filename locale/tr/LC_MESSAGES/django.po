@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-02-17 08:10+0000\n"
+"POT-Creation-Date: 2022-02-21 16:32+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -217,7 +217,7 @@ msgid "Inappropriate Image"
 msgstr "uygunsuz foto"
 
 #: generic/models.py:686 generic/models.py:696 generic/models.py:706
-#: payments/views/stripe_payments.py:602
+#: payments/views/stripe_payments.py:606
 msgid "Incorrect Post"
 msgstr "Hatalı Bildirim"
 
@@ -362,7 +362,7 @@ msgstr "Bu kaynak için istekde bulunamazsınız"
 #: networks/views/locations.py:259 networks/views/networks.py:371
 #: notifications/views/notifications.py:119
 #: notifications/views/notifications.py:241 posts/views/posts.py:146
-#: posts/views/posts.py:699 posts/views/posts.py:859
+#: posts/views/posts.py:697 posts/views/posts.py:857
 msgid "Invalid near parameter"
 msgstr "Yakınındakiler aranırken bir hata oluştu"
 
@@ -653,6 +653,10 @@ msgstr "Ürün Yönetimi"
 #: issues/issues_template_data.py:133
 msgid "Customer Management:"
 msgstr "Müşteri Yönetimi"
+
+#: issues/issues_template_data.py:149
+msgid "Learning PeerBie Project"
+msgstr "PeerBie Öğrenme Projesi"
 
 #: network_settings/models.py:129 network_settings/models.py:187
 #: network_settings/models.py:283 network_settings/models.py:473
@@ -1085,7 +1089,6 @@ msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 #: templates/users/admin/bulk_user_upload.html:9
 #: templates/users/admin/bulk_user_upload_success.html:7
 #: templates/users/admin/generate_csv.html:9
-#: uploads/templates/admin/delete_selected_confirmation_override.html:6
 msgid "Home"
 msgstr "Ana Sayfa"
 
@@ -1178,7 +1181,7 @@ msgid "Bad slug for role %s"
 msgstr "Görev '%s' için kötü tanım"
 
 #: networks/views/members.py:501 payments/views/stripe_payments.py:500
-#: payments/views/stripe_payments.py:524 payments/views/stripe_payments.py:842
+#: payments/views/stripe_payments.py:524 payments/views/stripe_payments.py:846
 msgid "Network is required"
 msgstr "Şehir alanı gereklidir."
 
@@ -1746,15 +1749,15 @@ msgstr "Bu ağ için abonelik yok"
 msgid "Subscription is cancelled purchase a new plan"
 msgstr ""
 
-#: payments/views/stripe_payments.py:559
+#: payments/views/stripe_payments.py:563
 msgid "Cant Pass action with other params"
 msgstr ""
 
-#: payments/views/stripe_payments.py:573
+#: payments/views/stripe_payments.py:577
 msgid "No active subscriptions to cancel"
 msgstr ""
 
-#: payments/views/stripe_payments.py:674
+#: payments/views/stripe_payments.py:678
 msgid "Renewal frequency is required"
 msgstr "Yenileme sıklığı gerekli"
 
@@ -1887,7 +1890,7 @@ msgstr "%s Oy - Sadece sana açık"
 msgid "%s Votes - Open to everyone"
 msgstr "%s Oy - Herkese açık"
 
-#: posts/views/posts.py:654
+#: posts/views/posts.py:652
 msgid "contentUid is required"
 msgstr "içerik UID gerekmektedir"
 
@@ -1976,7 +1979,6 @@ msgid "Save and continue editing"
 msgstr ""
 
 #: templates/base/admin/staff/delete_selected_confirmation_override.html:8
-#: uploads/templates/admin/delete_selected_confirmation_override.html:9
 msgid "Delete multiple objects"
 msgstr "Hepsini yoket"
 
@@ -2599,8 +2601,6 @@ msgstr "2 gün önce"
 msgid "One Week Before"
 msgstr "1 hafta önce"
 
-#~ msgid "Learning PeerBie Project"
-#~ msgstr "PeerBie Öğrenme Projesi"
 
 #~ msgid "Please correct the errors below."
 #~ msgstr "Lütfen aşağıdaki hatayı düzeltin."

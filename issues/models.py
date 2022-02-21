@@ -963,10 +963,10 @@ class ToDo(models.Model, CacheableMixin):
     class Status(CustomEnum):
         OPEN = 0
         IN_PROGRESS = 1
-        FIXED = 2
+        PAUSED = 2
         CLOSED = 3
-        POOL = 4
-        RELEASED = 5
+        DONE = 4
+        UNDONE = 5
 
     class PriorityType(CustomEnum):
         P1 = 0
@@ -1045,7 +1045,7 @@ class ToDo(models.Model, CacheableMixin):
     number_of_opens = models.IntegerField(default=0, blank=True, null=True)
     open_date = models.DateTimeField(blank=True, null=True)
     in_progress_date = models.DateTimeField(blank=True, null=True)
-    fix_date = models.DateTimeField(blank=True, null=True)
+    paused_date = models.DateTimeField(blank=True, null=True)
     closed_date = models.DateTimeField(blank=True, null=True)
     version_number = models.FloatField(default=0)
     share_url = models.URLField(max_length=255, blank=True, null=True)
@@ -1072,6 +1072,7 @@ class ToDo(models.Model, CacheableMixin):
     order = models.SmallIntegerField(null=True, blank=True)
     saved_from = models.CharField(max_length=250, null=True, blank=True)
     start_time = models.DateTimeField(null=True, blank=True)
+    paused_time = models.DurationField(null=True, blank=True)
 
     @property
     def my_relations(self):

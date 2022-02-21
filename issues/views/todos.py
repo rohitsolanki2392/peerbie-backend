@@ -637,7 +637,7 @@ class ToDoDetailView(ToDoListView):
         todo.delete_from_cache()
         todolist = None
         assigned_user = None
-        # old_status = ToDo.Status.to_slug(todo.status)
+        old_status = ToDo.Status.to_slug(todo.status)
         # self.check_resource_ownership(todo)
         data = self.data
         todo_status = data.get('status')
@@ -726,7 +726,15 @@ class ToDoDetailView(ToDoListView):
                 todo.type = ToDo.Types.SUB_TASK.value
             if todo_status == 'closed':
                 todo.status = ToDo.Status.CLOSED.value
+                todo.closed_date = datetime.now()
             todo.saved_from = 'issues/views/todos/ln:681'
+            if todo.status == ToDo.Status.IN_PROGRESS.value:
+                if old_status == 'paused' and todo.in_progress_date:
+                    if todo.paused_time:
+                        todo.paused_time += datetime.now() - todo.in_progress_date
+                    else:
+                        todo.paused_time = datetime.now() - todo.in_progress_date
+                todo.in_progress_date = datetime.now()
             todo.save()
             if todolist:
                 FolderContents.objects.filter(

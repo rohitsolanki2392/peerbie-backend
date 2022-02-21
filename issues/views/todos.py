@@ -641,6 +641,7 @@ class ToDoDetailView(ToDoListView):
         # self.check_resource_ownership(todo)
         data = self.data
         todo_status = data.get('status')
+        elapsed_time = data.get('elapsed_time', None)
         if not todo_status:
             raise ErrorBadRequest('Please include status')
         if 'products' in data:
@@ -735,6 +736,8 @@ class ToDoDetailView(ToDoListView):
                     else:
                         todo.paused_time = datetime.now() - todo.in_progress_date
                 todo.in_progress_date = datetime.now()
+            if elapsed_time:
+                todo.elapsed_time = elapsed_time
             todo.save()
             if todolist:
                 FolderContents.objects.filter(

@@ -16,6 +16,8 @@ from django.core.exceptions import ValidationError
 from rest_framework import generics
 # import dateutil.parser as dparser
 # from collections import OrderedDict
+from django.db.models import Sum
+
 from datetime import datetime, timedelta, date
 from django.db.models.functions.datetime import TruncDay
 from dateutil.relativedelta import relativedelta
@@ -1818,8 +1820,9 @@ class ActiveMembersListView(BaseView):
                     if total_hours == 0:
                         total_time = "%s minutes" % total_minutes
                     comment_text = \
-                        _("Good Bye! I worked for %(total_time)s today and I have completed following tasks:") \
-                        % {'total_time': total_time}
+                        _("Good Bye! I worked for %(total_time)s today and completed %(task_hours)s I have completed following tasks:") \
+                        % {'total_time': total_time,
+                           'task_hours': ToDo.all_objects.filter(uid__in=todos_uid).aggregate(Sum('elapsed_time'))['elapsed_time__sum']}
                 tasks_uids = []
                 for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):

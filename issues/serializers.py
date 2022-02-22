@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from datetime import date
+from django.db.models import Sum
 
 from issues.models import Issue, Product, Project, ToDo
 from users.serializers import UserSerializer
@@ -50,6 +51,8 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     channel = serializers.JSONField(source='get_channel')
     total_count = serializers.SerializerMethodField()
     section_count = serializers.SerializerMethodField()
+    total_estimate_time = serializers.SerializerMethodField()
+    total_elapsed_time = serializers.SerializerMethodField()
 
     class Meta:
         """Defining serializer meta data."""
@@ -94,6 +97,12 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_total_count(self, obj):
         return self.todos(obj).count()
+
+    def get_total_estimate_time(self, obj):
+        return self.todos(obj).aggregate(Sum('estimate'))['estimate__sum']
+
+    def get_total_elapsed_time(self, obj):
+        return self.todos(obj).aggregate(Sum('elapsed_time'))['elapsed_time__sum']
 
     # @cached
     def get_section_count(self, obj):

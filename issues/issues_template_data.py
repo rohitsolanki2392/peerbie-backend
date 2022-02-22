@@ -3,11 +3,11 @@ from datetime import datetime, timedelta
 from django.utils import translation
 from django.utils.text import slugify
 from django.utils.translation import ugettext as _
-from folders.models import ToDoList
+from folders.models import ToDoList, Folder
 from generic.models import Section, SectionAttachments
 from issues.models import Project, ToDo
 from networks.models import Member
-from django_replicated.decorators import use_master
+# from django_replicated.decorators import use_master
 
 WELCOME_TASKS_KEY = 0
 START_END_DAY_KEY = 1
@@ -150,12 +150,19 @@ PROJECT_TITLE = "Learning PeerBie Project"
 TRANSLATED_PROJ_TITLE = _('Learning PeerBie Project')
 
 
-@use_master
+# @use_master
 def create_sample_project_tasks_member(member_uid):
     """Create preset tasks for member."""
     member = Member.objects.get(pk=member_uid)
     user = member.user
     todo_list = ToDoList.objects.filter(uid=member.todolist_id).first()
+    if not todo_list:
+        todo_list = Folder.objects.get_or_create(
+            name=_('My Todo List'), network=member.network,
+            status_post=False,
+            repeat_cycle=Folder.RepeatCycles.DAILY.value,
+            user=member.user, collaboration=False, visible=False,
+            issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
     network = member.network
     translation.activate(user.profile.language.code)
     start_date = datetime.now()
@@ -213,13 +220,20 @@ def create_sample_project_tasks_member(member_uid):
     translation.deactivate()
 
 
-@use_master
+# @use_master
 def create_sample_project_tasks_admin(member_uid):
     """Create preset tasks for admin."""
 
     member = Member.objects.get(pk=member_uid)
     user = member.user
     todo_list = ToDoList.objects.filter(uid=member.todolist_id).first()
+    if not todo_list:
+        todo_list = Folder.objects.get_or_create(
+            name=_('My Todo List'), network=member.network,
+            status_post=False,
+            repeat_cycle=Folder.RepeatCycles.DAILY.value,
+            user=member.user, collaboration=False, visible=False,
+            issue_collection=True, collection_type=Folder.CollectionTypes.TODOLIST.value)[0]
     network = member.network
     translation.activate(user.profile.language.code)
     start_date = datetime.now()

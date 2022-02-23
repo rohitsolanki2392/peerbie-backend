@@ -728,6 +728,11 @@ class ToDoDetailView(ToDoListView):
             if todo_status == 'closed':
                 todo.status = ToDo.Status.CLOSED.value
                 todo.closed_date = datetime.now()
+
+                elapsed_time = todo.closed_date - todo.in_progress_date
+                if todo.paused_time:
+                    elapsed_time = elapsed_time - todo.paused_time
+                todo.elapsed_time = '%s.%s' % (elapsed_time.seconds // 3600, (elapsed_time.seconds // 60) % 60)
             todo.saved_from = 'issues/views/todos/ln:681'
             if todo.status == ToDo.Status.IN_PROGRESS.value:
                 if old_status == 'paused' and todo.in_progress_date:

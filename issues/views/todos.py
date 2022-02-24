@@ -165,6 +165,10 @@ class ToDoListView(BaseView):
             #     Q(title__icontains=query) |
             #     Q(description__icontains=query) |
             #     Q(tags__name__icontains=query))
+        if params.get('active_filter', ''):
+            filter_conditions.append(
+                Q(status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                              ToDo.Status.PAUSED.value]))
 
         channel = params.get('channel', None)
         if channel:

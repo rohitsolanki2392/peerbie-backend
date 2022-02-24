@@ -243,6 +243,7 @@ class ToDoSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
         data.update({
+            'estimate': obj.estimate,
             'order': obj.order,
             'my_relations': obj.my_relations,
             'comment_count': obj.comments.count(),

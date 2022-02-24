@@ -272,9 +272,9 @@ class PatnerStackSignUpView(BaseView):
     permission_classes = (AllowAny,)
 
     def post(self, request):
-        first_name = self.data.get('first_name', None)
-        last_name = self.data.get('last_name', None)
-        email = self.data.get('email', None)
+        first_name = self.data.get('first_name', '')
+        last_name = self.data.get('last_name', '')
+        email = self.data.get('email', '')
         partnerstack = self.data.get('ps', False)
 
         if email and not PartnerStackProfile.objects.filter(email=email).exists():
@@ -289,7 +289,7 @@ class PatnerStackSignUpView(BaseView):
             "first_name": first_name, "last_name": last_name, "email": email}
 
         from_email = settings.DEFAULT_FROM_EMAIL
-        msg = EmailMessage(subject, body, to=['kishorekdty@gmail.com', 'sales@peerbie.com'], from_email=from_email)
+        msg = EmailMessage(subject, body, to=['sales@peerbie.com'], from_email=from_email)
         # msg.content_subtype = 'html'
         msg.send()
         return Response({'status': 'success'})

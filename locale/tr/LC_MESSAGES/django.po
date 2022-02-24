@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-02-23 06:26+0000\n"
+"POT-Creation-Date: 2022-02-24 15:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -321,7 +321,7 @@ msgstr "%s' geçerli bir URL değildir"
 #: generic/views/comments.py:161 issues/views/customers.py:274
 #: issues/views/issues.py:162 issues/views/issues.py:344
 #: issues/views/todos.py:430 issues/views/todos.py:685
-#: issues/views/todos.py:1186 posts/views/posts.py:224
+#: issues/views/todos.py:1195 posts/views/posts.py:224
 #, python-format
 msgid "'%s' is not a valid location"
 msgstr "'%s' geçerli bir konum değil"
@@ -329,7 +329,7 @@ msgstr "'%s' geçerli bir konum değil"
 #: generic/views/comments.py:180 issues/views/customers.py:276
 #: issues/views/issues.py:164 issues/views/issues.py:346
 #: issues/views/todos.py:432 issues/views/todos.py:687
-#: issues/views/todos.py:1188 posts/views/posts.py:226
+#: issues/views/todos.py:1197 posts/views/posts.py:226
 #, python-format
 msgid "'%s' is not a valid member uid"
 msgstr "'%s' geçerli bir üye numarası değildir"
@@ -1057,7 +1057,7 @@ msgid "Join Today"
 msgstr "Bugün"
 
 #: networks/tasks.py:481 networks/views/members.py:722
-#: users/views/registrations.py:239
+#: users/views/registrations.py:242
 msgid "- Thanks"
 msgstr "- Sevgiler"
 
@@ -1115,7 +1115,7 @@ msgid "Custom Location"
 msgstr "İşyeri Konumu"
 
 #: networks/templates/membership_verification.html:114
-#: networks/views/members.py:714 users/views/registrations.py:237
+#: networks/views/members.py:714 users/views/registrations.py:240
 msgid "Membership, email verification"
 msgstr "PeerBie üyelik e-mesaj doğrulaması"
 
@@ -1202,7 +1202,7 @@ msgstr ""
 "Bu e-mesaj adresi başkası tarafından kullanılmaktadır. Lütfen farklı bir "
 "adres kullanın."
 
-#: networks/views/members.py:689 users/views/registrations.py:225
+#: networks/views/members.py:689 users/views/registrations.py:228
 msgid "Please provide a valid email adddress. (validation failed)"
 msgstr "Lütfen geçerli bir e-posta adresi girin."
 
@@ -1229,21 +1229,21 @@ msgstr ""
 msgid "Click here to confirm"
 msgstr "Buradan doğrula"
 
-#: networks/views/members.py:723 users/views/registrations.py:241
+#: networks/views/members.py:723 users/views/registrations.py:244
 msgid "By the way if you're wondering where you can find more of this"
 msgstr "PeerBie ile ilgili daha fazla bilgi edinmek için"
 
-#: networks/views/members.py:724 users/views/registrations.py:242
+#: networks/views/members.py:724 users/views/registrations.py:245
 #, python-format
 msgid "visit %(peerbie_url)s "
 msgstr "bizi %(peerbie_url)s ziyaret edin "
 
-#: networks/views/members.py:727 users/views/registrations.py:244
+#: networks/views/members.py:727 users/views/registrations.py:247
 #, python-format
 msgid "Sent by Peerbie app %(email)s "
 msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 
-#: networks/views/members.py:742 users/views/registrations.py:216
+#: networks/views/members.py:742 users/views/registrations.py:219
 #, python-format
 msgid "Verification code is  %s for your signup request on PeerBie"
 msgstr "PeerBie’daki kayıt isteğiniz için doğrulama kodu : %s "
@@ -1291,77 +1291,78 @@ msgstr "Selamlar! Bugün aşağıdaki görevler üzerinde çalışacağım:"
 
 #: networks/views/networks.py:1823
 msgid ""
-"Good Bye! I worked %(total_time)s hours total today and completed "
-"%(task_hours)s hours of tasks. I have completed following tasks:"
+"Good Bye! I worked %(total_time)s total today and completed %(task_hours)s "
+"hours of tasks. I have completed following tasks:"
 msgstr ""
-"Hoşçakalın! Bugün %(total_time)s saat çalıştım ve %(task_hours)s saatlik görev tamamladım. Ve aşağıdaki görevleri bitirdim:"
+"Hoşçakalın! Bugün %(total_time)s çalıştım ve %(task_hours)s saatlik "
+"görev tamamladım. aşağıdaki görevleri bitirdim:"
 
-#: networks/views/networks.py:2275 networks/views/networks.py:2365
+#: networks/views/networks.py:2276 networks/views/networks.py:2366
 msgid "Points is required and must be a number greater than Zero"
 msgstr ""
 
-#: networks/views/networks.py:2295 networks/views/networks.py:2385
+#: networks/views/networks.py:2296 networks/views/networks.py:2386
 #: users/views/users.py:357
 msgid "memberUid is not found"
 msgstr "Belirtilen platform bulunamadı"
 
-#: networks/views/networks.py:2409 users/views/users.py:1065
+#: networks/views/networks.py:2410 users/views/users.py:1065
 #, python-format
 msgid "Good Morning %(user)s! Forgot to start your day?"
 msgstr "Günaydın %(user)s! Güne başlamayı unutma!"
 
-#: networks/views/networks.py:2420 users/views/users.py:1073
+#: networks/views/networks.py:2421 users/views/users.py:1073
 #, python-format
 msgid "Good Morning %(user)s! Add some tasks?"
 msgstr "Günaydın %(user)s! Görev ekle?"
 
-#: networks/views/networks.py:2451 users/views/users.py:1081
+#: networks/views/networks.py:2452 users/views/users.py:1081
 #, python-format
 msgid "Good Morning %(user)s! Great start :-)"
 msgstr "Günaydın %(user)s! Harika başlangıç :-)"
 
-#: networks/views/networks.py:2453 networks/views/networks.py:2506
+#: networks/views/networks.py:2454 networks/views/networks.py:2507
 #: users/views/users.py:1082 users/views/users.py:1102
 #, python-format
 msgid "%(user)s, you have %(count)s tasks today"
 msgstr "%(user)s, bugün %(count)s görevin var"
 
-#: networks/views/networks.py:2473 users/views/users.py:1091
+#: networks/views/networks.py:2474 users/views/users.py:1091
 #, python-format
 msgid "Good Afternoon %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görev kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:2503 users/views/users.py:1100
+#: networks/views/networks.py:2504 users/views/users.py:1100
 #, python-format
 msgid "Good Afternoon %(user)s! Going great so far!"
 msgstr "%(user)s! verimli bir gün geçiriyorsun!"
 
-#: networks/views/networks.py:2541 users/views/users.py:1111
+#: networks/views/networks.py:2542 users/views/users.py:1111
 #, python-format
 msgid "Good Evening %(user)s! Forgot to End Day?"
 msgstr "%(user)s, günü bitirmeyi unutma!"
 
-#: networks/views/networks.py:2549 networks/views/networks.py:2563
+#: networks/views/networks.py:2550 networks/views/networks.py:2564
 #, python-format
 msgid "Good Evening %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görevlerini kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:2558 users/views/users.py:1119
+#: networks/views/networks.py:2559 users/views/users.py:1119
 #, python-format
 msgid "Good Evening %(user)s! Great Job!"
 msgstr "%(user)s, harika bir gün bitirdin!"
 
-#: networks/views/networks.py:2594
+#: networks/views/networks.py:2595
 #, python-format
 msgid "%(user)s, add some tasks for tomorrow?"
 msgstr "%(user)s, yarın için görev ekle!"
 
-#: networks/views/networks.py:2599 users/views/users.py:1127
+#: networks/views/networks.py:2600 users/views/users.py:1127
 #, python-format
 msgid "%(user)s, you have %(count)s tasks tomorrow!"
 msgstr "%(user)s, yarına %(count)s görevin var!"
 
-#: networks/views/networks.py:2602 users/views/users.py:1129
+#: networks/views/networks.py:2603 users/views/users.py:1129
 #, python-format
 msgid "%(user)s, good night!"
 msgstr "%(user)s, iyi geceler "
@@ -2339,56 +2340,56 @@ msgstr "%(network)s ağına hoşgeldiniz!"
 msgid "`conversation` needs to be send"
 msgstr "'sohbet' gönderilmeli"
 
-#: users/views/registrations.py:65
+#: users/views/registrations.py:68
 msgid "Invalid request"
 msgstr "Geçersiz istek"
 
-#: users/views/registrations.py:68
+#: users/views/registrations.py:71
 msgid "A user with that phone number already exists."
 msgstr "Bu telefon numarası ile bir kullanıcı zaten var"
 
-#: users/views/registrations.py:72
+#: users/views/registrations.py:75
 msgid "A user with that email already exists."
 msgstr "Bu e-posta ile bir kullanıcı zaten var"
 
-#: users/views/registrations.py:92 users/views/registrations.py:198
+#: users/views/registrations.py:95 users/views/registrations.py:201
 msgid "Specified platform is not found"
 msgstr "Belirtilen platform bulunamadı"
 
-#: users/views/registrations.py:96
+#: users/views/registrations.py:99
 msgid "Specified location not found"
 msgstr "Belirtilen konum bulunamadı"
 
-#: users/views/registrations.py:101
+#: users/views/registrations.py:104
 msgid "Specified country not found"
 msgstr "Belirtilen ülke bulunamadı"
 
-#: users/views/registrations.py:106
+#: users/views/registrations.py:109
 msgid "Specified language not found"
 msgstr "Belirtilen dil bulunamadı"
 
-#: users/views/registrations.py:207 users/views/registrations.py:257
+#: users/views/registrations.py:210 users/views/registrations.py:260
 msgid "Invalid Phone number"
 msgstr "Geçersiz istek"
 
-#: users/views/registrations.py:211 users/views/registrations.py:261
+#: users/views/registrations.py:214 users/views/registrations.py:264
 msgid "User with phone number already exists"
 msgstr "Bu telefon numarası ile bir kullanıcı zaten var"
 
-#: users/views/registrations.py:223
+#: users/views/registrations.py:226
 msgid "Invalid email"
 msgstr "Geçersiz istek"
 
-#: users/views/registrations.py:227
+#: users/views/registrations.py:230
 msgid "User with email already exists"
 msgstr "Bu e-posta ile bir kullanıcı zaten var"
 
-#: users/views/registrations.py:238
+#: users/views/registrations.py:241
 msgid "Please confirm your email address."
 msgstr ""
 "Lütfen aşağıdaki doğrulama butonuna basarak e-mesaj adresinizi doğrulayın"
 
-#: users/views/registrations.py:263
+#: users/views/registrations.py:266
 msgid "User doesn't exists"
 msgstr "Böyle bir ödeme bulunamadı"
 

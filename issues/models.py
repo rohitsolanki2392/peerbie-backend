@@ -629,20 +629,20 @@ class ArchivedManager(models.Manager):
 
 def default_arrow_indicator_value():
     return {
-        "open": 0,
-        "in_progress": 0,
-        "fixed": 0,
-        "closed": 0,
-        "pool": 0,
-        "released": 0
+        "open": 2,
+        "in_progress": 2,
+        "fixed": 2,
+        "closed": 2,
+        "pool": 2,
+        "released": 2
     }
 
 
 def default_bar_indicator_value():
     return {
-        "open": 0,
-        "fixed": 0,
-        "net": 0,
+        "open": 2,
+        "fixed": 2,
+        "net": 2,
     }
 
 
@@ -716,9 +716,9 @@ class Product(models.Model, CacheableMixin):
                                          fix_date__gte=last_to_last_monday, fix_date__lt=last_monday).count()
 
         self.bar_indicator = {
-            "open": int(current_open_count <= prev_open_count),
-            "fixed": int(current_fixed_count >= prev_fixed_count),
-            "net": int(current_fixed_count > current_open_count)
+            "open": 2 if current_open_count == prev_open_count else int(current_open_count > prev_open_count),
+            "fixed": 2 if current_fixed_count == current_fixed_count else int(current_fixed_count > current_fixed_count),
+            "net": 2 if current_fixed_count == current_open_count else int(current_fixed_count > current_open_count)
         }
 
         in_progress_current = issues.filter(status=Issue.Status.IN_PROGRESS.value).count()
@@ -738,12 +738,12 @@ class Product(models.Model, CacheableMixin):
                                      released_date__gte=last_to_last_monday, released_date__lt=last_monday).count()
 
         self.arrow_indicator = {
-            "open": int(current_open_count <= prev_open_count),
-            "fixed": int(current_fixed_count >= prev_fixed_count),
-            "in_progress": int(in_progress_current >= in_progress_prev),
-            "closed": int(closed_current >= closed_prev),
-            "pool": int(pool_current >= pool_prev),
-            "released": int(release_current >= release_prev)
+            "open": 2 if current_open_count == prev_open_count else int(current_open_count > prev_open_count),
+            "fixed": 2 if current_fixed_count == prev_fixed_count else int(current_fixed_count > prev_fixed_count),
+            "in_progress": 2 if in_progress_current == in_progress_prev else int(in_progress_current > in_progress_prev),
+            "closed": 2 if closed_current == closed_prev else int(closed_current > closed_prev),
+            "pool": 2 if pool_current == pool_prev else int(pool_current > pool_prev),
+            "released": 2 if release_current == release_prev else int(release_current > release_prev)
 
         }
         self.save()

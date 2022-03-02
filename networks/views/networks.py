@@ -2571,7 +2571,11 @@ class UserDailyMessageListView(BaseView):
             end_day = UserActivityLog.objects.filter(
                 start_time__date=today, end_time__isnull=False).exists()
 
-            queryset = ToDo.objects.filter(user=user, network=member.network)
+            queryset = ToDo.objects.filter(
+                Q(network=member.network),
+                Q(user=user) | Q(assignee=user)).exclude(
+                ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
+                folder__archived=True)
             created_date = today + timedelta(days=1)
             end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
             start_of_month = created_date + relativedelta(day=1)
@@ -2589,7 +2593,24 @@ class UserDailyMessageListView(BaseView):
             queryset = queryset.filter(
                 reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             queryset = queryset.distinct()
-            queryset = queryset.filter(status=ToDo.Status.OPEN.value)
+
+            # # created_date = dparser.parse(params.get('date'), fuzzy=True)
+            # # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+            # # start_of_month = created_date + relativedelta(day=1)
+
+            # # weekday = created_date.weekday()
+            # # start_delta = timedelta(days=weekday)
+            # # start_of_week = created_date - start_delta
+            # # end_of_week = start_of_week + timedelta(days=5)
+            # filter_conditions.append(
+            #     Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            #     Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            #     Q(open_date__range=[start_of_month, end_of_month],
+            #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+            # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            # queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
+
             if not queryset.exists():
                 print("Semih, add some tasks for tomorrow?")
                 message = _("%(user)s, add some tasks for tomorrow?") % {"user": profile.get_full_name}

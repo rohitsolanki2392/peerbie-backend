@@ -2429,7 +2429,12 @@ class UserDailyMessageListView(BaseView):
                     user=user, network=member.network, status=ToDo.Status.OPEN.value).exists():
                 # - tasks, start day taken...
                 print("- tasks, start day taken...")
-                queryset = ToDo.objects.filter(user=user, network=network, status=ToDo.Status.OPEN.value)
+                queryset = ToDo.objects.filter(
+                    Q(network=member.network),
+                    Q(user=user) | Q(assignee=user)).exclude(
+                    ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
+                    folder__archived=True)
+                queryset = queryset.filter(status=ToDo.Status.OPEN.value)
                 created_date = today
                 end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
                 start_of_month = created_date + relativedelta(day=1)

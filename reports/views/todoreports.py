@@ -54,17 +54,22 @@ class ToDoReportView(BaseView):
         data = TodoReport.objects.using('reportdb').filter(todo_list__network_id=network_uid)
 
         f = request.GET.get('filter', None)
-
+        end = None
         if request.GET.get('filter') == '1m':
-            data = data.filter(day__gte=datetime.now() - timedelta(days=30))
+            start = datetime.now() - timedelta(days=30)
+            data = data.filter(day__gte=start)
         elif request.GET.get('filter') == '3m':
-            data = data.filter(day__gte=datetime.now() - timedelta(days=90))
+            start = datetime.now() - timedelta(days=90)
+            data = data.filter(day__gte=start)
         elif request.GET.get('filter') == '6m':
-            data = data.filter(day__gte=datetime.now() - timedelta(days=180))
+            start = datetime.now() - timedelta(days=180)
+            data = data.filter(day__gte=start)
         elif request.GET.get('filter') == '1y':
-            data = data.filter(day__gte=datetime.now() - timedelta(days=365))
+            start = datetime.now() - timedelta(days=365)
+            data = data.filter(day__gte=start)
         elif request.GET.get('filter') == '7d':
-            data = data.filter(day__gte=datetime.now() - timedelta(days=7))
+            start = datetime.now() - timedelta(days=7)
+            data = data.filter(day__gte=start)
         elif not request.GET.get('filter') == 'all':
             start, end = request.GET.get('filter').split('|')
             data = data.filter(day__gte=start, day__lte=end)
@@ -180,7 +185,25 @@ class ToDoReportView(BaseView):
                              "assignmentCount": assignment_count, "completionCount": completion_count,
                              "avgDuration": avg_duration, "avgTimeDelay": avg_time_delay}, status=status.HTTP_200_OK)
 
-        return Response({'dataExists': False}, status=status.HTTP_200_OK)
+        else:
+            if not end:
+                end = datetime.now().date()
+            start = start.date()
+            while start <= end:
+                days.append(start)
+                if request.GET.get('p') == 'm':
+                    start = start + relativedelta(months=+1)
+                elif request.GET.get('p') == 'w':
+                    start = start + timedelta(days=7)
+                else:
+                    start = start + timedelta(days=1)
+                assignment_count.append(0)
+                completion_count.append(0)
+                avg_duration.append(0)
+                avg_time_delay.append(0)
+        return Response({'dataExists': True, "days": days,
+                         "assignmentCount": assignment_count, "completionCount": completion_count,
+                         "avgDuration": avg_duration, "avgTimeDelay": avg_time_delay}, status=status.HTTP_200_OK)
 
 
 class TimeSheetReportView(BaseView):
@@ -191,7 +214,7 @@ class TimeSheetReportView(BaseView):
             raise ErrorPermissions()
 
         data = UserActivityLog.objects.using('reportdb').filter(network_id=network_uid)
-
+        end = None
         if request.GET.get('channel', None):
             data = data.filter(post__channel_id=request.GET.get('channel'))
 
@@ -206,15 +229,20 @@ class TimeSheetReportView(BaseView):
         f = request.GET.get('filter', None)
 
         if request.GET.get('filter') == '1m':
-            data = data.filter(end_time__date__gte=datetime.now() - timedelta(days=30))
+            start = datetime.now() - timedelta(days=30)
+            data = data.filter(end_time__date__gte=start)
         elif request.GET.get('filter') == '3m':
-            data = data.filter(end_time__date__gte=datetime.now() - timedelta(days=90))
+            start = datetime.now() - timedelta(days=90)
+            data = data.filter(end_time__date__gte=start)
         elif request.GET.get('filter') == '6m':
-            data = data.filter(end_time__date__gte=datetime.now() - timedelta(days=180))
+            start = datetime.now() - timedelta(days=180)
+            data = data.filter(end_time__date__gte=start)
         elif request.GET.get('filter') == '1y':
-            data = data.filter(end_time__date__gte=datetime.now() - timedelta(days=365))
+            start = datetime.now() - timedelta(days=365)
+            data = data.filter(end_time__date__gte=start)
         elif request.GET.get('filter') == '7d':
-            data = data.filter(end_time__date__gte=datetime.now() - timedelta(days=7))
+            start = datetime.now() - timedelta(days=7)
+            data = data.filter(end_time__date__gte=start)
         elif not request.GET.get('filter') == 'all':
             start, end = request.GET.get('filter').split('|')
             data = data.filter(end_time__date__gte=start, end_time__date__lte=end)
@@ -299,7 +327,21 @@ class TimeSheetReportView(BaseView):
             return Response({'dataExists': True, "days": days,
                              "avgDuration": avg_duration}, status=status.HTTP_200_OK)
 
-        return Response({'dataExists': False}, status=status.HTTP_200_OK)
+        else:
+            if not end:
+                end = datetime.now().date()
+            start = start.date()
+            while start <= end:
+                days.append(start)
+                if request.GET.get('p') == 'm':
+                    start = start + relativedelta(months=+1)
+                elif request.GET.get('p') == 'w':
+                    start = start + timedelta(days=7)
+                else:
+                    start = start + timedelta(days=1)
+                avg_duration.append(0)
+        return Response({'dataExists': True, "days": days,
+                         "avgDuration": avg_duration}, status=status.HTTP_200_OK)
 
 
 class IssueReportView(BaseView):

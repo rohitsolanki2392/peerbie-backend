@@ -336,6 +336,7 @@ class ToDoListView(BaseView):
         due_date = params.get('due_date', None)
         sort_priority = params.get('sort_priority', None)
         sort_name = params.get('sort_title', None)
+        sort_status = params.get('sort_status', None)
 
         if due_date:
             sorting = True
@@ -352,6 +353,9 @@ class ToDoListView(BaseView):
         if sort_name:
             sorting = True
             queryset = queryset.order_by('title')
+        if sort_status:
+            sorting = True
+            queryset = queryset.order_by('status')
         if not sorting:
             queryset = queryset.distinct().order_by('repeat_cycle')
         return queryset
@@ -1095,7 +1099,8 @@ class ToDoForUserListView(ToDoListView):
     #               status=ToDo.Status.OPEN.value,
     #               repeat_cycle=Issue.RepeatCycles.WEEKLY.value) |
     #             Q(closed_date__date=created_date.date()))
-    #         queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+    #        queryset = queryset.filter(
+    #            reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
     #         queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
     #         return queryset
     #     queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
@@ -1631,7 +1636,8 @@ class SectionToDosListView(ToDoListView):
             # if 'status' in params:
             #     status = params.get('status')
             #     filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
-            # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            # queryset = queryset.filter(
+            #     reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             queryset = self.filter_results(queryset=queryset)
 
             queryset = [i.todo for i in SectionAttachments.objects.filter(

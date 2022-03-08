@@ -1718,7 +1718,7 @@ msgstr "<b>%(user)s</b> güne %(task)s görevle başladı"
 msgid ""
 "<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks in "
 "%(elapsed)s hours"
-msgstr "<b>%(user)s</b> bugün %(hour)s saat çalıştı ve %(task)s görev %(elapsed)s saatte bitirdi"
+msgstr "<b>%(user)s</b> bugün %(hour)s saat çalıştı ve %(task)s görevi %(elapsed)s saatte bitirdi"
 
 #: notifications/models.py:740
 msgid "ContentUid does not exist for the given content type."

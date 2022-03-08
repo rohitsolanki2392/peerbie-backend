@@ -333,7 +333,7 @@ class ProjectToDoListView(BaseView):
                 #     Q(tags__name__icontains=query))
 
         if 'today' in params:
-            filter_conditions.append(Q(status=Issue.Status.CLOSED.value, closed_date__date=datetime.now().date()))
+            filter_conditions.append(Q(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date()))
 
             # queryset = queryset.filter(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date())
         if 'past' in params:
@@ -345,7 +345,7 @@ class ProjectToDoListView(BaseView):
 
             end_of_month = today - timedelta(days=today.day)
             filter_conditions.append(
-                Q(status=Issue.Status.OPEN.value) &
+                Q(status=ToDo.Status.OPEN.value) &
                 Q(repeat_cycle=Issue.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
                 Q(repeat_cycle=Issue.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
                 Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
@@ -357,7 +357,7 @@ class ProjectToDoListView(BaseView):
             #     Q(repeat_cycle=Issue.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
             #     Q(repeat_cycle=Issue.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
         if 'open' in params:
-            filter_conditions.append(Q(status=Issue.Status.OPEN.value))
+            filter_conditions.append(Q(status=ToDo.Status.OPEN.value))
 
             # queryset = queryset.filter(status=ToDo.Status.OPEN.value)
         if 'closed' in params:
@@ -393,7 +393,7 @@ class ProjectToDoListView(BaseView):
                 # queryset = queryset.filter(
                 #     closed_date__date__range=[start_of_month, end_of_month])
             elif closed == 'All Time':
-                filter_conditions.append(Q(status=Issue.Status.CLOSED.value))
+                filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
 
                 # queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
 
@@ -435,9 +435,9 @@ class ProjectToDoListView(BaseView):
 
         if 'status' in params:
             status = params.get('status')
-            filter_conditions.append(Q(status=Issue.Status.from_slug(status)))
+            filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
 
-            # queryset = queryset.filter(status=Issue.Status.from_slug(status))
+            # queryset = queryset.filter(status=ToDo.Status.from_slug(status))
 
         if 'date' in params:
             sorting = True

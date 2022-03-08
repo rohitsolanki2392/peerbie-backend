@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 # from cache.utils import cached
 # from django.db.models import Q
 from django.db import models
+from django.db.models import Sum
 from django.db.models.signals import post_save
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.db.models import QuerySet
@@ -394,7 +395,7 @@ class InAppNotifications(gismodels.Model):
         return title
 
     def generate_body(self, generic_obj=None):
-        from issues.models import Issue
+        from issues.models import Issue, ToDo
         body = 'Message Body'
         if generic_obj:
             return generic_obj.message_body
@@ -699,10 +700,13 @@ class InAppNotifications(gismodels.Model):
                 'user': self.safe_user_name,
                 'task': str(self.content.total_tasks)}
         elif self.inappnotification_type.slug == 'end-day':
-            body = _('<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks') % {
+            elapsed_time = ToDo.all_objects.filter(
+                uid__in=self.content.tasks_uids).aggregate(Sum('elapsed_time'))['elapsed_time__sum']
+            body = _('<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks in %(elapsed)s hours') % {
                 'user': self.safe_user_name,
                 'hour': self.content.working_hours,
-                'task': str(self.content.total_tasks)}
+                'task': str(self.content.total_tasks),
+                'elapsed': '{:0.2f}'.format(elapsed_time)}
         elif self.inappnotification_type.slug == BONUS_REWARD_SLUG:
             body = self.content.description
 

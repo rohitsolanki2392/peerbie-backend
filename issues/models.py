@@ -716,9 +716,9 @@ class Product(models.Model, CacheableMixin):
                                          fix_date__gte=last_to_last_monday, fix_date__lt=last_monday).count()
 
         self.bar_indicator = {
-            "open": 2 if current_open_count == prev_open_count else int(current_open_count > prev_open_count),
-            "fixed": 2 if current_fixed_count == current_fixed_count else int(current_fixed_count > current_fixed_count),
-            "net": 2 if current_fixed_count == current_open_count else int(current_fixed_count > current_open_count)
+            "open": int(current_open_count >= prev_open_count),
+            "fixed": int(current_fixed_count >= current_fixed_count),
+            "net": int(current_fixed_count >= current_open_count)
         }
 
         in_progress_current = issues.filter(status=Issue.Status.IN_PROGRESS.value).count()

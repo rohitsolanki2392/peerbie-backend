@@ -52,11 +52,13 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
     cancel_at = serializers.SerializerMethodField()
     purchased_plan = serializers.SerializerMethodField()
     renewable_date = serializers.SerializerMethodField()
+    subscription_stripe_data = serializers.SerializerMethodField()
 
     class Meta:
         model = NetworkCurrentPlan
         fields = ('uid', 'start_date', 'renewable_date', 'network', 'number_of_seats',
-                  'subscription_plan', 'trial_end', 'cancel_at', 'purchased_plan')
+                  'subscription_plan', 'trial_end', 'cancel_at', 'purchased_plan',
+                  'subscription_stripe_data')
 
     def get_network(self, obj):
         if obj.network_id:
@@ -84,6 +86,9 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
 
     def get_renewable_date(self, obj):
         return obj.get_renewable_date()
+
+    def get_subscription_stripe_data(self, obj):
+        return obj.get_subscription_summarized(update=False, use_cached=True)
 
 
 class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):

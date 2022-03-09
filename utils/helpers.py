@@ -622,7 +622,7 @@ def update_visible_users_with_member_creation(member_uid, channel_uid):
         content.visible_users.set(User.objects.filter(id__in=user_ids))
         posts.update(modified=F('created'))
 
-    folders = network.folders.exclude(visible_users=member.user)
+    folders = Folder.objects.filter(network=network).exclude(visible_users=member.user)
     folders = get_privacy_filtered_results(member, folders, member.user, channel_uid)
     for content in folders:
         user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)

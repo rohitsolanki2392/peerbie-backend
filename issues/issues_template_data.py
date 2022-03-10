@@ -197,7 +197,7 @@ def create_sample_project_tasks_member(member_uid):
         for todo_name in SECTION_MAPS[section_key]:
             due_days = get_key_from_values_list(TASK_DUE_DAYS, section_key)
             todo = ToDo(title=_(todo_name), type=ToDo.Types.TODO.value,
-                        network=network, content_privacy=[user.id],
+                        network=network,
                         order=todo_order, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
                         status=ToDo.Status.OPEN.value, priority=ToDo.PriorityType.NONE.value,
                         user=network.admin or user, assignee=user
@@ -269,7 +269,7 @@ def create_sample_project_tasks_admin(member_uid):
         for todo_name in SECTION_MAPS[section_key]:
             due_days = get_key_from_values_list(TASK_DUE_DAYS, section_key)
             todo = ToDo(title=_(todo_name), type=ToDo.Types.TODO.value,
-                        network=network, content_privacy=[user.id],
+                        network=network,
                         order=todo_order, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
                         status=ToDo.Status.OPEN.value, priority=ToDo.PriorityType.NONE.value,
                         user=network.admin or user, assignee=user

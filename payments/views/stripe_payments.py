@@ -590,6 +590,10 @@ class ActiveTransactions(BaseView):
             user = updated_plan.user
             amount = summarized_subscription.get('amount', 0)
             subscription_template = subscription_template or updated_plan.subscription_template
+            try:
+                updated_plan.get_subscription_from_stripe()
+            except:
+                pass
             if action != 'cancel':
                 send_sales_mail.delay(
                     network_name=network.name, admin_name=user.get_full_name(),
@@ -788,6 +792,7 @@ class SubscriptionViews(BaseView):
                     'message': subscription_msg,
                     'seats_params': seats_params,
                     'transaction_id': response.get('transaction_id'),
+                    'status': response.get('status')
                 }
 
                 current_plan = NetworkCurrentPlan.objects.filter(network=network,
@@ -813,6 +818,10 @@ class SubscriptionViews(BaseView):
                 meta = {key: str(self.request.META[key]) for key in self.request.META.keys()}
                 send_request_dump_email.delay(host=host, request_body=request.POST, request_path=request.path,
                                               request_headers=meta, response=data)
+                try:
+                    current_plan.get_subscription_from_stripe()
+                except:
+                    pass
                 return JsonResponse(data, status=200)
             else:
                 host = self.request.META.get('HTTP_HOST')

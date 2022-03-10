@@ -21,13 +21,12 @@ from generic.views.comments import ViewForCommentListView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView, SectionToDoListView
-from issues.views.todos import ToDoListView, ProjectToDoCountForDatesView, SectionToDosListView
+from issues.views.todos import ToDoListView, SectionToDosListView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
     set_password_custom, PeerBiePasswordResetConfirmView, PeerBieEmailConfirmView
 from users.views.sso import SPoAuthView, GetSSOUrlView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView, PatnerStackSignUpView
-from issues.views.projects import ProjectToDoListView, SectionProjectListView, \
-    ProjectSectionListView, ProjectToDosOrderView, ProjectDuplicateView, ProjectSectionCountsView
+from issues.views.projects import SectionProjectListView
 from issues.views.todos import ToDoCountForDatesView
 
 urlpatterns = [
@@ -41,7 +40,7 @@ urlpatterns = [
     path('todos/', include('issues.urls.todos')),
 
     path('products/', include('issues.urls.products')),
-    path('customers/', include('issues.urls.customers')),
+    path('projects/', include('issues.urls.projects')),
     path('geo/', include('geo.urls')),
     path('_support/', include('utils.urls')),
     path('devices/', include('devices.urls')),
@@ -113,17 +112,6 @@ urlpatterns = [
 
     path('payments/', include('payments.urls', namespace='payments')),  # payments url
 
-    path('projects/<uuid:project_uid>/todo_count_dates/', ProjectToDoCountForDatesView.as_view(),
-         name='project-todo-count'),
-    path('projects/<uuid:project_uid>/todo_order/', ProjectToDosOrderView.as_view(), name='project-todos-order'),
-
-    path('projects/<uuid:project_uid>/todos/', ProjectToDoListView.as_view(), name='project-todos'),
-
-    path('projects/<uuid:project_uid>/sections/', ProjectSectionListView.as_view(), name='project-sections'),
-    path('projects/<uuid:project_uid>/duplicate/', ProjectDuplicateView.as_view(), name='project-duplicate'),
-    path('projects/<uuid:project_uid>/sections/<uuid:section_uid>/tasks_count/',
-         ProjectSectionCountsView.as_view(), name='project-sections-counts'),
-
     path('sections/', SectionsListView.as_view(), name='section-list'),
     path('sections/order/', SectionsOrderView.as_view(), name='section-order'),
     path('sections/<uuid:section_uid>/', SectionDetailView.as_view(), name='section-detail'),
@@ -135,8 +123,7 @@ urlpatterns = [
 
     path('comments/<uuid:comment_uid>/views/', ViewForCommentListView.as_view(), name='comment-views'),
 
-
-    #sso oauth
+    # sso oauth
     path('oauth/', SPoAuthView.as_view(), name='user-oauth'),
     path('sso/network/', GetSSOUrlView.as_view(), name="get-sso-network"),
 

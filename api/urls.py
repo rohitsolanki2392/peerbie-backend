@@ -41,6 +41,8 @@ urlpatterns = [
 
     path('products/', include('issues.urls.products')),
     path('projects/', include('issues.urls.projects')),
+    path('customers/', include('issues.urls.customers')),
+
     path('geo/', include('geo.urls')),
     path('_support/', include('utils.urls')),
     path('devices/', include('devices.urls')),

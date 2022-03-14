@@ -1163,14 +1163,19 @@ class Member(models.Model, CacheableMixin):
             member_role__role__slug='external'
         ).filter(role_details__department=department).select_related('user', 'user__profile')
 
+    # def get_open_tasks(self):
+    #     """Open Tasks for member."""
+    #     from issues.models import ToDo
+    #     return ToDo.objects.filter(
+    #         Q(network=self.network),
+    #         Q(user=self.user) | Q(assignee=self.user)).exclude(
+    #         ~Q(assignee=self.user) & Q(assignee__isnull=False)).exclude(
+    #         folder__archived=True).filter(status=ToDo.Status.OPEN.value)
+
     def get_open_tasks(self):
         """Open Tasks for member."""
         from issues.models import ToDo
-        return ToDo.objects.filter(
-            Q(network=self.network),
-            Q(user=self.user) | Q(assignee=self.user)).exclude(
-            ~Q(assignee=self.user) & Q(assignee__isnull=False)).exclude(
-            folder__archived=True).filter(status=ToDo.Status.OPEN.value)
+        return ToDo.objects.filter(user=self.user, network=self.network, status=ToDo.Status.OPEN.value)
 
     @property
     def get_reminders_last_sent(self):
@@ -1185,6 +1190,12 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def get_network_reminder_settings(self):
+        """
+        Sample data
+        {'this_week': 'Till Next Monday', 'time_zone': 'Asia/Aden', 'work_week': 'Monday-Friday',
+        'week_start': 'Monday', 'month_start': '1', 'work_day_ends': '18', 'work_day_starts': '7'}
+        :return:
+        """
         if isinstance(self.network.reminder_settings, str):
             reminder_settings = json.loads(self.network.reminder_settings.replace("'", '"'))
         elif isinstance(self.network.reminder_settings, dict):
@@ -1215,7 +1226,9 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def is_working_day(self):
-        return self.member_localized_time.weekday() in self.network.week_days
+        if self.network.week_days:
+            return self.member_localized_time.weekday() in self.network.week_days
+        return True
 
     @property
     def network_work_start_hour(self):
@@ -1223,7 +1236,81 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def network_work_end_hour(self):
-        return int(self.get_network_reminder_settings.get('work_day_ends', '6'))
+        return int(self.get_network_reminder_settings.get('work_day_ends', '18'))
+
+    def get_today_closed_tasks(self):
+        """Get Tasks member closed today."""
+        now = self.member_localized_time
+        from issues.models import ToDo
+        return ToDo.objects.filter(user=self.user, network=self.network,
+                                   closed_date__date=now.date())
+    @property
+    def has_started_day(self):
+        """Check if user has already started day."""
+        now = self.member_localized_time
+        return UserActivityLog.objects.filter(
+            user=self.user, network=self.network, start_time__date=now.date()).exists()
+
+    @property
+    def has_ended_day(self):
+        """Check if user has already started day."""
+        now = self.member_localized_time
+        return UserActivityLog.objects.filter(
+            user=self.user, network=self.network,
+            start_time__date=now.date(), end_time__isnull=False).exists()
+
+    def check_send_notification(self, inappnotification_type):
+        """Send in app notification if doesnt exits."""
+        now = self.member_localized_time
+        if not InAppNotifications.objects.filter(
+                inappnotification_type=inappnotification_type,
+                user=self.user, created__date=now.date(),
+                network=self.network).exists():
+            msg = InAppNotifications(
+                custom_privacy=[self.user.id],
+                inappnotification_type=inappnotification_type, content=self,
+                user=self.user, network=self.network)
+            msg.save()
+
+    def check_send_forgot_start_day_notification(self):
+        """Check and send forgot start-day notification."""
+        if self.get_open_tasks() and not self.has_started_day:
+            inappnotification_type = InAppNotificationType.objects.get(slug='forgot-start-day')
+            self.check_send_notification(inappnotification_type)
+            print('Have you forgotten to take "Start-Day" action?')
+
+    def check_send_create_todo_tasks(self):
+        """Check and send forgot create to-do tasks notification."""
+        if self.has_started_day and not self.get_open_tasks():
+            inappnotification_type = InAppNotificationType.objects.get(slug='create-todo-tasks')
+            self.check_send_notification(inappnotification_type)
+            print("It's time to add some to-do tasks and get productive!")
+
+    def check_send_forgot_end_day(self):
+        """Check and send forgot-end-day tasks notification."""
+        if self.has_started_day and not self.has_ended_day:
+            inappnotification_type = InAppNotificationType.objects.get(slug='forgot-end-day')
+            self.check_send_notification(inappnotification_type)
+            print('Have you forgotten to take "End-Day" action?')
+
+    def check_send_pending_tasks_complete_notification(self):
+        """Check and send pending-tasks-complete tasks notification."""
+        if self.has_started_day and not self.get_today_closed_tasks():
+            inappnotification_type = InAppNotificationType.objects.get(slug='pending-tasks-complete')
+            self.check_send_notification(inappnotification_type)
+            print('You have pending tasks to complete today')
+
+    def check_send_congrats_end_day_notification(self):
+        """Check and send pending-tasks-complete tasks notification."""
+        if self.has_started_day and self.get_today_closed_tasks():
+            inappnotification_type = InAppNotificationType.objects.get(slug='congrats-end-day')
+            self.check_send_notification(inappnotification_type)
+            print("Good Job! You've achieved plenty today :)")
+            from utils.helpers import validate_assign_reward
+            validate_assign_reward.delay(instance_id=self.uid, instance_type='Member',
+                                         slug='congrats-end-day',
+                                         member_id=self.uid, user_id=self.user.id,
+                                         network_id=self.network.uid)
 
     def get_start_tasks(self):
         now = self.member_localized_time

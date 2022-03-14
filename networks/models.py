@@ -9,6 +9,7 @@ from uuid import UUID
 import datetime as dt
 from datetime import datetime, timedelta, date
 
+import pytz
 import stripe
 from django.db.models.functions import Cast
 from django.dispatch import receiver
@@ -26,6 +27,7 @@ from django.contrib.postgres.fields import ArrayField, JSONField
 from googleapiclient import model
 from stripe.error import InvalidRequestError
 from utils.cache.mixins import CacheableMixin
+from utils.constants import get_reminders_last_sent_default
 from utils.datastructures import SortedDict
 from django.contrib.gis.db import models as gismodels
 
@@ -661,6 +663,7 @@ class Member(models.Model, CacheableMixin):
 
     # User import :- i
     invite_status = models.IntegerField(default=0, choices=InviteStatus.as_user_friendly())
+    reminders_last_sent = JSONField(default=get_reminders_last_sent_default)
 
     @property
     def my_relations(self):
@@ -1159,6 +1162,81 @@ class Member(models.Model, CacheableMixin):
             network=self.network, state=Member.States.Active.value).exclude(
             member_role__role__slug='external'
         ).filter(role_details__department=department).select_related('user', 'user__profile')
+
+    def get_open_tasks(self):
+        """Open Tasks for member."""
+        from issues.models import ToDo
+        return ToDo.objects.filter(
+            Q(network=self.network),
+            Q(user=self.user) | Q(assignee=self.user)).exclude(
+            ~Q(assignee=self.user) & Q(assignee__isnull=False)).exclude(
+            folder__archived=True).filter(status=ToDo.Status.OPEN.value)
+
+    @property
+    def get_reminders_last_sent(self):
+        if isinstance(self.reminders_last_sent, dict):
+            return self.reminders_last_sent
+        elif isinstance(self.reminders_last_sent, str):
+            try:
+                return json.loads(self.reminders_last_sent)
+            except:
+                return {}
+        return {}
+
+    @property
+    def get_network_reminder_settings(self):
+        if isinstance(self.network.reminder_settings, str):
+            reminder_settings = json.loads(self.network.reminder_settings.replace("'", '"'))
+        elif isinstance(self.network.reminder_settings, dict):
+            reminder_settings = self.network.reminder_settings
+        else:
+            reminder_settings = {}
+        return reminder_settings
+
+    @property
+    def reminder_task_email_sent_time(self):
+        return self.get_reminders_last_sent.get("task_email")
+
+    @property
+    def reminder_start_day_sent_time(self):
+        return self.get_reminders_last_sent.get("start_day")
+
+    @property
+    def reminder_end_day_sent_time(self):
+        return self.get_reminders_last_sent.get("end_day")
+
+    @property
+    def reminder_no_tasks_sent_time(self):
+        return self.get_reminders_last_sent.get("no_tasks")
+
+    @property
+    def member_localized_time(self):
+        return datetime.now(pytz.timezone(self.user.profile.timezone))
+
+    @property
+    def is_working_day(self):
+        return self.member_localized_time.weekday() in self.network.week_days
+
+    @property
+    def network_work_start_hour(self):
+        return int(self.get_network_reminder_settings.get('work_day_starts', '9'))
+
+    @property
+    def network_work_end_hour(self):
+        return int(self.get_network_reminder_settings.get('work_day_ends', '6'))
+
+    def get_start_tasks(self):
+        now = self.member_localized_time
+        if self.is_working_day:
+            if self.reminder_task_email_sent_time and self.reminder_task_email_sent_time.date() == now.date():
+                return []
+            elif now.hour == self.network_work_start_hour:
+                self.get_reminders_last_sent["task_email"] = now
+                self.task_reminder_last_sent = self.get_reminders_last_sent
+                self.save()
+                qs = self.get_open_tasks().values_list('title', flat=True)
+                return list(qs)
+        return []
 
 
 class ChannelBaseManager(models.Manager):

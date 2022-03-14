@@ -2066,24 +2066,24 @@ def remove_reward_for_todo(sender, instance, using, **kwargs):
     Reward.remove_reward(instance.uid, ToDo)
 
 
-@receiver(pre_save, sender=ToDo, dispatch_uid='todo_pre_save')
-def send_notification_todo_reopen(sender, instance, raw, using, **kwargs):
-    """
-    Add the credit card as a "Customer" on Stripe
-    """
+# @receiver(pre_save, sender=ToDo, dispatch_uid='todo_pre_save')
+# def send_notification_todo_reopen(sender, instance, raw, using, **kwargs):
+#     """
+#     Add the credit card as a "Customer" on Stripe
+#     """
 
-    from users.tasks import send_info_email
-    if not instance.uid:
-        return None
-    current = instance
-    previous = ToDo.objects.filter(uid=instance.uid).first()
-    if previous:
-        current_status = ToDo.Status.to_slug(current.status)
-        old_status = ToDo.Status.to_slug(previous.status)
-        if current_status == 'open' and old_status == 'closed':
-            send_info_email.delay({
-                'updated_user': str(instance.user.get_full_name()),
-                'uid': str(instance.uid),
-                'old_status': str(old_status),
-                'saved_from': current.saved_from,
-                'status': str(current_status)})
+#     from users.tasks import send_info_email
+#     if not instance.uid:
+#         return None
+#     current = instance
+#     previous = ToDo.objects.filter(uid=instance.uid).first()
+#     if previous:
+#         current_status = ToDo.Status.to_slug(current.status)
+#         old_status = ToDo.Status.to_slug(previous.status)
+#         if current_status == 'open' and old_status == 'closed':
+#             send_info_email.delay({
+#                 'updated_user': str(instance.user.get_full_name()),
+#                 'uid': str(instance.uid),
+#                 'old_status': str(old_status),
+#                 'saved_from': current.saved_from,
+#                 'status': str(current_status)})

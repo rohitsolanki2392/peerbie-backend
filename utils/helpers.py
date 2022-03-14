@@ -421,6 +421,8 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                                                condition_table=instance, member=member, extra_points=extra_rewards)
             elif isinstance(instance, Comment):
                 slug = 'comment' if not slug else slug
+                if getattr(instance, 'auto_generated', False):
+                    return
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if reward_trigger:
                     if reward_trigger.quick_action:

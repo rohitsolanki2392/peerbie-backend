@@ -457,6 +457,7 @@ class Comment(GenericBase, CacheableMixin):
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
     post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
     visited_users = models.ManyToManyField(User, blank=True, related_name='comment_seen_users')
+    auto_generated = models.BooleanField(default=False)
 
     def __str__(self):
         return self.text

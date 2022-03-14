@@ -1632,13 +1632,13 @@ class SectionToDosListView(ToDoListView):
         queryset = ToDo.all_objects.filter(uid__in=todo_uids)
         queryset = self.filter_results(queryset=queryset)
 
-        queryset = [i.todo for i in SectionAttachments.objects.filter(
+        queryset = [ToDo.objects.filter(
+            uid=i.todo_id).annotate_for_user(
+            self.user).first() for i in SectionAttachments.objects.filter(
             section=section,
             todo_id__in=queryset.values_list(
                 'uid', flat=True)).order_by('order') if i.todo]
-        # else:
-        #     queryset = [i.todo for i in SectionAttachments.objects.filter(
-        #         section=section).order_by('order') if i.todo]
+
         return self.paginate(queryset)
 
 

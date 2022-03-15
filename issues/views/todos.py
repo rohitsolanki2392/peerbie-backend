@@ -1632,7 +1632,7 @@ class SectionToDosListView(ToDoListView):
         queryset = ToDo.all_objects.filter(uid__in=todo_uids)
         queryset = self.filter_results(queryset=queryset)
 
-        queryset = [ToDo.objects.filter(
+        queryset = [ToDo.all_objects.filter(
             uid=i.todo_id).annotate_for_user(
             self.user).first() for i in SectionAttachments.objects.filter(
             section=section,

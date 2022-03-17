@@ -357,7 +357,7 @@ class NetworkAdmin(admin.ModelAdmin):
                 ondemand_notification = form.save()
                 ondemand_notification.save()
                 for member in Member.objects.filter(network_id__in=queryset.values_list('uid', flat=True)):
-                    send_ondemand_notification.delay(
+                    send_ondemand_notification(
                         str(member.user.id), str(ondemand_notification.uid), str(member.network_id))
 
                 self.message_user(request, "Notifications has been sent to the \

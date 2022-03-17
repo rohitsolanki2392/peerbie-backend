@@ -290,13 +290,13 @@ class PatnerStackSignUpView(BaseView):
         else:
             subject = 'Demo request by %s' % email
         body = "There is a new demo request from %(first_name)s %(last_name)s with email: %(email)s\
-        Additional Information: <br> Phone: %(phone)s<br> Organisation: %(org)s<br>\
-        Number of Employees: %(no_emp)s<br> Call me: %(call_me)s" % {
+        Additional Information Phone: %(phone)s, Organisation: %(org)s, \
+        Number of Employees: %(no_emp)s, Call me: %(call_me)s" % {
             "first_name": first_name, "last_name": last_name, "email": email,
-            "phone": phone, "org": org, "no_emp": no_emp, "call_me": call_me}
+            "phone": phone, "org": org, "no_emp": no_emp, "call_me": "Yes" if call_me == "true" else "No"}
 
         from_email = settings.DEFAULT_FROM_EMAIL
-        msg = EmailMessage(subject, body, to=['sales@peerbie.com', 'kishorekdty@gmail.com'], from_email=from_email)
+        msg = EmailMessage(subject, body, to=['sales@peerbie.com'], from_email=from_email)
         # msg.content_subtype = 'html'
         msg.send()
         return Response({'status': 'success'})

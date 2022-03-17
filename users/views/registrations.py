@@ -276,6 +276,10 @@ class PatnerStackSignUpView(BaseView):
         last_name = self.data.get('last_name', '')
         email = self.data.get('email', '')
         partnerstack = self.data.get('ps', False)
+        phone = self.data.get('phone', '')
+        org = self.data.get('org', '')
+        no_emp = self.data.get('no_emp', '')
+        call_me = self.data.get('call_me', '')
 
         if email and not PartnerStackProfile.objects.filter(email=email).exists():
             profile = PartnerStackProfile(email=email, first_name=first_name, last_name=last_name)
@@ -285,11 +289,14 @@ class PatnerStackSignUpView(BaseView):
             subject = 'PartnerStack Demo request by %s' % email
         else:
             subject = 'Demo request by %s' % email
-        body = "There is a new demo request from %(first_name)s %(last_name)s with email: %(email)s" % {
-            "first_name": first_name, "last_name": last_name, "email": email}
+        body = "There is a new demo request from %(first_name)s %(last_name)s with email: %(email)s\
+        Additional Information: <br> Phone: %(phone)s<br> Organisation: %(org)s<br>\
+        Number of Employees: %(no_emp)s<br> Call me: %(call_me)s" % {
+            "first_name": first_name, "last_name": last_name, "email": email,
+            "phone": phone, "org": org, "no_emp": no_emp, "call_me": call_me}
 
         from_email = settings.DEFAULT_FROM_EMAIL
-        msg = EmailMessage(subject, body, to=['sales@peerbie.com'], from_email=from_email)
+        msg = EmailMessage(subject, body, to=['sales@peerbie.com', 'kishorekdty@gmail.com'], from_email=from_email)
         # msg.content_subtype = 'html'
         msg.send()
         return Response({'status': 'success'})

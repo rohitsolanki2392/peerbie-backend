@@ -1230,6 +1230,10 @@ class Member(models.Model, CacheableMixin):
             return self.member_localized_time.weekday() in self.network.week_days
         return True
 
+    def check_working_day(self, user_date):
+        if self.network.week_days:
+            return user_date.weekday() in self.network.week_days
+        return user_date.weekday() not in [5, 6]
     @property
     def network_work_start_hour(self):
         return int(self.get_network_reminder_settings.get('work_day_starts', '9'))

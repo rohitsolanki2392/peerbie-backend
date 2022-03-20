@@ -94,8 +94,8 @@ class CommentSerializer(BaseModelSerializer):
                 'hashtags': self.get_tags(obj),
                 'attachment_details': obj.attachment_details,
                 'like_count': obj.likes.count(),
-                'children_count': obj.children.count(),
-                'children': self.get_children(obj),
+                # 'children_count': obj.children.count(),
+                # 'children': self.get_children(obj),
                 'user': self.get_user(obj),
                 'view_count': obj.visited_users.all().count()
 

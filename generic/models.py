@@ -567,6 +567,16 @@ class Comment(GenericBase, CacheableMixin):
             response['video'] = self.video_attachments
         return response if response else None
 
+    def get_children(self, children=[]):
+        for child in Comment.objects.filter(parent=self):
+            if child.uid not in children:
+                children.append(child.uid)
+                for n_child in Comment.objects.filter(parent=child):
+                    if n_child.uid not in children:
+                        children.append(n_child.uid)
+                    n_child.get_children(children)
+        return children
+
     @property
     def child(self):
         return Comment.objects.filter(parent=self).first()

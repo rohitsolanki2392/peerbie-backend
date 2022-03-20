@@ -400,7 +400,7 @@ class CommentForPostListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(Post)
         post = get_object_or_404(Post.objects.only('uid'), pk=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=post.uid)
+            content_type=content_type, content_uid=post.uid, parent__isnull=True)
         queryset = queryset.annotate_for_user(self.user)
         return self.process_queryset(request, queryset)
 
@@ -502,3 +502,16 @@ class ViewForCommentListView(BaseView):
 
         queryset = comment.visited_users.all()
         return self.paginate(queryset)
+
+
+class CommentChildrenListView(BaseView):
+
+    serializer_class = CommentSerializer
+
+    def get(self, request, comment_uid):
+        comment = get_object_or_404(Comment, pk=comment_uid)
+        if not comment.parent:
+            child_uids = comment.get_children([])
+            queryset = Comment.objects.filter(uid__in=child_uids).order_by('-created').distinct()
+            return self.paginate(queryset)
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -17,7 +17,7 @@ from generic.views.welcomes import WelcomeForMemberListView
 
 from generic.views.sections import SectionsListView, SectionDetailView,\
     SectionContentDetailView, SectionsOrderView
-from generic.views.comments import ViewForCommentListView
+from generic.views.comments import ViewForCommentListView, CommentChildrenListView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
 from folders.views.todolists import ToDoListDetailView, SectionToDoListView
@@ -134,9 +134,8 @@ urlpatterns = [
          SectionContentDetailView.as_view(), name='section-content-detail'),
 
     path('comments/<uuid:comment_uid>/views/', ViewForCommentListView.as_view(), name='comment-views'),
-
-
-    #sso oauth
+    path('comments/<uuid:comment_uid>/children/', CommentChildrenListView.as_view(), name='comment-child-view'),
+    # sso oauth
     path('oauth/', SPoAuthView.as_view(), name='user-oauth'),
     path('sso/network/', GetSSOUrlView.as_view(), name="get-sso-network"),
 

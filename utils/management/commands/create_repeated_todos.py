@@ -46,6 +46,10 @@ class Command(BaseCommand):
                 repeat_time__lt=datetime.now()):
 
             print ("ToDo", todo)
+            from networks.models import Member
+            member = Member.objects.filter(network=todo.network, user=todo.user).first()
+            if member and not member.is_working_day:
+                continue
             # if todo.network and todo.network.week_days \
             #         and date.today().weekday() not in todo.network.week_days:
             #     continue

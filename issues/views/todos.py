@@ -637,8 +637,12 @@ class ToDoDetailView(ToDoListView):
             todo = queryset.first()
             if not todo:
                 raise ErrorPermissions()
-            serializer = ToDoSerializer(instance=todo)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            serializer = ToDoSerializer(instance=todo).data
+            if 'project' in serializer and todo.project:
+                serializer['project']['custom_privacy'] = todo.project.formatted_custom_privacy
+                serializer['project']['content_privacy'] = todo.project.content_privacy
+
+            return Response(serializer, status=status.HTTP_200_OK)
 
     def put(self, request, todo_uid):
         todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)

@@ -584,12 +584,14 @@ class Profile(models.Model, CacheableMixin):
         return False, ''
 
     def parse_stripe_data(self, response=None, use_cached=False):
+        response_data = {}
         valid_data = ['name', 'email', 'phone', 'address', 'shipping']
         if not response and self.stripe_customer_id:
             response = self.get_stripe_account(use_cached=use_cached)
-        response_data = {"id": response.get('id')}
-        for key in valid_data:
-            response_data[key] = response.get(key)
+        if response:
+            response_data = {"id": response.get('id')}
+            for key in valid_data:
+                response_data[key] = response.get(key)
         return response_data
 
     def update_stripe_data(self, post_data):

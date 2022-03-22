@@ -531,3 +531,12 @@ def create_user_account(user, network, member_count, invite):
     except IntegrityError as e:
         print("IntegrityError in import user :", user['primaryEmail'], e)
         logger.error("IntegrityError in import user :", user['primaryEmail'], e)
+
+
+@task
+def mark_member_invited(member_uid):
+    """Mark a member as invited"""
+    member = Member.objects.get(uid=member_uid)
+    # Set invite status to accepted
+    member.invite_status = Member.InviteStatus.Invited.value
+    member.save()

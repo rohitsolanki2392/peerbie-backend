@@ -1625,24 +1625,25 @@ class SectionToDosListView(ToDoListView):
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
-        # params = request.GET
+        params = request.GET
         queryset = []
         # filter_conditions = []
         # items = ['assigned_user', 'status', 'assigned']
-
-        # if any(x in items for x in params.keys()):
 
         todo_uids = SectionAttachments.objects.filter(
             section=section).order_by('order').values_list('todo_id', flat=True)
         queryset = ToDo.all_objects.filter(uid__in=todo_uids)
         queryset = self.filter_results(queryset=queryset)
 
-        queryset = [ToDo.all_objects.filter(
-            uid=i.todo_id).annotate_for_user(
-            self.user).first() for i in SectionAttachments.objects.filter(
-            section=section,
-            todo_id__in=queryset.values_list(
-                'uid', flat=True)).order_by('order') if i.todo]
+        if not any(x for x in params.keys() if x.startswith('sort')):
+            queryset = [ToDo.all_objects.filter(
+                uid=i.todo_id).annotate_for_user(
+                self.user).first() for i in SectionAttachments.objects.filter(
+                section=section,
+                todo_id__in=queryset.values_list(
+                    'uid', flat=True)).order_by('order') if i.todo]
+        else:
+            queryset = queryset.annotate_for_user(self.user)
 
         return self.paginate(queryset)
 

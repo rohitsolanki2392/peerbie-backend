@@ -641,6 +641,7 @@ class ToDoDetailView(ToDoListView):
             if 'project' in serializer and todo.project:
                 serializer['project']['custom_privacy'] = todo.project.formatted_custom_privacy
                 serializer['project']['content_privacy'] = todo.project.content_privacy
+                serializer['project']['channel'] = todo.project.channel.simplified if todo.project.channel else None
 
             return Response(serializer, status=status.HTTP_200_OK)
 

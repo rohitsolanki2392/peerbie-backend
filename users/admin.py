@@ -656,10 +656,10 @@ class PeerbieUserAdmin(UserAdmin):
                 import csv
                 from codecs import iterdecode
                 is_external = form.cleaned_data.get('is_external', False)
-                ext_channel_id = form.cleaned_data.get('channel', [None])
-                if isinstance(ext_channel_id, list) and ext_channel_id:
-                    ext_channel_id = ext_channel_id[0]
-                ext_channel = Channel.objects.filter(uid=ext_channel_id).first()
+                ext_channel_id = form.cleaned_data.get('channel')
+                # if isinstance(ext_channel_id, list) and ext_channel_id:
+                #     ext_channel_id = ext_channel_id[0]
+                ext_channel = Channel.objects.filter(uid__in=ext_channel_id).first()
 
                 # records = csv.reader(request.FILES['csv_file'])
                 csv_file = form.cleaned_data['csv_file']

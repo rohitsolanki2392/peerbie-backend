@@ -1,7 +1,7 @@
 import codecs
 
-from django.core.mail import EmailMultiAlternatives
-from django.db.models import Q
+# from django.core.mail import EmailMultiAlternatives
+# from django.db.models import Q
 from django.template import loader
 
 from django.utils.translation import ugettext as _
@@ -26,6 +26,7 @@ MULTIPLE_ACCOUNT_ENABLED_EMAILS = getattr(settings, 'MULTIPLE_ACCOUNT_ENABLED_EM
 
 UserModel = get_user_model()
 
+
 def get_genders():
     """
     Ugly hack. For some reason inserting the empty element in the list returned
@@ -37,10 +38,11 @@ def get_genders():
 class PeerPasswordResetForm(PasswordResetForm):
 
     country_code = forms.CharField(required=False, max_length=20)
-    username = forms.CharField(required=False, max_length=20,
-                            label="Mobile Number",
-                            widget=forms.TextInput(
-                                attrs={'placeholder': "Eg 905361234599 (with country code)"}))
+    username = forms.CharField(
+        required=False, max_length=20,
+        label="Mobile Number",
+        widget=forms.TextInput(
+            attrs={'placeholder': "Eg 905361234599 (with country code)"}))
     email = forms.EmailField(
         label=_("Email"),
         max_length=254,
@@ -443,7 +445,7 @@ class BulkUploadForm(forms.Form):
         attrs={'class': 'vForeignKeyRawIdAdminField'}), required=False)
     send_welcome_email = forms.BooleanField(label='Send Welcome email', required=False)
     is_external = forms.BooleanField(label='External Member', required=False)
-    channel = ChannelChoiceField(choices=CHOICES, widget=forms.SelectMultiple)
+    channel = ChannelChoiceField(choices=CHOICES, widget=forms.SelectMultiple, required=False)
 
     class Media:
         js = ('admin/js/admin/RelatedObjectLookups.js',)
@@ -563,5 +565,3 @@ class UserSignupForm(forms.ModelForm):
         if commit:
             user.save()
         return user
-
-

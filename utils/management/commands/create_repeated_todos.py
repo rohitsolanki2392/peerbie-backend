@@ -45,7 +45,6 @@ class Command(BaseCommand):
                 already_repeated=False, repeat_time__isnull=False,
                 repeat_time__lt=datetime.now()):
 
-            print ("ToDo", todo)
             from networks.models import Member
             member = Member.objects.filter(network=todo.network, user=todo.user).first()
             if member and not member.is_working_day:
@@ -66,8 +65,8 @@ class Command(BaseCommand):
                     todo.closed_date = None
                     todo.save()
                     todo.status = ToDo.Status.OPEN.value
-                    todo.saved_from = 'create_repeated_todos/ln:65'
-                    todo.save()
+                todo.saved_from = 'create_repeated_todos/ln:65'
+                todo.save()
 
             except Exception as e:
                 print (e)

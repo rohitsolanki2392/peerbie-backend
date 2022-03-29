@@ -30,6 +30,8 @@ from django.contrib.contenttypes.models import ContentType
 # from django.core.urlresolvers import reverse
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
+from rest_framework.permissions import AllowAny
+
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Count, OuterRef  # , Subquery  # , FloatField, Sum,
 from django.conf import settings
@@ -57,13 +59,13 @@ from notifications.models import InAppNotificationType, UserNetworkNotificationS
 # from users.forms import ExternalUserSignupForm
 from posts.models import Post, Category
 from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
-from network_settings.models import NetworkRole
+from network_settings.models import NetworkRole, MemberRole, Role
 from ..forms import NetworkForm, NetworkCreateForm, LocationForm
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from api.views import BaseView
 
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid1
 from ..decorators import network_edit_required
 
 from geo.models import City, Country
@@ -823,6 +825,33 @@ class NetworkLocations(GenericView):
                                                     'client_id': settings.FOUR_SQ_CLIENT_ID,
                                                     'venue_id': venue_id,
                                                     'client_secret': settings.FOUR_SQ_CLIENT_SECRET})
+
+
+class NetworkCreateToken(GenericView):
+    initial = {'key': 'value'}
+    template_name = 'network_token_generate.html'
+
+    @method_decorator(network_edit_required)
+    def dispatch(self, request, *args, **kwargs):
+        return super(NetworkCreateToken, self).dispatch(request, *args, **kwargs)
+
+    def get(self, request, *args, **kwargs):
+        # from django.http import HttpResponseForbidden
+        network_uid = kwargs.get('network_uid')
+        network = get_object_or_404(Network, pk=network_uid)
+        success = True
+        return render(request, self.template_name, {'success': success,
+                                                    'network': network})
+
+    def post(self, request, *args, **kwargs):
+        network_uid = kwargs.get('network_uid')
+        network = get_object_or_404(Network, pk=network_uid)
+        if not network.external_link_key:
+            network.external_link_key = str(uuid1())
+            network.save()
+        return HttpResponse(
+            json.dumps({'success': True, 'key': network.external_link_key}),
+            content_type="application/json")
 
 
 def get_time_filter(time_frame):
@@ -2630,3 +2659,72 @@ class UserDailyMessageListView(BaseView):
                 body = {"type": "custom-message", "message": message,
                         "message2": message2, "slug": "tomorrow-tasks"}
         return JsonResponse({"data": body}, status=200)
+
+
+class ExternalAPIView(BaseView):
+    permission_classes = (AllowAny,)
+
+    def post(self, request, auth_key):
+        network = Network.objects.filter(external_link_key=auth_key).first()
+        if not network:
+            raise ErrorBadRequest()
+        network_name = self.data.get('network', None)
+        if network.name != network_name:
+            raise ErrorBadRequest()
+        # Expect data like this
+        # {
+        #     "name": "Network Name",
+        #     "channel": "Channel Name",
+        #     "users": [{"phone": "phone", "email": "email", "name": "name"},
+        #              {"phone": "phone", "email": "email", "name": "name"}]
+        # }
+        channel_name = self.data.get('channel', None)
+        member = Member.objects.filter(user=network.admin, network=network).first()
+        if not member:
+            raise ErrorBadRequest()
+        channel = Channel.objects.filter(
+            network=network, name=channel_name,
+            access=Channel.AccessTypes.External.value).first()
+        if not channel:
+            channel = Channel(
+                name=channel_name,
+                moderator=network.admin,
+                access=Channel.AccessTypes.External.value)
+            channel_member = ChannelMember(channel=channel, member=member)
+            channel_member.save()
+        for item in self.data.get('users'):
+            phone = item.get('phone')
+            email = item.get('email')
+            name = item.get('name')
+            names = name.split(' ')
+            last_name = None
+            if len(names) == 1:
+                first_name = name
+            else:
+                first_name = names[0]
+                last_name = names[1:].join(" ")
+
+            user = User.objects.filter(username=phone).first()
+            if not user:
+                user = User.objects.create(
+                    username=phone,
+                    first_name=first_name,
+                    last_name=last_name, email=email)
+                user.save()
+            member = Member.objects.filter(network=network, user=user).first()
+            if not member:
+                member = Member.objects.create(user=user, network=network)
+                member.save()
+            role = Role.objects.get(slug='external')
+            if not member.member_role:
+                mr = MemberRole(role=role, content=member)
+                mr.save()
+                member.member_role = mr
+            member.member_role.role = role
+            member.save()
+
+            if not ChannelMember.objects.filter(channel=channel, member=member).exists():
+                channel_member = ChannelMember(channel=channel, member=member)
+                channel_member.save()
+
+        return Response({'status': 'success'})

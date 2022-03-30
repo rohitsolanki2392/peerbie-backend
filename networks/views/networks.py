@@ -2688,11 +2688,14 @@ class ExternalAPIView(BaseView):
         if not channel:
             channel = Channel(
                 name=channel_name,
+                network=network,
                 moderator=network.admin,
                 access=Channel.AccessTypes.External.value)
+            channel.save()
             channel_member = ChannelMember(channel=channel, member=member)
             channel_member.save()
-        for item in self.data.get('users'):
+        users = ast.literal_eval(self.data.get('users'))
+        for item in users:
             phone = item.get('phone')
             email = item.get('email')
             name = item.get('name')
@@ -2702,7 +2705,7 @@ class ExternalAPIView(BaseView):
                 first_name = name
             else:
                 first_name = names[0]
-                last_name = names[1:].join(" ")
+                last_name = " ".join(names[1:])
 
             user = User.objects.filter(username=phone).first()
             if not user:

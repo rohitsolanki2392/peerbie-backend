@@ -13,7 +13,6 @@ from utils.views.webhooks import AppRedirectView, GoogleDirectoryEventView
 from networks.views.roles import RoleDetailView
 from networks.views.members import MembershipVerification, MembershipReVerification,\
     MembershipDetailView
-from networks.views.networks import ExternalAPIView
 from generic.views.welcomes import WelcomeForMemberListView
 
 from generic.views.sections import SectionsListView, SectionDetailView,\
@@ -132,8 +131,5 @@ urlpatterns = [
 
     # SCIM endpoints for user provisioning
     path('scim/v2/', include('scim.urls')),
-
-    path('external/networks/<uuid:auth_key>', ExternalAPIView.as_view(),
-         name='external-end-point'),
 
 ]

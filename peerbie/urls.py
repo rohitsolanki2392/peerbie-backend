@@ -14,7 +14,8 @@ from utils.views.webhooks import GetPostView, GetNotificationView,\
 from devices.views import ExternalOnDemandNotification
 from notifications.views.notifications import NotificationReports
 from utils.staffadmin import staff_admin
-from networks.views.networks import NetworkLocations, NetworkCreateToken
+from networks.views.networks import NetworkLocations, NetworkCreateToken, ExternalAPIView
+
 from utils.views.docs import TermsConditionView, PrivacyPolicyView
 from utils.views.saml import saml_metadata_view
 from django.views.static import serve
@@ -42,7 +43,9 @@ urlpatterns = [
     path('terms_conditions/', TermsConditionView.as_view(), name='terms-condition'),
     path('privacy_policy/', PrivacyPolicyView.as_view(), name='privacy-policy'),
     path('saml/metadata/', saml_metadata_view, name='get-saml-meta'),
-    path('', include('social_django.urls', namespace='social'))
+    path('', include('social_django.urls', namespace='social')),
+    path('external/networks/<uuid:auth_key>', ExternalAPIView.as_view(),
+         name='external-end-point'),
 
 ]
 

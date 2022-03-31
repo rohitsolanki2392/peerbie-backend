@@ -578,6 +578,12 @@ class Comment(GenericBase, CacheableMixin):
         return children
 
     @property
+    def get_parent(self):
+        if not self.parent:
+            return self
+        return self.parent.get_parent
+
+    @property
     def child(self):
         return Comment.objects.filter(parent=self).first()
 

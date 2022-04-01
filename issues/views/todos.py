@@ -749,8 +749,8 @@ class ToDoDetailView(ToDoListView):
                     if todo.paused_time:
                         elapsed = elapsed - todo.paused_time
                     todo.elapsed_time = '%s.%s' % (elapsed.seconds // 3600, (elapsed.seconds // 60) % 60)
-                if not todo.estimated_time and todo.elapsed_time:
-                    todo.estimated_time = todo.elapsed_time
+                if not todo.estimate and todo.elapsed_time:
+                    todo.estimate = todo.elapsed_time
 
             todo.saved_from = 'issues/views/todos/ln:681'
             if todo.status == ToDo.Status.IN_PROGRESS.value:

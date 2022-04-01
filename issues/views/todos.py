@@ -907,9 +907,9 @@ class ToDoForUserListView(ToDoListView):
         member = Member.objects.filter(user=user, network=network).first()
         if not member:
             raise ErrorPermissions()
-
+        three_months = datetime.now() - timedelta(days=60)
         queryset = ToDo.objects.filter(
-            Q(network=network),
+            Q(network=network, created__gte=three_months),
             Q(user=user) | Q(assignee=user)).exclude(
             ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
             folder__archived=True)

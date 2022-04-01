@@ -116,7 +116,7 @@ class NetworkRoleInline(admin.TabularInline):
 
 class NetworkAdmin(admin.ModelAdmin):
 
-    search_fields = ['name', 'mission_statement']
+    search_fields = ['name', 'mission_statement', 'name_tr', 'name_en']
     list_display = ('name_formatted', 'admin', 'state', 'created',
                     'verified', 'network_type', 'get_sub_type', 'coverage', 'add_locations',
                     'create_external_token')

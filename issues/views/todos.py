@@ -716,6 +716,8 @@ class ToDoDetailView(ToDoListView):
             todo.custom_privacy = custom_privacy
             if not channel:
                 todo.channel = None
+            if elapsed_time:
+                todo.elapsed_time = elapsed_time
             todo.assignee = assigned_user
             if data.get('closed_date'):
                 closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
@@ -741,15 +743,15 @@ class ToDoDetailView(ToDoListView):
             if todo_status == 'closed':
                 todo.status = ToDo.Status.CLOSED.value
                 todo.closed_date = datetime.now()
-                if not todo.in_progress_date:
-                    in_progress_date = todo.created
-                else:
+                if todo.in_progress_date:
                     in_progress_date = todo.in_progress_date
+                    elapsed = todo.closed_date - in_progress_date
+                    if todo.paused_time:
+                        elapsed = elapsed - todo.paused_time
+                    todo.elapsed_time = '%s.%s' % (elapsed.seconds // 3600, (elapsed.seconds // 60) % 60)
+                if not todo.estimated_time and todo.elapsed_time:
+                    todo.estimated_time = todo.elapsed_time
 
-                elapsed = todo.closed_date - in_progress_date
-                if todo.paused_time:
-                    elapsed = elapsed - todo.paused_time
-                todo.elapsed_time = '%s.%s' % (elapsed.seconds // 3600, (elapsed.seconds // 60) % 60)
             todo.saved_from = 'issues/views/todos/ln:681'
             if todo.status == ToDo.Status.IN_PROGRESS.value:
                 todo.in_progress_date = datetime.now()
@@ -758,8 +760,6 @@ class ToDoDetailView(ToDoListView):
                         todo.paused_time += datetime.now() - todo.in_progress_date
                     else:
                         todo.paused_time = datetime.now() - todo.in_progress_date
-            if elapsed_time:
-                todo.elapsed_time = elapsed_time
             todo.save()
             if todolist:
                 FolderContents.objects.filter(

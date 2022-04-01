@@ -286,7 +286,7 @@ class ToDoSerializer(BaseModelSerializer):
                 'author': obj.author,
                 'priority': obj.priority_label,
                 # 'channel': obj.get_channel,
-                # 'description': obj.get_description, 'title': obj.title,
+                'description': obj.get_description, 'title': obj.title,
                 # 'privacy': obj.privacy,
                 # 'content_privacy': obj.content_privacy,
                 # 'custom_privacy': obj.formatted_custom_privacy,

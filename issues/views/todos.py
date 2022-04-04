@@ -909,10 +909,9 @@ class ToDoForUserListView(ToDoListView):
             raise ErrorPermissions()
         three_months = datetime.now() - timedelta(days=60)
         queryset = ToDo.objects.filter(
-            Q(network=network, created__gte=three_months),
+            network=network, created__gte=three_months, folder__archived=False).filter(
             Q(user=user) | Q(assignee=user)).exclude(
-            ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
-            folder__archived=True)
+            ~Q(assignee=user) & Q(assignee__isnull=False))
 
         # channel_uid = params.get("channel", None)
 

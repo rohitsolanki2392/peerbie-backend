@@ -179,7 +179,7 @@ class ToDoListListView(BaseView):
         queryset = todolists.filter(network=network, visible_users=self.user)
         # author_todolists = todolists.filter(user=self.user)
         # queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
-        queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+        queryset = queryset.filter(Q(user=self.user) | Q(visible=True))
         # Fulltext filter
         params = self.request.GET
 

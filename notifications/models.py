@@ -395,7 +395,7 @@ class InAppNotifications(gismodels.Model):
         return title
 
     def generate_body(self, generic_obj=None):
-        from issues.models import Issue, ToDo
+        from issues.models import Issue, ToDo, Customer
         body = 'Message Body'
         if generic_obj:
             return generic_obj.message_body
@@ -429,6 +429,8 @@ class InAppNotifications(gismodels.Model):
             post_body = None
             if hasattr(self.content, 'content') and self.content.content:
                 if isinstance(self.content.content, Issue):
+                    post_body = self.content.content.description
+                elif isinstance(self.content.content, Customer):
                     post_body = self.content.content.description
                 else:
                     post_body = self.content.content.body

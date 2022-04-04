@@ -425,7 +425,7 @@ class InAppNotifications(gismodels.Model):
             body = _('<b>%(user)s</b> flagged your post <b>%(post)s</b>') % {
                 'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
 
-        elif self.inappnotification_type.slug in ['post-comment', 'issue-comment']:
+        elif self.inappnotification_type.slug in ['post-comment', 'issue-comment', 'customer-comment']:
             post_body = None
             if hasattr(self.content, 'content') and self.content.content:
                 if isinstance(self.content.content, Issue):

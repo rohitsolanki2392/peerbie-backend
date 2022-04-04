@@ -273,6 +273,8 @@ class CommentForUserListView(GenericForUserListView):
             pass
         if isinstance(obj.content, Issue):
             inappnotification_type = InAppNotificationType.objects.get(slug='issue-comment')
+        elif isinstance(obj.content, Customer):
+            inappnotification_type = InAppNotificationType.objects.get(slug='customer-comment')
         if inappnotification_type:
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)

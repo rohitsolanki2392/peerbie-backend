@@ -77,9 +77,9 @@ class LocationForm(forms.ModelForm):
         """
         # Pre-load cleaned data from initial, then get the new values
         cleaned_data = super(LocationForm, self).clean()
-        if 'sub_type' in cleaned_data:
+        if cleaned_data.get('sub_type'):
             cleaned_data['sub_type'] = round(float(cleaned_data['sub_type']))
-        if 'subType' in cleaned_data:
+        if cleaned_data.get('subType'):
             cleaned_data['subType'] = round(float(cleaned_data['subType']))
         return cleaned_data
 

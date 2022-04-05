@@ -412,7 +412,7 @@ class PostDetailView(PostViewBase):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            queryset = Post.objects.filter(uid=post_uid, visible_users=self.user).annotate_for_user(self.user)
+            queryset = Post.objects.filter(uid=post_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
             post = queryset.first()
             if not post:
                 raise ErrorPermissions()
@@ -652,7 +652,7 @@ class PostForUserListView(PostListView):
                     raise ErrorBadRequest(_('contentUid is required'))
                 else:
                     content = get_object_or_404(Network, uid=content_uid)
-                    queryset = posts.filter(author=user, network=content, visible_users=self.user)
+                    queryset = posts.filter(author=user, network=content, visible_users__id=self.user.id)
                     member = Member.objects.filter(user=self.user, network=content).first()
                     if not member:
                         raise ErrorPermissions()
@@ -666,7 +666,7 @@ class PostForUserListView(PostListView):
                 user_ids = [id for id in user_ids]
                 user_ids.extend(user.profile.contact.imported_users.all().values_list('id', flat=True))
                 queryset = queryset.filter(
-                    visible_users=self.user,
+                    visible_users__id=self.user.id,
                     content_type=ContentType.objects.get_for_model(ContactInformation)) | posts.filter(
                     content_type=ContentType.objects.get_for_model(ContactInformation),
                     author__id__in=user_ids).filter(Q(custom_privacy__isnull=True) |
@@ -702,7 +702,7 @@ class PostForUserListView(PostListView):
         else:
             queryset = queryset.order_by('-modified')
         if user != self.user:
-            queryset = queryset.filter(collection_post=False, visible_users=self.user)
+            queryset = queryset.filter(collection_post=False, visible_users__id=self.user.id)
             # if member:
             #     queryset = get_privacy_filtered_results(member, queryset, self.user)
         # update_user_details = params.get('update_user_details', False)
@@ -775,7 +775,7 @@ class PostForNetworkView(PostListView):
         # queryset = get_privacy_filtered_results(
         #     member, queryset, self.user, channel_uid, archived=archived)
         # queryset = queryset | author_posts
-        queryset = queryset.filter(visible_users=self.user)
+        queryset = queryset.filter(visible_users__id=self.user.id)
 
         if member.member_role.role.slug == 'external':
             queryset = queryset.exclude(welcome_post=True)
@@ -848,7 +848,7 @@ class PostForNetworkView(PostListView):
                 queryset = queryset.filter(content_privacy__icontains=search_pattern)
         # if offset == 0 and network.pinned_post_id and network.pinned_post not in queryset:
         #     queryset = Post.objects.filter(uid=network.pinned_post_id) | queryset
-        queryset = self.filter_results(queryset).with_pinned_post(network_uid).filter(visible_users=self.user)
+        queryset = self.filter_results(queryset).with_pinned_post(network_uid).filter(visible_users__id=self.user.id)
 
         if near:
             try:
@@ -1043,7 +1043,7 @@ class PostSubTasksView(BaseView):
         #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
-            visible_users=self.user,
+            visible_users__id=self.user.id,
             content_type=ContentType.objects.get_for_model(post),
             content_uid=post_uid)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)

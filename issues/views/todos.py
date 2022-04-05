@@ -111,15 +111,16 @@ class ToDoListView(BaseView):
             # author_todos = queryset.filter(user=self.user)
 
             projects = Project.active_objects.filter(
-                network__pk=network, visible_users=self.user) | Project.active_objects.filter(
-                network=network, visible_users=self.user)
+                network__pk=network, visible_users__id=self.user.id)
+            #  | Project.active_objects.filter(
+            # network=network, visible_users__id=self.user.id)
 
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects) | Q(user=self.user))
 
             # if author_todos.exists():
             # queryset = author_todos | queryset.exclude(user=self.user)
         else:
-            queryset = ToDo.objects.filter(folder=todolist, visible_users=self.user)
+            queryset = ToDo.objects.filter(folder=todolist, visible_users__id=self.user.id)
 
         queryset = self.filter_results(queryset).select_related(
             'assignee', 'folder', 'user', 'user__profile', 'channel', "network").prefetch_related(
@@ -633,7 +634,7 @@ class ToDoDetailView(ToDoListView):
             # if todo.user == self.user:
             #     serializer = ToDoSerializer(instance=todo)
             #     return Response(serializer.data, status=status.HTTP_200_OK)
-            queryset = ToDo.objects.filter(uid=todo_uid, visible_users=self.user).annotate_for_user(self.user)
+            queryset = ToDo.objects.filter(uid=todo_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
             todo = queryset.first()
             if not todo:
                 raise ErrorPermissions()
@@ -1603,7 +1604,7 @@ class ToDoSubTasksView(ToDoListView, BaseView):
         #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
-            visible_users=self.user,
+            visible_users__id=self.user.id,
             content_type=ContentType.objects.get_for_model(todo),
             content_uid=todo_uid)
         if request.GET.get('remove_section_tasks'):

@@ -540,11 +540,11 @@ class PostCategoryListViewBase(BaseView):
         #     member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
 
         products = Product.active_objects.filter(
-            network=network, visible_users=self.user).select_related(
+            network=network, visible_users__id=self.user.id).select_related(
             'user', 'network')
         # products = get_privacy_filtered_results(member, products, self.user)
         projects = Project.active_objects.filter(
-            network=network, visible_users=self.user).select_related(
+            network=network, visible_users__id=self.user.id).select_related(
             'user', 'network')
         # projects = get_privacy_filtered_results(member, projects, self.user)
         projects = projects.annotate_for_user(self.user)

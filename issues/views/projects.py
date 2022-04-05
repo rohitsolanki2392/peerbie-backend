@@ -41,7 +41,7 @@ class ArchivedProjectsListView(BaseView):
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = Project.archived_objects.filter(network=network, visible_users=self.user)
+        queryset = Project.archived_objects.filter(network=network, visible_users__id=self.user.id)
         # author_queryset = queryset.filter(user=self.user)
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
@@ -74,7 +74,7 @@ class ProjectsListView(BaseView):
             projects = Project.archived_objects
         else:
             projects = Project.active_objects
-        queryset = projects.filter(network=network, visible_users=self.user)
+        queryset = projects.filter(network=network, visible_users__id=self.user.id)
         # author_queryset = queryset.filter(user=self.user)
 
         if self.member:
@@ -152,7 +152,7 @@ class ProjectDetailView(BaseView):
             project = get_object_or_404(projects, pk=project_uid)
             if network != project.network:
                 raise ErrorBadRequest()
-            queryset = projects.filter(uid=project_uid, visible_users=self.user).annotate_for_user(self.user)
+            queryset = projects.filter(uid=project_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
             # if self.user != project.user and Member.objects.filter(network=network, user=self.user).exists():
             #     member = Member.objects.filter(network=network, user=self.user).first()
             #     queryset = get_privacy_filtered_results(member, queryset, self.user)
@@ -231,7 +231,7 @@ class ProjectsListCountView(BaseView):
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = Project.archived_objects.filter(network=network, visible_users=self.user)
+        queryset = Project.archived_objects.filter(network=network, visible_users__id=self.user.id)
         # author_queryset = queryset.filter(user=self.user)
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
@@ -269,7 +269,7 @@ class ProjectToDoListView(ToDoListView):
         if not member:
             raise ErrorPermissions()
 
-        todolists = todolists.filter(network=network, visible_users=self.user)
+        todolists = todolists.filter(network=network, visible_users__id=self.user.id)
         # author_todolists = todolists.filter(user=self.user, network=network)
         # todolists = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         todolists = todolists.filter(user=self.user) | todolists.filter(visible=True)
@@ -277,7 +277,7 @@ class ProjectToDoListView(ToDoListView):
         # todolists = author_todolists | todolists
 
         queryset = ToDo.objects.filter(
-            visible_users=self.user,
+            visible_users__id=self.user.id,
             project=project, network=project.network).filter(Q(folder__in=todolists) | Q(folder__isnull=True))
 
         # author_queryset = queryset.filter(user=self.user)

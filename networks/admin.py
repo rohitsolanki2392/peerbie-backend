@@ -410,6 +410,8 @@ class NetworkAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         if request.POST.get('sub_type'):
             obj.sub_type = round(float(request.POST.get('sub_type')), 1)
+        else:
+            obj.sub_type = float('0')
         if form.cleaned_data.get('upload_logo', False):
             payload = form.cleaned_data['upload_logo']
             upload = Upload.create_from_file(payload, request.user)

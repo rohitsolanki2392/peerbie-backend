@@ -12,7 +12,7 @@ from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
 from django.db.models import Q
 from django.contrib.contenttypes.fields import GenericForeignKey
-from django.db.models.signals import post_save, post_delete, pre_save
+from django.db.models.signals import post_save, post_delete
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.contrib.postgres.search import SearchVector, SearchQuery
@@ -319,13 +319,19 @@ class Issue(models.Model, CacheableMixin):
                 start_week = settings.get('week_start', 'Monday')
                 week_day = list(calendar.day_name).index(start_week.capitalize())
                 one_off = self.next_weekday(one_off, week_day).replace(hour=hour, minute=0, second=0)
+                if self.one_off:
+                    one_off = self.one_off + timedelta(days=6)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get('month_start', '1')
                 one_off = one_off.replace(
                     day=int(month_start), hour=hour, minute=0, second=0) + relativedelta(months=1)
+                if self.one_off:
+                    one_off = self.one_off.replace(month=self.one_off.month + 1)
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
                 one_off = one_off.replace(
                     day=int(1), hour=hour, minute=0, second=0) + relativedelta(years=1, month=1)
+                if self.one_off:
+                    one_off = self.one_off.replace(year=self.one_off.year + 1)
             self.repeat_time = one_off
             self.already_repeated = False
         return self

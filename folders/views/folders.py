@@ -99,32 +99,35 @@ class FolderListView(BaseView):
         # channel_uid = params.get("channel", None)
         collaboration = params.get('collaboration', None)
         filter_type = params.get('type', None)
+
         if network:
             network = get_object_or_404(Network, uid=network)
             if archived:
-                folders = Folder.archived_objects.filter(network=network, issue_collection=False)
+                folders = Folder.archived_objects.filter(
+                    network=network, issue_collection=False, visible_users=self.user)
                 # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
             else:
-                folders = Folder.active_objects.filter(network=network, issue_collection=False)
+                folders = Folder.active_objects.filter(
+                    network=network, issue_collection=False, visible_users=self.user)
                 # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
-            queryset = folders.filter(visible_users=self.user)
-            queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+            # queryset = folders.filter()
+            queryset = folders.filter(Q(user=self.user) | Q(visible=True))
 
             # author_folders = author_folders.filter(network=network)
-            member = Member.objects.filter(user=self.user, network=network).first()
-            if not member:
+            if not Member.objects.filter(user=self.user, network=network).exists():
                 raise ErrorPermissions()
             # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         # queryset = author_folders | queryset
         else:
-            if archived:
-                folders = Folder.archived_objects.filter(issue_collection=False)
-                # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
-            else:
-                folders = Folder.active_objects.filter(issue_collection=False)
-                # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
-            queryset = folders.filter(visible_users=self.user)
-            queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
+            raise ErrorBadRequest('Network is required')
+            # if archived:
+            #     folders = Folder.archived_objects.filter(issue_collection=False)
+            #     # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
+            # else:
+            #     folders = Folder.active_objects.filter(issue_collection=False)
+            #     # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
+            # queryset = folders.filter(visible_users=self.user)
+            # queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)

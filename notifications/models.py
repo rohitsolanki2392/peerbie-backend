@@ -212,7 +212,7 @@ class InAppNotifications(gismodels.Model):
     @cached
     def get_parent_type(self):
         parent_type = None
-        if getattr(self.content, 'content', None) and self.content.content_type.model in ['issue', 'todo']:
+        if getattr(self.content, 'content', None) and self.content.content_type.model in ['issue', 'todo', 'customer']:
             parent_type = self.content.content.type_label.capitalize()
         elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
             parent_type = 'Post'
@@ -222,7 +222,7 @@ class InAppNotifications(gismodels.Model):
     @cached
     def get_parent_type_uid(self):
         parent_uid = None
-        if getattr(self.content, 'content', None) and self.content.content_type.model in ['issue', 'todo']:
+        if getattr(self.content, 'content', None) and self.content.content_type.model in ['issue', 'todo', 'customer']:
             parent_uid = str(self.content.content_uid)
         elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
             parent_uid = str(self.content.content_uid)

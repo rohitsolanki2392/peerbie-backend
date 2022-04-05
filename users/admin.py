@@ -34,12 +34,12 @@ from django.db.models import Q
 from relationships.models import Relationship
 from users.models import Profile, UserAddress,\
     Work, Education, ContactInformation, Family, Club, Tag,\
-    NetworkLeave, IdentityProvider
+    NetworkLeave, IdentityProvider, PartnerStackProfile
 
 from users.forms import BulkUploadForm, CSVGenerateForm
 from users.models import create_profile, create_signup_credit
 from networks.models import Member, Network, notify_verification
-from network_settings.models import Department, SubscriptionTemplate, MemberRole
+from network_settings.models import Department, SubscriptionTemplate, MemberRole, Role
 
 from .filters import JoinedDateFilter, SignUpFilter, RecentActivityFilter
 
@@ -655,6 +655,12 @@ class PeerbieUserAdmin(UserAdmin):
             if form.is_valid():
                 import csv
                 from codecs import iterdecode
+                is_external = form.cleaned_data.get('is_external', False)
+                ext_channel_id = form.cleaned_data.get('channel')
+                # if isinstance(ext_channel_id, list) and ext_channel_id:
+                #     ext_channel_id = ext_channel_id[0]
+                ext_channel = Channel.objects.filter(uid__in=ext_channel_id).first()
+
                 # records = csv.reader(request.FILES['csv_file'])
                 csv_file = form.cleaned_data['csv_file']
                 csv_file.open()
@@ -787,6 +793,8 @@ class PeerbieUserAdmin(UserAdmin):
 
                         membership = Member.objects.filter(user=user, network=network).first()
                         if network and role:
+                            if is_external:
+                                role = Role.objects.filter(slug='external').first()
                             if not membership:
                                 membership = self.create_membership(network, user, role, line, membership_level)
                                 added_member_count += 1
@@ -847,15 +855,24 @@ class PeerbieUserAdmin(UserAdmin):
                                 except Exception as e:
                                     print (e)
                                 # Create a membership for subnetwork with given subnetworks and user
-                                for channel in channel_dict:
-                                    if line[channel] and line[channel].lower() in ['yes', 'true']:
-                                        if not ChannelMember.objects.filter(
-                                                member=membership, channel=channel_dict.get(channel)).exists():
-                                            ChannelMember.objects.create(
-                                                member=membership, channel=channel_dict.get(channel))
-                                            added_channel_member_count = added_channel_member_count + 1
-                                        else:
-                                            existing_channel_member_count = existing_channel_member_count + 1
+                                if is_external:
+                                    for channel in channel_dict:
+                                        if line[channel] and line[channel].lower() in ['yes', 'true']:
+                                            if not ChannelMember.objects.filter(
+                                                    member=membership, channel=channel_dict.get(channel)).exists():
+                                                ChannelMember.objects.create(
+                                                    member=membership, channel=channel_dict.get(channel))
+                                                added_channel_member_count = added_channel_member_count + 1
+                                            else:
+                                                existing_channel_member_count = existing_channel_member_count + 1
+
+                                elif is_external and ext_channel:
+                                    channel_mem, channel_mem_created = ChannelMember.objects.get_or_create(
+                                        member=membership, channel=ext_channel)
+                                    if channel_mem_created:
+                                        added_channel_member_count = added_channel_member_count + 1
+                                    else:
+                                        existing_channel_member_count = existing_channel_member_count + 1
                             existing_user_count += 1
                             existing_users.append({'line_no': records.line_num - 1,
                                                    'name': first_name + ' ' + last_name, 'phone': phoneno})
@@ -940,6 +957,8 @@ class PeerbieUserAdmin(UserAdmin):
                                 membership = self.create_membership(network, user, role, line, membership_level)
                                 added_member_count += 1
                             else:
+                                if is_external:
+                                    role = Role.objects.filter(slug='external').first()
                                 member_role = MemberRole(role=role, content=membership)
                                 member_role.save()
                                 membership.member_role = member_role
@@ -995,15 +1014,24 @@ class PeerbieUserAdmin(UserAdmin):
                             except Exception as e:
                                 print (e)
                             if membership:
-                                for channel in channel_dict:
-                                    if line[channel] and line[channel].lower() in ['yes', 'true']:
-                                        if not ChannelMember.objects.filter(
-                                                member=membership, channel=channel_dict.get(channel)).exists():
-                                            ChannelMember.objects.create(
-                                                member=membership, channel=channel_dict.get(channel))
-                                            added_channel_member_count = added_channel_member_count + 1
-                                        else:
-                                            existing_channel_member_count = existing_channel_member_count + 1
+                                if not is_external:
+                                    for channel in channel_dict:
+                                        if line[channel] and line[channel].lower() in ['yes', 'true']:
+                                            if not ChannelMember.objects.filter(
+                                                    member=membership, channel=channel_dict.get(channel)).exists():
+                                                ChannelMember.objects.create(
+                                                    member=membership, channel=channel_dict.get(channel))
+                                                added_channel_member_count = added_channel_member_count + 1
+                                            else:
+                                                existing_channel_member_count = existing_channel_member_count + 1
+                                elif is_external and ext_channel:
+                                    channel_mem, channel_mem_created = ChannelMember.objects.get_or_create(member=membership, channel=ext_channel)
+                                    if channel_mem_created:
+                                        added_channel_member_count = added_channel_member_count + 1
+                                    else:
+                                        existing_channel_member_count = existing_channel_member_count + 1
+
+
                         added_user_count += 1
                 post_save.connect(notify_verification, sender=Member, dispatch_uid='member_post_save')
                 translation.activate('en')
@@ -1286,7 +1314,7 @@ admin.site.register(Tag, TagAdmin)
 admin.site.register(NetworkLeave, NetworkLeaveAdmin)
 admin.site.register(IdentityProvider, IdentityProviderAdmin)
 
-# admin.site.unregister(TaskState)
+admin.site.register(PartnerStackProfile)
 # admin.site.unregister(WorkerState)
 # admin.site.unregister(IntervalSchedule)
 # admin.site.unregister(CrontabSchedule)

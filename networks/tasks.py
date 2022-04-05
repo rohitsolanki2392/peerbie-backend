@@ -3,7 +3,7 @@ import logging
 import requests
 from random import randint
 from datetime import datetime, timedelta
-from django.template.defaultfilters import date
+# from django.template.defaultfilters import date
 
 from googleapiclient.discovery import build
 from google.oauth2.credentials import Credentials
@@ -139,6 +139,7 @@ def update_notification_last_read(member_uid=None, user_id=None):
         member = Member.objects.get(uid=member_uid)
         member.notifications_last_seen = datetime.now()
         member.save()
+
 
 @task
 def send_welcome_mail(email, language='tr'):
@@ -409,10 +410,10 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
             if not sync:
                 # Enable change event webhook to get the changes in users
                 payload = {
-                  "id": str(network.uid),
-                  "type": "web_hook",
-                  "address": GOOGLE_WEBHOOK_URL,
-                  "kind": "api#channel"
+                    "id": str(network.uid),
+                    "type": "web_hook",
+                    "address": GOOGLE_WEBHOOK_URL,
+                    "kind": "api#channel"
                 }
                 domain = network.domain_set.filter(verified=True).first()
                 if domain:
@@ -469,12 +470,12 @@ def create_membership(user, network, member_count, invite):
 
     context = {
         'subject': _('%(network_name)s created an account for you') %
-                   {'network_name': network.formatted_name},
+        {'network_name': network.formatted_name},
         'full_name': _("Hi %(fullname)s ") % {'fullname': user.profile.get_full_name},
         'welcome_to': _("You are invited to Peerbie MyWork") %
-                      {'network_name': network.formatted_name},
+        {'network_name': network.formatted_name},
         'body': _("%(network_name)s has set up your Peerbie MyWork profile. Log in to get started.") %
-                {'network_name': network.formatted_name},
+        {'network_name': network.formatted_name},
         "memberships": _("%(members)s members") % {"members": member_count},
         'button_text_1': _("Join Your Team"),
         'button_text_2': _("Join Today"),
@@ -560,12 +561,12 @@ def send_reminder_invite_email(member):
 
     context = {
         'subject': _('%(network_name)s created an account for you') %
-                   {'network_name': network.formatted_name},
+        {'network_name': network.formatted_name},
         'full_name': _("Hi %(fullname)s ") % {'fullname': profile.get_full_name},
         'welcome_to': _("You are invited to Peerbie MyWork") %
-                      {'network_name': network.formatted_name},
+        {'network_name': network.formatted_name},
         'body': _("%(network_name)s has set up your Peerbie MyWork profile. Log in to get started.") %
-                {'network_name': network.formatted_name},
+        {'network_name': network.formatted_name},
         "memberships": _("%(members)s members") % {"members": member_count},
         'button_text_1': _("Join Your Team"),
         'button_text_2': _("Join Today"),
@@ -579,3 +580,12 @@ def send_reminder_invite_email(member):
         'footer': _("Sent by Peerbie MyWork %(email)s ") % {'email': 'hello@peerbie.com'},
     }
     membership_invite_email.delay(context, email)
+
+
+@task
+def mark_member_invited(member_uid):
+    """Mark a member as invited"""
+    member = Member.objects.get(uid=member_uid)
+    # Set invite status to accepted
+    member.invite_status = Member.InviteStatus.Invited.value
+    member.save()

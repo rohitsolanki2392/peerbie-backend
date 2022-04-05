@@ -12,7 +12,7 @@ from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
 from django.db.models import Q
 from django.contrib.contenttypes.fields import GenericForeignKey
-from django.db.models.signals import post_save, post_delete, pre_save
+from django.db.models.signals import post_save, post_delete
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.contrib.postgres.search import SearchVector, SearchQuery
@@ -216,9 +216,13 @@ class Issue(models.Model, CacheableMixin):
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
     customer = models.ForeignKey('Customer', null=True, blank=True, on_delete=models.CASCADE)
     visible_users = models.ManyToManyField(User, blank=True)
+    order = models.SmallIntegerField(null=True, blank=True)
 
     def __str__(self):
         return self.title or self.description or '--'
+
+    class Meta:
+        indexes = [models.Index(fields=['network'])]
 
     @property
     def my_relations(self):
@@ -315,13 +319,19 @@ class Issue(models.Model, CacheableMixin):
                 start_week = settings.get('week_start', 'Monday')
                 week_day = list(calendar.day_name).index(start_week.capitalize())
                 one_off = self.next_weekday(one_off, week_day).replace(hour=hour, minute=0, second=0)
+                if self.one_off:
+                    one_off = self.one_off + timedelta(days=6)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get('month_start', '1')
                 one_off = one_off.replace(
                     day=int(month_start), hour=hour, minute=0, second=0) + relativedelta(months=1)
+                if self.one_off:
+                    one_off = self.one_off.replace(month=self.one_off.month + 1)
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
                 one_off = one_off.replace(
                     day=int(1), hour=hour, minute=0, second=0) + relativedelta(years=1, month=1)
+                if self.one_off:
+                    one_off = self.one_off.replace(year=self.one_off.year + 1)
             self.repeat_time = one_off
             self.already_repeated = False
         return self
@@ -628,20 +638,20 @@ class ArchivedManager(models.Manager):
 
 def default_arrow_indicator_value():
     return {
-        "open": 0,
-        "in_progress": 0,
-        "fixed": 0,
-        "closed": 0,
-        "pool": 0,
-        "released": 0
+        "open": 2,
+        "in_progress": 2,
+        "fixed": 2,
+        "closed": 2,
+        "pool": 2,
+        "released": 2
     }
 
 
 def default_bar_indicator_value():
     return {
-        "open": 0,
-        "fixed": 0,
-        "net": 0,
+        "open": 2,
+        "fixed": 2,
+        "net": 2,
     }
 
 
@@ -684,6 +694,7 @@ class Product(models.Model, CacheableMixin):
 
     class Meta:
         ordering = ['-created']
+        indexes = [models.Index(fields=['network'])]
 
     @property
     def get_channel(self):
@@ -715,9 +726,9 @@ class Product(models.Model, CacheableMixin):
                                          fix_date__gte=last_to_last_monday, fix_date__lt=last_monday).count()
 
         self.bar_indicator = {
-            "open": int(current_open_count <= prev_open_count),
-            "fixed": int(current_fixed_count >= prev_fixed_count),
-            "net": int(current_fixed_count > current_open_count)
+            "open": int(current_open_count >= prev_open_count),
+            "fixed": int(current_fixed_count >= current_fixed_count),
+            "net": int(current_fixed_count >= current_open_count)
         }
 
         in_progress_current = issues.filter(status=Issue.Status.IN_PROGRESS.value).count()
@@ -737,12 +748,12 @@ class Product(models.Model, CacheableMixin):
                                      released_date__gte=last_to_last_monday, released_date__lt=last_monday).count()
 
         self.arrow_indicator = {
-            "open": int(current_open_count <= prev_open_count),
-            "fixed": int(current_fixed_count >= prev_fixed_count),
-            "in_progress": int(in_progress_current >= in_progress_prev),
-            "closed": int(closed_current >= closed_prev),
-            "pool": int(pool_current >= pool_prev),
-            "released": int(release_current >= release_prev)
+            "open": 2 if current_open_count == prev_open_count else int(current_open_count > prev_open_count),
+            "fixed": 2 if current_fixed_count == prev_fixed_count else int(current_fixed_count > prev_fixed_count),
+            "in_progress": 2 if in_progress_current == in_progress_prev else int(in_progress_current > in_progress_prev),
+            "closed": 2 if closed_current == closed_prev else int(closed_current > closed_prev),
+            "pool": 2 if pool_current == pool_prev else int(pool_current > pool_prev),
+            "released": 2 if release_current == release_prev else int(release_current > release_prev)
 
         }
         self.save()
@@ -805,6 +816,7 @@ class Project(models.Model, CacheableMixin):
 
     class Meta:
         ordering = ['-created']
+        indexes = [models.Index(fields=['network'])]
 
     def save(self, *args, **kwargs):
         super(Project, self).save(*args, **kwargs)
@@ -962,10 +974,10 @@ class ToDo(models.Model, CacheableMixin):
     class Status(CustomEnum):
         OPEN = 0
         IN_PROGRESS = 1
-        FIXED = 2
+        PAUSED = 2
         CLOSED = 3
-        POOL = 4
-        RELEASED = 5
+        DONE = 4
+        UNDONE = 5
 
     class PriorityType(CustomEnum):
         P1 = 0
@@ -1044,7 +1056,7 @@ class ToDo(models.Model, CacheableMixin):
     number_of_opens = models.IntegerField(default=0, blank=True, null=True)
     open_date = models.DateTimeField(blank=True, null=True)
     in_progress_date = models.DateTimeField(blank=True, null=True)
-    fix_date = models.DateTimeField(blank=True, null=True)
+    paused_date = models.DateTimeField(blank=True, null=True)
     closed_date = models.DateTimeField(blank=True, null=True)
     version_number = models.FloatField(default=0)
     share_url = models.URLField(max_length=255, blank=True, null=True)
@@ -1071,6 +1083,10 @@ class ToDo(models.Model, CacheableMixin):
     order = models.SmallIntegerField(null=True, blank=True)
     saved_from = models.CharField(max_length=250, null=True, blank=True)
     start_time = models.DateTimeField(null=True, blank=True)
+    paused_time = models.DurationField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['network'])]
 
     @property
     def my_relations(self):
@@ -1686,6 +1702,9 @@ class Customer(models.Model, CacheableMixin):
     reference_id = models.UUIDField(null=True, blank=True)
     visible_users = models.ManyToManyField(User, blank=True, related_name='visible_users')
 
+    class Meta:
+        indexes = [models.Index(fields=['network'])]
+
     @property
     def my_relations(self):
         return {
@@ -2064,24 +2083,24 @@ def remove_reward_for_todo(sender, instance, using, **kwargs):
     Reward.remove_reward(instance.uid, ToDo)
 
 
-@receiver(pre_save, sender=ToDo, dispatch_uid='todo_pre_save')
-def send_notification_todo_reopen(sender, instance, raw, using, **kwargs):
-    """
-    Add the credit card as a "Customer" on Stripe
-    """
+# @receiver(pre_save, sender=ToDo, dispatch_uid='todo_pre_save')
+# def send_notification_todo_reopen(sender, instance, raw, using, **kwargs):
+#     """
+#     Add the credit card as a "Customer" on Stripe
+#     """
 
-    from users.tasks import send_info_email
-    if not instance.uid:
-        return None
-    current = instance
-    previous = ToDo.objects.filter(uid=instance.uid).first()
-    if previous:
-        current_status = ToDo.Status.to_slug(current.status)
-        old_status = ToDo.Status.to_slug(previous.status)
-        if current_status == 'open' and old_status == 'closed':
-            send_info_email.delay({
-                'updated_user': str(instance.user.get_full_name()),
-                'uid': str(instance.uid),
-                'old_status': str(old_status),
-                'saved_from': current.saved_from,
-                'status': str(current_status)})
+#     from users.tasks import send_info_email
+#     if not instance.uid:
+#         return None
+#     current = instance
+#     previous = ToDo.objects.filter(uid=instance.uid).first()
+#     if previous:
+#         current_status = ToDo.Status.to_slug(current.status)
+#         old_status = ToDo.Status.to_slug(previous.status)
+#         if current_status == 'open' and old_status == 'closed':
+#             send_info_email.delay({
+#                 'updated_user': str(instance.user.get_full_name()),
+#                 'uid': str(instance.uid),
+#                 'old_status': str(old_status),
+#                 'saved_from': current.saved_from,
+#                 'status': str(current_status)})

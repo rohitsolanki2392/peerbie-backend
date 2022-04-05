@@ -421,6 +421,8 @@ def validate_assign_reward(instance_id, instance_type, network_id, user_id, slug
                                                condition_table=instance, member=member, extra_points=extra_rewards)
             elif isinstance(instance, Comment):
                 slug = 'comment' if not slug else slug
+                if getattr(instance, 'auto_generated', False):
+                    return
                 reward_trigger = network.reward_trigger.filter(slug=slug).first()
                 if reward_trigger:
                     if reward_trigger.quick_action:
@@ -592,7 +594,7 @@ def get_privacy_filtered_member(content, archived=False):
             channel_member_uids = ChannelMember.objects.filter(
                 channel=content.channel).values_list('member_id', flat=True)
             return queryset.filter(uid__in=channel_member_uids)
-        return queryset
+        return queryset.exclude(member_role__role__slug='external')
     return Member.objects.filter(uid=None)
 
 
@@ -620,9 +622,9 @@ def update_visible_users_with_member_creation(member_uid, channel_uid):
     for content in posts:
         user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)
         content.visible_users.set(User.objects.filter(id__in=user_ids))
-        posts.update(modifed=F('created'))
+        posts.update(modified=F('created'))
 
-    folders = network.folders.exclude(visible_users=member.user)
+    folders = Folder.objects.filter(network=network).exclude(visible_users=member.user)
     folders = get_privacy_filtered_results(member, folders, member.user, channel_uid)
     for content in folders:
         user_ids = get_privacy_filtered_member(content).values_list('user_id', flat=True)

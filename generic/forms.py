@@ -24,6 +24,7 @@ class GenericForm(forms.Form):
 
 class CommentForm(GenericForm):
     text = forms.CharField(widget=forms.Textarea, required=False)
+    auto_generated = forms.BooleanField(required=False)
 
 
 class FlagForm(GenericForm):

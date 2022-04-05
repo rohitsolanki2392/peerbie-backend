@@ -546,7 +546,11 @@ class ActiveTransactions(BaseView):
         response = None
         actions = []
         if payment_id:
-            success, message = self.user.profile.update_stripe_payment(payment_id)
+            try:
+                success, message = self.user.profile.update_stripe_payment(payment_id)
+            except Exception as e:
+                success = False
+                message = e
             if not success:
                 return JsonResponse({'error': 'Attaching payment method failed' + str(message)}, status=400)
             else:

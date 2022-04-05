@@ -9,7 +9,7 @@ from ..views.networks import (
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
     UserStartDayTasks, UserItemsCountForDatesListView, TeamMemberListView,
     UserCalenderCountsListView, AwardRewardToTeamMemberView, NetworkPointsTableView,
-    NetworkCategoryDetailView
+    NetworkCategoryDetailView, UserDailyMessageListView
 )
 from ..views.members import MembershipListView, MembershipDetailView, \
     MembershipPrivacyListView
@@ -194,5 +194,7 @@ urlpatterns = [
     path('<uuid:network_uid>/scim/generate-token/', SCIMTokenView.as_view(), name='network-token'),
     path('<uuid:network_uid>/scim/refresh-token/', SCIMTokenRefreshView.as_view(), name='network-token'),
     path('<uuid:network_uid>/scim/update-invite/', SCIMInviteSettingView.as_view(), name='network-token'),
+    path('<uuid:network_uid>/<str:username>/daily_messages/', UserDailyMessageListView.as_view(),
+         name='network-user-daily-messages'),
 
 ]

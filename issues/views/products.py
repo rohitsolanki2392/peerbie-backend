@@ -1,3 +1,4 @@
+import ast
 from functools import reduce
 
 from datetime import datetime, timedelta, date
@@ -46,7 +47,7 @@ class ProductsListView(BaseView):
         else:
             products = Product.active_objects
 
-        queryset = products.filter(network=network, visible_users=self.user)
+        queryset = products.filter(network=network, visible_users__id=self.user.id)
         # author_queryset = queryset.filter(user=self.user)
 
         if self.member:
@@ -117,7 +118,7 @@ class ProductDetailView(BaseView):
 
             if product.network != network:
                 raise ErrorBadRequest()
-            queryset = products.filter(uid=product_uid, visible_users=self.user)
+            queryset = products.filter(uid=product_uid, visible_users__id=self.user.id)
             # if network and Member.objects.filter(network=network, user=self.user).exists():
             #     member = Member.objects.filter(network=network, user=self.user).first()
             #     queryset = get_privacy_filtered_results(member, queryset, self.user)
@@ -198,7 +199,7 @@ class ProductIssueListView(BaseView):
 
         queryset = Issue.objects.filter(
             product=product, network=product.network,
-            visible_users=self.user)
+            visible_users__id=self.user.id)
 
         # author_queryset = queryset.filter(user=self.user)
 
@@ -409,7 +410,7 @@ class ProductListCountView(BaseView):
 
         network = get_object_or_404(Network, pk=network_uid)
 
-        queryset = Product.archived_objects.filter(network=network, visible_users=self.user)
+        queryset = Product.archived_objects.filter(network=network, visible_users__id=self.user.id)
         # author_queryset = queryset.filter(user=self.user)
 
         if not Member.objects.filter(network=network, user=self.user).exists():
@@ -444,7 +445,7 @@ class ProductIssueWithStatusListView(BaseView):
             raise ErrorPermissions()
 
         queryset = Issue.objects.filter(
-            visible_users=self.user,
+            visible_users__id=self.user.id,
             product=product, network=product.network,
             status=Issue.Status.from_slug(status))
 
@@ -455,7 +456,7 @@ class ProductIssueWithStatusListView(BaseView):
 
         queryset = self.filter_results(queryset=queryset)
         queryset = queryset.annotate_for_user(self.user)
-        return self.paginate(queryset.order_by('-created', 'priority'))
+        return self.paginate(queryset.order_by('-created', 'order', 'priority'))
 
     def filter_results(self, queryset):
 
@@ -670,7 +671,7 @@ class ProductCountsView(BaseView):
             product = get_object_or_404(products, pk=product_uid)
 
             # network = product.network
-            queryset = products.filter(uid=product_uid, visible_users=self.user)
+            queryset = products.filter(uid=product_uid, visible_users__id=self.user.id)
             # if network and Member.objects.filter(network=network, user=self.user).exists():
             #     member = Member.objects.filter(network=network, user=self.user).first()
             #     queryset = get_privacy_filtered_results(member, queryset, self.user)
@@ -679,7 +680,7 @@ class ProductCountsView(BaseView):
                 raise ErrorPermissions()
 
             issues = Issue.objects.filter(
-                visible_users=self.user,
+                visible_users__id=self.user.id,
                 product=product, network=product.network)
 
             open_issues = issues.filter(status=Issue.Status.OPEN.value)
@@ -708,3 +709,25 @@ class ProductCountsView(BaseView):
             }
 
             return Response(data, status=status.HTTP_200_OK)
+
+
+class ProductIssuesOrderingView(BaseView):
+
+    serializer_class = IssueSerializer
+
+    def post(self, request, product_uid):
+        product = get_object_or_404(Product, pk=product_uid)
+        data = self.data.copy()
+        contents = data.get('contents', '{}')
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
+        if contents:
+            for item in contents:
+                if Issue.objects.filter(uid=item['uid']).exists():
+                    issue = Issue.objects.get(uid=item['uid'])
+                    if issue.product == product:
+                        issue.order = int(item['order'])
+                        issue.save()
+        return Response(status=status.HTTP_200_OK)

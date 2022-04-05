@@ -5,9 +5,12 @@ from datetime import datetime
 
 # from django.contrib.auth.forms import UserCreationForm
 # from django.contrib.auth.password_validation import validate_password
+from django.core.mail import EmailMessage
+
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
 from django.db.models import Q
+from django.conf import settings
 from validate_email import validate_email
 
 
@@ -269,11 +272,31 @@ class PatnerStackSignUpView(BaseView):
     permission_classes = (AllowAny,)
 
     def post(self, request):
-        first_name = self.data.get('first_name', None)
-        last_name = self.data.get('last_name', None)
-        email = self.data.get('email', None)
+        first_name = self.data.get('first_name', '')
+        last_name = self.data.get('last_name', '')
+        email = self.data.get('email', '')
+        partnerstack = self.data.get('ps', False)
+        phone = self.data.get('phone', '')
+        org = self.data.get('org', '')
+        no_emp = self.data.get('no_emp', '')
+        call_me = self.data.get('call_me', '')
 
         if email and not PartnerStackProfile.objects.filter(email=email).exists():
             profile = PartnerStackProfile(email=email, first_name=first_name, last_name=last_name)
             profile.save()
+
+        if partnerstack and partnerstack in [True, 'true', 'TRUE', 'True']:
+            subject = 'PartnerStack Demo request by %s' % email
+        else:
+            subject = 'Demo request by %s' % email
+        body = "There is a new demo request from %(first_name)s %(last_name)s with email: %(email)s\
+        Additional Information Phone: %(phone)s, Organisation: %(org)s, \
+        Number of Employees: %(no_emp)s, Call me: %(call_me)s" % {
+            "first_name": first_name, "last_name": last_name, "email": email,
+            "phone": phone, "org": org, "no_emp": no_emp, "call_me": "Yes" if call_me == "true" else "No"}
+
+        from_email = settings.DEFAULT_FROM_EMAIL
+        msg = EmailMessage(subject, body, to=['sales@peerbie.com'], from_email=from_email)
+        # msg.content_subtype = 'html'
+        msg.send()
         return Response({'status': 'success'})

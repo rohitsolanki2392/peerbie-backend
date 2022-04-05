@@ -116,9 +116,10 @@ class NetworkRoleInline(admin.TabularInline):
 
 class NetworkAdmin(admin.ModelAdmin):
 
-    search_fields = ['name', 'mission_statement']
+    search_fields = ['name', 'mission_statement', 'name_tr', 'name_en']
     list_display = ('name_formatted', 'admin', 'state', 'created',
-                    'verified', 'network_type', 'get_sub_type', 'coverage', 'add_locations')
+                    'verified', 'network_type', 'get_sub_type', 'coverage', 'add_locations',
+                    'create_external_token')
     date_hierarchy = 'created'
     form = LocationForm
     list_filter = ['state', 'network_type', CountryFilter, 'verified', 'coverage', Created]
@@ -433,6 +434,9 @@ class NetworkAdmin(admin.ModelAdmin):
     def add_locations(self, obj):
         return mark_safe("<a href='/networks/edit/%s/'>Add Locations</a>" % obj.uid)
 
+    def create_external_token(self, obj):
+        return mark_safe("<a target='_blank' href='/networks/create_token/%s/'>Create Token</a>" % obj.uid)
+
     def name_formatted(self, obj):
         return obj.name or obj.name_tr
 
@@ -447,8 +451,8 @@ class MemberAdminForm(forms.ModelForm):
         super(MemberAdminForm, self).__init__(*args, **kwargs)
         if getattr(self.instance, 'network', None):
             self.fields['membership_level'].queryset = self.instance.network.subscriptions.all()
-            self.fields['manager'].queryset = Member.objects.filter(network=self.instance.network
-                                                                ).exclude(uid=self.instance.uid)
+            self.fields['manager'].queryset = Member.objects.filter(
+                network=self.instance.network).exclude(uid=self.instance.uid)
 
     class Meta:
         fields = "__all__"

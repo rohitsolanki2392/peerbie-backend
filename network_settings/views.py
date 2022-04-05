@@ -1,4 +1,4 @@
-from django.core.cache import cache
+# from django.core.cache import cache
 from django.shortcuts import get_object_or_404
 
 from rest_framework.response import Response
@@ -29,13 +29,13 @@ class DepartmentListView(BaseView):
             network = get_object_or_404(Network, pk=network_uid)
             queryset = network.department.all().order_by('name')
             query = self.request.GET.get('query', None)
-            if query is None:
-                key = '%s_department_qs' % str(network_uid)
-                if key in cache:
-                    queryset = cache.get(key)
-                else:
-                    cache.set(key, queryset)
-            else:
+            # if query is None:
+            #     key = '%s_department_qs' % str(network_uid)
+            #     if key in cache:
+            #         queryset = cache.get(key)
+            #     else:
+            #         cache.set(key, queryset)
+            if query:
                 queryset = queryset.filter(name__icontains=query)
             return self.paginate(queryset)
         except ParseError as e:
@@ -56,10 +56,10 @@ class DepartmentListView(BaseView):
             department.save()
             network.department.add(department)
 
-            queryset = network.department.all().order_by('name')
-            key = '%s_department_qs' % str(network_uid)
-            if key in cache:
-                cache.set(key, queryset)
+            # queryset = network.department.all().order_by('name')
+            # key = '%s_department_qs' % str(network_uid)
+            # if key in cache:
+            #     cache.set(key, queryset)
 
             return Response(DepartmentSerializer(instance=department).data, status=status.HTTP_201_CREATED)
         else:

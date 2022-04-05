@@ -946,9 +946,18 @@ class NetworkCurrentPlan(models.Model):
                     self.had_trial = True
                     self.save()
             else:
+                try:
+                    self.check_and_reactivate()
+                except:
+                    pass
                 stripe.Subscription.modify(self.stripe_subscription_id, trial_end=trial_expiry_date)
                 self.had_trial = True
                 self.save()
+                try:
+                    if self.get_parsed_subscription().get('cancel_at_period_end'):
+                        self.set_cancel_at_period_end()
+                except:
+                    pass
                 action_string = "Extend: Trial"
                 data = self.update_transaction(Transaction.Action.EXTENDTRIAL.value, self.get_subscription_from_stripe(),
                                                subscription_template=self.subscription_template,
@@ -1453,6 +1462,13 @@ class NetworkCurrentPlan(models.Model):
             except InvalidRequestError:
                 pass
 
+    def set_cancel_at_period_end(self):
+        if self.stripe_subscription_id:
+            try:
+                stripe.Subscription.modify(self.stripe_subscription_id, cancel_at_period_end=True)
+            except InvalidRequestError:
+                pass
+
     def delete_stripe_subscription(self):
         """Delete a stripe subscription."""
         if self.stripe_subscription_id:
@@ -1507,6 +1523,7 @@ class NetworkCurrentPlan(models.Model):
                 'interval': interval,
                 'amount': amount,
                 'active': active,
+                'cancel_at_period_end': parsed_subscription.get('cancel_at_period_end'),
                 'next_bill': str(next_bill or ''),
                 'status': parsed_subscription.get('status'),
                 'subscription_plan': self.subscription_template.summarized,

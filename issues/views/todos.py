@@ -111,15 +111,16 @@ class ToDoListView(BaseView):
             # author_todos = queryset.filter(user=self.user)
 
             projects = Project.active_objects.filter(
-                network__pk=network, visible_users=self.user) | Project.active_objects.filter(
-                network=network, visible_users=self.user)
+                network__pk=network, visible_users__id=self.user.id)
+            #  | Project.active_objects.filter(
+            # network=network, visible_users__id=self.user.id)
 
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects) | Q(user=self.user))
 
             # if author_todos.exists():
             # queryset = author_todos | queryset.exclude(user=self.user)
         else:
-            queryset = ToDo.objects.filter(folder=todolist, visible_users=self.user)
+            queryset = ToDo.objects.filter(folder=todolist, visible_users__id=self.user.id)
 
         queryset = self.filter_results(queryset).select_related(
             'assignee', 'folder', 'user', 'user__profile', 'channel', "network").prefetch_related(
@@ -165,6 +166,10 @@ class ToDoListView(BaseView):
             #     Q(title__icontains=query) |
             #     Q(description__icontains=query) |
             #     Q(tags__name__icontains=query))
+        if params.get('active_filter', ''):
+            filter_conditions.append(
+                Q(status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                              ToDo.Status.PAUSED.value]))
 
         channel = params.get('channel', None)
         if channel:
@@ -332,6 +337,7 @@ class ToDoListView(BaseView):
         due_date = params.get('due_date', None)
         sort_priority = params.get('sort_priority', None)
         sort_name = params.get('sort_title', None)
+        sort_status = params.get('sort_status', None)
 
         if due_date:
             sorting = True
@@ -348,6 +354,9 @@ class ToDoListView(BaseView):
         if sort_name:
             sorting = True
             queryset = queryset.order_by('title')
+        if sort_status:
+            sorting = True
+            queryset = queryset.order_by('status')
         if not sorting:
             queryset = queryset.distinct().order_by('repeat_cycle')
         return queryset
@@ -625,22 +634,28 @@ class ToDoDetailView(ToDoListView):
             # if todo.user == self.user:
             #     serializer = ToDoSerializer(instance=todo)
             #     return Response(serializer.data, status=status.HTTP_200_OK)
-            queryset = ToDo.objects.filter(uid=todo_uid, visible_users=self.user).annotate_for_user(self.user)
+            queryset = ToDo.objects.filter(uid=todo_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
             todo = queryset.first()
             if not todo:
                 raise ErrorPermissions()
-            serializer = ToDoSerializer(instance=todo)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            serializer = ToDoSerializer(instance=todo).data
+            if 'project' in serializer and todo.project:
+                serializer['project']['custom_privacy'] = todo.project.formatted_custom_privacy
+                serializer['project']['content_privacy'] = todo.project.content_privacy
+                serializer['project']['channel'] = todo.project.channel.simplified if todo.project.channel else None
+
+            return Response(serializer, status=status.HTTP_200_OK)
 
     def put(self, request, todo_uid):
         todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
         todo.delete_from_cache()
         todolist = None
         assigned_user = None
-        # old_status = ToDo.Status.to_slug(todo.status)
+        old_status = ToDo.Status.to_slug(todo.status)
         # self.check_resource_ownership(todo)
         data = self.data
         todo_status = data.get('status')
+        elapsed_time = data.get('elapsed_time', None)
         if not todo_status:
             raise ErrorBadRequest('Please include status')
         if 'products' in data:
@@ -702,6 +717,8 @@ class ToDoDetailView(ToDoListView):
             todo.custom_privacy = custom_privacy
             if not channel:
                 todo.channel = None
+            if elapsed_time:
+                todo.elapsed_time = elapsed_time
             todo.assignee = assigned_user
             if data.get('closed_date'):
                 closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
@@ -726,7 +743,24 @@ class ToDoDetailView(ToDoListView):
                 todo.type = ToDo.Types.SUB_TASK.value
             if todo_status == 'closed':
                 todo.status = ToDo.Status.CLOSED.value
+                todo.closed_date = datetime.now()
+                if todo.in_progress_date:
+                    in_progress_date = todo.in_progress_date
+                    elapsed = todo.closed_date - in_progress_date
+                    if todo.paused_time:
+                        elapsed = elapsed - todo.paused_time
+                    todo.elapsed_time = '%s.%s' % (elapsed.seconds // 3600, (elapsed.seconds // 60) % 60)
+                if not todo.estimate and todo.elapsed_time:
+                    todo.estimate = todo.elapsed_time
+
             todo.saved_from = 'issues/views/todos/ln:681'
+            if todo.status == ToDo.Status.IN_PROGRESS.value:
+                todo.in_progress_date = datetime.now()
+                if old_status == 'paused' and todo.in_progress_date:
+                    if todo.paused_time:
+                        todo.paused_time += datetime.now() - todo.in_progress_date
+                    else:
+                        todo.paused_time = datetime.now() - todo.in_progress_date
             todo.save()
             if todolist:
                 FolderContents.objects.filter(
@@ -874,12 +908,12 @@ class ToDoForUserListView(ToDoListView):
         member = Member.objects.filter(user=user, network=network).first()
         if not member:
             raise ErrorPermissions()
-
+        three_months = datetime.now() - timedelta(days=60)
         queryset = ToDo.objects.filter(
-            Q(network=network),
+            network=network, created__gte=three_months).filter(
+            Q(folder__archived=False) | Q(folder__isnull=True)).filter(
             Q(user=user) | Q(assignee=user)).exclude(
-            ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
-            folder__archived=True)
+            ~Q(assignee=user) & Q(assignee__isnull=False))
 
         # channel_uid = params.get("channel", None)
 
@@ -1071,7 +1105,8 @@ class ToDoForUserListView(ToDoListView):
     #               status=ToDo.Status.OPEN.value,
     #               repeat_cycle=Issue.RepeatCycles.WEEKLY.value) |
     #             Q(closed_date__date=created_date.date()))
-    #         queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+    #        queryset = queryset.filter(
+    #            reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
     #         queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
     #         return queryset
     #     queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
@@ -1569,7 +1604,7 @@ class ToDoSubTasksView(ToDoListView, BaseView):
         #     member = Member.objects.filter(network=network, user=self.user).first()
 
         queryset = ToDo.sub_tasks.filter(
-            visible_users=self.user,
+            visible_users__id=self.user.id,
             content_type=ContentType.objects.get_for_model(todo),
             content_uid=todo_uid)
         if request.GET.get('remove_section_tasks'):
@@ -1594,29 +1629,23 @@ class SectionToDosListView(ToDoListView):
         params = request.GET
         queryset = []
         # filter_conditions = []
-        items = ['assigned_user', 'status', 'assigned']
+        # items = ['assigned_user', 'status', 'assigned']
 
-        if any(x in items for x in params.keys()):
-            todo_uids = SectionAttachments.objects.filter(
-                section=section).order_by('order').values_list('todo_id', flat=True)
-            queryset = ToDo.all_objects.filter(uid__in=todo_uids)
-            # if 'assigned' in params:
-            #     filter_conditions.append(Q(assignee=self.user))
-            # if 'assigned_user' in params:
-            #     filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
-            # if 'status' in params:
-            #     status = params.get('status')
-            #     filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
-            # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = self.filter_results(queryset=queryset)
+        todo_uids = SectionAttachments.objects.filter(
+            section=section).order_by('order').values_list('todo_id', flat=True)
+        queryset = ToDo.all_objects.filter(uid__in=todo_uids)
+        queryset = self.filter_results(queryset=queryset)
 
-            queryset = [i.todo for i in SectionAttachments.objects.filter(
+        if not any(x for x in params.keys() if x.startswith('sort')):
+            queryset = [ToDo.all_objects.filter(
+                uid=i.todo_id).annotate_for_user(
+                self.user).first() for i in SectionAttachments.objects.filter(
                 section=section,
-                todo_id__in=queryset.values_list('uid',
-                                                 flat=True)).order_by('order') if i.todo]
+                todo_id__in=queryset.values_list(
+                    'uid', flat=True)).order_by('order') if i.todo]
         else:
-            queryset = [i.todo for i in SectionAttachments.objects.filter(
-                section=section).order_by('order') if i.todo]
+            queryset = queryset.annotate_for_user(self.user)
+
         return self.paginate(queryset)
 
 

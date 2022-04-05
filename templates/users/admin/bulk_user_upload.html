@@ -55,4 +55,69 @@
    <tr><td>grew_location</td><td>Role</td><td>city name</td><td>Sacramento</td></tr>
    <tr><td>grew_location_state</td><td>Role</td><td>State the city belongs</td><td>California</td></tr>
 </table>
+<script >
+    $(document).ready(function(){
+        $("#id_channel").parent().hide();
+        $("#id_is_external").change(function() {
+            if($("#id_is_external").prop('checked')){
+                $("#id_channel").parent().show();
+            }else{
+                $("#id_channel").parent().hide();
+            }
+        });
+        $("#id_network").change(function(){
+            $.ajax({
+              url: '/admin/auth/user/get-channels/',
+              data: {
+                'network': $("#id_network").val()
+              },
+              dataType: 'json',
+              success: function (data) {
+                      console.log(data);
+                      channel = ''
+                      $.each(data.sub_networks, function (key, val) {
+                          channel+='<option  value="'+val.uid+'">'+val.name+'</option>'
+                      });
+                      $('#id_channel').html(channel);
+
+                }
+            });
+        });
+    });
+    function generic_drop_down(id){
+      var val = "#"+id;
+
+    }
+      setInterval(function() {
+          var data = $('#id_network').data("value"),
+              val = $('#id_network').val();
+
+          if (data !== val) {
+             $('#id_network').data("value", val);
+              $.ajax({
+                      url: '/admin/auth/user/get-channels/',
+                      data: {
+                        'network': val
+                      },
+                      dataType: 'json',
+                      success: function (data) {
+                              channel = ''
+                              $.each(data.sub_networks, function (key, val) {
+                                  channel+='<option  value="'+val.uid+'">'+val.name+'</option>'
+                              });
+                              $('#id_channel').html(channel);
+
+                        }
+                    });
+          }
+      }, 100);
+      $("#select_all_channel_checkbox").change(function() {
+          if(this.checked) {
+            $("#id_channel option").prop('selected', true);
+          }else{
+            $("#id_channel option").prop('selected', false);
+          }
+      });
+    </script>
 {% endblock %}
+

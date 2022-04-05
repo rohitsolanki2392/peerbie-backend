@@ -814,8 +814,8 @@ class MembershipVerification(GenericView):
         else:
             member = Member.objects.get(uid=member_uid)
             # Set invite status to accepted
-            member.invite_status = Member.InviteStatus.Invited.value
-            member.save()
+            # member.invite_status = Member.InviteStatus.Invited.value
+            # member.save()
             # if member.user != user:
             #     success = True
             #     message = _("Sorry, Invalid User")
@@ -827,7 +827,8 @@ class MembershipVerification(GenericView):
             success = True
             message = _("Your request has been successfully processed")
             verified = True
-            from networks.tasks import verify_member, send_welcome_mail
+            from networks.tasks import verify_member, send_welcome_mail, mark_member_invited
+            mark_member_invited.delay(member_uid)
             if member and member.user and member.user.email:
                 lang = request.GET.get('l') or request.POST.get('l')
                 email = email or member.user.email

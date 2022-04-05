@@ -300,7 +300,7 @@ class OnDemandNotification(models.Model):
     body = models.CharField(max_length=250)
     url = models.CharField(max_length=250, null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True, db_index=True)
-    targetedDevices = models.IntegerField()
+    targetedDevices = models.IntegerField(null=True, blank=True)
 
     # class Meta:
     #     db_table = 'devices_notification_ondemand'

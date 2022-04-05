@@ -82,7 +82,7 @@ class GetPostView(BaseView):
         post = get_object_or_404(Post, pk=post_uid)
         member = get_object_or_404(Member, pk=membership_uid)
         posts = Post.objects.filter(
-            uid=post_uid, collection_post=False, visible_users=member.user)
+            uid=post_uid, collection_post=False, visible_users__id=member.user_id)
         # posts = get_privacy_filtered_results(member, posts, member.user)
         if post in posts:
             post = posts[0]
@@ -193,7 +193,7 @@ class GetFolderView(BaseView):
         if folder.user == member.user:
             serializer = FolderSerializer(instance=folder, network=network, user=member.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        queryset = Folder.objects.filter(uid=folder_uid, visible_users=self.user).annotate_for_user(member.user)
+        queryset = Folder.objects.filter(uid=folder_uid, visible_users__id=self.user.id).annotate_for_user(member.user)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         folder = queryset.first()
         if folder:

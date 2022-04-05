@@ -16,6 +16,8 @@ from django.core.exceptions import ValidationError
 from rest_framework import generics
 # import dateutil.parser as dparser
 # from collections import OrderedDict
+from django.db.models import Sum
+
 from datetime import datetime, timedelta, date
 from django.db.models.functions.datetime import TruncDay
 from dateutil.relativedelta import relativedelta
@@ -28,6 +30,8 @@ from django.contrib.contenttypes.models import ContentType
 # from django.core.urlresolvers import reverse
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
+from rest_framework.permissions import AllowAny
+
 from django.shortcuts import get_object_or_404
 from django.db.models import Q, Count, OuterRef  # , Subquery  # , FloatField, Sum,
 from django.conf import settings
@@ -55,13 +59,13 @@ from notifications.models import InAppNotificationType, UserNetworkNotificationS
 # from users.forms import ExternalUserSignupForm
 from posts.models import Post, Category
 from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
-from network_settings.models import NetworkRole
+from network_settings.models import NetworkRole, MemberRole, Role
 from ..forms import NetworkForm, NetworkCreateForm, LocationForm
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from api.views import BaseView
 
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid1
 from ..decorators import network_edit_required
 
 from geo.models import City, Country
@@ -536,11 +540,11 @@ class PostCategoryListViewBase(BaseView):
         #     member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
 
         products = Product.active_objects.filter(
-            network=network, visible_users=self.user).select_related(
+            network=network, visible_users__id=self.user.id).select_related(
             'user', 'network')
         # products = get_privacy_filtered_results(member, products, self.user)
         projects = Project.active_objects.filter(
-            network=network, visible_users=self.user).select_related(
+            network=network, visible_users__id=self.user.id).select_related(
             'user', 'network')
         # projects = get_privacy_filtered_results(member, projects, self.user)
         projects = projects.annotate_for_user(self.user)
@@ -821,6 +825,33 @@ class NetworkLocations(GenericView):
                                                     'client_id': settings.FOUR_SQ_CLIENT_ID,
                                                     'venue_id': venue_id,
                                                     'client_secret': settings.FOUR_SQ_CLIENT_SECRET})
+
+
+class NetworkCreateToken(GenericView):
+    initial = {'key': 'value'}
+    template_name = 'network_token_generate.html'
+
+    @method_decorator(network_edit_required)
+    def dispatch(self, request, *args, **kwargs):
+        return super(NetworkCreateToken, self).dispatch(request, *args, **kwargs)
+
+    def get(self, request, *args, **kwargs):
+        # from django.http import HttpResponseForbidden
+        network_uid = kwargs.get('network_uid')
+        network = get_object_or_404(Network, pk=network_uid)
+        success = True
+        return render(request, self.template_name, {'success': success,
+                                                    'network': network})
+
+    def post(self, request, *args, **kwargs):
+        network_uid = kwargs.get('network_uid')
+        network = get_object_or_404(Network, pk=network_uid)
+        if not network.external_link_key:
+            network.external_link_key = str(uuid1())
+            network.save()
+        return HttpResponse(
+            json.dumps({'success': True, 'key': network.external_link_key}),
+            content_type="application/json")
 
 
 def get_time_filter(time_frame):
@@ -1818,8 +1849,10 @@ class ActiveMembersListView(BaseView):
                     if total_hours == 0:
                         total_time = "%s minutes" % total_minutes
                     comment_text = \
-                        _("Good Bye! I worked for %(total_time)s today and I have completed following tasks:") \
-                        % {'total_time': total_time}
+                        _("Good Bye! I worked %(total_time)s total today and completed %(task_hours)s hours of tasks. I have completed following tasks:") \
+                        % {'total_time': total_time,
+                           'task_hours': '{:0.2f}'.format(ToDo.all_objects.filter(
+                                         uid__in=todos_uid).aggregate(Sum('elapsed_time'))['elapsed_time__sum'])}
                 tasks_uids = []
                 for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):
@@ -2380,3 +2413,321 @@ class NetworkPointsTableView(BaseView):
                 return JsonResponse(status=400, data={"success": False, 'message': 'Bonus reward is not supported'})
 
         raise ErrorBadRequest(_("memberUid is not found"))
+
+
+class UserDailyMessageListView(BaseView):
+
+    def get(self, request, network_uid, username):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+        user = get_object_or_404(User, username=username)
+        profile = user.profile
+        member = Member.objects.filter(network=network, user=user).first()
+        if not member:
+            raise ErrorPermissions()
+        today = date.today()
+        user_time = request.GET.get('time')
+        if not user_time:
+            raise ErrorBadRequest('time should be sent')
+        body = {}
+        if user_time == '8':
+            start_day = UserActivityLog.objects.filter(
+                user=user, network=member.network, start_time__date=today).exists()
+            if ToDo.objects.filter(user=user, network=member.network, status=ToDo.Status.OPEN.value).exists() \
+                    and not start_day:
+                message = _("Good Morning %(user)s! Forgot to start your day?") % {
+                    "user": profile.get_full_name}
+                body = {
+                    "type": "custom-message", "message": message,
+                    "message2": "",
+                    "slug": "forgot-start-day"}
+            elif not start_day and not ToDo.objects.filter(
+                    user=user, network=member.network,
+                    status=ToDo.Status.OPEN.value).exists():
+                # - No start day... no tasks
+                print("- No start day... no tasks")
+                message = _("Good Morning %(user)s! Add some tasks?") % {
+                    "user": profile.get_full_name}
+                body = {
+                    "type": "custom-message", "message": message,
+                    "message2": "",
+                    "slug": "create-todo-tasks"
+                }
+            elif start_day and ToDo.objects.filter(
+                    user=user, network=member.network, status=ToDo.Status.OPEN.value).exists():
+                # - tasks, start day taken...
+                print("- tasks, start day taken...")
+                queryset = ToDo.objects.filter(
+                    Q(network=member.network),
+                    Q(user=user) | Q(assignee=user)).exclude(
+                    ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
+                    folder__archived=True)
+                queryset = queryset.filter(status=ToDo.Status.OPEN.value)
+                created_date = today
+                end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+                start_of_month = created_date + relativedelta(day=1)
+                filter_conditions = []
+                weekday = created_date.weekday()
+                start_delta = timedelta(days=weekday)
+                start_of_week = created_date - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+                filter_conditions.append(
+                    Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+                    Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+                    Q(open_date__range=[start_of_month, end_of_month],
+                      repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+                    Q(open_date__range=[start_of_week, end_of_week],
+                      repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+                queryset = queryset.filter(
+                    reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+                task_count = queryset.count()
+
+                message = _("Good Morning %(user)s! Great start :-)") % {"user": profile.get_full_name}
+                if task_count:
+                    message2 = _("%(user)s, you have %(count)s tasks today") % {
+                        "user": profile.get_full_name,
+                        "count": task_count}
+                else:
+                    message2 = ""
+                body = {
+                    "type": "custom-message", "message": message,
+                    "message2": message2,
+                    "slug": "start-day-done",
+                }
+        elif user_time == '14':
+            start_day = UserActivityLog.objects.filter(
+                user=user, network=network, start_time__date=today).exists()
+            end_day = UserActivityLog.objects.filter(
+                user=user, network=network,
+                start_time__date=today, end_time__isnull=False).exists()
+            if start_day and not end_day:
+                if not ToDo.objects.filter(user=user, network=network, closed_date__date=today).exists():
+                    # - No completed tasks...
+                    print("Good Afternoon Semih! Forgot to complete tasks?")
+                    message = _("Good Afternoon %(user)s! Forgot to complete tasks?") % {
+                        "user": profile.get_full_name}
+                    body = {"type": "custom-message", "message": message,
+                            "message2": "",
+                            "slug": "pending-tasks-complete"}
+                else:
+                    queryset = ToDo.objects.filter(
+                        user=user, network=member.network,
+                        status=ToDo.Status.OPEN.value)
+                    created_date = today
+                    end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+                    start_of_month = created_date + relativedelta(day=1)
+
+                    filter_conditions = []
+                    weekday = created_date.weekday()
+                    start_delta = timedelta(days=weekday)
+                    start_of_week = created_date - start_delta
+                    end_of_week = start_of_week + timedelta(days=5)
+                    filter_conditions.append(
+                        Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+                        Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+                        Q(open_date__range=[start_of_month, end_of_month],
+                          repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+                        Q(open_date__range=[start_of_week, end_of_week],
+                          repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+                    queryset = queryset.filter(
+                        reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+                    task_count = queryset.count()
+
+                    print("Good Afternoon Semih! Going great so far!")
+                    message = _("Good Afternoon %(user)s! Going great so far!") % {
+                        "user": profile.get_full_name}
+                    if task_count:
+                        message2 = _("%(user)s, you have %(count)s tasks today") % {
+                            "user": profile.get_full_name,
+                            "count": task_count}
+                    else:
+                        message2 = ""
+                    body = {"type": "custom-message", "message": message,
+                            "message2": message2, "slug": "tasks-completed"}
+        elif user_time == '17':
+            start_day = UserActivityLog.objects.filter(
+                user=user, network=member.network, start_time__date=today).exists()
+            end_day = UserActivityLog.objects.filter(
+                user=user, network=member.network,
+                start_time__date=today, end_time__isnull=False).exists()
+            queryset = ToDo.objects.filter(user=user, network=member.network)
+            created_date = today
+            end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+            start_of_month = created_date + relativedelta(day=1)
+
+            filter_conditions = []
+            weekday = created_date.weekday()
+            start_delta = timedelta(days=weekday)
+            start_of_week = created_date - start_delta
+            end_of_week = start_of_week + timedelta(days=5)
+            filter_conditions.append(
+                Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+                Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+                Q(open_date__range=[start_of_month, end_of_month],
+                  repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+            queryset = queryset.filter(
+                reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            queryset = queryset.distinct()
+            if not end_day:
+                if queryset.exists() and not queryset.filter(status=ToDo.Status.OPEN.value).exists():
+                    print ("Good Evening Semih! Forgot to End Day?")
+                    message = _("Good Evening %(user)s! Forgot to End Day?") % {"user": profile.get_full_name}
+                    body = {
+                        "type": "custom-message", "message": message,
+                        "message2": "",
+                        "slug": "forgot-end-day",
+                    }
+                elif queryset.exists() and queryset.filter(status=ToDo.Status.OPEN.value).exists():
+                    print ("Good Evening Semih! Forgot to complete tasks?")
+                    message = _("Good Evening %(user)s! Forgot to complete tasks?") % {
+                        "user": profile.get_full_name}
+                    body = {
+                        "type": "custom-message", "message": message,
+                        "message2": "", "slug": "pending-tasks-complete",
+                    }
+                else:
+                    if queryset.exists() and not queryset.filter(status=ToDo.Status.OPEN.value).exists():
+                        print("Good Evening Semih! Great Job!")
+                        message = _("Good Evening %(user)s! Great Job!") % {"user": profile.get_full_name}
+                        body = {"type": "custom-message", "message": message,
+                                "message2": "", "slug": "congrats-end-day"}
+                    elif queryset.exists() and queryset.filter(status=ToDo.Status.OPEN.value).exists():
+                        print ("Good Evening Semih! Forgot to complete tasks?")
+                        message = _("Good Evening %(user)s! Forgot to complete tasks?") % {
+                            "user": profile.get_full_name}
+                        body = {"type": "custom-message", "message": message,
+                                "message2": "", "slug": "pending-tasks-complete"}
+        elif user_time == '19':
+            start_day = UserActivityLog.objects.filter(
+                user=user, network=member.network, start_time__date=today).exists()
+            end_day = UserActivityLog.objects.filter(
+                start_time__date=today, end_time__isnull=False).exists()
+
+            queryset = ToDo.objects.filter(
+                Q(network=member.network),
+                Q(user=user) | Q(assignee=user)).exclude(
+                ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
+                folder__archived=True)
+            created_date = today + timedelta(days=1)
+            end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+            start_of_month = created_date + relativedelta(day=1)
+            filter_conditions = []
+            weekday = created_date.weekday()
+            start_delta = timedelta(days=weekday)
+            start_of_week = created_date - start_delta
+            end_of_week = start_of_week + timedelta(days=5)
+            filter_conditions.append(
+                Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+                Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+                Q(open_date__range=[start_of_month, end_of_month],
+                  repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+            queryset = queryset.filter(
+                reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            queryset = queryset.distinct()
+
+            # # created_date = dparser.parse(params.get('date'), fuzzy=True)
+            # # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+            # # start_of_month = created_date + relativedelta(day=1)
+
+            # # weekday = created_date.weekday()
+            # # start_delta = timedelta(days=weekday)
+            # # start_of_week = created_date - start_delta
+            # # end_of_week = start_of_week + timedelta(days=5)
+            # filter_conditions.append(
+            #     Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            #     Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            #     Q(open_date__range=[start_of_month, end_of_month],
+            #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+            # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            # queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
+
+            if not queryset.exists():
+                print("Semih, add some tasks for tomorrow?")
+                message = _("%(user)s, add some tasks for tomorrow?") % {"user": profile.get_full_name}
+                body = {"type": "custom-message", "message": message,
+                        "message2": "", "slug": "create-todo-tasks"}
+            else:
+                print("Semih, you have X tasks tomorrow!")
+                message = _("%(user)s, you have %(count)s tasks tomorrow!") % {
+                    "user": profile.get_full_name,
+                    "count": queryset.count()}
+                message2 = _("%(user)s, good night!") % {"user": profile.get_full_name}
+                body = {"type": "custom-message", "message": message,
+                        "message2": message2, "slug": "tomorrow-tasks"}
+        return JsonResponse({"data": body}, status=200)
+
+
+class ExternalAPIView(BaseView):
+    permission_classes = (AllowAny,)
+
+    def post(self, request, auth_key):
+        network = Network.objects.filter(external_link_key=auth_key).first()
+        if not network:
+            raise ErrorBadRequest()
+        network_name = self.data.get('network', None)
+        if network.name != network_name:
+            raise ErrorBadRequest()
+        # Expect data like this
+        # {
+        #     "name": "Network Name",
+        #     "channel": "Channel Name",
+        #     "users": [{"phone": "phone", "email": "email", "name": "name"},
+        #              {"phone": "phone", "email": "email", "name": "name"}]
+        # }
+        channel_name = self.data.get('channel', None)
+        member = Member.objects.filter(user=network.admin, network=network).first()
+        if not member:
+            raise ErrorBadRequest()
+        channel = Channel.objects.filter(
+            network=network, name=channel_name,
+            access=Channel.AccessTypes.External.value).first()
+        if not channel:
+            channel = Channel(
+                name=channel_name,
+                network=network,
+                moderator=network.admin,
+                access=Channel.AccessTypes.External.value)
+            channel.save()
+            channel_member = ChannelMember(channel=channel, member=member)
+            channel_member.save()
+        users = ast.literal_eval(self.data.get('users'))
+        for item in users:
+            phone = item.get('phone')
+            email = item.get('email')
+            name = item.get('name')
+            names = name.split(' ')
+            last_name = None
+            if len(names) == 1:
+                first_name = name
+            else:
+                first_name = names[0]
+                last_name = " ".join(names[1:])
+
+            user = User.objects.filter(username=phone).first()
+            if not user:
+                user = User.objects.create(
+                    username=phone,
+                    first_name=first_name,
+                    last_name=last_name, email=email)
+                user.save()
+            member = Member.objects.filter(network=network, user=user).first()
+            if not member:
+                member = Member.objects.create(user=user, network=network)
+                member.save()
+            role = Role.objects.get(slug='external')
+            if not member.member_role:
+                mr = MemberRole(role=role, content=member)
+                mr.save()
+                member.member_role = mr
+            member.member_role.role = role
+            member.save()
+
+            if not ChannelMember.objects.filter(channel=channel, member=member).exists():
+                channel_member = ChannelMember(channel=channel, member=member)
+                channel_member.save()
+
+        return Response({'status': 'success'})

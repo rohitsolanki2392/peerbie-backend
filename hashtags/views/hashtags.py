@@ -53,7 +53,7 @@ class HashTagDetailView(HashTagListView):
     def get(self, request, hashtag_id):
         hashtag = get_object_or_404(HashTag, pk=hashtag_id)
         network = hashtag.network or self.network
-        queryset = hashtag.get_posts.filter(visible_users=self.user)
+        queryset = hashtag.get_posts.filter(visible_users__id=self.user.id)
         member = Member.objects.filter(network=self.network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
@@ -101,22 +101,22 @@ class HashTagContentsView(HashTagListView):
         hashtag = get_object_or_404(HashTag, pk=hashtag_id)
         queryset = []
         if contents == "posts":
-            queryset = queryset = hashtag.get_posts.filter(visible_users=self.user)
+            queryset = queryset = hashtag.get_posts.filter(visible_users__id=self.user.id)
         elif contents == "comments":
             queryset = hashtag.get_comments
             from posts.models import Post
             from issues.models import Issue
             posts = Post.objects.filter(uid__in=queryset.values_list('content_uid', flat=True))
             issues = Issue.objects.filter(uid__in=queryset.values_list('content_uid', flat=True))
-            listable_posts_qs = list(posts.filter(visible_users=self.user).values_list('uid', flat=True))
-            listable_issues_qs = list(issues.filter(visible_users=self.user).values_list('uid', flat=True))
+            listable_posts_qs = list(posts.filter(visible_users__id=self.user.id).values_list('uid', flat=True))
+            listable_issues_qs = list(issues.filter(visible_users__id=self.user.id).values_list('uid', flat=True))
 
             queryset = queryset.filter(content_uid__in=listable_posts_qs + listable_issues_qs)
 
         elif contents == "issues":
-            queryset = hashtag.get_issues.filter(visible_users=self.user)
+            queryset = hashtag.get_issues.filter(visible_users__id=self.user.id)
         elif contents == "todos":
-            queryset = hashtag.get_todos.filter(visible_users=self.user)
+            queryset = hashtag.get_todos.filter(visible_users__id=self.user.id)
         elif contents == "customers":
-            queryset = hashtag.get_customers.filter(visible_users=self.user)
+            queryset = hashtag.get_customers.filter(visible_users__id=self.user.id)
         return self.paginate(queryset)

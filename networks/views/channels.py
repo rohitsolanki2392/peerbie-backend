@@ -664,7 +664,7 @@ class ChannelsListCountView(BaseView):
         if not self.user.is_authenticated or self.user != user:
             raise ErrorPermissions()
 
-        member = get_object_or_404(Member, pk=member_uid)
+        '''member = get_object_or_404(Member, pk=member_uid)
 
         network = member.network
         queryset = Channel.archived_objects.filter(network=network)
@@ -684,7 +684,43 @@ class ChannelsListCountView(BaseView):
             queryset = queryset.filter(
                 Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
                 Q(custom_privacy__icontains=self.user.id) |
-                Q(moderator=self.user))
+                Q(moderator=self.user))'''
 
-        data = {'archived_counts': queryset.count()}
+        member = get_object_or_404(Member, pk=member_uid)
+
+        network = member.network
+        channels = Channel.archived_objects
+        queryset = Channel.archived_objects.filter(network=network)
+
+        hidden_channels = queryset.filter(access=Channel.AccessTypes.Hidden.value).values_list('uid', flat=True)
+        queryset = queryset.exclude(access=Channel.AccessTypes.Hidden.value)
+        hidden_networks = channels.filter(uid__in=ChannelMember.objects.filter(
+            member__user=self.user,
+            channel__uid__in=hidden_channels).values_list('channel__uid', flat=True))
+        queryset = hidden_networks | queryset
+
+        if member and member.content_privacy_conditions:
+            queryset = queryset.filter(
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+                member.content_privacy_conditions |
+                Q(custom_privacy__icontains=member.user.id))
+        else:
+            queryset = queryset.filter(
+                Q(content_privacy__isnull=True, custom_privacy__isnull=True) |
+                Q(custom_privacy__icontains=self.user.id) | Q(moderator=self.user))
+        admin_channels = channels.filter(network=network, moderator=self.user).select_related(
+            'logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
+        channels_uids = ChannelMember.objects.filter(
+            state=ChannelMember.States.Active.value, channel__network=network,
+            member__user=self.user).values_list('channel_id', flat=True)
+        member_channels = channels.exclude(uid__in=admin_channels.values_list('uid', flat=True)).filter(
+            uid__in=channels_uids).select_related(
+            'logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
+        other_channels = queryset.filter(
+            access__in=[Channel.AccessTypes.Open.value, Channel.AccessTypes.Closed.value]).exclude(
+            uid__in=admin_channels.values_list('uid', flat=True)).exclude(
+            uid__in=member_channels.values_list('uid', flat=True)).select_related(
+            'logo', 'moderator', 'network').order_by('name').annotate_for_user(self.user)
+
+        data = {'archived_counts': admin_channels.count() + member_channels.count() + other_channels.count()}
         return Response(data, status=status.HTTP_200_OK)

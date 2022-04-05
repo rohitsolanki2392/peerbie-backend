@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from datetime import date
+from django.db.models import Sum
 
 from issues.models import Issue, Product, Project, ToDo
 from users.serializers import UserSerializer
@@ -37,7 +38,7 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
     def get_total_count(self, obj):
         issues = Issue.objects.filter(product=obj, network_id=obj.network_id)
         if self.user:
-            issues = issues.filter(visible_users=self.user)
+            issues = issues.filter(visible_users__id=self.user.id)
         return issues.count()
 
 
@@ -50,6 +51,8 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     channel = serializers.JSONField(source='get_channel')
     total_count = serializers.SerializerMethodField()
     section_count = serializers.SerializerMethodField()
+    total_estimate_time = serializers.SerializerMethodField()
+    total_elapsed_time = serializers.SerializerMethodField()
 
     class Meta:
         """Defining serializer meta data."""
@@ -81,9 +84,9 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
             else:
                 todolists = ToDoList.active_objects
 
-            todolists = todolists.filter(network_id=obj.network_id, visible_users=self.user)
-            queryset = todos.filter(folder__in=todolists, visible_users=self.user)
-            queryset = queryset | section_todos.filter(visible_users=self.user)
+            todolists = todolists.filter(network_id=obj.network_id, visible_users__id=self.user.id)
+            queryset = todos.filter(folder__in=todolists, visible_users__id=self.user.id)
+            queryset = queryset | section_todos.filter(visible_users__id=self.user.id)
             queryset = queryset.annotate_for_user(self.user)
 
             return queryset
@@ -94,6 +97,12 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_total_count(self, obj):
         return self.todos(obj).count()
+
+    def get_total_estimate_time(self, obj):
+        return self.todos(obj).aggregate(Sum('estimate'))['estimate__sum']
+
+    def get_total_elapsed_time(self, obj):
+        return self.todos(obj).aggregate(Sum('elapsed_time'))['elapsed_time__sum']
 
     # @cached
     def get_section_count(self, obj):
@@ -234,9 +243,11 @@ class ToDoSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
         data.update({
+            'estimate': obj.estimate,
+            'elapsed_time': obj.elapsed_time,
             'order': obj.order,
             'my_relations': obj.my_relations,
-            'comment_count': obj.comments.count(),
+            # 'comment_count': obj.comments.count(),
             'section_count': Section.objects.filter(todo=obj).count(),
             'closed_sub_tasks': ToDo.sub_tasks.filter(
                 content_uid=obj.uid,
@@ -263,11 +274,7 @@ class ToDoSerializer(BaseModelSerializer):
     @cached
     def _simplified(self, obj):
         return {'uid': obj.uid,
-                'description': obj.get_description, 'title': obj.title,
                 'created': obj.created,
-                'privacy': obj.privacy,
-                'content_privacy': obj.content_privacy,
-                'custom_privacy': obj.formatted_custom_privacy,
                 'mentioned_users': self.get_mentioned_users(obj),
                 'hashtags': obj.hashtags,
                 'type': obj.type_label,
@@ -277,19 +284,23 @@ class ToDoSerializer(BaseModelSerializer):
                 'share_url': obj.share_url,
                 'assigned_user': obj.assigned_user,
                 'author': obj.author,
-                'channel': obj.get_channel,
                 'priority': obj.priority_label,
-                'last_comments': obj.last_comments,
-                'last_likes': obj.last_likes,
-                'product': obj.get_product,
-                'likes_count': obj.likes_count,
+                # 'channel': obj.get_channel,
+                'description': obj.get_description, 'title': obj.title,
+                'privacy': obj.privacy,
+                'content_privacy': obj.content_privacy,
+                'custom_privacy': obj.formatted_custom_privacy,
+                # 'last_comments': obj.last_comments,
+                # 'last_likes': obj.last_likes,
+                # 'product': obj.get_product,
+                # 'likes_count': obj.likes_count,
                 'repeat_cycle': obj.repeat_cycle_slug,
                 'one_off': obj.one_off,
                 'related_content': obj.related_content,
                 'due_time': obj.get_due_time,
                 'post_uid': obj.post_uid,
                 'folder_details': obj.folder_details,
-                'number_of_opens': obj.number_of_opens,
+                # 'number_of_opens': obj.number_of_opens,
                 'estimated_time': obj.estimated_time,
                 'start_time': obj.start_time,
                 'repeat_freequency': obj.repeat_freequency_slug,

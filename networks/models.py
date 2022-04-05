@@ -254,6 +254,8 @@ class Network(GeoObject, CacheableMixin):
     stripe_payments_dump = models.TextField(blank=True, null=True)
     stripe_account_dump = models.TextField(blank=True, null=True)
     quick_messages = models.BooleanField(default=False)
+    # external_link_expiration_time = models.DateTimeField(null=True, blank=True)
+    external_link_key = models.CharField(max_length=50, null=True, blank=True)
 
     def __str__(self):
         return self.name
@@ -608,7 +610,6 @@ class Member(models.Model, CacheableMixin):
         Invited = 0
         Uninvited = 1
         Accepted = 2
-
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
@@ -1230,6 +1231,11 @@ class Member(models.Model, CacheableMixin):
             return self.member_localized_time.weekday() in self.network.week_days
         return True
 
+    def check_working_day(self, user_date):
+        if self.network.week_days:
+            return user_date.weekday() in self.network.week_days
+        return user_date.weekday() not in [5, 6]
+
     @property
     def network_work_start_hour(self):
         return int(self.get_network_reminder_settings.get('work_day_starts', '9'))
@@ -1244,6 +1250,7 @@ class Member(models.Model, CacheableMixin):
         from issues.models import ToDo
         return ToDo.objects.filter(user=self.user, network=self.network,
                                    closed_date__date=now.date())
+
     @property
     def has_started_day(self):
         """Check if user has already started day."""
@@ -1736,9 +1743,12 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
             from issues.tasks import create_assign_member_tasks
             create_assign_member_tasks.delay(instance.uid)
             print(f'creating user tasks for {instance.network.name} {instance.user.username}')
-        pass
-    else:
-        print("updated")
+
+    # if instance.joined > datetime.now() - timedelta(days=5):
+    #     if instance.todolist_id:
+
+    # else:
+    #     print("updated")
 
 
 post_save.connect(assign_welcome_tasks_new_member, sender=Member)

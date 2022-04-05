@@ -244,14 +244,15 @@ class FCM(NotificationServiceBase):
 
     def do_send_notification(self, payload, receipt=None):
         "Sends to FCM"
-        from devices.models import NotificationReceipt
+        from devices.models import NotificationReceipt, OnDemandNotification
         collapse_key, data_raw = payload
         data = data_raw['data']
-        if self.content and self.content.inappnotification_type.slug \
-                not in ['new-reminder', 'forgot-start-day', 'create-todo-tasks',
-                        'forgot-end-day', 'pending-tasks-complete', 'congrats-end-day']:
-            if self.user and self.user == self.device.user:
-                return False
+        if not isinstance(self.content, OnDemandNotification):
+            if self.content and self.content.inappnotification_type.slug \
+                    not in ['new-reminder', 'forgot-start-day', 'create-todo-tasks',
+                            'forgot-end-day', 'pending-tasks-complete', 'congrats-end-day']:
+                if self.user and self.user == self.device.user:
+                    return False
 
         response = self.fcm.notify_single_device(registration_id=self.device.token, data_message=data_raw,
                                                  collapse_key=collapse_key, message_body=data['message_body'],

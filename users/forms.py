@@ -1,7 +1,7 @@
 import codecs
 
-from django.core.mail import EmailMultiAlternatives
-from django.db.models import Q
+# from django.core.mail import EmailMultiAlternatives
+# from django.db.models import Q
 from django.template import loader
 
 from django.utils.translation import ugettext as _
@@ -26,6 +26,7 @@ MULTIPLE_ACCOUNT_ENABLED_EMAILS = getattr(settings, 'MULTIPLE_ACCOUNT_ENABLED_EM
 
 UserModel = get_user_model()
 
+
 def get_genders():
     """
     Ugly hack. For some reason inserting the empty element in the list returned
@@ -37,10 +38,11 @@ def get_genders():
 class PeerPasswordResetForm(PasswordResetForm):
 
     country_code = forms.CharField(required=False, max_length=20)
-    username = forms.CharField(required=False, max_length=20,
-                            label="Mobile Number",
-                            widget=forms.TextInput(
-                                attrs={'placeholder': "Eg 905361234599 (with country code)"}))
+    username = forms.CharField(
+        required=False, max_length=20,
+        label="Mobile Number",
+        widget=forms.TextInput(
+            attrs={'placeholder': "Eg 905361234599 (with country code)"}))
     email = forms.EmailField(
         label=_("Email"),
         max_length=254,
@@ -425,13 +427,25 @@ class ContactInformationForm(forms.Form):
         return contact
 
 
-class BulkUploadForm(forms.Form):
+class ChannelChoiceField(forms.MultipleChoiceField):
 
+    def validate(self, values):
+        from networks.models import Channel
+        for value in values:
+            value = Channel.objects.filter(uid=value)
+            if not value.exists():
+                raise forms.ValidationError(_("Invalid choice"))
+
+
+class BulkUploadForm(forms.Form):
+    CHOICES = []
     csv_file = forms.FileField(label='CSV File')
     password = forms.CharField(label='Default Password', required=False)
     network = forms.CharField(label='Network', widget=forms.TextInput(
         attrs={'class': 'vForeignKeyRawIdAdminField'}), required=False)
     send_welcome_email = forms.BooleanField(label='Send Welcome email', required=False)
+    is_external = forms.BooleanField(label='External Member', required=False)
+    channel = ChannelChoiceField(choices=CHOICES, widget=forms.SelectMultiple, required=False)
 
     class Media:
         js = ('admin/js/admin/RelatedObjectLookups.js',)
@@ -485,16 +499,6 @@ class LevelChoiceField(forms.ChoiceField):
         from network_settings.models import SubscriptionTemplate
         if value and not value == '0':
             value = SubscriptionTemplate.objects.filter(uid=value)
-            if not value.exists():
-                raise forms.ValidationError(_("Invalid choice"))
-
-
-class ChannelChoiceField(forms.MultipleChoiceField):
-
-    def validate(self, values):
-        from networks.models import Channel
-        for value in values:
-            value = Channel.objects.filter(uid=value)
             if not value.exists():
                 raise forms.ValidationError(_("Invalid choice"))
 
@@ -561,5 +565,3 @@ class UserSignupForm(forms.ModelForm):
         if commit:
             user.save()
         return user
-
-

@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 # from cache.utils import cached
 # from django.db.models import Q
 from django.db import models
+from django.db.models import Sum
 from django.db.models.signals import post_save
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.db.models import QuerySet
@@ -211,7 +212,7 @@ class InAppNotifications(gismodels.Model):
     @cached
     def get_parent_type(self):
         parent_type = None
-        if getattr(self.content, 'content', None) and self.content.content_type.model == 'issue':
+        if getattr(self.content, 'content', None) and self.content.content_type.model in ['issue', 'todo', 'customer']:
             parent_type = self.content.content.type_label.capitalize()
         elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
             parent_type = 'Post'
@@ -221,7 +222,7 @@ class InAppNotifications(gismodels.Model):
     @cached
     def get_parent_type_uid(self):
         parent_uid = None
-        if getattr(self.content, 'content', None) and self.content.content_type.model == 'issue':
+        if getattr(self.content, 'content', None) and self.content.content_type.model in ['issue', 'todo', 'customer']:
             parent_uid = str(self.content.content_uid)
         elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
             parent_uid = str(self.content.content_uid)
@@ -394,7 +395,7 @@ class InAppNotifications(gismodels.Model):
         return title
 
     def generate_body(self, generic_obj=None):
-        from issues.models import Issue
+        from issues.models import Issue, ToDo, Customer
         body = 'Message Body'
         if generic_obj:
             return generic_obj.message_body
@@ -424,10 +425,12 @@ class InAppNotifications(gismodels.Model):
             body = _('<b>%(user)s</b> flagged your post <b>%(post)s</b>') % {
                 'user': self.safe_user_name, 'post': encode_html(self.content.title or self.content.body)}
 
-        elif self.inappnotification_type.slug in ['post-comment', 'issue-comment']:
+        elif self.inappnotification_type.slug in ['post-comment', 'issue-comment', 'customer-comment']:
             post_body = None
             if hasattr(self.content, 'content') and self.content.content:
                 if isinstance(self.content.content, Issue):
+                    post_body = self.content.content.description
+                elif isinstance(self.content.content, Customer):
                     post_body = self.content.content.description
                 else:
                     post_body = self.content.content.body
@@ -699,10 +702,16 @@ class InAppNotifications(gismodels.Model):
                 'user': self.safe_user_name,
                 'task': str(self.content.total_tasks)}
         elif self.inappnotification_type.slug == 'end-day':
-            body = _('<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks') % {
+            if self.content and self.content.tasks_uids:
+                elapsed_time = ToDo.all_objects.filter(
+                    uid__in=self.content.tasks_uids).aggregate(Sum('elapsed_time'))['elapsed_time__sum']
+            else:
+                elapsed_time = 0
+            body = _('<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks in %(elapsed)s hours') % {
                 'user': self.safe_user_name,
                 'hour': self.content.working_hours,
-                'task': str(self.content.total_tasks)}
+                'task': str(self.content.total_tasks),
+                'elapsed': '{:0.2f}'.format(elapsed_time)}
         elif self.inappnotification_type.slug == BONUS_REWARD_SLUG:
             body = self.content.description
 

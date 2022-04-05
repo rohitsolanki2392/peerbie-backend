@@ -216,3 +216,13 @@ class SupportView(generics.GenericAPIView):
     def Services(self):
         from network_settings.models import Service
         return {"services": [{"name": i.name, "slug": i.slug} for i in Service.objects.all()]}
+
+    @section
+    def ToDoStatus(self):
+        return {'ToDoStatus': [
+            ('open', _('OPEN')),
+            ('in_progress', _('IN_PROGRESS')),
+            ('paused', _('PAUSED')),
+            ('closed', _('CLOSED')),
+            ('done', _('DONE')),
+            ('undone', _('UNDONE'))]}

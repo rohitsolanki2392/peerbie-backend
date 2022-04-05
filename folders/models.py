@@ -155,6 +155,9 @@ class Folder(models.Model, CacheableMixin):
     status_post = models.BooleanField(default=False)
     visible_users = models.ManyToManyField(User, blank=True)
 
+    class Meta:
+        indexes = [models.Index(fields=['network'])]
+
     def __str__(self):
         return "%s" % self.name
 

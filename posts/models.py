@@ -289,6 +289,9 @@ class Post(GeoObject, CacheableMixin):
     visible_users = models.ManyToManyField(User, blank=True)
     visited_users = models.ManyToManyField(User, blank=True, related_name='post_seen_users')
 
+    class Meta:
+        indexes = [models.Index(fields=['network'])]
+
     @property
     @cached
     def url(self):

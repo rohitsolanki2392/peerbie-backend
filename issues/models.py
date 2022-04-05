@@ -221,6 +221,9 @@ class Issue(models.Model, CacheableMixin):
     def __str__(self):
         return self.title or self.description or '--'
 
+    class Meta:
+        indexes = [models.Index(fields=['network'])]
+
     @property
     def my_relations(self):
         return {
@@ -685,6 +688,7 @@ class Product(models.Model, CacheableMixin):
 
     class Meta:
         ordering = ['-created']
+        indexes = [models.Index(fields=['network'])]
 
     @property
     def get_channel(self):
@@ -806,6 +810,7 @@ class Project(models.Model, CacheableMixin):
 
     class Meta:
         ordering = ['-created']
+        indexes = [models.Index(fields=['network'])]
 
     def save(self, *args, **kwargs):
         super(Project, self).save(*args, **kwargs)
@@ -1073,6 +1078,9 @@ class ToDo(models.Model, CacheableMixin):
     saved_from = models.CharField(max_length=250, null=True, blank=True)
     start_time = models.DateTimeField(null=True, blank=True)
     paused_time = models.DurationField(null=True, blank=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['network'])]
 
     @property
     def my_relations(self):
@@ -1687,6 +1695,9 @@ class Customer(models.Model, CacheableMixin):
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
     reference_id = models.UUIDField(null=True, blank=True)
     visible_users = models.ManyToManyField(User, blank=True, related_name='visible_users')
+
+    class Meta:
+        indexes = [models.Index(fields=['network'])]
 
     @property
     def my_relations(self):

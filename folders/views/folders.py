@@ -108,7 +108,7 @@ class FolderListView(BaseView):
                 # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
             else:
                 folders = Folder.active_objects.filter(
-                    network=network, issue_collection=False, visible_users__id=self.user.id)
+                    network=network, issue_collection=False)
                 # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
             # queryset = folders.filter()
             queryset = folders.filter(Q(user=self.user) | Q(visible=True))

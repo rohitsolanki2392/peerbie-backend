@@ -3,7 +3,7 @@ import uuid
 from datetime import timedelta
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.db import models
-# from django.db.models import QuerySet
+from django.db.models import Q
 from django.db.models.query import QuerySet
 
 from utils.cache.utils import cached
@@ -174,14 +174,14 @@ class Folder(models.Model, CacheableMixin):
     def issues(self):
         issue_uids = self.attachments.filter(
             content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        queryset = Issue.objects.filter(uid__in=issue_uids) | Issue.objects.filter(folder=self)
+        queryset = Issue.objects.filter(Q(network=self.network) & Q(uid__in=issue_uids) | Q(folder=self))
         return queryset.distinct()
 
     @property
     def todos(self):
         todo_uids = self.attachments.filter(
             content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        queryset = ToDo.objects.filter(uid__in=todo_uids) | ToDo.objects.filter(folder=self)
+        queryset = ToDo.objects.filter(Q(network=self.network) & Q(uid__in=todo_uids) | Q(folder=self))
         return queryset.distinct()
 
     @property
@@ -211,8 +211,8 @@ class Folder(models.Model, CacheableMixin):
         issues = Issue.objects.filter(folder=self, visible_users__id=user.id)
         post_uids = FolderContents.objects.filter(
             folder=self, content_type=ContentType.objects.get_for_model(Post)).values_list(
-            'content_uid', flat=True)
-        posts = Post.objects.filter(uid__in=post_uids, visible_users__id=user.id)
+            'content_uid', flat=True).count()
+        posts = Post.objects.filter(uid__in=post_uids, visible_users__id=user.id).count()
 
         # if not member and user and user.network_member.filter(network=self.network).first():
         #     member = user.network_member.filter(network=self.network).first()
@@ -222,7 +222,7 @@ class Folder(models.Model, CacheableMixin):
         # issues = get_privacy_filtered_results(member, issues, user)
         # posts = get_privacy_filtered_results(member, posts, user)
 
-        return issues.count() + posts.count()
+        return issues + posts
 
     @property
     @cached(timeout=1800)
@@ -372,6 +372,7 @@ class Folder(models.Model, CacheableMixin):
         return None
 
     @property
+    @cached
     def issue_status(self):
         return self.slug.split('-')[-2] if self.slug and len(self.slug.split('-')) > 2 else None
 

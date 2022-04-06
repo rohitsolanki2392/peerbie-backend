@@ -97,7 +97,7 @@ class FolderListSerializer(FolderSerializer):
                 'total_count': obj.total_count,
                 'open_todos': obj.open_todos,
                 # 'muted': obj.muted,
-                'archived': obj.archived,
+                # 'archived': obj.archived,
                 'last_image': obj.last_content_image,
                 'one_off': obj.get_one_off,
                 'user': obj.get_user,

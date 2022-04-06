@@ -104,7 +104,7 @@ class FolderListView(BaseView):
             network = get_object_or_404(Network, uid=network)
             if archived:
                 folders = Folder.archived_objects.filter(
-                    network=network, issue_collection=False, visible_users__id=self.user.id)
+                    network=network, issue_collection=False)
                 # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
             else:
                 folders = Folder.active_objects.filter(
@@ -112,6 +112,7 @@ class FolderListView(BaseView):
                 # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
             # queryset = folders.filter()
             queryset = folders.filter(Q(user=self.user) | Q(visible=True))
+            queryset = queryset.filter(visible_users__id=self.user.id)
 
             # author_folders = author_folders.filter(network=network)
             if not Member.objects.filter(user=self.user, network=network).exists():

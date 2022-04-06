@@ -458,6 +458,45 @@ class Folder(models.Model, CacheableMixin):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
 
+    @property
+    @cached
+    def serialized_data(self):
+        return {'uid': self.uid,
+                'issue_status': self.issue_status,
+                'closed_todos': self.closed_todos,
+                'total_count': self.total_count,
+                'open_todos': self.open_todos,
+                'muted': self.muted,
+                # 'issue_status': obj.issue_status,
+                'closed_todos': self.closed_todos,
+                'total_count': self.total_count,
+                'open_todos': self.open_todos,
+                # 'muted': obj.muted,
+                # 'archived': obj.archived,
+                'last_image': self.last_content_image,
+                'one_off': self.get_one_off,
+                'user': self.get_user,
+                'custom_privacy': self.formatted_custom_privacy,
+                'content_privacy': self.content_privacy,
+                'repeat_cycle': self.get_repeat_cycle,
+                # 'post_uid': obj.post_uid,
+                'privacy': self.privacy,
+                'description': self.description,
+                'network': self.network_id,
+                'name': self.name,
+                'channel': self.channel.simplified if self.channel else None,
+                # 'active_members': obj.active_members,
+                # 'total_members': obj.total_members,
+                # 'product_name': obj.product_name,
+                'user_open_todos': self.user_open_todos,
+                'user_total_todos': self.user_total_todos,
+                'collaboration': self.collaboration,
+                'share_url': self.share_url,
+                'follow': self.follow,
+                'visible': self.visible,
+                # 'status_post': obj.status_post,
+            }
+
 
 class FolderContentsQuerySet(QuerySet):
     def fulltext(self, string):

@@ -18,7 +18,7 @@ from rest_framework import status
 
 from ..models import Folder, FolderContents
 from ..forms import FolderForm
-from ..serializers import FolderSerializer
+from ..serializers import FolderSerializer, FolderListSerializer
 
 from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
@@ -47,7 +47,7 @@ class FolderListView(BaseView):
 
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = FolderListSerializer
 
     def check_folder_credentials(self, folder):
 
@@ -238,7 +238,7 @@ class FolderForUserListView(FolderListView):
 
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = FolderListSerializer
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
@@ -548,7 +548,7 @@ class IssueCollectionsListView(BaseView):
     url: alpha/networks/<network_uid>/issue_collections/
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = FolderListSerializer
 
     def check_folder_credentials(self, folder):
 

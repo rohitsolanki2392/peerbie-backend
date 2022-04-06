@@ -497,7 +497,7 @@ class ToDoListForUserListView(BaseView):
 
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = FolderListSerializer
 
     def get(self, request, username):
         user = get_object_or_404(User.objects.only('id', 'username'), username=username)

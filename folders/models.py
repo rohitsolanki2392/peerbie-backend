@@ -208,10 +208,10 @@ class Folder(models.Model, CacheableMixin):
     def post_count(self, user=None, member=None):
         # from utils.helpers import get_privacy_filtered_results
 
-        issues = Issue.objects.filter(folder=self, visible_users__id=user.id)
+        issues = Issue.objects.filter(folder=self, visible_users__id=user.id).count()
         post_uids = FolderContents.objects.filter(
             folder=self, content_type=ContentType.objects.get_for_model(Post)).values_list(
-            'content_uid', flat=True).count()
+            'content_uid', flat=True)
         posts = Post.objects.filter(uid__in=post_uids, visible_users__id=user.id).count()
 
         # if not member and user and user.network_member.filter(network=self.network).first():

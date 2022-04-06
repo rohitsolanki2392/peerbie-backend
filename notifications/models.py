@@ -212,8 +212,10 @@ class InAppNotifications(gismodels.Model):
     @cached
     def get_parent_type(self):
         parent_type = None
-        if getattr(self.content, 'content', None) and self.content.content_type.model in ['issue', 'todo', 'customer']:
+        if getattr(self.content, 'content', None) and self.content.content_type.model in ['issue', 'todo']:
             parent_type = self.content.content.type_label.capitalize()
+        elif getattr(self.content, 'content', None) and self.content.content_type.model == 'customer':
+            parent_type = 'Customer'
         elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
             parent_type = 'Post'
         return parent_type

@@ -171,6 +171,7 @@ class Folder(models.Model, CacheableMixin):
         return FolderContents.objects.filter(folder=self).order_by('-modified')
 
     @property
+    @cached
     def issues(self):
         issue_uids = self.attachments.filter(
             content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
@@ -178,6 +179,7 @@ class Folder(models.Model, CacheableMixin):
         return queryset.distinct()
 
     @property
+    @cached
     def todos(self):
         todo_uids = self.attachments.filter(
             content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)

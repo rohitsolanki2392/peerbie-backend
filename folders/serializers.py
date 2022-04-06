@@ -17,21 +17,27 @@ class FolderSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
         data = self._simplified(obj)
-        data.update({
-            'issue_status': obj.issue_status,
-            'closed_todos': obj.closed_todos,
-            'total_count': obj.total_count,
-            'open_todos': obj.open_todos,
-            'muted': obj.muted,
-            'archived': obj.archived
+        # data.update({
+        #     'issue_status': obj.issue_status,
+        #     'closed_todos': obj.closed_todos,
+        #     'total_count': obj.total_count,
+        #     'open_todos': obj.open_todos,
+        #     'muted': obj.muted,
+        #     'archived': obj.archived
 
-        })
+        # })
         return data
 
     @cached(timeout=600)
     def _simplified(self, obj):
         return {'uid': obj.uid,
                 'post_count': obj.post_count(self.user, self.member),
+                'issue_status': obj.issue_status,
+                'closed_todos': obj.closed_todos,
+                'total_count': obj.total_count,
+                'open_todos': obj.open_todos,
+                'muted': obj.muted,
+                'archived': obj.archived,
                 'last_image': obj.last_content_image,
                 'one_off': obj.get_one_off,
                 'user': obj.get_user,

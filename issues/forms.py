@@ -1043,6 +1043,7 @@ class ToDoForm(forms.Form):
     order = forms.IntegerField(required=False)
     start_time = forms.DateTimeField(required=False)
     outcome = forms.ChoiceField(
+        initial=ToDo.OutcomeTypes.NONE.value,
         choices=ToDo.OutcomeTypes.as_user_friendly_slugs(),
         required=False
     )

@@ -755,7 +755,8 @@ class ToDoDetailView(ToDoListView):
 
             todo.saved_from = 'issues/views/todos/ln:681'
             if todo.status == ToDo.Status.IN_PROGRESS.value:
-                todo.in_progress_date = datetime.now()
+                if old_status != ToDo.Status.IN_PROGRESS.value:
+                    todo.in_progress_date = datetime.now()
                 if old_status == 'paused' and todo.in_progress_date:
                     if todo.paused_time:
                         todo.paused_time += datetime.now() - todo.in_progress_date

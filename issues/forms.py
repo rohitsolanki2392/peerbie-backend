@@ -1042,6 +1042,10 @@ class ToDoForm(forms.Form):
     )
     order = forms.IntegerField(required=False)
     start_time = forms.DateTimeField(required=False)
+    outcome = forms.ChoiceField(
+        choices=ToDo.OutcomeTypes.as_user_friendly_slugs(),
+        required=False
+    )
 
     FIELD_NAME_MAP = {
         'title': 'title',
@@ -1058,7 +1062,8 @@ class ToDoForm(forms.Form):
         'start_time': 'start_time',
         'repeat_freequency': 'repeat_freequency',
         'status': 'status',
-        'order': 'order'
+        'order': 'order',
+        'outcome': 'outcome',
     }
 
     def get_preview(self, url):

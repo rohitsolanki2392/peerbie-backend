@@ -1024,6 +1024,12 @@ class ToDo(models.Model, CacheableMixin):
         SALES = 2
         SERVICES = 3
 
+    class OutcomeTypes(CustomEnum):
+        NONE = 0
+        HAPPY = 1
+        SAD = 2
+        NEUTRAL = 3
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     user = models.ForeignKey(User, related_name='user_todo', on_delete=models.CASCADE)
@@ -1084,6 +1090,7 @@ class ToDo(models.Model, CacheableMixin):
     saved_from = models.CharField(max_length=250, null=True, blank=True)
     start_time = models.DateTimeField(null=True, blank=True)
     paused_time = models.DurationField(null=True, blank=True)
+    outcome = models.IntegerField(choices=OutcomeTypes.as_user_friendly(), default=OutcomeTypes.NONE.value)
 
     class Meta:
         indexes = [models.Index(fields=['network'])]

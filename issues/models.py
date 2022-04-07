@@ -788,6 +788,15 @@ class Project(models.Model, CacheableMixin):
     """
     Projects to sort the issues.
     """
+
+    class Status(CustomEnum):
+        ON_TRACK = 0
+        AT_RISK = 1
+        OFF_TRACK = 2
+        ON_HOLD = 3
+        COMPLETE = 4
+
+    status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.ON_TRACK.value)
     active_objects = BaseManager.from_queryset(ProjectQuerySet)()
     archived_objects = ArchivedManager.from_queryset(ProjectQuerySet)()
     objects = models.Manager.from_queryset(ProjectQuerySet)()
@@ -837,6 +846,10 @@ class Project(models.Model, CacheableMixin):
     @cached
     def get_total_count(self):
         return Issue.objects.filter(project=self).count()
+
+    def create_inappnotifications(self, user=None, inappnotification_type=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+        msg.save()
 
 
 class Attachment(models.Model):

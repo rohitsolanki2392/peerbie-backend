@@ -30,8 +30,7 @@ class Command(BaseCommand):
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
-                if member.network.week_days \
-                        and datetime.date.today().weekday() not in member.network.week_days:
+                if not member.is_working_day:
                     continue
                 start_day = UserActivityLog.objects.filter(
                     user=user, network=member.network, start_time__date=profile.local_time.date()).exists()
@@ -73,7 +72,7 @@ class Command(BaseCommand):
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
-                if member.network.week_days and datetime.date.today().weekday() not in member.network.week_days:
+                if not member.is_working_day:
                     continue
                 start_day = UserActivityLog.objects.filter(
                     user=user, network=member.network, start_time__date=profile.local_time.date()).exists()
@@ -101,7 +100,7 @@ class Command(BaseCommand):
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
-                if member.network.week_days and datetime.date.today().weekday() not in member.network.week_days:
+                if not member.is_working_day:
                     continue
                 start_day = UserActivityLog.objects.filter(
                     user=user, network=member.network, start_time__date=profile.local_time.date()).exists()
@@ -146,6 +145,8 @@ class Command(BaseCommand):
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
                 network = member.network
+                if not member.is_working_day:
+                    continue
                 start_day = UserActivityLog.objects.filter(
                     user=user, network=member.network, start_time__date=profile.local_time.date()).exists()
                 end_day = UserActivityLog.objects.filter(

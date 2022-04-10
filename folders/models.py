@@ -167,6 +167,7 @@ class Folder(models.Model, CacheableMixin):
         self.delete_from_cache()
 
     @property
+    @cached
     def attachments(self):
         return FolderContents.objects.filter(folder=self).order_by('-modified')
 
@@ -272,10 +273,12 @@ class Folder(models.Model, CacheableMixin):
         #     self.get_issue_with_status(Issue.Status.OPEN.value, obj_type).count()
 
     @property
+    @cached
     def privacy(self):
         return formatted_privacy_settings(self)
 
     @property
+    @cached
     def get_repeat_cycle(self):
         return Folder.RepeatCycles.to_slug(self.repeat_cycle) if self.repeat_cycle else None
 
@@ -346,6 +349,7 @@ class Folder(models.Model, CacheableMixin):
         return items
 
     @property
+    @cached
     def post_uid(self):
         if self.status_post:
             try:
@@ -365,6 +369,7 @@ class Folder(models.Model, CacheableMixin):
         return None
 
     @property
+    @cached
     def get_last_post_created(self):
         try:
             return self.last_post_created
@@ -495,7 +500,7 @@ class Folder(models.Model, CacheableMixin):
                 'follow': self.follow,
                 'visible': self.visible,
                 # 'status_post': obj.status_post,
-            }
+                }
 
 
 class FolderContentsQuerySet(QuerySet):

@@ -733,7 +733,7 @@ class ToDoDetailView(ToDoListView):
                 todo.repeat_time = None
             if not project:
                 todo.project = None
-            if not data.get('estimated_time'):
+            if not data.get('estimated_time') and not todo.status == ToDo.Status.CLOSED.value:  # fix estimated time gets none while closing task
                 todo.estimated_time = None
             if not data.get('start_time'):
                 todo.start_time = None

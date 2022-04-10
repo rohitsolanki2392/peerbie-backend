@@ -1560,6 +1560,47 @@ class ToDo(models.Model, CacheableMixin):
     #     SectionAttachments.objects.filter(todo=self).delete()
     #     super(ToDo, self).delete(*args, **kwargs)
 
+    def priority_points_multiplier(self):
+        """Calculate points based on priority"""
+        if self.priority == self.PriorityType.P1.value:
+            return 1.2
+        elif self.priority == self.PriorityType.P2.value:
+            return 1
+        elif self.priority == self.PriorityType.P2.value:
+            return 0.8
+        return 1
+
+    def estimates_points_multiplier(self):
+        if self.estimate != 0:
+            if self.elapsed_time > self.estimate:
+                return 0.8
+            elif self.estimate == self.elapsed_time:
+                return 1
+            elif self.estimate > self.elapsed_time:
+                return 1.2
+        return 0.8
+
+    def due_dates_points_multiplier(self):
+        dues = 0
+        try:
+            if self.estimated_time:
+                dues = (self.closed_date - self.estimated_time).days
+            elif self.one_off:
+                dues = (self.closed_date - self.one_off).days
+            if dues > 0:
+                return max(1-(dues*0.1), 0.1)
+        except:
+            pass
+        return 1
+
+    def actual_time_multiplier(self):
+        multiplier = min(3, self.elapsed_time or 1)
+        return multiplier or 1
+
+    def calculate_points(self, points):
+        return points * self.priority_points_multiplier() * self.estimates_points_multiplier() * self.due_dates_points_multiplier() * self.actual_time_multiplier()
+
+
 
 class CustomerQueryset(QuerySet):
 

@@ -1598,8 +1598,14 @@ class ToDo(models.Model, CacheableMixin):
         return multiplier or 1
 
     def calculate_points(self, points):
-        return points * self.priority_points_multiplier() * self.estimates_points_multiplier() * self.due_dates_points_multiplier() * self.actual_time_multiplier()
-
+        priority_points_multiplier = self.priority_points_multiplier()
+        estimates_points_multiplier = self.estimates_points_multiplier()
+        due_dates_points_multiplier = self.due_dates_points_multiplier()
+        actual_time_multiplier = self.actual_time_multiplier()
+        print(f"points: {points} priority_points_multiplier: {priority_points_multiplier} estimates_points_multiplier: "
+              f"{estimates_points_multiplier} due_dates_points_multiplier: {due_dates_points_multiplier} "
+              f"actual_time_multiplier: {actual_time_multiplier}")
+        return points * priority_points_multiplier * estimates_points_multiplier * due_dates_points_multiplier * actual_time_multiplier
 
 
 class CustomerQueryset(QuerySet):

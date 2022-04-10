@@ -1605,7 +1605,8 @@ class ToDo(models.Model, CacheableMixin):
         print(f"points: {points} priority_points_multiplier: {priority_points_multiplier} estimates_points_multiplier: "
               f"{estimates_points_multiplier} due_dates_points_multiplier: {due_dates_points_multiplier} "
               f"actual_time_multiplier: {actual_time_multiplier}")
-        return points * priority_points_multiplier * estimates_points_multiplier * due_dates_points_multiplier * actual_time_multiplier
+        calculated = points * priority_points_multiplier * estimates_points_multiplier * due_dates_points_multiplier * actual_time_multiplier
+        return round(calculated, 0)
 
 
 class CustomerQueryset(QuerySet):

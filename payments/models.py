@@ -1,6 +1,7 @@
 # import pytz
 # import logging
 import json
+import logging
 import random
 import string
 import uuid
@@ -41,6 +42,8 @@ from generic.models import Purchase
 # DEFAULT_FEE = getattr(settings, "ACCOUNTS_RECEIVABLE_FEE")
 # DEFAULT_REWARD_ACCOUNT_FEE = getattr(settings, "REWARD_ACCOUNTS_FEE", 0.0)
 # reward_account_interval = getattr(settings, 'REWARD_ACCOUNT_INTERVAL_DAYS', 30)
+
+logger = logging.getLogger(__name__)
 
 
 class CurrencyManager(models.Manager):
@@ -472,7 +475,7 @@ class Reward(models.Model):
                     reward.content = instance
 
                 except Exception as e:
-                    print(e)
+                    logger.exception(str(e))
                     pass
                 if awarded_by and isinstance(awarded_by, User):
                     reward.granted_by = awarded_by

@@ -2,6 +2,7 @@ from __future__ import unicode_literals
 import ast
 # import pytz
 import json
+import logging
 import uuid
 import calendar
 from datetime import datetime, timedelta, date
@@ -30,6 +31,8 @@ from notifications.models import InAppNotifications
 from hashtags.models import HashTag
 
 from users.models import get_user_full_name
+
+logger = logging.getLogger(__name__)
 
 
 class ConfigurationError(Exception):
@@ -1572,12 +1575,16 @@ class ToDo(models.Model, CacheableMixin):
 
     def estimates_points_multiplier(self):
         if self.estimate != 0:
-            if self.elapsed_time > self.estimate:
-                return 0.8
-            elif self.estimate == self.elapsed_time:
-                return 1
-            elif self.estimate > self.elapsed_time:
+            # if self.elapsed_time > self.estimate:
+            #     return 0.8
+            if self.estimate >= self.elapsed_time:
                 return 1.2
+            else:
+                try:
+                    return self.estimate / self.elapsed_time
+                except Exception as e:
+                    logger.exception(str(e))
+                    return 0.8
         return 0.8
 
     def due_dates_points_multiplier(self):
@@ -1589,8 +1596,8 @@ class ToDo(models.Model, CacheableMixin):
                 dues = (self.closed_date - self.one_off).days
             if dues > 0:
                 return max(1-(dues*0.1), 0.1)
-        except:
-            pass
+        except Exception as e:
+            logger.exception(str(e))
         return 1
 
     def actual_time_multiplier(self):

@@ -2,6 +2,7 @@ from __future__ import unicode_literals
 import ast
 # import pytz
 import json
+import logging
 import uuid
 import calendar
 from datetime import datetime, timedelta, date
@@ -30,6 +31,8 @@ from notifications.models import InAppNotifications
 from hashtags.models import HashTag
 
 from users.models import get_user_full_name
+
+logger = logging.getLogger(__name__)
 
 
 class ConfigurationError(Exception):
@@ -1559,6 +1562,58 @@ class ToDo(models.Model, CacheableMixin):
     #     from generic.models import SectionAttachments
     #     SectionAttachments.objects.filter(todo=self).delete()
     #     super(ToDo, self).delete(*args, **kwargs)
+
+    def priority_points_multiplier(self):
+        """Calculate points based on priority"""
+        if self.priority == self.PriorityType.P1.value:
+            return 1.2
+        elif self.priority == self.PriorityType.P2.value:
+            return 1
+        elif self.priority == self.PriorityType.P2.value:
+            return 0.8
+        return 1
+
+    def estimates_points_multiplier(self):
+        if self.estimate != 0:
+            # if self.elapsed_time > self.estimate:
+            #     return 0.8
+            if self.estimate >= self.elapsed_time:
+                return 1.2
+            else:
+                try:
+                    return self.estimate / self.elapsed_time
+                except Exception as e:
+                    logger.exception(str(e))
+                    return 0.8
+        return 0.8
+
+    def due_dates_points_multiplier(self):
+        dues = 0
+        try:
+            if self.estimated_time:
+                dues = (self.closed_date - self.estimated_time).days
+            elif self.one_off:
+                dues = (self.closed_date - self.one_off).days
+            if dues > 0:
+                return max(1-(dues*0.1), 0.1)
+        except Exception as e:
+            logger.exception(str(e))
+        return 1
+
+    def actual_time_multiplier(self):
+        multiplier = min(3, self.elapsed_time or 1)
+        return multiplier or 1
+
+    def calculate_points(self, points):
+        priority_points_multiplier = self.priority_points_multiplier()
+        estimates_points_multiplier = self.estimates_points_multiplier()
+        due_dates_points_multiplier = self.due_dates_points_multiplier()
+        actual_time_multiplier = self.actual_time_multiplier()
+        msg = f"points: {points} priority_points_multiplier: {priority_points_multiplier} " \
+              f"estimates_points_multiplier: {estimates_points_multiplier} " \
+              f"due_dates_points_multiplier: {due_dates_points_multiplier} actual_time_multiplier: {actual_time_multiplier}"
+        calculated = points * priority_points_multiplier * estimates_points_multiplier * due_dates_points_multiplier * actual_time_multiplier
+        return round(calculated, 0), msg
 
 
 class CustomerQueryset(QuerySet):

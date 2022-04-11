@@ -1,6 +1,7 @@
 # import pytz
 # import logging
 import json
+import logging
 import random
 import string
 import uuid
@@ -41,6 +42,8 @@ from generic.models import Purchase
 # DEFAULT_FEE = getattr(settings, "ACCOUNTS_RECEIVABLE_FEE")
 # DEFAULT_REWARD_ACCOUNT_FEE = getattr(settings, "REWARD_ACCOUNTS_FEE", 0.0)
 # reward_account_interval = getattr(settings, 'REWARD_ACCOUNT_INTERVAL_DAYS', 30)
+
+logger = logging.getLogger(__name__)
 
 
 class CurrencyManager(models.Manager):
@@ -462,11 +465,17 @@ class Reward(models.Model):
                 reward = cls(**data_dict)
 
                 reward.save()
+                gained_points = int(reward.reward_value) + extra_points
+                reward_value = "{0}".format(gained_points)
                 try:
-                    reward.reward_value = "{0}".format(int(reward.reward_value) + extra_points)
+                    if instance and instance.__class__.__name__ == 'ToDo':
+                        if instance.status == 3:
+                            gained_points, reward_value = instance.calculate_points(int(reward.reward_value))
+                    reward.reward_value = reward_value
                     reward.content = instance
+
                 except Exception as e:
-                    print(e)
+                    logger.exception(str(e))
                     pass
                 if awarded_by and isinstance(awarded_by, User):
                     reward.granted_by = awarded_by
@@ -506,16 +515,16 @@ class Reward(models.Model):
 
                         daily_points.starting_points = previous_points.total_point if previous_points else 0
 
-                    daily_points.daily_points += int(reward_trigger.reward_value) + extra_points
-                    weekly_points.weekly_points += int(reward_trigger.reward_value) + extra_points
-                    monthly_points.monthly_points += int(reward_trigger.reward_value) + extra_points
+                    daily_points.daily_points += gained_points
+                    weekly_points.weekly_points += gained_points
+                    monthly_points.monthly_points += gained_points
                     weekly_points.save()
                     daily_points.save()
                     monthly_points.save()
                     qs = PointTotal.objects.filter(user=user, network=network)
                     if qs.exists():
                         point_total = qs.first()
-                        point_total.total += int(reward_trigger.reward_value) + extra_points
+                        point_total.total += gained_points
                         point_total.save()
 
                     else:
@@ -523,7 +532,7 @@ class Reward(models.Model):
                         if network:
                             point_total.network = network
                             point_total.context = PointTotal.Contexts.NETWORK.value
-                        point_total.total = int(reward_trigger.reward_value) + extra_points
+                        point_total.total = gained_points
                         point_total.save()
                 PointTotal.objects.filter(user=user, network=network).update(expires=datetime.utcnow())
                 return reward

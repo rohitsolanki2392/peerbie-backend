@@ -1229,7 +1229,7 @@ class Member(models.Model, CacheableMixin):
     def is_working_day(self):
         if self.network.week_days:
             return self.member_localized_time.weekday() in self.network.week_days
-        return True
+        return self.member_localized_time.weekday()  not in [5, 6]
 
     def check_working_day(self, user_date):
         if self.network.week_days:

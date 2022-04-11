@@ -289,6 +289,9 @@ class Post(GeoObject, CacheableMixin):
     visible_users = models.ManyToManyField(User, blank=True)
     visited_users = models.ManyToManyField(User, blank=True, related_name='post_seen_users')
 
+    project_post = models.BooleanField(default=False, null=True, blank=True)
+    project = models.ForeignKey('issues.Project', null=True, blank=True, on_delete=models.CASCADE)
+
     class Meta:
         indexes = [models.Index(fields=['network'])]
 
@@ -830,6 +833,7 @@ class Post(GeoObject, CacheableMixin):
         from users.serializers import UserSerializer
         from generic.serializers import CommentSerializer
         from posts.serializers import ChoiceSerializer
+        from issues.serializers import ProjectSerializer
         data = {
             'uid': str(self.uid),
             'author': self.get_author,
@@ -881,6 +885,8 @@ class Post(GeoObject, CacheableMixin):
             'rsvp_yes_count': self.rsvps.filter(attending=1).count(),
 
         }
+        if self.project:
+            data['project'] = ProjectSerializer(instance=self.project).data
         return data
 
 

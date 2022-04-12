@@ -14,17 +14,15 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
 
-        codes = []
+        csvfile = StringIO()
+        writer = csv.writer(csvfile)
         for i in range(1000):
 
             code = CouponCode.generate_coupon_code()
             coupon_code = CouponCode(code=code, active=True, network_type=5)
             coupon_code.coupon_type = 'appsumo'
             coupon_code.save()
-            codes.append(code)
-        csvfile = StringIO()
-        writer = csv.writer(csvfile)
-        writer.writerows(codes)
+            writer.writerow([code])
 
         email = EmailMessage(
             'AppSumo coupon codes',

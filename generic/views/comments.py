@@ -522,5 +522,6 @@ class CommentChildrenListView(BaseView):
         if not comment.parent:
             child_uids = comment.get_children([])
             queryset = Comment.objects.filter(uid__in=child_uids).order_by('-created').distinct()
+            queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)
         return Response(status=status.HTTP_204_NO_CONTENT)

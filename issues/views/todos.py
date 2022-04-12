@@ -733,7 +733,7 @@ class ToDoDetailView(ToDoListView):
                 todo.repeat_time = None
             if not project:
                 todo.project = None
-            if not data.get('estimated_time'):
+            if not data.get('estimated_time') and not todo.status == ToDo.Status.CLOSED.value:  # fix estimated time gets none while closing task
                 todo.estimated_time = None
             if not data.get('start_time'):
                 todo.start_time = None
@@ -755,7 +755,8 @@ class ToDoDetailView(ToDoListView):
 
             todo.saved_from = 'issues/views/todos/ln:681'
             if todo.status == ToDo.Status.IN_PROGRESS.value:
-                todo.in_progress_date = datetime.now()
+                if old_status != 'in_progress':
+                    todo.in_progress_date = datetime.now()
                 if old_status == 'paused' and todo.in_progress_date:
                     if todo.paused_time:
                         todo.paused_time += datetime.now() - todo.in_progress_date
@@ -908,7 +909,7 @@ class ToDoForUserListView(ToDoListView):
         member = Member.objects.filter(user=user, network=network).first()
         if not member:
             raise ErrorPermissions()
-        three_months = datetime.now() - timedelta(days=60)
+        three_months = datetime.now() - timedelta(days=90)
         queryset = ToDo.objects.filter(
             network=network, created__gte=three_months).filter(
             Q(folder__archived=False) | Q(folder__isnull=True)).filter(
@@ -1688,6 +1689,7 @@ class ToDoDuplicateView(BaseView):
         for sub_task in ToDo.sub_tasks.filter(content_uid=todo.uid):
             old_sub_task_id = sub_task.uid
             sub_task.pk = None
+            sub_task.status = ToDo.Status.OPEN.value
             sub_task.title = sub_task.title + '(Copy)'
             sub_task.save()
             sub_task_uids.append(sub_task.uid)
@@ -1700,6 +1702,7 @@ class ToDoDuplicateView(BaseView):
 
         todo.pk = None
         todo.title = todo.title + '(Copy)'
+        todo.status = ToDo.Status.OPEN.value
         todo.save()
         todo = ToDo.all_objects.get(uid=todo.uid)
         ToDo.sub_tasks.filter(content_uid=todo_uid, uid__in=sub_task_uids).update(content_uid=todo.uid)

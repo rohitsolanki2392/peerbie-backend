@@ -18,7 +18,7 @@ from rest_framework import status
 
 from ..models import Folder, FolderContents
 from ..forms import FolderForm
-from ..serializers import FolderSerializer
+from ..serializers import FolderSerializer, FolderListSerializer
 
 from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
@@ -47,7 +47,7 @@ class FolderListView(BaseView):
 
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = FolderListSerializer
 
     def check_folder_credentials(self, folder):
 
@@ -104,14 +104,15 @@ class FolderListView(BaseView):
             network = get_object_or_404(Network, uid=network)
             if archived:
                 folders = Folder.archived_objects.filter(
-                    network=network, issue_collection=False, visible_users__id=self.user.id)
+                    network=network, issue_collection=False)
                 # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
             else:
                 folders = Folder.active_objects.filter(
-                    network=network, issue_collection=False, visible_users__id=self.user.id)
+                    network=network, issue_collection=False)
                 # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
             # queryset = folders.filter()
             queryset = folders.filter(Q(user=self.user) | Q(visible=True))
+            queryset = queryset.filter(visible_users__id=self.user.id)
 
             # author_folders = author_folders.filter(network=network)
             if not Member.objects.filter(user=self.user, network=network).exists():
@@ -237,7 +238,7 @@ class FolderForUserListView(FolderListView):
 
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = FolderListSerializer
 
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
@@ -547,7 +548,7 @@ class IssueCollectionsListView(BaseView):
     url: alpha/networks/<network_uid>/issue_collections/
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = FolderListSerializer
 
     def check_folder_credentials(self, folder):
 

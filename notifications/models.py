@@ -212,8 +212,10 @@ class InAppNotifications(gismodels.Model):
     @cached
     def get_parent_type(self):
         parent_type = None
-        if getattr(self.content, 'content', None) and self.content.content_type.model in ['issue', 'todo', 'customer']:
+        if getattr(self.content, 'content', None) and self.content.content_type.model in ['issue', 'todo']:
             parent_type = self.content.content.type_label.capitalize()
+        elif getattr(self.content, 'content', None) and self.content.content_type.model == 'customer':
+            parent_type = 'Customer'
         elif getattr(self.content, 'content', None) and self.content.content_type.model == 'post':
             parent_type = 'Post'
         return parent_type
@@ -399,6 +401,8 @@ class InAppNotifications(gismodels.Model):
         body = 'Message Body'
         if generic_obj:
             return generic_obj.message_body
+        if not self.content:
+            return body
 
         if self.inappnotification_type.slug == 'credit-expiry':
             body = _('Your %(credit)s are expiring soon. Please use it.') % {
@@ -714,7 +718,10 @@ class InAppNotifications(gismodels.Model):
                 'elapsed': '{:0.2f}'.format(elapsed_time)}
         elif self.inappnotification_type.slug == BONUS_REWARD_SLUG:
             body = self.content.description
-
+        elif self.inappnotification_type.slug == 'project-status-update':
+            body = _('<b>%(project)s</b> status updated to %(status)s by <b>%(user)s</b>') % {
+                'user': self.safe_user_name, 'project': encode_html(self.content.name),
+                'status': self.content.Status.to_slug(self.content.status)}
         return body
 
     @property

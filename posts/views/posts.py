@@ -437,6 +437,7 @@ class PostDetailView(PostViewBase):
         custom_privacy = data.get('custom_privacy', None)
         images = data.getlist('images', [])
         channel = data.get('channel', None)
+        project_post = data.get('project_post', False)
         data['channel'] = channel
         shareable = data.get('shareable', True)
         if shareable in ['True', 'true', True, 1, '1']:
@@ -471,6 +472,12 @@ class PostDetailView(PostViewBase):
         elif show_results in ['False', 'false', False, 0, '0']:
             show_results = False
         data['showResults'] = show_results
+
+        if project_post in ['True', 'true', True, 1, '1']:
+            project_post = True
+        elif project_post in ['False', 'false', False, 0, '0']:
+            project_post = False
+        data['project_post'] = project_post
         if len(images) == 1 and '|' in images[0]:
             images = images[0].split('|')
             data.pop("images")

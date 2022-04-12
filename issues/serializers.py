@@ -304,7 +304,8 @@ class ToDoSerializer(BaseModelSerializer):
                 'estimated_time': obj.estimated_time,
                 'start_time': obj.start_time,
                 'repeat_freequency': obj.repeat_freequency_slug,
-                'project': obj.get_project}
+                'project': obj.get_project,
+                'outcome': obj.outcome}
 
     @cached
     def get_mentioned_users(self, obj):

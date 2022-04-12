@@ -2714,6 +2714,9 @@ class ExternalAPIView(BaseView):
                     first_name=first_name,
                     last_name=last_name, email=email)
                 user.save()
+                user.set_password('Hello123!')
+                user.save()
+
             member = Member.objects.filter(network=network, user=user).first()
             if not member:
                 member = Member.objects.create(user=user, network=network)

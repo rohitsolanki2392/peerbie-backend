@@ -21,6 +21,7 @@ from generic.serializers import SectionSerializer
 # from utils.helpers import get_privacy_filtered_results
 from folders.models import ToDoList
 from generic.models import Section, SectionAttachments
+from notifications.models import InAppNotificationType
 
 from ..models import Issue, Project, ToDo
 from ..serializers import ProjectSerializer, ToDoSerializer
@@ -169,6 +170,7 @@ class ProjectDetailView(BaseView):
         project = get_object_or_404(Project.objects.all(), pk=project_uid)
         data = self.data.copy()
         archived = data.get('archived', False)
+        status = data.get('status', False)
 
         if data.get('channel'):
             if not Channel.objects.filter(uid=data.get('channel')).exists():
@@ -199,11 +201,17 @@ class ProjectDetailView(BaseView):
         project.channel = channel
         project.user = self.user
         project.network = network
+        if status:
+            project.status = Project.Status.from_slug(status)
         project.save()
         if project.archived:
             project = Project.archived_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
         else:
             project = Project.active_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
+
+        if status:
+            inappnotification_type = InAppNotificationType.objects.get(slug='project-status-update')
+            project.create_inappnotifications(self.user, inappnotification_type)
 
         serializer = ProjectSerializer(instance=project)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -570,6 +578,7 @@ class ProjectDuplicateView(BaseView):
             for sub_task in ToDo.sub_tasks.filter(content_uid=todo.uid):
                 old_sub_task_id = sub_task.uid
                 sub_task.pk = None
+                sub_task.status = ToDo.Status.OPEN.value
                 sub_task.title = sub_task.title + '(Copy)'
                 sub_task.save()
                 sub_task_uids.append(sub_task.uid)
@@ -582,6 +591,7 @@ class ProjectDuplicateView(BaseView):
             old_uid = todo.uid
             todo.pk = None
             todo.title = todo.title + '(Copy)'
+            todo.status = ToDo.Status.OPEN.value
             todo.save()
             todo = ToDo.all_objects.get(uid=todo.uid)
             project_todo_uid_maps[old_uid] = todo.uid
@@ -591,6 +601,7 @@ class ProjectDuplicateView(BaseView):
         # data = self.data.copy()
         project.pk = None
         project.name = project.name + '(Copy)'
+        project.status = Project.Status.ON_TRACK.value
         project.save()
         project = Project.objects.get(uid=project.uid)
 

@@ -11,6 +11,7 @@ from uploads.models import Upload, Gallery, GalleryItem
 from django.contrib.contenttypes.models import ContentType
 from networks.models import Channel, Member, Network
 from network_settings.models import Location, Checkin
+from issues.models import Project
 from geo.models import City
 
 
@@ -36,6 +37,8 @@ class PostForm(forms.Form):
     images = MultipleUploadField(max_uids=4, required=False)
     channel = forms.CharField(required=False)
     network = forms.CharField(required=False)
+    project = forms.CharField(required=False)
+
     category = forms.CharField(required=True)
     location = forms.CharField(required=False)
     member = forms.CharField(required=False)
@@ -77,6 +80,8 @@ class PostForm(forms.Form):
     city = forms.CharField(required=False)
     sell_price = forms.FloatField(required=False)
     collection_post = forms.BooleanField(initial=False, required=False)
+    project_post = forms.BooleanField(initial=False, required=False)
+
     duration = forms.CharField(required=False)
     meeting_password = forms.CharField(required=False)
 
@@ -105,11 +110,13 @@ class PostForm(forms.Form):
         'fixed_price': 'fixed_price',
         'show_results': 'show_results',
         'network': 'network',
+        'project': 'project',
         'city': 'city',
         'price_high': 'sell_price',
         'collection_post': 'collection_post',
         'duration': 'duration',
-        'meeting_password': 'meeting_password'
+        'meeting_password': 'meeting_password',
+        'project_post': 'project_post'
     }
 
     def get_preview(self, url):
@@ -242,6 +249,16 @@ class PostForm(forms.Form):
         self.cleaned_data['collection_post'] = collection_post
         return collection_post
 
+    def clean_project_post(self):
+        """Allow project_post to accept all boolean type values"""
+        project_post = self.cleaned_data.get('project_post', True)
+        if project_post in ['True', 'true', True, 1, '1']:
+            project_post = True
+        elif project_post in ['False', 'false', False, 0, '0']:
+            project_post = False
+        self.cleaned_data['project_post'] = project_post
+        return project_post
+
     def clean_state(self):
         """Sets the state from a slug sent by the app"""
         slug = self.cleaned_data.get('state', '')
@@ -306,6 +323,19 @@ class PostForm(forms.Form):
                 network = Network.objects.get(uid=network)
                 self.cleaned_data['network'] = network
                 return network
+        return None
+
+    def clean_project(self):
+        """Sets the network from a uid sent by the app"""
+        project = self.cleaned_data.get('project', None)
+
+        if project:
+            if not Project.objects.filter(uid=project).exists():
+                raise forms.ValidationError(_("Invalid project"))
+            else:
+                project = Project.objects.get(uid=project)
+                self.cleaned_data['project'] = project
+                return project
         return None
 
     def clean_city(self):

@@ -578,6 +578,7 @@ class ProjectDuplicateView(BaseView):
             for sub_task in ToDo.sub_tasks.filter(content_uid=todo.uid):
                 old_sub_task_id = sub_task.uid
                 sub_task.pk = None
+                sub_task.status = ToDo.Status.OPEN.value
                 sub_task.title = sub_task.title + '(Copy)'
                 sub_task.save()
                 sub_task_uids.append(sub_task.uid)
@@ -590,6 +591,7 @@ class ProjectDuplicateView(BaseView):
             old_uid = todo.uid
             todo.pk = None
             todo.title = todo.title + '(Copy)'
+            todo.status = ToDo.Status.OPEN.value
             todo.save()
             todo = ToDo.all_objects.get(uid=todo.uid)
             project_todo_uid_maps[old_uid] = todo.uid
@@ -599,6 +601,7 @@ class ProjectDuplicateView(BaseView):
         # data = self.data.copy()
         project.pk = None
         project.name = project.name + '(Copy)'
+        project.status = Project.Status.ON_TRACK.value
         project.save()
         project = Project.objects.get(uid=project.uid)
 

@@ -849,6 +849,15 @@ class Transaction(models.Model):
 class NetworkCurrentPlan(models.Model):
     """Users current plan details."""
 
+    STRIPE = 'stripe'
+    APPSUMO = 'appsumo'
+    OTHER = 'other'
+    PAYMENT_SOURCE_CHOICES = (
+        (STRIPE, STRIPE),
+        (APPSUMO, APPSUMO),
+        (OTHER, OTHER),
+    )
+
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
     created = models.DateTimeField(default=datetime.utcnow)
@@ -878,6 +887,7 @@ class NetworkCurrentPlan(models.Model):
     subscription_cached = models.TextField(null=True, blank=True)
     renewal_frequency = models.CharField(max_length=20, null=True, blank=True)
     had_trial = models.BooleanField(default=False)
+    source = models.CharField(choices=PAYMENT_SOURCE_CHOICES, default=STRIPE, max_length=20)
 
     @property
     def status(self):
@@ -2416,6 +2426,15 @@ class UserSubscriptionPlan(models.Model):
 
 
 class CouponCode(models.Model):
+
+    STRIPE = 'stripe'
+    APPSUMO = 'appsumo'
+    OTHER = 'other'
+    COUPON_TYPE_CHOICES = (
+        (STRIPE, STRIPE),
+        (APPSUMO, APPSUMO),
+        (OTHER, OTHER),
+    )
     created = models.DateTimeField(default=datetime.utcnow)
     name = models.CharField(max_length=128, null=True)
     code = models.CharField(max_length=128, unique=True)
@@ -2431,6 +2450,7 @@ class CouponCode(models.Model):
     stripe_coupon_code = models.CharField(max_length=240)
     active = models.BooleanField(default=True)
     is_global = models.BooleanField(default=False)
+    coupon_type = models.CharField(choices=COUPON_TYPE_CHOICES, default=STRIPE, max_length=20)
 
     def get_percent_discount(self):
         stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -2481,3 +2501,4 @@ class CouponRedeem(models.Model):
     stripe_subscription_id = models.CharField(max_length=240, blank=True, null=True)
     network_plan = models.ForeignKey(NetworkCurrentPlan, related_name='coupon_redeemed', null=True, blank=True,
                                      on_delete=models.CASCADE)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='coupon_redeemed')

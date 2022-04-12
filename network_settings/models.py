@@ -2521,6 +2521,7 @@ class SubscriptionTemplate(models.Model):
         NULL = 0
         MONTHLY = 2
         YEARLY = 6
+        LIFETIME = 12
 
     class FeeTypes(CustomEnum):
         PER_SEAT = 0

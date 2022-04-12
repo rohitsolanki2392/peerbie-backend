@@ -2474,6 +2474,8 @@ class CouponCode(models.Model):
             return True
         return False
 
+    def activate(self, user):
+        return
 
     @staticmethod
     def get_stripe_coupons():

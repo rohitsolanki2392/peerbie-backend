@@ -20,6 +20,7 @@ from utils.views.docs import TermsConditionView, PrivacyPolicyView
 from utils.views.saml import saml_metadata_view
 from django.views.static import serve
 from django.urls import re_path
+from payments.views.payments import CouponVerifyView
 
 
 urlpatterns = [
@@ -46,6 +47,8 @@ urlpatterns = [
     path('', include('social_django.urls', namespace='social')),
     path('external/networks/<uuid:auth_key>', ExternalAPIView.as_view(),
          name='external-end-point'),
+    path('coupon_verify/<str:coupon_code>', CouponVerifyView.as_view(),
+         name='coupon-verify-code'),
 
 ]
 

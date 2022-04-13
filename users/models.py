@@ -225,6 +225,8 @@ class Profile(models.Model, CacheableMixin):
     class Sources(CustomEnum):
         PEERBIE = 0
         PARTNERSTACK = 1
+        APPSUMO = 2
+        EXTERNAL = 3
 
     def get_default_language():
         return Locale.objects.get(lcid='en-us')

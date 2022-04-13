@@ -46,6 +46,7 @@ from users.forms import ProfileForm, PeerPasswordResetForm, UserModel
 from users.tasks import create_user_identity_in_mongo, verify_email
 from devices.tasks import update_device_badge_count
 from geoip2.errors import AddressNotFoundError
+from payments.models import CouponCode
 
 
 class NoUnderscoreBeforeNumberCamelCaseJSONParser(CamelCaseJSONParser):
@@ -101,6 +102,7 @@ class UserDetailView(BaseView):
         work_email = self.data.get('work_email', None)
         work_phone = self.data.get('work_phone', None)
         partnerstack = self.data.get('partnerstack', None)
+        appsumo_code = self.data.get('appsumo', None)
 
         last_name = self.data.get('last_name', None)
         first_name = self.data.get('first_name', None)
@@ -142,6 +144,13 @@ class UserDetailView(BaseView):
             profile.gender = self.data.get('gender')
         if partnerstack:
             profile.source = Profile.Sources.PARTNERSTACK.value
+        elif appsumo_code and CouponCode.objects.filter(
+                code=appsumo_code, active=True, coupon_type='appsumo').exists():
+            code = CouponCode.objects.get(
+                code=appsumo_code, active=True,
+                coupon_type='appsumo')
+            code.activate(user)
+            profile.source = Profile.Sources.APPSUMO.value
         profile.save()
 
         # Change user network mute settings

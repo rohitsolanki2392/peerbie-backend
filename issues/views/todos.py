@@ -655,11 +655,15 @@ class ToDoDetailView(ToDoListView):
         # self.check_resource_ownership(todo)
         data = self.data
         todo_status = data.get('status')
+        outcome = data.get('outcome')
+
         elapsed_time = data.get('elapsed_time', None)
         if not todo_status:
             raise ErrorBadRequest('Please include status')
         if 'products' in data:
             data.pop('products')
+        if outcome:
+            data['outcome'] = ToDo.OutcomeTypes.from_slug(outcome)
 
         content_privacy = data.get('content_privacy', None)
         custom_privacy = data.get('custom_privacy', None)

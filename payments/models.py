@@ -1654,6 +1654,8 @@ class NetworkCurrentPlan(models.Model):
         if NetworkCurrentPlan.objects.filter(network=network).exists():
             return False
         coupon = CouponRedeem.objects.filter(user=network.admin).first()
+        if not coupon:
+            return False
         if coupon.network_plan:
             return False
         else:

@@ -47,7 +47,7 @@ urlpatterns = [
     path('', include('social_django.urls', namespace='social')),
     path('external/networks/<uuid:auth_key>', ExternalAPIView.as_view(),
          name='external-end-point'),
-    path('coupon_verify/<str:coupon_code>', CouponVerifyView.as_view(),
+    path('coupon_verify/<str:coupon_code>/', CouponVerifyView.as_view(),
          name='coupon-verify-code'),
 
 ]

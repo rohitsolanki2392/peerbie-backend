@@ -138,14 +138,18 @@ class BaseView(generics.GenericAPIView):
         e = datetime.now()
         print ((e - s).total_seconds(), "------------")
         if page is not None:
-            serializer = self.serializer_class(page, many=True, user=self.user, member=self.member, network=self.network)
+            serializer = self.serializer_class(
+                page, many=True, user=self.user, member=self.member,
+                network=self.network)
             s = datetime.now()
             d = serializer.data
             e = datetime.now()
             print ((e - s).total_seconds(), "------------")
             return self.get_paginated_response(d)
         else:
-            serializer = self.serializer_class(queryset, many=True, user=self.user, member=self.member, network=self.network)
+            serializer = self.serializer_class(
+                queryset, many=True, user=self.user, member=self.member,
+                network=self.network)
         return Response(serializer.data)
 
     def initial(self, request, *args, **kwargs):
@@ -198,14 +202,13 @@ class BaseView(generics.GenericAPIView):
             except:
                 raise ErrorBadRequest('Invalid Privacy Settings')
 
-        
         if request.user and request.user.is_authenticated:
             self.user = User.objects.select_related('profile', 'profile__image').get(id=request.user.id)
             if self.network:
-                if  Member.objects.filter(user=request.user, network=self.network).exists():
+                if Member.objects.filter(user=request.user, network=self.network).exists():
                     self.member = Member.objects.filter(
-                        user=request.user, network=self.network).select_related('network', 'user', "member_role").first()
-
+                        user=request.user,
+                        network=self.network).select_related('network', 'user', "member_role").first()
 
         return super(BaseView, self).initial(request, *args, **kwargs)
 
@@ -219,9 +222,8 @@ class BaseView(generics.GenericAPIView):
 
         try:
             user = self.user if self.user and self.user.is_authenticated else None
+            Logger.log(self, user=user)
         except:
             user = None
-        Logger.log(self, user=user)
-
 
         return super(BaseView, self).finalize_response(request, response, *args, **kwargs)

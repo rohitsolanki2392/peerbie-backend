@@ -1200,10 +1200,10 @@ class ToDo(models.Model, CacheableMixin):
         if self.assignee:
             data = UserSerializer(
                 self.assignee, property='simplified').data
-            # assignee_member = Member.objects.filter(
-            #     user=self.assignee, network=self.network).first()
-            # if assignee_member and assignee_member.manager:
-            #     data["manager"] = assignee_member.manager.user.username
+            assignee_member = self.network.member_network.filter(
+                user=self.assignee).first()
+            if assignee_member and assignee_member.manager:
+                data["manager"] = assignee_member.manager.user.username
         return data
 
     @property

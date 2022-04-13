@@ -1204,7 +1204,7 @@ class ToDo(models.Model, CacheableMixin):
             #     user=self.assignee, network=self.network).first()
             # if assignee_member and assignee_member.manager:
             #     data["manager"] = assignee_member.manager.user.username
-        return None
+        return data
 
     @property
     # @cached

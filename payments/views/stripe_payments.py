@@ -499,6 +499,7 @@ class ActiveTransactions(BaseView):
         if not self.network:
             raise ErrorBadRequest(_("Network is required"))
         self.user = request.user
+        print(self.network, self.user)
         current_plan = NetworkCurrentPlan.objects.filter(network=self.network).select_related('network', 'user').first()
         if not Member.objects.filter(network=self.network, user=self.user).exists():
             raise ErrorPermissions()
@@ -523,6 +524,8 @@ class ActiveTransactions(BaseView):
         if not network_uid:
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
+        if current_plan.is_appsumo:
+            raise ErrorBadRequest(_('Not supported for appsumo'))
         network = get_object_or_404(Network, uid=network_uid)
         stripe_coupon_code = None
         coupon_obj = None
@@ -755,6 +758,9 @@ class SubscriptionViews(BaseView):
             current_plan = NetworkCurrentPlan.objects.filter(network=network).first()
             active = False
             existing_plan = True
+            if current_plan:
+                if current_plan.is_appsumo:
+                    raise ErrorBadRequest(_('Not supported for appsumo'))
             try:
                 if current_plan and current_plan.get_subscription_from_stripe().get('status') in ['trialing', 'active']:
                     active = True

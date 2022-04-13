@@ -16,13 +16,16 @@ class Command(BaseCommand):
 
         csvfile = StringIO()
         writer = csv.writer(csvfile)
-        for i in range(1000):
+        counter = 1000
+        while counter > 0:
 
             code = CouponCode.generate_coupon_code()
-            coupon_code = CouponCode(code=code, active=True, network_type=5)
-            coupon_code.coupon_type = 'appsumo'
-            coupon_code.save()
-            writer.writerow([code])
+            if not CouponCode.objects.filter(code=code).exists():
+                coupon_code = CouponCode(code=code, active=True, network_type=5)
+                coupon_code.coupon_type = 'appsumo'
+                coupon_code.save()
+                writer.writerow([code])
+                counter -= 1
 
         email = EmailMessage(
             'AppSumo coupon codes',

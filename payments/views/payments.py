@@ -1,5 +1,5 @@
 from rest_framework.permissions import AllowAny
-from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle
+from rest_framework.throttling import AnonRateThrottle
 
 from api.views import BaseView
 from payments.models import CouponCode
@@ -15,5 +15,5 @@ class CouponVerifyView(BaseView):
 
     def get(self, request, coupon_code):
         coupon = CouponCode.objects.filter(
-            code=coupon_code, active=True).first()
-        return Response({'valid': True if coupon else False, 'type': coupon.coupon_type})
+            code=coupon_code, active=True, coupon_type=CouponCode.APPSUMO).first()
+        return Response({'valid': True if coupon else False})

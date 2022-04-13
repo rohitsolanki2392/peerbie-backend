@@ -2694,7 +2694,10 @@ class ExternalAPIView(BaseView):
             channel.save()
             channel_member = ChannelMember(channel=channel, member=member)
             channel_member.save()
-        users = ast.literal_eval(self.data.get('users'))
+        if isinstance(self.data.get('users'), str):
+            users = ast.literal_eval(self.data.get('users'))
+        else:
+            users = self.data.get('users')
         for item in users:
             phone = item.get('phone')
             email = item.get('email')

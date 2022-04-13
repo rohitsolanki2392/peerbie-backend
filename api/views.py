@@ -183,6 +183,8 @@ class BaseView(generics.GenericAPIView):
             self.data = request.data.copy()
         else:
             self.data = request.data.copy()
+        if not self.data:
+            self.data = request.data.copy()
 
         if 'content_privacy' in self.data:
             try:

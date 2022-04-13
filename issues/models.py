@@ -1196,7 +1196,15 @@ class ToDo(models.Model, CacheableMixin):
     # @cached
     def assigned_user(self):
         from users.serializers import UserSerializer
-        return UserSerializer(self.assignee, property='simplified').data if self.assignee else None
+        data = None
+        if self.assignee:
+            data = UserSerializer(
+                self.assignee, property='simplified').data
+            assignee_member = Member.objects.filter(
+                user=self.assignee, network=self.network).first()
+            if assignee_member and assignee_member.manager:
+                data["manager"] = assignee_member.manager.user.username
+        return None
 
     @property
     # @cached

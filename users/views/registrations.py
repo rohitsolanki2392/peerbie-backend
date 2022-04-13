@@ -29,6 +29,7 @@ from users.serializers import ProfileSerializer
 from networks.tasks import membership_verification_sms
 from rest_framework_simplejwt.tokens import RefreshToken
 from users.tasks import send_verification_email
+from payments.models import CouponCode
 
 
 logger = logging.getLogger('user registration')
@@ -89,8 +90,14 @@ class RegistrationView(BaseView):
         country = self.mapped_post_data.get('country', None)
         language = self.mapped_post_data.get('language', None)
         phone_number = self.mapped_post_data.get('phone_number', None)
+        appsumo_code = self.data.get('appsumo', None)
+        partnerstack = self.data.get('partnerstack', None)
         city = None
 
+        if not CouponCode.objects.filter(
+                code=appsumo_code, active=True,
+                coupon_type=CouponCode.APPSUMO).exists():
+            raise ErrorBadRequest(_("Invalid appsumo code"))
         if platform and platform not in platform_list:
             raise ErrorBadRequest(_("Specified platform is not found"))
 
@@ -117,6 +124,15 @@ class RegistrationView(BaseView):
         new_user.set_password(password)
         new_user.save()
         profile = Profile.objects.get(user=new_user)
+        if partnerstack:
+            profile.source = Profile.Sources.PARTNERSTACK.value
+        elif appsumo_code and CouponCode.objects.filter(
+                code=appsumo_code, active=True, coupon_type='appsumo').exists():
+            code = CouponCode.objects.get(
+                code=appsumo_code, active=True,
+                coupon_type='appsumo')
+            code.activate(new_user)
+            profile.source = Profile.Sources.APPSUMO.value
         logger.info("profile: %s", str(profile))
         # logger.info('user_agent :%s', user_agent)
 

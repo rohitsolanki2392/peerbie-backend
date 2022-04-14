@@ -1,5 +1,5 @@
 # from django.contrib.auth.models import User
-from django.contrib.postgres import fields
+# from django.contrib.postgres import fields
 from rest_framework import serializers
 from datetime import date, datetime
 
@@ -459,7 +459,9 @@ class NetworkSSOConfigSerializer(BaseSerializer, serializers.ModelSerializer):
         validated_data["created_by"] = self.context.get('request').user
         validated_data["network"] = Network.objects.filter(
             uid=self.context.get('view').kwargs.get('network_uid')).only('uid').first()
-        validated_data["attributes"] = {"attr_email": "name_id", "attr_username": "name_id", "attr_user_permanent_id": "name_id"}
+        validated_data["attributes"] = {
+            "attr_email": "name_id", "attr_username": "name_id",
+            "attr_user_permanent_id": "name_id"}
         instance = super().create(validated_data)
         return instance
 
@@ -476,7 +478,6 @@ class NetworkIdentityProviderUpdateSerializer(BaseSerializer, serializers.ModelS
     class Meta:
         model = IdentityProvider
         fields = ["config"]
-
 
 
 class ExternalChannelMemberSerializer(serializers.ModelSerializer, BaseSerializer):
@@ -496,7 +497,7 @@ class ExternalChannelMemberSerializer(serializers.ModelSerializer, BaseSerialize
         fields = ['uid', 'bio_line', 'formatted_role',
                   'state', 'user',
                   'channel_member_type', 'availability_status',
-                  'joined','expires', 'channel_member_type', 'joined',
+                  'joined', 'expires', 'channel_member_type', 'joined',
                   'channel_member_uid', 'member_type', 'access']
 
     @cached

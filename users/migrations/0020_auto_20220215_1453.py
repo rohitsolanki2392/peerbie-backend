@@ -7,8 +7,8 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('auth', '0012_user_relationships'),
-        ('users', '0019_profile_source'),
+        ('users', '0018_auto_20220131_1300'),
+
     ]
 
     operations = [

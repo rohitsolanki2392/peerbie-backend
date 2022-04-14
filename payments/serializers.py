@@ -59,7 +59,7 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
         model = NetworkCurrentPlan
         fields = ('uid', 'start_date', 'renewable_date', 'network', 'number_of_seats',
                   'subscription_plan', 'trial_end', 'cancel_at', 'purchased_plan',
-                  'status')
+                  'status', 'source')
 
     def get_network(self, obj):
         if obj.network_id:
@@ -92,6 +92,8 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
         return obj.get_subscription_summarized(update=False, use_cached=True)
 
     def get_status(self, obj):
+        if obj.is_appsumo:
+            return 'active'
         data = obj.get_subscription_summarized(update=False, use_cached=True) or {}
         return data.get('status')
 
@@ -116,7 +118,7 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
 
     class Meta:
         model = NetworkCurrentPlan
-        fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network',
+        fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network', 'source',
                   'subscription_plan', 'trial_end', 'invoice', 'cancelled', 'canceled_at', 'is_cancelled',
                   'payment_method', 'cancel_at', 'subscription_stripe_data', 'purchased_plan', 'status')
 
@@ -173,6 +175,8 @@ class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
         return obj.subscription_created_date != obj.termination_request_date
 
     def get_status(self, obj):
+        if obj.is_appsumo:
+            return 'active'
         data = obj.get_subscription_summarized(update=False, use_cached=True) or {}
         return data.get('status')
 

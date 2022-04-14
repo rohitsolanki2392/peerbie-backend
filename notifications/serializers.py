@@ -58,7 +58,9 @@ class InAppNotificationSerializer(BaseModelSerializer):
             'public': obj.public,
             'content_uid': obj.content_uid,
             'parent_type': self.get_parent_type(obj),
-            'parent_uid': self.get_parent_uid(obj)
+            'parent_uid': self.get_parent_uid(obj),
+            'parent_comment_uid': str(obj.content.get_parent.uid)
+            if getattr(obj.content, 'get_parent', None) else None
         }
 
     @cached

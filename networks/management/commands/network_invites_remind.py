@@ -1,0 +1,44 @@
+"""Module includes management command that send network invite reminder for user."""
+import logging
+
+from django.core.management.base import BaseCommand
+from datetime import datetime, timedelta
+
+from generic.models import Invite
+from networks.models import Member
+from networks.tasks import send_reminder_invite_email
+from django.core.mail import EmailMessage, send_mail
+
+
+class Command(BaseCommand):
+    """Command baseclass."""
+    # 0 5 1 * * At 05:00 on day-of-month 1..
+    # 0 5 * * 0 At 00:00 on At 05:00 on Sunday.
+    # 0 5 * * * At 05:00.
+    """ 
+        0 5 * * * /home/peerbie/.venv/backend/bin/python2.7 /home/peerbie/backend/manage.py  network_invites_remind
+
+    """
+
+    help = """
+        Send Activity Status Email for new users.
+        """
+
+    def handle(self, *args, **kwargs):
+        """Handle that runs management command."""
+        logger = logging.getLogger('main')
+        actions = 'Network Invite Emails Sending Started {0}'.format(datetime.now().strftime("%d %B %Y, %H:%M:%S %p"))
+        logger.debug(actions)
+        invites = Invite.objects.filter(context=Invite.ContextTypes.NETWORK.value, state=Invite.States.ACTIVE.value)
+        for i in invites:
+            if i.user:
+                member = Member.objects.filter(network=i.context_id, user=i.user).first()
+                send_reminder_invite_email(member)
+        logger.debug('Invite Reminder Emails Sending Complete')
+        send_mail(
+            'Promo emails report {0}'.format(datetime.now().strftime("%d %B %Y")),
+            actions,
+            'no-reply@peerbie.com',
+            ['sudheerkdty@gmail.com'],
+            fail_silently=True,
+        )

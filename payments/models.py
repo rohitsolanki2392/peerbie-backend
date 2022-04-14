@@ -1569,6 +1569,8 @@ class NetworkCurrentPlan(models.Model):
 
     def manage_plan(self, seats_count, subscription_template, subscription_period,
                     payment_id=None, coupon_code=None):
+        if self.is_appsumo:
+            return ["Not supported for appsumo"]
         actions = []
         payment_id = payment_id or True
         response = None
@@ -1646,6 +1648,27 @@ class NetworkCurrentPlan(models.Model):
             except InvalidRequestError:
                 return False
         return False
+
+    @classmethod
+    def create_appsumo_subscription(cls, network):
+        if NetworkCurrentPlan.objects.filter(network=network).exists():
+            return False
+        coupon = CouponRedeem.objects.filter(user=network.admin).first()
+        if not coupon:
+            return False
+        if coupon.network_plan:
+            return False
+        else:
+            plan = NetworkCurrentPlan.objects.create(network=network,
+                user=network.admin,  number_of_seats=coupon.seats, source=NetworkCurrentPlan.APPSUMO,
+                renewal_frequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value)
+            coupon.network_plan = plan
+            coupon.save()
+            return plan
+
+    @property
+    def is_appsumo(self):
+        return self.source == self.APPSUMO
 
 
 @task
@@ -2475,7 +2498,14 @@ class CouponCode(models.Model):
         return False
 
     def activate(self, user):
-        return
+        if self.active:
+
+            self.active = False
+            self.save()
+            redeem = CouponRedeem.objects.create(
+                user=user, coupon=self, seats=4,
+                renewal_freequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value)
+            return redeem
 
     @staticmethod
     def get_stripe_coupons():

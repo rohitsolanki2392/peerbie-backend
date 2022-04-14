@@ -76,6 +76,7 @@ class CommentSerializer(BaseModelSerializer):
         data.update({
             'my_relations': self.get_my_relations(obj),
             'text': obj.text,
+            'reply_count': len(obj.get_children([])) if not obj.parent else 0
 
         })
 
@@ -93,8 +94,8 @@ class CommentSerializer(BaseModelSerializer):
                 'hashtags': self.get_tags(obj),
                 'attachment_details': obj.attachment_details,
                 'like_count': obj.likes.count(),
-                'children_count': obj.children.count(),
-                'children': self.get_children(obj),
+                # 'children_count': obj.children.count(),
+                # 'children': self.get_children(obj),
                 'user': self.get_user(obj),
                 'view_count': obj.visited_users.all().count()
 

@@ -482,7 +482,6 @@ class NetworkIdentityProviderUpdateSerializer(BaseSerializer, serializers.ModelS
 class ExternalChannelMemberSerializer(serializers.ModelSerializer, BaseSerializer):
 
     bio_line = serializers.CharField(source='member.bio_line')
-    favorite_id = serializers.CharField(source='member.folder_id')
     formatted_role = serializers.JSONField(source='member.formatted_role')
     joined = serializers.CharField(source='member.joined')
     channel_member_type = serializers.CharField(source='member_type')

@@ -81,7 +81,7 @@ from folders.models import Folder, ToDoList
 from issues.models import Product, Project, ToDo, Issue, Customer
 from payments.models import NetworkCurrentPlan
 
-from networks.serializers import NetworkSerializer, MemberBaseSerializer, ChannelMemberSerializer
+from networks.serializers import NetworkSerializer, MemberBaseSerializer, ExternalChannelMemberSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
 from posts.serializers import CategorySerializer
 from issues.serializers import ProductSerializer, ProjectSerializer
@@ -2742,4 +2742,4 @@ class ExternalAPIView(BaseView):
                 channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
                 channel_members.append(channel_member)
 
-        return Response({'status': 'success', 'result': [ChannelMemberSerializer(channel_members, many=True).data]})
+        return Response({'status': 'success', 'result': [ExternalChannelMemberSerializer(channel_members, many=True).data]})

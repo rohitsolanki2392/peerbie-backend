@@ -476,3 +476,42 @@ class NetworkIdentityProviderUpdateSerializer(BaseSerializer, serializers.ModelS
     class Meta:
         model = IdentityProvider
         fields = ["config"]
+
+
+
+class ExternalChannelMemberSerializer(serializers.ModelSerializer, BaseSerializer):
+
+    bio_line = serializers.CharField(source='member.bio_line')
+    favorite_id = serializers.CharField(source='member.folder_id')
+    formatted_role = serializers.JSONField(source='member.formatted_role')
+    joined = serializers.CharField(source='member.joined')
+    channel_member_type = serializers.CharField(source='member_type')
+    channel_member_uid = serializers.CharField(source='uid')
+    availability_status = serializers.CharField(source='member.availability_status')
+    user = serializers.SerializerMethodField(method_name='get_user')
+    expires = serializers.CharField(source='member.expires')
+    access = serializers.CharField(source='channel.access')
+
+    class Meta:
+        model = ChannelMember
+        fields = ['uid', 'bio_line', 'formatted_role',
+                  'state', 'user',
+                  'channel_member_type', 'availability_status',
+                  'joined','expires', 'channel_member_type', 'joined',
+                  'channel_member_uid', 'member_type', 'access']
+
+    @cached
+    def get_member_role(self, obj):
+        data = {}
+        if obj.member.member_role:
+            data = obj.member.member_role.role.summarized_for_user(obj.member.user, obj.member)
+        data['info'] = obj.member.role_details
+        return data
+
+    # @cached
+    # def get_access(self, obj):
+    #     return Channel.AccessTypes.to_slug(obj.channel.access)
+
+    @cached
+    def get_user(self, obj):
+        return UserSerializer(obj.member.user, network=obj.member.network, user=obj.member.user).data

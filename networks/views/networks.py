@@ -2667,10 +2667,10 @@ class ExternalAPIView(BaseView):
     def post(self, request, auth_key):
         network = Network.objects.filter(external_link_key=auth_key).first()
         if not network:
-            raise ErrorBadRequest()
+            return Response({'status': 'failed', 'message': 'Invalid key'})
         network_name = self.data.get('network', None)
         if network.name != network_name:
-            raise ErrorBadRequest()
+            return Response({'status': 'failed', 'message': "Key and Network doesn't match"})
         # Expect data like this
         # {
         #     "name": "Network Name",
@@ -2737,6 +2737,9 @@ class ExternalAPIView(BaseView):
             if not ChannelMember.objects.filter(channel=channel, member=member).exists():
                 channel_member = ChannelMember(channel=channel, member=member)
                 channel_member.save()
+                channel_members.append(channel_member)
+            else:
+                channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
                 channel_members.append(channel_member)
 
         return Response({'status': 'success', 'result': [ChannelMemberSerializer(channel_members, many=True).data]})

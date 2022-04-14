@@ -81,7 +81,7 @@ from folders.models import Folder, ToDoList
 from issues.models import Product, Project, ToDo, Issue, Customer
 from payments.models import NetworkCurrentPlan
 
-from networks.serializers import NetworkSerializer, MemberBaseSerializer
+from networks.serializers import NetworkSerializer, MemberBaseSerializer, ExternalChannelMemberSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
 from posts.serializers import CategorySerializer
 from issues.serializers import ProductSerializer, ProjectSerializer
@@ -2667,10 +2667,10 @@ class ExternalAPIView(BaseView):
     def post(self, request, auth_key):
         network = Network.objects.filter(external_link_key=auth_key).first()
         if not network:
-            raise ErrorBadRequest()
+            return Response({'status': 'failed', 'message': 'Invalid key'})
         network_name = self.data.get('network', None)
         if network.name != network_name:
-            raise ErrorBadRequest()
+            return Response({'status': 'failed', 'message': "Key and Network doesn't match"})
         # Expect data like this
         # {
         #     "name": "Network Name",
@@ -2679,6 +2679,7 @@ class ExternalAPIView(BaseView):
         #              {"phone": "phone", "email": "email", "name": "name"}]
         # }
         channel_name = self.data.get('channel', None)
+        channel_members = []
         member = Member.objects.filter(user=network.admin, network=network).first()
         if not member:
             raise ErrorBadRequest()
@@ -2694,7 +2695,11 @@ class ExternalAPIView(BaseView):
             channel.save()
             channel_member = ChannelMember(channel=channel, member=member)
             channel_member.save()
-        users = ast.literal_eval(self.data.get('users'))
+            channel_members.append(channel_member)
+        if isinstance(self.data.get('users'), str):
+            users = ast.literal_eval(self.data.get('users'))
+        else:
+            users = self.data.get('users')
         for item in users:
             phone = item.get('phone')
             email = item.get('email')
@@ -2732,5 +2737,9 @@ class ExternalAPIView(BaseView):
             if not ChannelMember.objects.filter(channel=channel, member=member).exists():
                 channel_member = ChannelMember(channel=channel, member=member)
                 channel_member.save()
+                channel_members.append(channel_member)
+            else:
+                channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
+                channel_members.append(channel_member)
 
-        return Response({'status': 'success'})
+        return Response({'status': 'success', 'result': [ExternalChannelMemberSerializer(channel_members, many=True).data]})

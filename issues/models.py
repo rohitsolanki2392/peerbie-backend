@@ -753,7 +753,8 @@ class Product(models.Model, CacheableMixin):
         self.arrow_indicator = {
             "open": 2 if current_open_count == prev_open_count else int(current_open_count > prev_open_count),
             "fixed": 2 if current_fixed_count == prev_fixed_count else int(current_fixed_count > prev_fixed_count),
-            "in_progress": 2 if in_progress_current == in_progress_prev else int(in_progress_current > in_progress_prev),
+            "in_progress": 2 if in_progress_current == in_progress_prev else
+            int(in_progress_current > in_progress_prev),
             "closed": 2 if closed_current == closed_prev else int(closed_current > closed_prev),
             "pool": 2 if pool_current == pool_prev else int(pool_current > pool_prev),
             "released": 2 if release_current == release_prev else int(release_current > release_prev)
@@ -1112,6 +1113,22 @@ class ToDo(models.Model, CacheableMixin):
         indexes = [models.Index(fields=['network'])]
 
     @property
+    def reset(self):
+        self.created = self.open_date = self.modified = datetime.now()
+        self.closed_date = None
+        self.start_time = None
+        self.paused_time = None
+        self.outcome = OutcomeTypes.NONE.value
+        self.estimated_time = None
+        self.closed_date = None
+        self.paused_date = None
+        self.in_progress_date = None
+        self.estimate = None
+        self.elapsed_time = None
+        self.development_time = None
+        return self
+
+    @property
     def my_relations(self):
         return {
             'rsvp': getattr(self, 'rel_rsvp', None),
@@ -1196,7 +1213,15 @@ class ToDo(models.Model, CacheableMixin):
     # @cached
     def assigned_user(self):
         from users.serializers import UserSerializer
-        return UserSerializer(self.assignee, property='simplified').data if self.assignee else None
+        data = None
+        if self.assignee:
+            data = UserSerializer(
+                self.assignee, property='simplified').data
+            assignee_member = self.network.member_network.filter(
+                user=self.assignee).first()
+            if assignee_member and assignee_member.manager:
+                data["manager"] = assignee_member.manager.user.username
+        return data
 
     @property
     # @cached
@@ -1595,7 +1620,7 @@ class ToDo(models.Model, CacheableMixin):
             elif self.one_off:
                 dues = (self.closed_date - self.one_off).days
             if dues > 0:
-                return max(1-(dues*0.1), 0.1)
+                return max(1 - (dues * 0.1), 0.1)
         except Exception as e:
             logger.exception(str(e))
         return 1

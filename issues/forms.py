@@ -1157,6 +1157,11 @@ class ToDoForm(forms.Form):
         else:
             cleaned_data['repeat_freequency'] = 0
 
+        if 'outcome' in cleaned_data:
+            cleaned_data['outcome'] = ToDo.OutcomeTypes.from_slug(cleaned_data['outcome'])
+        else:
+            cleaned_data['outcome'] = 0
+
         return cleaned_data
 
     def copy_values(self, todo):

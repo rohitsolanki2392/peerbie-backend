@@ -2,6 +2,7 @@
 import pika
 import json
 import sys
+import logging
 # from functools import reduce
 
 # from django.urls import reverse
@@ -25,7 +26,7 @@ from django.utils.log import getLogger
 # from generic.models import Comment
 from issues.models import ToDo
 
-logger = getLogger('custom_messages')
+loger = logging.getLogger('commands')
 
 
 class Command(BaseCommand):

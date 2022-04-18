@@ -38,16 +38,18 @@ class Command(BaseCommand):
             queryset = ToDo.objects.filter(status=ToDo.Status.OPEN.value).filter(
                 Q(estimated_time__range=[time_start, time_end]) |
                 Q(start_time__range=[time_start, time_end]))
+
             if queryset.exists():
+                parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+                connection = pika.BlockingConnection(parameters)
+                channel = connection.channel()
+                channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
                 for todo in queryset:
                     if todo.assignee:
                         user = todo.assignee
                     else:
                         user = todo.user
-                    parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
-                    connection = pika.BlockingConnection(parameters)
 
-                    channel = connection.channel()
                     message = _("%(user)s, you have a task coming in 10 mins!" % {
                         "user": user.profile.get_full_name})
                     body = json.dumps({
@@ -56,9 +58,8 @@ class Command(BaseCommand):
                         "message2": "",
                         "slug": "upcoming-tasks",
                         "networkId": str(todo.network_id)})
-                    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
                     channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
-                    connection.close()
+                connection.close()
 
             # for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
             #         local_time=ConvertToTimezone(Now(), 'timezone')).filter(

@@ -76,7 +76,8 @@ class CommentSerializer(BaseModelSerializer):
         data.update({
             'my_relations': self.get_my_relations(obj),
             'text': obj.text,
-            'reply_count': len(obj.get_children([])) if not obj.parent else 0
+            'reply_count': len(obj.get_children([])) if not obj.parent else 0,
+            'unread_count': self.get_unread_message_count(obj)
 
         })
 
@@ -100,6 +101,14 @@ class CommentSerializer(BaseModelSerializer):
                 'view_count': obj.visited_users.all().count()
 
                 }
+
+    def get_unread_message_count(self, obj):
+        count = 0
+        if not obj.parent_id:
+            for child in obj.get_children([]):
+                if self.user not in child.visited_users.all():
+                    count += 1
+        return count
 
     @cached
     def get_parent(self, obj):

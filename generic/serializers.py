@@ -104,10 +104,10 @@ class CommentSerializer(BaseModelSerializer):
 
     def get_unread_message_count(self, obj):
         count = 0
-        if not obj.parent_id:
-            for child in obj.get_children([]):
-                if self.user not in child.visited_users.all():
-                    count += 1
+        # if not obj.parent_id:
+        #     for child in obj.get_children([]):
+        #         if self.user not in child.visited_users.all():
+        #             count += 1
         return count
 
     @cached

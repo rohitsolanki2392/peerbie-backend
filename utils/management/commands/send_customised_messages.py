@@ -20,7 +20,7 @@ from datetime import datetime, timedelta
 # from users.models import Profile
 # from networks.models import Member, UserActivityLog
 # from dateutil.relativedelta import relativedelta
-from django.utils.log import getLogger
+#from django.utils.log import getLogger
 
 # from folders.models import ToDoList
 # from generic.models import Comment

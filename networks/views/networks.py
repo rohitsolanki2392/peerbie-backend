@@ -2677,7 +2677,7 @@ class UserDailyMessageListView(BaseView):
                     "type": "custom-message", "message": message,
                     "userId": user.id,
                     "message2": "",
-                    "task_time": task_time,
+                    "task_time": str(task_time),
                     "slug": "upcoming-tasks",
                     "networkId": str(network_uid)}))
             body['results'] = result

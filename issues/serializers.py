@@ -53,6 +53,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     section_count = serializers.SerializerMethodField()
     total_estimate_time = serializers.SerializerMethodField()
     total_elapsed_time = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
 
     class Meta:
         """Defining serializer meta data."""
@@ -63,6 +64,10 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network or obj.network, user=obj.user).data
+
+    @cached
+    def get_status(self, obj):
+        return obj.Status.to_slug(obj.status)
 
     # @cached
     def todos(self, obj):

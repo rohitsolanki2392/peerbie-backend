@@ -93,8 +93,7 @@ class RegistrationView(BaseView):
         appsumo_code = self.data.get('appsumo', None)
         partnerstack = self.data.get('partnerstack', None)
         city = None
-
-        if not CouponCode.objects.filter(
+        if appsumo_code and not CouponCode.objects.filter(
                 code=appsumo_code, active=True,
                 coupon_type=CouponCode.APPSUMO).exists():
             raise ErrorBadRequest(_("Invalid appsumo code"))

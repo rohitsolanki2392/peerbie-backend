@@ -2658,6 +2658,29 @@ class UserDailyMessageListView(BaseView):
                 message2 = _("%(user)s, good night!") % {"user": profile.get_full_name}
                 body = {"type": "custom-message", "message": message,
                         "message2": message2, "slug": "tomorrow-tasks"}
+        time_start = datetime.now()
+        time_end = time_start + timedelta(minutes=10)
+        queryset = ToDo.objects.filter(
+            Q(network=member.network, status=ToDo.Status.OPEN.value),
+            Q(user=user) | Q(assignee=user)).filter(
+            Q(estimated_time__range=[time_start, time_end]) |
+            Q(start_time__range=[time_start, time_end]))
+
+        if queryset.exists():
+            for todo in queryset:
+                task_time = todo.start_time
+                if not task_time:
+                    task_time = todo.estimated_time
+                message = _("%(user)s, you have a task coming in 10 mins!" % {
+                    "user": user.profile.get_full_name})
+                body.append(json.dumps({
+                    "type": "custom-message", "message": message,
+                    "userId": user.id,
+                    "message2": "",
+                    "task_time": task_time,
+                    "slug": "upcoming-tasks",
+                    "networkId": str(network_uid)}))
+
         return JsonResponse({"data": body}, status=200)
 
 

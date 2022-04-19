@@ -62,6 +62,7 @@ class Command(BaseCommand):
                 todo.set_one_off
                 if not ToDo.objects.filter(title=todo.title, user=todo.user, repeat_time__date=todo.repeat_time.date()):
                     todo.pk = None
+                    todo.reset
                     todo.created = todo.open_date = todo.modified = datetime.now()
                     todo.number_of_opens += 1
                     todo.closed_date = None

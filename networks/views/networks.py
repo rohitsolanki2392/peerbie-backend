@@ -2665,7 +2665,7 @@ class UserDailyMessageListView(BaseView):
             Q(user=user) | Q(assignee=user)).filter(
             Q(estimated_time__range=[time_start, time_end]) |
             Q(start_time__range=[time_start, time_end]))
-
+        result = []
         if queryset.exists():
             for todo in queryset:
                 task_time = todo.start_time
@@ -2673,13 +2673,14 @@ class UserDailyMessageListView(BaseView):
                     task_time = todo.estimated_time
                 message = _("%(user)s, you have a task coming in 10 mins!" % {
                     "user": user.profile.get_full_name})
-                body.append(json.dumps({
+                result.append(json.dumps({
                     "type": "custom-message", "message": message,
                     "userId": user.id,
                     "message2": "",
                     "task_time": task_time,
                     "slug": "upcoming-tasks",
                     "networkId": str(network_uid)}))
+            body['results'] = result
 
         return JsonResponse({"data": body}, status=200)
 

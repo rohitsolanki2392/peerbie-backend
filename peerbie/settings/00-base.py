@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'utils',
     'reports',
     # 'django_model_changes',
+    'oauth2_provider',
 ]
 
 MIDDLEWARE = [
@@ -112,6 +113,7 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework.authentication.SessionAuthentication',
         'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'oauth2_provider.contrib.rest_framework.OAuth2Authentication',
     ),
     'DEFAULT_RENDERER_CLASSES': (
         'djangorestframework_camel_case.render.CamelCaseJSONRenderer',
@@ -516,7 +518,7 @@ BASE_URL = "https://api.peerbie.com"
 WEB_URL = "https://my.peerbie.com"
 
 
-# Overriding pipeline to skip user auto registration 
+# Overriding pipeline to skip user auto registration
 
 
 SOCIAL_AUTH_PIPELINE = (

@@ -386,11 +386,14 @@ def send_email_re_verify_mail(username, email, language='tr'):
     msg.content_subtype = 'html'
     msg.send()
 
+
 @task
 def verify_email(user_id):
     """Verify email of a user."""
     Profile.objects.filter(user__id=user_id).update(email_verified=True)
 
+
+# @task
 def send_verification_email(context, email):
     from_email = 'no-reply@peerbie.com'
 

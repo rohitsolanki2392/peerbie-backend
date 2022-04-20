@@ -261,7 +261,7 @@ class PreSignUpView(BaseView):
                 'peerbie_url': peerbie_url,
                 'footer': _("Sent by Peerbie app %(email)s ") % {'email': 'hello@peerbie.com'},
             }
-            send_verification_email.delay(context, email)
+            send_verification_email(context, email)
             return Response({'status': 'success'})
 
 

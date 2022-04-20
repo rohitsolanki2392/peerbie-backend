@@ -885,7 +885,7 @@ class NetworkCreateForm(forms.Form):
 
             for post in PostCategory.objects.filter(slug__in=[
                     'general', 'events', 'announcements',
-                    'questions' 'meeting', 'status']):
+                    'questions' 'meeting', 'status', 'project']):
                 network.post_category.add(post)
 
             for service in Service.objects.filter(slug__in=[
@@ -966,7 +966,7 @@ class NetworkCreateForm(forms.Form):
         if network.sub_type == float('5.8'):
             network.post_category.set(PostCategory.objects.filter(slug__in=[
                 'announcements', 'i-need-help', 'new-goods-warehouse',
-                'suspicious-person', 'help-customer']))
+                'suspicious-person', 'help-customer', 'project']))
             network.service.set(Service.objects.filter(slug__in=[
                 'add-customer', 'add-issue', 'add-task', 'event', 'post',
                 'question', 'recommend', 'video-conference']))

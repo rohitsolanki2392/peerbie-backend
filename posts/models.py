@@ -887,6 +887,7 @@ class Post(GeoObject, CacheableMixin):
         }
         if self.project:
             data['project'] = ProjectSerializer(instance=self.project).data
+            data['project']['network'] = str(self.network_id)
         return data
 
 

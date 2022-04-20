@@ -838,7 +838,7 @@ class Project(models.Model, CacheableMixin):
 
     @property
     def get_channel(self):
-        return {'uid': self.channel_id, 'name': self.channel.name} if self.channel_id else None
+        return {'uid': str(self.channel_id), 'name': self.channel.name} if self.channel_id else None
 
     @property
     def formatted_custom_privacy(self):

@@ -60,7 +60,7 @@ class Command(BaseCommand):
                         "type": "custom-message", "message": message,
                         "userId": user.id,
                         "message2": "",
-                        "task_time": task_time,
+                        "task_time": str(task_time),
                         "slug": "upcoming-tasks",
                         "networkId": str(todo.network_id)})
                     channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)

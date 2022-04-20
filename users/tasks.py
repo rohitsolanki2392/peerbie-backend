@@ -395,9 +395,13 @@ def verify_email(user_id):
 
 # @task
 def send_verification_email(context, email):
-    from_email = 'no-reply@peerbie.com'
+    try:
+        from_email = 'no-reply@peerbie.com'
 
-    message = get_template('email/email_otp.html').render(context)
-    msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
-    msg.content_subtype = 'html'
-    msg.send()
+        message = get_template('email/email_otp.html').render(context)
+        msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
+        msg.content_subtype = 'html'
+        msg.send()
+        return {"status": "success", "message": "Email sent successfully"}
+    except Exception as e:
+        return {"status": "failed", "message": e.msg}

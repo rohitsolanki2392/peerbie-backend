@@ -1119,6 +1119,7 @@ class ToDo(models.Model, CacheableMixin):
         self.start_time = None
         self.paused_time = None
         self.outcome = self.OutcomeTypes.NONE.value
+        self.status = self.Status.OPEN.value
         self.estimated_time = None
         self.closed_date = None
         self.paused_date = None

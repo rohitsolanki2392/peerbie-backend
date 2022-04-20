@@ -63,11 +63,11 @@ class Command(BaseCommand):
                 if not ToDo.objects.filter(title=todo.title, user=todo.user, repeat_time__date=todo.repeat_time.date()):
                     todo.pk = None
                     todo.reset
-                    todo.created = todo.open_date = todo.modified = datetime.now()
+                    # todo.created = todo.open_date = todo.modified = datetime.now()
                     todo.number_of_opens += 1
-                    todo.closed_date = None
+                    # todo.closed_date = None
                     todo.save()
-                    todo.status = ToDo.Status.OPEN.value
+                    # todo.status = ToDo.Status.OPEN.value
                 todo.saved_from = 'create_repeated_todos/ln:65'
                 todo.save()
 

@@ -5,6 +5,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.urls import include, path
 from django.views.generic import TemplateView
+from django.contrib.auth import views as auth_views
 
 from rest_framework.documentation import include_docs_urls
 
@@ -50,7 +51,8 @@ urlpatterns = [
     path('coupon_verify/<str:coupon_code>/', CouponVerifyView.as_view(),
          name='coupon-verify-code'),
     path('oauth2/', include('oauth2_provider.urls', namespace='oauth2_provider')),
-
+    path('accounts/login/', auth_views.LoginView.as_view()),
+    path('accounts/logout/', auth_views.LogoutView.as_view()),
 ]
 
 

@@ -54,6 +54,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     total_estimate_time = serializers.SerializerMethodField()
     total_elapsed_time = serializers.SerializerMethodField()
     status = serializers.SerializerMethodField()
+    outcome_counts = serializers.SerializerMethodField()
 
     class Meta:
         """Defining serializer meta data."""
@@ -116,18 +117,17 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
     @cached
     def get_open_count(self, obj):
         return self.todos(obj).filter(status=Issue.Status.OPEN.value).count()
-        # uids = None
-        # if getattr(obj, 'user_items', None):
-        #     uids = obj.user_items.split(', ')
-        # else:
-        #     obj = Project.objects.filter(uid=obj.uid).annotate_for_user(self.user).first()
-        #     if getattr(obj, 'user_items', None):
-        #         uids = obj.user_items.split(', ')
-        # if uids:
-        #     return Issue.objects.filter(uid__in=uids, status=Issue.Status.OPEN.value).count()
-        # else:
-        #     return self.issues(obj).filter(status=Issue.Status.OPEN.value).count()
-        # return 0
+
+    @cached
+    def get_outcome_counts(self, obj):
+        todos = self.todos(obj)
+        return {
+            "happy": todos.filter(outcome=ToDo.OutcomeTypes.HAPPY.value).count(),
+            "sad": todos.filter(outcome=ToDo.OutcomeTypes.SAD.value).count(),
+            "neutral": todos.filter(outcome=ToDo.OutcomeTypes.NEUTRAL.value).count(),
+
+
+        }
 
 
 class BaseIssueSerializer(BaseModelSerializer):

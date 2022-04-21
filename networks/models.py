@@ -364,6 +364,9 @@ class Network(GeoObject, CacheableMixin):
         from network_settings.models import SubscriptionTemplate
         from payments.models import NetworkCurrentPlan
         if self.admin:
+            current_plan = NetworkCurrentPlan.create_f2s6_subscription(self)
+            if current_plan:
+                return current_plan
             current_plan = NetworkCurrentPlan.create_appsumo_subscription(self)
             if current_plan:
                 return current_plan

@@ -49,6 +49,7 @@ urlpatterns = [
          name='external-end-point'),
     path('coupon_verify/<str:coupon_code>/', CouponVerifyView.as_view(),
          name='coupon-verify-code'),
+    path('oauth2/', include('oauth2_provider.urls', namespace='oauth2_provider')),
 
 ]
 

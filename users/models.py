@@ -227,6 +227,7 @@ class Profile(models.Model, CacheableMixin):
         PARTNERSTACK = 1
         APPSUMO = 2
         EXTERNAL = 3
+        F26 = 4
 
     def get_default_language():
         return Locale.objects.get(lcid='en-us')

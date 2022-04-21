@@ -91,6 +91,8 @@ class RegistrationView(BaseView):
         language = self.mapped_post_data.get('language', None)
         phone_number = self.mapped_post_data.get('phone_number', None)
         appsumo_code = self.data.get('appsumo', None)
+        f6s_code = self.data.get('f6s_code', None)
+        payment_method = self.data.get('payment_method', None)
         partnerstack = self.data.get('partnerstack', None)
         city = None
         if appsumo_code and not CouponCode.objects.filter(
@@ -132,6 +134,16 @@ class RegistrationView(BaseView):
                 coupon_type='appsumo')
             code.activate(new_user)
             profile.source = Profile.Sources.APPSUMO.value
+        elif f6s_code and payment_method:
+            code = CouponCode.objects.get(
+                code=f6s_code, active=True,
+                coupon_type=CouponCode.F6S)
+            if code:
+                success, response = code.activate(new_user, payment_method)
+                profile.source = Profile.Sources.F26.value
+                if not success:
+                    raise ErrorBadRequest(_(response))
+
         logger.info("profile: %s", str(profile))
         # logger.info('user_agent :%s', user_agent)
 

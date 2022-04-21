@@ -127,7 +127,9 @@ class NetworkPlanAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         from network_settings.models import SubscriptionTemplate
-        if 'subscription_template' in form.changed_data:
+        if obj.is_appsumo:
+            messages.info(request, "This is a appsumo applied network changes wont be reflected in stripe")
+        elif 'subscription_template' in form.changed_data:
             parsed_subscription = obj.get_parsed_subscription()
             # parsed_subscription = obj.get_plan_if_multiple(subscription)
             subscription_period = SubscriptionTemplate.RenewalFreequencies.MONTHLY.to_slug(
@@ -226,6 +228,15 @@ class CouponAdmin(admin.ModelAdmin):
     list_display = ['code', 'name', 'network_type', 'country', 'active', 'expiry']
     autocomplete_fields = ["network", "country"]
     form = CouponCodeAdminForm
+    fieldsets = (
+        ('Basic', {
+            'fields': ['name', 'code', 'stripe_coupon_code', 'network', 'network_type',
+                       'country', 'expiry', 'active', 'is_global']
+        }),
+        ('Advanced Details', {
+            'fields': ['coupon_type', 'coupon_category', 'subscription_template', 'payment_required',
+                       'seats', 'renewal_freequency']})
+    )
 
 
 admin.site.register(Reward, RewardsAdmin)

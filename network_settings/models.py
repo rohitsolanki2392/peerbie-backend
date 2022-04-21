@@ -3030,10 +3030,20 @@ class SubscriptionTemplate(models.Model):
         if data.get('year'):
             return data.get('year').get('id')
 
+    def get_yearly_price_amount(self):
+        data = self.get_prices()
+        if data.get('year'):
+            return data.get('year').get('amount')
+
     def get_monthly_price_id(self):
         data = self.get_prices()
         if data.get('month'):
             return data.get('month').get('id')
+
+    def get_monthly_price_amount(self):
+        data = self.get_prices()
+        if data.get('month'):
+            return data.get('month').get('amount')
 
     def get_all_prices(self):
         product_id = self.stripe_price_id
@@ -3068,6 +3078,12 @@ class SubscriptionTemplate(models.Model):
                 )
             return coupon_id
         return ''
+
+    @staticmethod
+    def get_interval_slug(renewal_frequency):
+        for item in SubscriptionTemplate.RenewalFreequencies.YEARLY.as_user_friendly():
+            if item[0] == renewal_frequency:
+                return item[1]
 
 
 class AvailabilityChoice(models.Model):

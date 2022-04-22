@@ -1848,11 +1848,12 @@ class ActiveMembersListView(BaseView):
                     total_time = "%s.%s hours" % (total_hours, total_minutes)
                     if total_hours == 0:
                         total_time = "%s minutes" % total_minutes
+                    task_hours = ToDo.all_objects.filter(
+                        uid__in=todos_uid).aggregate(Sum('elapsed_time'))['elapsed_time__sum']
                     comment_text = \
                         _("Good Bye! I worked %(total_time)s total today and completed %(task_hours)s hours of tasks. I have completed following tasks:") \
                         % {'total_time': total_time,
-                           'task_hours': '{:0.2f}'.format(ToDo.all_objects.filter(
-                                         uid__in=todos_uid).aggregate(Sum('elapsed_time'))['elapsed_time__sum'])}
+                           'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
                 tasks_uids = []
                 for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):

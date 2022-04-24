@@ -95,6 +95,8 @@ class RegistrationView(BaseView):
         payment_method = self.data.get('payment_method', None)
         partnerstack = self.data.get('partnerstack', None)
         city = None
+        if f6s_code and not payment_method:
+            raise ErrorBadRequest(_("Missing payment details for code redemption"))
         if appsumo_code and not CouponCode.objects.filter(
                 code=appsumo_code, active=True,
                 coupon_type=CouponCode.APPSUMO).exists():
@@ -142,6 +144,7 @@ class RegistrationView(BaseView):
                 success, response = code.activate(new_user, payment_method)
                 profile.source = Profile.Sources.F26.value
                 if not success:
+                    new_user.delete()
                     raise ErrorBadRequest(_(response))
 
         logger.info("profile: %s", str(profile))

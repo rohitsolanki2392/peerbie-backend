@@ -112,8 +112,9 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'rest_framework.schemas.coreapi.AutoSchema',
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework.authentication.SessionAuthentication',
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
-        'oauth2_provider.contrib.rest_framework.OAuth2Authentication',
+        # 'rest_framework_simplejwt.authentication.JWTAuthentication',
+        # 'oauth2_provider.contrib.rest_framework.OAuth2Authentication',
+        'peerbie.authentication.CustomTokenAuthentication'
     ),
     'DEFAULT_RENDERER_CLASSES': (
         'djangorestframework_camel_case.render.CamelCaseJSONRenderer',
@@ -543,4 +544,12 @@ SCIM_SERVICE_PROVIDER = {
     'SCHEME': 'https',
     # use default value, this will be overridden by value returned by BASE_LOCATION_GETTER
     'NETLOC': 'api.peerbie.com',
+}
+
+
+OAUTH2_PROVIDER = {
+
+    'ACCESS_TOKEN_EXPIRE_SECONDS': 15780000,  # Six months
+    'ROTATE_REFRESH_TOKEN': False
+
 }

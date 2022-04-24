@@ -25,8 +25,8 @@ from utils.helpers import get_privacy_filtered_results
 class AppRedirectView(GenericView):
 
     def get(self, request, *args, **kwargs):
-        key = self.request.GET['key']
-        value = self.request.GET['value']
+        key = self.request.GET.get('key')
+        value = self.request.GET.get('value')
         media_url = settings.MEDIA_URL
         app_link = "bulaapp://" + key + '/' + value
         if key == 'networks':

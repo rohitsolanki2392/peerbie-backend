@@ -1659,9 +1659,42 @@ class NetworkCurrentPlan(models.Model):
         if coupon.network_plan:
             return False
         else:
-            plan = NetworkCurrentPlan.objects.create(network=network,
-                user=network.admin,  number_of_seats=coupon.seats, source=NetworkCurrentPlan.APPSUMO,
+            plan = NetworkCurrentPlan.objects.create(
+                network=network, user=network.admin,
+                number_of_seats=coupon.seats, source=NetworkCurrentPlan.APPSUMO,
                 renewal_frequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value)
+            try:
+
+                plan.subscription_template = SubscriptionTemplate.objects.filter(name='Business').first()
+                plan.save()
+            except Exception as e:
+                print(e)
+            coupon.network_plan = plan
+            coupon.save()
+            return plan
+
+    @classmethod
+    def create_f2s6_subscription(cls, network):
+        if NetworkCurrentPlan.objects.filter(network=network).exists():
+            return False
+        coupon = CouponRedeem.objects.filter(user=network.admin).first()
+        if not coupon:
+            return False
+        if coupon.network_plan:
+            return False
+        if coupon.stripe_subscription_id and NetworkCurrentPlan.objects.filter(
+                stripe_subscription_id=coupon.stripe_subscription_id).exists():
+            return False
+        else:
+            plan = NetworkCurrentPlan.objects.create(
+                network=network, user=network.admin,  number_of_seats=coupon.seats,
+                source=coupon.coupon.coupon_type, renewal_frequency=coupon.coupon.renewal_freequency,
+                subscription_template=coupon.subscription_template,
+                stripe_subscription_id=coupon.stripe_subscription_id)
+            try:
+                plan.get_subscription_from_stripe()
+            except Exception as e:
+                print(e)
             coupon.network_plan = plan
             coupon.save()
             return plan
@@ -2452,11 +2485,20 @@ class CouponCode(models.Model):
 
     STRIPE = 'stripe'
     APPSUMO = 'appsumo'
+    F6S = 'f6s'
     OTHER = 'other'
+    DISCOUNT = 'discount'
+    PACKAGE = 'package'
+    PAID = 'paid'
     COUPON_TYPE_CHOICES = (
         (STRIPE, STRIPE),
         (APPSUMO, APPSUMO),
+        (F6S, F6S),
         (OTHER, OTHER),
+    )
+    COUPON_CATEGORY_CHOICES = (
+        (DISCOUNT, DISCOUNT),
+        (PACKAGE, PACKAGE)
     )
     created = models.DateTimeField(default=datetime.utcnow)
     name = models.CharField(max_length=128, null=True)
@@ -2474,6 +2516,14 @@ class CouponCode(models.Model):
     active = models.BooleanField(default=True)
     is_global = models.BooleanField(default=False)
     coupon_type = models.CharField(choices=COUPON_TYPE_CHOICES, default=STRIPE, max_length=20)
+    coupon_category = models.CharField(choices=COUPON_CATEGORY_CHOICES, default=DISCOUNT, max_length=20)
+    subscription_template = models.ForeignKey(
+        'network_settings.SubscriptionTemplate', related_name='coupon_package', null=True, blank=True,
+        on_delete=models.CASCADE)
+    seats = models.IntegerField(default=0)
+    renewal_freequency = models.IntegerField(blank=True, null=True,
+                                             choices=SubscriptionTemplate.RenewalFreequencies.as_user_friendly())
+    payment_required = models.BooleanField(default=False)
 
     def get_percent_discount(self):
         stripe.api_key = settings.STRIPE_SECRET_KEY
@@ -2497,15 +2547,47 @@ class CouponCode(models.Model):
             return True
         return False
 
-    def activate(self, user):
+    def activate(self, user, payment_method_id=None):
         if self.active:
+            if self.coupon_type == self.F6S:
+                if payment_method_id:
+                    success, response = CouponRedeem.purchase_subscription(user, self, payment_method_id)
+                    return success, response
+            elif self.coupon_type == self.APPSUMO:
+                self.active = False
+                self.save()
+                redeem = CouponRedeem.objects.create(
+                    user=user, coupon=self, seats=4,
+                    renewal_freequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value)
+                return True, redeem
 
-            self.active = False
-            self.save()
-            redeem = CouponRedeem.objects.create(
-                user=user, coupon=self, seats=4,
-                renewal_freequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value)
-            return redeem
+    def get_product_id(self):
+        if self.payment_required and self.coupon_category == self.PACKAGE:
+            if self.subscription_template and self.renewal_freequency in \
+                    [SubscriptionTemplate.RenewalFreequencies.MONTHLY.value,
+                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value]:
+                if self.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+                    return self.subscription_template.get_yearly_price_id()
+                elif self.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+                    return self.subscription_template.get_monthly_price_id()
+
+    def calculate_price(self):
+        if self.payment_required and self.coupon_category == self.PACKAGE:
+            if self.subscription_template and self.renewal_freequency in \
+                    [SubscriptionTemplate.RenewalFreequencies.MONTHLY.value,
+                     SubscriptionTemplate.RenewalFreequencies.YEARLY.value]:
+                amount = 0
+                if self.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+                    amount = self.subscription_template.get_yearly_price_amount()
+                elif self.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+                    amount = self.subscription_template.get_monthly_price_amount()
+                total_amount = amount * self.seats or 1
+                return total_amount - ((total_amount * self.get_percent_discount()) or 0)/100
+            return 0
+
+    def get_discount_code(self):
+        if self.coupon_type == self.STRIPE or self.payment_required:
+            return self.stripe_coupon_code
 
     @staticmethod
     def get_stripe_coupons():
@@ -2517,20 +2599,96 @@ class CouponCode(models.Model):
     def generate_coupon_code():
         return ''.join(random.SystemRandom().choice(string.ascii_uppercase + string.digits) for _ in range(15))
 
+    def get_interval_string(self):
+        try:
+            return SubscriptionTemplate.RenewalFreequencies.YEARLY.to_slug(self.renewal_freequency)
+        except KeyError:
+            return None
+
     def __str__(self):
         return self.code
 
 
 class CouponRedeem(models.Model):
     created = models.DateTimeField(default=datetime.utcnow)
-    coupon = models.ForeignKey(CouponCode, on_delete=models.CASCADE)
+    coupon = models.ForeignKey(CouponCode, on_delete=models.SET_NULL, null=True)
     subscription_template = models.ForeignKey(
         'network_settings.SubscriptionTemplate', related_name='coupon_redeemed', null=True, blank=True,
-        on_delete=models.CASCADE)
+        on_delete=models.SET_NULL)
     seats = models.IntegerField(default=1)
     renewal_freequency = models.IntegerField(default=0, blank=True, null=True,
                                              choices=SubscriptionTemplate.RenewalFreequencies.as_user_friendly())
     stripe_subscription_id = models.CharField(max_length=240, blank=True, null=True)
     network_plan = models.ForeignKey(NetworkCurrentPlan, related_name='coupon_redeemed', null=True, blank=True,
-                                     on_delete=models.CASCADE)
-    user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, related_name='coupon_redeemed')
+                                     on_delete=models.SET_NULL)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='coupon_redeemed')
+
+
+    @staticmethod
+    def purchase_subscription(user: User, coupon: CouponCode, payment_method_id: str):
+        customer_id = user.profile.get_stripe_customer_id()
+        subscription = False
+        try:
+            # Attach the payment method to the customer
+            if payment_method_id:
+                stripe.PaymentMethod.attach(
+                    payment_method_id,
+                    customer=customer_id,
+                )
+                # Set the default payment method on the customer
+                stripe.Customer.modify(
+                    customer_id,
+                    invoice_settings={
+                        'default_payment_method': payment_method_id,
+                    },
+                )
+
+        except Exception as e:
+            return False,  f"{str(e)} info': 'attaching payment method failed"
+        items = {
+            'price': coupon.get_product_id(),
+            'quantity': coupon.seats or 1
+        }
+        coupon_code = coupon.get_discount_code()
+        try:
+            subscription = stripe.Subscription.create(
+                customer=customer_id,
+                items=[items],
+                expand=['latest_invoice.payment_intent'],
+                coupon=coupon_code,
+                cancel_at_period_end=False
+            )
+        except Exception as e:
+            return False,  f"{str(e)} info': 'Creating subscription failed"
+        if subscription:
+            stripe_subscription_id = subscription.get('id')
+            status = subscription.get('status')
+            parsed_subscription = coupon.subscription_template.get_plan_if_multiple(subscription)
+            if parsed_subscription:
+                if parsed_subscription.get('active'):
+                    status = Transaction.MembershipStatus.Active.value
+                    state = Transaction.States.OK.value
+                amount = parsed_subscription.get('amount', 0)
+                currency = parsed_subscription.get('currency')
+            start_date = parsed_subscription.get('current_period_start')
+            renewable_date = parsed_subscription.get('current_period_end')
+            action_string = "plan: {0} seats:{1} interval: {2}".format(coupon.name, coupon.seats,
+                                                                       coupon.get_interval_string())
+            transaction = Transaction.objects.create(
+                stripe_charge_id=stripe_subscription_id,
+                stripe_subscription_id=stripe_subscription_id, member=None, status=status,
+                amount=amount, currency=Currency.objects.filter(symbol__iexact=currency).first(),
+                processed=datetime.now(), number_of_seats=coupon.seats, user=user,
+                state=state, subscription_template=coupon.subscription_template, network=None,
+                start_date=datetime.fromtimestamp(start_date),
+                renewable_date=datetime.fromtimestamp(renewable_date), stripe_response_details=json.dumps(subscription),
+                stripe_payment_method_id=payment_method_id,
+                action=Transaction.Action.CREATESUBSCRIPTION.value, action_string=action_string)
+            if subscription.get("status") == "active":
+                redeem = CouponRedeem.objects.create(
+                    user=user, coupon=coupon, seats=coupon.seats,
+                    subscription_template=coupon.subscription_template,
+                    renewal_freequency=coupon.renewal_freequency, stripe_subscription_id=stripe_subscription_id)
+                return True, redeem
+            return False,  f"{subscription.get('status')} info': 'Creating subscription failed"
+        return False, "Creating subscription failed"

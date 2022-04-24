@@ -95,12 +95,17 @@ class RegistrationView(BaseView):
         payment_method = self.data.get('payment_method', None)
         partnerstack = self.data.get('partnerstack', None)
         city = None
+
         if f6s_code and not payment_method:
             raise ErrorBadRequest(_("Missing payment details for code redemption"))
         if appsumo_code and not CouponCode.objects.filter(
                 code=appsumo_code, active=True,
                 coupon_type=CouponCode.APPSUMO).exists():
             raise ErrorBadRequest(_("Invalid appsumo code"))
+        if f6s_code and not CouponCode.objects.filter(
+                code=f6s_code, active=True,
+                coupon_type=CouponCode.F6S).exists():
+            raise ErrorBadRequest(_("Invalid F6S code"))
         if platform and platform not in platform_list:
             raise ErrorBadRequest(_("Specified platform is not found"))
 
@@ -137,9 +142,9 @@ class RegistrationView(BaseView):
             code.activate(new_user)
             profile.source = Profile.Sources.APPSUMO.value
         elif f6s_code and payment_method:
-            code = CouponCode.objects.get(
+            code = CouponCode.objects.filter(
                 code=f6s_code, active=True,
-                coupon_type=CouponCode.F6S)
+                coupon_type=CouponCode.F6S).first()
             if code:
                 success, response = code.activate(new_user, payment_method)
                 profile.source = Profile.Sources.F26.value

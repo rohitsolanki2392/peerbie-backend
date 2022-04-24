@@ -2673,7 +2673,7 @@ class CouponRedeem(models.Model):
             start_date = parsed_subscription.get('current_period_start')
             renewable_date = parsed_subscription.get('current_period_end')
             action_string = "plan: {0} seats:{1} interval: {2}".format(coupon.name, coupon.seats,
-                                                                       coupon.renewal_freequency.value_to_string())
+                                                                       coupon.get_interval_string())
             transaction = Transaction.objects.create(
                 stripe_charge_id=stripe_subscription_id,
                 stripe_subscription_id=stripe_subscription_id, member=None, status=status,

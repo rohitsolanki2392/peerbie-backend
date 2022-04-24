@@ -1695,6 +1695,7 @@ class ToDoDuplicateView(BaseView):
             sub_task.pk = None
             sub_task.status = ToDo.Status.OPEN.value
             sub_task.title = sub_task.title + '(Copy)'
+            sub_task.reset
             sub_task.save()
             sub_task_uids.append(sub_task.uid)
             for sa in SectionAttachments.objects.filter(section__todo=todo, todo_id=old_sub_task_id):
@@ -1707,6 +1708,7 @@ class ToDoDuplicateView(BaseView):
         todo.pk = None
         todo.title = todo.title + '(Copy)'
         todo.status = ToDo.Status.OPEN.value
+        todo.reset
         todo.save()
         todo = ToDo.all_objects.get(uid=todo.uid)
         ToDo.sub_tasks.filter(content_uid=todo_uid, uid__in=sub_task_uids).update(content_uid=todo.uid)

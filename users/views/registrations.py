@@ -92,7 +92,7 @@ class RegistrationView(BaseView):
         phone_number = self.mapped_post_data.get('phone_number', None)
         appsumo_code = self.data.get('appsumo', None)
         f6s_code = self.data.get('f6s_code', None)
-        payment_method = self.data.get('payment_method', None)
+        payment_method = self.data.get('payment_method_id', None)
         partnerstack = self.data.get('partnerstack', None)
         city = None
 

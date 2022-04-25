@@ -532,7 +532,7 @@ class PostCategoryListViewBase(BaseView):
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = network.post_category.all()
+        queryset = network.post_category.all().distinct()
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()

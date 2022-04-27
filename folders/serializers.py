@@ -153,4 +153,5 @@ class ToDoListSerializer(BaseModelSerializer):
                 'share_url': obj.share_url,
                 'follow': obj.follow,
                 'visible': obj.visible,
+                'post_uid': obj.post_uid
                 }

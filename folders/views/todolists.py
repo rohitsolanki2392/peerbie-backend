@@ -16,7 +16,7 @@ from api.views import BaseView
 
 from ..models import ToDoList, Folder
 from ..forms import FolderForm
-from ..serializers import FolderSerializer, FolderListSerializer
+from ..serializers import FolderSerializer, FolderListSerializer, ToDoListSerializer
 
 from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
@@ -99,7 +99,7 @@ class ToDoListListView(BaseView):
 
     """
 
-    serializer_class = FolderListSerializer
+    serializer_class = ToDoListSerializer
 
     def check_todolist_credentials(self, todolist):
 
@@ -156,10 +156,6 @@ class ToDoListListView(BaseView):
     def get(self, request, network_uid):
         collaboration = self.request.GET.get('collaboration', None)
         archived = request.GET.get('archived', False)
-        if archived:
-            todolists = ToDoList.archived_objects
-        else:
-            todolists = ToDoList.active_objects
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
@@ -176,18 +172,17 @@ class ToDoListListView(BaseView):
         if not member:
             raise ErrorCredentials()
 
-        queryset = todolists.filter(network=network, visible_users__id=self.user.id)
-        # author_todolists = todolists.filter(user=self.user)
-        # queryset = todolists.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
+        if archived:
+            queryset = ToDoList.archived_objects.filter(network=network, visible_users__id=self.user.id)
+        else:
+            queryset = ToDoList.active_objects.filter(network=network, visible_users__id=self.user.id)
+
         queryset = queryset.filter(Q(user=self.user) | Q(visible=True))
         # Fulltext filter
         params = self.request.GET
 
-        # channel_uid = params.get("channel", None)
         collaboration = params.get('collaboration', None)
 
-        # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
-        # queryset = author_todolists | queryset
         if 'role' in params:
             search_pattern = '"role": "%s"' % (params['role'])
             queryset = queryset.filter(content_privacy__icontains=search_pattern)

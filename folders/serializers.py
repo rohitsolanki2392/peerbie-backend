@@ -132,7 +132,7 @@ class ToDoListSerializer(BaseModelSerializer):
     @cached(timeout=600)
     def _summarized(self, obj):
         data = obj.serialized_data
-        data['post_count'] = obj.post_count(self.user, self.member)
+        # data['post_count'] = obj.post_count(self.user, self.member)
         return data
 
     @cached(timeout=600)

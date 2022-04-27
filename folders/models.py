@@ -182,9 +182,9 @@ class Folder(models.Model, CacheableMixin):
     @property
     @cached
     def todos(self):
-        todo_uids = self.attachments.filter(
-            content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        queryset = ToDo.objects.filter(Q(network=self.network) & Q(uid__in=todo_uids) | Q(folder=self))
+        # todo_uids = self.attachments.filter(
+        #     content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+        queryset = ToDo.objects.filter(network=self.network, folder=self)
         return queryset.distinct()
 
     @property

@@ -189,6 +189,26 @@ class Folder(models.Model, CacheableMixin):
 
     @property
     @cached
+    def get_counts(self):
+        user_open_todos = 0
+        user_total_todos = 0
+        if getattr(self, 'user_items', None):
+            user_open_todos = self.todos.filter(
+                status=Issue.Status.OPEN.value, uid__in=self.user_items.split(', ')).count()
+            user_total_todos = self.todos.filter(
+                uid__in=self.user_items.split(', '),
+                status__in=[ToDo.Status.CLOSED.value, ToDo.Status.OPEN.value]).count()
+
+        return {
+            'closed_todos': self.todos.filter(status=ToDo.Status.CLOSED.value).count(),
+            'total_count': self.todos.count(),
+            'open_todos': self.todos.filter(status=ToDo.Status.OPEN.value).count(),
+            'user_open_todos': user_open_todos,
+            'user_total_todos': user_total_todos,
+        }
+
+    @property
+    @cached
     def get_one_off(self):
         return self.one_off if self.repeat_cycle == self.RepeatCycles.ONE_OFF.value else None
 

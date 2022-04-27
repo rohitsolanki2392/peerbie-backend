@@ -16,7 +16,7 @@ from api.views import BaseView
 
 from ..models import ToDoList, Folder
 from ..forms import FolderForm
-from ..serializers import FolderSerializer, FolderListSerializer, ToDoListSerializer
+from ..serializers import ToDoListSerializer
 
 from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
@@ -274,7 +274,7 @@ class ToDoListListView(BaseView):
                     todolist = ToDoList.archived_objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
                 else:
                     todolist = ToDoList.active_objects.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
-                serializer = FolderSerializer(instance=todolist, user=self.user)
+                serializer = ToDoListSerializer(instance=todolist, user=self.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -292,7 +292,7 @@ class ToDoListDetailView(BaseView):
 
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = ToDoListSerializer
 
     def check_resource_ownership(self, todolist):
         """Makes sure the current user has access to the resource."""
@@ -387,7 +387,7 @@ class ToDoListDetailView(BaseView):
         if not todolist:
             raise ErrorPermissions()
 
-        serializer = FolderSerializer(instance=todolist, user=self.user, network=todolist.network)
+        serializer = ToDoListSerializer(instance=todolist, user=self.user, network=todolist.network)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):
@@ -464,7 +464,7 @@ class ToDoListDetailView(BaseView):
                 post.summarized['todolist'] = post.get_todolist
                 post.save()
             todolist = todolists.filter(uid=todolist_uid).annotate_for_user(self.user)[0]
-            serializer = FolderSerializer(instance=todolist, user=self.user)
+            serializer = ToDoListSerializer(instance=todolist, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
             raise ErrorBadRequest(form.errors)
@@ -492,7 +492,7 @@ class ToDoListForUserListView(BaseView):
 
     """
 
-    serializer_class = FolderListSerializer
+    serializer_class = ToDoListSerializer
 
     def get(self, request, username):
         user = get_object_or_404(User.objects.only('id', 'username'), username=username)
@@ -565,7 +565,7 @@ class ToDoListForUserListView(BaseView):
             todolist.following_users.remove(user)
         todolist = todolists.filter(uid=todolist.uid).annotate_for_user(self.user)[0]
 
-        serializer = FolderSerializer(instance=todolist, user=self.user)
+        serializer = ToDoListSerializer(instance=todolist, user=self.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -579,7 +579,7 @@ class ToDoListCountsForUserListView(BaseView):
 
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = ToDoListSerializer
 
     def get(self, request, username):
         user = get_object_or_404(User.objects.only('id', 'username'), username=username)
@@ -663,7 +663,7 @@ class ToDoListForUserListCountView(BaseView):
 
     """
 
-    serializer_class = FolderSerializer
+    serializer_class = ToDoListSerializer
 
     def get(self, request, network_uid):
 
@@ -689,7 +689,7 @@ class ToDoListForUserListCountView(BaseView):
 
 class SectionToDoListView(BaseView):
 
-    serializer_class = FolderSerializer
+    serializer_class = ToDoListSerializer
 
     def get(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)

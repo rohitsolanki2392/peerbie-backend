@@ -773,6 +773,7 @@ class Post(GeoObject, CacheableMixin):
                 'repeat_cycle': Folder.RepeatCycles.to_slug(self.folder.repeat_cycle)
                 if self.folder.repeat_cycle else None,
                 'name': self.folder.name,
+                'post_uid': self.folder.post_uid,
                 'uid': str(self.folder_id),
                 'openTodos': todos.filter(status=ToDo.Status.OPEN.value).count(),
                 # 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),

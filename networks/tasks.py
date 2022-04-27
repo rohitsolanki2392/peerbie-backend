@@ -589,3 +589,20 @@ def mark_member_invited(member_uid):
     # Set invite status to accepted
     member.invite_status = Member.InviteStatus.Invited.value
     member.save()
+
+@task
+def send_task_reminder_mail(tasks, member_id):
+    """Send task reminder."""
+    member = Member.objects.get(uid=member_id)
+    to_email = member.user.email
+    from_email = 'no-reply@peerbie.com'
+    template_name = 'email/task_reminder.html'
+    subject = 'Here are pending tasks for {}'.format(member.network.name)
+    data = {
+        'tasks': tasks,
+        "network": member.network.name
+    }
+    message = get_template(template_name).render(data)
+    msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()

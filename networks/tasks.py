@@ -594,7 +594,10 @@ def mark_member_invited(member_uid):
 def send_task_reminder_mail(tasks, member_id):
     """Send task reminder."""
     member = Member.objects.get(uid=member_id)
-    to_email = member.user.email
+    to_email = [member.user.email]
+    if not to_email or not tasks:
+        print("No email or tasks")
+        return
     from_email = 'no-reply@peerbie.com'
     template_name = 'email/task_reminder.html'
     subject = 'Here are pending tasks for {}'.format(member.network.name)

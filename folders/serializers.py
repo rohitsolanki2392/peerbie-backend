@@ -140,9 +140,6 @@ class ToDoListSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return {'uid': obj.uid,
                 # 'issue_status': obj.issue_status,
-                'closed_todos': obj.closed_todos,
-                'total_count': obj.total_count,
-                'open_todos': obj.open_todos,
                 'muted': obj.muted,
                 # 'post_count': obj.post_count(self.user, self.member),
                 # 'issue_status': obj.issue_status,
@@ -166,8 +163,6 @@ class ToDoListSerializer(BaseModelSerializer):
                 # 'active_members': obj.active_members,
                 # 'total_members': obj.total_members,
                 # 'product_name': obj.product_name,
-                'user_open_todos': obj.user_open_todos,
-                'user_total_todos': obj.user_total_todos,
                 'collaboration': obj.collaboration,
                 'share_url': obj.share_url,
                 'follow': obj.follow,

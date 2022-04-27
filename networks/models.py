@@ -1336,6 +1336,8 @@ class Member(models.Model, CacheableMixin):
                 self.task_reminder_last_sent = self.get_reminders_last_sent
                 self.save()
                 qs = self.get_open_tasks().values_list('title', flat=True)
+                from networks.tasks import send_task_reminder_mail
+                send_task_reminder_mail.delay(member_id=self.pk, tasks=list(qs))
                 return list(qs)
         return []
 

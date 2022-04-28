@@ -600,10 +600,11 @@ def send_task_reminder_mail(tasks, member_id):
         return
     from_email = 'no-reply@peerbie.com'
     template_name = 'email/task_reminder.html'
-    subject = 'Here are pending tasks for {}'.format(member.network.name)
+    subject = '{0}, did you forget to start your day?'.format(member.user.get_full_name())
     data = {
         'tasks': tasks,
-        "network": member.network.name
+        "network": member.network.name,
+        'user': member.user
     }
     message = get_template(template_name).render(data)
     msg = EmailMessage(subject, message, to=to_email, from_email=from_email)

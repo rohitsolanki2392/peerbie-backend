@@ -1326,6 +1326,25 @@ class Member(models.Model, CacheableMixin):
                                          member_id=self.uid, user_id=self.user.id,
                                          network_id=self.network.uid)
 
+    def get_grouped_tasks(self):
+        """Grouped tasks"""
+        tasks = self.get_open_tasks()
+        data = {}
+        for t in tasks:
+            if t.one_off and t.one_off > datetime.today():
+                future = data.get("future", [])
+                future.append(t)
+                data["future"] = future
+            elif t.is_past:
+                pasts = data.get("past", [])
+                pasts.append(t)
+                data['past'] = pasts
+            else:
+                present = data.get("present", [])
+                present.append(t)
+                data["present"] = present
+        return data
+
     def get_start_tasks(self):
         now = self.member_localized_time
         if self.is_working_day:
@@ -1336,10 +1355,14 @@ class Member(models.Model, CacheableMixin):
                 self.task_reminder_last_sent = self.get_reminders_last_sent
                 self.save()
                 qs = self.get_open_tasks().values_list('title', flat=True).distinct()
-                from networks.tasks import send_task_reminder_mail
-                send_task_reminder_mail.delay(member_id=self.pk, tasks=list(qs))
+                self.fetch_send_task_reminder_mail()
                 return list(qs)
         return []
+
+    def fetch_send_task_reminder_mail(self):
+        """Send tasks email."""
+        from networks.tasks import send_task_reminder_mail
+        send_task_reminder_mail.delay(member_id=self.pk, tasks=self.get_grouped_tasks())
 
 
 class ChannelBaseManager(models.Manager):

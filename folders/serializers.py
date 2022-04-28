@@ -131,9 +131,7 @@ class ToDoListSerializer(BaseModelSerializer):
 
     @cached(timeout=600)
     def _summarized(self, obj):
-        data = obj.serialized_data
-        data.update(obj.get_counts)
-        return data
+        return obj.get_todolist_serialized_data
 
     @cached(timeout=600)
     def _simplified(self, obj):

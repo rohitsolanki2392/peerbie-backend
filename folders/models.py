@@ -209,6 +209,31 @@ class Folder(models.Model, CacheableMixin):
 
     @property
     @cached
+    def get_todolist_serialized_data(self):
+        data = {
+            'uid': self.uid,
+            'muted': self.muted,
+            'one_off': self.get_one_off,
+            'user': self.get_user,
+            'custom_privacy': self.formatted_custom_privacy,
+            'content_privacy': self.content_privacy,
+            'repeat_cycle': self.get_repeat_cycle,
+            'privacy': self.privacy,
+            'description': self.description,
+            'network': self.network_id,
+            'name': self.name,
+            'channel': self.channel.simplified if self.channel_id else {},
+            'collaboration': self.collaboration,
+            'share_url': self.share_url,
+            'follow': self.follow,
+            'visible': self.visible,
+            'post_uid': self.post_uid
+        }
+        data.update(self.get_counts)
+        return data
+
+    @property
+    @cached
     def get_one_off(self):
         return self.one_off if self.repeat_cycle == self.RepeatCycles.ONE_OFF.value else None
 

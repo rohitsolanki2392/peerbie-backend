@@ -196,13 +196,14 @@ def update_role_details(member, role, data):
                                         uid=data.get(result[item]['key'])).first()
                         else:
                             first_related_obj = getattr(content, field_dict['related_field'], None)
-           
+
                     if first_related_obj:
                         if not getattr(first_related_obj, field_dict['field'], None):
                             setattr(first_related_obj, field_dict['field'], converted_val)
                             first_related_obj.save()
                         setattr(content, field_dict['related_field'], first_related_obj)
                 elif field_dict['level'] == 2:
+                    # import ipdb; ipdb.set_trace()
                     if not getattr(content, field_dict['related_field'], None):
                         first_related_obj = content._meta.get_field(
                             field_dict['related_field']).related_model()
@@ -238,7 +239,7 @@ def update_role_details(member, role, data):
                                                 second_related_obj.city = member.network.city
                                     second_related_obj.save()
                                 else:
-                                    second_related_obj = None
+                                    setattr(second_related_obj, field_dict['name'], data.get(result[item]['key']))
                         if second_related_obj and not getattr(second_related_obj, field_dict['name'], None):
                             setattr(second_related_obj, field_dict['name'], converted_val)
                             second_related_obj.save()
@@ -256,32 +257,42 @@ def update_role_details(member, role, data):
                     setattr(content, field_dict['related_field'], first_related_obj)
 
                 elif field_dict['level'] == 3:
+                    # import ipdb; ipdb.set_trace()
                     if not getattr(content, field_dict['related_field'], None):
                         first_related_obj = content._meta.get_field(
                             field_dict['related_field']).related_model()
-                        if first_related_obj._meta.get_field(field_dict['field']).related_model:
+                    else:
+                        first_related_obj = getattr(content, field_dict['related_field'])
+                    if first_related_obj._meta.get_field(field_dict['field']).related_model:
+                        if not getattr(first_related_obj, field_dict['field'], None):
                             second_related_obj = first_related_obj._meta.get_field(
                                 field_dict['field']).related_model()
-                            if second_related_obj._meta.get_field(field_dict['name']).related_model:
-                                if second_related_obj._meta.get_field(
-                                    field_dict['name']).related_model.objects.filter(
-                                        uid=converted_val).exists():
-                                    obj = second_related_obj._meta.get_field(
-                                        field_dict['name']).related_model.objects.get(
-                                        uid=converted_val)
-                                    setattr(second_related_obj, field_dict['name'], obj)
-                                else:
-                                    pass
-                            if isinstance(second_related_obj, Address):
-                                if not second_related_obj.source_id:
-                                    second_related_obj.source = GeoDataSource.objects.get(code='system')
-                            second_related_obj.save()
-                            setattr(first_related_obj, field_dict['field'], second_related_obj)
                         else:
-                            if not validate_uuid4(converted_val):
-                                setattr(first_related_obj, field_dict['related_field'], converted_val)
-                        first_related_obj.save()
-                        setattr(content, field_dict['related_field'], first_related_obj)
+                            second_related_obj = getattr(first_related_obj, field_dict['field'])
+                        if second_related_obj._meta.get_field(field_dict['name']).related_model:
+                            if second_related_obj._meta.get_field(
+                                field_dict['name']).related_model.objects.filter(
+                                    uid=converted_val).exists():
+                                obj = second_related_obj._meta.get_field(
+                                    field_dict['name']).related_model.objects.get(
+                                    uid=converted_val)
+                                setattr(second_related_obj, field_dict['name'], obj)
+                            else:
+                                pass
+                        else:
+                            setattr(second_related_obj, field_dict['name'], data.get(result[item]['key']))
+
+                        if isinstance(second_related_obj, Address):
+                            if not second_related_obj.source_id:
+                                second_related_obj.source = GeoDataSource.objects.get(code='system')
+                        second_related_obj.save()
+                        setattr(first_related_obj, field_dict['field'], second_related_obj)
+                    else:
+                        if not validate_uuid4(converted_val):
+                            setattr(first_related_obj, field_dict['related_field'], converted_val)
+                    first_related_obj.save()
+                    setattr(content, field_dict['related_field'], first_related_obj)
+
             else:
                 if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
                     date_formated = str(data.get(result[item]['key']))

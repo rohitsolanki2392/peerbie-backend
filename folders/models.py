@@ -227,7 +227,6 @@ class Folder(models.Model, CacheableMixin):
             'share_url': self.share_url,
             'follow': self.follow,
             'visible': self.visible,
-            'post_uid': self.post_uid
         }
         data.update(self.get_counts)
         return data

@@ -877,7 +877,7 @@ GROUP_ROLES = {
             'valueLabel': None
         }),
         ('year_start', {
-            'model': 'Member',
+            'model': 'UserAddress',
             'name': _('Start Date'),
             'key': 'start',
             'field': 'current_city_start',

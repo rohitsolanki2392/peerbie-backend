@@ -766,7 +766,7 @@ class Member(models.Model, CacheableMixin):
     @property
     def current_city_start(self):
         try:
-            start = self.current_location.start
+            start = self.current_location.start.year
         except:
             start = None
         return start

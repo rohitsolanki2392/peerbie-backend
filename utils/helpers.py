@@ -196,6 +196,7 @@ def update_role_details(member, role, data):
                                         uid=data.get(result[item]['key'])).first()
                         else:
                             first_related_obj = getattr(content, field_dict['related_field'], None)
+           
                     if first_related_obj:
                         if not getattr(first_related_obj, field_dict['field'], None):
                             setattr(first_related_obj, field_dict['field'], converted_val)
@@ -238,7 +239,7 @@ def update_role_details(member, role, data):
                                     second_related_obj.save()
                                 else:
                                     second_related_obj = None
-                        if not getattr(second_related_obj, field_dict['name'], None):
+                        if second_related_obj and not getattr(second_related_obj, field_dict['name'], None):
                             setattr(second_related_obj, field_dict['name'], converted_val)
                             second_related_obj.save()
                         if field_dict['field'] == 'city' and isinstance(second_related_obj, City):

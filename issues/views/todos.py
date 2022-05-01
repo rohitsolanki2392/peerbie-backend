@@ -816,6 +816,8 @@ class ToDoDetailView(ToDoListView):
 
             if todo.project:
                 todo.project.delete_from_cache()
+                for post in Post.objects.filter(project=project):
+                    post.delete_from_cache()
             image_saved = False
             if self.data.get('images', None):
                 image_saved = True

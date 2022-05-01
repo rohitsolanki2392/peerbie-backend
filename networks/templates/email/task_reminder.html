@@ -314,15 +314,15 @@
 												<!--[if mso]><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-right: 25px; padding-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Tahoma, sans-serif"><![endif]-->
 												<div style="color:#111;font-family:Montserrat, Trebuchet MS, Lucida Grande, Lucida Sans Unicode, Lucida Sans, Tahoma, sans-serif;line-height:1.2;padding-top:10px;padding-right:25px;padding-bottom:10px;padding-left:25px;">
 													<div style="line-height: 1.2; font-size: 12px; color: #111; font-family: Montserrat, Trebuchet MS, Lucida Grande, Lucida Sans Unicode, Lucida Sans, Tahoma, sans-serif; mso-line-height-alt: 14px;">
-														<p style="font-size: 24px; line-height: 1.2; word-break: break-word; text-align: center; mso-line-height-alt: 29px; margin: 0;"><span style="font-size: 24px; color: #ed3a4c;"><strong>Did you forget to start your day? </strong></span></p>
+														<p style="font-size: 24px; line-height: 1.2; word-break: break-word; text-align: left; mso-line-height-alt: 29px; margin: 0;"><span style="font-size: 24px; color: #ed3a4c;">Hi <strong>{{user.get_full_name}}, </strong>Did you forget to start your day?</span></p>
 													</div>
 												</div>
 												<!--[if mso]></td></tr></table><![endif]-->
 												<!--[if mso]><table width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-right: 25px; padding-left: 25px; padding-top: 10px; padding-bottom: 10px; font-family: Tahoma, sans-serif"><![endif]-->
 												<div style="color:#111;font-family:Montserrat, Trebuchet MS, Lucida Grande, Lucida Sans Unicode, Lucida Sans, Tahoma, sans-serif;line-height:1.5;padding-top:10px;padding-right:25px;padding-bottom:10px;padding-left:25px;">
 													<div style="line-height: 1.5; font-size: 12px; color: #111; font-family: Montserrat, Trebuchet MS, Lucida Grande, Lucida Sans Unicode, Lucida Sans, Tahoma, sans-serif; mso-line-height-alt: 18px;">
-														<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: center; mso-line-height-alt: 24px; margin: 0;">
-															<span style="font-size: 16px;"> Here are pending tasks for {{network}} now.  </span></p>
+														<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
+															<span style="font-size: 18px;"> Here are pending tasks for {{network}} now.  </span></p>
 
 															<table border="0" cellpadding="0" cellspacing="0" class="divider" role="presentation" style="table-layout: fixed; vertical-align: top; border-spacing: 0; border-collapse: collapse; mso-table-lspace: 0pt; mso-table-rspace: 0pt; min-width: 100%; -ms-text-size-adjust: 100%; -webkit-text-size-adjust: 100%;" valign="top" width="100%">
 																<tbody>
@@ -339,17 +339,84 @@
 																	</tr>
 																</tbody>
 															</table>
-														<table style="margin-left: auto;margin-right: auto;">
+														<table style="margin-left: auto;margin-right: auto;text-align: left;">
 															<tbody>
-															{% for task in tasks %}
-															<tr>
-																<td width="20%"><div class="tick-mark"></div></td>
-																<td width="80%">
-																	<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: center; mso-line-height-alt: 24px; margin: 0;">
-																	<span style="font-size: 16px;"> {{task}} </span></p>
-																</td>
-															</tr>
-															{% endfor %}
+																<tr>
+																	<p style="font-size: 17px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
+																		<strong>Today’s Tasks</strong>
+																	</p>
+																</tr>
+																<tr><br></tr>
+																{% for task in tasks.present %}
+																	<tr>
+																		<td width="20%"><div class="tick-mark"></div></td>
+																		<td width="80%">
+																			<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
+																			<span style="font-size: 16px;"> {{task}} </span></p>
+																		</td>
+																	</tr>
+																{% empty %}
+																	<tr>
+																		<td width="20%"></div></td>
+																		<td width="80%">
+																			<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
+																			<span style="font-size: 16px;"> No tasks </span></p>
+																		</td>
+																	</tr>
+																{% endfor %}
+															</table>
+														<table style="margin-left: auto;margin-right: auto;text-align: left;">
+															<tbody>
+																<tr>
+																	<p style="font-size: 17px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
+																		<strong>Past-Due Tasks</strong>
+																	</p>
+																</tr>
+																<tr></tr>
+																<tr><br></tr>
+																{% for task in tasks.past %}
+																	<tr>
+																		<td width="20%"><div class="tick-mark"></div></td>
+																		<td width="80%">
+																			<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
+																			<span style="font-size: 16px;"> {{task.title}}({{task.get_due_time}}) </span></p>
+																		</td>
+																	</tr>
+																{% empty %}
+																	<tr>
+																		<td width="20%"></div></td>
+																		<td width="80%">
+																			<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
+																			<span style="font-size: 16px;"> No tasks </span></p>
+																		</td>
+																	</tr>
+																{% endfor %}
+															</table>
+														<table style="margin-left: auto;margin-right: auto;text-align: left;">
+															<tbody>
+																<tr>
+																	<p style="font-size: 17px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
+																		<strong>Upcoming Tasks</strong>
+																	</p>
+																</tr>
+																<tr><br></tr>
+																{% for task in tasks.future %}
+																	<tr>
+																		<td width="20%"><div class="tick-mark"></div></td>
+																		<td width="80%">
+																			<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: center; mso-line-height-alt: 24px; margin: 0;">
+																			<span style="font-size: 16px;"> {{task.title}}({{task.one_off}}) </span></p>
+																		</td>
+																	</tr>
+																{% empty %}
+																	<tr>
+																		<td width="20%"></div></td>
+																		<td width="80%">
+																			<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
+																			<span style="font-size: 16px;"> No tasks </span></p>
+																		</td>
+																	</tr>
+																{% endfor %}
 															</tbody>
 														</table>
 

@@ -1362,7 +1362,7 @@ class Member(models.Model, CacheableMixin):
     def fetch_send_task_reminder_mail(self):
         """Send tasks email."""
         from networks.tasks import send_task_reminder_mail
-        send_task_reminder_mail.delay(member_id=self.pk, tasks=self.get_grouped_tasks())
+        send_task_reminder_mail.delay(member_id=self.pk)
 
 
 class ChannelBaseManager(models.Manager):

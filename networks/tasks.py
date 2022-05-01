@@ -591,9 +591,10 @@ def mark_member_invited(member_uid):
     member.save()
 
 @task
-def send_task_reminder_mail(tasks, member_id):
+def send_task_reminder_mail(member_id):
     """Send task reminder."""
     member = Member.objects.get(uid=member_id)
+    tasks = member.get_grouped_tasks()
     to_email = [member.user.email]
     if not to_email or not tasks:
         print("No email or tasks")

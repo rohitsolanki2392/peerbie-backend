@@ -2667,8 +2667,8 @@ class UserDailyMessageListView(BaseView):
             Q(estimated_time__range=[time_start, time_end]) |
             Q(start_time__range=[time_start, time_end]))
         if queryset.exists():
-            message = _("%(user)s, you have %(task)s task(s) coming in 10 mins!" % {
-                        "user": user.profile.get_full_name, "task": queryset.count()})
+            message = _("%(user)s, you have %(task)s task(s) coming in 10 mins!") % {
+                        "user": user.profile.get_full_name, "task": queryset.count()}
             if queryset.count() == 1:
                 slug = 'single-upcoming-tasks'
                 task_uid = queryset.first().uid

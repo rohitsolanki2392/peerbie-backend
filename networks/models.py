@@ -1230,7 +1230,9 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def member_localized_time(self):
-        return datetime.now(pytz.timezone(self.user.profile.timezone))
+        if self.user and self.user.profile and self.user.profile.timezone:
+            return datetime.now(pytz.timezone(self.user.profile.timezone))
+        return datetime.now()
 
     @property
     def is_working_day(self):

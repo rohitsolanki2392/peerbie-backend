@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-04-26 11:23+0000\n"
+"POT-Creation-Date: 2022-05-05 12:32+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -75,17 +75,17 @@ msgstr "Girilen kullanıcı adıyla bir kullanıcı yok"
 msgid "Invalid Network"
 msgstr "Geçersiz istek"
 
-#: folders/views/folders.py:482 folders/views/folders.py:523
-#: folders/views/folders.py:712 folders/views/folders.py:745
+#: folders/views/folders.py:485 folders/views/folders.py:526
+#: folders/views/folders.py:715 folders/views/folders.py:748
 msgid "Invalid contentType"
 msgstr "Geçersiz İçerik Tipi"
 
-#: folders/views/folders.py:486 folders/views/folders.py:527
-#: folders/views/folders.py:716 folders/views/folders.py:749
+#: folders/views/folders.py:489 folders/views/folders.py:530
+#: folders/views/folders.py:719 folders/views/folders.py:752
 msgid "Invalid contentType and contentUid pairs"
 msgstr "Geçersiz içerik tipi / içerik UID si eşleşiyor"
 
-#: folders/views/folders.py:501 folders/views/folders.py:728
+#: folders/views/folders.py:504 folders/views/folders.py:731
 msgid "Content already exists in folder"
 msgstr ""
 
@@ -321,7 +321,7 @@ msgstr "%s' geçerli bir URL değildir"
 #: generic/views/comments.py:161 issues/views/customers.py:274
 #: issues/views/issues.py:162 issues/views/issues.py:344
 #: issues/views/todos.py:439 issues/views/todos.py:703
-#: issues/views/todos.py:1215 posts/views/posts.py:224
+#: issues/views/todos.py:1217 posts/views/posts.py:224
 #, python-format
 msgid "'%s' is not a valid location"
 msgstr "'%s' geçerli bir konum değil"
@@ -329,7 +329,7 @@ msgstr "'%s' geçerli bir konum değil"
 #: generic/views/comments.py:180 issues/views/customers.py:276
 #: issues/views/issues.py:164 issues/views/issues.py:346
 #: issues/views/todos.py:441 issues/views/todos.py:705
-#: issues/views/todos.py:1217 posts/views/posts.py:226
+#: issues/views/todos.py:1219 posts/views/posts.py:226
 #, python-format
 msgid "'%s' is not a valid member uid"
 msgstr "'%s' geçerli bir üye numarası değildir"
@@ -499,252 +499,252 @@ msgstr "PeerBie Öğrenme Projesi"
 msgid "My Todo List"
 msgstr "Kişisel Yapılacaklar"
 
-#: network_settings/models.py:129 network_settings/models.py:187
-#: network_settings/models.py:283 network_settings/models.py:473
-#: network_settings/models.py:753 network_settings/models.py:1425
+#: network_settings/models.py:130 network_settings/models.py:188
+#: network_settings/models.py:284 network_settings/models.py:474
+#: network_settings/models.py:754 network_settings/models.py:1426
 msgid "Department"
 msgstr "Bölüm"
 
-#: network_settings/models.py:143 network_settings/models.py:487
-#: network_settings/models.py:881
+#: network_settings/models.py:144 network_settings/models.py:488
+#: network_settings/models.py:882
 msgid "Start Date"
 msgstr "Başlangıç Tarihi"
 
-#: network_settings/models.py:157 network_settings/models.py:1321
+#: network_settings/models.py:158 network_settings/models.py:1322
 msgid "End Date"
 msgstr "Bitirme Tarihi"
 
-#: network_settings/models.py:171 network_settings/models.py:229
-#: network_settings/models.py:515 network_settings/models.py:809
+#: network_settings/models.py:172 network_settings/models.py:230
+#: network_settings/models.py:516 network_settings/models.py:810
 #: users/forms.py:47
 msgid "Email"
 msgstr "E-posta"
 
-#: network_settings/models.py:201 network_settings/models.py:297
-#: network_settings/models.py:337 network_settings/models.py:419
-#: network_settings/models.py:767 network_settings/models.py:1263
-#: network_settings/models.py:1411
+#: network_settings/models.py:202 network_settings/models.py:298
+#: network_settings/models.py:338 network_settings/models.py:420
+#: network_settings/models.py:768 network_settings/models.py:1264
+#: network_settings/models.py:1412
 msgid "Entry Date"
 msgstr "Giriş Yılı"
 
-#: network_settings/models.py:215 network_settings/models.py:311
-#: network_settings/models.py:351 network_settings/models.py:433
+#: network_settings/models.py:216 network_settings/models.py:312
+#: network_settings/models.py:352 network_settings/models.py:434
 msgid "Graduation Date"
 msgstr "Mezuniyet Yılı"
 
-#: network_settings/models.py:242 network_settings/models.py:324
-#: network_settings/models.py:378 network_settings/models.py:460
+#: network_settings/models.py:243 network_settings/models.py:325
+#: network_settings/models.py:379 network_settings/models.py:461
 msgid "My Classmates"
 msgstr "Dönem"
 
-#: network_settings/models.py:255 network_settings/models.py:391
-#: network_settings/models.py:677 network_settings/models.py:853
-#: network_settings/models.py:1043 network_settings/models.py:1101
-#: network_settings/models.py:1145 network_settings/models.py:1233
+#: network_settings/models.py:256 network_settings/models.py:392
+#: network_settings/models.py:678 network_settings/models.py:854
+#: network_settings/models.py:1044 network_settings/models.py:1102
+#: network_settings/models.py:1146 network_settings/models.py:1234
 msgid "Occupation"
 msgstr "Meslek"
 
-#: network_settings/models.py:269 network_settings/models.py:405
-#: network_settings/models.py:575 network_settings/models.py:605
-#: network_settings/models.py:707 network_settings/models.py:737
-#: network_settings/models.py:839 network_settings/models.py:867
-#: network_settings/models.py:897 network_settings/models.py:955
-#: network_settings/models.py:999 network_settings/models.py:1057
-#: network_settings/models.py:1219 network_settings/models.py:1293
-#: network_settings/models.py:1337 network_settings/models.py:1439
-#: network_settings/models.py:1455
+#: network_settings/models.py:270 network_settings/models.py:406
+#: network_settings/models.py:576 network_settings/models.py:606
+#: network_settings/models.py:708 network_settings/models.py:738
+#: network_settings/models.py:840 network_settings/models.py:868
+#: network_settings/models.py:898 network_settings/models.py:956
+#: network_settings/models.py:1000 network_settings/models.py:1058
+#: network_settings/models.py:1220 network_settings/models.py:1294
+#: network_settings/models.py:1338 network_settings/models.py:1440
+#: network_settings/models.py:1456
 msgid "City"
 msgstr "Şehir"
 
-#: network_settings/models.py:365 network_settings/models.py:447
-#: network_settings/models.py:1073
+#: network_settings/models.py:366 network_settings/models.py:448
+#: network_settings/models.py:1074
 msgid "Class"
 msgstr "Sınıf"
 
-#: network_settings/models.py:501 network_settings/models.py:781
-#: network_settings/models.py:1203 network_settings/models.py:1277
-#: network_settings/models.py:1381 network_settings/models.py:1483
+#: network_settings/models.py:502 network_settings/models.py:782
+#: network_settings/models.py:1204 network_settings/models.py:1278
+#: network_settings/models.py:1382 network_settings/models.py:1484
 msgid "Title"
 msgstr "Ünvan"
 
-#: network_settings/models.py:589
+#: network_settings/models.py:590
 msgid "Level"
 msgstr "Düzey"
 
-#: network_settings/models.py:621
+#: network_settings/models.py:622
 msgid "Street Name"
 msgstr "Sokak Adı"
 
-#: network_settings/models.py:635
+#: network_settings/models.py:636
 msgid "Building Number"
 msgstr "Bina Numarası"
 
-#: network_settings/models.py:649
+#: network_settings/models.py:650
 msgid "Unit"
 msgstr "Birim"
 
-#: network_settings/models.py:663 network_settings/models.py:1029
+#: network_settings/models.py:664 network_settings/models.py:1030
 msgid "Move In Date"
 msgstr "Taşınma Tarihi"
 
-#: network_settings/models.py:691
+#: network_settings/models.py:692
 msgid "Neighbourhood"
 msgstr ""
 
-#: network_settings/models.py:721 network_settings/models.py:911
+#: network_settings/models.py:722 network_settings/models.py:912
 msgid "Account"
 msgstr "Hesap"
 
-#: network_settings/models.py:795 network_settings/models.py:1087
-#: network_settings/models.py:1173
+#: network_settings/models.py:796 network_settings/models.py:1088
+#: network_settings/models.py:1174
 msgid "Location"
 msgstr "İşyeri Konumu"
 
-#: network_settings/models.py:823
+#: network_settings/models.py:824
 msgid "Manager"
 msgstr "Yönetici"
 
-#: network_settings/models.py:927 network_settings/models.py:971
+#: network_settings/models.py:928 network_settings/models.py:972
 msgid "Child Gender"
 msgstr "Çocuk Cinsiyeti"
 
-#: network_settings/models.py:941 network_settings/models.py:985
+#: network_settings/models.py:942 network_settings/models.py:986
 msgid "Kid DOB"
 msgstr "Çocuk Doğum Günü"
 
-#: network_settings/models.py:1015
+#: network_settings/models.py:1016
 msgid "HomeTown"
 msgstr "Memleket"
 
-#: network_settings/models.py:1115 network_settings/models.py:1159
-#: network_settings/models.py:1189 network_settings/models.py:1351
+#: network_settings/models.py:1116 network_settings/models.py:1160
+#: network_settings/models.py:1190 network_settings/models.py:1352
 msgid "Company"
 msgstr "Firma"
 
-#: network_settings/models.py:1131
+#: network_settings/models.py:1132
 msgid "Field of expertise"
 msgstr "Uzmanlık Alanı"
 
-#: network_settings/models.py:1247
+#: network_settings/models.py:1248
 msgid "Responsibility"
 msgstr "Sorumluluk"
 
-#: network_settings/models.py:1307
+#: network_settings/models.py:1308
 msgid "High School Name"
 msgstr "Lise Adı"
 
-#: network_settings/models.py:1367
+#: network_settings/models.py:1368
 msgid "Organisation"
 msgstr "Organizasyon"
 
-#: network_settings/models.py:1397
+#: network_settings/models.py:1398
 msgid "University"
 msgstr "Üniversite"
 
-#: network_settings/models.py:1469
+#: network_settings/models.py:1470
 msgid "Organisation Name"
 msgstr "Organizasyon ismi"
 
-#: network_settings/models.py:1886
+#: network_settings/models.py:1887
 msgid "January"
 msgstr "Ocak"
 
-#: network_settings/models.py:1888
+#: network_settings/models.py:1889
 msgid "February"
 msgstr "Şubat"
 
-#: network_settings/models.py:1890
+#: network_settings/models.py:1891
 msgid "March"
 msgstr "Mart"
 
-#: network_settings/models.py:1892
+#: network_settings/models.py:1893
 msgid "April"
 msgstr "Nisan"
 
-#: network_settings/models.py:1894
+#: network_settings/models.py:1895
 msgid "May"
 msgstr "Mayıs"
 
-#: network_settings/models.py:1896
+#: network_settings/models.py:1897
 msgid "June"
 msgstr "Haziran"
 
-#: network_settings/models.py:1898
+#: network_settings/models.py:1899
 msgid "July"
 msgstr "Temmuz"
 
-#: network_settings/models.py:1900
+#: network_settings/models.py:1901
 msgid "August"
 msgstr "Ağustos"
 
-#: network_settings/models.py:1902
+#: network_settings/models.py:1903
 msgid "September"
 msgstr "Eylül"
 
-#: network_settings/models.py:1904
+#: network_settings/models.py:1905
 msgid "October"
 msgstr "Ekim"
 
-#: network_settings/models.py:1906
+#: network_settings/models.py:1907
 msgid "November"
 msgstr "Kasım"
 
-#: network_settings/models.py:1908
+#: network_settings/models.py:1909
 msgid "December"
 msgstr "Aralık"
 
-#: network_settings/models.py:1926
+#: network_settings/models.py:1927
 msgid "Male"
 msgstr "Erkek"
 
-#: network_settings/models.py:1927
+#: network_settings/models.py:1928
 msgid "Female"
 msgstr "Kız"
 
-#: network_settings/models.py:2398 network_settings/models.py:2404
-#: network_settings/models.py:2410
+#: network_settings/models.py:2399 network_settings/models.py:2405
+#: network_settings/models.py:2411
 msgid "You have checked in here"
 msgstr "Burada check-in yaptınız"
 
-#: network_settings/models.py:2401
+#: network_settings/models.py:2402
 #, python-format
 msgid "You and %(user)s checked in here"
 msgstr "Siz ve %(user)s burada check-in yaptınız"
 
-#: network_settings/models.py:2407
+#: network_settings/models.py:2408
 #, python-format
 msgid "You, %(user)s and %(count)s others checked in here"
 msgstr "Siz, %(user)s, %(count)s ve diğerleri burada check-in yaptı"
 
-#: network_settings/models.py:2414 network_settings/models.py:2422
+#: network_settings/models.py:2415 network_settings/models.py:2423
 #, python-format
 msgid "%(user)s checked in here"
 msgstr "%(user)s burada check-in yaptı"
 
-#: network_settings/models.py:2417 network_settings/models.py:2425
+#: network_settings/models.py:2418 network_settings/models.py:2426
 #, python-format
 msgid "%(user)s and %(count)s others checked in here"
 msgstr "%(user)s, %(count)s ve diğerleri burada check-in yaptılar"
 
-#: network_settings/models.py:3169
+#: network_settings/models.py:3170
 msgid "No active plan"
 msgstr "Aktif plan gerekli"
 
-#: network_settings/models.py:3176
+#: network_settings/models.py:3177
 msgid "No account associated "
 msgstr "Ilgili bir hesap bulunamadı"
 
-#: network_settings/models.py:3182
+#: network_settings/models.py:3183
 msgid "The specified plan does not exist"
 msgstr "Belirtilen hesap bulunamadı"
 
-#: network_settings/models.py:3190
+#: network_settings/models.py:3191
 #, python-format
 msgid ""
 "Insufficient activation credits for %(account)s account. Contact %(name)s"
 msgstr ""
 
-#: network_settings/models.py:3193
+#: network_settings/models.py:3194
 msgid "Insufficient activation credits. Upgrade your plan."
 msgstr "Yetersiz aktivasyon kredileri. Planınızı yükseltiniz."
 
@@ -907,6 +907,15 @@ msgstr ""
 msgid "Sent by Peerbie MyWork %(email)s "
 msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 
+#: networks/tasks.py:604
+#, python-format
+msgid "Hi %(username)s, did you forget to start your day?"
+msgstr "Günaydın %(username)s! Güne başlamayı unuttunuz mu?"
+
+#: networks/tasks.py:606
+msgid "Here are pending tasks for %(network)s now."
+msgstr "Sizi bekleyen görevleriniz aşağıdadır:"
+
 #: networks/templates/admin/create_network.html:9
 #: networks/templates/admin/create_post.html:7
 #: networks/templates/engagement_reports.html:7
@@ -925,7 +934,6 @@ msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 #: templates/users/admin/bulk_user_upload.html:9
 #: templates/users/admin/bulk_user_upload_success.html:7
 #: templates/users/admin/generate_csv.html:9
-#: uploads/templates/admin/delete_selected_confirmation_override.html:6
 msgid "Home"
 msgstr "Ana Sayfa"
 
@@ -936,6 +944,24 @@ msgstr ""
 #: networks/templates/admin/create_post.html:10
 msgid "Create Posts"
 msgstr "Hatalı Bildirim"
+
+#: networks/templates/email/task_reminder.html:331
+msgid "Today’s Tasks"
+msgstr "Bugünkü Görevler:"
+
+#: networks/templates/email/task_reminder.html:351
+#: networks/templates/email/task_reminder.html:386
+#: networks/templates/email/task_reminder.html:421
+msgid "No tasks"
+msgstr "Görev yok"
+
+#: networks/templates/email/task_reminder.html:365
+msgid "Past-Due Tasks"
+msgstr "Geç Kalmış Görevler:"
+
+#: networks/templates/email/task_reminder.html:400
+msgid "Upcoming Tasks"
+msgstr "Yakındaki Görevler:"
 
 #: networks/templates/email/welcome_email.html:167
 msgid "IOS."
@@ -1204,6 +1230,7 @@ msgid "%(user)s, good night!"
 msgstr "%(user)s, iyi geceler "
 
 #: networks/views/networks.py:2670
+#, python-format
 msgid "%(user)s, you have %(task)s task(s) coming in 10 mins!"
 msgstr "%(user)s, 10 dakika sonra başlayan %(task)s gorevin var!"
 
@@ -1853,7 +1880,6 @@ msgid "Save and continue editing"
 msgstr ""
 
 #: templates/base/admin/staff/delete_selected_confirmation_override.html:8
-#: uploads/templates/admin/delete_selected_confirmation_override.html:9
 msgid "Delete multiple objects"
 msgstr "Hepsini yoket"
 
@@ -2072,79 +2098,6 @@ msgstr "Dosyadan kullanıcı oluşturmak için CSV dosyasını yükleyin"
 #: templates/users/admin/generate_csv.html:12
 msgid "Generate sample CSV file for bulk user/membership creation"
 msgstr "Örnek CSV dosyasını oluştur"
-
-#: uploads/admin.py:84
-#, python-format
-msgid "Successfully deleted %(count)d %(items)s."
-msgstr "Başarıyla silindi %(count)d %(items)s."
-
-#: uploads/admin.py:96
-#, python-format
-msgid "Cannot delete %(name)s"
-msgstr "Silinemiyor %(name)s"
-
-#: uploads/admin.py:98
-msgid " "
-msgstr ""
-
-#: uploads/admin.py:121
-#, python-format
-msgid "Delete selected %(verbose_name_plural)s"
-msgstr "Seçilen %(verbose_name_plural)s yoket"
-
-#: uploads/fields.py:15 uploads/forms.py:24
-#, python-format
-msgid "The specified UID \"%s\" is not one of the available choices."
-msgstr "Belirtilen UID \"%s\" kullanılabilir seçeneklerden biri değil."
-
-#: uploads/fields.py:16
-#, python-format
-msgid "This field supports a maximum of %d UIDs."
-msgstr "Bu alan en fazla %d UIDs destekliyor."
-
-#: uploads/templates/admin/delete_selected_confirmation_override.html:23
-#, python-format
-msgid ""
-"Deleting the selected %(objects_name)s would result in deleting related "
-"objects, but your account doesn't have permission to delete the following "
-"types of objects:"
-msgstr ""
-"Seçilen %(objects_name)s objeleri silmek, alakalı başka objelerinde "
-"silinmesine neden olur. Aşağıdaki obje tiplerini silmeye izniniz yoktur:"
-
-#: uploads/templates/admin/delete_selected_confirmation_override.html:31
-#, python-format
-msgid ""
-"Deleting the selected %(objects_name)s would require deleting the following "
-"protected related objects:"
-msgstr ""
-"Seçilen %(objects_name)s objeleri silmek için alakalı başka objelerinde "
-"silinmesi gerekmektedir"
-
-#: uploads/templates/admin/delete_selected_confirmation_override.html:40
-#, python-format
-msgid ""
-"Are you sure you want to delete the selected %(objects_name)s? All of the "
-"following objects and their related items shown will be deleted:"
-msgstr ""
-"Seçilen %(objects_name)s objeleri yok etmek istiyor musunuz? Aşağıdaki "
-"objeler ve alakalı diğer objeler de yok edilecektir:"
-
-#: uploads/templates/admin/delete_selected_confirmation_override.html:52
-msgid "Okay"
-msgstr "Tamam"
-
-#: uploads/views/attachments.py:137 uploads/views/attachments.py:213
-msgid "Maximum number of attachments exceeded"
-msgstr "Maksimum ek sayısı aşıldı"
-
-#: uploads/views/attachments.py:209
-msgid "Index must be integer value"
-msgstr "Index tamsayı olmalıdır"
-
-#: uploads/views/attachments.py:226
-msgid "Can't create upload from submitted data"
-msgstr "Gönderilen verilerden yükleme oluşturulamıyor"
 
 #: users/forms.py:77
 msgid "The specified e-mail wasn't found"
@@ -2386,7 +2339,7 @@ msgstr "Ay"
 msgid "Day"
 msgstr "Gün"
 
-#: utils/helpers.py:234
+#: utils/helpers.py:236
 msgid ""
 "Invalid Request,                                                         "
 "network doesn't have city with it."
@@ -2511,6 +2464,66 @@ msgstr ""
 msgid "UNDONE"
 msgstr ""
 
+#~ msgid "Tasks"
+#~ msgstr "Görevler"
+
+#, python-format
+#~ msgid "Successfully deleted %(count)d %(items)s."
+#~ msgstr "Başarıyla silindi %(count)d %(items)s."
+
+#, python-format
+#~ msgid "Cannot delete %(name)s"
+#~ msgstr "Silinemiyor %(name)s"
+
+#, python-format
+#~ msgid "Delete selected %(verbose_name_plural)s"
+#~ msgstr "Seçilen %(verbose_name_plural)s yoket"
+
+#, python-format
+#~ msgid "The specified UID \"%s\" is not one of the available choices."
+#~ msgstr "Belirtilen UID \"%s\" kullanılabilir seçeneklerden biri değil."
+
+#, python-format
+#~ msgid "This field supports a maximum of %d UIDs."
+#~ msgstr "Bu alan en fazla %d UIDs destekliyor."
+
+#, python-format
+#~ msgid ""
+#~ "Deleting the selected %(objects_name)s would result in deleting related "
+#~ "objects, but your account doesn't have permission to delete the following "
+#~ "types of objects:"
+#~ msgstr ""
+#~ "Seçilen %(objects_name)s objeleri silmek, alakalı başka objelerinde "
+#~ "silinmesine neden olur. Aşağıdaki obje tiplerini silmeye izniniz yoktur:"
+
+#, python-format
+#~ msgid ""
+#~ "Deleting the selected %(objects_name)s would require deleting the "
+#~ "following protected related objects:"
+#~ msgstr ""
+#~ "Seçilen %(objects_name)s objeleri silmek için alakalı başka objelerinde "
+#~ "silinmesi gerekmektedir"
+
+#, python-format
+#~ msgid ""
+#~ "Are you sure you want to delete the selected %(objects_name)s? All of the "
+#~ "following objects and their related items shown will be deleted:"
+#~ msgstr ""
+#~ "Seçilen %(objects_name)s objeleri yok etmek istiyor musunuz? Aşağıdaki "
+#~ "objeler ve alakalı diğer objeler de yok edilecektir:"
+
+#~ msgid "Okay"
+#~ msgstr "Tamam"
+
+#~ msgid "Maximum number of attachments exceeded"
+#~ msgstr "Maksimum ek sayısı aşıldı"
+
+#~ msgid "Index must be integer value"
+#~ msgstr "Index tamsayı olmalıdır"
+
+#~ msgid "Can't create upload from submitted data"
+#~ msgstr "Gönderilen verilerden yükleme oluşturulamıyor"
+
 #~ msgid "Check out all pages on the web."
 #~ msgstr "Bütün sayfalara bir göz at."
 
@@ -2621,9 +2634,6 @@ msgstr ""
 
 #~ msgid "Teams"
 #~ msgstr "Takımlar"
-
-#~ msgid "Tasks"
-#~ msgstr "Görevler"
 
 #~ msgid "Projects"
 #~ msgstr "Projeler"

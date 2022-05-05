@@ -599,11 +599,23 @@ def send_task_reminder_mail(member_id):
     if not to_email or not tasks:
         print("No email or tasks")
         return
+    profile = member.user.profile
+    if profile:
+        if profile.language:
+            lang = profile.language.code
+            if not lang and profile.country.code == 'tr':
+                lang = 'tr'
+            if lang:
+                translation.activate(lang)
     from_email = 'no-reply@peerbie.com'
     template_name = 'email/task_reminder.html'
-    subject = '{0}, did you forget to start your day?'.format(member.user.get_full_name())
+    subject = _("Hi %(username)s, did you forget to start your day?") % {"username": member.user.get_full_name()}
+    # subject = '{0}, did you forget to start your day?'.format(member.user.get_full_name())
+    title = _("Here are pending tasks for %(network)s now.") % {"network": member.network.name}
     data = {
         'tasks': tasks,
+        "subject": subject,
+        "title": title,
         "network": member.network.name,
         'user': member.user
     }
@@ -611,3 +623,4 @@ def send_task_reminder_mail(member_id):
     msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()
+    translation.deactivate()

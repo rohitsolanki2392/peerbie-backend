@@ -1331,13 +1331,14 @@ class Member(models.Model, CacheableMixin):
     def get_grouped_tasks(self):
         """Grouped tasks"""
         tasks = self.get_open_tasks()
+        all_tasks = []
         data = {}
         for t in tasks:
-            if t.one_off and t.one_off > datetime.today():
+            if t.one_off and t.one_off > datetime.today() and t.title not in all_tasks:
                 future = data.get("future", [])
                 future.append(t)
                 data["future"] = future
-            elif t.is_past:
+            elif t.is_past and t.title not in all_tasks:
                 pasts = data.get("past", [])
                 pasts.append(t)
                 data['past'] = pasts
@@ -1345,6 +1346,7 @@ class Member(models.Model, CacheableMixin):
                 present = data.get("present", [])
                 present.append(t)
                 data["present"] = present
+            all_tasks.append(t.title)
         return data
 
     def get_start_tasks(self):

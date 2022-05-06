@@ -336,7 +336,8 @@
 																<tbody>
 																<tr></tr>
 																	<ul>
-																	{% for task in tasks.present %}
+																	{% for task in tasks.present 
+																	|slice:":10" %}
 																		<tr>
 																		<!--																		<td width="20%"><div class="tick-mark"></div></td>-->
 																		<td width="80%">
@@ -371,7 +372,7 @@
 																<tbody>
 																<tr></tr>
 																<ul>
-																	{% for task in tasks.past %}
+																	{% for task in tasks.past |slice:":10" %}
 																		<tr>
 																			<!--																		<td width="10%"><div class="tick-mark"></div></td>-->
 																			<td width="80%">
@@ -406,7 +407,7 @@
 																<tbody>
 																<tr></tr>
 																<ul>
-																{% for task in tasks.future %}
+																{% for task in tasks.future |slice:":10" %}
 																	<tr>
 																		<!--																			<td width="10%"><div class="tick-mark"></div></td>-->
 																		<td width="80%">

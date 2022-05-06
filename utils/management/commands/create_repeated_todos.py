@@ -1,4 +1,6 @@
 """Module includes management command that calculates datacompleteness."""
+import logging
+
 from django.core.management.base import BaseCommand
 from datetime import datetime, timedelta
 from issues.models import ToDo
@@ -7,6 +9,7 @@ import socket
 import sys
 # import time
 
+logger = logging.getLogger('commands')
 
 def get_lock(process_name):
     # Without holding a reference to our socket somewhere it gets garbage
@@ -73,4 +76,5 @@ class Command(BaseCommand):
 
             except Exception as e:
                 print (e)
+                logger.exception(e)
                 pass

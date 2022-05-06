@@ -220,6 +220,7 @@ class CommentForUserListView(GenericForUserListView):
             parent = Comment.objects.filter(uid=parent).first()
             if parent:
                 obj.parent = parent
+                obj.save()
                 parent.save()
 
         if 'hashtags' in self.data:

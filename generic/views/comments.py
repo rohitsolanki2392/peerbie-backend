@@ -216,9 +216,11 @@ class CommentForUserListView(GenericForUserListView):
         # from payments.models import RewardTrigger, Reward
         # self.data = self.request.POST.copy()
         parent = self.data.get('parent', None)
-        if parent and Comment.objects.filter(uid=parent).first():
-            obj.parent_id = parent
-            obj.save()
+        if parent:
+            parent = Comment.objects.filter(uid=parent).first()
+            if parent:
+                obj.parent = parent
+                parent.save()
 
         if 'hashtags' in self.data:
             for hashtag in self.data['hashtags'].split(','):

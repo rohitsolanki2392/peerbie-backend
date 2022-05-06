@@ -1171,19 +1171,19 @@ class Member(models.Model, CacheableMixin):
             member_role__role__slug='external'
         ).filter(role_details__department=department).select_related('user', 'user__profile')
 
-    # def get_open_tasks(self):
-    #     """Open Tasks for member."""
-    #     from issues.models import ToDo
-    #     return ToDo.objects.filter(
-    #         Q(network=self.network),
-    #         Q(user=self.user) | Q(assignee=self.user)).exclude(
-    #         ~Q(assignee=self.user) & Q(assignee__isnull=False)).exclude(
-    #         folder__archived=True).filter(status=ToDo.Status.OPEN.value)
-
     def get_open_tasks(self):
         """Open Tasks for member."""
         from issues.models import ToDo
-        return ToDo.objects.filter(user=self.user, network=self.network, status=ToDo.Status.OPEN.value)
+        return ToDo.objects.filter(
+            Q(network=self.network),
+            Q(user=self.user) | Q(assignee=self.user)).exclude(
+            ~Q(assignee=self.user)).exclude(
+            folder__archived=True).filter(status=ToDo.Status.OPEN.value)
+
+    # def get_open_tasks(self):
+    #     """Open Tasks for member."""
+    #     from issues.models import ToDo
+    #     return ToDo.objects.filter(user=self.user, network=self.network, status=ToDo.Status.OPEN.value)
 
     @property
     def get_reminders_last_sent(self):
@@ -1334,18 +1334,19 @@ class Member(models.Model, CacheableMixin):
         all_tasks = []
         data = {}
         for t in tasks:
-            if t.one_off and t.one_off > datetime.today() and t.title not in all_tasks:
-                future = data.get("future", [])
-                future.append(t)
-                data["future"] = future
-            elif t.is_past and t.title not in all_tasks:
-                pasts = data.get("past", [])
-                pasts.append(t)
-                data['past'] = pasts
-            else:
-                present = data.get("present", [])
-                present.append(t)
-                data["present"] = present
+            if t.title not in all_tasks:
+                if t.one_off and t.one_off > datetime.today():
+                    future = data.get("future", [])
+                    future.append(t)
+                    data["future"] = future
+                elif t.is_past:
+                    pasts = data.get("past", [])
+                    pasts.append(t)
+                    data['past'] = pasts
+                else:
+                    present = data.get("present", [])
+                    present.append(t)
+                    data["present"] = present
             all_tasks.append(t.title)
         return data
 

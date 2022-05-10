@@ -424,7 +424,7 @@ class CommentForIssueListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(Issue)
         issue = get_object_or_404(Issue, pk=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=issue.uid)
+            content_type=content_type, content_uid=issue.uid, parent__isnull=True)
         return self.process_queryset(request, queryset)
 
 
@@ -438,7 +438,7 @@ class CommentForCustomerListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(Customer)
         customer = get_object_or_404(Customer, pk=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=customer.uid)
+            content_type=content_type, content_uid=customer.uid, parent__isnull=True)
         return self.process_queryset(request, queryset)
 
 
@@ -452,7 +452,7 @@ class CommentForGalleryItemListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(GalleryItem)
         gallery_item = GalleryItem.objects.get(uid=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=gallery_item.uid)
+            content_type=content_type, content_uid=gallery_item.uid, parent__isnull=True)
         return self.process_queryset(request, queryset)
 
 
@@ -497,7 +497,7 @@ class CommentForToDoListView(GenericForContentListView):
         content_type = ContentType.objects.get_for_model(ToDo)
         todo = get_object_or_404(ToDo.all_objects.all(), pk=content_pk)
         queryset = Comment.objects.filter(
-            content_type=content_type, content_uid=todo.uid)
+            content_type=content_type, content_uid=todo.uid, parent__isnull=True)
         return self.process_queryset(request, queryset)
 
 

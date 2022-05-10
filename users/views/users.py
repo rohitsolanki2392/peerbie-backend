@@ -11,6 +11,7 @@ from django.contrib.auth.views import PasswordContextMixin, INTERNAL_RESET_SESSI
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy, reverse
 from django.utils import translation
+from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import ugettext as _, LANGUAGE_SESSION_KEY

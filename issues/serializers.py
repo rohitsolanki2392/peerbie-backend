@@ -252,7 +252,6 @@ class ToDoSerializer(BaseModelSerializer):
             'elapsed_time': obj.elapsed_time,
             'order': obj.order,
             'my_relations': obj.my_relations,
-            # 'comment_count': obj.comments.count(),
             'section_count': Section.objects.filter(todo=obj).count(),
             'closed_sub_tasks': ToDo.sub_tasks.filter(
                 content_uid=obj.uid,

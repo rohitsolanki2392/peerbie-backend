@@ -589,3 +589,38 @@ def mark_member_invited(member_uid):
     # Set invite status to accepted
     member.invite_status = Member.InviteStatus.Invited.value
     member.save()
+
+@task
+def send_task_reminder_mail(member_id):
+    """Send task reminder."""
+    member = Member.objects.get(uid=member_id)
+    tasks = member.get_grouped_tasks()
+    to_email = [member.user.email]
+    if not to_email or not tasks:
+        print("No email or tasks")
+        return
+    profile = member.user.profile
+    if profile:
+        if profile.language:
+            lang = profile.language.code
+            if not lang and profile.country.code == 'tr':
+                lang = 'tr'
+            if lang:
+                translation.activate(lang)
+    from_email = 'no-reply@peerbie.com'
+    template_name = 'email/task_reminder.html'
+    subject = _("Hi %(username)s, did you forget to start your day?") % {"username": member.user.get_full_name()}
+    # subject = '{0}, did you forget to start your day?'.format(member.user.get_full_name())
+    title = _("Here are pending tasks for %(network)s now.") % {"network": member.network.name}
+    data = {
+        'tasks': tasks,
+        "subject": subject,
+        "title": title,
+        "network": member.network.name,
+        'user': member.user
+    }
+    message = get_template(template_name).render(data)
+    msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()
+    translation.deactivate()

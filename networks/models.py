@@ -766,7 +766,7 @@ class Member(models.Model, CacheableMixin):
     @property
     def current_city_start(self):
         try:
-            start = self.current_location.start
+            start = self.current_location.start.year
         except:
             start = None
         return start
@@ -1171,19 +1171,19 @@ class Member(models.Model, CacheableMixin):
             member_role__role__slug='external'
         ).filter(role_details__department=department).select_related('user', 'user__profile')
 
-    # def get_open_tasks(self):
-    #     """Open Tasks for member."""
-    #     from issues.models import ToDo
-    #     return ToDo.objects.filter(
-    #         Q(network=self.network),
-    #         Q(user=self.user) | Q(assignee=self.user)).exclude(
-    #         ~Q(assignee=self.user) & Q(assignee__isnull=False)).exclude(
-    #         folder__archived=True).filter(status=ToDo.Status.OPEN.value)
-
     def get_open_tasks(self):
         """Open Tasks for member."""
         from issues.models import ToDo
-        return ToDo.objects.filter(user=self.user, network=self.network, status=ToDo.Status.OPEN.value)
+        return ToDo.objects.filter(
+            Q(network=self.network),
+            Q(user=self.user) | Q(assignee=self.user)).exclude(
+            ~Q(assignee=self.user)).exclude(
+            folder__archived=True).filter(status=ToDo.Status.OPEN.value)
+
+    # def get_open_tasks(self):
+    #     """Open Tasks for member."""
+    #     from issues.models import ToDo
+    #     return ToDo.objects.filter(user=self.user, network=self.network, status=ToDo.Status.OPEN.value)
 
     @property
     def get_reminders_last_sent(self):
@@ -1230,7 +1230,9 @@ class Member(models.Model, CacheableMixin):
 
     @property
     def member_localized_time(self):
-        return datetime.now(pytz.timezone(self.user.profile.timezone))
+        if self.user and self.user.profile and self.user.profile.timezone:
+            return datetime.now(pytz.timezone(self.user.profile.timezone))
+        return datetime.now()
 
     @property
     def is_working_day(self):
@@ -1326,6 +1328,28 @@ class Member(models.Model, CacheableMixin):
                                          member_id=self.uid, user_id=self.user.id,
                                          network_id=self.network.uid)
 
+    def get_grouped_tasks(self):
+        """Grouped tasks"""
+        tasks = self.get_open_tasks()
+        all_tasks = []
+        data = {}
+        for t in tasks:
+            if t.title not in all_tasks:
+                if t.one_off and t.one_off > datetime.today():
+                    future = data.get("future", [])
+                    future.append(t)
+                    data["future"] = future
+                elif t.is_past:
+                    pasts = data.get("past", [])
+                    pasts.append(t)
+                    data['past'] = pasts
+                else:
+                    present = data.get("present", [])
+                    present.append(t)
+                    data["present"] = present
+            all_tasks.append(t.title)
+        return data
+
     def get_start_tasks(self):
         now = self.member_localized_time
         if self.is_working_day:
@@ -1335,9 +1359,15 @@ class Member(models.Model, CacheableMixin):
                 self.get_reminders_last_sent["task_email"] = now
                 self.task_reminder_last_sent = self.get_reminders_last_sent
                 self.save()
-                qs = self.get_open_tasks().values_list('title', flat=True)
+                qs = self.get_open_tasks().values_list('title', flat=True).distinct()
+                self.fetch_send_task_reminder_mail()
                 return list(qs)
         return []
+
+    def fetch_send_task_reminder_mail(self):
+        """Send tasks email."""
+        from networks.tasks import send_task_reminder_mail
+        send_task_reminder_mail.delay(member_id=self.pk)
 
 
 class ChannelBaseManager(models.Manager):

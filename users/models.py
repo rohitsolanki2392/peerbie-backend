@@ -518,8 +518,11 @@ class Profile(models.Model, CacheableMixin):
                 self.stripe_customer_id = customer.id
                 self.save()
             else:
+                email = "{0}_test@peerbie.com".format(self.user.username)
+                if '@' in self.user.username:
+                    email = self.user.username
                 customer = stripe.Customer.create(
-                    email="{0}_test@peerbie.com".format(self.user.username))
+                    email=email)
                 self.stripe_customer_id = customer.id
                 self.save()
         return self.stripe_customer_id

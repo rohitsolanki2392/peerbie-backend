@@ -182,10 +182,54 @@ class Folder(models.Model, CacheableMixin):
     @property
     @cached
     def todos(self):
-        todo_uids = self.attachments.filter(
-            content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        queryset = ToDo.objects.filter(Q(network=self.network) & Q(uid__in=todo_uids) | Q(folder=self))
+        # todo_uids = self.attachments.filter(
+        #     content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
+        queryset = ToDo.objects.filter(network=self.network, folder=self)
         return queryset.distinct()
+
+    @property
+    @cached
+    def get_counts(self):
+        user_open_todos = 0
+        user_total_todos = 0
+        if getattr(self, 'user_items', None):
+            user_open_todos = self.todos.filter(
+                status=Issue.Status.OPEN.value, uid__in=self.user_items.split(', ')).count()
+            user_total_todos = self.todos.filter(
+                uid__in=self.user_items.split(', '),
+                status__in=[ToDo.Status.CLOSED.value, ToDo.Status.OPEN.value]).count()
+
+        return {
+            'closed_todos': self.todos.filter(status=ToDo.Status.CLOSED.value).count(),
+            'total_count': self.todos.count(),
+            'open_todos': self.todos.filter(status=ToDo.Status.OPEN.value).count(),
+            'user_open_todos': user_open_todos,
+            'user_total_todos': user_total_todos,
+        }
+
+    @property
+    @cached
+    def get_todolist_serialized_data(self):
+        data = {
+            'uid': self.uid,
+            'muted': self.muted,
+            'one_off': self.get_one_off,
+            'user': self.get_user,
+            'custom_privacy': self.formatted_custom_privacy,
+            'content_privacy': self.content_privacy,
+            'repeat_cycle': self.get_repeat_cycle,
+            'privacy': self.privacy,
+            'description': self.description,
+            'network': self.network_id,
+            'name': self.name,
+            'channel': self.channel.simplified if self.channel_id else {},
+            'collaboration': self.collaboration,
+            'share_url': self.share_url,
+            'follow': self.follow,
+            'visible': self.visible,
+        }
+        data.update(self.get_counts)
+        return data
 
     @property
     @cached
@@ -468,14 +512,14 @@ class Folder(models.Model, CacheableMixin):
     def serialized_data(self):
         return {'uid': self.uid,
                 'issue_status': self.issue_status,
-                'closed_todos': self.closed_todos,
-                'total_count': self.total_count,
-                'open_todos': self.open_todos,
+                # 'closed_todos': self.closed_todos,
+                # 'total_count': self.total_count,
+                # 'open_todos': self.open_todos,
                 'muted': self.muted,
                 # 'issue_status': obj.issue_status,
-                'closed_todos': self.closed_todos,
-                'total_count': self.total_count,
-                'open_todos': self.open_todos,
+                # 'closed_todos': self.closed_todos,
+                # 'total_count': self.total_count,
+                # 'open_todos': self.open_todos,
                 # 'muted': obj.muted,
                 # 'archived': obj.archived,
                 'last_image': self.last_content_image,
@@ -493,8 +537,8 @@ class Folder(models.Model, CacheableMixin):
                 # 'active_members': obj.active_members,
                 # 'total_members': obj.total_members,
                 # 'product_name': obj.product_name,
-                'user_open_todos': self.user_open_todos,
-                'user_total_todos': self.user_total_todos,
+                # 'user_open_todos': self.user_open_todos,
+                # 'user_total_todos': self.user_total_todos,
                 'collaboration': self.collaboration,
                 'share_url': self.share_url,
                 'follow': self.follow,

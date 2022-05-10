@@ -532,7 +532,7 @@ class PostCategoryListViewBase(BaseView):
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = network.post_category.all()
+        queryset = network.post_category.all().distinct()
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
@@ -2666,23 +2666,22 @@ class UserDailyMessageListView(BaseView):
             Q(user=user) | Q(assignee=user)).filter(
             Q(estimated_time__range=[time_start, time_end]) |
             Q(start_time__range=[time_start, time_end]))
-        result = []
         if queryset.exists():
-            for todo in queryset:
-                task_time = todo.start_time
-                if not task_time:
-                    task_time = todo.estimated_time
-                message = _("%(user)s, you have a task coming in 10 mins!" % {
-                    "user": user.profile.get_full_name})
-                result.append(json.dumps({
-                    "type": "custom-message", "message": message,
-                    "userId": user.id,
-                    "message2": "",
-                    "task_time": str(task_time),
-                    "slug": "upcoming-tasks",
-                    "networkId": str(network_uid)}))
-            body['results'] = result
-
+            message = _("%(user)s, you have %(task)s task(s) coming in 10 mins!") % {
+                "user": user.profile.get_full_name, "task": queryset.count()}
+            if queryset.count() == 1:
+                slug = 'single-upcoming-tasks'
+                task_uid = queryset.first().uid
+            else:
+                slug = 'multiple-upcoming-tasks'
+                task_uid = None
+            body = {
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "task_uid": task_uid,
+                "message2": "",
+                "slug": slug,
+                "networkId": str(network_uid)}
         return JsonResponse({"data": body}, status=200)
 
 

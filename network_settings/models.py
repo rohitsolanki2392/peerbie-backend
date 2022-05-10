@@ -77,7 +77,7 @@ FIELD_NAME_MAP = {
         'name': 'start',
         'field': 'start',
         'related_field': 'current_location',
-        'level': 1
+        'level': 2
     },
     'location_name': {
         'model': 'City',
@@ -105,7 +105,7 @@ FIELD_NAME_MAP = {
         'name': 'building_number',
         'field': 'address',
         'related_field': 'current_location',
-        'level': 2
+        'level': 3
     },
     'address_unit': {
         'model': 'UserAddress',
@@ -119,8 +119,9 @@ FIELD_NAME_MAP = {
         'name': 'street1',
         'field': 'address',
         'related_field': 'current_location',
-        'level': 2
+        'level': 3
     },
+
 }
 GROUP_ROLES = {
     'graduate': OrderedDict([
@@ -689,7 +690,7 @@ GROUP_ROLES = {
         ('neighbourhood', {
             'model': 'Member',
             'name': _('Neighbourhood'),
-            'field': 'city_id',
+            'field': 'current_city',
             'key': 'neighbourhood',
             'type': 'neighbourhood',
             'filterable': True,
@@ -877,7 +878,7 @@ GROUP_ROLES = {
             'valueLabel': None
         }),
         ('year_start', {
-            'model': 'Member',
+            'model': 'UserAddress',
             'name': _('Start Date'),
             'key': 'start',
             'field': 'current_city_start',
@@ -1867,7 +1868,7 @@ class Role(models.Model):
 
                     if callable(val):
                         val = val()
-                    if result[item]['field'] in ['start', 'end'] and result[item]['type'] == 'year':
+                    if result[item]['field'] in ['start', 'end', 'move'] and result[item]['type'] == 'year':
                         if isinstance(val, datetime):
                             formated_date = get_date_in_months(val)
                             val = val.year

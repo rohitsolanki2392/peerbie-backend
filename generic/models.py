@@ -458,6 +458,7 @@ class Comment(GenericBase, CacheableMixin):
     post = models.ForeignKey('posts.Post', null=True, blank=True, on_delete=models.CASCADE)
     visited_users = models.ManyToManyField(User, blank=True, related_name='comment_seen_users')
     auto_generated = models.BooleanField(default=False)
+    modified = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return self.text

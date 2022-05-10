@@ -32,10 +32,10 @@ class FolderSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return {'uid': obj.uid,
                 'post_count': obj.post_count(self.user, self.member),
-                'issue_status': obj.issue_status,
-                'closed_todos': obj.closed_todos,
-                'total_count': obj.total_count,
-                'open_todos': obj.open_todos,
+                # 'issue_status': obj.issue_status,
+                # 'closed_todos': obj.closed_todos,
+                # 'total_count': obj.total_count,
+                # 'open_todos': obj.open_todos,
                 'muted': obj.muted,
                 'archived': obj.archived,
                 'last_image': obj.last_content_image,
@@ -53,8 +53,8 @@ class FolderSerializer(BaseModelSerializer):
                 'active_members': obj.active_members,
                 'total_members': obj.total_members,
                 'product_name': obj.product_name,
-                'user_open_todos': obj.user_open_todos,
-                'user_total_todos': obj.user_total_todos,
+                # 'user_open_todos': obj.user_open_todos,
+                # 'user_total_todos': obj.user_total_todos,
                 'collaboration': obj.collaboration,
                 'share_url': obj.share_url,
                 'follow': obj.follow,
@@ -90,16 +90,16 @@ class FolderListSerializer(BaseModelSerializer):
     @cached(timeout=600)
     def _simplified(self, obj):
         return {'uid': obj.uid,
-                'issue_status': obj.issue_status,
-                'closed_todos': obj.closed_todos,
-                'total_count': obj.total_count,
-                'open_todos': obj.open_todos,
-                'muted': obj.muted,
-                'post_count': obj.post_count(self.user, self.member),
                 # 'issue_status': obj.issue_status,
-                'closed_todos': obj.closed_todos,
-                'total_count': obj.total_count,
-                'open_todos': obj.open_todos,
+                # 'closed_todos': obj.closed_todos,
+                # 'total_count': obj.total_count,
+                # 'open_todos': obj.open_todos,
+                'muted': obj.muted,
+                # 'post_count': obj.post_count(self.user, self.member),
+                # 'issue_status': obj.issue_status,
+                # 'closed_todos': obj.closed_todos,
+                # 'total_count': obj.total_count,
+                # 'open_todos': obj.open_todos,
                 # 'muted': obj.muted,
                 # 'archived': obj.archived,
                 'last_image': obj.last_content_image,
@@ -117,8 +117,8 @@ class FolderListSerializer(BaseModelSerializer):
                 # 'active_members': obj.active_members,
                 # 'total_members': obj.total_members,
                 # 'product_name': obj.product_name,
-                'user_open_todos': obj.user_open_todos,
-                'user_total_todos': obj.user_total_todos,
+                # 'user_open_todos': obj.user_open_todos,
+                # 'user_total_todos': obj.user_total_todos,
                 'collaboration': obj.collaboration,
                 'share_url': obj.share_url,
                 'follow': obj.follow,
@@ -127,29 +127,31 @@ class FolderListSerializer(BaseModelSerializer):
                 }
 
 
-# class FolderSerializer(serializers.ModelSerializer, BaseSerializer):
+class ToDoListSerializer(BaseModelSerializer):
 
-#     last_image = serializers.JSONField(source='last_content_image')
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = obj.get_todolist_serialized_data
+        data['post_uid'] = obj.post_uid
+        return data
 
-#     one_off = serializers.CharField(source='get_one_off')
-#     user = serializers.JSONField(source='get_user')
-#     channel = serializers.SerializerMethodField()
-#     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
-#     repeat_cycle = serializers.CharField(source='get_repeat_cycle')
-
-#     class Meta:
-#         """Defining serializer meta data."""
-
-#         model = Folder
-#         fields = ('last_image', 'uid', 'visible', 'post_count', 'one_off',
-#                   'open_todos', 'closed_todos', 'total_count', 'content_privacy',
-#                   'post_uid', 'privacy', 'custom_privacy', 'description', 'collaboration',
-#                   'user', 'channel', 'name', 'share_url', 'repeat_cycle', 'issue_status',
-#                   'muted', 'network', 'active_members', 'total_members', 'product_name',
-#                   'user_open_todos', 'user_total_todos', 'follow')
-
-
-#     def get_channel(self, obj):
-#         if obj.channel_id:
-#             return obj.channel.simplified
-#         return None
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return {'uid': obj.uid,
+                'muted': obj.muted,
+                'one_off': obj.get_one_off,
+                'user': obj.get_user,
+                'custom_privacy': obj.formatted_custom_privacy,
+                'content_privacy': obj.content_privacy,
+                'repeat_cycle': obj.get_repeat_cycle,
+                'privacy': obj.privacy,
+                'description': obj.description,
+                'network': obj.network_id,
+                'name': obj.name,
+                'channel': self.get_channel(obj),
+                'collaboration': obj.collaboration,
+                'share_url': obj.share_url,
+                'follow': obj.follow,
+                'visible': obj.visible,
+                'post_uid': obj.post_uid
+                }

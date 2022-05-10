@@ -216,9 +216,12 @@ class CommentForUserListView(GenericForUserListView):
         # from payments.models import RewardTrigger, Reward
         # self.data = self.request.POST.copy()
         parent = self.data.get('parent', None)
-        if parent and Comment.objects.filter(uid=parent).first():
-            obj.parent_id = parent
-            obj.save()
+        if parent:
+            parent = Comment.objects.filter(uid=parent).first()
+            if parent:
+                obj.parent = parent
+                obj.save()
+                parent.save()
 
         if 'hashtags' in self.data:
             for hashtag in self.data['hashtags'].split(','):
@@ -337,8 +340,12 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
             gen.text = text
 
         parent = self.data.get('parent', None)
-        if parent and Comment.objects.filter(uid=parent).first():
-            gen.parent_id = parent
+        if parent:
+            parent = Comment.objects.filter(uid=parent).first()
+            if parent:
+                gen.parent = parent
+                parent.save()
+
         gen.save()
         if 'hashtags' in self.data:
             for hashtag in self.data['hashtags'].split(','):
@@ -403,7 +410,7 @@ class CommentForPostListView(GenericForContentListView):
         post = get_object_or_404(Post.objects.only('uid'), pk=content_pk)
         queryset = Comment.objects.filter(
             content_type=content_type, content_uid=post.uid, parent__isnull=True)
-        queryset = queryset.annotate_for_user(self.user)
+        queryset = queryset.annotate_for_user(self.user).order_by('-modified')
         return self.process_queryset(request, queryset)
 
 

@@ -102,21 +102,24 @@ class FolderListView(BaseView):
 
         if network:
             network = get_object_or_404(Network, uid=network)
-            if archived:
-                folders = Folder.archived_objects.filter(
-                    network=network, issue_collection=False)
-                # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
-            else:
-                folders = Folder.active_objects.filter(
-                    network=network, issue_collection=False)
-                # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
-            # queryset = folders.filter()
-            queryset = folders.filter(Q(user=self.user) | Q(visible=True))
-            queryset = queryset.filter(visible_users__id=self.user.id)
-
-            # author_folders = author_folders.filter(network=network)
             if not Member.objects.filter(user=self.user, network=network).exists():
                 raise ErrorPermissions()
+            if archived:
+                queryset = Folder.archived_objects.filter(
+                    network=network, issue_collection=False,
+                    visible_users__id=self.user.id).filter(
+                    Q(user=self.user) | Q(visible=True))
+                # author_folders = Folder.archived_objects.filter(user=self.user, issue_collection=False)
+            else:
+                queryset = Folder.active_objects.filter(
+                    network=network, issue_collection=False,
+                    visible_users__id=self.user.id).filter(
+                    Q(user=self.user) | Q(visible=True))
+                # author_folders = Folder.active_objects.filter(user=self.user, issue_collection=False)
+            # queryset = folders.filter()
+
+            # author_folders = author_folders.filter(network=network)
+
             # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
         # queryset = author_folders | queryset
         else:

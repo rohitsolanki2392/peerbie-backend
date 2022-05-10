@@ -643,7 +643,7 @@ class ToDoDetailView(ToDoListView):
                 serializer['project']['custom_privacy'] = todo.project.formatted_custom_privacy
                 serializer['project']['content_privacy'] = todo.project.content_privacy
                 serializer['project']['channel'] = todo.project.channel.simplified if todo.project.channel else None
-
+                serializer['comment_count'] = todo.comments.count()
             return Response(serializer, status=status.HTTP_200_OK)
 
     def put(self, request, todo_uid):
@@ -816,6 +816,8 @@ class ToDoDetailView(ToDoListView):
 
             if todo.project:
                 todo.project.delete_from_cache()
+                for post in Post.objects.filter(project=project):
+                    post.delete_from_cache()
             image_saved = False
             if self.data.get('images', None):
                 image_saved = True

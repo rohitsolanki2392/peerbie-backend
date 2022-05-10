@@ -130,6 +130,8 @@ class RegistrationView(BaseView):
             raise ErrorBadRequest(user_form.errors)
         new_user = User.objects.create(username=self.data['username'], password=password)
         new_user.set_password(password)
+        if validate_email(self.data['username']):
+            new_user.email = self.data['username']
         new_user.save()
         profile = Profile.objects.get(user=new_user)
         if partnerstack:
@@ -261,7 +263,7 @@ class PreSignUpView(BaseView):
                 raise ErrorBadRequest(_("Invalid email"))
             if not validate_email(email):
                 raise ErrorBadRequest(_("Please provide a valid email adddress. (validation failed)"))
-            if User.objects.filter(username=email).exists():
+            if User.objects.filter(Q(username=email) | Q(email=email)).exists():
                 raise ErrorBadRequest(_("User with email already exists"))
             verification_code = str(randint(100000, 999999))
             from django.utils.safestring import mark_safe

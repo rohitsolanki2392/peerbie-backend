@@ -756,16 +756,17 @@ class ToDoDetailView(ToDoListView):
                     todo.elapsed_time = '%s.%s' % (elapsed.seconds // 3600, (elapsed.seconds // 60) % 60)
                 if not todo.estimate and todo.elapsed_time:
                     todo.estimate = todo.elapsed_time
-
             todo.saved_from = 'issues/views/todos/ln:681'
             if todo.status == ToDo.Status.IN_PROGRESS.value:
                 if old_status != 'in_progress':
                     todo.in_progress_date = datetime.now()
-                if old_status == 'paused' and todo.in_progress_date:
+                if old_status == 'paused' and todo.paused_date:
                     if todo.paused_time:
-                        todo.paused_time += datetime.now() - todo.in_progress_date
+                        todo.paused_time += datetime.now() - todo.paused_date
                     else:
-                        todo.paused_time = datetime.now() - todo.in_progress_date
+                        todo.paused_time = datetime.now() - todo.paused_date
+            elif todo.status == ToDo.Status.PAUSED.value:
+                todo.paused_date = datetime.now()
             todo.save()
             if todolist:
                 FolderContents.objects.filter(

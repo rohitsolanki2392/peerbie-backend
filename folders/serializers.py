@@ -123,7 +123,7 @@ class FolderListSerializer(BaseModelSerializer):
                 'share_url': obj.share_url,
                 'follow': obj.follow,
                 'visible': obj.visible,
-                # 'status_post': obj.status_post,
+                'status_post': obj.status_post,
                 }
 
 
@@ -153,5 +153,6 @@ class ToDoListSerializer(BaseModelSerializer):
                 'share_url': obj.share_url,
                 'follow': obj.follow,
                 'visible': obj.visible,
-                'post_uid': obj.post_uid
+                'post_uid': obj.post_uid,
+                'status_post': obj.status_post
                 }

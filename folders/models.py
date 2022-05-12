@@ -227,6 +227,7 @@ class Folder(models.Model, CacheableMixin):
             'share_url': self.share_url,
             'follow': self.follow,
             'visible': self.visible,
+            'status_post': self.status_post,
         }
         data.update(self.get_counts)
         return data
@@ -238,7 +239,7 @@ class Folder(models.Model, CacheableMixin):
 
     @property
     def follow(self):
-        return True if getattr(self, 'rel_follow') else False
+        return True if getattr(self, 'rel_follow', None) else False
 
     @property
     @cached(timeout=1800)

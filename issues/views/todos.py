@@ -1707,12 +1707,17 @@ class ToDoDuplicateView(BaseView):
                     sa.todo = sub_task
                     sa.pk = None
                     sa.save()
+        section_attachments = SectionAttachments.objects.filter(todo=todo)
 
         todo.pk = None
         todo.title = todo.title + '(Copy)'
         todo.status = ToDo.Status.OPEN.value
         todo.reset
         todo.save()
+        for attachment in section_attachments:
+            attachment.pk = None
+            attachment.todo = todo
+            attachment.save()
         todo = ToDo.all_objects.get(uid=todo.uid)
         ToDo.sub_tasks.filter(content_uid=todo_uid, uid__in=sub_task_uids).update(content_uid=todo.uid)
         Section.objects.filter(uid__in=section_uid_maps.values()).update(todo=todo)

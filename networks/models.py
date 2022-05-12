@@ -34,6 +34,8 @@ from django.contrib.gis.db import models as gismodels
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
+
+from oauth2_provider.models import RefreshToken
 from utils.datastructures import CustomEnum
 # from api.interfaces import ISerializable
 # from cache.mixins import CacheableMixin
@@ -672,6 +674,8 @@ class Member(models.Model, CacheableMixin):
     # User import :- i
     invite_status = models.IntegerField(default=0, choices=InviteStatus.as_user_friendly())
     reminders_last_sent = JSONField(default=get_reminders_last_sent_default)
+
+    zapier = models.ForeignKey(RefreshToken, null=True, blank=True, on_delete=models.SET_NULL)
 
     @property
     def my_relations(self):

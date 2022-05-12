@@ -477,7 +477,7 @@ class MemberAdmin(admin.ModelAdmin):
                        'manager', 'invite_status']
         }),
         ('Advanced', {
-            'fields': ['role_details', 'member_role', 'current_location', 'hometown_location']}),
+            'fields': ['role_details', 'member_role', 'current_location', 'hometown_location', "zapier"]}),
         ('Membership Level', {
             'fields': ['membership_level']})
     )

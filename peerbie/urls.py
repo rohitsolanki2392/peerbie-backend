@@ -22,6 +22,8 @@ from utils.views.saml import saml_metadata_view
 from django.views.static import serve
 from django.urls import re_path
 from payments.views.payments import CouponVerifyView
+from users.views.custom_auth_helpers import CustomAuthorizationView, CustomTokenView
+
 
 
 urlpatterns = [
@@ -50,6 +52,8 @@ urlpatterns = [
          name='external-end-point'),
     path('coupon_verify/<str:coupon_code>/', CouponVerifyView.as_view(),
          name='coupon-verify-code'),
+    path('oauth2/authorize/', CustomAuthorizationView.as_view()),
+    path('oauth2/token/', CustomTokenView.as_view()),
     path('oauth2/', include('oauth2_provider.urls', namespace='oauth2_provider')),
     path('accounts/login/', auth_views.LoginView.as_view()),
     path('accounts/logout/', auth_views.LogoutView.as_view()),

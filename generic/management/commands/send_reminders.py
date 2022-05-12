@@ -29,6 +29,10 @@ class Command(BaseCommand):
         for reminder in reminders:
             inappnotification_type = InAppNotificationType.objects.filter(slug='new-reminder').first()
             if inappnotification_type:
-                reminder.create_inappnotifications(user=reminder.user, inappnotification_type=inappnotification_type)
-                reminder.end = True
-                reminder.save()
+                if not Reminder.objects.filter(
+                        user=reminder.user, content_type=reminder.content_type,
+                        content_uid=reminder.content_uid, reminder_at=reminder.reminder_at,
+                        end=True).exists():
+                    reminder.create_inappnotifications(user=reminder.user, inappnotification_type=inappnotification_type)
+                    reminder.end = True
+                    reminder.save()

@@ -1,5 +1,8 @@
 from datetime import datetime
-# from django.contrib.auth.models import User
+from django.contrib.auth.models import User
+from django.db.models import Q
+from validate_email import validate_email
+
 from django.conf import settings
 from django.utils.translation import ugettext as _
 
@@ -29,7 +32,19 @@ class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
         return token
 
     def validate(self, attrs):
-        data = super().validate(attrs)
+        username = attrs.get('username')
+        if validate_email(username):
+            user_obj = User.objects.filter(Q(username=username)| Q(email=username)).first()
+            credentials = {
+                'username': user_obj.username,
+                'password': attrs.get("password")
+            }
+        else:
+            credentials = {
+                'username': username,
+                'password': attrs.get('password')
+            }
+        data = super().validate(credentials)
         refresh = self.get_token(self.user)
         data['refresh'] = str(refresh)
         data['access'] = str(refresh.access_token)

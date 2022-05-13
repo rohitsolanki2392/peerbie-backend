@@ -11,6 +11,7 @@ from django.contrib.auth.views import PasswordContextMixin, INTERNAL_RESET_SESSI
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy, reverse
 from django.utils import translation
+from django.db.models import Q
 from django.utils.decorators import method_decorator
 from django.utils.http import urlsafe_base64_decode
 from django.utils.translation import ugettext as _, LANGUAGE_SESSION_KEY
@@ -22,6 +23,7 @@ from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import FormView, TemplateView
 from djangorestframework_camel_case.parser import CamelCaseJSONParser
+from django.db.models import Q
 
 from rest_framework.response import Response
 from rest_framework import status
@@ -688,7 +690,7 @@ class AuthTokenObtainPairView(TokenObtainPairView):
         data = request.POST.copy()
         username = data.get('username')
         password = data.get('password')
-        user = User.objects.filter(username=username).first()
+        user = User.objects.filter(Q(username=username) | Q(email=username)).first()
         if not user:
             raise ErrorBadRequest(_("Invalid username."))
         if user and not user.check_password(password):

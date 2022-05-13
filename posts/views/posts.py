@@ -42,6 +42,8 @@ from ..serializers import PostSerializer
 # from utils.helpers import get_privacy_filtered_results
 from issues.serializers import ToDoSerializer
 from issues.models import ToDo
+from oauth2_provider.models import RefreshToken
+
 
 # from django.db.models import Prefetch
 
@@ -151,11 +153,22 @@ class PostListView(PostViewBase):
         queryset = queryset.distinct()
         return queryset
 
+    def check_request_from_zapier(self, request):
+        header = request.META.get('HTTP_AUTHORIZATION', '')
+        token = header.replace("Bearer ", "")
+        refresh_token = RefreshToken.objects.filter(token=token).first()
+        member = Member.objects.filter(zapier=refresh_token).first()
+        return member
+
     def post(self, request):
 
         if self.user.is_authenticated:
             data = self.data.copy()
             images = data.getlist('images', [])
+            if not data.get('network'):
+                zap_member = self.check_request_from_zapier(request)
+                if zap_member:
+                    data['network'] = zap_member.network_id
             if len(images) == 1 and '|' in images[0]:
                 images = images[0].split('|')
                 data.pop("images")

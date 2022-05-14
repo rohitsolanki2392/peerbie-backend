@@ -1,9 +1,12 @@
+import json
 import ast
-
+from django.views.decorators.debug import sensitive_post_parameters
+from django.utils.decorators import method_decorator
+from django.http import HttpResponse
 from oauth2_provider.views.base import AuthorizationView, TokenView
 from networks.models import Member
-
-from oauth2_provider.models import RefreshToken
+from oauth2_provider.signals import app_authorized
+from oauth2_provider.models import get_access_token_model
 
 
 class CustomAuthorizationView(AuthorizationView):
@@ -11,23 +14,28 @@ class CustomAuthorizationView(AuthorizationView):
 
     def get(self, request, *args, **kwargs):
         if request.user and request.user.is_authenticated:
-            kwargs["memberships"] = [
-                (m.uid, m.network.name) for m in Member.objects.filter(
-                    user=request.user)]
+            member_id = request.GET.get("member_id")
+            if member_id:
+                kwargs['member'] = Member.objects.filter(uid=member_id).values('uid', 'network__name').first()
         return super().get(request, *args, **kwargs)
 
 
 class CustomTokenView(TokenView):
 
+    @method_decorator(sensitive_post_parameters("password"))
     def post(self, request, *args, **kwargs):
-        member_id = request.POST.get("member_id")
-        response = super().post(request, *args, **kwargs)
-        if member_id and response.status_code == 200:
-            dict_str = response.content
-            data_str = dict_str.decode("UTF-8")
-            data = ast.literal_eval(data_str)
-            if 'refresh_token' in data:
-                refresh_token = RefreshToken.objects.get(token=data['refresh_token'])
-                Member.objects.filter(uid=member_id).update(zapier=refresh_token)
-                print("Member updated with zapier info : MemberId", member_id)
+        url, headers, body, status = self.create_token_response(request)
+        if status == 200:
+            access_token = json.loads(body).get("access_token")
+            if access_token is not None:
+                token = get_access_token_model().objects.get(token=access_token)
+                app_authorized.send(sender=self, request=request, token=token)
+            member_id = request.POST.get("member_id")
+            body = ast.literal_eval(body)
+            if member_id:
+                body["member_id"] = member_id
+        response = HttpResponse(content=str(body), status=status)
+
+        for k, v in headers.items():
+            response[k] = v
         return response

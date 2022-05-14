@@ -1,5 +1,4 @@
 import json
-import ast
 from django.views.decorators.debug import sensitive_post_parameters
 from django.utils.decorators import method_decorator
 from django.http import HttpResponse
@@ -31,10 +30,11 @@ class CustomTokenView(TokenView):
                 token = get_access_token_model().objects.get(token=access_token)
                 app_authorized.send(sender=self, request=request, token=token)
             member_id = request.POST.get("member_id")
-            body = ast.literal_eval(body)
             if member_id:
+                body = json.loads(body)
                 body["member_id"] = member_id
-        response = HttpResponse(content=str(body), status=status)
+                body = json.dumps(body)
+        response = HttpResponse(content=body, status=status)
 
         for k, v in headers.items():
             response[k] = v

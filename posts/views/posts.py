@@ -154,10 +154,11 @@ class PostListView(PostViewBase):
         return queryset
 
     def check_request_from_zapier(self, request):
-        header = request.META.get('HTTP_AUTHORIZATION', '')
-        token = header.replace("Bearer ", "")
-        refresh_token = RefreshToken.objects.filter(access_token=token).first()
-        member = Member.objects.filter(zapier=refresh_token).first()
+        # header = request.META.get('HTTP_AUTHORIZATION', '')
+        # token = header.replace("Bearer ", "")
+        # refresh_token = RefreshToken.objects.filter(access_token=token).first()
+        member_id = request.POST.get("member_id")
+        member = Member.objects.filter(uid=member_id).first()
         return member
 
     def post(self, request):

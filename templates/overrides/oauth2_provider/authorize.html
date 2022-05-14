@@ -6,6 +6,9 @@
         {% if not error %}
             <form id="authorizationForm" method="post">
                 <h3 class="block-center-heading">{% trans "Authorize" %} {{ application.name }}?</h3>
+                {% if member %}
+                Integrate Zapier for <b>{{member.network__name}}</b>
+                {% endif %}
                 {% csrf_token %}
 
                 {% for field in form %}
@@ -15,12 +18,6 @@
                 {% endfor %}
 
                 <p>{% trans "Application requires the following permissions" %}</p>
-                <label>Select Network to which you want to integrate Zapier:</label>
-                <select name="state">
-                    {% for member in memberships %}
-                        <option value="{{member.0}}">{{ member.1 }}</option>
-                    {% endfor %}
-                </select>
                 <ul>
                     {% for scope in scopes_descriptions %}
                         <li>{{ scope }}</li>

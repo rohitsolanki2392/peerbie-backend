@@ -31,7 +31,7 @@ from issues.models import ToDo
 from ..models import filterable_roles, Member, Channel, ChannelMember, Network
 from ..forms import NetworkMemberForm
 from ..tasks import membership_verification_email, membership_verification_sms, update_membership
-from payments.models import Reward, RewardTrigger, Transaction  # , DailyPoints
+from payments.models import Reward, RewardTrigger, Transaction, NetworkCurrentPlan
 from networks.serializers import MemberSerializer, MemberListSerializer, MemberBaseSerializer
 from utils.helpers import update_role_details, get_privacy_settings_filtered_results, \
     update_visible_users_with_member_creation
@@ -430,8 +430,16 @@ class UserMembershipListView(BaseView):
     def filter_results(self, queryset):
         params = self.request.GET
         query = params.get('query', '')
+        active_subscriptions = params.get('active_subscriptions')
         if query:
             queryset = queryset.textsearch(query)
+        if active_subscriptions:
+            network_uids = queryset.values_list('network_id', flat=True)
+            active_network_uids = NetworkCurrentPlan.objects.filter(
+                network_id__in=network_uids).filter(
+                Q(termination_date__isnull=True) |
+                Q(trial_end__gte=datetime.now())).values_list('network_id', flat=True)
+            queryset = queryset.filter(network_id__in=active_network_uids)
         return queryset
 
     def get(self, request, username):

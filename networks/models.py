@@ -1330,7 +1330,7 @@ class Member(models.Model, CacheableMixin):
 
     def get_grouped_tasks(self):
         """Grouped tasks"""
-        tasks = self.get_open_tasks()
+        tasks = self.get_open_tasks().order_by('-created')
         all_tasks = []
         data = {}
         for t in tasks:

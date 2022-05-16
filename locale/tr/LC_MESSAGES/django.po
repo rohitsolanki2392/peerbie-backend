@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-05-05 12:32+0000\n"
+"POT-Creation-Date: 2022-05-16 16:41+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -140,172 +140,172 @@ msgstr "Bu kupon iade edildi"
 msgid "Cannot refund a claimed gift"
 msgstr "Kullanılan hediyenin geri ödemesi yapılamaz"
 
-#: generic/models.py:662 generic/models.py:685 generic/models.py:704
-#: generic/models.py:715 generic/models.py:725 generic/models.py:734
-#: generic/models.py:744
+#: generic/models.py:663 generic/models.py:686 generic/models.py:705
+#: generic/models.py:716 generic/models.py:726 generic/models.py:735
+#: generic/models.py:745
 msgid "Offensive Information"
 msgstr "Uygunsuz"
 
-#: generic/models.py:663 generic/models.py:674 generic/models.py:686
-#: generic/models.py:695 generic/models.py:705 generic/models.py:716
-#: generic/models.py:726 generic/models.py:735 generic/models.py:743
-#: generic/models.py:755
-msgid "Spam"
-msgstr "Spam"
-
 #: generic/models.py:664 generic/models.py:675 generic/models.py:687
 #: generic/models.py:696 generic/models.py:706 generic/models.py:717
-#: generic/models.py:727 generic/models.py:736 generic/models.py:745
+#: generic/models.py:727 generic/models.py:736 generic/models.py:744
 #: generic/models.py:756
-msgid "Bullying, threatening or harassing"
-msgstr ""
+msgid "Spam"
+msgstr "Spam"
 
 #: generic/models.py:665 generic/models.py:676 generic/models.py:688
 #: generic/models.py:697 generic/models.py:707 generic/models.py:718
 #: generic/models.py:728 generic/models.py:737 generic/models.py:746
 #: generic/models.py:757
-msgid "Violent, pornographic or sexually explicit"
+msgid "Bullying, threatening or harassing"
 msgstr ""
 
 #: generic/models.py:666 generic/models.py:677 generic/models.py:689
 #: generic/models.py:698 generic/models.py:708 generic/models.py:719
 #: generic/models.py:729 generic/models.py:738 generic/models.py:747
 #: generic/models.py:758
-msgid "Pretending to be someone else"
+msgid "Violent, pornographic or sexually explicit"
 msgstr ""
 
 #: generic/models.py:667 generic/models.py:678 generic/models.py:690
 #: generic/models.py:699 generic/models.py:709 generic/models.py:720
 #: generic/models.py:730 generic/models.py:739 generic/models.py:748
 #: generic/models.py:759
-msgid "Illegal"
+msgid "Pretending to be someone else"
 msgstr ""
 
 #: generic/models.py:668 generic/models.py:679 generic/models.py:691
-#: generic/models.py:700 generic/models.py:710 generic/models.py:714
-#: generic/models.py:724 generic/models.py:740 generic/models.py:749
+#: generic/models.py:700 generic/models.py:710 generic/models.py:721
+#: generic/models.py:731 generic/models.py:740 generic/models.py:749
 #: generic/models.py:760
+msgid "Illegal"
+msgstr ""
+
+#: generic/models.py:669 generic/models.py:680 generic/models.py:692
+#: generic/models.py:701 generic/models.py:711 generic/models.py:715
+#: generic/models.py:725 generic/models.py:741 generic/models.py:750
+#: generic/models.py:761
 msgid "Something Else"
 msgstr "Başka Bir Şey"
 
-#: generic/models.py:671
+#: generic/models.py:672
 msgid "Incorrect Name"
 msgstr "Sokak Adı"
 
-#: generic/models.py:672
+#: generic/models.py:673
 msgid "Incorrect Address"
 msgstr "Hatalı Adres"
 
-#: generic/models.py:673
+#: generic/models.py:674
 msgid "Out Of Business"
 msgstr "Kapalı İşyeri"
 
-#: generic/models.py:682
+#: generic/models.py:683
 msgid "Incorrect Date"
 msgstr "Yanlış Tarih"
 
-#: generic/models.py:683
+#: generic/models.py:684
 msgid "Incorrect Location"
 msgstr "Sokak Adı"
 
-#: generic/models.py:684
+#: generic/models.py:685
 msgid "No such event"
 msgstr "Hatalı Bilgi"
 
-#: generic/models.py:694
+#: generic/models.py:695
 msgid "Inappropriate Image"
 msgstr "uygunsuz foto"
 
-#: generic/models.py:703 generic/models.py:713 generic/models.py:723
+#: generic/models.py:704 generic/models.py:714 generic/models.py:724
 #: payments/views/stripe_payments.py:613
 msgid "Incorrect Post"
 msgstr "Hatalı Bildirim"
 
-#: generic/models.py:733
+#: generic/models.py:734
 msgid "Incorrect Question"
 msgstr "Hatalı Soru"
 
-#: generic/models.py:752
+#: generic/models.py:753
 msgid "Imitating Someone Else"
 msgstr "Bir Başkasını Taklit Ediyor"
 
-#: generic/models.py:753
+#: generic/models.py:754
 msgid "Offensive Behavior"
 msgstr "Uygunsuz Davranışlar"
 
-#: generic/models.py:754
+#: generic/models.py:755
 msgid "Inaccurate Information"
 msgstr "Yanlış Bilgiler"
 
-#: generic/models.py:1437
+#: generic/models.py:1438
 #, python-format
 msgid "You are %(attending)s this"
 msgstr "Sen buna %(attending)s"
 
-#: generic/models.py:1439
+#: generic/models.py:1440
 #, python-format
 msgid "You and %(user)s %(attending)s"
 msgstr "Sen ve %(user)s kişi %(attending)s"
 
-#: generic/models.py:1442
+#: generic/models.py:1443
 #, python-format
 msgid "You, %(user)s and %(user2)s others"
 msgstr "Siz, %(user)s, %(user2)s ve diğerleri"
 
-#: generic/models.py:1446 generic/models.py:1453
+#: generic/models.py:1447 generic/models.py:1454
 #, python-format
 msgid "%(user)s %(attending)s this"
 msgstr "%(user)s %(attending)s buna"
 
-#: generic/models.py:1449 generic/models.py:1456
+#: generic/models.py:1450 generic/models.py:1457
 #, python-format
 msgid "%(user)s and %(user2)s others"
 msgstr "%(user)s, %(user2)s ve diğerleri"
 
-#: generic/models.py:1515
+#: generic/models.py:1516
 msgid "You liked this"
 msgstr "Bunu beğendiniz"
 
-#: generic/models.py:1517
+#: generic/models.py:1518
 #, python-format
 msgid "You and %(user)s liked"
 msgstr "Siz ve %(user)s bunu beğendiniz"
 
-#: generic/models.py:1520
+#: generic/models.py:1521
 #, python-format
 msgid "You, %(user)s and %(count)s others"
 msgstr "Siz, %(user)s ve diğer %(count)s kişi"
 
-#: generic/models.py:1524 generic/models.py:1530
+#: generic/models.py:1525 generic/models.py:1531
 #, python-format
 msgid "%(user)s liked this"
 msgstr "%(user)s gönderiyi beğendi"
 
-#: generic/models.py:1526 generic/models.py:1532
+#: generic/models.py:1527 generic/models.py:1533
 #, python-format
 msgid "%(user)s and %(count)s others"
 msgstr "%(user)s ve diğer %(count)s kişi"
 
-#: generic/models.py:1889
+#: generic/models.py:1890
 msgid "You welcomed"
 msgstr "Hosgeldin dediniz"
 
-#: generic/models.py:1891
+#: generic/models.py:1892
 #, python-format
 msgid "You and %(user)s welcomed"
 msgstr "Sen ve %(user)s hosgeldin dedi"
 
-#: generic/models.py:1894
+#: generic/models.py:1895
 #, python-format
 msgid "You, %(user)s and %(count)s others welcomed"
 msgstr "Sen, %(user)s, ve diğer %(count)s kişi hoşgeldin dedi"
 
-#: generic/models.py:1899 generic/models.py:1905
+#: generic/models.py:1900 generic/models.py:1906
 #, python-format
 msgid "%(user)s welcomed"
 msgstr "%(user)s hosgeldin dedi"
 
-#: generic/models.py:1901 generic/models.py:1907
+#: generic/models.py:1902 generic/models.py:1908
 #, python-format
 msgid "%(user)s and %(count)s others welcomed"
 msgstr "%(user)s ve diğer %(count)s kişi hoşgeldin dedi"
@@ -321,7 +321,7 @@ msgstr "%s' geçerli bir URL değildir"
 #: generic/views/comments.py:161 issues/views/customers.py:274
 #: issues/views/issues.py:162 issues/views/issues.py:344
 #: issues/views/todos.py:439 issues/views/todos.py:703
-#: issues/views/todos.py:1217 posts/views/posts.py:224
+#: issues/views/todos.py:1218 posts/views/posts.py:224
 #, python-format
 msgid "'%s' is not a valid location"
 msgstr "'%s' geçerli bir konum değil"
@@ -329,7 +329,7 @@ msgstr "'%s' geçerli bir konum değil"
 #: generic/views/comments.py:180 issues/views/customers.py:276
 #: issues/views/issues.py:164 issues/views/issues.py:346
 #: issues/views/todos.py:441 issues/views/todos.py:705
-#: issues/views/todos.py:1219 posts/views/posts.py:226
+#: issues/views/todos.py:1220 posts/views/posts.py:226
 #, python-format
 msgid "'%s' is not a valid member uid"
 msgstr "'%s' geçerli bir üye numarası değildir"
@@ -892,7 +892,7 @@ msgid "Join Today"
 msgstr "Bugün"
 
 #: networks/tasks.py:482 networks/tasks.py:573 networks/views/members.py:722
-#: users/views/registrations.py:277
+#: users/views/registrations.py:279
 msgid "- Thanks"
 msgstr "- Sevgiler"
 
@@ -907,7 +907,7 @@ msgstr ""
 msgid "Sent by Peerbie MyWork %(email)s "
 msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 
-#: networks/tasks.py:604
+#: networks/tasks.py:612
 #, python-format
 msgid "Hi %(username)s, did you forget to start your day?"
 msgstr "Günaydın %(username)s! Güne başlamayı unuttunuz mu?"
@@ -945,21 +945,25 @@ msgstr ""
 msgid "Create Posts"
 msgstr "Hatalı Bildirim"
 
-#: networks/templates/email/task_reminder.html:331
+#: networks/templates/email/task_reminder.html:332
 msgid "Today’s Tasks"
 msgstr "Bugünkü Görevler:"
 
-#: networks/templates/email/task_reminder.html:351
-#: networks/templates/email/task_reminder.html:386
-#: networks/templates/email/task_reminder.html:421
+#: networks/templates/email/task_reminder.html:352
+#: networks/templates/email/task_reminder.html:387
+#: networks/templates/email/task_reminder.html:422
 msgid "No tasks"
 msgstr "Görev yok"
 
-#: networks/templates/email/task_reminder.html:365
+#: networks/templates/email/task_reminder.html:366
 msgid "Past-Due Tasks"
 msgstr "Geç Kalmış Görevler:"
 
-#: networks/templates/email/task_reminder.html:400
+#: networks/templates/email/task_reminder.html:379
+msgid "day(s)"
+msgstr "gün"
+
+#: networks/templates/email/task_reminder.html:401
 msgid "Upcoming Tasks"
 msgstr "Yakındaki Görevler:"
 
@@ -976,7 +980,7 @@ msgid "Custom Location"
 msgstr "İşyeri Konumu"
 
 #: networks/templates/membership_verification.html:114
-#: networks/views/members.py:714 users/views/registrations.py:275
+#: networks/views/members.py:714 users/views/registrations.py:277
 msgid "Membership, email verification"
 msgstr "PeerBie üyelik e-mesaj doğrulaması"
 
@@ -1063,7 +1067,7 @@ msgstr ""
 "Bu e-mesaj adresi başkası tarafından kullanılmaktadır. Lütfen farklı bir "
 "adres kullanın."
 
-#: networks/views/members.py:689 users/views/registrations.py:263
+#: networks/views/members.py:689 users/views/registrations.py:265
 msgid "Please provide a valid email adddress. (validation failed)"
 msgstr "Lütfen geçerli bir e-posta adresi girin."
 
@@ -1090,21 +1094,21 @@ msgstr ""
 msgid "Click here to confirm"
 msgstr "Buradan doğrula"
 
-#: networks/views/members.py:723 users/views/registrations.py:279
+#: networks/views/members.py:723 users/views/registrations.py:281
 msgid "By the way if you're wondering where you can find more of this"
 msgstr "PeerBie ile ilgili daha fazla bilgi edinmek için"
 
-#: networks/views/members.py:724 users/views/registrations.py:280
+#: networks/views/members.py:724 users/views/registrations.py:282
 #, python-format
 msgid "visit %(peerbie_url)s "
 msgstr "bizi %(peerbie_url)s ziyaret edin "
 
-#: networks/views/members.py:727 users/views/registrations.py:282
+#: networks/views/members.py:727 users/views/registrations.py:284
 #, python-format
 msgid "Sent by Peerbie app %(email)s "
 msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 
-#: networks/views/members.py:742 users/views/registrations.py:254
+#: networks/views/members.py:742 users/views/registrations.py:256
 #, python-format
 msgid "Verification code is  %s for your signup request on PeerBie"
 msgstr "PeerBie’daki kayıt isteğiniz için doğrulama kodu : %s "
@@ -1164,42 +1168,42 @@ msgid "Points is required and must be a number greater than Zero"
 msgstr ""
 
 #: networks/views/networks.py:2326 networks/views/networks.py:2416
-#: users/views/users.py:366
+#: users/views/users.py:368
 msgid "memberUid is not found"
 msgstr "Belirtilen platform bulunamadı"
 
-#: networks/views/networks.py:2440 users/views/users.py:1074
+#: networks/views/networks.py:2440 users/views/users.py:1076
 #, python-format
 msgid "Good Morning %(user)s! Forgot to start your day?"
 msgstr "Günaydın %(user)s! Güne başlamayı unutma!"
 
-#: networks/views/networks.py:2451 users/views/users.py:1082
+#: networks/views/networks.py:2451 users/views/users.py:1084
 #, python-format
 msgid "Good Morning %(user)s! Add some tasks?"
 msgstr "Günaydın %(user)s! Görev ekle?"
 
-#: networks/views/networks.py:2487 users/views/users.py:1090
+#: networks/views/networks.py:2487 users/views/users.py:1092
 #, python-format
 msgid "Good Morning %(user)s! Great start :-)"
 msgstr "Günaydın %(user)s! Harika başlangıç :-)"
 
 #: networks/views/networks.py:2489 networks/views/networks.py:2542
-#: users/views/users.py:1091 users/views/users.py:1111
+#: users/views/users.py:1093 users/views/users.py:1113
 #, python-format
 msgid "%(user)s, you have %(count)s tasks today"
 msgstr "%(user)s, bugün %(count)s görevin var"
 
-#: networks/views/networks.py:2509 users/views/users.py:1100
+#: networks/views/networks.py:2509 users/views/users.py:1102
 #, python-format
 msgid "Good Afternoon %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görev kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:2539 users/views/users.py:1109
+#: networks/views/networks.py:2539 users/views/users.py:1111
 #, python-format
 msgid "Good Afternoon %(user)s! Going great so far!"
 msgstr "%(user)s! verimli bir gün geçiriyorsun!"
 
-#: networks/views/networks.py:2577 users/views/users.py:1120
+#: networks/views/networks.py:2577 users/views/users.py:1122
 #, python-format
 msgid "Good Evening %(user)s! Forgot to End Day?"
 msgstr "%(user)s, günü bitirmeyi unutma!"
@@ -1209,7 +1213,7 @@ msgstr "%(user)s, günü bitirmeyi unutma!"
 msgid "Good Evening %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görevlerini kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:2594 users/views/users.py:1128
+#: networks/views/networks.py:2594 users/views/users.py:1130
 #, python-format
 msgid "Good Evening %(user)s! Great Job!"
 msgstr "%(user)s, harika bir gün bitirdin!"
@@ -1219,12 +1223,12 @@ msgstr "%(user)s, harika bir gün bitirdin!"
 msgid "%(user)s, add some tasks for tomorrow?"
 msgstr "%(user)s, yarın için görev ekle!"
 
-#: networks/views/networks.py:2656 users/views/users.py:1136
+#: networks/views/networks.py:2656 users/views/users.py:1138
 #, python-format
 msgid "%(user)s, you have %(count)s tasks tomorrow!"
 msgstr "%(user)s, yarına %(count)s görevin var!"
 
-#: networks/views/networks.py:2659 users/views/users.py:1138
+#: networks/views/networks.py:2659 users/views/users.py:1140
 #, python-format
 msgid "%(user)s, good night!"
 msgstr "%(user)s, iyi geceler "
@@ -1973,12 +1977,12 @@ msgid "Login"
 msgstr "Giris"
 
 #: templates/overrides/registration/password_reset_confirm.html:4
-#: users/views/users.py:827
+#: users/views/users.py:829
 msgid "Password reset"
 msgstr "Parola sıfırla"
 
 #: templates/overrides/registration/password_reset_confirm.html:10
-#: users/views/users.py:892
+#: users/views/users.py:894
 msgid "Enter new password"
 msgstr "Yeni bir şifre girin"
 
@@ -1999,7 +2003,7 @@ msgid "Confirm password:"
 msgstr "Parolayı Onayla:"
 
 #: templates/overrides/registration/password_reset_confirm.html:54
-#: users/views/users.py:967
+#: users/views/users.py:969
 msgid "Password reset unsuccessful"
 msgstr "Parola sıfırla başarısız olmuştur"
 
@@ -2067,7 +2071,7 @@ msgstr ""
 
 #: templates/overrides/registration/password_reset_form.html:57
 #: templates/overrides/registration/password_reset_form.html:97
-#: users/views/users.py:785
+#: users/views/users.py:787
 msgid "Reset my password"
 msgstr "Parolamı sıfırla"
 
@@ -2126,7 +2130,7 @@ msgstr ""
 msgid "The two password fields didn’t match."
 msgstr ""
 
-#: users/serializers.py:23
+#: users/serializers.py:26
 msgid "No active account found with the given credentials"
 msgstr "Girilen bilgilerle ilgili bir hesap bulunamadı"
 
@@ -2189,7 +2193,7 @@ msgstr "Geçersiz appsumo Kodu."
 msgid "Invalid F6S code"
 msgstr "Geçersiz F6S Kodu."
 
-#: users/views/registrations.py:110 users/views/registrations.py:236
+#: users/views/registrations.py:110 users/views/registrations.py:238
 msgid "Specified platform is not found"
 msgstr "Belirtilen platform bulunamadı"
 
@@ -2205,28 +2209,28 @@ msgstr "Belirtilen ülke bulunamadı"
 msgid "Specified language not found"
 msgstr "Belirtilen dil bulunamadı"
 
-#: users/views/registrations.py:245 users/views/registrations.py:296
+#: users/views/registrations.py:247 users/views/registrations.py:298
 msgid "Invalid Phone number"
 msgstr "Geçersiz istek"
 
-#: users/views/registrations.py:249 users/views/registrations.py:300
+#: users/views/registrations.py:251 users/views/registrations.py:302
 msgid "User with phone number already exists"
 msgstr "Bu telefon numarası ile bir kullanıcı zaten var"
 
-#: users/views/registrations.py:261
+#: users/views/registrations.py:263
 msgid "Invalid email"
 msgstr "Geçersiz istek"
 
-#: users/views/registrations.py:265
+#: users/views/registrations.py:267
 msgid "User with email already exists"
 msgstr "Bu e-posta ile bir kullanıcı zaten var"
 
-#: users/views/registrations.py:276
+#: users/views/registrations.py:278
 msgid "Please confirm your email address."
 msgstr ""
 "Lütfen aşağıdaki doğrulama butonuna basarak e-mesaj adresinizi doğrulayın"
 
-#: users/views/registrations.py:302
+#: users/views/registrations.py:304
 msgid "User doesn't exists"
 msgstr "Böyle bir ödeme bulunamadı"
 
@@ -2238,27 +2242,27 @@ msgstr "tag belirtilmelidir"
 msgid "contact uids needs to be specified."
 msgstr "kişi UID bilgileri belirtilmelidir"
 
-#: users/views/users.py:284
+#: users/views/users.py:286
 msgid "UserId is not valid"
 msgstr "%s' geçerli bir URL değildir"
 
-#: users/views/users.py:298
+#: users/views/users.py:300
 msgid "Invalid Request"
 msgstr "Geçersiz istek"
 
-#: users/views/users.py:693
+#: users/views/users.py:695
 msgid "Invalid username."
 msgstr "Hatalı kullanıcı adı"
 
-#: users/views/users.py:695
+#: users/views/users.py:697
 msgid "Invalid password."
 msgstr "Hatalı parola."
 
-#: users/views/users.py:783
+#: users/views/users.py:785
 msgid "Security alert"
 msgstr "Güvenlik alarmı"
 
-#: users/views/users.py:784
+#: users/views/users.py:786
 msgid ""
 "You received this email to let you know about important changes to your "
 "PeerBie account."
@@ -2266,33 +2270,33 @@ msgstr ""
 "Bu mesajı PeerBie hesabınızla ile ilgili önemli değişiklikleri haber "
 "vermekiçin gönderdik. "
 
-#: users/views/users.py:790
+#: users/views/users.py:792
 msgid "New device signed in to"
 msgstr "Yeni cihaz oturum açtı"
 
-#: users/views/users.py:791
+#: users/views/users.py:793
 msgid "Your Peerbie Account was just signed in to from a new device."
 msgstr "PeerBie hesabınıza ile giris yapılmıştır."
 
-#: users/views/users.py:792
+#: users/views/users.py:794
 msgid "You're getting this email to make sure it was you."
 msgstr ""
 "Bu mesajı güvenliğiniz için gönderdik. Bu cihaz sizin cihazınız değilse, "
 "aşağıdaki uzantıyı kullanarak parolanızı sıfırlayın."
 
-#: users/views/users.py:1049
+#: users/views/users.py:1051
 msgid "Email Verification Success"
 msgstr "Geçersiz doğrulama kodu"
 
-#: users/views/users.py:1050
+#: users/views/users.py:1052
 msgid "You have successfully verified the email."
 msgstr ""
 
-#: users/views/users.py:1056
+#: users/views/users.py:1058
 msgid "Email Verification unsuccessful"
 msgstr "Geçersiz doğrulama kodu"
 
-#: users/views/users.py:1057
+#: users/views/users.py:1059
 msgid "Please check the link. The verification link is broken or expired."
 msgstr ""
 

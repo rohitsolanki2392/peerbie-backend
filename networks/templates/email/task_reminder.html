@@ -376,7 +376,7 @@
 																			<!--																		<td width="10%"><div class="tick-mark"></div></td>-->
 																			<td width="80%">
 																				<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
-																					<li><span style="font-size: 16px;"> {{task.title}}({{task.get_due_time}}) </span></li></p>
+																					<li><span style="font-size: 16px;"> {{task.title}}({{task.get_due_time}} {% trans 'day(s)' %}) </span></li></p>
 																				</td>
 																			</tr>
 																			{% empty %}
@@ -411,7 +411,7 @@
 																		<!--																			<td width="10%"><div class="tick-mark"></div></td>-->
 																		<td width="80%">
 																			<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: center; mso-line-height-alt: 24px; margin: 0;">
-																				<li><span style="font-size: 16px;"> {{task.title}}({{task.one_off}}) </span></li></p>
+																				<li><span style="font-size: 16px;"> {{task.title}}({{task.one_off|date:'Y-m-d H:i'}}) </span></li></p>
 																			</td>
 																		</tr>
 																		{% empty %}

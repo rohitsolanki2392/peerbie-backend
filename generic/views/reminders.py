@@ -85,9 +85,10 @@ class ReminderForUserListView(GenericForUserListView):
                 obj.save()
 
                 if isinstance(obj.content, ToDo) and obj.content.assignee:
-                    obj.pk = None
-                    obj.user = obj.content.assignee
-                    obj.save()
+                    if obj.content.assignee != obj.user:
+                        obj.pk = None
+                        obj.user = obj.content.assignee
+                        obj.save()
         Reminder.objects.filter(pk=original_pk).delete()
 
 

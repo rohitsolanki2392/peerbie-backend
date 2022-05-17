@@ -31,8 +31,11 @@ class CustomTokenView(TokenView):
                 app_authorized.send(sender=self, request=request, token=token)
             member_id = request.POST.get("member_id")
             if member_id:
+                member = Member.objects.filter(uid=member_id).first()
                 body = json.loads(body)
                 body["member_id"] = member_id
+                if member:
+                    body["network_id"] = str(member.network_id)
                 body = json.dumps(body)
         response = HttpResponse(content=body, status=status)
 

@@ -19,7 +19,7 @@ from generic.views.welcomes import WelcomeForContactListView
 from generic.views.invites import InvitesListView
 from users.views.chats import SendMessageNotification
 
-from networks.views.members import UserMembershipListView, UserMembershipDetailView
+from networks.views.members import UserMembershipListView, UserMembershipDetailView, UserMembershipsView
 
 # from questions.views.questions import QuestionForUserListView
 from posts.views.posts import PostForUserListView
@@ -38,6 +38,7 @@ urlpatterns = [
     path('', UserListView.as_view(), name='users-root'),
     path('unsubscribe/', UnsubscribeView.as_view(), name='unsubscribe-emails'),
     path('current-user/', CurrentUserView.as_view(), name='current-user-detail'),
+    path('user-memberships/', UserMembershipsView.as_view(), name='current-user-memberships'),
     path('<str:username>/', UserDetailView.as_view(), name='users-detail'),
     path('<str:username>/mute/', UserMuteView.as_view(), name='users-mute'),
     path('<str:username>/visibility/', UserVisibilityView.as_view(), name='user-visibility'),

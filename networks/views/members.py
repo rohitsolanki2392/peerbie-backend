@@ -1009,3 +1009,18 @@ class MembershipPrivacyListView(BaseView):
         # return self.paginate(queryset)
         serializer = MemberBaseSerializer(queryset, network=member.network, user=member.user, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class UserMembershipsView(BaseView):
+
+    serializer_class = MemberListSerializer
+
+    def get(self, request):
+        if self.user.is_authenticated:
+            queryset = Member.objects.filter(user_id=self.user.id, network__state=Network.States.Active.value)
+            queryset = queryset.select_related('member_role', 'user')
+            queryset = queryset.annotate_for_user(self.user)
+            queryset = queryset.order_by('-joined')
+            return self.paginate(queryset)
+
+        return Response({}, status=status.HTTP_200_OK)

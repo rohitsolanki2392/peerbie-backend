@@ -1021,6 +1021,6 @@ class UserMembershipsView(BaseView):
             queryset = queryset.select_related('member_role', 'user')
             queryset = queryset.annotate_for_user(self.user)
             queryset = queryset.order_by('-joined')
-            return self.paginate(queryset)
+            return Response([{"id": member.network_id, "name": member.network.name} for member in queryset], status=status.HTTP_200_OK)
 
         return Response({}, status=status.HTTP_200_OK)

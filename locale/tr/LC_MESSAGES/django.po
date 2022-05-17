@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-05-16 16:41+0000\n"
+"POT-Creation-Date: 2022-05-17 17:49+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -344,7 +344,7 @@ msgstr "Bu kaynak sadece kullanıcı ve içerik başına bir kez oluşturulabili
 msgid "No such content exist for user"
 msgstr "Kullanıcı için böyle bir içerik yok"
 
-#: generic/views/reminders.py:58 generic/views/reminders.py:79
+#: generic/views/reminders.py:58 generic/views/reminders.py:80
 msgid "Invalid 'reminder_option"
 msgstr "Geçersiz e-posta alanı."
 
@@ -495,7 +495,7 @@ msgid "Learning PeerBie Project"
 msgstr "PeerBie Öğrenme Projesi"
 
 #: issues/issues_template_data.py:458 networks/admin.py:264
-#: networks/views/members.py:551 networks/views/networks.py:303
+#: networks/views/members.py:559 networks/views/networks.py:303
 msgid "My Todo List"
 msgstr "Kişisel Yapılacaklar"
 
@@ -748,7 +748,7 @@ msgstr ""
 msgid "Insufficient activation credits. Upgrade your plan."
 msgstr "Yetersiz aktivasyon kredileri. Planınızı yükseltiniz."
 
-#: networks/admin.py:259 networks/views/members.py:546
+#: networks/admin.py:259 networks/views/members.py:554
 #: networks/views/networks.py:298
 msgid "My Favorites"
 msgstr "Favorilerim"
@@ -862,7 +862,7 @@ msgstr "Geçersiz istek"
 msgid "%(network_name)s created an account for you"
 msgstr ""
 
-#: networks/tasks.py:474 networks/tasks.py:565 networks/views/members.py:715
+#: networks/tasks.py:474 networks/tasks.py:565 networks/views/members.py:723
 #, python-format
 msgid "Hi %(fullname)s "
 msgstr "Merhaba %(fullname)s "
@@ -891,7 +891,7 @@ msgstr ""
 msgid "Join Today"
 msgstr "Bugün"
 
-#: networks/tasks.py:482 networks/tasks.py:573 networks/views/members.py:722
+#: networks/tasks.py:482 networks/tasks.py:573 networks/views/members.py:730
 #: users/views/registrations.py:279
 msgid "- Thanks"
 msgstr "- Sevgiler"
@@ -912,7 +912,7 @@ msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 msgid "Hi %(username)s, did you forget to start your day?"
 msgstr "Günaydın %(username)s! Güne başlamayı unuttunuz mu?"
 
-#: networks/tasks.py:606
+#: networks/tasks.py:614
 msgid "Here are pending tasks for %(network)s now."
 msgstr "Sizi bekleyen görevleriniz aşağıdadır:"
 
@@ -945,25 +945,30 @@ msgstr ""
 msgid "Create Posts"
 msgstr "Hatalı Bildirim"
 
-#: networks/templates/email/task_reminder.html:332
+#: networks/templates/email/task_reminder.html:334
 msgid "Today’s Tasks"
 msgstr "Bugünkü Görevler:"
 
-#: networks/templates/email/task_reminder.html:352
-#: networks/templates/email/task_reminder.html:387
-#: networks/templates/email/task_reminder.html:422
+#: networks/templates/email/task_reminder.html:354
+#: networks/templates/email/task_reminder.html:389
+#: networks/templates/email/task_reminder.html:426
 msgid "No tasks"
 msgstr "Görev yok"
 
-#: networks/templates/email/task_reminder.html:366
+#: networks/templates/email/task_reminder.html:368
 msgid "Past-Due Tasks"
 msgstr "Geç Kalmış Görevler:"
 
-#: networks/templates/email/task_reminder.html:379
-msgid "day(s)"
-msgstr "gün"
+#: networks/templates/email/task_reminder.html:381 utils/views/support.py:202
+msgid "Tomorrow"
+msgstr "Yarın"
 
-#: networks/templates/email/task_reminder.html:401
+#: networks/templates/email/task_reminder.html:381
+#, python-format
+msgid "In %(task.get_due_time)s days"
+msgstr "%(task.get_due_time)s gün sonra"
+
+#: networks/templates/email/task_reminder.html:403
 msgid "Upcoming Tasks"
 msgstr "Yakındaki Görevler:"
 
@@ -980,7 +985,7 @@ msgid "Custom Location"
 msgstr "İşyeri Konumu"
 
 #: networks/templates/membership_verification.html:114
-#: networks/views/members.py:714 users/views/registrations.py:277
+#: networks/views/members.py:722 users/views/registrations.py:277
 msgid "Membership, email verification"
 msgstr "PeerBie üyelik e-mesaj doğrulaması"
 
@@ -1042,90 +1047,90 @@ msgstr "SMS kodunun süresi dolmuştur. Yeniden istek yapınız"
 msgid "Member ID already used for another account."
 msgstr "Üye kimliği zaten başka bir hesap için kullanıldı."
 
-#: networks/views/members.py:334 networks/views/members.py:486
+#: networks/views/members.py:334 networks/views/members.py:494
 #, python-format
 msgid "Bad slug for role %s"
 msgstr "Görev '%s' için kötü tanım"
 
-#: networks/views/members.py:501 payments/views/stripe_payments.py:500
+#: networks/views/members.py:509 payments/views/stripe_payments.py:500
 #: payments/views/stripe_payments.py:525 payments/views/stripe_payments.py:861
 msgid "Network is required"
 msgstr "Şehir alanı gereklidir."
 
-#: networks/views/members.py:677
+#: networks/views/members.py:685
 msgid "Member has no proper Role associiated with"
 msgstr "Üyenin 'ile ilişkili uygun bir Görevi yok"
 
-#: networks/views/members.py:682
+#: networks/views/members.py:690
 msgid "Please email in request"
 msgstr ""
 
-#: networks/views/members.py:687
+#: networks/views/members.py:695
 msgid ""
 "This email is already associated with another user. Please try another email."
 msgstr ""
 "Bu e-mesaj adresi başkası tarafından kullanılmaktadır. Lütfen farklı bir "
 "adres kullanın."
 
-#: networks/views/members.py:689 users/views/registrations.py:265
+#: networks/views/members.py:697 users/views/registrations.py:265
 msgid "Please provide a valid email adddress. (validation failed)"
 msgstr "Lütfen geçerli bir e-posta adresi girin."
 
-#: networks/views/members.py:699
+#: networks/views/members.py:707
 msgid "Provided email doesn't match with network validation value."
 msgstr ""
 
-#: networks/views/members.py:716
+#: networks/views/members.py:724
 #, python-format
 msgid "Welcome to %(network_name)s"
 msgstr "Hoşgeldin %(network_name)s ! "
 
-#: networks/views/members.py:718
+#: networks/views/members.py:726
 #, python-format
 msgid "We received your request to join the network %(network_name)s "
 msgstr "%(network_name)s ağına katılma isteğinizi aldık"
 
-#: networks/views/members.py:720
+#: networks/views/members.py:728
 msgid "Please confirm your email address by clicking on the button below"
 msgstr ""
 "Lütfen aşağıdaki doğrulama butonuna basarak e-mesaj adresinizi doğrulayın"
 
-#: networks/views/members.py:721
+#: networks/views/members.py:729
 msgid "Click here to confirm"
 msgstr "Buradan doğrula"
 
-#: networks/views/members.py:723 users/views/registrations.py:281
+#: networks/views/members.py:731 users/views/registrations.py:281
 msgid "By the way if you're wondering where you can find more of this"
 msgstr "PeerBie ile ilgili daha fazla bilgi edinmek için"
 
-#: networks/views/members.py:724 users/views/registrations.py:282
+#: networks/views/members.py:732 users/views/registrations.py:282
 #, python-format
 msgid "visit %(peerbie_url)s "
 msgstr "bizi %(peerbie_url)s ziyaret edin "
 
-#: networks/views/members.py:727 users/views/registrations.py:284
+#: networks/views/members.py:735 users/views/registrations.py:284
 #, python-format
 msgid "Sent by Peerbie app %(email)s "
 msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 
-#: networks/views/members.py:742 users/views/registrations.py:256
+#: networks/views/members.py:750 users/views/registrations.py:256
 #, python-format
 msgid "Verification code is  %s for your signup request on PeerBie"
 msgstr "PeerBie’daki kayıt isteğiniz için doğrulama kodu : %s "
 
-#: networks/views/members.py:753 users/forms.py:67
+#: networks/views/members.py:761 users/forms.py:67
 msgid "You need to provide a valid phone number."
 msgstr "Geçerli bir telefon numarası belirtmelisiniz."
 
-#: networks/views/members.py:786
+#: networks/views/members.py:794
 msgid "Sorry, Invalid request"
 msgstr "Geçersiz istek"
 
-#: networks/views/members.py:813
+#: networks/views/members.py:821
 msgid "Sorry, Invalid request."
 msgstr "Geçersiz istek"
 
-#: networks/views/members.py:828
+#: networks/views/members.py:836
 msgid "Your request has been successfully processed"
 msgstr "Talebiniz başarıyla işlendi"
 
@@ -2408,10 +2413,6 @@ msgstr "1 Saat içinde"
 msgid "In Three Hours"
 msgstr "3 Saat içinde"
 
-#: utils/views/support.py:202
-msgid "Tomorrow"
-msgstr "Yarın"
-
 #: utils/views/support.py:203
 msgid "Next Week"
 msgstr "Gelecek Hafta"
@@ -2467,6 +2468,9 @@ msgstr ""
 #: utils/views/support.py:228
 msgid "UNDONE"
 msgstr ""
+
+#~ msgid "day(s)"
+#~ msgstr "gün"
 
 #~ msgid "Tasks"
 #~ msgstr "Görevler"

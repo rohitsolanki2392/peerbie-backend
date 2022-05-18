@@ -21,7 +21,7 @@ from notifications.views.notifications import InAppNotificationsForNetworkListVi
 from posts.views.posts import PostForNetworkView, UserPostCalenderView
 from generic.views.flags import FlagForNetworkListView
 from generic.views.welcomes import WelcomeForNetworkListView
-from ..views.channels import ChannelListView
+from ..views.channels import ChannelListView, BaseChannelListView
 from ..views.locations import LocationForNetworkView, LocationCategoryForNetworkView
 
 from folders.views.folders import IssueCollectionsListView, IssueCollectionsContentsView, FoldersListCountView
@@ -196,5 +196,8 @@ urlpatterns = [
     path('<uuid:network_uid>/scim/update-invite/', SCIMInviteSettingView.as_view(), name='network-token'),
     path('<uuid:network_uid>/<str:username>/daily_messages/', UserDailyMessageListView.as_view(),
          name='network-user-daily-messages'),
+
+    path('<uuid:network_uid>/channels-list/', BaseChannelListView.as_view(), name='networks-channels-list'),
+
 
 ]

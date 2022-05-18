@@ -724,3 +724,17 @@ class ChannelsListCountView(BaseView):
 
         data = {'archived_counts': admin_channels.count() + member_channels.count() + other_channels.count()}
         return Response(data, status=status.HTTP_200_OK)
+
+
+class BaseChannelListView(BaseView):
+
+    def get(self, request, network_uid):
+        if self.user.is_authenticated:
+            network = Network.objects.filter(uid=network_uid).first()
+            if network:
+                member = Member.objects.filter(user=self.user, network=network).first()
+                if member:
+                    queryset = ChannelMember.objects.filter(member=member)
+                    return Response([{"id": member.channel_id, "name": member.channel.name} for member in queryset], status=status.HTTP_200_OK)
+
+        return Response({}, status=status.HTTP_200_OK)

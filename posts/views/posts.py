@@ -153,10 +153,10 @@ class PostListView(PostViewBase):
         queryset = queryset.distinct()
         return queryset
 
-    def check_request_from_zapier(self, request):
-        member_id = request.META.get('HTTP_X_MEMBER_ID', '')
-        member = Member.objects.filter(uid=member_id).first()
-        return member
+    # def check_request_from_zapier(self, request):
+    #     member_id = request.META.get('HTTP_X_MEMBER_ID', '')
+    #     member = Member.objects.filter(uid=member_id).first()
+    #     return member
 
     def post(self, request):
 
@@ -165,10 +165,10 @@ class PostListView(PostViewBase):
             images = []
             if not request.META.get('HTTP_USER_AGENT', '') == 'Zapier':
                 images = data.getlist('images', [])
-            else:
-                zap_member = self.check_request_from_zapier(request)
-                if zap_member:
-                    data['network'] = zap_member.network_id
+            # else:
+            #     zap_member = self.check_request_from_zapier(request)
+            #     if zap_member:
+            #         data['network'] = zap_member.network_id
             if len(images) == 1 and '|' in images[0]:
                 images = images[0].split('|')
                 data.pop("images")

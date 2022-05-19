@@ -168,9 +168,9 @@ class PostListView(PostViewBase):
                 images = data.getlist('images', [])
             else:
                 if "starts" in data:
-                    data["starts"] = str(datetime.fromisoformat(data["starts"]).astimezone(pytz.utc))
+                    data["starts"] = str(datetime.fromisoformat(data["starts"]).astimezone(pytz.utc)).split("+")[0]
                 if "ends" in data:
-                    data["ends"] = str(datetime.fromisoformat(data["ends"]).astimezone(pytz.utc))
+                    data["ends"] = str(datetime.fromisoformat(data["ends"]).astimezone(pytz.utc)).split("+")[0]
             # else:
             #     zap_member = self.check_request_from_zapier(request)
             #     if zap_member:

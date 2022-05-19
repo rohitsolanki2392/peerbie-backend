@@ -25,8 +25,10 @@ from ..views.channels import ChannelListView, BaseChannelListView
 from ..views.locations import LocationForNetworkView, LocationCategoryForNetworkView
 
 from folders.views.folders import IssueCollectionsListView, IssueCollectionsContentsView, FoldersListCountView
-from issues.views.products import ProductsListView, ProductDetailView, ProductListCountView
-from issues.views.projects import ProjectDetailView, ProjectsListView, ProjectsListCountView
+from issues.views.products import ProductsListView, ProductDetailView,\
+     ProductListCountView, ProductsBaseListView
+from issues.views.projects import ProjectDetailView, ProjectsListView,\
+     ProjectsListCountView, ProjectsBaseListView
 from folders.views.todolists import ToDoListListView, ToDoListForUserListCountView
 from reports.views.todoreports import ToDoReportView, TimeSheetReportView, IssueReportView
 from reports.views.point_reports import PointLadderReportView
@@ -123,6 +125,9 @@ urlpatterns = [
          name='network-mute-details'),
     path('<uuid:network_uid>/products/', ProductsListView.as_view(),
          name='network-products'),
+    path('<uuid:network_uid>/products-list/', ProductsBaseListView.as_view(),
+         name='network-products-base'),
+    
     path('<uuid:network_uid>/product_counts/', ProductListCountView.as_view(),
          name='network-products-count'),
     # path('<uuid:network_uid>/archived_products/', ArchivedProductsListView.as_view(),
@@ -141,6 +146,9 @@ urlpatterns = [
 
     path('<uuid:network_uid>/projects/', ProjectsListView.as_view(),
          name='network-projects'),
+    path('<uuid:network_uid>/projects-lists/', ProjectsBaseListView.as_view(),
+         name='network-projects-lists'),
+    
     path('<uuid:network_uid>/project_counts/', ProjectsListCountView.as_view(),
          name='network-projects-count'),
     path('<uuid:network_uid>/projects/<uuid:project_uid>/', ProjectDetailView.as_view(),

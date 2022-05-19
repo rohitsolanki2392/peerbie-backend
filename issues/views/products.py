@@ -731,3 +731,31 @@ class ProductIssuesOrderingView(BaseView):
                         issue.order = int(item['order'])
                         issue.save()
         return Response(status=status.HTTP_200_OK)
+
+
+
+class ProductsBaseListView(BaseView):
+    """
+    Lists all the products of a network.
+
+    url: alpha/network/<network_uid>/products-list/
+
+    """
+
+    serializer_class = ProductSerializer
+
+    def get(self, request, network_uid):
+
+        network = get_object_or_404(Network.objects.only("uid"), pk=network_uid)
+
+        queryset = Product.active_objects.filter(network=network, visible_users__id=self.user.id)
+
+        if Member.objects.filter(network=network, user=self.user).exists():
+            member = Member.objects.filter(network=network, user=self.user).first()
+            self.member = member
+
+            queryset = queryset.select_related('user', 'user__profile', 'user__profile__image').distinct()
+            return Response([{"id": product.uid, "name": product.name} for product in queryset], status=status.HTTP_200_OK)
+
+        return Response({}, status=status.HTTP_200_OK)
+

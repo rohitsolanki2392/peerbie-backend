@@ -628,3 +628,17 @@ class ProjectSectionCountsView(BaseView):
             'userCount': queryset.filter(assignee=self.user).count(),
         }
         return Response(data, status=status.HTTP_200_OK)
+
+
+class ProjectsBaseListView(BaseView):
+
+    def get(self, request, network_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        queryset = Project.active_objects.filter(network=network, visible_users__id=self.user.id)
+        # author_queryset = queryset.filter(user=self.user)
+        if Member.objects.filter(network=network, user=self.user).exists():
+            return Response([{"id": project.uid, "name": project.name} for project in queryset], status=status.HTTP_200_OK)
+
+        return Response({}, status=status.HTTP_200_OK)
+

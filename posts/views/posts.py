@@ -1,4 +1,5 @@
 import logging
+import pytz
 # import operator
 # from itertools import chain
 from datetime import datetime
@@ -165,6 +166,11 @@ class PostListView(PostViewBase):
             images = []
             if not request.META.get('HTTP_USER_AGENT', '') == 'Zapier':
                 images = data.getlist('images', [])
+            else:
+                if "starts" in data:
+                    data["starts"] = str(datetime.fromisoformat(data["starts"]).astimezone(pytz.utc))
+                if "ends" in data:
+                    data["ends"] = str(datetime.fromisoformat(data["ends"]).astimezone(pytz.utc))
             # else:
             #     zap_member = self.check_request_from_zapier(request)
             #     if zap_member:

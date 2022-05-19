@@ -154,31 +154,22 @@ class PostListView(PostViewBase):
         queryset = queryset.distinct()
         return queryset
 
-    # def check_request_from_zapier(self, request):
-    #     member_id = request.META.get('HTTP_X_MEMBER_ID', '')
-    #     member = Member.objects.filter(uid=member_id).first()
-    #     return member
-
     def post(self, request):
 
         if self.user.is_authenticated:
             data = self.data.copy()
-            images = []
             if not request.META.get('HTTP_USER_AGENT', '') == 'Zapier':
                 images = data.getlist('images', [])
+                if len(images) == 1 and '|' in images[0]:
+                    images = images[0].split('|')
+                    data.pop("images")
+                    data.setlist('images', images)
             else:
                 if "starts" in data:
                     data["starts"] = str(datetime.fromisoformat(data["starts"]).astimezone(pytz.utc)).split("+")[0]
                 if "ends" in data:
                     data["ends"] = str(datetime.fromisoformat(data["ends"]).astimezone(pytz.utc)).split("+")[0]
-            # else:
-            #     zap_member = self.check_request_from_zapier(request)
-            #     if zap_member:
-            #         data['network'] = zap_member.network_id
-            if len(images) == 1 and '|' in images[0]:
-                images = images[0].split('|')
-                data.pop("images")
-                data.setlist('images', images)
+                data["images"] = [data["images"]]
             custom_privacy = data.get('custom_privacy', None)
             # if custom_privacy:
             #     if not custom_privacy.startswith('['):

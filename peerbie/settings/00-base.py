@@ -73,6 +73,7 @@ ROOT_URLCONF = 'peerbie.urls'
 
 TEMPLATE_PATHS = [
     'templates/base',
+    'templates/docs',
     'templates/overrides',
     'templates/users',
     'templates/issues',

@@ -29,7 +29,7 @@ from issues.views.products import ProductsListView, ProductDetailView,\
      ProductListCountView, ProductsBaseListView
 from issues.views.projects import ProjectDetailView, ProjectsListView,\
      ProjectsListCountView, ProjectsBaseListView
-from folders.views.todolists import ToDoListListView, ToDoListForUserListCountView
+from folders.views.todolists import ToDoListListView, ToDoListForUserListCountView, ToDoListBaseListView
 from reports.views.todoreports import ToDoReportView, TimeSheetReportView, IssueReportView
 from reports.views.point_reports import PointLadderReportView
 from issues.views.customers import CustomerListView, CustomerStautsListView, \
@@ -135,6 +135,8 @@ urlpatterns = [
     path('<uuid:network_uid>/products/<uuid:product_uid>/', ProductDetailView.as_view(),
          name='network-products-details'),
     path('<uuid:network_uid>/todolists/', ToDoListListView.as_view(),
+         name='network-todolists'),
+    path('<uuid:network_uid>/todolists-lists/', ToDoListBaseListView.as_view(),
          name='network-todolists'),
     path('<uuid:network_uid>/todolists_counts/', ToDoListForUserListCountView.as_view(),
          name='network-todolists-counts'),

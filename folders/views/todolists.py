@@ -696,3 +696,17 @@ class SectionToDoListView(BaseView):
         queryset = [i.todolist for i in SectionAttachments.objects.filter(
             section=section).order_by('order') if i.todolist]
         return self.paginate(queryset)
+
+
+class ToDoListBaseListView(BaseView):
+    if self.user.is_authenticated:
+        raise ErrorPermissions()
+
+        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
+        if member.objects.filter(user=self.user, network=network).exists():
+            queryset = ToDoList.active_objects.filter(network=network, visible_users__id=self.user.id)
+
+            queryset = queryset.filter(Q(user=self.user) | Q(visible=True))
+            return Response([{"id": todolist.uid, "name": todolist.name} for todolist in queryset], status=status.HTTP_200_OK)
+
+        return Response({}, status=status.HTTP_200_OK)

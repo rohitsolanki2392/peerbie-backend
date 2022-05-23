@@ -377,18 +377,19 @@ class ToDoListView(BaseView):
             if parent_content_type and not ContentType.objects.filter(model=parent_content_type).exists():
                 raise ErrorBadRequest('Invalid parent_content_type sent')
 
-            images = data.getlist('images', [])
+            images = []
+            if not request.META.get('HTTP_USER_AGENT', '') == 'Zapier':
+                images = data.getlist('images', [])
+                if len(images) == 1 and '|' in images[0]:
+                    images = images[0].split('|')
+                    data.pop("images")
+                    data.setlist('images', images)
             parent = data.get('parent', None)
             if parent:
                 if not ToDo.objects.filter(uid=parent).exists():
                     raise ErrorBadRequest('Invalid parent uid sent')
                 else:
                     parent = ToDo.objects.filter(uid=parent).first()
-            if len(images) == 1 and '|' in images[0]:
-                images = images[0].split('|')
-                data.pop("images")
-                data.setlist('images', images)
-
             try:
                 assigned_users = data.getlist('assigned_user')
             except:

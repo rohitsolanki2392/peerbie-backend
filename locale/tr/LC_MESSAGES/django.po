@@ -965,8 +965,8 @@ msgstr "Yarın"
 
 #: networks/templates/email/task_reminder.html:381
 #, python-format
-msgid "In %(task.get_due_time)s days"
-msgstr "%(task.get_due_time)s gün sonra"
+msgid "In %(due_time)s days"
+msgstr "%(due_time)s gün sonra"
 
 #: networks/templates/email/task_reminder.html:403
 msgid "Upcoming Tasks"

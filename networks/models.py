@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, date
 
 import pytz
 import stripe
+from dateutil.relativedelta import relativedelta
 from django.db.models.functions import Cast
 from django.dispatch import receiver
 from django.template.defaultfilters import default
@@ -1331,8 +1332,9 @@ class Member(models.Model, CacheableMixin):
     def get_grouped_tasks(self):
         """Grouped tasks"""
         tasks = self.get_open_tasks().order_by('-created')
-        all_tasks = []
-        data = {}
+        today_tasks = self.get_open_tasks_today()
+        all_tasks = [t.title for t in today_tasks]
+        data = {"present": today_tasks}
         for t in tasks:
             if t.title not in all_tasks:
                 if t.one_off and t.one_off > datetime.today():
@@ -1343,12 +1345,35 @@ class Member(models.Model, CacheableMixin):
                     pasts = data.get("past", [])
                     pasts.append(t)
                     data['past'] = pasts
-                else:
-                    present = data.get("present", [])
-                    present.append(t)
-                    data["present"] = present
+                # elif t.one_off and t.one_off.date() == datetime.today().date():
+                #     present = data.get("present", [])
+                #     present.append(t)
+                #     data["present"] = present
             all_tasks.append(t.title)
         return data
+
+    def get_open_tasks_today(self):
+        """Fetch users today's open tasks"""
+
+        from issues.models import ToDo
+        created_date = datetime.now()
+        end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+        start_of_month = created_date + relativedelta(day=1)
+
+        weekday = created_date.weekday()
+        start_delta = timedelta(days=weekday)
+        start_of_week = created_date - start_delta
+        end_of_week = start_of_week + timedelta(days=5)
+        queryset = self.get_open_tasks()
+        filter_conditions = [Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+                             Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+                             Q(open_date__range=[start_of_month, end_of_month],
+                               repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+                             Q(open_date__range=[start_of_week, end_of_week],
+                               repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)]
+        queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+        queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
+        return list(queryset)
 
     def get_start_tasks(self):
         now = self.member_localized_time

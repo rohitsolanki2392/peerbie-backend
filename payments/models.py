@@ -2557,7 +2557,7 @@ class CouponCode(models.Model):
                 self.active = False
                 self.save()
                 redeem = CouponRedeem.objects.create(
-                    user=user, coupon=self, seats=4,
+                    user=user, coupon=self, seats=10,
                     renewal_freequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value)
                 return True, redeem
 

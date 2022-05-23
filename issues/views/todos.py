@@ -393,7 +393,7 @@ class ToDoListView(BaseView):
             try:
                 assigned_users = data.getlist('assigned_user')
             except:
-                assigned_users = data.get('assigned_user', None)
+                assigned_users = data.get('assigned_user', [])
             # if not assigned_users:
             #     assigned_users = [self.user.username]
             if isinstance(assigned_users, str):

@@ -114,11 +114,13 @@ class IssueListView(IssueViewBase):
 
         if self.user.is_authenticated:
             data = self.data.copy()
-            images = data.getlist('images', [])
-            if len(images) == 1 and '|' in images[0]:
-                images = images[0].split('|')
-                data.pop("images")
-                data.setlist('images', images)
+            images = []
+            if not request.META.get('HTTP_USER_AGENT', '') == 'Zapier':
+                images = data.getlist('images', [])
+                if len(images) == 1 and '|' in images[0]:
+                    images = images[0].split('|')
+                    data.pop("images")
+                    data.setlist('images', images)
             title = data.get('title')
             custom_privacy = data.get('custom_privacy', None)
             if data.get('network') and not Network.objects.filter(uid=data.get('network')).first():

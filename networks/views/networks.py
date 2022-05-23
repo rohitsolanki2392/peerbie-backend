@@ -469,6 +469,8 @@ class NetworkDetailView(BaseView):
 
                 result['membership']['start_day'] = bool(member.start_day)
                 result['membership']['end_day'] = bool(member.end_day)
+                if bool(member.end_day):
+                    result['membership']['start_day'] = False
 
                 if member.member_role_id:
                     # result['membership']['memberRole'] = member.member_role.summarized
@@ -1716,6 +1718,7 @@ class ActiveMembersListView(BaseView):
         else:
             member = Member.objects.filter(user=self.user, network=network).first()
 
+        member_id = member.uid
         data = self.data.get('data')
         no_task_uids = self.data.get('no_task_uid', None)
         end_time = None
@@ -1914,7 +1917,6 @@ class ActiveMembersListView(BaseView):
         else:
             action_type = 'start-day'
             inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
-
 
         import pika
         from django.conf import settings

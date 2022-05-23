@@ -467,10 +467,14 @@ class NetworkDetailView(BaseView):
                 #     user=member.user, network=member.network,
                 #     end_time__date=date.today()).exists()
 
-                result['membership']['start_day'] = bool(member.start_day)
-                result['membership']['end_day'] = bool(member.end_day)
-                if bool(member.end_day):
+                start_day = bool(member.start_day)
+                end_day = bool(member.end_day)
+                result['membership']['start_day'] = start_day
+                result['membership']['end_day'] = end_day
+                if end_day:
                     result['membership']['start_day'] = False
+                if start_day:
+                    result['membership']['end_day'] = False
 
                 if member.member_role_id:
                     # result['membership']['memberRole'] = member.member_role.summarized

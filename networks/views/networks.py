@@ -471,9 +471,10 @@ class NetworkDetailView(BaseView):
                 end_day = bool(member.end_day)
                 result['membership']['start_day'] = start_day
                 result['membership']['end_day'] = end_day
-                if end_day:
+                if end_day and start_day:
                     result['membership']['start_day'] = False
-                if start_day:
+                    result['membership']['end_day'] = False
+                elif start_day:
                     result['membership']['end_day'] = False
 
                 if member.member_role_id:

@@ -1909,9 +1909,28 @@ class ActiveMembersListView(BaseView):
             response['total_hours'] = (end_time - user_log.start_time).total_seconds() // 3600
 
         if self.data.get('end'):
+            action_type = 'end-day'
             inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
         else:
+            action_type = 'start-day'
             inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
+
+
+        import pika
+        from django.conf import settings
+
+        # Start the connection
+        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+        connection = pika.BlockingConnection(parameters)
+
+        channel = connection.channel()
+
+        body = json.dumps({"type": action_type, "memberId": str(member_id), "networkId": str(network.uid)})
+        # channel.exchange_declare(exchange=uri, exchange_type='direct')
+        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+        channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+
+        connection.close()
 
         if network.notification_settings != Network.NotificationSettings.NONE.value:
             user_log.create_inappnotifications(inappnotification_type)

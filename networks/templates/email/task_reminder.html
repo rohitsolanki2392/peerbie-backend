@@ -1,4 +1,6 @@
 {% load i18n %}
+{% load tz %}
+
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional //EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:v="urn:schemas-microsoft-com:vml">
 	<head>
@@ -376,7 +378,7 @@
 																			<!--																		<td width="10%"><div class="tick-mark"></div></td>-->
 																			<td width="80%">
 																				<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
-																					<li><span style="font-size: 16px;"> {{task.title}}({{task.get_due_time}}) </span></li></p>
+																					<li><span style="font-size: 16px;"> {{task.title}}({% if task.get_due_time == 1 %}{% trans "Tomorrow" %} {% else %}{% blocktrans with due_time=task.get_due_time %}In {{ due_time }} days{% endblocktrans %}{% endif %}) </span></li></p>
 																				</td>
 																			</tr>
 																			{% empty %}
@@ -411,7 +413,9 @@
 																		<!--																			<td width="10%"><div class="tick-mark"></div></td>-->
 																		<td width="80%">
 																			<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: center; mso-line-height-alt: 24px; margin: 0;">
-																				<li><span style="font-size: 16px;"> {{task.title}}({{task.one_off}}) </span></li></p>
+																				{% with one_off=task.one_off|timezone:user.profile.timezone  %}
+																				<li><span style="font-size: 16px;"> {{task.title}}({% if task.one_off.hour == 0 %}{{one_off|date:'Y-m-d'}}{% else %}{{one_off|date:'Y-m-d H:i'}}{% endif %}) </span></li></p>
+																				{% endwith %}
 																			</td>
 																		</tr>
 																		{% empty %}

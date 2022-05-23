@@ -378,7 +378,10 @@
 																			<!--																		<td width="10%"><div class="tick-mark"></div></td>-->
 																			<td width="80%">
 																				<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: left; mso-line-height-alt: 24px; margin: 0;">
-																					<li><span style="font-size: 16px;"> {{task.title}}({% if task.get_due_time == 1 %}{% trans "Tomorrow" %} {% else %}{% blocktrans with due_time=task.get_due_time %}In {{ due_time }} days{% endblocktrans %}{% endif %}) </span></li></p>
+
+																				{% with one_off=task.one_off|timezone:user.profile.timezone  %}
+																					<li><span style="font-size: 16px;" > {{task.title}}({% blocktrans with past_due_time=task.get_due_time %}{{ past_due_time }} days{% endblocktrans %}) </span></li></p>
+																				{% endwith %}
 																				</td>
 																			</tr>
 																			{% empty %}
@@ -413,9 +416,8 @@
 																		<!--																			<td width="10%"><div class="tick-mark"></div></td>-->
 																		<td width="80%">
 																			<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: center; mso-line-height-alt: 24px; margin: 0;">
-																				{% with one_off=task.one_off|timezone:user.profile.timezone  %}
-																				<li><span style="font-size: 16px;"> {{task.title}}({% if task.one_off.hour == 0 %}{{one_off|date:'Y-m-d'}}{% else %}{{one_off|date:'Y-m-d H:i'}}{% endif %}) </span></li></p>
-																				{% endwith %}
+																				<li><span style="font-size: 16px;"> {{task.title}}({% if task.task.get_upcoming_date_in_days == 1 %}{% trans "Tomorrow" %} {% else %}{% blocktrans with due_time=task.task.get_upcoming_date_in_days %}In {{ due_time }} days{% endblocktrans %}{% endif %}) </span></li></p>
+
 																			</td>
 																		</tr>
 																		{% empty %}

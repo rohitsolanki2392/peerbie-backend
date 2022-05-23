@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-05-17 17:49+0000\n"
+"POT-Creation-Date: 2022-05-23 11:04+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -806,7 +806,7 @@ msgstr "Harici"
 msgid "Trendy Locations"
 msgstr "İşyeri Konumu"
 
-#: networks/forms.py:937 networks/models.py:644 users/models.py:453
+#: networks/forms.py:937 networks/models.py:645 users/models.py:453
 msgid "Available"
 msgstr "Müsait"
 
@@ -959,18 +959,23 @@ msgstr "Görev yok"
 msgid "Past-Due Tasks"
 msgstr "Geç Kalmış Görevler:"
 
-#: networks/templates/email/task_reminder.html:381 utils/views/support.py:202
-msgid "Tomorrow"
-msgstr "Yarın"
-
 #: networks/templates/email/task_reminder.html:381
 #, python-format
-msgid "In %(due_time)s days"
-msgstr "%(due_time)s gün sonra"
+msgid "%(past_due_time)s days"
+msgstr "%(past_due_time)s günler"
 
 #: networks/templates/email/task_reminder.html:403
 msgid "Upcoming Tasks"
 msgstr "Yakındaki Görevler:"
+
+#: networks/templates/email/task_reminder.html:417 utils/views/support.py:202
+msgid "Tomorrow"
+msgstr "Yarın"
+
+#: networks/templates/email/task_reminder.html:417
+#, python-format
+msgid "In %(due_time)s days"
+msgstr "%(due_time)s gün sonra"
 
 #: networks/templates/email/welcome_email.html:167
 msgid "IOS."
@@ -1168,77 +1173,77 @@ msgstr ""
 "Hoşçakalın! Bugün %(total_time)s çalıştım ve %(task_hours)s saatlik görev "
 "tamamladım. aşağıdaki görevleri bitirdim:"
 
-#: networks/views/networks.py:2306 networks/views/networks.py:2396
+#: networks/views/networks.py:2325 networks/views/networks.py:2415
 msgid "Points is required and must be a number greater than Zero"
 msgstr ""
 
-#: networks/views/networks.py:2326 networks/views/networks.py:2416
+#: networks/views/networks.py:2345 networks/views/networks.py:2435
 #: users/views/users.py:368
 msgid "memberUid is not found"
 msgstr "Belirtilen platform bulunamadı"
 
-#: networks/views/networks.py:2440 users/views/users.py:1076
+#: networks/views/networks.py:2459 users/views/users.py:1076
 #, python-format
 msgid "Good Morning %(user)s! Forgot to start your day?"
 msgstr "Günaydın %(user)s! Güne başlamayı unutma!"
 
-#: networks/views/networks.py:2451 users/views/users.py:1084
+#: networks/views/networks.py:2470 users/views/users.py:1084
 #, python-format
 msgid "Good Morning %(user)s! Add some tasks?"
 msgstr "Günaydın %(user)s! Görev ekle?"
 
-#: networks/views/networks.py:2487 users/views/users.py:1092
+#: networks/views/networks.py:2506 users/views/users.py:1092
 #, python-format
 msgid "Good Morning %(user)s! Great start :-)"
 msgstr "Günaydın %(user)s! Harika başlangıç :-)"
 
-#: networks/views/networks.py:2489 networks/views/networks.py:2542
+#: networks/views/networks.py:2508 networks/views/networks.py:2561
 #: users/views/users.py:1093 users/views/users.py:1113
 #, python-format
 msgid "%(user)s, you have %(count)s tasks today"
 msgstr "%(user)s, bugün %(count)s görevin var"
 
-#: networks/views/networks.py:2509 users/views/users.py:1102
+#: networks/views/networks.py:2528 users/views/users.py:1102
 #, python-format
 msgid "Good Afternoon %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görev kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:2539 users/views/users.py:1111
+#: networks/views/networks.py:2558 users/views/users.py:1111
 #, python-format
 msgid "Good Afternoon %(user)s! Going great so far!"
 msgstr "%(user)s! verimli bir gün geçiriyorsun!"
 
-#: networks/views/networks.py:2577 users/views/users.py:1122
+#: networks/views/networks.py:2596 users/views/users.py:1122
 #, python-format
 msgid "Good Evening %(user)s! Forgot to End Day?"
 msgstr "%(user)s, günü bitirmeyi unutma!"
 
-#: networks/views/networks.py:2585 networks/views/networks.py:2599
+#: networks/views/networks.py:2604 networks/views/networks.py:2618
 #, python-format
 msgid "Good Evening %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görevlerini kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:2594 users/views/users.py:1130
+#: networks/views/networks.py:2613 users/views/users.py:1130
 #, python-format
 msgid "Good Evening %(user)s! Great Job!"
 msgstr "%(user)s, harika bir gün bitirdin!"
 
-#: networks/views/networks.py:2651
+#: networks/views/networks.py:2670
 #, python-format
 msgid "%(user)s, add some tasks for tomorrow?"
 msgstr "%(user)s, yarın için görev ekle!"
 
-#: networks/views/networks.py:2656 users/views/users.py:1138
+#: networks/views/networks.py:2675 users/views/users.py:1138
 #, python-format
 msgid "%(user)s, you have %(count)s tasks tomorrow!"
 msgstr "%(user)s, yarına %(count)s görevin var!"
 
-#: networks/views/networks.py:2659 users/views/users.py:1140
+#: networks/views/networks.py:2678 users/views/users.py:1140
 #, python-format
 msgid "%(user)s, good night!"
 msgstr "%(user)s, iyi geceler "
 
-#: networks/views/networks.py:2670
+#: networks/views/networks.py:2689
 #, python-format
 msgid "%(user)s, you have %(task)s task(s) coming in 10 mins!"
 msgstr "%(user)s, 10 dakika sonra başlayan %(task)s gorevin var!"

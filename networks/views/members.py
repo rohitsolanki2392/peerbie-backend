@@ -264,7 +264,7 @@ class UserMembershipDetailView(BaseView):
 
         data['member_role'] = member_role
         start_day = data['start_day']
-        end_day = data['member.end_day']
+        end_day = data['end_day']
         if start_day and end_day:
             data['start_day'] = False
             data['end_day'] = False

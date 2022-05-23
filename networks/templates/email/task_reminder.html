@@ -416,7 +416,7 @@
 																		<!--																			<td width="10%"><div class="tick-mark"></div></td>-->
 																		<td width="80%">
 																			<p style="font-size: 16px; line-height: 1.5; word-break: break-word; text-align: center; mso-line-height-alt: 24px; margin: 0;">
-																				<li><span style="font-size: 16px;"> {{task.title}}({% if task.task.get_upcoming_date_in_days == 1 %}{% trans "Tomorrow" %} {% else %}{% blocktrans with due_time=task.task.get_upcoming_date_in_days %}In {{ due_time }} days{% endblocktrans %}{% endif %}) </span></li></p>
+																				<li><span style="font-size: 16px;"> {{task.title}}({% if task.get_upcoming_date_in_days == 1 %}{% trans "Tomorrow" %} {% else %}{% blocktrans with due_time=task.get_upcoming_date_in_days %}In {{ due_time }} days{% endblocktrans %}{% endif %}) </span></li></p>
 
 																			</td>
 																		</tr>

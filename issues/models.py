@@ -1197,6 +1197,7 @@ class ToDo(models.Model, CacheableMixin):
             return self.due_time
         else:
             return None
+
     @property
     def get_upcoming_date_in_days(self):
         if self.one_off and self.one_off > datetime.now():

@@ -481,7 +481,7 @@ class ToDoListView(BaseView):
                     todo.closed_date = closed_date
                 if 'priority' not in data:
                     todo.priority = ToDo.PriorityType.NONE.value
-                if 'number_of_opens' in data:
+                if 'number_of_opens' in data and data['number_of_opens'].isdigit():
                     todo.number_of_opens = data.get('number_of_opens')
                 todo.saved_from = 'issues/views/todos/ln:436'
                 todo.save()

@@ -263,6 +263,14 @@ class UserMembershipDetailView(BaseView):
         member_role['info'] = member.role_details
 
         data['member_role'] = member_role
+        start_day = data['start_day']
+        end_day = data['end_day']
+        if start_day and end_day:
+            data['start_day'] = False
+            data['end_day'] = False
+        elif start_day:
+            data['end_day'] = False
+
         data['followingCount'] = Relationship.objects.filter(
             network=member.network,
             status=RelationshipStatus.objects.following(),

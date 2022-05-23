@@ -1199,6 +1199,16 @@ class ToDo(models.Model, CacheableMixin):
             return None
 
     @property
+    def get_upcoming_date_in_days(self):
+        if self.one_off and self.one_off > datetime.now():
+            due_time = (self.one_off - datetime.now()).days
+            due_time = 1 if due_time ==0 else due_time
+            return due_time
+        return ""
+
+
+
+    @property
     def status_label(self):
         return self.Status.to_slug(self.status)
 

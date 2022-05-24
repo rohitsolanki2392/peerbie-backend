@@ -1035,7 +1035,7 @@ class ActivityLogListView(BaseView):
 
     def get(self, request, member_uid):
         member = get_object_or_404(Member, pk=member_uid)
-        if self.user != member.user or (member.manager and member.manager.user != self.user):
-            raise ErrorPermissions()
+        # if self.user != member.user or (member.manager and member.manager.user != self.user):
+        #     raise ErrorPermissions()
         queryset = ActivityLog.objects.filter(member=member).order_by('-created')
         return self.paginate(queryset)

@@ -12,6 +12,7 @@ from stripe.error import InvalidRequestError
 
 from django.db.models.signals import post_delete, post_save
 from django.utils.translation import ugettext as _
+from django.contrib.postgres.fields import ArrayField
 
 from django.contrib.auth.models import User, Group
 from django.contrib.contenttypes.models import ContentType
@@ -212,6 +213,64 @@ class Club(models.Model):
 
     def __str__(self):
         return "%s" % self.name
+
+
+class ActivityLog(models.Model, CacheableMixin):
+
+    class ActivityType(CustomEnum):
+        OPEN = 0
+        IN_PROGRESS = 1
+        PAUSED = 2
+        CLOSED = 3
+        DONE = 4
+        UNDONE = 5
+        START_DAY = 6
+        END_DAY = 7
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    activity_type = models.IntegerField(choices=ActivityType.as_user_friendly())
+    member = models.ForeignKey('networks.Member', on_delete=models.CASCADE)
+    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    todo = models.ForeignKey('issues.ToDo', null=True, blank=True, on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)
+    tasks_uids = ArrayField(models.CharField(max_length=50), null=True, blank=True)
+
+    @classmethod
+    def create(cls, member, tasks, type_slug):
+        log = cls()
+        log.member = member
+        log.network = member.network
+        log.tasks_uids = tasks
+        log.activity_type = cls.ActivityType.from_slug(type_slug)
+        log.save()
+
+    @property
+    @cached
+    def todos(self):
+        from issues.models import ToDo
+        return ToDo.objects.filter(uid__in=self.tasks_uids)
+
+    @property
+    @cached
+    def label(self):
+        if self.activity_type == 0:
+            return _("Task Opened")
+        elif self.activity_type == 1:
+            return _("Task Started")
+        elif self.activity_type == 2:
+            return _("Task Paused")
+        elif self.activity_type == 3:
+            return _("Task Closed")
+        elif self.activity_type == 4:
+            return _("Task Done")
+        elif self.activity_type == 5:
+            return _("Task Undone")
+        elif self.activity_type == 6:
+            return _("Start Day")
+        elif self.activity_type == 7:
+            return _("End Day")
+        return ''
 
 
 class Profile(models.Model, CacheableMixin):
@@ -823,7 +882,7 @@ def send_email_verification(sender, instance, created, raw, **kwargs):
             instance.profile.save()
             language = instance.profile.language.code if instance.profile and instance.profile.language else "tr"
             send_email_re_verify_mail.delay(instance.username, instance.email, language)
-        except  :
+        except:
             pass
 
 

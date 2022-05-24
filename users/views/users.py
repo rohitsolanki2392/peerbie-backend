@@ -23,7 +23,6 @@ from django.views.decorators.csrf import csrf_exempt, csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.generic import FormView, TemplateView
 from djangorestframework_camel_case.parser import CamelCaseJSONParser
-from django.db.models import Q
 
 from rest_framework.response import Response
 from rest_framework import status

@@ -34,7 +34,7 @@ class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
         username = attrs.get('username')
         if validate_email(username):
-            user_obj = User.objects.filter(Q(username=username)| Q(email=username)).first()
+            user_obj = User.objects.filter(Q(username=username) | Q(email=username)).first()
             credentials = {
                 'username': user_obj.username,
                 'password': attrs.get("password")
@@ -366,3 +366,18 @@ class UserSerializer(BaseModelSerializer):
 #     @cached
 #     def get_serialized_user(obj):
 #         return SimplifiedUserSerializer(instance=obj, read_only=True).data
+
+
+class ActivityLogSerializer(BaseModelSerializer):
+
+    def _summarized(self, obj):
+        return self._simplified(obj)
+
+    @cached
+    def _simplified(self, obj):
+        return {
+            'label': obj.label,
+            'user': UserSerializer(obj.member.user, network=obj.network, user=obj.member.user).data,
+            'created': obj.created,
+            'uid': obj.uid,
+        }

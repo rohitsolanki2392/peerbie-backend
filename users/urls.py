@@ -1,8 +1,9 @@
 from django.urls import path
 
 from users.views.images import ProfileImagesListView, ProfileImagesDetailView
-from users.views.users import UserListView, UserDetailView, UserMuteView, UserVisibilityView, \
-    ChangePasswordView, UserContentMuteView, UserContentMuteDetailView, UserMuteDetailView, UnsubscribeView
+from users.views.users import UserListView, UserDetailView, UserMuteView, \
+    UserVisibilityView, ChangePasswordView, UserContentMuteView, \
+    UserContentMuteDetailView, UserMuteDetailView, UnsubscribeView
 from generic.views.shares import ShareForUserListView, ShareDetailView
 
 from notifications.views.notifications import InAppNotificationsListView
@@ -93,5 +94,4 @@ urlpatterns = [
     path('<str:username>/multiple_comments/', GenericForUserMultipleListView.as_view(), name='user-multiple-comments'),
     path('<str:username>/issues/', IssueForUserListView.as_view(), name='user-issues'),
     path('<str:username>/<uuid:network_uid>/<slug:slug>/', UserSampleResponseView.as_view(), name='user-tags-list'),
-
 ]

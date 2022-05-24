@@ -53,7 +53,7 @@ from django.views.generic import View as GenericView
 from rest_framework.response import Response
 from rest_framework import status
 
-from users.models import get_user_full_name
+from users.models import get_user_full_name, ActivityLog
 from notifications.models import InAppNotificationType, UserNetworkNotificationSetting, InAppNotifications
 
 # from users.forms import ExternalUserSignupForm
@@ -1724,6 +1724,7 @@ class ActiveMembersListView(BaseView):
             member = Member.objects.filter(user=self.user, network=network).first()
 
         member_id = member.uid
+        tasks_uids = []
         data = self.data.get('data')
         no_task_uids = self.data.get('no_task_uid', None)
         end_time = None
@@ -1862,7 +1863,6 @@ class ActiveMembersListView(BaseView):
                         _("Good Bye! I worked %(total_time)s total today and completed %(task_hours)s hours of tasks. I have completed following tasks:") \
                         % {'total_time': total_time,
                            'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
-                tasks_uids = []
                 for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):
                         if todo.status != ToDo.Status.CLOSED.value:
@@ -1923,6 +1923,8 @@ class ActiveMembersListView(BaseView):
             action_type = 'start-day'
             inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
 
+        ActivityLog.create(
+            member, tasks_uids, type_slug='start_day' if action_type == 'start-day' else 'end_day')
         import pika
         from django.conf import settings
 

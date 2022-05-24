@@ -733,7 +733,6 @@ class ProductIssuesOrderingView(BaseView):
         return Response(status=status.HTTP_200_OK)
 
 
-
 class ProductsBaseListView(BaseView):
     """
     Lists all the products of a network.
@@ -754,8 +753,8 @@ class ProductsBaseListView(BaseView):
             member = Member.objects.filter(network=network, user=self.user).first()
             self.member = member
 
-            queryset = queryset.select_related('user', 'user__profile', 'user__profile__image').distinct()
-            return Response([{"id": product.uid, "name": product.name} for product in queryset], status=status.HTTP_200_OK)
+            queryset = queryset.distinct()
+            return Response([{"slug": product.slug, "name": product.name} for product in queryset], status=status.HTTP_200_OK)
 
         return Response({}, status=status.HTTP_200_OK)
 

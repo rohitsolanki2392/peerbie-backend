@@ -1890,10 +1890,19 @@ class ActiveMembersListView(BaseView):
                     content=post,
                     post=post)
                 member_id = member.uid if member else None
+                if self.data.get('end'):
+                    type_slug = 'end_day'
+                    log_text = _('Completed tasks: %(total_tasks)s--Worked %(total_time)s Hours--Task duration %(task_hours)s Hours') \
+                        % {'total_tasks': len(tasks_uids),
+                           'total_time': total_time,
+                           'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
+                else:
+                    type_slug = 'start_day'
+                    log_text = "Day's tasks: %s" % (len(tasks_uids))
                 ActivityLog.create(
                     member, tasks_uids,
-                    type_slug='end_day' if self.data.get('end') else 'start_day',
-                    text=comment_text)
+                    type_slug=type_slug,
+                    text=log_text)
                 if post:
                     comment.save()
                     if not post.summarized:

@@ -256,6 +256,14 @@ class ActivityLog(models.Model, CacheableMixin):
 
     @property
     @cached
+    def end_day_properties(self):
+        if self.activity_type == 7:
+            if len(self.text.split('--')) == 3:
+                return dict(zip(["text", "text1", "text2"], self.text.split('--')))
+        return None
+
+    @property
+    @cached
     def label(self):
         if self.activity_type == 0:
             return _("Task Opened")

@@ -321,13 +321,6 @@ class UserSerializer(BaseModelSerializer):
 #     #     return full_name
 #
 #
-#     @cached(timeout=30)
-#     def has_memebrship(self, obj, network):
-#         if self.network and Member.objects.filter(user=obj, network=network).exists():
-#             member = Member.objects.filter(user=obj, network=network).values('formatted_role', 'uid', 'primary_role').first()
-#             return member
-#         return None
-#
 #     # @cached
 #     def get_formatted_role(self, obj):
 #         member = self.has_memebrship(obj, self.network)
@@ -371,7 +364,10 @@ class UserSerializer(BaseModelSerializer):
 class ActivityLogSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
-        return self._simplified(obj)
+        data = self._simplified(obj)
+        if obj.activity_type == 7:
+            data.update(obj.end_day_properties)
+        return data
 
     @cached
     def _simplified(self, obj):
@@ -381,5 +377,9 @@ class ActivityLogSerializer(BaseModelSerializer):
             'created': obj.created,
             'uid': obj.uid,
             'text': obj.text,
-            'tasks': [{'uid': task.uid, 'title': task.title} for task in obj.todos]
+            'tasks': [{
+                'uid': task.uid,
+                'title': task.title,
+                'elapsed_time': task.elapsed_time,
+                'estimate': task.estimate} for task in obj.todos]
         }

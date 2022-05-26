@@ -258,7 +258,7 @@ class ActivityLog(models.Model, CacheableMixin):
     @cached
     def end_day_properties(self):
         if self.activity_type == 7:
-            if len(self.text.split('--')) == 3:
+            if self.text and len(self.text.split('--')) == 3:
                 return dict(zip(["text", "text1", "text2"], self.text.split('--')))
         return None
 

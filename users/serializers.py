@@ -365,7 +365,7 @@ class ActivityLogSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
         data = self._simplified(obj)
-        if obj.activity_type == 7:
+        if obj.end_day_properties:
             data.update(obj.end_day_properties)
         return data
 

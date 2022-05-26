@@ -1893,14 +1893,14 @@ class ActiveMembersListView(BaseView):
                 if self.data.get('end'):
                     type_slug = 'end_day'
                     log_text = _('Completed tasks: %(total_tasks)s--Worked %(total_time)s Hours--Task duration %(task_hours)s Hours') \
-                        % {'total_tasks': len(tasks_uids),
+                        % {'total_tasks': len(todos_uid),
                            'total_time': total_time,
                            'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
                 else:
                     type_slug = 'start_day'
-                    log_text = "Day's tasks: %s" % (len(tasks_uids))
+                    log_text = "Day's tasks: %s" % (len(todos_uid))
                 ActivityLog.create(
-                    member, tasks_uids,
+                    member, todos_uid,
                     type_slug=type_slug,
                     text=log_text)
                 if post:

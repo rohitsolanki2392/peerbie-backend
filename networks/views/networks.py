@@ -1892,7 +1892,7 @@ class ActiveMembersListView(BaseView):
                 member_id = member.uid if member else None
                 if self.data.get('end'):
                     type_slug = 'end_day'
-                    log_text = _('Completed tasks: %(total_tasks)s--Worked %(total_time)s Hours--Task duration %(task_hours)s Hours') \
+                    log_text = _('Completed tasks: %(total_tasks)s--Worked %(total_time)s--Task duration %(task_hours)s Hours') \
                         % {'total_tasks': len(todos_uid),
                            'total_time': total_time,
                            'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}

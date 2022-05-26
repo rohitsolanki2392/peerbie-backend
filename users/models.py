@@ -226,6 +226,7 @@ class ActivityLog(models.Model, CacheableMixin):
         UNDONE = 5
         START_DAY = 6
         END_DAY = 7
+        STATUS_CHANGED = 8
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
@@ -235,13 +236,15 @@ class ActivityLog(models.Model, CacheableMixin):
     todo = models.ForeignKey('issues.ToDo', null=True, blank=True, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     tasks_uids = ArrayField(models.CharField(max_length=50), null=True, blank=True)
+    text = models.TextField(null=True, blank=True)
 
     @classmethod
-    def create(cls, member, tasks, type_slug):
+    def create(cls, member, tasks, type_slug, text):
         log = cls()
         log.member = member
         log.network = member.network
         log.tasks_uids = tasks
+        log.text = text
         log.activity_type = cls.ActivityType.from_slug(type_slug)
         log.save()
 
@@ -270,6 +273,8 @@ class ActivityLog(models.Model, CacheableMixin):
             return _("Start Day")
         elif self.activity_type == 7:
             return _("End Day")
+        elif self.activity_type == 8:
+            return _("Status Changed")
         return ''
 
 

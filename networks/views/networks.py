@@ -1890,6 +1890,10 @@ class ActiveMembersListView(BaseView):
                     content=post,
                     post=post)
                 member_id = member.uid if member else None
+                ActivityLog.create(
+                    member, tasks_uids,
+                    type_slug='end_day' if self.data.get('end') else 'start_day',
+                    text=comment_text)
                 if post:
                     comment.save()
                     if not post.summarized:
@@ -1923,8 +1927,6 @@ class ActiveMembersListView(BaseView):
             action_type = 'start-day'
             inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
 
-        ActivityLog.create(
-            member, tasks_uids, type_slug='start_day' if action_type == 'start-day' else 'end_day')
         import pika
         from django.conf import settings
 

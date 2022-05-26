@@ -850,7 +850,8 @@ class ToDoDetailView(ToDoListView):
             todo.delete_from_cache()
             ActivityLog.create(
                 member, [str(todo.uid)],
-                type_slug=todo.status_label)
+                type_slug=todo.status_label,
+                text="Task status changed to %s" % todo.status_label)
 
             serializer = ToDoSerializer(instance=todo)
 

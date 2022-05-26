@@ -380,5 +380,6 @@ class ActivityLogSerializer(BaseModelSerializer):
             'user': UserSerializer(obj.member.user, network=obj.network, user=obj.member.user).data,
             'created': obj.created,
             'uid': obj.uid,
+            'text': obj.text,
             'tasks': [{'uid': task.uid, 'title': task.title} for task in obj.todos]
         }

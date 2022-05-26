@@ -372,6 +372,10 @@ class UserMembershipDetailView(BaseView):
 
         if self.data.get('availability_status'):
             member.availability_status = self.data.get('availability_status')
+            ActivityLog.create(
+                member, [],
+                type_slug='status_changed',
+                text="User status changed to %s" % member.availability_status)
             if member.network.status_change_notification:
                 inappnotification_type = InAppNotificationType.objects.get(slug='member-status-update')
                 member.create_inappnotifications(inappnotification_type, user=member.user)

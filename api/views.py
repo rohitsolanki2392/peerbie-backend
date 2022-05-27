@@ -14,6 +14,7 @@ from devices.log import Logger
 from api.serializers import BaseSerializer
 from datetime import datetime
 from django.contrib.auth.models import User
+from django.db.utils import OperationalError
 
 
 import hashlib
@@ -73,7 +74,7 @@ class Pagination(LimitOffsetPagination):
         """
         try:
             return queryset.count()
-        except (AttributeError, TypeError):
+        except (AttributeError, TypeError, OperationalError):
             return len(queryset)
 
     # def get_next_link(self):

@@ -272,7 +272,7 @@ class ActivityLog(models.Model, CacheableMixin):
         elif self.activity_type == 2:
             return _("Task Paused")
         elif self.activity_type == 3:
-            return _("Task Closed")
+            return _("Task Completion")
         elif self.activity_type == 4:
             return _("Task Done")
         elif self.activity_type == 5:

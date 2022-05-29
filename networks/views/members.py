@@ -27,6 +27,8 @@ from generic.models import Invite, Flag
 from relationships.models import RelationshipStatus, Relationship
 from folders.models import Folder
 from issues.models import ToDo
+from users.serializers import ActivityLogSerializer
+from users.models import ActivityLog
 
 from ..models import filterable_roles, Member, Channel, ChannelMember, Network
 from ..forms import NetworkMemberForm
@@ -370,6 +372,10 @@ class UserMembershipDetailView(BaseView):
 
         if self.data.get('availability_status'):
             member.availability_status = self.data.get('availability_status')
+            ActivityLog.create(
+                member, [],
+                type_slug='status_changed',
+                text=member.availability_status)
             if member.network.status_change_notification:
                 inappnotification_type = InAppNotificationType.objects.get(slug='member-status-update')
                 member.create_inappnotifications(inappnotification_type, user=member.user)
@@ -1025,3 +1031,15 @@ class MembershipPrivacyListView(BaseView):
         # return self.paginate(queryset)
         serializer = MemberBaseSerializer(queryset, network=member.network, user=member.user, many=True)
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ActivityLogListView(BaseView):
+
+    serializer_class = ActivityLogSerializer
+
+    def get(self, request, member_uid):
+        member = get_object_or_404(Member, pk=member_uid)
+        # if self.user != member.user or (member.manager and member.manager.user != self.user):
+        #     raise ErrorPermissions()
+        queryset = ActivityLog.objects.filter(member=member).order_by('-created')
+        return self.paginate(queryset)

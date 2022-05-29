@@ -617,7 +617,9 @@ def send_task_reminder_mail(member_id):
         "subject": subject,
         "title": title,
         "network": member.network.name,
-        'user': member.user
+        'user': member.user,
+        "date": member.user.profile.localized_time()
+
     }
     message = get_template(template_name).render(data)
     msg = EmailMessage(subject, message, to=to_email, from_email=from_email)

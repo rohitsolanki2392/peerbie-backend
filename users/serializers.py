@@ -261,7 +261,7 @@ class UserSerializer(BaseModelSerializer):
             data.update(membership)
         return data
 
-    @cached(timeout=600)
+    # @cached(timeout=600)
     def get_membership(self, obj):
         data = {}
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():

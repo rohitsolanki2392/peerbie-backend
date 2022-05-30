@@ -848,10 +848,11 @@ class ToDoDetailView(ToDoListView):
                 todolist.delete_from_cache()
                 todo.create_inappnotifications(self.user, inappnotification_type)
             todo.delete_from_cache()
-            ActivityLog.create(
-                member, [str(todo.uid)],
-                type_slug=todo.status_label,
-                text="Task status changed to %s" % todo.status_label)
+            if todo.status != ToDo.Status.OPEN.value:
+                ActivityLog.create(
+                    member, [str(todo.uid)],
+                    type_slug=ToDo.Status.to_slug(todo.status),
+                    text="Task status changed to %s" % todo.status_label)
 
             serializer = ToDoSerializer(instance=todo)
 
@@ -892,6 +893,7 @@ class ToDoDetailView(ToDoListView):
         except:
             pass
         todo.delete()
+        ActivityLog.objects.filter(tasks_uids__icontains=todo_uid).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -910,6 +912,9 @@ class ToDoForUserListView(ToDoListView):
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         params = self.request.GET
+        query = params.get('query', '')
+        if query and len(query) < 3:
+            return ToDo.objects.none()
 
         # todolists = None
         network = params.get('network', None)

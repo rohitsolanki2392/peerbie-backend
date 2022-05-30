@@ -914,7 +914,7 @@ class ToDoForUserListView(ToDoListView):
         params = self.request.GET
         query = params.get('query', '')
         if query and len(query) < 3:
-            return ToDo.objects.none()
+            return self.paginate(ToDo.objects.none())
 
         # todolists = None
         network = params.get('network', None)

@@ -3,6 +3,8 @@ import json
 import uuid
 from datetime import datetime, timedelta
 from enum import Enum
+
+import pytz
 from googleapiclient import model
 
 import stripe
@@ -702,6 +704,23 @@ class Profile(models.Model, CacheableMixin):
                 }
             }
             return {"error": "Invalid Data", "sample": sample}
+
+    def localized_time(self, date_time=None):
+        """Get current time in users timezone"""
+        date_time = date_time or datetime.now()
+        if self.timezone:
+            timezone = pytz.timezone(self.timezone)
+            return date_time.astimezone(timezone)
+        return date_time
+
+    @property
+    def get_short_name(self):
+        short = ""
+        if self.user.first_name:
+            short += self.user.first_name[0]
+        if self.user.last_name:
+            short += self.user.last_name[0]
+        return short or self.user.user_name[-2:]
 
 
 class Tag(models.Model):

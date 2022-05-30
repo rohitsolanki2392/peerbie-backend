@@ -2240,22 +2240,25 @@ def remove_reward_for_todo(sender, instance, using, **kwargs):
 def generate_project_update_email(sender, instance, **kwargs):
     """Generate an email to send project updates.
     """
-    if not instance.project:
-        return
-    print(kwargs)
-    if not instance.pk:
-        update_data = {
-            "{} has added a new task".format(instance.user.get_full_name()): instance.title
-        }
-    else:
-        todo = ToDo.objects.get(uid=instance.uid)
-        if todo.status == instance.status:
+    try:
+        if not instance.project:
             return
-        update_data = {
-            "{} has updated status of task to {}".format(instance.assigned_user.get("name"), instance.get_status_display()): instance.title
-        }
-    from issues.tasks import send_project_update
-    send_project_update.delay(instance.project.uid, update_data)
+        print(kwargs)
+        if not instance.pk:
+            update_data = {
+                "{} has added a new task".format(instance.user.get_full_name()): instance.title
+            }
+        else:
+            todo = ToDo.objects.get(uid=instance.uid)
+            if todo.status == instance.status:
+                return
+            update_data = {
+                "{} has updated status of task to {}".format(instance.assigned_user.get("name"), instance.get_status_display()): instance.title
+            }
+        from issues.tasks import send_project_update
+        send_project_update.delay(instance.project.uid, update_data)
+    except Exception as e:
+        logger.exception(e)
 
 
 pre_save.connect(generate_project_update_email, sender=ToDo, dispatch_uid='generate_project_update_email')

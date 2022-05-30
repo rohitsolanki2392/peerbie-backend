@@ -613,12 +613,14 @@ def send_task_reminder_mail(member_id, to_email=None):
     subject = _("Hi %(username)s, did you forget to start your day?") % {"username": member.user.get_full_name()}
     # subject = '{0}, did you forget to start your day?'.format(member.user.get_full_name())
     title = _("Here are pending tasks for %(network)s now.") % {"network": member.network.name}
+    text_tasks = _("Tasks")
     data = {
         'tasks': tasks,
         "subject": subject,
         "title": title,
         "network": member.network.name,
         'user': member.user,
+        'text_tasks': text_tasks,
         "date": member.user.profile.localized_time()
 
     }

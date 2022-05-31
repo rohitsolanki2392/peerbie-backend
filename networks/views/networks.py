@@ -1725,6 +1725,8 @@ class ActiveMembersListView(BaseView):
 
         member_id = member.uid
         tasks_uids = []
+        total_worked_hours = timedelta(seconds=0)
+        total_task_hours = 0
         data = self.data.get('data')
         no_task_uids = self.data.get('no_task_uid', None)
         end_time = None
@@ -1851,6 +1853,7 @@ class ActiveMembersListView(BaseView):
                     comment_text = _("Good Morning! My todays tasks are:")
                 else:
                     time_diff = end_time - user_log.start_time
+                    total_worked_hours += time_diff
 
                     total_hours = time_diff.seconds // 3600
                     total_minutes = (time_diff.seconds // 60) % 60
@@ -1863,6 +1866,7 @@ class ActiveMembersListView(BaseView):
                         _("Good Bye! I worked %(total_time)s total today and completed %(task_hours)s hours of tasks. I have completed following tasks:") \
                         % {'total_time': total_time,
                            'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
+                    total_task_hours += task_hours
                 for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):
                         if todo.status != ToDo.Status.CLOSED.value:
@@ -1890,19 +1894,6 @@ class ActiveMembersListView(BaseView):
                     content=post,
                     post=post)
                 member_id = member.uid if member else None
-                if self.data.get('end'):
-                    type_slug = 'end_day'
-                    log_text = _('Completed tasks: %(total_tasks)s--Worked %(total_time)s--Task duration %(task_hours)s Hours') \
-                        % {'total_tasks': len(todos_uid),
-                           'total_time': total_time,
-                           'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
-                else:
-                    type_slug = 'start_day'
-                    log_text = "Day's tasks: %s" % (len(todos_uid))
-                ActivityLog.create(
-                    member, todos_uid,
-                    type_slug=type_slug,
-                    text=log_text)
                 if post:
                     comment.save()
                     if not post.summarized:
@@ -1932,9 +1923,25 @@ class ActiveMembersListView(BaseView):
         if self.data.get('end'):
             action_type = 'end-day'
             inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
+            type_slug = 'end_day'
+
+            total_hours = total_worked_hours.seconds // 3600
+            total_minutes = (total_worked_hours.seconds // 60) % 60
+            total_time = "%s.%s hours" % (total_hours, total_minutes)
+            if total_hours == 0:
+                total_time = "%s minutes" % total_minutes
+
+            log_text = _('Completed tasks: %(total_tasks)s--Worked %(total_time)s--Task duration %(task_hours)s Hours') \
+                % {'total_tasks': len(tasks_uids),
+                   'total_time': total_time,
+                   'task_hours': '{:0.2f}'.format(total_task_hours) if total_task_hours else '0'}
         else:
             action_type = 'start-day'
+            type_slug = 'start_day'
             inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
+            log_text = "Day's tasks: %s" % (len(tasks_uids))
+
+        ActivityLog.create(member, tasks_uids, type_slug=type_slug, text=log_text)
 
         import pika
         from django.conf import settings

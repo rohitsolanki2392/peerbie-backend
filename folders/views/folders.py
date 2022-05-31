@@ -270,11 +270,14 @@ class FolderForUserListView(FolderListView):
             queryset = queryset.filter(content_privacy__icontains=search_pattern)
 
         query = params.get('query', '')
+        channel = params.get('channel', '')
         if query:
             queryset = queryset.filter(name__icontains=query)
         if collaboration:
             collaboration = True if collaboration == 'true' else False
             queryset = queryset.filter(collaboration=collaboration)
+        if channel and Channel.objects.filter(uid=channel).exists():
+            queryset = queryset.filter(channel_id=channel)
         queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 

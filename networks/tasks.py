@@ -591,11 +591,12 @@ def mark_member_invited(member_uid):
     member.save()
 
 @task
-def send_task_reminder_mail(member_id):
+def send_task_reminder_mail(member_id, to_email=None):
     """Send task reminder."""
     member = Member.objects.get(uid=member_id)
     tasks = member.get_grouped_tasks()
-    to_email = [member.user.email]
+    if not to_email:
+        to_email = [member.user.email]
     if not to_email or not tasks:
         print("No email or tasks")
         return
@@ -612,12 +613,16 @@ def send_task_reminder_mail(member_id):
     subject = _("Hi %(username)s, did you forget to start your day?") % {"username": member.user.get_full_name()}
     # subject = '{0}, did you forget to start your day?'.format(member.user.get_full_name())
     title = _("Here are pending tasks for %(network)s now.") % {"network": member.network.name}
+    text_tasks = _("Tasks")
     data = {
         'tasks': tasks,
         "subject": subject,
         "title": title,
         "network": member.network.name,
-        'user': member.user
+        'user': member.user,
+        'text_tasks': text_tasks,
+        "date": member.user.profile.localized_time()
+
     }
     message = get_template(template_name).render(data)
     msg = EmailMessage(subject, message, to=to_email, from_email=from_email)

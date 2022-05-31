@@ -12,7 +12,7 @@ from ..views.networks import (
     NetworkCategoryDetailView, UserDailyMessageListView
 )
 from ..views.members import MembershipListView, MembershipDetailView, \
-    MembershipPrivacyListView
+    MembershipPrivacyListView, ActivityLogListView
 # from offers.views.offers import OfferForNetworkListView
 from notifications.views.notifications import InAppNotificationsForNetworkListView
 # from events.views.events import EventsForNetworkListView
@@ -206,6 +206,7 @@ urlpatterns = [
     path('<uuid:network_uid>/scim/update-invite/', SCIMInviteSettingView.as_view(), name='network-token'),
     path('<uuid:network_uid>/<str:username>/daily_messages/', UserDailyMessageListView.as_view(),
          name='network-user-daily-messages'),
+    path('members/<uuid:member_uid>/activity_logs/', ActivityLogListView.as_view(), name='member-logs'),
 
     path('<uuid:network_uid>/channels-list/', BaseChannelListView.as_view(), name='networks-channels-list'),
 

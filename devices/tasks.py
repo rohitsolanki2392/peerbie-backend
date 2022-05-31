@@ -88,8 +88,16 @@ def send_ondemand_notification(user_id, ondemand_noti_uid, network, user=None):
 
 
 def log_notification(user, notification):
-    un = UsersInAppNotification(user=user, notification=notification)
-    un.save()
+    create_log = True
+    if isinstance(notification.content, Comment):
+        notifications = InAppNotifications.objects.filter(
+            content_type=ContentType.objects.get_for_model(Comment),
+            content_uid=notification.content_uid).exclude(uid=notification.uid)
+        if UsersInAppNotification.objects.filter(user=user, notification__in=notifications).exists():
+            create_log = False
+    if create_log:
+        un = UsersInAppNotification(user=user, notification=notification)
+        un.save()
 
 
 @task
@@ -310,7 +318,6 @@ def send_layer_notification(username, conversation_id, message_type, message):
     if last_message:
         sender = db.users.find_one({"_id": ObjectId(last_message["sender"])})
         sender = User.objects.get(username=sender["username"])
-
 
     # participants = conversation['participants']
 

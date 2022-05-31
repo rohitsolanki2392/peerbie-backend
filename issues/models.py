@@ -13,7 +13,7 @@ from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
 from django.db.models import Q
 from django.contrib.contenttypes.fields import GenericForeignKey
-from django.db.models.signals import post_save, post_delete
+from django.db.models.signals import post_save, post_delete, pre_save
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.contrib.postgres.search import SearchVector, SearchQuery
@@ -855,6 +855,26 @@ class Project(models.Model, CacheableMixin):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
 
+    def get_open_tasks(self):
+        """Get Open tasks"""
+        return ToDo.objects.filter(project=self, status=ToDo.Status.OPEN.value)
+
+    def get_grouped_tasks(self):
+        """Get Open tasks"""
+        open_tasks = self.get_open_tasks()
+        future_tasks = []
+        past_tasks = []
+        for t in open_tasks:
+            if t.is_past:
+                past_tasks.append(t)
+            else:
+                future_tasks.append(t)
+        return {"past": past_tasks, "future": future_tasks}
+
+    def get_past_tasks(self):
+        """Get Open tasks"""
+        return ToDo.objects.filter(project=self, status=ToDo.Status.OPEN.value)
+
 
 class Attachment(models.Model):
     """Holds extra information about the relationship between an offer and its
@@ -1200,11 +1220,42 @@ class ToDo(models.Model, CacheableMixin):
 
     @property
     def get_upcoming_date_in_days(self):
-        if self.one_off and self.one_off > datetime.now():
-            due_time = (self.one_off - datetime.now()).days
-            due_time = 1 if due_time ==0 else due_time
-            return due_time
-        return ""
+        due_time = ""
+        today = date.today()
+        weekday = today.weekday()
+        start_delta = timedelta(days=weekday, weeks=1)
+        start_of_week = today - start_delta
+        end_of_week = start_of_week + timedelta(days=5)
+
+        end_of_month = today - timedelta(days=today.day)
+        if self.repeat_cycle == ToDo.RepeatCycles.ONE_OFF.value:
+            if self.one_off and self.one_off > datetime.now():
+                due_time = (self.one_off - datetime.now()).days
+        elif self.repeat_cycle == ToDo.RepeatCycles.DAILY.value:
+            if self.created.date() >= today:
+                due_time = (self.created - today).days
+        elif self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
+            if self.created.date() >= end_of_week:
+                due_time = (self.created - end_of_week).days
+        elif self.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
+            if self.created.date() >= end_of_month:
+                due_time = (self.created - end_of_month).days
+        due_time = 1 if due_time == 0 else due_time
+        return due_time
+
+    @property
+    def fetch_retrieve_past_due(self):
+        """Triggers update_due_time if due_time is none."""
+        if self.is_past:
+            if self.due_time:
+                return self.due_time
+            else:
+                self.update_due_time
+                return self.due_time
+
+        else:
+            return None
+
 
 
 
@@ -2215,3 +2266,29 @@ def remove_reward_for_todo(sender, instance, using, **kwargs):
 #                 'old_status': str(old_status),
 #                 'saved_from': current.saved_from,
 #                 'status': str(current_status)})
+
+
+def generate_project_update_email(sender, instance, **kwargs):
+    """Generate an email to send project updates.
+    """
+    try:
+        if not instance.project:
+            return
+        todo = ToDo.objects.filter(uid=instance.uid).first()
+        if not todo:
+            update_data = {
+                "{} has added a new task".format(instance.user.get_full_name()): instance.title
+            }
+        else:
+            if todo.status == instance.status:
+                return
+            update_data = {
+                "{} has updated status of task to {}".format(instance.assigned_user.get("name"), instance.get_status_display()): instance.title
+            }
+        from issues.tasks import send_project_update
+        send_project_update.delay(instance.project.uid, update_data)
+    except Exception as e:
+        logger.exception(e)
+
+
+pre_save.connect(generate_project_update_email, sender=ToDo, dispatch_uid='generate_project_update_email')

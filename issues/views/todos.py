@@ -41,7 +41,7 @@ from notifications.models import InAppNotificationType
 from networks.models import Network, Member
 from network_settings.models import Location as NetworkLocation
 from folders.models import ToDoList, FolderContents
-# from users.models import Profile
+from users.models import ActivityLog
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
@@ -481,7 +481,7 @@ class ToDoListView(BaseView):
                     todo.closed_date = closed_date
                 if 'priority' not in data:
                     todo.priority = ToDo.PriorityType.NONE.value
-                if 'number_of_opens' in data:
+                if 'number_of_opens' in data and data['number_of_opens'].isdigit():
                     todo.number_of_opens = data.get('number_of_opens')
                 todo.saved_from = 'issues/views/todos/ln:436'
                 todo.save()
@@ -662,6 +662,7 @@ class ToDoDetailView(ToDoListView):
             raise ErrorBadRequest('Please include status')
         if 'products' in data:
             data.pop('products')
+        member = Member.objects.filter(user=self.user, network=todo.network).first()
         # if outcome:
         #     data['outcome'] = ToDo.OutcomeTypes.from_slug(outcome)
 
@@ -846,8 +847,13 @@ class ToDoDetailView(ToDoListView):
             if todolist and todolist.visible and todo.status == ToDo.Status.CLOSED.value:
                 todolist.delete_from_cache()
                 todo.create_inappnotifications(self.user, inappnotification_type)
-
             todo.delete_from_cache()
+            if todo.status != ToDo.Status.OPEN.value:
+                ActivityLog.create(
+                    member, [str(todo.uid)],
+                    type_slug=ToDo.Status.to_slug(todo.status),
+                    text="Task status changed to %s" % todo.status_label)
+
             serializer = ToDoSerializer(instance=todo)
 
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -887,6 +893,7 @@ class ToDoDetailView(ToDoListView):
         except:
             pass
         todo.delete()
+        ActivityLog.objects.filter(tasks_uids__icontains=todo_uid).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -905,6 +912,9 @@ class ToDoForUserListView(ToDoListView):
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         params = self.request.GET
+        query = params.get('query', '')
+        if query and len(query) < 3:
+            return self.paginate(ToDo.objects.none())
 
         # todolists = None
         network = params.get('network', None)

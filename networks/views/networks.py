@@ -53,7 +53,7 @@ from django.views.generic import View as GenericView
 from rest_framework.response import Response
 from rest_framework import status
 
-from users.models import get_user_full_name
+from users.models import get_user_full_name, ActivityLog
 from notifications.models import InAppNotificationType, UserNetworkNotificationSetting, InAppNotifications
 
 # from users.forms import ExternalUserSignupForm
@@ -1724,6 +1724,7 @@ class ActiveMembersListView(BaseView):
             member = Member.objects.filter(user=self.user, network=network).first()
 
         member_id = member.uid
+        tasks_uids = []
         data = self.data.get('data')
         no_task_uids = self.data.get('no_task_uid', None)
         end_time = None
@@ -1862,7 +1863,6 @@ class ActiveMembersListView(BaseView):
                         _("Good Bye! I worked %(total_time)s total today and completed %(task_hours)s hours of tasks. I have completed following tasks:") \
                         % {'total_time': total_time,
                            'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
-                tasks_uids = []
                 for todo in ToDo.all_objects.filter(uid__in=todos_uid):
                     if self.data.get('end'):
                         if todo.status != ToDo.Status.CLOSED.value:
@@ -1890,6 +1890,19 @@ class ActiveMembersListView(BaseView):
                     content=post,
                     post=post)
                 member_id = member.uid if member else None
+                if self.data.get('end'):
+                    type_slug = 'end_day'
+                    log_text = _('Completed tasks: %(total_tasks)s--Worked %(total_time)s--Task duration %(task_hours)s Hours') \
+                        % {'total_tasks': len(todos_uid),
+                           'total_time': total_time,
+                           'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
+                else:
+                    type_slug = 'start_day'
+                    log_text = "Day's tasks: %s" % (len(todos_uid))
+                ActivityLog.create(
+                    member, todos_uid,
+                    type_slug=type_slug,
+                    text=log_text)
                 if post:
                     comment.save()
                     if not post.summarized:

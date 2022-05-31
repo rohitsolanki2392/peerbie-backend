@@ -3,6 +3,8 @@ import json
 import uuid
 from datetime import datetime, timedelta
 from enum import Enum
+
+import pytz
 from googleapiclient import model
 
 import stripe
@@ -12,6 +14,7 @@ from stripe.error import InvalidRequestError
 
 from django.db.models.signals import post_delete, post_save
 from django.utils.translation import ugettext as _
+from django.contrib.postgres.fields import ArrayField
 
 from django.contrib.auth.models import User, Group
 from django.contrib.contenttypes.models import ContentType
@@ -212,6 +215,77 @@ class Club(models.Model):
 
     def __str__(self):
         return "%s" % self.name
+
+
+class ActivityLog(models.Model, CacheableMixin):
+
+    class ActivityType(CustomEnum):
+        OPEN = 0
+        IN_PROGRESS = 1
+        PAUSED = 2
+        CLOSED = 3
+        DONE = 4
+        UNDONE = 5
+        START_DAY = 6
+        END_DAY = 7
+        STATUS_CHANGED = 8
+
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    activity_type = models.IntegerField(choices=ActivityType.as_user_friendly())
+    member = models.ForeignKey('networks.Member', on_delete=models.CASCADE)
+    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    todo = models.ForeignKey('issues.ToDo', null=True, blank=True, on_delete=models.CASCADE)
+    created = models.DateTimeField(auto_now_add=True)
+    tasks_uids = ArrayField(models.CharField(max_length=50), null=True, blank=True)
+    text = models.TextField(null=True, blank=True)
+
+    @classmethod
+    def create(cls, member, tasks, type_slug, text):
+        log = cls()
+        log.member = member
+        log.network = member.network
+        log.tasks_uids = tasks
+        log.text = text
+        log.activity_type = cls.ActivityType.from_slug(type_slug)
+        log.save()
+
+    @property
+    @cached
+    def todos(self):
+        from issues.models import ToDo
+        return ToDo.objects.filter(uid__in=self.tasks_uids)
+
+    @property
+    @cached
+    def end_day_properties(self):
+        if self.activity_type == 7:
+            if self.text and len(self.text.split('--')) == 3:
+                return dict(zip(["text", "textWorked", "textDuration"], self.text.split('--')))
+        return None
+
+    @property
+    @cached
+    def label(self):
+        if self.activity_type == 0:
+            return _("Task Opened")
+        elif self.activity_type == 1:
+            return _("Task Started")
+        elif self.activity_type == 2:
+            return _("Task Paused")
+        elif self.activity_type == 3:
+            return _("Task Completion")
+        elif self.activity_type == 4:
+            return _("Task Done")
+        elif self.activity_type == 5:
+            return _("Task Undone")
+        elif self.activity_type == 6:
+            return _("Start Day")
+        elif self.activity_type == 7:
+            return _("End Day")
+        elif self.activity_type == 8:
+            return _("Status Changed")
+        return ''
 
 
 class Profile(models.Model, CacheableMixin):
@@ -631,6 +705,23 @@ class Profile(models.Model, CacheableMixin):
             }
             return {"error": "Invalid Data", "sample": sample}
 
+    def localized_time(self, date_time=None):
+        """Get current time in users timezone"""
+        date_time = date_time or datetime.now()
+        if self.timezone:
+            timezone = pytz.timezone(self.timezone)
+            return date_time.astimezone(timezone)
+        return date_time
+
+    @property
+    def get_short_name(self):
+        short = ""
+        if self.user.first_name:
+            short += self.user.first_name[0]
+        if self.user.last_name:
+            short += self.user.last_name[0]
+        return short or self.user.user_name[-2:]
+
 
 class Tag(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
@@ -823,7 +914,7 @@ def send_email_verification(sender, instance, created, raw, **kwargs):
             instance.profile.save()
             language = instance.profile.language.code if instance.profile and instance.profile.language else "tr"
             send_email_re_verify_mail.delay(instance.username, instance.email, language)
-        except  :
+        except:
             pass
 
 

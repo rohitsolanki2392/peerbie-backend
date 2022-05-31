@@ -542,8 +542,6 @@ class ToDoListForUserListView(BaseView):
             queryset = queryset.filter(collaboration=collaboration)
         if channel and Channel.objects.filter(uid=channel).exists():
             queryset = queryset.filter(channel_id=channel)
-        else:
-            raise ErrorBadRequest('Invalid channel passed')
         queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'network').distinct()
         queryset = queryset.annotate_for_user(self.user).with_post()
 

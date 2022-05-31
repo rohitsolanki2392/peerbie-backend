@@ -91,8 +91,11 @@ class ProjectsListView(BaseView):
         # queryset = queryset.annotate_for_user(self.user)
 
         query = request.GET.get('query', None)
+        channel = request.GET.get('channel', None)
         if query:
             queryset = queryset.filter(name__icontains=query)
+        if channel and Channel.objects.filter(uid=channel).exists():
+            queryset = queryset.filter(channel_id=channel)
         queryset = queryset.select_related('user', 'user__profile', 'user__profile__image', 'channel').distinct()
 
         return self.paginate(queryset)

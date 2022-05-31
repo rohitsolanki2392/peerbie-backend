@@ -172,7 +172,7 @@ class ToDoListView(BaseView):
                               ToDo.Status.PAUSED.value]))
         if params.get('assigned_to', ''):
             filter_conditions.append(
-                Q(user=self.user) & ~Q(assignee=self.user)
+                Q(user=self.user) & ~Q(assignee=self.user) & Q(assignee__isnull=False)
             )
 
         channel = params.get('channel', None)

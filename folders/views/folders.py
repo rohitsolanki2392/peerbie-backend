@@ -278,6 +278,8 @@ class FolderForUserListView(FolderListView):
             queryset = queryset.filter(collaboration=collaboration)
         if channel and Channel.objects.filter(uid=channel).exists():
             queryset = queryset.filter(channel_id=channel)
+        else:
+            raise ErrorBadRequest('Invalid channel passed')
         queryset = queryset.annotate_for_user(self.user)
         queryset = queryset.distinct()
 

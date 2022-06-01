@@ -1178,9 +1178,16 @@ class ToDo(models.Model, CacheableMixin):
                 due = None
 
         if self.repeat_cycle == ToDo.RepeatCycles.WEEKLY.value:
-            due = due_days.days // 7
+            curr_weekday = self.created.weekday()
+            if curr_weekday >= 5:
+                end_day = self.created
+            else:
+                end_day = self.created + timedelta(days=5 - self.created.weekday())
+            due_days = datetime.now() - end_day
+            if due_days.days > 0:
+                due = due_days.days // 7 or 1
         elif self.repeat_cycle == ToDo.RepeatCycles.MONTHLY.value:
-            due = due_days.days // 30
+            due = datetime.now().month - self.created.month
         else:
             due = due_days.days
         if due and self.is_past:
@@ -2274,6 +2281,7 @@ def generate_project_update_email(sender, instance, **kwargs):
     try:
         if not instance.project:
             return
+        update_data = {}
         todo = ToDo.objects.filter(uid=instance.uid).first()
         if not todo:
             update_data = {
@@ -2282,11 +2290,14 @@ def generate_project_update_email(sender, instance, **kwargs):
         else:
             if todo.status == instance.status:
                 return
-            update_data = {
-                "{} has updated status of task to {}".format(instance.assigned_user.get("name"), instance.get_status_display()): instance.title
-            }
+            elif instance.status == ToDo.Status.CLOSED.value:
+                update_data = {
+                    "{} has updated status of task to {}".format(instance.assigned_user.get("name"),
+                                                                 instance.get_status_display()): instance.title
+                }
         from issues.tasks import send_project_update
-        send_project_update.delay(instance.project.uid, update_data)
+        if update_data:
+            send_project_update.delay(instance.project.uid, update_data)
     except Exception as e:
         logger.exception(e)
 

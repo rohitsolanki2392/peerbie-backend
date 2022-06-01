@@ -1931,7 +1931,7 @@ class ActiveMembersListView(BaseView):
             if total_hours == 0:
                 total_time = "%s minutes" % total_minutes
 
-            log_text = _('Completed tasks: %(total_tasks)s--Worked %(total_time)s--Task duration %(task_hours)s Hours') \
+            log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s') \
                 % {'total_tasks': len(tasks_uids),
                    'total_time': total_time,
                    'task_hours': '{:0.2f}'.format(total_task_hours) if total_task_hours else '0'}

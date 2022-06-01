@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-05-23 11:04+0000\n"
+"POT-Creation-Date: 2022-06-01 13:13+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -75,17 +75,17 @@ msgstr "Girilen kullanıcı adıyla bir kullanıcı yok"
 msgid "Invalid Network"
 msgstr "Geçersiz istek"
 
-#: folders/views/folders.py:485 folders/views/folders.py:526
-#: folders/views/folders.py:715 folders/views/folders.py:748
+#: folders/views/folders.py:488 folders/views/folders.py:529
+#: folders/views/folders.py:718 folders/views/folders.py:751
 msgid "Invalid contentType"
 msgstr "Geçersiz İçerik Tipi"
 
-#: folders/views/folders.py:489 folders/views/folders.py:530
-#: folders/views/folders.py:719 folders/views/folders.py:752
+#: folders/views/folders.py:492 folders/views/folders.py:533
+#: folders/views/folders.py:722 folders/views/folders.py:755
 msgid "Invalid contentType and contentUid pairs"
 msgstr "Geçersiz içerik tipi / içerik UID si eşleşiyor"
 
-#: folders/views/folders.py:504 folders/views/folders.py:731
+#: folders/views/folders.py:507 folders/views/folders.py:734
 msgid "Content already exists in folder"
 msgstr ""
 
@@ -320,16 +320,16 @@ msgstr "%s' geçerli bir URL değildir"
 
 #: generic/views/comments.py:161 issues/views/customers.py:274
 #: issues/views/issues.py:162 issues/views/issues.py:344
-#: issues/views/todos.py:439 issues/views/todos.py:703
-#: issues/views/todos.py:1218 posts/views/posts.py:224
+#: issues/views/todos.py:443 issues/views/todos.py:708
+#: issues/views/todos.py:1241 posts/views/posts.py:224
 #, python-format
 msgid "'%s' is not a valid location"
 msgstr "'%s' geçerli bir konum değil"
 
 #: generic/views/comments.py:180 issues/views/customers.py:276
 #: issues/views/issues.py:164 issues/views/issues.py:346
-#: issues/views/todos.py:441 issues/views/todos.py:705
-#: issues/views/todos.py:1220 posts/views/posts.py:226
+#: issues/views/todos.py:445 issues/views/todos.py:710
+#: issues/views/todos.py:1243 posts/views/posts.py:226
 #, python-format
 msgid "'%s' is not a valid member uid"
 msgstr "'%s' geçerli bir üye numarası değildir"
@@ -495,9 +495,14 @@ msgid "Learning PeerBie Project"
 msgstr "PeerBie Öğrenme Projesi"
 
 #: issues/issues_template_data.py:458 networks/admin.py:264
-#: networks/views/members.py:559 networks/views/networks.py:303
+#: networks/views/members.py:573 networks/views/networks.py:303
 msgid "My Todo List"
 msgstr "Kişisel Yapılacaklar"
+
+#: issues/tasks.py:51 networks/templates/email/project_update.html:45
+#, python-format
+msgid "%(project_name)s updates"
+msgstr ""
 
 #: network_settings/models.py:130 network_settings/models.py:188
 #: network_settings/models.py:284 network_settings/models.py:474
@@ -748,7 +753,7 @@ msgstr ""
 msgid "Insufficient activation credits. Upgrade your plan."
 msgstr "Yetersiz aktivasyon kredileri. Planınızı yükseltiniz."
 
-#: networks/admin.py:259 networks/views/members.py:554
+#: networks/admin.py:259 networks/views/members.py:568
 #: networks/views/networks.py:298
 msgid "My Favorites"
 msgstr "Favorilerim"
@@ -806,23 +811,23 @@ msgstr "Harici"
 msgid "Trendy Locations"
 msgstr "İşyeri Konumu"
 
-#: networks/forms.py:937 networks/models.py:645 users/models.py:453
+#: networks/forms.py:937 networks/models.py:645 users/models.py:527
 msgid "Available"
 msgstr "Müsait"
 
-#: networks/forms.py:937 users/models.py:454
+#: networks/forms.py:937 users/models.py:528
 msgid "Not Available"
 msgstr "Mevcut Değil"
 
-#: networks/forms.py:937 users/models.py:455
+#: networks/forms.py:937 users/models.py:529
 msgid "Do not contact me"
 msgstr "Su anda iletişim kurma"
 
-#: networks/forms.py:937 users/models.py:456
+#: networks/forms.py:937 users/models.py:530
 msgid "Urgent matters only"
 msgstr "Acil durumlar için"
 
-#: networks/forms.py:938 networks/forms.py:974 users/models.py:457
+#: networks/forms.py:938 networks/forms.py:974 users/models.py:531
 msgid "Custom"
 msgstr "Özel"
 
@@ -862,7 +867,7 @@ msgstr "Geçersiz istek"
 msgid "%(network_name)s created an account for you"
 msgstr ""
 
-#: networks/tasks.py:474 networks/tasks.py:565 networks/views/members.py:723
+#: networks/tasks.py:474 networks/tasks.py:565 networks/views/members.py:737
 #, python-format
 msgid "Hi %(fullname)s "
 msgstr "Merhaba %(fullname)s "
@@ -891,7 +896,7 @@ msgstr ""
 msgid "Join Today"
 msgstr "Bugün"
 
-#: networks/tasks.py:482 networks/tasks.py:573 networks/views/members.py:730
+#: networks/tasks.py:482 networks/tasks.py:573 networks/views/members.py:744
 #: users/views/registrations.py:279
 msgid "- Thanks"
 msgstr "- Sevgiler"
@@ -907,14 +912,20 @@ msgstr ""
 msgid "Sent by Peerbie MyWork %(email)s "
 msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 
-#: networks/tasks.py:612
+#: networks/tasks.py:613
 #, python-format
 msgid "Hi %(username)s, did you forget to start your day?"
 msgstr "Günaydın %(username)s! Güne başlamayı unuttunuz mu?"
 
-#: networks/tasks.py:614
+#: networks/tasks.py:615
+#, fuzzy, python-format
+#| msgid "Here are pending tasks for %(network)s now."
 msgid "Here are pending tasks for %(network)s now."
 msgstr "Sizi bekleyen görevleriniz aşağıdadır:"
+
+#: networks/tasks.py:616
+msgid "Tasks"
+msgstr "Görevler"
 
 #: networks/templates/admin/create_network.html:9
 #: networks/templates/admin/create_post.html:7
@@ -934,6 +945,7 @@ msgstr "Sizi bekleyen görevleriniz aşağıdadır:"
 #: templates/users/admin/bulk_user_upload.html:9
 #: templates/users/admin/bulk_user_upload_success.html:7
 #: templates/users/admin/generate_csv.html:9
+#: uploads/templates/admin/delete_selected_confirmation_override.html:6
 msgid "Home"
 msgstr "Ana Sayfa"
 
@@ -945,34 +957,64 @@ msgstr ""
 msgid "Create Posts"
 msgstr "Hatalı Bildirim"
 
-#: networks/templates/email/task_reminder.html:334
-msgid "Today’s Tasks"
-msgstr "Bugünkü Görevler:"
+#: networks/templates/email/project_update.html:97
+#, fuzzy
+#| msgid "State"
+msgid "Status"
+msgstr "Durum"
 
-#: networks/templates/email/task_reminder.html:354
-#: networks/templates/email/task_reminder.html:389
-#: networks/templates/email/task_reminder.html:426
-msgid "No tasks"
-msgstr "Görev yok"
+#: networks/templates/email/project_update.html:114
+#, fuzzy
+#| msgid "network"
+msgid "Network"
+msgstr "Topluluk"
 
-#: networks/templates/email/task_reminder.html:368
+#: networks/templates/email/project_update.html:131
+msgid "Owner"
+msgstr ""
+
+#: networks/templates/email/project_update.html:181
+#: networks/templates/email/task_reminder.html:222
+#: networks/templates/email/task_reminder_old.html:368
 msgid "Past-Due Tasks"
 msgstr "Geç Kalmış Görevler:"
 
-#: networks/templates/email/task_reminder.html:381
+#: networks/templates/email/project_update.html:242
+#: networks/templates/email/project_update.html:338
+#: networks/templates/email/task_reminder.html:186
+#: networks/templates/email/task_reminder.html:282
+#: networks/templates/email/task_reminder.html:378
+#: networks/templates/email/task_reminder_old.html:354
+#: networks/templates/email/task_reminder_old.html:392
+#: networks/templates/email/task_reminder_old.html:428
+msgid "No tasks"
+msgstr "Görev yok"
+
+#: networks/templates/email/project_update.html:278
+#: networks/templates/email/task_reminder.html:318
+#: networks/templates/email/task_reminder_old.html:406
+msgid "Upcoming Tasks"
+msgstr "Yakındaki Görevler:"
+
+#: networks/templates/email/task_reminder.html:125
+#: networks/templates/email/task_reminder_old.html:334
+msgid "Today’s Tasks"
+msgstr "Bugünkü Görevler:"
+
+#: networks/templates/email/task_reminder.html:246
+#: networks/templates/email/task_reminder_old.html:383
 #, python-format
 msgid "%(past_due_time)s days"
 msgstr "%(past_due_time)s günler"
 
-#: networks/templates/email/task_reminder.html:403
-msgid "Upcoming Tasks"
-msgstr "Yakındaki Görevler:"
-
-#: networks/templates/email/task_reminder.html:417 utils/views/support.py:202
+#: networks/templates/email/task_reminder.html:342
+#: networks/templates/email/task_reminder_old.html:419
+#: utils/views/support.py:202
 msgid "Tomorrow"
 msgstr "Yarın"
 
-#: networks/templates/email/task_reminder.html:417
+#: networks/templates/email/task_reminder.html:342
+#: networks/templates/email/task_reminder_old.html:419
 #, python-format
 msgid "In %(due_time)s days"
 msgstr "%(due_time)s gün sonra"
@@ -990,7 +1032,7 @@ msgid "Custom Location"
 msgstr "İşyeri Konumu"
 
 #: networks/templates/membership_verification.html:114
-#: networks/views/members.py:722 users/views/registrations.py:277
+#: networks/views/members.py:736 users/views/registrations.py:277
 msgid "Membership, email verification"
 msgstr "PeerBie üyelik e-mesaj doğrulaması"
 
@@ -1023,119 +1065,119 @@ msgstr ""
 msgid "This location is already saved by user"
 msgstr "Burası zaten başka bir kullanıcı tarafından kullanılıyor"
 
-#: networks/views/members.py:72
+#: networks/views/members.py:74
 #, python-format
 msgid "Invalid filter %s"
 msgstr "Geçersiz istek %s"
 
-#: networks/views/members.py:82
+#: networks/views/members.py:84
 msgid "Please provide an integer for lastLogin"
 msgstr "Lütfen son giriş için bir tam sayı girin."
 
-#: networks/views/members.py:98 networks/views/networks.py:1670
+#: networks/views/members.py:100 networks/views/networks.py:1677
 msgid "Please provide a valid channel"
 msgstr "Lütfen geçerli bir e-posta adresi girin."
 
-#: networks/views/members.py:121
+#: networks/views/members.py:123
 msgid "User has no city to sort this filter"
 msgstr "Kullanıcının bu filtreyi sıralayacak bir şehri yok"
 
-#: networks/views/members.py:313
+#: networks/views/members.py:323
 msgid "Invalid smsCode."
 msgstr "Geçersiz SMS Kodu."
 
-#: networks/views/members.py:315
+#: networks/views/members.py:325
 msgid "smsCode expired. Please request for a new code."
 msgstr "SMS kodunun süresi dolmuştur. Yeniden istek yapınız"
 
-#: networks/views/members.py:319
+#: networks/views/members.py:329
 msgid "Member ID already used for another account."
 msgstr "Üye kimliği zaten başka bir hesap için kullanıldı."
 
-#: networks/views/members.py:334 networks/views/members.py:494
+#: networks/views/members.py:344 networks/views/members.py:508
 #, python-format
 msgid "Bad slug for role %s"
 msgstr "Görev '%s' için kötü tanım"
 
-#: networks/views/members.py:509 payments/views/stripe_payments.py:500
+#: networks/views/members.py:523 payments/views/stripe_payments.py:500
 #: payments/views/stripe_payments.py:525 payments/views/stripe_payments.py:861
 msgid "Network is required"
 msgstr "Şehir alanı gereklidir."
 
-#: networks/views/members.py:685
+#: networks/views/members.py:699
 msgid "Member has no proper Role associiated with"
 msgstr "Üyenin 'ile ilişkili uygun bir Görevi yok"
 
-#: networks/views/members.py:690
+#: networks/views/members.py:704
 msgid "Please email in request"
 msgstr ""
 
-#: networks/views/members.py:695
+#: networks/views/members.py:709
 msgid ""
 "This email is already associated with another user. Please try another email."
 msgstr ""
 "Bu e-mesaj adresi başkası tarafından kullanılmaktadır. Lütfen farklı bir "
 "adres kullanın."
 
-#: networks/views/members.py:697 users/views/registrations.py:265
+#: networks/views/members.py:711 users/views/registrations.py:265
 msgid "Please provide a valid email adddress. (validation failed)"
 msgstr "Lütfen geçerli bir e-posta adresi girin."
 
-#: networks/views/members.py:707
+#: networks/views/members.py:721
 msgid "Provided email doesn't match with network validation value."
 msgstr ""
 
-#: networks/views/members.py:724
+#: networks/views/members.py:738
 #, python-format
 msgid "Welcome to %(network_name)s"
 msgstr "Hoşgeldin %(network_name)s ! "
 
-#: networks/views/members.py:726
+#: networks/views/members.py:740
 #, python-format
 msgid "We received your request to join the network %(network_name)s "
 msgstr "%(network_name)s ağına katılma isteğinizi aldık"
 
-#: networks/views/members.py:728
+#: networks/views/members.py:742
 msgid "Please confirm your email address by clicking on the button below"
 msgstr ""
 "Lütfen aşağıdaki doğrulama butonuna basarak e-mesaj adresinizi doğrulayın"
 
-#: networks/views/members.py:729
+#: networks/views/members.py:743
 msgid "Click here to confirm"
 msgstr "Buradan doğrula"
 
-#: networks/views/members.py:731 users/views/registrations.py:281
+#: networks/views/members.py:745 users/views/registrations.py:281
 msgid "By the way if you're wondering where you can find more of this"
 msgstr "PeerBie ile ilgili daha fazla bilgi edinmek için"
 
-#: networks/views/members.py:732 users/views/registrations.py:282
+#: networks/views/members.py:746 users/views/registrations.py:282
 #, python-format
 msgid "visit %(peerbie_url)s "
 msgstr "bizi %(peerbie_url)s ziyaret edin "
 
-#: networks/views/members.py:735 users/views/registrations.py:284
+#: networks/views/members.py:749 users/views/registrations.py:284
 #, python-format
 msgid "Sent by Peerbie app %(email)s "
 msgstr "PeerBie tarafından %(email)s gönderilmiştir"
 
-#: networks/views/members.py:750 users/views/registrations.py:256
+#: networks/views/members.py:764 users/views/registrations.py:256
 #, python-format
 msgid "Verification code is  %s for your signup request on PeerBie"
 msgstr "PeerBie’daki kayıt isteğiniz için doğrulama kodu : %s "
 
-#: networks/views/members.py:761 users/forms.py:67
+#: networks/views/members.py:775 users/forms.py:67
 msgid "You need to provide a valid phone number."
 msgstr "Geçerli bir telefon numarası belirtmelisiniz."
 
-#: networks/views/members.py:794
+#: networks/views/members.py:808
 msgid "Sorry, Invalid request"
 msgstr "Geçersiz istek"
 
-#: networks/views/members.py:821
+#: networks/views/members.py:835
 msgid "Sorry, Invalid request."
 msgstr "Geçersiz istek"
 
-#: networks/views/members.py:836
+#: networks/views/members.py:850
 msgid "Your request has been successfully processed"
 msgstr "Talebiniz başarıyla işlendi"
 
@@ -1144,27 +1186,27 @@ msgstr "Talebiniz başarıyla işlendi"
 msgid "Network with name %(name)s exists"
 msgstr "isimli çalışma alanı mevcuttur %(name)s"
 
-#: networks/views/networks.py:655
+#: networks/views/networks.py:662
 msgid "User must have a country enabled"
 msgstr "Kullanıcının etkinleştirilmiş bir ülkesi olmalıdır"
 
-#: networks/views/networks.py:660
+#: networks/views/networks.py:667
 msgid "Please specify a network type."
 msgstr "Lütfen bir ağ tipi belirtin"
 
-#: networks/views/networks.py:662
+#: networks/views/networks.py:669
 msgid "You must provide a query."
 msgstr "Bir sorgu oluşturmalısınız."
 
-#: networks/views/networks.py:702
+#: networks/views/networks.py:709
 msgid "You must provide a email."
 msgstr "Bir e-posta girmelisiniz."
 
-#: networks/views/networks.py:1842
+#: networks/views/networks.py:1853
 msgid "Good Morning! My todays tasks are:"
 msgstr "Selamlar! Bugün aşağıdaki görevler üzerinde çalışacağım:"
 
-#: networks/views/networks.py:1854
+#: networks/views/networks.py:1866
 #, python-format
 msgid ""
 "Good Bye! I worked %(total_time)s total today and completed %(task_hours)s "
@@ -1173,77 +1215,84 @@ msgstr ""
 "Hoşçakalın! Bugün %(total_time)s çalıştım ve %(task_hours)s saatlik görev "
 "tamamladım. aşağıdaki görevleri bitirdim:"
 
-#: networks/views/networks.py:2325 networks/views/networks.py:2415
+#: networks/views/networks.py:1934
+#, python-format
+msgid "%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s"
+msgstr ""
+"%(total_tasks)s görev--Gün: %(total_time)s saat--Görevler: %(task_hours)s "
+"saat"
+
+#: networks/views/networks.py:2352 networks/views/networks.py:2442
 msgid "Points is required and must be a number greater than Zero"
 msgstr ""
 
-#: networks/views/networks.py:2345 networks/views/networks.py:2435
-#: users/views/users.py:368
+#: networks/views/networks.py:2372 networks/views/networks.py:2462
+#: users/views/users.py:367
 msgid "memberUid is not found"
 msgstr "Belirtilen platform bulunamadı"
 
-#: networks/views/networks.py:2459 users/views/users.py:1076
+#: networks/views/networks.py:2486 users/views/users.py:1075
 #, python-format
 msgid "Good Morning %(user)s! Forgot to start your day?"
 msgstr "Günaydın %(user)s! Güne başlamayı unutma!"
 
-#: networks/views/networks.py:2470 users/views/users.py:1084
+#: networks/views/networks.py:2497 users/views/users.py:1083
 #, python-format
 msgid "Good Morning %(user)s! Add some tasks?"
 msgstr "Günaydın %(user)s! Görev ekle?"
 
-#: networks/views/networks.py:2506 users/views/users.py:1092
+#: networks/views/networks.py:2533 users/views/users.py:1091
 #, python-format
 msgid "Good Morning %(user)s! Great start :-)"
 msgstr "Günaydın %(user)s! Harika başlangıç :-)"
 
-#: networks/views/networks.py:2508 networks/views/networks.py:2561
-#: users/views/users.py:1093 users/views/users.py:1113
+#: networks/views/networks.py:2535 networks/views/networks.py:2588
+#: users/views/users.py:1092 users/views/users.py:1112
 #, python-format
 msgid "%(user)s, you have %(count)s tasks today"
 msgstr "%(user)s, bugün %(count)s görevin var"
 
-#: networks/views/networks.py:2528 users/views/users.py:1102
+#: networks/views/networks.py:2555 users/views/users.py:1101
 #, python-format
 msgid "Good Afternoon %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görev kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:2558 users/views/users.py:1111
+#: networks/views/networks.py:2585 users/views/users.py:1110
 #, python-format
 msgid "Good Afternoon %(user)s! Going great so far!"
 msgstr "%(user)s! verimli bir gün geçiriyorsun!"
 
-#: networks/views/networks.py:2596 users/views/users.py:1122
+#: networks/views/networks.py:2623 users/views/users.py:1121
 #, python-format
 msgid "Good Evening %(user)s! Forgot to End Day?"
 msgstr "%(user)s, günü bitirmeyi unutma!"
 
-#: networks/views/networks.py:2604 networks/views/networks.py:2618
+#: networks/views/networks.py:2631 networks/views/networks.py:2645
 #, python-format
 msgid "Good Evening %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görevlerini kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:2613 users/views/users.py:1130
+#: networks/views/networks.py:2640 users/views/users.py:1129
 #, python-format
 msgid "Good Evening %(user)s! Great Job!"
 msgstr "%(user)s, harika bir gün bitirdin!"
 
-#: networks/views/networks.py:2670
+#: networks/views/networks.py:2697
 #, python-format
 msgid "%(user)s, add some tasks for tomorrow?"
 msgstr "%(user)s, yarın için görev ekle!"
 
-#: networks/views/networks.py:2675 users/views/users.py:1138
+#: networks/views/networks.py:2702 users/views/users.py:1137
 #, python-format
 msgid "%(user)s, you have %(count)s tasks tomorrow!"
 msgstr "%(user)s, yarına %(count)s görevin var!"
 
-#: networks/views/networks.py:2678 users/views/users.py:1140
+#: networks/views/networks.py:2705 users/views/users.py:1139
 #, python-format
 msgid "%(user)s, good night!"
 msgstr "%(user)s, iyi geceler "
 
-#: networks/views/networks.py:2689
+#: networks/views/networks.py:2716
 #, python-format
 msgid "%(user)s, you have %(task)s task(s) coming in 10 mins!"
 msgstr "%(user)s, 10 dakika sonra başlayan %(task)s gorevin var!"
@@ -1830,38 +1879,38 @@ msgstr "Bağlantı önceden oluşturulmuştu"
 msgid "User is required"
 msgstr "Kullanıcı gereklidir"
 
-#: scim/models.py:105 users/models.py:300 users/models.py:706
+#: scim/models.py:105 users/models.py:374 users/models.py:797
 msgid "SCIM ID"
 msgstr ""
 
-#: scim/models.py:111 users/models.py:306 users/models.py:712
+#: scim/models.py:111 users/models.py:380 users/models.py:803
 msgid ""
 "A unique identifier for a SCIM resource as defined by the service provider."
 msgstr ""
 
-#: scim/models.py:136 users/models.py:309 users/models.py:715
+#: scim/models.py:136 users/models.py:383 users/models.py:806
 msgid "SCIM External ID"
 msgstr "Harici"
 
-#: scim/models.py:142 users/models.py:315 users/models.py:721
+#: scim/models.py:142 users/models.py:389 users/models.py:812
 msgid ""
 "A string that is an identifier for the resource as defined by the "
 "provisioning client."
 msgstr ""
 
-#: scim/models.py:178 users/models.py:319
+#: scim/models.py:178 users/models.py:393
 msgid "SCIM Username"
 msgstr "Kullanıcı Adı"
 
-#: scim/models.py:184 users/models.py:325
+#: scim/models.py:184 users/models.py:399
 msgid "A service provider's unique identifier for the user"
 msgstr ""
 
-#: scim/models.py:207 users/models.py:725
+#: scim/models.py:207 users/models.py:816
 msgid "SCIM Display Name"
 msgstr ""
 
-#: scim/models.py:213 users/models.py:731
+#: scim/models.py:213 users/models.py:822
 msgid "A human-readable name for the Group."
 msgstr ""
 
@@ -1894,6 +1943,7 @@ msgid "Save and continue editing"
 msgstr ""
 
 #: templates/base/admin/staff/delete_selected_confirmation_override.html:8
+#: uploads/templates/admin/delete_selected_confirmation_override.html:9
 msgid "Delete multiple objects"
 msgstr "Hepsini yoket"
 
@@ -1987,12 +2037,12 @@ msgid "Login"
 msgstr "Giris"
 
 #: templates/overrides/registration/password_reset_confirm.html:4
-#: users/views/users.py:829
+#: users/views/users.py:828
 msgid "Password reset"
 msgstr "Parola sıfırla"
 
 #: templates/overrides/registration/password_reset_confirm.html:10
-#: users/views/users.py:894
+#: users/views/users.py:893
 msgid "Enter new password"
 msgstr "Yeni bir şifre girin"
 
@@ -2013,7 +2063,7 @@ msgid "Confirm password:"
 msgstr "Parolayı Onayla:"
 
 #: templates/overrides/registration/password_reset_confirm.html:54
-#: users/views/users.py:969
+#: users/views/users.py:968
 msgid "Password reset unsuccessful"
 msgstr "Parola sıfırla başarısız olmuştur"
 
@@ -2081,11 +2131,13 @@ msgstr ""
 
 #: templates/overrides/registration/password_reset_form.html:57
 #: templates/overrides/registration/password_reset_form.html:97
-#: users/views/users.py:787
+#: users/views/users.py:786
 msgid "Reset my password"
 msgstr "Parolamı sıfırla"
 
 #: templates/overrides/registration/password_reset_subject.txt:2
+#, fuzzy, python-format
+#| msgid "Password reset on %(site_name)s."
 msgid "Password reset on %(site_name)s."
 msgstr "Parola sıfırla bitti"
 
@@ -2113,6 +2165,79 @@ msgstr "Dosyadan kullanıcı oluşturmak için CSV dosyasını yükleyin"
 msgid "Generate sample CSV file for bulk user/membership creation"
 msgstr "Örnek CSV dosyasını oluştur"
 
+#: uploads/admin.py:84
+#, python-format
+msgid "Successfully deleted %(count)d %(items)s."
+msgstr "Başarıyla silindi %(count)d %(items)s."
+
+#: uploads/admin.py:96
+#, python-format
+msgid "Cannot delete %(name)s"
+msgstr "Silinemiyor %(name)s"
+
+#: uploads/admin.py:98
+msgid " "
+msgstr ""
+
+#: uploads/admin.py:121
+#, python-format
+msgid "Delete selected %(verbose_name_plural)s"
+msgstr "Seçilen %(verbose_name_plural)s yoket"
+
+#: uploads/fields.py:15 uploads/forms.py:24
+#, python-format
+msgid "The specified UID \"%s\" is not one of the available choices."
+msgstr "Belirtilen UID \"%s\" kullanılabilir seçeneklerden biri değil."
+
+#: uploads/fields.py:16
+#, python-format
+msgid "This field supports a maximum of %d UIDs."
+msgstr "Bu alan en fazla %d UIDs destekliyor."
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:23
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would result in deleting related "
+"objects, but your account doesn't have permission to delete the following "
+"types of objects:"
+msgstr ""
+"Seçilen %(objects_name)s objeleri silmek, alakalı başka objelerinde "
+"silinmesine neden olur. Aşağıdaki obje tiplerini silmeye izniniz yoktur:"
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:31
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would require deleting the following "
+"protected related objects:"
+msgstr ""
+"Seçilen %(objects_name)s objeleri silmek için alakalı başka objelerinde "
+"silinmesi gerekmektedir"
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:40
+#, python-format
+msgid ""
+"Are you sure you want to delete the selected %(objects_name)s? All of the "
+"following objects and their related items shown will be deleted:"
+msgstr ""
+"Seçilen %(objects_name)s objeleri yok etmek istiyor musunuz? Aşağıdaki "
+"objeler ve alakalı diğer objeler de yok edilecektir:"
+
+#: uploads/templates/admin/delete_selected_confirmation_override.html:52
+msgid "Okay"
+msgstr "Tamam"
+
+#: uploads/views/attachments.py:137 uploads/views/attachments.py:213
+msgid "Maximum number of attachments exceeded"
+msgstr "Maksimum ek sayısı aşıldı"
+
+#: uploads/views/attachments.py:209
+msgid "Index must be integer value"
+msgstr "Index tamsayı olmalıdır"
+
+#: uploads/views/attachments.py:226
+msgid "Can't create upload from submitted data"
+msgstr "Gönderilen verilerden yükleme oluşturulamıyor"
+
 #: users/forms.py:77
 msgid "The specified e-mail wasn't found"
 msgstr "Belirtilen e-posta bulunamadı"
@@ -2138,6 +2263,50 @@ msgstr ""
 
 #: users/forms.py:531
 msgid "The two password fields didn’t match."
+msgstr ""
+
+#: users/models.py:271
+msgid "Task Opened"
+msgstr ""
+
+#: users/models.py:273
+msgid "Task Started"
+msgstr ""
+
+#: users/models.py:275
+#, fuzzy
+#| msgid "Tasks"
+msgid "Task Paused"
+msgstr "Görevler"
+
+#: users/models.py:277
+#, fuzzy
+#| msgid "Collections"
+msgid "Task Completion"
+msgstr "Koleksiyonlar"
+
+#: users/models.py:279
+msgid "Task Done"
+msgstr ""
+
+#: users/models.py:281
+msgid "Task Undone"
+msgstr ""
+
+#: users/models.py:283
+#, fuzzy
+#| msgid "Start Date"
+msgid "Start Day"
+msgstr "Başlangıç Tarihi"
+
+#: users/models.py:285
+#, fuzzy
+#| msgid "End Date"
+msgid "End Day"
+msgstr "Bitirme Tarihi"
+
+#: users/models.py:287
+msgid "Status Changed"
 msgstr ""
 
 #: users/serializers.py:26
@@ -2252,27 +2421,27 @@ msgstr "tag belirtilmelidir"
 msgid "contact uids needs to be specified."
 msgstr "kişi UID bilgileri belirtilmelidir"
 
-#: users/views/users.py:286
+#: users/views/users.py:285
 msgid "UserId is not valid"
 msgstr "%s' geçerli bir URL değildir"
 
-#: users/views/users.py:300
+#: users/views/users.py:299
 msgid "Invalid Request"
 msgstr "Geçersiz istek"
 
-#: users/views/users.py:695
+#: users/views/users.py:694
 msgid "Invalid username."
 msgstr "Hatalı kullanıcı adı"
 
-#: users/views/users.py:697
+#: users/views/users.py:696
 msgid "Invalid password."
 msgstr "Hatalı parola."
 
-#: users/views/users.py:785
+#: users/views/users.py:784
 msgid "Security alert"
 msgstr "Güvenlik alarmı"
 
-#: users/views/users.py:786
+#: users/views/users.py:785
 msgid ""
 "You received this email to let you know about important changes to your "
 "PeerBie account."
@@ -2280,33 +2449,33 @@ msgstr ""
 "Bu mesajı PeerBie hesabınızla ile ilgili önemli değişiklikleri haber "
 "vermekiçin gönderdik. "
 
-#: users/views/users.py:792
+#: users/views/users.py:791
 msgid "New device signed in to"
 msgstr "Yeni cihaz oturum açtı"
 
-#: users/views/users.py:793
+#: users/views/users.py:792
 msgid "Your Peerbie Account was just signed in to from a new device."
 msgstr "PeerBie hesabınıza ile giris yapılmıştır."
 
-#: users/views/users.py:794
+#: users/views/users.py:793
 msgid "You're getting this email to make sure it was you."
 msgstr ""
 "Bu mesajı güvenliğiniz için gönderdik. Bu cihaz sizin cihazınız değilse, "
 "aşağıdaki uzantıyı kullanarak parolanızı sıfırlayın."
 
-#: users/views/users.py:1051
+#: users/views/users.py:1050
 msgid "Email Verification Success"
 msgstr "Geçersiz doğrulama kodu"
 
-#: users/views/users.py:1052
+#: users/views/users.py:1051
 msgid "You have successfully verified the email."
 msgstr ""
 
-#: users/views/users.py:1058
+#: users/views/users.py:1057
 msgid "Email Verification unsuccessful"
 msgstr "Geçersiz doğrulama kodu"
 
-#: users/views/users.py:1059
+#: users/views/users.py:1058
 msgid "Please check the link. The verification link is broken or expired."
 msgstr ""
 
@@ -2477,66 +2646,6 @@ msgstr ""
 #~ msgid "day(s)"
 #~ msgstr "gün"
 
-#~ msgid "Tasks"
-#~ msgstr "Görevler"
-
-#, python-format
-#~ msgid "Successfully deleted %(count)d %(items)s."
-#~ msgstr "Başarıyla silindi %(count)d %(items)s."
-
-#, python-format
-#~ msgid "Cannot delete %(name)s"
-#~ msgstr "Silinemiyor %(name)s"
-
-#, python-format
-#~ msgid "Delete selected %(verbose_name_plural)s"
-#~ msgstr "Seçilen %(verbose_name_plural)s yoket"
-
-#, python-format
-#~ msgid "The specified UID \"%s\" is not one of the available choices."
-#~ msgstr "Belirtilen UID \"%s\" kullanılabilir seçeneklerden biri değil."
-
-#, python-format
-#~ msgid "This field supports a maximum of %d UIDs."
-#~ msgstr "Bu alan en fazla %d UIDs destekliyor."
-
-#, python-format
-#~ msgid ""
-#~ "Deleting the selected %(objects_name)s would result in deleting related "
-#~ "objects, but your account doesn't have permission to delete the following "
-#~ "types of objects:"
-#~ msgstr ""
-#~ "Seçilen %(objects_name)s objeleri silmek, alakalı başka objelerinde "
-#~ "silinmesine neden olur. Aşağıdaki obje tiplerini silmeye izniniz yoktur:"
-
-#, python-format
-#~ msgid ""
-#~ "Deleting the selected %(objects_name)s would require deleting the "
-#~ "following protected related objects:"
-#~ msgstr ""
-#~ "Seçilen %(objects_name)s objeleri silmek için alakalı başka objelerinde "
-#~ "silinmesi gerekmektedir"
-
-#, python-format
-#~ msgid ""
-#~ "Are you sure you want to delete the selected %(objects_name)s? All of the "
-#~ "following objects and their related items shown will be deleted:"
-#~ msgstr ""
-#~ "Seçilen %(objects_name)s objeleri yok etmek istiyor musunuz? Aşağıdaki "
-#~ "objeler ve alakalı diğer objeler de yok edilecektir:"
-
-#~ msgid "Okay"
-#~ msgstr "Tamam"
-
-#~ msgid "Maximum number of attachments exceeded"
-#~ msgstr "Maksimum ek sayısı aşıldı"
-
-#~ msgid "Index must be integer value"
-#~ msgstr "Index tamsayı olmalıdır"
-
-#~ msgid "Can't create upload from submitted data"
-#~ msgstr "Gönderilen verilerden yükleme oluşturulamıyor"
-
 #~ msgid "Check out all pages on the web."
 #~ msgstr "Bütün sayfalara bir göz at."
 
@@ -2650,9 +2759,6 @@ msgstr ""
 
 #~ msgid "Projects"
 #~ msgstr "Projeler"
-
-#~ msgid "Collections"
-#~ msgstr "Koleksiyonlar"
 
 #~ msgid "Basic Admin"
 #~ msgstr "Basit Admin"
@@ -3170,9 +3276,6 @@ msgstr ""
 #~ msgid "location"
 #~ msgstr "Konum"
 
-#~ msgid "State"
-#~ msgstr "Durum"
-
 #~ msgid "Draft"
 #~ msgstr "Taslak"
 
@@ -3245,9 +3348,6 @@ msgstr ""
 
 #~ msgid "Only the user who owns these relationships can see them"
 #~ msgstr "Sadece bu ilişkilerin sahibi olan kullanıcılar onları görebilir"
-
-#~ msgid "network"
-#~ msgstr "Topluluk"
 
 #~ msgid "WEB"
 #~ msgstr "WEB"

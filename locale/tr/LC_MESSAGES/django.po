@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-06-01 13:13+0000\n"
+"POT-Creation-Date: 2022-06-01 13:21+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1216,11 +1216,11 @@ msgstr ""
 "tamamladım. aşağıdaki görevleri bitirdim:"
 
 #: networks/views/networks.py:1934
-#, python-format
-msgid "%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s"
+#, fuzzy, python-format
+#| msgid "%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s"
+msgid "%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours"
 msgstr ""
-"%(total_tasks)s görev--Gün: %(total_time)s saat--Görevler: %(task_hours)s "
-"saat"
+"%(total_tasks)s görev--Gün: %(total_time)s saat--Görevler: %(task_hours)s saat"
 
 #: networks/views/networks.py:2352 networks/views/networks.py:2442
 msgid "Points is required and must be a number greater than Zero"

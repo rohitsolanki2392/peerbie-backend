@@ -935,12 +935,17 @@ class ToDoForUserListView(ToDoListView):
         if not member:
             raise ErrorPermissions()
         three_months = datetime.now() - timedelta(days=90)
-        queryset = ToDo.objects.filter(
-            network=network, created__gte=three_months).filter(
-            Q(folder__archived=False) | Q(folder__isnull=True)).filter(
-            Q(user=user) | Q(assignee=user)).exclude(
-            ~Q(assignee=user) & Q(assignee__isnull=False))
-
+        if 'assigned_to' not in params:
+            queryset = ToDo.objects.filter(
+                network=network, created__gte=three_months).filter(
+                Q(folder__archived=False) | Q(folder__isnull=True)).filter(
+                Q(user=user) | Q(assignee=user)).exclude(
+                ~Q(assignee=user) & Q(assignee__isnull=False))
+        else:
+            queryset = ToDo.objects.filter(
+                network=network, created__gte=three_months).filter(
+                Q(folder__archived=False) | Q(folder__isnull=True)).filter(
+                Q(user=user) | Q(assignee=user))
         # channel_uid = params.get("channel", None)
 
         # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)

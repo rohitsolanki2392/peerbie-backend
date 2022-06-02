@@ -810,7 +810,7 @@ class ToDoDetailView(ToDoListView):
                     form.save_member(todo)
                 else:
                     form.save_attachment(todo, attachment_type)
-            update_todo_relations(todo_uid, image_saved, attachment_type, str(member.uid))
+            update_todo_relations.delay(todo_uid, image_saved, attachment_type, str(member.uid))
 
             serializer = ToDoSerializer(instance=todo)
 

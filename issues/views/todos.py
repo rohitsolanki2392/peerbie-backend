@@ -761,34 +761,33 @@ class ToDoDetailView(ToDoListView):
                     todo.elapsed_time = '%s.%s' % (elapsed.seconds // 3600, (elapsed.seconds // 60) % 60)
                 if not todo.estimate and todo.elapsed_time:
                     todo.estimate = todo.elapsed_time
-            todo.saved_from = 'issues/views/todos/ln:681'
+            # todo.saved_from = 'issues/views/todos/ln:681'
             if todo.status == ToDo.Status.IN_PROGRESS.value:
                 if old_status == 'open':
                     todo.in_progress_date = datetime.now()
-                if old_status == 'paused' and todo.paused_date:
+                elif old_status == 'paused' and todo.paused_date:
                     if todo.paused_time:
                         todo.paused_time += datetime.now() - todo.paused_date
                     else:
                         todo.paused_time = datetime.now() - todo.paused_date
             elif todo.status == ToDo.Status.PAUSED.value:
                 todo.paused_date = datetime.now()
-            todo.save()
-            if todolist:
-                FolderContents.objects.filter(
-                    folder__issue_collection=True,
-                    content_type=ContentType.objects.get_for_model(ToDo),
-                    content_uid=todo.pk).delete()
-                foldercontent = FolderContents(folder=todolist, content=todo, user=self.user)
-                foldercontent.save()
-            else:
-                if FolderContents.objects.filter(
-                        folder__issue_collection=True,
-                        content_type=ContentType.objects.get_for_model(ToDo),
-                        content_uid=todo.pk).exists():
-                    todolist = FolderContents.objects.filter(
-                        folder__issue_collection=True,
-                        content_type=ContentType.objects.get_for_model(ToDo),
-                        content_uid=todo.pk).first().folder
+            # if todolist:
+            #     FolderContents.objects.filter(
+            #         folder__issue_collection=True,
+            #         content_type=ContentType.objects.get_for_model(ToDo),
+            #         content_uid=todo.pk).delete()
+            #     foldercontent = FolderContents(folder=todolist, content=todo, user=self.user)
+            #     foldercontent.save()
+            # else:
+            #     if FolderContents.objects.filter(
+            #             folder__issue_collection=True,
+            #             content_type=ContentType.objects.get_for_model(ToDo),
+            #             content_uid=todo.pk).exists():
+            #         todolist = FolderContents.objects.filter(
+            #             folder__issue_collection=True,
+            #             content_type=ContentType.objects.get_for_model(ToDo),
+            #             content_uid=todo.pk).first().folder
 
             todo.tags.remove()
             if 'hashtags' in data:
@@ -817,12 +816,11 @@ class ToDoDetailView(ToDoListView):
                 post.modified = post.modified
                 post.save()
                 post.delete_from_cache()
-            todo.saved_from = 'issues/views/todos/ln:727'
             todo.save()
 
             if todo.project:
                 todo.project.delete_from_cache()
-                for post in Post.objects.filter(project=project):
+                for post in Post.objects.filter(network=todo.network, project=project):
                     post.delete_from_cache()
             image_saved = False
             if self.data.get('images', None):
@@ -845,10 +843,8 @@ class ToDoDetailView(ToDoListView):
             if not image_saved and not attachment_type:
                 Attachment.objects.filter(todo=todo).delete()
 
-            # Folder.fetch_and_assign_todo(todo)
-            inappnotification_type = InAppNotificationType.objects.get(slug='todo')
-
             if todolist and todolist.visible and todo.status == ToDo.Status.CLOSED.value:
+                inappnotification_type = InAppNotificationType.objects.get(slug='todo')
                 todolist.delete_from_cache()
                 todo.create_inappnotifications(self.user, inappnotification_type)
             todo.delete_from_cache()

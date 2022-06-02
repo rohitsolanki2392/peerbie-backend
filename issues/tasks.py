@@ -66,7 +66,7 @@ def send_project_update(project_uid, update_data):
 
 @task
 def update_todo_relations(todo_uid, image_saved, attachment_type, member_uid):
-    todo = ToDo.objects.get(uid=todo_uid)
+    todo = ToDo.all_objects.get(uid=todo_uid)
     member = Member.objects.get(uid=member_uid)
     todolist = todo.folder
     if todolist and todolist.post:

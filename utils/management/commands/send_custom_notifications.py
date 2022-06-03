@@ -1,4 +1,7 @@
 import datetime
+import pika
+import json
+from django.conf import settings
 from django.db.models.functions import Now
 from django.core.management.base import BaseCommand
 from django.utils.translation import ugettext as _
@@ -250,3 +253,17 @@ class Command(BaseCommand):
                                     instance_id=comment.uid, instance_type='Comment',
                                     slug='start-end-day', member_id=member_id,
                                     user_id=member.user.id, network_id=network.uid)
+
+                            # Start the connection
+                            parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+                            connection = pika.BlockingConnection(parameters)
+
+                            channel = connection.channel()
+
+                            body = json.dumps({"type": 'end-day', "memberId": str(member.uid),
+                                               "networkId": str(network.uid)})
+                            channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False,
+                                                  auto_delete=False)
+                            channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+
+                            connection.close()

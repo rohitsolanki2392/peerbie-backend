@@ -41,7 +41,7 @@ from notifications.models import InAppNotificationType
 from networks.models import Network, Member
 from network_settings.models import Location as NetworkLocation
 from folders.models import ToDoList, FolderContents
-from users.models import ActivityLog
+# from users.models import ActivityLog
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
@@ -851,7 +851,6 @@ class ToDoDetailView(ToDoListView):
         except:
             pass
         todo.delete()
-        ActivityLog.objects.filter(tasks_uids__icontains=todo_uid).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

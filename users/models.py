@@ -254,7 +254,7 @@ class ActivityLog(models.Model, CacheableMixin):
     @cached
     def todos(self):
         from issues.models import ToDo
-        return ToDo.objects.filter(uid__in=self.tasks_uids)
+        return ToDo.all_objects.filter(uid__in=self.tasks_uids)
 
     @property
     @cached

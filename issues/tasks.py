@@ -1,6 +1,6 @@
 
 from celery.task import task
-from django.contrib.auth.models import User
+# from django.contrib.auth.models import User
 from django.core.mail import EmailMessage
 from django.template.loader import get_template
 from django.utils.translation import ugettext as _
@@ -9,6 +9,12 @@ from django.utils.translation import ugettext as _
 from django.utils import translation
 
 from issues.issues_template_data import DefaultTodoHelper
+from issues.models import ToDo, Attachment
+from networks.models import Member
+from posts.models import Post
+from notifications.models import InAppNotificationType
+from users.models import ActivityLog
+
 
 @task
 def create_assign_member_tasks(member_uid):
@@ -20,6 +26,7 @@ def create_assign_member_tasks(member_uid):
 def create_assign_admin_tasks(member_uid):
     """Trigger from async."""
     DefaultTodoHelper(member_uid, is_admin=True).create_sample_project_tasks()
+
 
 @task
 def send_project_update(project_uid, update_data):
@@ -55,3 +62,37 @@ def send_project_update(project_uid, update_data):
     msg.content_subtype = 'html'
     msg.send()
     translation.deactivate()
+
+
+@task
+def update_todo_relations(todo_uid, image_saved, attachment_type, member_uid):
+    todo = ToDo.all_objects.get(uid=todo_uid)
+    member = Member.objects.get(uid=member_uid)
+    todolist = todo.folder
+    if todolist and todolist.post:
+        todolist.open_count = todolist.todos.filter(status=ToDo.Status.OPEN.value).count()
+        todolist.save()
+        todolist.delete_from_cache()
+        # todo.folder.delete_from_cache()
+        post = todolist.post
+        post.summarized['todolist'] = post.get_todolist
+        post.modified = post.modified
+        post.save()
+        post.delete_from_cache()
+    if todo.project:
+        todo.project.delete_from_cache()
+        for post in Post.objects.filter(network=todo.network, project=todo.project):
+            post.delete_from_cache()
+    if not image_saved and not attachment_type:
+        Attachment.objects.filter(todo=todo).delete()
+
+    if todolist and todolist.visible and todo.status == ToDo.Status.CLOSED.value:
+        inappnotification_type = InAppNotificationType.objects.get(slug='todo')
+        todolist.delete_from_cache()
+        todo.create_inappnotifications(member.user, inappnotification_type)
+    todo.delete_from_cache()
+    if todo.status != ToDo.Status.OPEN.value:
+        ActivityLog.create(
+            member, [str(todo.uid)],
+            type_slug=ToDo.Status.to_slug(todo.status),
+            text="Task status changed to %s" % todo.status_label)

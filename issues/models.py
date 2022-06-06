@@ -1263,9 +1263,6 @@ class ToDo(models.Model, CacheableMixin):
         else:
             return None
 
-
-
-
     @property
     def status_label(self):
         return self.Status.to_slug(self.status)
@@ -2249,6 +2246,8 @@ post_delete.connect(update_issue_trend, sender=Issue, dispatch_uid='update_issue
 @receiver(post_delete, sender=ToDo, dispatch_uid='todo_delete_signal')
 def remove_reward_for_todo(sender, instance, using, **kwargs):
     from payments.models import Reward
+    from users.models import ActivityLog
+    ActivityLog.objects.filter(tasks_uids__icontains=str(instance.uid)).delete()
     Reward.remove_reward(instance.uid, ToDo)
 
 

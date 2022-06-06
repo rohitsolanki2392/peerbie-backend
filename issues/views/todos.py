@@ -41,12 +41,13 @@ from notifications.models import InAppNotificationType
 from networks.models import Network, Member
 from network_settings.models import Location as NetworkLocation
 from folders.models import ToDoList, FolderContents
-from users.models import ActivityLog
+# from users.models import ActivityLog
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
 # from posts.serializers import PostSerializer
 from utils.helpers import validate_assign_reward
+from issues.tasks import update_todo_relations
 
 loger = logging.getLogger('todo')
 
@@ -668,8 +669,6 @@ class ToDoDetailView(ToDoListView):
         if 'products' in data:
             data.pop('products')
         member = Member.objects.filter(user=self.user, network=todo.network).first()
-        # if outcome:
-        #     data['outcome'] = ToDo.OutcomeTypes.from_slug(outcome)
 
         content_privacy = data.get('content_privacy', None)
         custom_privacy = data.get('custom_privacy', None)
@@ -684,17 +683,18 @@ class ToDoDetailView(ToDoListView):
         todolist_uid = data.get('todolist_uid', None)
         project = data.get('project')
 
-        archived = request.GET.get('archived', False)
-        if archived:
-            todolists = ToDoList.archived_objects
-        else:
-            todolists = ToDoList.active_objects
-
         if todolist_uid:
-            if not todolists.filter(uid=todolist_uid).exists():
-                raise ErrorBadRequest('Invalid todolistUid')
+            archived = request.GET.get('archived', False)
+            if archived:
+                todolists = ToDoList.archived_objects
             else:
-                todolist = todolists.filter(uid=todolist_uid).first()
+                todolists = ToDoList.active_objects
+
+            if todolist_uid:
+                if not todolists.filter(uid=todolist_uid).exists():
+                    raise ErrorBadRequest('Invalid todolistUid')
+                else:
+                    todolist = todolists.filter(uid=todolist_uid).first()
         if len(images) == 1 and '|' in images[0]:
             images = images[0].split('|')
             data.pop("images")
@@ -743,7 +743,8 @@ class ToDoDetailView(ToDoListView):
                 todo.repeat_time = None
             if not project:
                 todo.project = None
-            if not data.get('estimated_time') and not todo.status == ToDo.Status.CLOSED.value:  # fix estimated time gets none while closing task
+            if not data.get('estimated_time') and not todo.status == ToDo.Status.CLOSED.value:
+                # fix estimated time gets none while closing task
                 todo.estimated_time = None
             if not data.get('start_time'):
                 todo.start_time = None
@@ -762,35 +763,17 @@ class ToDoDetailView(ToDoListView):
                     todo.elapsed_time = '%s.%s' % (elapsed.seconds // 3600, (elapsed.seconds // 60) % 60)
                 if not todo.estimate and todo.elapsed_time:
                     todo.estimate = todo.elapsed_time
-            todo.saved_from = 'issues/views/todos/ln:681'
+            # todo.saved_from = 'issues/views/todos/ln:681'
             if todo.status == ToDo.Status.IN_PROGRESS.value:
                 if old_status == 'open':
                     todo.in_progress_date = datetime.now()
-                if old_status == 'paused' and todo.paused_date:
+                elif old_status == 'paused' and todo.paused_date:
                     if todo.paused_time:
                         todo.paused_time += datetime.now() - todo.paused_date
                     else:
                         todo.paused_time = datetime.now() - todo.paused_date
             elif todo.status == ToDo.Status.PAUSED.value:
                 todo.paused_date = datetime.now()
-            todo.save()
-            if todolist:
-                FolderContents.objects.filter(
-                    folder__issue_collection=True,
-                    content_type=ContentType.objects.get_for_model(ToDo),
-                    content_uid=todo.pk).delete()
-                foldercontent = FolderContents(folder=todolist, content=todo, user=self.user)
-                foldercontent.save()
-            else:
-                if FolderContents.objects.filter(
-                        folder__issue_collection=True,
-                        content_type=ContentType.objects.get_for_model(ToDo),
-                        content_uid=todo.pk).exists():
-                    todolist = FolderContents.objects.filter(
-                        folder__issue_collection=True,
-                        content_type=ContentType.objects.get_for_model(ToDo),
-                        content_uid=todo.pk).first().folder
-
             todo.tags.remove()
             if 'hashtags' in data:
                 for hashtag in data['hashtags'].split(','):
@@ -808,23 +791,8 @@ class ToDoDetailView(ToDoListView):
                 todo.number_of_opens = data.get('number_of_opens')
             todolist = todolist or todo.folder
             todo.folder = todolist
-            if todolist and todolist.post:
-                todolist.open_count = todolist.todos.filter(status=ToDo.Status.OPEN.value).count()
-                todolist.save()
-                todolist.delete_from_cache()
-                # todo.folder.delete_from_cache()
-                post = todolist.post
-                post.summarized['todolist'] = post.get_todolist
-                post.modified = post.modified
-                post.save()
-                post.delete_from_cache()
-            todo.saved_from = 'issues/views/todos/ln:727'
-            todo.save()
 
-            if todo.project:
-                todo.project.delete_from_cache()
-                for post in Post.objects.filter(project=project):
-                    post.delete_from_cache()
+            todo.save()
             image_saved = False
             if self.data.get('images', None):
                 image_saved = True
@@ -843,21 +811,7 @@ class ToDoDetailView(ToDoListView):
                     form.save_member(todo)
                 else:
                     form.save_attachment(todo, attachment_type)
-            if not image_saved and not attachment_type:
-                Attachment.objects.filter(todo=todo).delete()
-
-            # Folder.fetch_and_assign_todo(todo)
-            inappnotification_type = InAppNotificationType.objects.get(slug='todo')
-
-            if todolist and todolist.visible and todo.status == ToDo.Status.CLOSED.value:
-                todolist.delete_from_cache()
-                todo.create_inappnotifications(self.user, inappnotification_type)
-            todo.delete_from_cache()
-            if todo.status != ToDo.Status.OPEN.value:
-                ActivityLog.create(
-                    member, [str(todo.uid)],
-                    type_slug=ToDo.Status.to_slug(todo.status),
-                    text="Task status changed to %s" % todo.status_label)
+            update_todo_relations.delay(todo_uid, image_saved, attachment_type, str(member.uid))
 
             serializer = ToDoSerializer(instance=todo)
 
@@ -898,7 +852,6 @@ class ToDoDetailView(ToDoListView):
         except:
             pass
         todo.delete()
-        ActivityLog.objects.filter(tasks_uids__icontains=todo_uid).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

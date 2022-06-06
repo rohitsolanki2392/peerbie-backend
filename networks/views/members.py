@@ -2,6 +2,7 @@ import ast
 from random import randint
 from datetime import datetime, timedelta
 from validate_email import validate_email
+import dateutil.parser as dparser
 
 from django.utils import translation
 from django.views.decorators.csrf import csrf_exempt
@@ -37,6 +38,7 @@ from payments.models import Reward, RewardTrigger, Transaction, NetworkCurrentPl
 from networks.serializers import MemberSerializer, MemberListSerializer, MemberBaseSerializer
 from utils.helpers import update_role_details, get_privacy_settings_filtered_results, \
     update_visible_users_with_member_creation
+from payments.serializers import RewardBaseSerializer
 
 
 class MembershipListView(BaseView):
@@ -1059,4 +1061,20 @@ class ActivityLogListView(BaseView):
         # if self.user != member.user or (member.manager and member.manager.user != self.user):
         #     raise ErrorPermissions()
         queryset = ActivityLog.objects.filter(member=member).order_by('-created')
+        return self.paginate(queryset)
+
+
+class MemberPointListView(BaseView):
+
+    serializer_class = RewardBaseSerializer
+
+    def get(self, request, member_uid):
+        member = get_object_or_404(Member, pk=member_uid)
+        # if self.user != member.user or (member.manager and member.manager.user != self.user):
+        #     raise ErrorPermissions()
+        queryset = Reward.objects.filter(member=member).order_by('-created')
+
+        if 'date' in self.request.GET:
+            created_date = dparser.parse(self.request.GET.get('date'), fuzzy=True)
+            queryset = queryset.filter(created__date=created_date.date())
         return self.paginate(queryset)

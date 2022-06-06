@@ -1868,6 +1868,7 @@ class ActiveMembersListView(BaseView):
                            'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
                     total_task_hours += task_hours
                 for todo in ToDo.all_objects.filter(uid__in=todos_uid):
+                    tasks_uids.append(str(todo.uid))
                     if self.data.get('end'):
                         if todo.status != ToDo.Status.CLOSED.value:
                             todo.status = ToDo.Status.CLOSED.value
@@ -1875,15 +1876,9 @@ class ActiveMembersListView(BaseView):
                             todo.saved_from = 'networks/views/networks/ln:1798'
                             todo.save()
                             slug = 'closed-todo'
-                            tasks_uids.append(str(todo.uid))
                             validate_assign_reward.delay(
                                 instance_id=todo.uid, instance_type='Issue', slug=slug,
                                 user_id=todo.user_id, network_id=network.uid)
-
-                    else:
-                        # if not user_log.tasks_uids:
-                        #     user_log.tasks_uids = []
-                        tasks_uids.append(str(todo.uid))
                     if todos_uid:
                         user_log.tasks_uids = todos_uid
                     user_log.save()
@@ -1931,7 +1926,7 @@ class ActiveMembersListView(BaseView):
             if total_hours == 0:
                 total_time = "%s minutes" % total_minutes
 
-            log_text = _('Completed tasks: %(total_tasks)s--Worked %(total_time)s--Task duration %(task_hours)s Hours') \
+            log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
                 % {'total_tasks': len(tasks_uids),
                    'total_time': total_time,
                    'task_hours': '{:0.2f}'.format(total_task_hours) if total_task_hours else '0'}

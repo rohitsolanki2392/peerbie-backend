@@ -342,6 +342,8 @@ class RewardBaseSerializer(BaseModelSerializer):
             'content_type': obj.content_type.model,
             'content_uid': obj.content_uid,
             'created': obj.created,
-            'uid': obj.uid
+            'uid': obj.uid,
+            'reward_type': obj.reward_type,
+            'reward_value': obj.reward_value
         }
         return data

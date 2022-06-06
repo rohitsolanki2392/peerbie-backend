@@ -328,3 +328,20 @@ class NetworkMemberRewardSerializer(BaseModelSerializer):
 
     def get_previous_rank(self, obj):
         return obj.get_previous_rank(self.filter_by, self.year, self.query_set)
+
+
+class RewardBaseSerializer(BaseModelSerializer):
+
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
+
+    def _simplified(self, obj):
+        data = {
+            'description': obj.description,
+            'content_type': obj.content_type.model,
+            'content_uid': obj.content_uid,
+            'created': obj.created,
+            'uid': obj.uid
+        }
+        return data

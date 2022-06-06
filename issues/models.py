@@ -1867,6 +1867,7 @@ class Customer(models.Model, CacheableMixin):
     address = models.ForeignKey('geo.Address', null=True, blank=True, on_delete=models.CASCADE)
     reference_id = models.UUIDField(null=True, blank=True)
     visible_users = models.ManyToManyField(User, blank=True, related_name='visible_users')
+    order = models.SmallIntegerField(null=True, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=['network'])]

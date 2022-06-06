@@ -1,4 +1,5 @@
 import math
+import ast
 from functools import reduce
 from decimal import Decimal
 from django.http import JsonResponse
@@ -90,7 +91,7 @@ class CustomerListView(BaseView):
         #     queryset = Customer.objects.filter(network=network, modified__lte=contents_from)
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = self.filter_results(queryset)
-        queryset = queryset.annotate_for_user(self.user)
+        queryset = queryset.annotate_for_user(self.user).order_by('order')
         return self.paginate(queryset)
 
     def filter_results(self, queryset):
@@ -725,3 +726,21 @@ class CustomerSubTasksView(BaseView):
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
+
+
+class CustomersOrderView(BaseView):
+
+    def post(self, request):
+        data = self.data.copy()
+        contents = data.get('contents', '{}')
+        try:
+            contents = ast.literal_eval(contents)
+        except:
+            raise ErrorBadRequest('Invalid contents')
+        if contents:
+            for item in contents:
+                if Customer.objects.filter(uid=item['uid']).exists():
+                    customer = Customer.objects.get(uid=item['uid'])
+                    customer.order = int(item['order'])
+                    customer.save()
+        return Response(status=status.HTTP_200_OK)

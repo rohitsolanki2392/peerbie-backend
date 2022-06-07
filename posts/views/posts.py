@@ -169,7 +169,6 @@ class PostListView(PostViewBase):
                     data["starts"] = str(datetime.fromisoformat(data["starts"]).astimezone(pytz.utc)).split("+")[0]
                 if "ends" in data:
                     data["ends"] = str(datetime.fromisoformat(data["ends"]).astimezone(pytz.utc)).split("+")[0]
-                data["images"] = [data["images"]]
             custom_privacy = data.get('custom_privacy', None)
             # if custom_privacy:
             #     if not custom_privacy.startswith('['):

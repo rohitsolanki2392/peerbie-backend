@@ -2778,7 +2778,7 @@ class ExternalAPIView(BaseView):
                 first_name = names[0]
                 last_name = " ".join(names[1:])
 
-            user = User.objects.filter(username=phone).first()
+            user = User.objects.filter(Q(username=phone)|Q(email=email)).first()
             if not user:
                 user = User.objects.create(
                     username=phone,
@@ -2786,6 +2786,8 @@ class ExternalAPIView(BaseView):
                     last_name=last_name, email=email)
                 user.save()
                 user.set_password('Hello123!')
+                if not phone:
+                    user.username = email
                 user.save()
 
             member = Member.objects.filter(network=network, user=user).first()

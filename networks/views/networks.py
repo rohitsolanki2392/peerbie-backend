@@ -2747,7 +2747,8 @@ class ExternalAPIView(BaseView):
         channel_members = []
         member = Member.objects.filter(user=network.admin, network=network).first()
         if not member:
-            raise ErrorBadRequest()
+            member = Member(user=network.admin, network=network)
+            member.save()
         channel = Channel.objects.filter(
             network=network, name=channel_name,
             access=Channel.AccessTypes.External.value).first()

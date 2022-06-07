@@ -2790,7 +2790,7 @@ class ExternalAPIView(BaseView):
 
             member = Member.objects.filter(network=network, user=user).first()
             if not member:
-                member = Member.objects.create(user=user, network=network)
+                member = Member.objects.create(user=user, network=network, state=Member.States.Active.value)
                 member.save()
             role = Role.objects.get(slug='external')
             if not member.member_role:

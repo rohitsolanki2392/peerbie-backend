@@ -251,7 +251,7 @@ class CustomerListView(BaseView):
             try:
                 products = self.data.getlist('products')
             except:
-                products = self.data['products']
+                products = self.data.get('products', [])
             if isinstance(products, str):
                 products = products.split(',')
             if len(products) == 1:

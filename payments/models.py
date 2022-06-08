@@ -471,7 +471,7 @@ class Reward(models.Model):
                     if instance and instance.__class__.__name__ == 'ToDo':
                         if instance.status == 3:
                             gained_points, reward_value = instance.calculate_points(int(reward.reward_value))
-                    reward.reward_value = reward_value
+                    reward.reward_value = gained_points
                     reward.content = instance
 
                 except Exception as e:

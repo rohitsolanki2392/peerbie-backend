@@ -339,7 +339,7 @@ class RewardBaseSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         data = {
             'description': obj.description,
-            'content_type': obj.content_type.model,
+            'content_type': obj.content_type.model if obj.content_type else None,
             'content_uid': obj.content_uid,
             'created': obj.created,
             'uid': obj.uid,

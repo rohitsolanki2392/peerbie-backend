@@ -57,7 +57,11 @@ urlpatterns = [
     path('oauth2/', include('oauth2_provider.urls', namespace='oauth2_provider')),
     path('accounts/login/', auth_views.LoginView.as_view()),
     path('accounts/logout/', auth_views.LogoutView.as_view()),
-    path('docs/', TemplateView.as_view(template_name="docs.html"), name='api-docs'),
+    path('post_docs/', TemplateView.as_view(template_name="docs.html"), name='posts-docs'),
+    path('issue_docs/', TemplateView.as_view(template_name="docs.html"), name='issues-docs'),
+    path('todo_docs/', TemplateView.as_view(template_name="docs.html"), name='todos-docs'),
+    path('customer_docs/', TemplateView.as_view(template_name="docs.html"), name='customer-docs'),
+
 
 
 ]

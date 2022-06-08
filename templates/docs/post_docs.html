@@ -1,0 +1,230 @@
+{% extends "rest_framework/base.html" %}
+{% block title %}Project Name{% endblock %}
+{% block logo %}<a class="navbar-brand" href="#"">PeerBie API Documentation</a>{% endblock %}
+
+
+{% block content %}
+  <!-- Content -->
+  <div id="content" role="main" aria-label="content">
+    <div class="content-main" role="main" aria-label="main content">
+      <div class="page-header">
+        <h1>Posts</h1>
+      </div>
+      <div style="float:left">
+        <p>Endpoint to create new posts.</p>
+        <p>url: alpha/posts/</p>
+      </div>
+      <div class="request-info" style="clear: both" aria-label="request info">
+        <pre class="prettyprint">
+          <b>GET</b> alpha/posts/</pre>
+      </div>
+      <div class="response-info" aria-label="response info">
+        <pre class="prettyprint">
+          <b>HTTP 200 OK </b>
+          Allow: GET, POST
+          Content-Type: application/json
+          Vary: Accept
+
+          {
+            "count": <count>,
+            "next": "/alpha/posts/?limit=10&offset=10",
+            "previous": null,
+            "offset": 0,
+            "objects": [
+              {
+                "myRelations": {
+                  "rsvp": null,
+                  "like": null,
+                  "flagged": null,
+                  "attending": null,
+                  "welcome": null,
+                  "vote": null,
+                  "choice": null,
+                  "muted": null,
+                  "reminder": null
+                },
+                "newPost": false,
+                "uid": "post_uid",
+                "author": {
+                  "username": "username",
+                  "firstName": "Semih",
+                  "lastName": "Secer",
+                  "images": [
+                    {
+                      "sizes": {
+                        "width": 1538,
+                        "height": 2048
+                      },
+                      "thumbnails": {
+                        "112": "https://media.peerbie.com/uploads/0/a/0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd.112x112_q85_crop.jpg",
+                        "120": "https://media.peerbie.com/uploads/0/a/0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd.120x120_q85_crop.jpg"
+                      },
+                      "uid": "0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd",
+                      "url": "https://media.peerbie.com/uploads/0/a/0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd"
+                    }
+                  ],
+                  "userId": 0,
+                  "name": "Semih Secer",
+                  "email": "email",
+                  "formattedRole": "Formatted role goes here",
+                  "primaryRole": "Role",
+                  "memberId": "Member uid"
+                },
+                "network": "network_uid",
+                "body": "post body",
+                "commentable": true,
+                "condition": "none",
+                "created": "2022-01-14 15:07:38+0000",
+                "customPrivacy": null,
+                "duration": "30",
+                "ends": null,
+                "joinUrl": null,
+                "meetingId": null,
+                "meetingPassword": null,
+                "meetingStatus": 1,
+                "mentionedUsers": [],
+                "pinnedPost": true,
+                "rating": 0,
+                "shareUrl": "share_url",
+                "shareable": true,
+                "showResults": true,
+                "startUrl": null,
+                "starts": null,
+                "state": "active",
+                "title": "Post Title",
+                "hashtags": [
+                  {
+                    "uid": "hashtag_uid",
+                    "name": "goals",
+                    "network": "network_uid"
+                  },
+                ],
+                "price": {
+                  "sellPrice": 0,
+                  "fixed": true
+                },
+                "channel": "channel_uid",
+                "privacy": "privacy",
+                "attachmentDetails": {},
+                "contentPrivacy": null,
+                "type": "status",
+                "postType": "post",
+                "todolist": "todolist_uid",
+                "locationName": null,
+                "lastComments": {
+                  "uid": "comment_uid",
+                  "text": "Comment text",
+                  "parent": null,
+                  "mentionedUsers": [
+                    {
+                      "username": "username",
+                      "firstName": "Kishore",
+                      "lastName": "K",
+                      "images": [
+                        {
+                          "url": "https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22",
+                          "thumbnails": {
+                            "112": "https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22.112x112_q85_crop.jpg",
+                            "120": "https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22.120x120_q85_crop.jpg"
+                          },
+                          "uid": "46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22",
+                          "sizes": {
+                            "width": 667,
+                            "height": 864
+                          },
+                          "name": "image.jpg",
+                          "owner": "username",
+                          "type": "image/jpeg",
+                          "created": "2020-01-05 16:41:44+0000"
+                        }
+                      ],
+                      "userId": 0,
+                      "name": "Kishore K",
+                      "email": "email",
+                      "formattedRole": "Formatted Role",
+                      "primaryRole": "Role",
+                      "memberId": "member_uid"
+                    },
+                  ],
+                  "contentType": "post",
+                  "contentUid": "post uid",
+                  "created": "2022-05-16 12:16:51+0000",
+                  "hashtags": [],
+                  "attachmentDetails": {},
+                  "likeCount": 0,
+                  "user": {
+                    "username": "username",
+                    "firstName": "Semih",
+                    "lastName": "Secer",
+                    "images": [
+                      {
+                        "sizes": {
+                          "width": 1538,
+                          "height": 2048
+                        },
+                        "thumbnails": {
+                          "112": "https://media.peerbie.com/uploads/0/a/0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd.112x112_q85_crop.jpg",
+                          "120": "https://media.peerbie.com/uploads/0/a/0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd.120x120_q85_crop.jpg"
+                        },
+                        "uid": "0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd",
+                        "url": "https://media.peerbie.com/uploads/0/a/0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd"
+                      }
+                    ],
+                    "userId": 0,
+                    "name": "Semih Secer",
+                    "email": "email",
+                    "formattedRole": "Formatted Role",
+                    "primaryRole": "Role",
+                    "memberId": "member uid"
+                  },
+                  "viewCount": 13,
+                  "myRelations": {
+                    "like": null,
+                    "flag": null
+                  },
+                  "replyCount": 0,
+                  "unreadCount": 0
+                },
+                "commentCount": 1,
+                "activeMembers": 0,
+                "totalMembers": 0,
+                "totalVoteCount": null,
+                "choices": [],
+                "rsvpCount": 0,
+                "rsvpMaybeCount": 0,
+                "rsvpNoCount": 0,
+                "rsvpYesCount": 0,
+                "welcomeCount": null,
+                "votesFormatted": null,
+                "likesCount": {
+                  "count": 0
+                },
+                "viewCount": 14
+              },
+            ]
+          }
+ 
+        </pre>
+      </div>
+      <div class="response-info" aria-label="response info">
+        <pre class="prettyprint">
+          <b>POST 201 CREATED</b>
+          {
+            "title": "post title",
+            "type": "post",
+            "category": "post",
+            "body": "body"
+          }
+        </pre>
+      </div>
+    </div>
+
+              
+
+              
+            
+          
+        </div>
+{% endblock %}
+
+{% block footer %}<div class="footer">Copyright © 2022 PeerBie.</div>{% endblock %}

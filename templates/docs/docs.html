@@ -111,80 +111,6 @@
                 "postType": "post",
                 "todolist": "todolist_uid",
                 "locationName": null,
-                "lastComments": {
-                  "uid": "comment_uid",
-                  "text": "Comment text",
-                  "parent": null,
-                  "mentionedUsers": [
-                    {
-                      "username": "username",
-                      "firstName": "Kishore",
-                      "lastName": "K",
-                      "images": [
-                        {
-                          "url": "https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22",
-                          "thumbnails": {
-                            "112": "https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22.112x112_q85_crop.jpg",
-                            "120": "https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22.120x120_q85_crop.jpg"
-                          },
-                          "uid": "46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22",
-                          "sizes": {
-                            "width": 667,
-                            "height": 864
-                          },
-                          "name": "image.jpg",
-                          "owner": "username",
-                          "type": "image/jpeg",
-                          "created": "2020-01-05 16:41:44+0000"
-                        }
-                      ],
-                      "userId": 0,
-                      "name": "Kishore K",
-                      "email": "email",
-                      "formattedRole": "Formatted Role",
-                      "primaryRole": "Role",
-                      "memberId": "member_uid"
-                    },
-                  ],
-                  "contentType": "post",
-                  "contentUid": "post uid",
-                  "created": "2022-05-16 12:16:51+0000",
-                  "hashtags": [],
-                  "attachmentDetails": {},
-                  "likeCount": 0,
-                  "user": {
-                    "username": "username",
-                    "firstName": "Semih",
-                    "lastName": "Secer",
-                    "images": [
-                      {
-                        "sizes": {
-                          "width": 1538,
-                          "height": 2048
-                        },
-                        "thumbnails": {
-                          "112": "https://media.peerbie.com/uploads/0/a/0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd.112x112_q85_crop.jpg",
-                          "120": "https://media.peerbie.com/uploads/0/a/0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd.120x120_q85_crop.jpg"
-                        },
-                        "uid": "0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd",
-                        "url": "https://media.peerbie.com/uploads/0/a/0a06d7cdbb58f6a58bd9955b8d0972bb8c7cafbd"
-                      }
-                    ],
-                    "userId": 0,
-                    "name": "Semih Secer",
-                    "email": "email",
-                    "formattedRole": "Formatted Role",
-                    "primaryRole": "Role",
-                    "memberId": "member uid"
-                  },
-                  "viewCount": 13,
-                  "myRelations": {
-                    "like": null,
-                    "flag": null
-                  },
-                  "replyCount": 0,
-                  "unreadCount": 0
-                },
                 "commentCount": 1,
                 "activeMembers": 0,
                 "totalMembers": 0,
@@ -209,22 +135,337 @@
       <div class="response-info" aria-label="response info">
         <pre class="prettyprint">
           <b>POST 201 CREATED</b>
+          Form Fields
           {
-            "title": "post title",
-            "type": "post",
-            "category": "post",
-            "body": "body"
+            "title": "TextField",
+            "type": "ChoiceField choices are ('event', 'EVENT'), ('post', 'POST'), ('offer', 'OFFER'), ('question', 'QUESTION'), ('recommendation', 'RECOMMENDATION'), ('issue', 'ISSUE'), ('meeting', 'MEETING')",
+            "category": "TextField",
+            "body": "TextArea",
+            "state": "ChoiceField choices are ('draft', 'DRAFT'), ('active', 'ACTIVE'), ('archived', 'ARCHIVED'), ('deleted_by_system', 'DELETED_BY_SYSTEM'), ('deleted_by_user', 'DELETED_BY_USER'), ('deleted_on_cascade', 'DELETED_ON_CASCADE'), ('deleted_by_staff', 'DELETED_BY_STAFF'), ('pending_activation', 'PENDING_ACTIVATION'), ('sold', 'SOLD')",
+            "latitude": "TextField",
+            "longitude": "TextField",
+            "rating": "IntegerField",
+            "channel": "TextField",
+            "network": "TextField",
+            "project": "TextField",
+            "location": "TextField",
+            "attachment_type": "ChoiceField choices are ('photo', 'PHOTO'), ('url', 'URL'), ('doc', 'DOC'), ('location', 'LOCATION'), ('member', 'MEMBER'), ('video', 'VIDEO'), ('audio', 'AUDIO'), ('pdf', 'PDF')",
+            "shareable": "BooleanField",
+            "commentable": "BooleanField",
+            "cost": "TextField",
+            "link": "TextField",
+            "starts": "TextField",
+            "ends": "TextField",
+            "phone": "TextField",
+            "email": "TextField",
+            "venue_name": "TextField",
+            "public": "BooleanField",
+            "condition": "ChoiceField",
+            "fixed_price": "BooleanField",
+            "show_results": "BooleanField"
+            "city": "TextField",
+            "sell_price": "TextField",
+            "duration": "TextField",
+            "meeting_password": "TextField"
           }
         </pre>
       </div>
     </div>
+  </div>
 
-              
+  <div id="content" role="main" aria-label="content">
+    <div class="content-main" role="main" aria-label="main content">
+      <div class="page-header">
+        <h1>Issues</h1>
+      </div>
+      <div style="float:left">
+        <p>Endpoint to create new issues.</p>
+        <p>url: alpha/issues/</p>
+      </div>
+      <div class="request-info" style="clear: both" aria-label="request info">
+        <pre class="prettyprint">
+          <b>GET</b> alpha/issues/</pre>
+      </div>
+      <div class="response-info" aria-label="response info">
+        <pre class="prettyprint">
+          <b>HTTP 200 OK </b>
+          Allow: GET, POST
+          Content-Type: application/json
+          Vary: Accept
 
-              
+          {
+            "count": <count>,
+            "next": "/alpha/issues/?limit=10&offset=10",
+            "previous": null,
+            "offset": 0,
+            "objects": [
+              {
+                'assigned_user': {'email': 'email',
+                   'first_name': 'Kishore',
+                   'images': [{'sizes': {'height': 864, 'width': 667},
+                               'thumbnails': {'112': 'https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22.112x112_q85_crop.jpg',
+                                              '120': 'https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22.120x120_q85_crop.jpg'},
+                               'uid': '46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22',
+                               'url': 'https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22'}],
+                   'last_name': 'K',
+                   'name': 'Kishore K',
+                   'userId': 1,
+                   'username': 'username'
+                },
+                'attachment_details': {},
+                'author': {
+                  'email': 'email@peerbie.com',
+                  'first_name': 'Prabhasudhan',
+                  'images': [
+                    {
+                      'sizes': {
+                        'height': 500, 'width': 500
+                      },
+                      'thumbnails': {
+                        '112': 'https://media.peerbie.com/uploads/7/1/71961afec08a0889f0e10c1f41028e70dfc03761.112x112_q85_crop.jpg',
+                        '120': 'https://media.peerbie.com/uploads/7/1/71961afec08a0889f0e10c1f41028e70dfc03761.120x120_q85_crop.jpg'
+                      },
+                      'uid': '71961afec08a0889f0e10c1f41028e70dfc03761',
+                      'url': 'https://media.peerbie.com/uploads/7/1/71961afec08a0889f0e10c1f41028e70dfc03761'}
+                  ],
+                  'last_name': 'Soman',
+                  'name': 'Prabhasudhan Soman',
+                  'userId': 1,
+                  'username': 'username'
+                },
+                'channel': None,
+                'closed_date': None,
+                'comment_count': 3,
+                'content_privacy': None,
+                'created': '2021-03-02 06:43:52+0000',
+                'custom_privacy': None,
+                'customer': {},
+                'description': Description',
+                'development_time': 35.19,
+                'elapsed_time': 0.0,
+                'estimate': 1.0,
+                'fix_date': '2021-03-10 16:04:13+0000',
+                'hashtags': [],
+                'in_progress_date': '2021-03-04 12:44:45+0000',
+                'last_comments': {},
+                'last_likes': None,
+                'likes_count': {'count': 0},
+                'mentioned_users': None,
+                'my_relations': {
+                  'flagged': None,
+                  'like': None,
+                  'muted': None,
+                  'reminder': None,
+                  'rsvp': None
+                },
+                'number_of_opens': 1,
+                'open_date': '2021-03-02 06:43:52+0000',
+                'priority': 'none',
+                'privacy': 'Everyone',
+                'product': {
+                  'archived': False,
+                  'name': 'server',
+                  'slug': 'server',
+                  'uid': 'uid'
+                },
+                'project': None,
+                'share_url': 'share url',
+                'status': 'fixed',
+                'title': 'Title for issue',
+                'type': 'issue',
+                'uid': 'uid',
+                'version_number': 0.0}
+            ]
+          }
+ 
+        </pre>
+      </div>
+      <div class="response-info" aria-label="response info">
+        <pre class="prettyprint">
+          <b>Issue 201 CREATED</b>
+          Form Fields
+          {
+            "title": "TextField",
+            "description": "TextArea",
+            "channel": "TextField",
+            "network": "TextField",
+            "latitude": "TextField",
+            "longitude": "TextField",
             
-          
-        </div>
+            "type": "ChoiceField choices are [('issue', 'ISSUE'), ('enhancement', 'ENHANCEMENT'), ('feature', 'FEATURE')]",
+            "products": "TextField",
+            "status": "ChoiceField choices are [('open', 'OPEN'), ('in_progress', 'IN_PROGRESS'), ('fixed', 'FIXED'), ('closed', 'CLOSED'), ('pool', 'POOL'), ('released', 'RELEASED')]",
+            "priority": "ChoiceField choices are [('p1', 'P1'), ('p2', 'P2'), ('p3', 'P3'), ('none', 'NONE')]",
+            "estimate": "FloatField",
+            "version_number": "FloatField",
+            "assigned_user": "TextField",
+            "repeat_cycle": "ChoiceField choices are [('none', 'NONE'), ('daily', 'DAILY'), ('weekly', 'WEEKLY'), ('monthly', 'MONTHLY'), ('one_off', 'ONE_OFF')]",
+            "one_off": "DateTimeField",
+            "estimated_time": "DateTimeField",
+            "repeat_freequency": "ChoiceField choices are [('none', 'NONE'), ('daily', 'DAILY'), ('weekly', 'WEEKLY'), ('monthly', 'MONTHLY'), ('yearly', 'YEARLY')]"
+          }
+        </pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="content" role="main" aria-label="content">
+    <div class="content-main" role="main" aria-label="main content">
+      <div class="page-header">
+        <h1>ToDos</h1>
+      </div>
+      <div style="float:left">
+        <p>Endpoint to create new todos.</p>
+        <p>url: alpha/users/username/todos/</p>
+      </div>
+      <div class="request-info" style="clear: both" aria-label="request info">
+        <pre class="prettyprint">
+          <b>GET</b> alpha/users/username/todos/</pre>
+      </div>
+      <div class="response-info" aria-label="response info">
+        <pre class="prettyprint">
+          <b>HTTP 200 OK </b>
+          Allow: GET, POST
+          Content-Type: application/json
+          Vary: Accept
+
+          {
+            "count": <count>,
+            "next": "/alpha/issues/?limit=10&offset=10",
+            "previous": null,
+            "offset": 0,
+            "objects": [
+              {
+                'assigned_user': {
+                  'email': 'email@peerbie.com',
+                  'first_name': 'Kishore',
+                  'images': [
+                    {
+                      'sizes': {
+                        'height': 864, 'width': 667
+                      },
+                      'thumbnails': {
+                        '112': 'https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22.112x112_q85_crop.jpg',
+                        '120': 'https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22.120x120_q85_crop.jpg'
+                      },
+                      'uid': '46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22',
+                      'url': 'https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22'
+                    }
+                  ],
+                  'last_name': 'K',
+                  'manager': 'manager_username',
+                  'name': 'Kishore K',
+                  'userId': 1,
+                  'username': 'username'
+                },
+                'attachment_details': {},
+                'author': {
+                  'email': 'email@peerbie.com',
+                  'first_name': 'Kishore',
+                  'images': [
+                    {
+                      'sizes': {
+                        'height': 864, 'width': 667
+                      },
+                      'thumbnails': {
+                        '112': 'https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22.112x112_q85_crop.jpg',
+                        '120': 'https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22.120x120_q85_crop.jpg'
+                      },
+                      'uid': '46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22',
+                      'url': 'https://media.peerbie.com/uploads/4/6/46e36aa0dc5c1df2f53dcf94cb6453c1c7fbbe22'
+                    }
+                  ],
+                  'last_name': 'K',
+                  'name': 'Kishore K',
+                  'userId': 1,
+                'username': 'username'
+              },
+              'closed_date': '2022-06-08 08:26:08+0000',
+              'closed_sub_tasks': 0,
+              'closed_sub_tasks_uids': [],
+              'content_privacy': None,
+              'created': '2022-06-08 04:52:21+0000',
+              'custom_privacy': None,
+              'description': None,
+              'due_time': None,
+              'elapsed_time': 3.32,
+              'estimate': 3.0,
+              'estimated_time': None,
+              'folder_details': {
+                'channel': {
+                  'access': 1,
+                  'admins': ['admin_username'],
+                  'name': 'Development Team',
+                  'uid': 'channel_uid'
+                },
+                'content_privacy': None,
+                'custom_privacy': None,
+                'name': 'Development Team',
+                'status_post': True,
+                'uid': 'uid'
+              },
+              hashtags': [],
+              'mentioned_users': None,
+              'my_relations': {
+                'flagged': None,
+                'like': None,
+                'muted': None,
+                'reminder': None,
+                'rsvp': None
+              },
+              'one_off': None,
+              'order': None,
+              'outcome': 'happy',
+              'post_uid': 'post_uid',
+              'priority': 'p2',
+              'privacy': 'Development Team',
+              'project': None,
+              'related_content': {},
+              'repeat_cycle': 'daily',
+              'repeat_freequency': None,
+              'section_count': 0,
+              'share_url': 'share_url',
+              'start_time': None,
+              'status': 'closed',
+              'title': 'Reports changes',
+              'total_sub_tasks': 0,
+              'uid': 'todo_uid'}
+
+            ]
+          }
+ 
+        </pre>
+      </div>
+      <div class="response-info" aria-label="response info">
+        <pre class="prettyprint">
+          <b>ToDo 201 CREATED</b>
+          Form Fields
+          {
+            "title": "TextField",
+            "description": "TextArea",
+            "channel": "TextField",
+            "network": "TextField",
+            "latitude": "TextField",
+            "longitude": "TextField",
+            
+            "type": "ChoiceField choices are [('issue', 'ISSUE'), ('enhancement', 'ENHANCEMENT'), ('feature', 'FEATURE')]",
+            "products": "TextField",
+            "status": "ChoiceField choices are [('open', 'OPEN'), ('in_progress', 'IN_PROGRESS'), ('fixed', 'FIXED'), ('closed', 'CLOSED'), ('pool', 'POOL'), ('released', 'RELEASED')]",
+            "priority": "ChoiceField choices are [('p1', 'P1'), ('p2', 'P2'), ('p3', 'P3'), ('none', 'NONE')]",
+            "estimate": "FloatField",
+            "version_number": "FloatField",
+            "assigned_user": "TextField",
+            "repeat_cycle": "ChoiceField choices are [('none', 'NONE'), ('daily', 'DAILY'), ('weekly', 'WEEKLY'), ('monthly', 'MONTHLY'), ('one_off', 'ONE_OFF')]",
+            "one_off": "DateTimeField",
+            "estimated_time": "DateTimeField",
+            "repeat_freequency": "ChoiceField choices are [('none', 'NONE'), ('daily', 'DAILY'), ('weekly', 'WEEKLY'), ('monthly', 'MONTHLY'), ('yearly', 'YEARLY')]",
+            "order": "IntegerField",
+            "outcome": "ChoiceField choices are [('none', 'NONE'), ('happy', 'HAPPY'), ('sad', 'SAD'), ('neutral', 'NEUTRAL')]",
+          }
+        </pre>
+      </div>
+    </div>
+  </div>
 {% endblock %}
 
 {% block footer %}<div class="footer">Copyright © 2022 PeerBie.</div>{% endblock %}

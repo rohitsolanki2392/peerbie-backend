@@ -63,13 +63,6 @@ class IssueForm(forms.Form):
         initial=Issue.PriorityType.P1.value,
     )
     estimate = forms.FloatField(required=False, initial=0, min_value=0)
-    # elapsedTime = forms.IntegerField(required=False, initial=0)
-    # developmentTime = forms.IntegerField(required=False, initial=0)
-    # numberOfOpens = forms.IntegerField(required=False, initial=0)
-    # openDate = TZAwareDateTimeField(required=False)
-    # inProgressDate = TZAwareDateTimeField(required=False)
-    # fixDate = TZAwareDateTimeField(required=False)
-    # closedDate = TZAwareDateTimeField(required=False)
     version_number = forms.FloatField(required=False, initial=0)
     assigned_user = forms.CharField(required=False)
     repeat_cycle = forms.ChoiceField(

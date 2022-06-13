@@ -486,7 +486,7 @@ class CustomerDetailView(CustomerListView):
                 if customer.status == Customer.Status.OPEN.value:
                     customer.open_date = datetime.now()
                     # remove_reward.delay(customer.uid, 'customer')
-                    customer.number_of_opens += 1
+                    # customer.number_of_opens += 1
 
                 if customer.status == Customer.Status.CLOSED.value:
                     customer.closed_date = datetime.now()

@@ -48,6 +48,7 @@ from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, Ht
 from django.shortcuts import render
 from django.views.generic import TemplateView
 from django.views.generic import View as GenericView
+from django.contrib.auth.tokens import default_token_generator
 # from django.views.generic.edit import FormView
 
 from rest_framework.response import Response
@@ -93,6 +94,7 @@ from issues.serializers import ToDoSerializer
 from payments.serializers import CurrentPlanSerializer, \
     CurrentPlanSerializerForNormalUser
 from ..tasks import send_new_network_mail
+from users.forms import PeerPasswordResetForm
 
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, 'GOOGLE_API_KEY')
@@ -2778,7 +2780,7 @@ class ExternalAPIView(BaseView):
                 first_name = names[0]
                 last_name = " ".join(names[1:])
 
-            user = User.objects.filter(Q(username=phone)|Q(email=email)).first()
+            user = User.objects.filter(Q(username=phone) | Q(email=email)).first()
             if not user:
                 user = User.objects.create(
                     username=phone,
@@ -2789,6 +2791,20 @@ class ExternalAPIView(BaseView):
                 if not phone:
                     user.username = email
                 user.save()
+                if email:
+                    form = PeerPasswordResetForm({'email': email})
+                    if form.is_valid():
+                        opts = {
+                            'use_https': request.is_secure(),
+                            'token_generator': default_token_generator,
+                            'from_email': None,
+                            'email_template_name': 'registration/password_reset_email.html',
+                            'subject_template_name': 'registration/password_reset_subject.txt',
+                            'request': request,
+                            'html_email_template_name': None,
+                            'extra_email_context': None,
+                        }
+                        form.save(**opts)
 
             member = Member.objects.filter(network=network, user=user).first()
             if not member:

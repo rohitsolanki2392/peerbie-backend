@@ -447,13 +447,11 @@
             "network": "TextField",
             "latitude": "TextField",
             "longitude": "TextField",
-            
-            "type": "ChoiceField choices are [('issue', 'ISSUE'), ('enhancement', 'ENHANCEMENT'), ('feature', 'FEATURE')]",
             "products": "TextField",
+            "project": "TextField",
             "status": "ChoiceField choices are [('open', 'OPEN'), ('in_progress', 'IN_PROGRESS'), ('fixed', 'FIXED'), ('closed', 'CLOSED'), ('pool', 'POOL'), ('released', 'RELEASED')]",
             "priority": "ChoiceField choices are [('p1', 'P1'), ('p2', 'P2'), ('p3', 'P3'), ('none', 'NONE')]",
             "estimate": "FloatField",
-            "version_number": "FloatField",
             "assigned_user": "TextField",
             "repeat_cycle": "ChoiceField choices are [('none', 'NONE'), ('daily', 'DAILY'), ('weekly', 'WEEKLY'), ('monthly', 'MONTHLY'), ('one_off', 'ONE_OFF')]",
             "one_off": "DateTimeField",
@@ -461,6 +459,158 @@
             "repeat_freequency": "ChoiceField choices are [('none', 'NONE'), ('daily', 'DAILY'), ('weekly', 'WEEKLY'), ('monthly', 'MONTHLY'), ('yearly', 'YEARLY')]",
             "order": "IntegerField",
             "outcome": "ChoiceField choices are [('none', 'NONE'), ('happy', 'HAPPY'), ('sad', 'SAD'), ('neutral', 'NEUTRAL')]",
+          }
+        </pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="content" role="main" aria-label="content">
+    <div class="content-main" role="main" aria-label="main content">
+      <div class="page-header">
+        <h1>Customers</h1>
+      </div>
+      <div style="float:left">
+        <p>Endpoint to create new todos.</p>
+        <p>url: alpha/networks/network_uid/customers/</p>
+      </div>
+      <div class="request-info" style="clear: both" aria-label="request info">
+        <pre class="prettyprint">
+          <b>GET</b> alpha/networks/network_uid/customers/</pre>
+      </div>
+      <div class="response-info" aria-label="response info">
+        <pre class="prettyprint">
+          <b>HTTP 200 OK </b>
+          Allow: GET, POST
+          Content-Type: application/json
+          Vary: Accept
+
+          {
+            "count": <count>,
+            "next": "/alpha/networks/network_uid/customers/?limit=10&offset=10",
+            "previous": null,
+            "offset": 0,
+            "objects": [
+              {
+                'address': {
+                  'building_number': None,
+                  'city': None,
+                  'city_uid': 'None',
+                  'contact_name': None,
+                  'contact_number': None,
+                  'country_code': None,
+                  'email': None,
+                  'point': None,
+                  'postcode': None,
+                  'source': 2,
+                  'source_uid': '',
+                  'state': None,
+                  'street1': '',
+                  'street2': '',
+                  'uid': 'address_uid',
+                  'unit': None
+                },
+                'assigned_user': None,
+                'attachment_details': {},
+                'author': {
+                  'email': 'email@peerbie.com',
+                  'first_name': 'Anoop',
+                  'images': [
+                    {
+                      'sizes': {
+                        'height': 225, 'width': 225
+                      },
+                      'thumbnails': {
+                        '112': 'https://media.peerbie.com/uploads/7/b/7b0fa45bce28c54586df3cbd821aeef6bac5b0e9.112x112_q85_crop.jpg',
+                        '120': 'https://media.peerbie.com/uploads/7/b/7b0fa45bce28c54586df3cbd821aeef6bac5b0e9.120x120_q85_crop.jpg'
+                      },
+                      'uid': '7b0fa45bce28c54586df3cbd821aeef6bac5b0e9',
+                      'url': 'https://media.peerbie.com/uploads/7/b/7b0fa45bce28c54586df3cbd821aeef6bac5b0e9'
+                    }
+                  ],
+                  'last_name': 'PS',
+                  'name': 'Anoop PS',
+                  'userId': 1,
+                  'username': 'username'
+                },
+                'channel': None,
+                'closed_date': None,
+                'comment_count': 0,
+                'content_privacy': None,
+                'created': '2022-06-07 15:25:28+0000',
+                'currency': None,
+                'custom_privacy': None,
+                'customer_type': None,
+                'deal_size': None,
+                'deal_type': None,
+                'description': None,
+                'development_time': 0.0,
+                'elapsed_time': 0.0,
+                'fix_date': None,
+                'hashtags': [],
+                'in_progress_date': None,
+                'last_comments': None,
+                'last_likes': None,
+                'likes_count': {'count': 0},
+                'mentioned_users': None,
+                'my_relations': {
+                  'flagged': None,
+                  'like': None,
+                  'muted': None,
+                  'reminder': None,
+                  'rsvp': None
+                },
+                'open_date': '2022-06-07 15:25:28+0000',
+                'priority': 'p1',
+                'privacy': 'Everyone',
+                'products': [],
+                'sales_channel': None,
+                'share_url': 'share_url',
+                'status': 'open',
+                'title': 'customer 1',
+                'uid': 'uid'
+              }
+
+            ]
+          }
+ 
+        </pre>
+      </div>
+      <div class="response-info" aria-label="response info">
+        <pre class="prettyprint">
+          <b>Customer 201 CREATED</b>
+          Form Fields
+          {
+            "title": "TextField",
+            "description": "TextArea",
+            "channel": "TextField",
+            "network": "TextField",
+            "latitude": "TextField",
+            "longitude": "TextField",
+            
+            "type": "ChoiceField choices are [('issue', 'ISSUE'), ('enhancement', 'ENHANCEMENT'), ('feature', 'FEATURE')]",
+            "products": "TextField",
+            "status": "ChoiceField choices are [('open', 'OPEN'), ('in_progress', 'IN_PROGRESS'), ('fixed', 'FIXED'), ('closed', 'CLOSED'), ('pool', 'POOL'), ('released', 'RELEASED')]",
+            "priority": "ChoiceField choices are [('p1', 'P1'), ('p2', 'P2'), ('p3', 'P3'), ('none', 'NONE')]",
+            "assigned_user": "TextField",
+            "deal_size": "FloatField",
+            "currency": "TextField",
+            "sales_channel": "ChoiceField choices are [('none', 'NONE'), ('ads', 'ADS'), ('search', 'SEARCH'), ('social_media', 'SOCIAL_MEDIA'), ('reference', 'REFERENCE'), ('partner', 'PARTNER')]",
+            "deal_type": "ChoiceField choices are [('none', 'NONE'), ('post_sales', 'POST_SALES'), ('sales', 'SALES'), ('services', 'SERVICES')]",
+            "customer_type": "ChoiceField choices are [('none', 'NONE'), ('business', 'BUSINESS'), ('individual', 'INDIVIDUAL'), ('non_profit', 'NON_PROFIT'), ('education', 'EDUCATION'), ('retail', 'RETAIL'), ('health', 'HEALTH'), ('government', 'GOVERNMENT'), ('municipality', 'MUNICIPALITY')]",
+            "street1": "TextField",
+            "street2": "TextField",
+            "city_uid": "TextField",
+            "state_name": "TextField",
+            "zip_code": "TextField",
+            "country_code": "TextField",
+            "contact_number": "TextField",
+            "email": "TextField",
+            "building_number": "TextField",
+            "unit": "TextField",
+            "contact_name": "TextField",
+            "priority": "ChoiceField choices are [('p1', 'P1'), ('p2', 'P2'), ('p3', 'P3'), ('none', 'NONE')]",
+
           }
         </pre>
       </div>

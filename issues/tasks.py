@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta
 
 from celery.task import task
 # from django.contrib.auth.models import User
@@ -34,6 +35,12 @@ def send_project_update(project_uid, update_data):
 
     from issues.models import Project
     project = Project.objects.get(uid=project_uid)
+    now = datetime.now()
+    if project.email_last_sent and project.email_last_sent > (now - timedelta(hours=1)):
+        print("already sent")
+        return False
+    project.email_last_sent = now
+    project.save()
     user = project.user
     now = user.profile.localized_time()
     data = {

@@ -1349,7 +1349,7 @@ class ToDo(models.Model, CacheableMixin):
                 one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
                 one_off = datetime.now()
-            hour, minute = 0
+            hour = minute = 0
             if 'work_day_starts' in settings:
                 starts = settings['work_day_starts']
                 if len(starts.split(":")) == 2:

@@ -829,6 +829,8 @@ class Project(models.Model, CacheableMixin):
 
     archived = models.BooleanField(default=False)
     visible_users = models.ManyToManyField(User, blank=True)
+    email_last_sent = models.DateTimeField(null=True, blank=True)
+    email_notifications = models.BooleanField(default=True)
 
     def __str__(self):
         return self.name

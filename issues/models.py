@@ -315,24 +315,30 @@ class Issue(models.Model, CacheableMixin):
                 one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
                 one_off = datetime.now()
-            hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
+            hour = minute = 0
+            if 'work_day_starts' in settings:
+                starts = settings['work_day_starts']
+                if len(starts.split(":")) == 2:
+                    hour, minute = starts.split(":")
+                else:
+                    hour = starts.split(":")[0]
             if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
-                one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
+                one_off = one_off.replace(hour=int(hour), minute=int(minute), second=0) + timedelta(days=1)
             elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
                 start_week = settings.get('week_start', 'Monday')
                 week_day = list(calendar.day_name).index(start_week.capitalize())
-                one_off = self.next_weekday(one_off, week_day).replace(hour=hour, minute=0, second=0)
+                one_off = self.next_weekday(one_off, week_day).replace(hour=int(hour), minute=0, second=0)
                 if self.one_off:
                     one_off = self.one_off + timedelta(days=6)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get('month_start', '1')
                 one_off = one_off.replace(
-                    day=int(month_start), hour=hour, minute=0, second=0) + relativedelta(months=1)
+                    day=int(month_start), hour=int(hour), minute=0, second=0) + relativedelta(months=1)
                 if self.one_off:
                     one_off = self.one_off.replace(month=self.one_off.month + 1)
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
                 one_off = one_off.replace(
-                    day=int(1), hour=hour, minute=0, second=0) + relativedelta(years=1, month=1)
+                    day=int(1), hour=int(hour), minute=0, second=0) + relativedelta(years=1, month=1)
                 if self.one_off:
                     one_off = self.one_off.replace(year=self.one_off.year + 1)
             self.repeat_time = one_off
@@ -1341,20 +1347,26 @@ class ToDo(models.Model, CacheableMixin):
                 one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
                 one_off = datetime.now()
-            hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
+            hour, minute = 0
+            if 'work_day_starts' in settings:
+                starts = settings['work_day_starts']
+                if len(starts.split(":")) == 2:
+                    hour, minute = starts.split(":")
+                else:
+                    hour = starts.split(":")[0]
             if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
-                one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
+                one_off = one_off.replace(hour=int(hour), minute=int(minute), second=0) + timedelta(days=1)
             elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
                 start_week = settings.get('week_start', 'Monday')
                 week_day = list(calendar.day_name).index(start_week.capitalize())
-                one_off = self.next_weekday(one_off, week_day).replace(hour=hour, minute=0, second=0)
+                one_off = self.next_weekday(one_off, week_day).replace(hour=int(hour), minute=0, second=0)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get('month_start', '1')
                 one_off = one_off.replace(
-                    day=int(month_start), hour=hour, minute=0, second=0) + relativedelta(months=1)
+                    day=int(month_start), hour=int(hour), minute=0, second=0) + relativedelta(months=1)
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
                 one_off = one_off.replace(
-                    day=int(1), hour=hour, minute=0, second=0) + relativedelta(years=1, month=1)
+                    day=int(1), hour=int(hour), minute=0, second=0) + relativedelta(years=1, month=1)
             self.repeat_time = one_off
             self.already_repeated = False
         return self

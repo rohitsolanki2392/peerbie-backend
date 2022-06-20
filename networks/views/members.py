@@ -268,7 +268,7 @@ class UserMembershipDetailView(BaseView):
 
         data['member_role'] = member_role
 
-        activities = UserActivityLog.objects.filter(user=member.user, network=self.network)
+        activities = UserActivityLog.objects.filter(user=member.user, network=member.network)
         start_days = activities.filter(start_time__date=date.today()).only('pk').count()
         end_days = activities.filter(end_time__date=date.today()).only('pk').count()
         end_day = start_day = False

@@ -1,10 +1,11 @@
 import uuid
 # import ast
-from datetime import timedelta
+from datetime import datetime, timedelta
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.db import models
 from django.db.models import Q
 from django.db.models.query import QuerySet
+from django.core.cache import cache
 
 from utils.cache.utils import cached
 from django.contrib.auth.models import User
@@ -24,7 +25,6 @@ from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum, SortedDict
 from users.models import get_user_full_name
 from utils.datastructures import formatted_privacy_settings
-
 
 class FolderBaseManager(models.Manager):
     """Filter objects that are Promotions"""
@@ -184,7 +184,8 @@ class Folder(models.Model, CacheableMixin):
     def todos(self):
         # todo_uids = self.attachments.filter(
         #     content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        queryset = ToDo.objects.filter(network=self.network, folder=self)
+        d = datetime.now() - timedelta(days=180)
+        queryset = ToDo.objects.filter(network=self.network, folder=self).filter(created__date__gte=d.date())
         return queryset.distinct()
 
     @property
@@ -199,10 +200,19 @@ class Folder(models.Model, CacheableMixin):
                 uid__in=self.user_items.split(', '),
                 status__in=[ToDo.Status.CLOSED.value, ToDo.Status.OPEN.value]).count()
 
+        count_dict = cache.get('%s-todos' % self.uid, None)
+        if not count_dict:
+            count_dict = {
+                'closed_todos': self.todos.filter(status=ToDo.Status.CLOSED.value).count(),
+                'total_count': self.todos.count(),
+                'open_todos': self.todos.filter(status=ToDo.Status.OPEN.value).count()
+                }
+            cache.set('%s-todos' % self.uid, count_dict, timeout=172800)
+
         return {
-            'closed_todos': self.todos.filter(status=ToDo.Status.CLOSED.value).count(),
-            'total_count': self.todos.count(),
-            'open_todos': self.todos.filter(status=ToDo.Status.OPEN.value).count(),
+            'closed_todos': count_dict["closed_todos"],
+            'total_count': count_dict["total_count"],
+            'open_todos': count_dict["open_todos"],
             'user_open_todos': user_open_todos,
             'user_total_todos': user_total_todos,
         }

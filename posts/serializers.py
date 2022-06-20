@@ -120,7 +120,7 @@ class PostSerializer(BaseModelSerializer):
             data['attachment_details'] = obj.attachment_details
         return data
 
-    @cached(timeout=600)
+    @cached(timeout=1800)
     def generic_info(self, obj):
         data = obj.get_serialized_data
         data['created'] = obj.created

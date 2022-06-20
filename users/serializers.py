@@ -272,7 +272,7 @@ class UserSerializer(BaseModelSerializer):
             data['member_id'] = member['uid']
         return data
 
-    @cached
+    @cached(timeout=43200)
     def _simplified(self, obj):
         return {
             'username': obj.username,

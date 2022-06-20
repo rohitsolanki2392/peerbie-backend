@@ -468,7 +468,7 @@ class NetworkDetailView(BaseView):
                 #     user=member.user, network=member.network,
                 #     end_time__date=date.today()).exists()
 
-                activities = UserActivityLog.objects.filter(user=OuterRef("user"), network=network)
+                activities = UserActivityLog.objects.filter(user=self.user, network=network)
                 start_days = activities.filter(start_time__date=date.today()).only('pk').count()
                 end_days = activities.filter(end_time__date=date.today()).only('pk').count()
                 end_day = start_day = False

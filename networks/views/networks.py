@@ -434,7 +434,6 @@ class NetworkDetailView(BaseView):
                 issues = Issue.objects.filter(user=OuterRef("user"), network=network)
                 todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
                 customers = Customer.objects.filter(user=OuterRef("user"), network=network)
-                activities = UserActivityLog.objects.filter(user=OuterRef("user"), network=network)
                 member = Member.objects.filter(user=self.user, network=network).select_related('member_role',
                                                                                                'member_role__role',
                                                                                                'network')
@@ -442,8 +441,8 @@ class NetworkDetailView(BaseView):
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
-                    "start_day": Count(activities.filter(start_time__date=date.today()).only('pk')[:1]),
-                    "end_day": Count(activities.filter(end_time__date=date.today()).only('pk')[:1])
+                    # "start_day": Count(activities.filter(start_time__date=date.today()).only('pk')[:1]),
+                    # "end_day": Count(activities.filter(end_time__date=date.today()).only('pk')[:1])
                 }).first()
 
                 member_type = Member.Types.to_slug(member.type)
@@ -469,15 +468,20 @@ class NetworkDetailView(BaseView):
                 #     user=member.user, network=member.network,
                 #     end_time__date=date.today()).exists()
 
-                start_day = bool(member.start_day)
-                end_day = bool(member.end_day)
+                activities = UserActivityLog.objects.filter(user=OuterRef("user"), network=network)
+                start_days = activities.filter(start_time__date=date.today()).only('pk').count()
+                end_days = activities.filter(end_time__date=date.today()).only('pk').count()
+                end_day = start_day = False
+                if start_days > end_days:
+                    start_day = True
+
                 result['membership']['start_day'] = start_day
                 result['membership']['end_day'] = end_day
-                if end_day and start_day:
-                    result['membership']['start_day'] = False
-                    result['membership']['end_day'] = False
-                elif start_day:
-                    result['membership']['end_day'] = False
+                # if end_day and start_day:
+                #     result['membership']['start_day'] = False
+                #     result['membership']['end_day'] = False
+                # elif start_day:
+                #     result['membership']['end_day'] = False
 
                 if member.member_role_id:
                     # result['membership']['memberRole'] = member.member_role.summarized

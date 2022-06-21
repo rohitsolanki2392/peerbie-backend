@@ -143,6 +143,10 @@ class UserToDoListSerializer(BaseModelSerializer):
         })
         return data
 
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
+
 
 class ToDoListSerializer(BaseModelSerializer):
 
@@ -155,22 +159,23 @@ class ToDoListSerializer(BaseModelSerializer):
 
     @cached(timeout=600)
     def _simplified(self, obj):
-        return {'uid': obj.uid,
-                'muted': obj.muted,
-                'one_off': obj.get_one_off,
-                'user': obj.get_user,
-                'custom_privacy': obj.formatted_custom_privacy,
-                'content_privacy': obj.content_privacy,
-                'repeat_cycle': obj.get_repeat_cycle,
-                'privacy': obj.privacy,
-                'description': obj.description,
-                'network': obj.network_id,
-                'name': obj.name,
-                'channel': self.get_channel(obj),
-                'collaboration': obj.collaboration,
-                'share_url': obj.share_url,
-                'follow': obj.follow,
-                'visible': obj.visible,
-                'post_uid': obj.post_uid,
-                'status_post': obj.status_post
-                }
+        return self._summarized(obj)
+        # return {'uid': obj.uid,
+        #         'muted': obj.muted,
+        #         'one_off': obj.get_one_off,
+        #         'user': obj.get_user,
+        #         'custom_privacy': obj.formatted_custom_privacy,
+        #         'content_privacy': obj.content_privacy,
+        #         'repeat_cycle': obj.get_repeat_cycle,
+        #         'privacy': obj.privacy,
+        #         'description': obj.description,
+        #         'network': obj.network_id,
+        #         'name': obj.name,
+        #         'channel': self.get_channel(obj),
+        #         'collaboration': obj.collaboration,
+        #         'share_url': obj.share_url,
+        #         'follow': obj.follow,
+        #         'visible': obj.visible,
+        #         'post_uid': obj.post_uid,
+        #         'status_post': obj.status_post
+        #         }

@@ -1648,8 +1648,10 @@ class UsersForNetworkView(BaseView):
         admin_member = False
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
-        member = Member.objects.filter(user=self.user, network=network).first()
         query = request.GET.get('query', None)
+        if query and len(query) < 3:
+            return self.paginate(Member.objects.none())
+        member = Member.objects.filter(user=self.user, network=network).first()
         if query:
             queryset = Member.objects.filter(network=network,
                                              state=Member.States.Active.value).filter(

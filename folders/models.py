@@ -206,7 +206,7 @@ class Folder(models.Model, CacheableMixin):
                 'closed_todos': self.todos.filter(status=ToDo.Status.CLOSED.value).count(),
                 'total_count': self.todos.count(),
                 'open_todos': self.todos.filter(status=ToDo.Status.OPEN.value).count()
-                }
+            }
             cache.set('%s-todos' % self.uid, count_dict, timeout=172800)
 
         return {
@@ -239,7 +239,6 @@ class Folder(models.Model, CacheableMixin):
             'visible': self.visible,
             'status_post': self.status_post,
         }
-        data.update(self.get_counts)
         return data
 
     @property

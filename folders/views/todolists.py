@@ -16,7 +16,7 @@ from api.views import BaseView
 
 from ..models import ToDoList, Folder
 from ..forms import FolderForm
-from ..serializers import ToDoListSerializer
+from ..serializers import ToDoListSerializer, UserToDoListSerializer
 
 from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
@@ -492,7 +492,7 @@ class ToDoListForUserListView(BaseView):
 
     """
 
-    serializer_class = ToDoListSerializer
+    serializer_class = UserToDoListSerializer
 
     def get(self, request, username):
         user = get_object_or_404(User.objects.only('id', 'username'), username=username)

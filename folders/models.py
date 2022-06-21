@@ -184,7 +184,7 @@ class Folder(models.Model, CacheableMixin):
     def todos(self):
         # todo_uids = self.attachments.filter(
         #     content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        d = datetime.now() - timedelta(days=180)
+        d = datetime.now() - timedelta(days=90)
         queryset = ToDo.objects.filter(network=self.network, folder=self).filter(created__date__gte=d.date())
         return queryset.distinct()
 

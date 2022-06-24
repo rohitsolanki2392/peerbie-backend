@@ -1800,9 +1800,32 @@ class ActiveMembersListView(BaseView):
                 user_log.save()
 
             if self.data.get('end'):
-                user_log.end_time = datetime.now()
-                end_time = user_log.end_time
-                user_log.save()
+                for user_log in UserActivityLog.objects.filter(
+                        network=network,
+                        end_time__isnull=True, start_time__date=datetime.now().date(),
+                        user=self.user):
+
+                    user_log.end_time = datetime.now()
+                    end_time = user_log.end_time
+                    user_log.save()
+                    if user_log.post:
+                        time_diff = end_time - user_log.start_time
+                        total_worked_hours += time_diff
+                        total_hours = time_diff.seconds // 3600
+                        total_minutes = (time_diff.seconds // 60) % 60
+                        total_time = "%s.%s hours" % (total_hours, total_minutes)
+                        if total_hours == 0:
+                            total_time = "%s minutes" % total_minutes
+                        comment_text = \
+                            _("Good Bye! I worked %(total_time)s total today and completed %(task_hours)s hours of tasks. I have completed following tasks:") \
+                            % {'total_time': total_time,
+                               'task_hours': '0'}
+                        comment = Comment(
+                            text=comment_text, user=self.user, network=network,
+                            content=user_log.post,
+                            post=user_log.post)
+                        comment.save()
+
         for item in data:
             if ToDoList.objects.filter(uid=item).exists():
                 post = None

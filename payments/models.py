@@ -2692,3 +2692,17 @@ class CouponRedeem(models.Model):
                 return True, redeem
             return False,  f"{subscription.get('status')} info': 'Creating subscription failed"
         return False, "Creating subscription failed"
+
+
+def create_payment_method(number="4242424242424242", exp_month=6, exp_year=2023, cvc=314):
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    card_response = stripe.PaymentMethod.create(
+        type="card",
+        card={
+            "number": number,
+            "exp_month": exp_month,
+            "exp_year": exp_year,
+            "cvc": cvc,
+        },
+    )
+    return card_response.id

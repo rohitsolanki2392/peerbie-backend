@@ -85,7 +85,7 @@ from payments.models import NetworkCurrentPlan
 from networks.serializers import NetworkSerializer, MemberBaseSerializer, ExternalChannelMemberSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
 from posts.serializers import CategorySerializer
-from issues.serializers import ProductSerializer, ProjectSerializer
+from issues.serializers import ProductBaseSerializer, ProjectBaseSerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
 from generic.serializers import RequestSerializer
 from utils.views.branchio import generate_branch_io_share_url
@@ -570,8 +570,8 @@ class PostCategoryListViewBase(BaseView):
                          queryset.filter(type=Post.Types.EVENT.value).order_by('name'), many=True).data,
                          'postCategories': CategorySerializer(
                          queryset.filter(type=Post.Types.POST.value).order_by('name'), many=True).data,
-                         'issueProducts': ProductSerializer(products, many=True).data,
-                         'issueProjects': ProjectSerializer(projects, many=True).data,
+                         'issueProducts': ProductBaseSerializer(products, many=True).data,
+                         'issueProjects': ProjectBaseSerializer(projects, many=True).data,
                          })
 
     def post(self, request, network_uid):

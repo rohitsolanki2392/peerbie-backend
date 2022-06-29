@@ -177,7 +177,7 @@ class MemberListSerializer(BaseModelSerializer):
         data.update({'state': obj.state})
         return data
 
-    @cached
+    @cached(timeout=18000)
     def _simplified(self, obj):
         return {
             'uid': obj.uid,

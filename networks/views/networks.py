@@ -85,7 +85,7 @@ from payments.models import NetworkCurrentPlan
 from networks.serializers import NetworkSerializer, MemberBaseSerializer, ExternalChannelMemberSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
 from posts.serializers import CategorySerializer
-from issues.serializers import ProductSerializer, ProjectSerializer
+from issues.serializers import ProductBaseSerializer, ProjectBaseSerializer
 from notifications.serializers import UserNetworkNotificationSettingSerializer
 from generic.serializers import RequestSerializer
 from utils.views.branchio import generate_branch_io_share_url
@@ -570,8 +570,8 @@ class PostCategoryListViewBase(BaseView):
                          queryset.filter(type=Post.Types.EVENT.value).order_by('name'), many=True).data,
                          'postCategories': CategorySerializer(
                          queryset.filter(type=Post.Types.POST.value).order_by('name'), many=True).data,
-                         'issueProducts': ProductSerializer(products, many=True).data,
-                         'issueProjects': ProjectSerializer(projects, many=True).data,
+                         'issueProducts': ProductBaseSerializer(products, many=True).data,
+                         'issueProjects': ProjectBaseSerializer(projects, many=True).data,
                          })
 
     def post(self, request, network_uid):
@@ -1648,8 +1648,10 @@ class UsersForNetworkView(BaseView):
         admin_member = False
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()
-        member = Member.objects.filter(user=self.user, network=network).first()
         query = request.GET.get('query', None)
+        if query and len(query) < 3:
+            return self.paginate(Member.objects.none())
+        member = Member.objects.filter(user=self.user, network=network).first()
         if query:
             queryset = Member.objects.filter(network=network,
                                              state=Member.States.Active.value).filter(
@@ -1798,9 +1800,32 @@ class ActiveMembersListView(BaseView):
                 user_log.save()
 
             if self.data.get('end'):
-                user_log.end_time = datetime.now()
-                end_time = user_log.end_time
-                user_log.save()
+                for user_log in UserActivityLog.objects.filter(
+                        network=network,
+                        end_time__isnull=True, start_time__date=datetime.now().date(),
+                        user=self.user):
+
+                    user_log.end_time = datetime.now()
+                    end_time = user_log.end_time
+                    user_log.save()
+                    if user_log.post:
+                        time_diff = end_time - user_log.start_time
+                        total_worked_hours += time_diff
+                        total_hours = time_diff.seconds // 3600
+                        total_minutes = (time_diff.seconds // 60) % 60
+                        total_time = "%s.%s hours" % (total_hours, total_minutes)
+                        if total_hours == 0:
+                            total_time = "%s minutes" % total_minutes
+                        comment_text = \
+                            _("Good Bye! I worked %(total_time)s total today and completed %(task_hours)s hours of tasks. I have completed following tasks:") \
+                            % {'total_time': total_time,
+                               'task_hours': '0'}
+                        comment = Comment(
+                            text=comment_text, user=self.user, network=network,
+                            content=user_log.post,
+                            post=user_log.post)
+                        comment.save()
+
         for item in data:
             if ToDoList.objects.filter(uid=item).exists():
                 post = None

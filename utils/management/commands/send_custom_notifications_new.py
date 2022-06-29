@@ -1,13 +1,14 @@
 import datetime
-from django.db.models.functions import Now
+# from django.db.models.functions import Now
 from django.core.management.base import BaseCommand
 from django.utils.translation import ugettext as _
+from django.db.models import Q
 
 
 from utils.helpers import validate_assign_reward
-from utils.sql_helpers import ConvertToTimezone
+# from utils.sql_helpers import ConvertToTimezone
 # from utils.helpers import get_privacy_filtered_results
-from users.models import Profile
+# from users.models import Profile
 from networks.models import Member, UserActivityLog
 # from folders.models import ToDoList
 from generic.models import Comment
@@ -15,7 +16,7 @@ from issues.models import ToDo, Issue
 from posts.models import Post
 from generic.serializers import CommentSerializer
 
-from notifications.models import InAppNotifications, InAppNotificationType
+from notifications.models import InAppNotificationType
 
 
 class Command(BaseCommand):
@@ -23,7 +24,7 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
         for member in Member.objects.filter(network__network_type=5, state=Member.States.Active.value).exclude(
-                    member_role__role__slug='external').exclude(user__profile__timezone__isnull=True):
+                member_role__role__slug='external').exclude(user__profile__timezone__isnull=True):
             user = member.user
             profile = user.profile
             network = member.network
@@ -105,18 +106,14 @@ class Command(BaseCommand):
                             comment_text = \
                                 _("Good Bye! I worked for %(total_time)s today and I have completed following tasks:") \
                                 % {'total_time': total_time}
-                            # for todo in ToDo.objects.filter(uid__in=user_log.tasks_uids):
-                            #     if todo.status != ToDo.Status.CLOSED.value:
-                            #         todo.status = ToDo.Status.CLOSED.value
-                            #         todo.closed_date = datetime.datetime.now()
-                            #         todo.save()
-                            #         # user_log.tasks_uids.append(str(todo.uid))
-                            #         slug = 'closed-todo'
-                            #         validate_assign_reward.delay(
-                            #             instance_id=todo.uid, instance_type='Issue', slug=slug,
-                            #             user_id=todo.user_id, network_id=member.network.uid)
-
-                            #     comment_text += "\n • %s" % todo.title
+                            queryset = ToDo.all_objects.filter(
+                                network=network, open_date__lte=datetime.now()).filter(
+                                Q(assignee=user) | Q(assignee__isnull=True))
+                            queryset = queryset.filter(
+                                Q(uid__in=user_log.tasks_uids) |
+                                Q(closed_date__date=datetime.now().date()))
+                            for todo in queryset:
+                                comment_text += "\n • %s" % todo.title
                             user_log.save()
                             inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
                             if network.notification_settings != network.NotificationSettings.NONE.value:

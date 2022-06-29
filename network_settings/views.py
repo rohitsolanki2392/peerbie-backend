@@ -4,7 +4,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 from rest_framework import status
 
-from api.exceptions import ErrorBadRequest
+from api.exceptions import ErrorBadRequest, ErrorPermissions
 from api.views import BaseView
 
 from network_settings.forms import DepartmentForm
@@ -79,7 +79,7 @@ class NetworkServiceView(BaseView):
         service = get_object_or_404(Service, slug=slug)
         network = get_object_or_404(Network, pk=network_uid)
         if service not in network.service.all():
-            network.service.add(service)
+            raise ErrorPermissions("Sorry this service is not associated with the network")
 
         roles = self.data.get('roles', '')
         roles = Role.objects.filter(slug__in=roles.split(','))
@@ -126,7 +126,9 @@ class NetworkRoleView(BaseView):
         role = get_object_or_404(Role, slug=slug)
         network = get_object_or_404(Network, pk=network_uid)
         if role not in network.role.all():
-            network.role.add(role)
+            raise ErrorPermissions("Sorry this role is not associated with the network")
+
+            # network.role.add(role)
 
         services = self.data.get('roles', '')
         services = Service.objects.filter(slug__in=services.split(','))

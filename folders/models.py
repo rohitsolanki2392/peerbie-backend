@@ -184,7 +184,7 @@ class Folder(models.Model, CacheableMixin):
     def todos(self):
         # todo_uids = self.attachments.filter(
         #     content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        d = datetime.now() - timedelta(days=180)
+        d = datetime.now() - timedelta(days=90)
         queryset = ToDo.objects.filter(network=self.network, folder=self).filter(created__date__gte=d.date())
         return queryset.distinct()
 
@@ -206,7 +206,7 @@ class Folder(models.Model, CacheableMixin):
                 'closed_todos': self.todos.filter(status=ToDo.Status.CLOSED.value).count(),
                 'total_count': self.todos.count(),
                 'open_todos': self.todos.filter(status=ToDo.Status.OPEN.value).count()
-                }
+            }
             cache.set('%s-todos' % self.uid, count_dict, timeout=172800)
 
         return {
@@ -239,7 +239,6 @@ class Folder(models.Model, CacheableMixin):
             'visible': self.visible,
             'status_post': self.status_post,
         }
-        data.update(self.get_counts)
         return data
 
     @property

@@ -236,6 +236,9 @@ class ToDoListListView(BaseView):
                 collaboration = False
             data['collaboration'] = collaboration
             archived = data.get('archived', False)
+            name = data.get('name')
+            if ToDoList.objects.filter(name=name, network=network).exists():
+                raise ErrorBadRequest('ToDoList with same name exists')
             if archived in ['True', 'true', True, 1, '1']:
                 archived = True
             else:

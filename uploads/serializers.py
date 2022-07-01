@@ -12,7 +12,7 @@ class UploadSerializer(BaseModelSerializer):
         data = self._simplified(obj)
         return data
 
-    @cached
+    @cached(18000)
     def _simplified(self, obj):
         return {
             'url': obj.url,

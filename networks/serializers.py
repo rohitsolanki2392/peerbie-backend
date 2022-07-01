@@ -52,7 +52,8 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
                   'coverage', 'status_change_notification', 'quick_messages', 'city_id', 'reminder_settings')
 
     def get_logo(self, obj):
-        return UploadSerializer(obj.logo).data if obj.logo_id else None
+        # return UploadSerializer(obj.logo).data if obj.logo_id else None
+        return obj.get_logo()
 
     def get_muted(self, obj):
         if self.user and self.user.is_authenticated:
@@ -64,22 +65,28 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
             return None
 
     def get_active_members_count(self, obj):
-        return Member.objects.filter(network=obj, state=Member.States.Active.value).count()
+        return obj.get_active_members_count
 
     def get_pending_membership_count(self, obj):
-        return Member.objects.filter(
-            network=obj, state=Member.States.Pending.value).count()
+        return obj.get_pending_membership_count()
+
+    # def get_active_members_count(self, obj):
+    #     return Member.objects.filter(network=obj, state=Member.States.Active.value).count()
+    #
+    # def get_pending_membership_count(self, obj):
+    #     return Member.objects.filter(
+    #         network=obj, state=Member.States.Pending.value).count()
 
     def get_roles(self, obj):
-        roles = []
-        role_list = obj.roles.filter(type=Role.RoleTypes.MEMBER.value).values('slug', 'name', 'validation_method')
-        for role in role_list:
-            roles.append({
-                'slug': role['slug'],
-                'name': role['name'],
-                'validationMethod': role['validation_method']
-            })
-        return roles
+        # roles = []
+        # role_list = obj.roles.filter(type=Role.RoleTypes.MEMBER.value).values('slug', 'name', 'validation_method')
+        # for role in role_list:
+        #     roles.append({
+        #         'slug': role['slug'],
+        #         'name': role['name'],
+        #         'validationMethod': role['validation_method']
+        #     })
+        return obj.get_roles()
 
     def get_invite_only(self, obj):
         return obj.api_request_state == obj.ApiRequestStates.Invite_Only.value
@@ -94,32 +101,36 @@ class NetworkSerializer(serializers.ModelSerializer, BaseSerializer):
         return None
 
 
-class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
+class NetworkBaseSerializer(BaseModelSerializer):
 
-    android_app_url = serializers.CharField(source='and_app_url')
-    # logo = UploadSerializer()
-    logo = serializers.SerializerMethodField()
-    name = serializers.CharField(source='formatted_name')
-    invite_only = serializers.SerializerMethodField()
-    admin_username = serializers.CharField(source='admin.username')
-    roles = serializers.SerializerMethodField()
-    email = serializers.CharField(source='admin.email')
-    pending_membership_count = serializers.SerializerMethodField()
-    sub_type = serializers.CharField(source='get_sub_type')
-    active_members_count = serializers.SerializerMethodField()
-    city_name = serializers.SerializerMethodField()
-    subscription = serializers.SerializerMethodField()
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
 
-    class Meta:
-        model = Network
-        fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
-                  'invite_only', 'validation_value', 'admin_username', 'roles', 'share_url',
-                  'pending_membership_count', 'email', 'sub_type', 'active_members_count',
-                  'points_earning', 'privacy_settings', 'city_name', 'city_id', 'subscription',
-                  )
-
-    def __init__(self, *args, **kwargs):
-        super(NetworkBaseSerializer, self).__init__(*args, **kwargs)
+    @cached(timeout=21600)
+    def _simplified(self, obj):
+        return {
+            'uid': obj.uid,
+            'name': obj.name,
+            'logo': self.get_logo(obj),
+            'network_type': obj.network_type,
+            'android_app_url': obj.and_app_url,
+            'ios_app_url': obj.ios_app_url,
+            'invite_only': self.get_invite_only(obj),
+            'validation_value': obj.validation_value,
+            'admin_username': obj.admin.username,
+            'roles': self.get_roles(obj),
+            'share_url': obj.share_url,
+            'pending_membership_count': self.get_pending_membership_count(obj),
+            'email': obj.admin.email,
+            'sub_type': obj.sub_type,
+            'active_members_count': self.get_active_members_count(obj),
+            'points_earning': obj.points_earning,
+            'privacy_settings': obj.privacy_settings,
+            'city_name': self.get_city_name(obj),
+            'city_id': obj.city_id,
+            'subscription': self.get_subscription(obj)
+         }
 
     def get_city_name(self, obj):
         return obj.city.name if obj.city_id else None
@@ -146,28 +157,95 @@ class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
         }
 
     def get_logo(self, obj):
-        return UploadSerializer(obj.logo).data if obj.logo_id else None
+        return obj.get_logo()
 
     def get_invite_only(self, obj):
         return obj.api_request_state == obj.ApiRequestStates.Invite_Only.value
 
     def get_active_members_count(self, obj):
-        return Member.objects.filter(network=obj, state=Member.States.Active.value).count()
+        return obj.get_active_members_count
 
     def get_pending_membership_count(self, obj):
-        return Member.objects.filter(
-            network=obj, state=Member.States.Pending.value).count()
+        return obj.get_pending_membership_count()
 
     def get_roles(self, obj):
-        roles = []
-        role_list = obj.roles.filter(type=Role.RoleTypes.MEMBER.value).values('slug', 'name', 'validation_method')
-        for role in role_list:
-            roles.append({
-                'slug': role['slug'],
-                'name': role['name'],
-                'validationMethod': role['validation_method']
-            })
-        return roles
+        return obj.get_roles()
+
+#
+# class NetworkBaseSerializer(serializers.ModelSerializer, BaseSerializer):
+#
+#     android_app_url = serializers.CharField(source='and_app_url')
+#     # logo = UploadSerializer()
+#     logo = serializers.SerializerMethodField()
+#     name = serializers.CharField(source='formatted_name')
+#     invite_only = serializers.SerializerMethodField()
+#     admin_username = serializers.CharField(source='admin.username')
+#     roles = serializers.SerializerMethodField()
+#     email = serializers.CharField(source='admin.email')
+#     pending_membership_count = serializers.SerializerMethodField()
+#     sub_type = serializers.CharField(source='get_sub_type')
+#     active_members_count = serializers.SerializerMethodField()
+#     city_name = serializers.SerializerMethodField()
+#     subscription = serializers.SerializerMethodField()
+#
+#     class Meta:
+#         model = Network
+#         fields = ('uid', 'name', 'logo', 'network_type', 'android_app_url', 'ios_app_url',
+#                   'invite_only', 'validation_value', 'admin_username', 'roles', 'share_url',
+#                   'pending_membership_count', 'email', 'sub_type', 'active_members_count',
+#                   'points_earning', 'privacy_settings', 'city_name', 'city_id', 'subscription',
+#                   )
+#
+#     def __init__(self, *args, **kwargs):
+#         super(NetworkBaseSerializer, self).__init__(*args, **kwargs)
+#
+#     def get_city_name(self, obj):
+#         return obj.city.name if obj.city_id else None
+#
+#     def get_subscription(self, obj):
+#         current_plan = NetworkCurrentPlan.objects.filter(network=obj).first()
+#         if not current_plan:
+#             return {}
+#
+#         trial_end = 0
+#         if current_plan.subscription_template and current_plan.subscription_template.trial_period == 0:
+#             trial_end = 0
+#         if current_plan.trial_end:
+#             if current_plan.trial_end > datetime.now():
+#                 trial_end = (current_plan.trial_end - datetime.now()).days
+#
+#         return {
+#             'subscription_plan': current_plan.subscription_template.summarized
+#             if current_plan.subscription_template else None,
+#             'trial_end': trial_end,
+#             'cancel_at': current_plan.cancel_at,
+#             'purchased_plan': current_plan.subscription_created_date != current_plan.termination_request_date,
+#             'renewable_date': current_plan.get_renewable_date()
+#         }
+#
+#     def get_logo(self, obj):
+#         return UploadSerializer(obj.logo).data if obj.logo_id else None
+#
+#     def get_invite_only(self, obj):
+#         return obj.api_request_state == obj.ApiRequestStates.Invite_Only.value
+#
+#     def get_active_members_count(self, obj):
+#         return Member.objects.filter(network=obj, state=Member.States.Active.value).count()
+#
+#     def get_pending_membership_count(self, obj):
+#         return Member.objects.filter(
+#             network=obj, state=Member.States.Pending.value).count()
+#
+#     def get_roles(self, obj):
+#         roles = []
+#         role_list = obj.roles.filter(type=Role.RoleTypes.MEMBER.value).values('slug', 'name', 'validation_method')
+#         for role in role_list:
+#             roles.append({
+#                 'slug': role['slug'],
+#                 'name': role['name'],
+#                 'validationMethod': role['validation_method']
+#             })
+#         return roles
 
 
 class MemberListSerializer(BaseModelSerializer):

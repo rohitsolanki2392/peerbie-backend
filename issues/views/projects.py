@@ -78,9 +78,7 @@ class ProjectsListView(BaseView):
         queryset = projects.filter(network=network, visible_users__id=self.user.id)
         # author_queryset = queryset.filter(user=self.user)
 
-        if self.member:
-            member = self.member
-        elif Member.objects.filter(network=network, user=self.user).exists():
+        if not self.member and Member.objects.filter(network=network, user=self.user).exists():
             member = Member.objects.filter(network=network, user=self.user).first()
             self.member = member
         else:

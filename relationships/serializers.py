@@ -16,7 +16,7 @@ class RelationshipSerializer(serializers.ModelSerializer):
     state = serializers.SerializerMethodField()
     role = serializers.SerializerMethodField()
     my_todo_list_id = serializers.SerializerMethodField()
-    account_notification_count = serializers.SerializerMethodField()
+    # account_notification_count = serializers.SerializerMethodField()
     availability_status = serializers.SerializerMethodField()
     validation_method = serializers.SerializerMethodField()
     network = serializers.SerializerMethodField()
@@ -27,7 +27,7 @@ class RelationshipSerializer(serializers.ModelSerializer):
         model = Relationship
         fields = ('favorite_id', 'bio_line', 'uid', 'formatted_role', 'member_role',
                   'role_slug', 'member_type', 'visibility', 'state', 'role',
-                  'my_todo_list_id', 'account_notification_count', 'availability_status',
+                  'my_todo_list_id', 'availability_status',
                   'validation_method', 'network', 'user',
                   'my_relations'
                   )

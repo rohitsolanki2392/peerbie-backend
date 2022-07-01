@@ -196,7 +196,7 @@ class MemberListSerializer(BaseModelSerializer):
             'visibility': obj.visibility,
             'joined': obj.joined, 'paid': obj.paid,
             'activity_notification_count': obj.activity_notification_count,
-            'account_notification_count': obj.account_notification_count,
+            # 'account_notification_count': obj.account_notification_count,
             'privacy_settings': obj.privacy_settings,
         }
 

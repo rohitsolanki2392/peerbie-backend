@@ -34,7 +34,7 @@ class PostForm(forms.Form):
     rating = forms.IntegerField(
         initial=0, required=False, min_value=1, max_value=10)
     # pinned = forms.BooleanField(required=False, initial=False)
-    images = MultipleUploadField(max_uids=4, required=False)
+    images = MultipleUploadField(max_uids=10, required=False)
     channel = forms.CharField(required=False)
     network = forms.CharField(required=False)
     project = forms.CharField(required=False)
@@ -510,7 +510,7 @@ class PostChangeForm(PostForm):
     body = forms.CharField(widget=forms.Textarea, required=False)
     # content_type = forms.CharField(widget=forms.Textarea, required=False)
     # content_uid = forms.CharField(widget=forms.Textarea, required=False)
-    upload = MultipleUploadField(max_uids=1, required=False)
+    upload = MultipleUploadField(max_uids=10, required=False)
     body = forms.CharField(widget=forms.Textarea, required=False)
     state = forms.ChoiceField(
         choices=Post.States.as_user_friendly_slugs(),
@@ -524,7 +524,7 @@ class PostChangeForm(PostForm):
         min_value=-180.0, max_value=180.0, required=False)
     rating = forms.IntegerField(
         initial=0, required=False, min_value=1, max_value=10)
-    images = MultipleUploadField(max_uids=4, required=False)
+    images = MultipleUploadField(max_uids=10, required=False)
     channel = forms.CharField(required=False)
     shareable = forms.BooleanField(initial=True, required=False)
     commentable = forms.BooleanField(initial=True, required=False)

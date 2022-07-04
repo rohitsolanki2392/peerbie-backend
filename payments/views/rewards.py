@@ -42,28 +42,29 @@ class RewardTriggerListViewBase(BaseView):
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 
-    def post(self, request, network_uid):
-
-        # user_agent = request.META.get('HTTP_USER_AGENT', '')
-        data = request.POST.copy()
-        self.data = data
-        network = get_object_or_404(Network, pk=network_uid)
-
-        form = RewardTriggerForm(data)
-        roles = data.get('roles', '')
-        roles = Role.objects.filter(slug__in=roles.split(','))
-
-        if form.is_valid():
-            reward_trigger = form.save()
-            # reward_trigger.network_type = network.get_network_type
-            reward_trigger.save()
-            for role in roles:
-                reward_trigger.roles.add(role)
-            network.reward_trigger.add(reward_trigger)
-
-            return Response(RewardTriggerSerializer(instance=reward_trigger).data, status=status.HTTP_201_CREATED)
-        else:
-            raise ErrorBadRequest(form.errors)
+    # def post(self, request, network_uid):
+    #
+    #     # user_agent = request.META.get('HTTP_USER_AGENT', '')
+    #     data = request.POST.copy()
+    #     self.data = data
+    #     network = get_object_or_404(Network, pk=network_uid)
+    #     reward_
+    #
+    #     form = RewardTriggerForm(data)
+    #     roles = data.get('roles', '')
+    #     roles = Role.objects.filter(slug__in=roles.split(','))
+    #
+    #     if form.is_valid():
+    #         reward_trigger = form.save()
+    #         # reward_trigger.network_type = network.get_network_type
+    #         reward_trigger.save()
+    #         for role in roles:
+    #             reward_trigger.roles.add(role)
+    #         network.reward_trigger.add(reward_trigger)
+    #
+    #         return Response(RewardTriggerSerializer(instance=reward_trigger).data, status=status.HTTP_201_CREATED)
+    #     else:
+    #         raise ErrorBadRequest(form.errors)
 
 
 class RewardTriggerDetailView(BaseView):
@@ -90,17 +91,14 @@ class RewardTriggerDetailView(BaseView):
 
         reward_trigger = get_object_or_404(RewardTrigger, pk=reward_uid)
         network = get_object_or_404(Network, pk=network_uid)
-        if reward_trigger not in network.reward_trigger.all():
-            raise ErrorBadRequest()
-
-        form = RewardTriggerForm(self.data)
-        roles = self.data.get('roles', '')
-        roles = Role.objects.filter(slug__in=roles.split(','))
-
-        if form.is_valid():
-            reward_trigger = form.save()
-            # reward_trigger.network_type = network.get_network_type
+        reward_value = self.data.get('reward_value')
+        if reward_value:
+            network.reward_trigger.remove(reward_trigger)
+            reward_trigger.pk = None
+            reward_trigger.reward_value = reward_value
+            reward_trigger.template_master_id = reward_uid
             reward_trigger.save()
+
             for role in roles:
                 if role not in reward_trigger.roles.all():
                     reward_trigger.roles.add(role)

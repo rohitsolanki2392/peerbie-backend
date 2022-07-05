@@ -820,6 +820,24 @@ class InAppNotifications(gismodels.Model):
                     self.custom_privacy = getattr(self.content.folder, 'custom_privacy', None)
                 if not self.channel:
                     self.channel = getattr(self.content.folder, 'channel', None)
+            if getattr(self.content, 'product', None):
+                if not self.content_privacy:
+                    self.content_privacy = getattr(self.content.product, 'content_privacy', None)
+                if not self.role_details:
+                    self.role_details = getattr(self.content.product, 'role_details', None)
+                if not self.custom_privacy:
+                    self.custom_privacy = getattr(self.content.product, 'custom_privacy', None)
+                if not self.channel:
+                    self.channel = getattr(self.content.product, 'channel', None)
+            if getattr(self.content, 'project', None):
+                if not self.content_privacy:
+                    self.content_privacy = getattr(self.content.project, 'content_privacy', None)
+                if not self.role_details:
+                    self.role_details = getattr(self.content.project, 'role_details', None)
+                if not self.custom_privacy:
+                    self.custom_privacy = getattr(self.content.project, 'custom_privacy', None)
+                if not self.channel:
+                    self.channel = getattr(self.content.project, 'channel', None)
             if Member.objects.filter(network=self.network, user=self.user).exists():
                 member = Member.objects.filter(network=self.network, user=self.user).first()
                 if member.role and member.role.slug == 'external':

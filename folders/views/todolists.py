@@ -390,8 +390,10 @@ class ToDoListDetailView(BaseView):
         if not todolist:
             raise ErrorPermissions()
 
-        serializer = ToDoListSerializer(instance=todolist, user=self.user, network=todolist.network)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        data = ToDoListSerializer(instance=todolist, user=self.user, network=todolist.network).data
+        data['active_members'] = todolist.active_members
+        data['total_members'] = todolist.total_members
+        return Response(data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):
 

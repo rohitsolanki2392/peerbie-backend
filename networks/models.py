@@ -353,11 +353,11 @@ class Network(GeoObject, CacheableMixin):
         return Member.objects.filter(
             network=self, state=Member.States.Pending.value).count()
 
-    @cached(21600)
+    @cached(timeout=21600)
     def get_logo(self, obj):
         return UploadSerializer(obj.logo).data if obj.logo_id else None
 
-    @cached(21600)
+    @cached(timeout=21600)
     def get_roles(self):
         from network_settings.models import Role
         roles = []

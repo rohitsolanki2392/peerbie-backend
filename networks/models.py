@@ -349,6 +349,7 @@ class Network(GeoObject, CacheableMixin):
                 logo = media_url + 'media/work.jpeg'
         return logo
 
+    @property
     @cached
     def get_pending_membership_count(self):
         return Member.objects.filter(

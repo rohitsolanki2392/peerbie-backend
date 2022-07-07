@@ -26,7 +26,7 @@ class NetworkSerializer(BaseModelSerializer):
             'uid': obj.uid,
             'android_app_url': obj.and_app_url,
             'ios_app_url': obj.ios_app_url,
-            'logo': obj.get_logo(),
+            'logo': self.get_logo(obj),
             'network_type': obj.network_type,
             'list_locations': obj.list_locations,
             'ios_app_id': obj.ios_app_id,
@@ -98,7 +98,7 @@ class NetworkBaseSerializer(BaseModelSerializer):
         return {
             'uid': obj.uid,
             'name': obj.name,
-            'logo': obj.get_logo(),
+            'logo': self.get_logo(obj),
             'network_type': obj.network_type,
             'android_app_url': obj.and_app_url,
             'ios_app_url': obj.ios_app_url,

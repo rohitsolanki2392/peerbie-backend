@@ -349,6 +349,7 @@ class Network(GeoObject, CacheableMixin):
     def get_active_members_count(self):
         return Member.objects.filter(network=self, state=Member.States.Active.value).count()
 
+    @property
     @cached
     def get_pending_membership_count(self):
         return Member.objects.filter(

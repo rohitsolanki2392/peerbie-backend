@@ -325,6 +325,11 @@ class Network(GeoObject, CacheableMixin):
             return None
 
     @property
+    @cached
+    def get_active_members_count(self):
+        return Member.objects.filter(network=self, state=Member.States.Active.value).count()
+
+    @property
     def get_logo_url(self):
         media_url = settings.MEDIA_URL
         try:
@@ -343,11 +348,6 @@ class Network(GeoObject, CacheableMixin):
             elif self.network_type == 5:
                 logo = media_url + 'media/work.jpeg'
         return logo
-
-    @cached
-    @property
-    def get_active_members_count(self):
-        return Member.objects.filter(network=self, state=Member.States.Active.value).count()
 
     @cached
     def get_pending_membership_count(self):

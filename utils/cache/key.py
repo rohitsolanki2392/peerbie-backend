@@ -27,13 +27,8 @@ class Key(object):
         if version not in VERSIONS:
             raise ValueError("Invalid version")
 
-        ref_obj = None
         # Fix for serializer caching
         if not isinstance(obj, Model) and len(args) and isinstance(args[0], Model):
-            # try:
-            #     ref_obj = obj.network or args[0].network
-            # except:
-            #     pass
             obj = args[0]
 
         # Make sure we don't step into nonsense land
@@ -41,12 +36,6 @@ class Key(object):
             raise TypeError("`obj` must be an instance of a Django model")
 
         self._base = "%s:%s:%s:%s" % (version, obj._meta.app_label, obj._meta.object_name, obj.pk)
-
-        # if ref_obj:
-        #     self._base = "%s:%s" %(self._base, ref_obj.pk)
-
-        # if org_obj:
-        #     self._base = "%s:%s" % (org_obj.__class__.__name__, self._base)
 
         self._suffix = suffix
         self._suffix_key = "%s:%s" % (self._base, SUFFIX_KEY)
@@ -74,7 +63,8 @@ class Key(object):
         return set(cache.get(self._suffix_key, []))
 
     def save_suffixes(self, value):
-        cache.set(self._suffix_key, set(value))
+        """Cache the suffixes to 23 hours 59 sec"""
+        cache.set(self._suffix_key, set(value), timeout=82859)
 
     suffixes = property(load_suffixes, save_suffixes)
 

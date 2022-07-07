@@ -1,11 +1,18 @@
-from rest_framework import serializers
-
-from hashtags.models import HashTag
-from api.serializers import BaseSerializer
+from utils.cache.utils import cached
+from api.serializers import BaseModelSerializer
 
 
-class HashTagSerializer(serializers.ModelSerializer, BaseSerializer):
+class HashTagSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = HashTag
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'name': obj.name,
+            'network': obj.network_id
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)

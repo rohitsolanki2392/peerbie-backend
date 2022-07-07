@@ -3,13 +3,7 @@
 from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
-from generic.models import Rating, Comment, CommentAttachment, Flag, RSVP, \
-    Like, Share, Reminder, Request, Welcome, Invite, Follow, \
-    Purchase, Voucher, SectionAttachments
-# from hashtags.models import HashTag
-from network_settings.models import Location
-from networks.models import Member, Network
-from uploads.models import Upload
+from generic.models import  Comment, SectionAttachments
 from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
 from users.models import get_user_full_name
@@ -31,13 +25,25 @@ class GenericBaseSerializer(serializers.ModelSerializer, BaseSerializer):
     content = serializers.PrimaryKeyRelatedField(queryset=ContentType.objects.only('uid').all(), required=False)
 
 
-class RatingSerializer(serializers.ModelSerializer, BaseSerializer):
+class RatingSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Rating
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'network': obj.network_id,
+            'rating': obj.rating,
+            'uid': obj.uid,
+            'created': obj.created,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'user': obj.user.profile.get_full_name,
 
-    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.only('uid').all(), required=False)
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
 class CommentParentSerializer(BaseModelSerializer):
@@ -70,6 +76,7 @@ class CommentParentSerializer(BaseModelSerializer):
 
 class CommentSerializer(BaseModelSerializer):
 
+    @cached(timeout=600)
     def _summarized(self, obj):
         data = self._simplified(obj)
 
@@ -155,40 +162,111 @@ class CommentSerializer(BaseModelSerializer):
         }
 
 
-class FlagSerializer(serializers.ModelSerializer, BaseSerializer):
+class FlagSerializer(BaseModelSerializer):
 
-    reason = serializers.CharField()
-    text = serializers.CharField()
-    network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.only('uid').all(), required=False)
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'network': obj.network_id,
+            'reason': obj.reason,
+            'uid': obj.uid,
+            'created': obj.created,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'user': obj.user.profile.get_full_name,
+            'text': obj.text
 
-    class Meta:
-        model = Flag
-        fields = "__all__"
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
+
+class PurchaseSerializer(BaseModelSerializer):
+
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'network': obj.network_id,
+            'savings': obj.savings,
+            'uid': obj.uid,
+            'created': obj.created,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'user': obj.user.profile.get_full_name,
+            'total_spent': obj.total_spent,
+            'redemption_amount': obj.redemption_amount,
+            'at_location': obj.at_location,
+            'redeemed': obj.redeemed
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
-class PurchaseSerializer(serializers.ModelSerializer, BaseSerializer):
+class VoucherSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Purchase
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'network': obj.network_id,
+            'state': obj.state,
+            'savings': obj.savings,
+            'item_value': obj.item_value,
+            'quantity': obj.quantity,
+            'expires': obj.expires,
+            'used': obj.used,
+            'refunded': obj.refunded,
+            'code': obj.code,
+            'total_spent': obj.total_spent,
+            'gift_to_name': obj.gift_to_name,
+            'gift_to_email': obj.gift_to_email,
+            'gift_to_message': obj.gift_to_message,
+            'gift_delivery_method': obj.gift_delivery_method,
+            'item_type': obj.item_type,
+            'uid': obj.uid,
+            'created': obj.created,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'user': obj.user.profile.get_full_name,
+            'gift_flag': obj.gift_flag,
+            'gift_user': obj.gift_user
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
-class VoucherSerializer(serializers.ModelSerializer, BaseSerializer):
+class RSVPSerializer(BaseModelSerializerr):
 
-    class Meta:
-        model = Voucher
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'network': obj.network_id,
+            'savings': obj.savings,
+            'uid': obj.uid,
+            'created': obj.created,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'user': self.get_user(obj),
+            'total_spent': obj.total_spent,
+            'redemption_amount': obj.redemption_amount,
+            'at_location': obj.at_location,
+            'redeemed': obj.redeemed,
+            'attending': obj.attending,
 
 
-class RSVPSerializer(serializers.ModelSerializer, BaseSerializer):
+        }
+        return data
 
-    attending = serializers.IntegerField()
-    user = serializers.SerializerMethodField()
-    # network = serializers.PrimaryKeyRelatedField(queryset=Network.objects.all(), required=False)
-
-    class Meta:
-        model = RSVP
-        fields = "__all__"
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     @cached
     def get_user(self, obj):
@@ -197,14 +275,24 @@ class RSVPSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserSerializer(obj.user, network=network, user=obj.user).data
 
 
-class LikeSerializer(serializers.ModelSerializer, BaseSerializer):
+class LikeSerializer(BaseModelSerializer):
 
-    username = serializers.CharField(source='user.profile.get_full_name')
-    user = serializers.SerializerMethodField()
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'username': obj.user.profile.get_full_name,
+            'network': obj.network_id,
+            'uid': obj.uid,
+            'created': obj.created,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'user': self.get_user(obj),
+        }
+        return data
 
-    class Meta:
-        model = Like
-        fields = ('username', 'created', 'uid', 'user')
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     @cached
     def get_user(self, obj):
@@ -216,21 +304,49 @@ class LikeSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserSerializer(obj.user, network=network, user=obj.user, property='_summarized').data
 
 
-class ShareSerializer(serializers.ModelSerializer, BaseSerializer):
+class ShareSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Share
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'username': obj.user.profile.get_full_name,
+            'network': obj.network_id,
+            'uid': obj.uid,
+            'created': obj.created,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'short_url': obj.short_url,
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
-class ReminderSerializer(serializers.ModelSerializer, BaseSerializer):
+class ReminderSerializer(BaseModelSerializer):
 
-    event_reminder_option = serializers.SerializerMethodField()
-    reminder_option = serializers.SerializerMethodField()
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'username': obj.user.profile.get_full_name,
+            'event_reminder_option': self.get_event_reminder_option(obj),
+            'reminder_option': self.get_reminder_option(obj),
+            'network': obj.network_id,
+            'uid': obj.uid,
+            'created': obj.created,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'end': obj.end,
+            'repeat': obj.repeat,
+            'reminder_at': obj.reminder_at,
+            'user': obj.user_id
+        }
+        return data
 
-    class Meta:
-        model = Reminder
-        fields = "__all__"
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     def get_event_reminder_option(self, obj):
         if obj.event_reminder_option:
@@ -243,20 +359,54 @@ class ReminderSerializer(serializers.ModelSerializer, BaseSerializer):
         return None
 
 
-class RequestSerializer(serializers.ModelSerializer, BaseSerializer):
+class RequestSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Request
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'username': obj.user.profile.get_full_name,
+            'modified': obj.modified,
+            'state': obj.state,
+            'anonymous_requests': obj.anonymous_requests,
+            'network': obj.network_id,
+            'uid': obj.uid,
+            'created': obj.created,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'request_type': obj.request_type,
+            'user': self.get_user(obj),
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
+
+    @cached
+    def get_user(self, obj):
+        from users.serializers import UserSerializer
+        network = obj.post.network if getattr(obj, 'post', None) else getattr(obj.content, 'network', None)
+        if not network:
+            if getattr(obj.content, 'content', None) and getattr(obj.content.content, 'network', None):
+                network = obj.content.content.network
+        return UserSerializer(obj.user, network=network, user=obj.user, property='_summarized').data
 
 
-class WelcomeSerializer(serializers.ModelSerializer, BaseSerializer):
-    user = serializers.SerializerMethodField(method_name='get_user')
-    content_type = serializers.CharField(source='content_type.name')
+class WelcomeSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Welcome
-        fields = ['uid', 'content_type', 'content_uid', 'user']
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'user': self.get_user(obj),
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     @cached
     def get_user(self, obj):
@@ -264,11 +414,26 @@ class WelcomeSerializer(serializers.ModelSerializer, BaseSerializer):
         return UserSerializer(obj.user, network=self.network).data
 
 
-class InviteSerializer(serializers.ModelSerializer, BaseSerializer):
+class InviteSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Invite
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'created': obj.created,
+            'state': obj.state,
+            'method': obj.method,
+            'method_value': obj.method_value,
+            'context': obj.context,
+            'context_id': obj.context_id,
+            'user': obj.user_id,
+            'invited_user': obj.invited_user_id,
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
 class SectionSerializer(BaseModelSerializer):
@@ -314,26 +479,41 @@ class SectionSerializer(BaseModelSerializer):
         return UserSerializer(obj.user, network=obj.network).data
 
 
-class FollowSerializer(serializers.ModelSerializer, BaseSerializer):
+class FollowSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Follow
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'content_type': obj.content_type,
+            'content_uid': obj.content_uid,
+            'network': obj.network_id,
+            'user': obj.user_id,
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
-class CommentAttachmentSerializer(GenericBaseSerializer, BaseSerializer):
+class CommentAttachmentSerializer(BaseModelSerializer):
 
-    uid = serializers.UUIDField()
-    comment = serializers.PrimaryKeyRelatedField(queryset=Comment.objects.only('uid').all(), required=False)
-    type = serializers.IntegerField()
-    upload = serializers.PrimaryKeyRelatedField(queryset=Upload.objects.only('uid').all(), required=False)
-    url = serializers.URLField()
-    pdf = serializers.FileField()
-    preview = serializers.CharField()
-    location = serializers.PrimaryKeyRelatedField(queryset=Location.objects.only('uid').all(), required=False)
-    member = serializers.PrimaryKeyRelatedField(queryset=Member.objects.only('uid').all(), required=False)
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'comment': obj.comment_id,
+            'type': obj.type,
+            'upload': obj.upload.uid if obj.upload else None,
+            'url': obj.url,
+            'preview': obj.preview,
+            'location': obj.location_id if obj.location else None,
+            'member': obj.member_id if obj.member else None,
 
-    class Meta:
-        """Defining serializer meta data."""
-        fields = ('uid', 'created', 'username')
-        model = CommentAttachment
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)

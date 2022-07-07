@@ -110,7 +110,7 @@ class NetworkBaseSerializer(BaseModelSerializer):
             'pending_membership_count': obj.get_pending_membership_count(),
             'email': obj.admin.email,
             'sub_type': obj.sub_type,
-            'active_members_count': obj.get_active_members_count(),
+            'active_members_count': obj.get_active_members_count,
             'points_earning': obj.points_earning,
             'privacy_settings': obj.privacy_settings,
             'city_name': obj.city.name if obj.city_id else None,

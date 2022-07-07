@@ -344,6 +344,7 @@ class Network(GeoObject, CacheableMixin):
                 logo = media_url + 'media/work.jpeg'
         return logo
 
+    @property
     @cached
     def get_active_members_count(self):
         return Member.objects.filter(network=self, state=Member.States.Active.value).count()

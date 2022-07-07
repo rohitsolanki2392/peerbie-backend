@@ -135,10 +135,20 @@ class CitySerializer(BaseModelSerializer):
 #         fields = '__all__'
 
 
-class LocaleSerializer(serializers.ModelSerializer):
+class LocaleSerializer(BaseModelSerializer):
 
-    class Meta:
-        """Defining serializer meta data."""
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
 
-        model = Locale
-        fields = '__all__'
+    @cached
+    def _simplified(self, obj):
+        return {
+            "id": obj.id,
+            "name": obj.name,
+            "code": obj.code,
+            "lcid": obj.lcid,
+            "codepage": obj.codepage,
+            "support": obj.support,
+            "closest": obj.closest_id,
+        }

@@ -1,33 +1,34 @@
-
-from rest_framework import serializers
-
-from notifications.models import UserNotification, InAppNotifications, UserNetworkNotificationSetting,\
-    UserContentNotification, InAppNotificationType
+from notifications.models import InAppNotifications, InAppNotificationType
 from users.serializers import UserSerializer
 from users.models import get_user_full_name
 from folders.models import ToDoList
 from issues.models import ToDo
 from utils.cache.utils import cached
-from api.serializers import BaseSerializer, BaseModelSerializer
+from api.serializers import BaseModelSerializer
 
 
-class UserNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
-
-    user = serializers.CharField(source='user.profile.get_full_name')
-    notification_type = serializers.CharField(source='get_notification_type')
-    muted_user = serializers.SerializerMethodField(method_name='get_muted_user')
-    muted_content = serializers.CharField(source='get_content_serializer')
-    mute_uid = serializers.CharField(source='uid')
-
-    class Meta:
-        """Defining serializer meta data."""
-
-        model = UserNotification
-        fields = ('uid', 'user', 'mute_period', 'mute_uid', 'notification_method',
-                  'notification_type', 'muted_user', 'muted_content')
+class UserNotificationSerializer(BaseModelSerializer):
 
     def get_muted_user(self, obj):
         return get_user_full_name(obj.muted_user) if obj.muted_user else None
+
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'user': obj.user.profile.get_full_name,
+            'mute_period': obj.mute_period,
+            'mute_uid': obj.uid,
+            'notification_method': obj.notification_method,
+            'notification_type': obj.get_notification_type,
+            'muted_user': self.get_muted_user(obj),
+            'muted_content': obj.get_content_serializer,
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
 class InAppNotificationSerializer(BaseModelSerializer):
@@ -112,19 +113,45 @@ class InAppNotificationSerializer(BaseModelSerializer):
         return None
 
 
-class UserNetworkNotificationSettingSerializer(serializers.ModelSerializer, BaseSerializer):
+class UserNetworkNotificationSettingSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = UserNetworkNotificationSetting
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'created': obj.created,
+            'mute_period': obj.mute_period,
+            'mute_from': obj.mute_from,
+            'notification_type': obj.notification_type,
+            'user': obj.user_id,
+            'network': obj.network_id
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
-class UserContentNotificationSerializer(serializers.ModelSerializer, BaseSerializer):
+class UserContentNotificationSerializer(BaseModelSerializer):
     """docstring for UserContentNotificationSerializer"""
 
-    class Meta:
-        model = UserContentNotification
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'created': obj.created,
+            'network': obj.network_id,
+            'content_uid': obj.content_uid,
+            'user': obj.user_id,
+            'content_type': obj.content_type
+
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
 class NetworkInAppNotificationSerializer(InAppNotificationSerializer):

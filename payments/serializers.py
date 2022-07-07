@@ -1,29 +1,36 @@
 import json
-from datetime import datetime, timedelta
-
-from rest_framework import serializers
+from datetime import datetime
 
 from networks.serializers import NetworkBaseSerializer
-from payments.models import Transaction, NetworkCurrentPlan, RewardTrigger
 from users.serializers import UserSerializer
-from api.serializers import BaseSerializer, BaseModelSerializer
+from api.serializers import BaseModelSerializer
 from utils.cache.utils import cached
-# from networks.models import Member
 
 
-class TransactionSerializer(serializers.ModelSerializer, BaseSerializer):
-    user = serializers.SerializerMethodField()
-    network = serializers.SerializerMethodField()
-    subscription_plan = serializers.SerializerMethodField()
-    state = serializers.CharField(source='get_state_display')
-    subscription_stripe_data = serializers.SerializerMethodField()
-    action = serializers.CharField(source='action_string')
+class TransactionSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Transaction
-        fields = ('uid', 'amount', 'user', 'state', 'status',
-                  'start_date', 'renewable_date', 'number_of_seats', 'network', 'subscription_plan',
-                  'subscription_stripe_data', 'action')
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'name': obj.name,
+            'network': self.get_network(obj),
+            'amount': obj.amount,
+            'state': obj.get_state_display,
+            'status': obj.status,
+            'start_date': obj.start_date,
+            'renewable_date': obj.renewable_date,
+            'number_of_seats': obj.number_of_seats,
+            'subscription_plan': self.get_subscription_plan(obj),
+            'subscription_stripe_data': self.get_subscription_stripe_data(obj),
+            'action': obj.action_string,
+            'user': self.get_user(obj),
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     def get_user(self, obj):
         return UserSerializer(instance=obj.user, network=obj.network, context={'network': obj.network}).data
@@ -45,21 +52,28 @@ class TransactionSerializer(serializers.ModelSerializer, BaseSerializer):
             return obj.stripe_response_details
 
 
-class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerializer):
-    network = serializers.SerializerMethodField()
-    subscription_plan = serializers.SerializerMethodField()
-    trial_end = serializers.SerializerMethodField()
-    cancel_at = serializers.SerializerMethodField()
-    purchased_plan = serializers.SerializerMethodField()
-    renewable_date = serializers.SerializerMethodField()
-    # subscription_stripe_data = serializers.SerializerMethodField()
-    status = serializers.SerializerMethodField()
+class CurrentPlanSerializerForNormalUser(BaseModelSerializer):
 
-    class Meta:
-        model = NetworkCurrentPlan
-        fields = ('uid', 'start_date', 'renewable_date', 'network', 'number_of_seats',
-                  'subscription_plan', 'trial_end', 'cancel_at', 'purchased_plan',
-                  'status', 'source')
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'start_date': obj.start_date,
+            'renewable_date': self.get_renewable_date(obj),
+            'network': self.get_network(obj),
+            'number_of_seats': obj.number_of_seats,
+            'subscription_plan': self.get_subscription_plan(obj),
+            'trial_end': self.get_trial_end(obj),
+            'cancel_at': self.get_cancel_at(obj),
+            'purchased_plan': self.get_subscription_plan(obj),
+            'status': self.get_status(obj),
+            'source': obj.source
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     def get_network(self, obj):
         if obj.network_id:
@@ -98,29 +112,35 @@ class CurrentPlanSerializerForNormalUser(serializers.ModelSerializer, BaseSerial
         return data.get('status')
 
 
-class CurrentPlanSerializer(serializers.ModelSerializer, BaseSerializer):
-    user = serializers.SerializerMethodField()
-    network = serializers.SerializerMethodField()
-    subscription_plan = serializers.SerializerMethodField()
-    trial_end = serializers.SerializerMethodField()
-    subscription_stripe_data = serializers.SerializerMethodField()
-    invoice = serializers.SerializerMethodField()
-    is_cancelled = serializers.SerializerMethodField()
-    canceled_at = serializers.SerializerMethodField()
-    cancel_at = serializers.SerializerMethodField()
-    renewable_date = serializers.SerializerMethodField()
-    cancelled = serializers.SerializerMethodField()
-    payment_method = serializers.SerializerMethodField()
-    purchased_plan = serializers.SerializerMethodField()
-    status = serializers.SerializerMethodField()
+class CurrentPlanSerializer(BaseModelSerializer):
 
-    # state = serializers.CharField(source='get_state_display')
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'user': self.get_user(obj),
+            'start_date': obj.start_date,
+            'renewable_date': self.get_renewable_date(obj),
+            'network': self.get_network(obj),
+            'number_of_seats': obj.number_of_seats,
+            'subscription_plan': self.get_subscription_plan(obj),
+            'trial_end': self.get_trial_end(obj),
+            'cancel_at': self.get_cancel_at(obj),
+            'cancelled': self.get_cancelled(obj),
+            'is_cancelled': self.get_is_cancelled(obj),
+            'payment_method': self.get_payment_method(obj),
+            'purchased_plan': self.get_subscription_plan(obj),
+            'status': self.get_status(obj),
+            'source': obj.source,
+            'invoice': self.get_invoice(obj),
+            'subscription_stripe_data': self.get_subscription_stripe_data(obj),
 
-    class Meta:
-        model = NetworkCurrentPlan
-        fields = ('uid', 'user', 'start_date', 'renewable_date', 'number_of_seats', 'network', 'source',
-                  'subscription_plan', 'trial_end', 'invoice', 'cancelled', 'canceled_at', 'is_cancelled',
-                  'payment_method', 'cancel_at', 'subscription_stripe_data', 'purchased_plan', 'status')
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     def get_renewable_date(self, obj):
         return obj.get_renewable_date()
@@ -226,57 +246,43 @@ class NetworkRewardSerializer(BaseModelSerializer):
         return obj.get_previous_rank(self.filter_by, self.year)
 
 
-# class NetworkRewardSerializer(serializers.ModelSerializer, BaseSerializer):
-#     points = serializers.SerializerMethodField()
-#     images = ImageSerializer(source='user.profile.images', many=True, read_only=True)
-#     username = serializers.CharField(source='user.username')
-#     first_name = serializers.CharField(source='user.first_name')
-#     last_name = serializers.CharField(source='user.last_name')
-#     user_id = serializers.CharField(source='user.id')
-#     name = serializers.CharField(source='user.profile.get_full_name', read_only=True)
-#     primary_role = serializers.CharField(source='get_primary_role')
-#     formatted_role = serializers.CharField(source='get_formatted_role')
-#     starting_point = serializers.SerializerMethodField()
-#     current_rank = serializers.SerializerMethodField()
-#     previous_rank = serializers.SerializerMethodField()
-#
-#     def __init__(self, *args, **kwargs):
-#         self.network = kwargs.pop('network', None)
-#         self.user = kwargs.pop('user', None)
-#         request_data = kwargs.pop('request_data', {})
-#         self.filter_by = request_data.get('filter_by', 'Daily')
-#         self.year = request_data.get('year', None)
-#         super(NetworkRewardSerializer, self).__init__(*args, **kwargs)
-#
-#     class Meta:
-#         from networks.models import Member
-#         """Defining serializer meta data."""
-#         model = Member
-#         fields = ['points', 'username', 'first_name', 'last_name', 'user_id', 'formatted_role',
-#                   'starting_point', 'name', 'primary_role', 'formatted_role', 'images',
-#                   'current_rank', 'previous_rank'
-#                   ]
-#
-#     def get_points(self, obj):
-#         starting_point, points = obj.get_points(self.filter_by, self.year)
-#         return points
-#
-#     def get_starting_point(self, obj):
-#         starting_point, points = obj.get_points(self.filter_by, self.year)
-#         return starting_point
-#
-#     def get_current_rank(self, obj):
-#         return obj.get_current_rank(self.filter_by, self.year)
-#
-#     def get_previous_rank(self, obj):
-#         return obj.get_previous_rank(self.filter_by, self.year)
+class RewardTriggerSerializer(BaseModelSerializer):
 
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'trigger_type': obj.trigger_type,
+            'quick_action': obj.quick_action,
+            'quick_action_points': obj.quick_action_points,
+            'quick_action_time_minutes': obj.quick_action_time_minutes,
+            'template_master': obj.template_master_id,
+            'image': obj.image,
+            'role': obj.role,
+            'uid': obj.uid,
+            'member_message': obj.member_message,
+            'network': obj.network_id,
+            'title': obj.title,
+            'slug': obj.slug,
+            'member_limit': obj.member_limit,
+            'total_quantity': obj.total_quantity,
+            'notifications_enabled': obj.notifications_enabled,
+            'active': obj.active,
+            'trigger': obj.trigger,
+            'count': obj.count,
+            'period': obj.period,
+            'reward_type': obj.reward_type,
+            'reward_value': obj.reward_value,
+            'context': obj.context,
+            'context_uid': obj.context_uid,
+            'fine_print': obj.fine_print,
+            'instruction': obj.instruction,
 
-class RewardTriggerSerializer(serializers.ModelSerializer, BaseSerializer):
+        }
+        return data
 
-    class Meta:
-        model = RewardTrigger
-        fields = "__all__"
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
 class NetworkMemberRewardSerializer(BaseModelSerializer):
@@ -290,7 +296,8 @@ class NetworkMemberRewardSerializer(BaseModelSerializer):
         self.query_set = kwargs.pop('queryset', {})
         try:
             self.query_set = self.query_set.values_list('uid', flat=True)
-        except:
+        except Exception as e:
+            print(e)
             self.query_set = None
 
         super(NetworkMemberRewardSerializer, self).__init__(*args, **kwargs)

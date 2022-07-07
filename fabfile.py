@@ -132,7 +132,7 @@ def migrate():
 
 
 # Restrict the function to the 'application' role
-@parallel
+#@parallel
 @roles('production')
 def prod_deploy():
     production()
@@ -146,7 +146,7 @@ def prod_deploy():
         run('python manage.py migrate')
     production_restart()
 
-@parallel
+#@parallel
 @roles('staging')
 def staging_deploy():
     staging()

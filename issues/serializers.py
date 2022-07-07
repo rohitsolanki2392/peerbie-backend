@@ -50,9 +50,9 @@ class ProductSerializer(BaseModelSerializer):
         data = {
             'uid': obj.uid,
             'custom_privacy': obj.formatted_custom_privacy,
-            'user': self.get_user(obj)
+            'user': self.get_user(obj),
             'name': obj.name,
-            'slug': obj.slug
+            'slug': obj.slug,
             'channel': obj.get_channel,
             'total_count': self.get_total_count(obj),
             'created': obj.created,
@@ -86,9 +86,9 @@ class ProjectSerializer(BaseModelSerializer):
         data = {
             'uid': obj.uid,
             'custom_privacy': obj.formatted_custom_privacy,
-            'user': self.get_user(obj)
+            'user': self.get_user(obj),
             'name': obj.name,
-            'slug': obj.slug
+            'slug': obj.slug,
             'channel': obj.get_channel,
             'open_count': self.get_open_count(obj),
             'total_count': self.get_total_count(obj),

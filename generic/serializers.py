@@ -242,7 +242,7 @@ class VoucherSerializer(BaseModelSerializer):
         return self._summarized(obj)
 
 
-class RSVPSerializer(BaseModelSerializerr):
+class RSVPSerializer(BaseModelSerializer):
 
     @cached(timeout=600)
     def _summarized(self, obj):

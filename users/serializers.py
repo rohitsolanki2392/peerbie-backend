@@ -89,7 +89,7 @@ class ProfileSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = {
             'id': obj.id,
-            'name': obj.name,
+            'name': obj.get_full_name,
             'username': obj.user.username,
             'user_id': obj.get_userid,
             'mute_settings': self.get_mutesettings(obj),

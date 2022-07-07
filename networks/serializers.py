@@ -86,6 +86,9 @@ class NetworkSerializer(BaseModelSerializer):
             return membership['uid'] if membership else None
         return None
 
+    def get_logo(self, obj):
+        return UploadSerializer(obj.logo).data if obj.logo_id else None
+
 
 class NetworkBaseSerializer(BaseModelSerializer):
 
@@ -138,6 +141,9 @@ class NetworkBaseSerializer(BaseModelSerializer):
             'purchased_plan': current_plan.subscription_created_date != current_plan.termination_request_date,
             'renewable_date': current_plan.get_renewable_date()
         }
+
+    def get_logo(self, obj):
+        return UploadSerializer(obj.logo).data if obj.logo_id else None
 
 
 class MemberListSerializer(BaseModelSerializer):

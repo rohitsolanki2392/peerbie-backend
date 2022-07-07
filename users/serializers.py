@@ -91,7 +91,7 @@ class ProfileSerializer(BaseModelSerializer):
             'id': obj.id,
             'name': obj.get_full_name,
             'username': obj.user.username,
-            'user_id': obj.get_userid,
+            'user_id': obj.user_id,
             'mute_settings': self.get_mutesettings(obj),
             'daily_digest_settings': self.get_dailydigestsettings(obj),
             'contacts_mute': self.get_contactsmute(obj),

@@ -349,14 +349,15 @@ class Network(GeoObject, CacheableMixin):
                 logo = media_url + 'media/work.jpeg'
         return logo
 
+    @property
     @cached
     def get_pending_membership_count(self):
         return Member.objects.filter(
             network=self, state=Member.States.Pending.value).count()
 
     @cached(timeout=21600)
-    def get_logo(self, obj):
-        return UploadSerializer(obj.logo).data if obj.logo_id else None
+    def get_logo(self):
+        return UploadSerializer(self.logo).data if self.logo_id else None
 
     @cached(timeout=21600)
     def get_roles(self):

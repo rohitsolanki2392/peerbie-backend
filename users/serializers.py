@@ -5,13 +5,9 @@ from validate_email import validate_email
 
 from django.conf import settings
 from django.utils.translation import ugettext as _
+from users.models import Tag
 
-# from uploads.models import Upload
-from users.models import Profile, UserAddress, ContactInformation, Tag
-
-from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
-# from rest_framework.exceptions import PermissionDenied
 from networks.models import Member
 
 from geo.serializers import AddressSerializer, CountrySerializer
@@ -65,81 +61,71 @@ class AuthTokenRefreshSerializer(TokenRefreshSerializer):
         return data
 
 
-class UserAddressSerializer(serializers.ModelSerializer):
+class UserAddressSerializer(BaseModelSerializer):
 
-    # address = AddressSerializer()
-    address = serializers.SerializerMethodField()
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'address': self.get_address(obj),
+            'start': obj.start,
+            'end': obj.end,
+            'current': obj.current
+        }
+        return data
 
-    class Meta:
-        """Defining serializer meta data."""
-
-        model = UserAddress
-        exclude = ('network', )
-
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(UserAddressSerializer, self).__init__(*args, **kwargs)
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     def get_address(self, obj):
         return AddressSerializer(obj.address).data if obj.address_id else None
 
 
-class ProfileSerializer(serializers.ModelSerializer):
+class ProfileSerializer(BaseModelSerializer):
     """Serializer of Device data, entered when a device first registered."""
 
-    name = serializers.SerializerMethodField()
-    username = serializers.CharField(source='user.username')
-    userId = serializers.SerializerMethodField(method_name='get_userid')
-    muteSettings = serializers.SerializerMethodField(method_name='get_mutesettings')
-    dailyDigestSettings = serializers.SerializerMethodField(method_name='get_dailydigestsettings')
-    contactsMute = serializers.SerializerMethodField(method_name='get_contactsmute')
-    tags = serializers.SerializerMethodField()
-    postsLastSeen = serializers.CharField(source='posts_last_seen')
-    zoom_linked = serializers.SerializerMethodField()
-    zoom_expires = serializers.SerializerMethodField()
-    dateJoined = serializers.CharField(source='user.date_joined')
-    commentCount = serializers.SerializerMethodField(method_name='get_commentcount')
-    postCount = serializers.SerializerMethodField(method_name='get_postcount')
-    rsvpCount = serializers.SerializerMethodField(method_name='get_rsvpcount')
-    flagCount = serializers.SerializerMethodField(method_name='get_flagcount')
-    # purchaseCount = serializers.SerializerMethodField()
-    # availableVoucherCount = serializers.SerializerMethodField()
-    membershipCount = serializers.CharField(source='get_membership_count')
-    # voucherCount = serializers.SerializerMethodField()
-    # images = UploadSerializer(many=True, read_only=True)
-    images = serializers.SerializerMethodField(method_name='get_images')
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'id': obj.id,
+            'name': obj.name,
+            'username': obj.user.username,
+            'user_id': obj.get_userid,
+            'mute_settings': self.get_mutesettings(obj),
+            'daily_digest_settings': self.get_dailydigestsettings(obj),
+            'contacts_mute': self.get_contactsmute(obj),
+            'tags': self.get_tags(obj),
+            'posts_last_seen': obj.posts_last_seen,
+            'zoom_linked': obj.zoom_linked,
+            'zoom_expires': obj.zoom_expires,
+            'date_joined': obj.user.date_joined,
+            'comment_count': self.get_commentcount(obj),
+            'post_count': self.get_postcount(obj),
+            'rsvp_count': self.get_rsvpcount(obj),
+            'flag_count': self.get_flagcount(obj),
+            'membership_count': obj.get_membership_count,
+            'images': self.get_images(obj),
+            'country': self.get_country(obj),
+            'current_location': obj.current_location,
+            'hometown_location': obj.hometown_location,
+            'phone_number': obj.phone_number,
+            'unread_in_app_notifications_count': self.get_unreadinappnotificationscount(obj),
+            'first_name': obj.user.first_name,
+            'last_name': obj.user.last_name,
+            'email': obj.user.email,
+            'muted': self.get_muted(obj),
+            'gender': obj.gender,
+            'dob': obj.dob,
+            'availability_status': obj.availability_status,
+            'timezone': obj.timezone,
+            'email_verified': obj.email_verified,
+        }
+        return data
 
-    country = serializers.SerializerMethodField(method_name='get_country')
-
-    # country = CountrySerializer()
-    # galleryCount = serializers.SerializerMethodField()
-    currentLocation = UserAddressSerializer(source='current_location')
-    hometownLocation = UserAddressSerializer(source='hometown_location')
-    # availabilityStatus = serializers.CharField(source='availability_status')
-    # availabilityStatusChoices = serializers.CharField(source='availability_status_choices')
-    phoneNumber = serializers.CharField(source='phone_number')
-    unreadInAppNotificationsCount = serializers.SerializerMethodField(method_name='get_unreadinappnotificationscount')
-    firstName = serializers.CharField(source='user.first_name')
-    lastName = serializers.CharField(source='user.last_name')
-    email = serializers.CharField(source='user.email')
-    muted = serializers.SerializerMethodField()
-
-    @property
-    def get_recent_author_image(self):
-        if self.image:
-            return  # self.image.simplified
-        return None
-
-    class Meta:
-        """Defining serializer meta data."""
-
-        model = Profile
-        exclude = ('posts_last_seen', 'user_platform', 'modified',
-                   'startup_uid', 'phone_number', 'last_seen', 'point',
-                   'zoom_token', 'zoom_user_id', 'zoom_acc_id', 'user', 'contact', 'image',
-                   'city', 'startup_type', 'language',
-                   'current_location', 'hometown_location')
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     def get_images(self, obj):
         return UploadSerializer(obj.images.all(), many=True).data if obj.images.exists() else None
@@ -203,30 +189,45 @@ class ProfileSerializer(serializers.ModelSerializer):
         return obj.user.user_notification.first().uid if obj.user.user_notification.exists() else None
 
 
-class ContactInformationSerializer(serializers.ModelSerializer):
+class ContactInformationSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = ContactInformation
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'source': obj.source,
+            'first_name': obj.first_name,
+            'last_name': obj.last_name,
+            'phone1': obj.phone1,
+            'phone2': obj.phone2,
+            'mobile': obj.mobile,
+            'pobox': obj.pobox,
+            'email': obj.email,
+            'work_phone': obj.work_phone,
+            'work_email': obj.work_email,
+            'user': obj.user_id
+        }
+        return data
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        self.member = kwargs.pop('member', None)
-
-        super(ContactInformationSerializer, self).__init__(*args, **kwargs)
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
-class TagSerializer(serializers.ModelSerializer):
+class TagSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Tag
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'label': obj.label,
+            'user': obj.user_id
+        }
+        return data
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.user = kwargs.pop('user', None)
-        super(TagSerializer, self).__init__(*args, **kwargs)
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
 # class ImageSerializer(serializers.ModelSerializer):

@@ -23,7 +23,6 @@ class ProductBaseSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -38,7 +37,6 @@ class ProjectBaseSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 

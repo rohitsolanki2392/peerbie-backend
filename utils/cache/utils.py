@@ -54,7 +54,7 @@ def exists(obj):
 #
 
 
-def cached(func=None, timeout=300, version=1):
+def cached(func=None, timeout=900, version=1):
     """
     Decorates a method or property in a model to automatically perform caching
     of the results.

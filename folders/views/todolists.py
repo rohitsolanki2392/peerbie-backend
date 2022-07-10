@@ -16,7 +16,7 @@ from api.views import BaseView
 
 from ..models import ToDoList, Folder
 from ..forms import FolderForm
-from ..serializers import ToDoListSerializer
+from ..serializers import ToDoListSerializer, UserToDoListSerializer
 
 from notifications.models import InAppNotificationType, InAppNotifications
 from networks.models import Member, Network, Channel, ChannelMember
@@ -236,6 +236,9 @@ class ToDoListListView(BaseView):
                 collaboration = False
             data['collaboration'] = collaboration
             archived = data.get('archived', False)
+            name = data.get('name')
+            if ToDoList.objects.filter(name=name, network=network).exists():
+                raise ErrorBadRequest('ToDoList with same name exists')
             if archived in ['True', 'true', True, 1, '1']:
                 archived = True
             else:
@@ -387,8 +390,10 @@ class ToDoListDetailView(BaseView):
         if not todolist:
             raise ErrorPermissions()
 
-        serializer = ToDoListSerializer(instance=todolist, user=self.user, network=todolist.network)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        data = ToDoListSerializer(instance=todolist, user=self.user, network=todolist.network).data
+        data['active_members'] = todolist.active_members
+        data['total_members'] = todolist.total_members
+        return Response(data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):
 
@@ -492,7 +497,7 @@ class ToDoListForUserListView(BaseView):
 
     """
 
-    serializer_class = ToDoListSerializer
+    serializer_class = UserToDoListSerializer
 
     def get(self, request, username):
         user = get_object_or_404(User.objects.only('id', 'username'), username=username)

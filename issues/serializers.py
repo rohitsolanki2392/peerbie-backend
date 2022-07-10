@@ -18,6 +18,20 @@ from api.serializers import BaseSerializer, BaseModelSerializer
 from folders.models import ToDoList
 
 
+class ProductBaseSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Product
+        fields = ('name', 'slug')
+
+
+class ProjectBaseSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Project
+        fields = ('name', 'slug')
+
+
 class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
 
     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')

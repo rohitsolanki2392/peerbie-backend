@@ -112,6 +112,9 @@ class ChannelListView(BaseView):
         if 'access' in self.data and self.data['access'] == 4:
             if self.user != network.admin:
                 raise ErrorPermissions()
+        name = self.data.get('name')
+        if Channel.objects.filter(name=name, network=network).exists():
+            raise ErrorBadRequest('Channel with same name already exists')
         form = ChannelForm(self.data)
         archived = self.data.get('archived', False)
 

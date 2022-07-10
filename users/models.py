@@ -451,7 +451,6 @@ class Profile(models.Model, CacheableMixin):
         self.last_sent_activity_mail = self.promo_conditions_in_order[index]
         self.save()
         email = self.user.email
-        print(email, self.promo_conditions_in_order[index], 'email/promo_{0}.html'.format(index + 1))
         from users.tasks import send_no_activity_email
         send_no_activity_email(
             content={'subject': mail_subjects[index],
@@ -490,13 +489,6 @@ class Profile(models.Model, CacheableMixin):
         except:
             pass
         return locale
-
-    @property
-    def active_bookmarks(self):
-        from generic.models import Bookmark
-        from posts.models import Post
-        return Bookmark.objects.filter(user=self.user). \
-            filter(content_uid__in=Post.objects.filter(ends__gt=datetime.utcnow()))
 
     @property
     def follows(self):

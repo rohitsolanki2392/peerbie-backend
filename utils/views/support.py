@@ -214,8 +214,8 @@ class SupportView(generics.GenericAPIView):
 
     @section
     def Services(self):
-        from network_settings.models import Service
-        return {"services": [{"name": i.name, "slug": i.slug} for i in Service.objects.all()]}
+        # from network_settings.models import Service
+        return {"services": []}
 
     @section
     def ToDoStatus(self):

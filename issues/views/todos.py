@@ -812,7 +812,7 @@ class ToDoDetailView(ToDoListView):
                 else:
                     form.save_attachment(todo, attachment_type)
             update_todo_relations.delay(todo_uid, image_saved, attachment_type, str(member.uid))
-
+            todo.delete_from_cache()
             serializer = ToDoSerializer(instance=todo)
 
             return Response(serializer.data, status=status.HTTP_200_OK)

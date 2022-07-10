@@ -127,16 +127,39 @@ class FolderListSerializer(BaseModelSerializer):
                 }
 
 
-class ToDoListSerializer(BaseModelSerializer):
+class UserToDoListSerializer(BaseModelSerializer):
 
     @cached(timeout=600)
     def _summarized(self, obj):
         data = obj.get_todolist_serialized_data
         data['post_uid'] = obj.post_uid
+        data.update({
+            'closed_todos': 0,
+            'total_count': 0,
+            'open_todos': 0,
+            'user_open_todos': 0,
+            'user_total_todos': 0,
+
+        })
         return data
 
     @cached(timeout=600)
     def _simplified(self, obj):
+        return self._summarized(obj)
+
+
+class ToDoListSerializer(BaseModelSerializer):
+
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = obj.get_todolist_serialized_data
+        data.update(obj.get_counts)
+        data['post_uid'] = obj.post_uid
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        # return self._summarized(obj)
         return {'uid': obj.uid,
                 'muted': obj.muted,
                 'one_off': obj.get_one_off,

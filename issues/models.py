@@ -12,6 +12,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
 from django.db.models import Q
+from django.core.cache import cache
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models.signals import post_save, post_delete, pre_save
 from django.contrib.contenttypes.models import ContentType
@@ -315,24 +316,30 @@ class Issue(models.Model, CacheableMixin):
                 one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
                 one_off = datetime.now()
-            hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
+            hour = minute = 0
+            if 'work_day_starts' in settings:
+                starts = settings['work_day_starts']
+                if len(starts.split(":")) == 2:
+                    hour, minute = starts.split(":")
+                else:
+                    hour = starts.split(":")[0]
             if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
-                one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
+                one_off = one_off.replace(hour=int(hour), minute=int(minute), second=0) + timedelta(days=1)
             elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
                 start_week = settings.get('week_start', 'Monday')
                 week_day = list(calendar.day_name).index(start_week.capitalize())
-                one_off = self.next_weekday(one_off, week_day).replace(hour=hour, minute=0, second=0)
+                one_off = self.next_weekday(one_off, week_day).replace(hour=int(hour), minute=0, second=0)
                 if self.one_off:
                     one_off = self.one_off + timedelta(days=6)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get('month_start', '1')
                 one_off = one_off.replace(
-                    day=int(month_start), hour=hour, minute=0, second=0) + relativedelta(months=1)
+                    day=int(month_start), hour=int(hour), minute=0, second=0) + relativedelta(months=1)
                 if self.one_off:
                     one_off = self.one_off.replace(month=self.one_off.month + 1)
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
                 one_off = one_off.replace(
-                    day=int(1), hour=hour, minute=0, second=0) + relativedelta(years=1, month=1)
+                    day=int(1), hour=int(hour), minute=0, second=0) + relativedelta(years=1, month=1)
                 if self.one_off:
                     one_off = self.one_off.replace(year=self.one_off.year + 1)
             self.repeat_time = one_off
@@ -1343,20 +1350,38 @@ class ToDo(models.Model, CacheableMixin):
                 one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
                 one_off = datetime.now()
-            hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
+            hour = minute = 0
+            if 'work_day_starts' in settings:
+                starts = settings['work_day_starts']
+                if len(starts.split(":")) == 2:
+                    hour, minute = starts.split(":")
+                else:
+                    hour = starts.split(":")[0]
             if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
-                one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
+                one_off = one_off.replace(hour=int(hour), minute=int(minute), second=0) + timedelta(days=1)
             elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
                 start_week = settings.get('week_start', 'Monday')
                 week_day = list(calendar.day_name).index(start_week.capitalize())
-                one_off = self.next_weekday(one_off, week_day).replace(hour=hour, minute=0, second=0)
+                if self.one_off:
+                    one_off = self.one_off + timedelta(days=6)
+                    self.one_off = one_off
+                else:
+                    one_off = self.next_weekday(one_off, week_day).replace(hour=int(hour), minute=0, second=0)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get('month_start', '1')
-                one_off = one_off.replace(
-                    day=int(month_start), hour=hour, minute=0, second=0) + relativedelta(months=1)
+                if self.one_off:
+                    one_off = self.one_off.replace(month=self.one_off.month + 1)
+                    self.one_off = one_off
+                else:
+                    one_off = one_off.replace(
+                        day=int(month_start), hour=int(hour), minute=0, second=0) + relativedelta(months=1)
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
-                one_off = one_off.replace(
-                    day=int(1), hour=hour, minute=0, second=0) + relativedelta(years=1, month=1)
+                if self.one_off:
+                    one_off = self.one_off.replace(year=self.one_off.year + 1)
+                    self.one_off = one_off
+                else:
+                    one_off = one_off.replace(
+                        day=int(1), hour=int(hour), minute=0, second=0) + relativedelta(years=1, month=1)
             self.repeat_time = one_off
             self.already_repeated = False
         return self
@@ -2205,8 +2230,18 @@ class Customer(models.Model, CacheableMixin):
         msg.save()
 
 
-def update_todo_report(sender, instance, **kwargs):
+def update_todo_report_and_counts(sender, instance, **kwargs):
     """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
+
+    # Updating todo counts of the todolist. THis will use in toto's serializer
+    if instance.folder_id:
+        todo_list = instance.folder
+        count_dict = {
+            'closed_todos': todo_list.todos.filter(status=ToDo.Status.CLOSED.value).count(),
+            'total_count': todo_list.todos.count(),
+            'open_todos': todo_list.todos.filter(status=ToDo.Status.OPEN.value).count()
+        }
+        cache.set('%s-todos' % instance.folder_id, count_dict, timeout=172800)
 
     import pika
     from django.conf import settings
@@ -2238,9 +2273,9 @@ def update_issue_trend(sender, instance, **kwargs):
         Product.objects.get(uid=instance.product_id).update_indicators()
 
 
-post_save.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
+post_save.connect(update_todo_report_and_counts, sender=ToDo, dispatch_uid='update_todo_report')
 
-post_delete.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report_on_delete')
+post_delete.connect(update_todo_report_and_counts, sender=ToDo, dispatch_uid='update_todo_report_on_delete')
 
 post_save.connect(update_issue_trend, sender=Issue, dispatch_uid='update_issue_trend')
 post_delete.connect(update_issue_trend, sender=Issue, dispatch_uid='update_issue_trend_on_delete')

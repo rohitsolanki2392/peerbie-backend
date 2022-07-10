@@ -828,7 +828,7 @@ class Post(GeoObject, CacheableMixin):
             post=self, start_time__date=self.created.date(), network=self.network).count()
 
     @property
-    @cached
+    @cached(timeout=1800)
     def get_serialized_data(self):
         from users.serializers import UserSerializer
         from generic.serializers import CommentSerializer

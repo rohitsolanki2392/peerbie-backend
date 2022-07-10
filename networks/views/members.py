@@ -1,6 +1,6 @@
 import ast
 from random import randint
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from validate_email import validate_email
 import dateutil.parser as dparser
 
@@ -31,7 +31,7 @@ from issues.models import ToDo
 from users.serializers import ActivityLogSerializer
 from users.models import ActivityLog
 
-from ..models import filterable_roles, Member, Channel, ChannelMember, Network
+from ..models import filterable_roles, Member, Channel, ChannelMember, Network, UserActivityLog
 from ..forms import NetworkMemberForm
 from ..tasks import membership_verification_email, membership_verification_sms, update_membership
 from payments.models import Reward, RewardTrigger, Transaction, NetworkCurrentPlan
@@ -267,13 +267,16 @@ class UserMembershipDetailView(BaseView):
         member_role['info'] = member.role_details
 
         data['member_role'] = member_role
-        start_day = data['start_day']
-        end_day = data['end_day']
-        if start_day and end_day:
-            data['start_day'] = False
-            data['end_day'] = False
-        elif start_day:
-            data['end_day'] = False
+
+        activities = UserActivityLog.objects.filter(user=member.user, network=member.network)
+        start_days = activities.filter(start_time__date=date.today()).only('pk').count()
+        end_days = activities.filter(end_time__date=date.today()).only('pk').count()
+        end_day = start_day = False
+        if start_days > end_days:
+            start_day = True
+
+        data['start_day'] = start_day
+        data['end_day'] = end_day
 
         data['followingCount'] = Relationship.objects.filter(
             network=member.network,

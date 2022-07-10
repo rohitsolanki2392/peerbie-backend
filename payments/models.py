@@ -1567,7 +1567,7 @@ class NetworkCurrentPlan(models.Model):
                     data['discount'] = discount
                     total_amount = total_amount - total_amount * discount / 100
             try:
-                data['invoice'] = self.get_invoice(parsed_subscription)
+                data['invoice'] = self.get_invoice(parsed_subscription, use_cached=use_cached)
             except:
                 data['invoice'] = {}
             data['total_amount'] = total_amount

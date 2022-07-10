@@ -201,6 +201,90 @@ class CurrentPlanSerializer(BaseModelSerializer):
         return data.get('status')
 
 
+class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
+
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'start_date': obj.start_date,
+            'renewable_date': self.get_renewable_date(obj),
+            'network': self.get_network(obj),
+            'number_of_seats': obj.number_of_seats,
+            # 'subscription_plan': self.get_subscription_plan(obj),
+            'trial_end': self.get_trial_end(obj),
+            'cancel_at': self.get_cancel_at(obj),
+            'cancelled': self.get_cancelled(obj),
+            'is_cancelled': self.get_is_cancelled(obj),
+            'payment_method': self.get_payment_method(obj),
+            # 'purchased_plan': self.get_subscription_plan(obj),
+            'status': self.get_status(obj),
+            'source': obj.source,
+            # 'invoice': self.get_invoice(obj),
+            # 'subscription_stripe_data': self.get_subscription_stripe_data(obj),
+
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
+
+    def get_renewable_date(self, obj):
+        return obj.get_renewable_date()
+
+    def get_network(self, obj):
+        if obj.network_id:
+            return NetworkBaseSerializer(instance=obj.network).data
+        return None
+
+    def get_canceled_at(self, obj):
+        if obj.subscription_created_date != obj.termination_request_date:
+            return obj.termination_request_date
+
+    def get_cancelled(self, obj):
+        if obj.subscription_created_date != obj.termination_request_date:
+            return obj.cancelled
+        return False
+
+    def get_cancel_at(self, obj):
+        return obj.cancel_at
+
+    def get_subscription_plan(self, obj):
+        if obj.subscription_template:
+            return obj.subscription_template.summarized
+        return None
+
+    def get_trial_end(self, obj):
+        if obj.subscription_template and obj.subscription_template.trial_period == 0:
+            return 0
+        if obj.trial_end:
+            if obj.trial_end > datetime.now():
+                return (obj.trial_end - datetime.now()).days
+        return 0
+
+    def get_subscription_stripe_data(self, obj):
+        return obj.get_subscription_summarized(update=False, use_cached=True)
+
+    def get_invoice(self, obj):
+        return obj.get_invoice(subscription=None, use_cached=True)
+
+    def get_is_cancelled(self, obj):
+        if obj.subscription_created_date != obj.termination_request_date:
+            return obj.termination_date
+
+    def get_payment_method(self, obj):
+        return obj.user.profile.get_stripe_payment_method(update=False)
+
+    def get_purchased_plan(self, obj):
+        return obj.subscription_created_date != obj.termination_request_date
+
+    def get_status(self, obj):
+        if obj.is_appsumo:
+            return 'active'
+        data = obj.get_subscription_summarized(update=False, use_cached=True) or {}
+        return data.get('status')
+
 class NetworkRewardSerializer(BaseModelSerializer):
 
     def __init__(self, *args, **kwargs):

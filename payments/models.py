@@ -1422,11 +1422,14 @@ class NetworkCurrentPlan(models.Model):
             subscription = self.get_subscription_from_stripe()
         if subscription:
             invoice_id = subscription.get('latest_invoice')
-            invoice = stripe.Invoice.retrieve(invoice_id)
-            return {
-                'invoice_url': invoice.get('hosted_invoice_url'),
-                'invoice_pdf': invoice.get('invoice_pdf')
-            }
+            try:
+                invoice = stripe.Invoice.retrieve(invoice_id)
+                return {
+                    'invoice_url': invoice.get('hosted_invoice_url'),
+                    'invoice_pdf': invoice.get('invoice_pdf')
+                }
+            except:
+                return {}
 
     @property
     def cancel_at(self):
@@ -2351,11 +2354,14 @@ class UserSubscriptionPlan(models.Model):
         subscription = self.get_subscription()
         if subscription:
             invoice_id = subscription.get('latest_invoice')
-            invoice = stripe.Invoice.retrieve(invoice_id)
-            return {
-                'invoice_url': invoice.get('hosted_invoice_url'),
-                'invoice_pdf': invoice.get('invoice_pdf')
-            }
+            try:
+                invoice = stripe.Invoice.retrieve(invoice_id)
+                return {
+                    'invoice_url': invoice.get('hosted_invoice_url'),
+                    'invoice_pdf': invoice.get('invoice_pdf')
+                }
+            except:
+                return {}
 
     def update_from_stripe(self, parsed_subscription):
         self.number_of_seats = parsed_subscription.get('quantity')

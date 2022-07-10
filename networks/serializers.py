@@ -20,7 +20,7 @@ from payments.models import NetworkCurrentPlan
 
 class NetworkSerializer(BaseModelSerializer):
 
-    @cached(timeout=600, version=1)
+    @cached(timeout=600, version=2)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -425,7 +425,7 @@ class NetworkIdentityProviderUpdateSerializer(BaseSerializer, serializers.ModelS
 
 class ExternalChannelMemberSerializer(BaseModelSerializer):
 
-    @cached(timeout=600, version=1)
+    @cached(timeout=600, version=2)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,

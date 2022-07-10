@@ -48,7 +48,7 @@ class RatingSerializer(BaseModelSerializer):
 
 class CommentParentSerializer(BaseModelSerializer):
 
-    @cached(timeout=600, version=1)
+    @cached(timeout=600, version=2)
     def _summarized(self, obj):
         return {
             'parent_username': get_user_full_name(obj.user),

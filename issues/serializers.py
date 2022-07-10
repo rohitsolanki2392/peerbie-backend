@@ -45,7 +45,7 @@ class ProjectBaseSerializer(BaseModelSerializer):
 
 class ProductSerializer(BaseModelSerializer):
 
-    @cached(timeout=600)
+    @cached(timeout=600, version=1)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -64,7 +64,7 @@ class ProductSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
+    @cached(timeout=600, version=1)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -81,7 +81,7 @@ class ProductSerializer(BaseModelSerializer):
 
 class ProjectSerializer(BaseModelSerializer):
 
-    @cached(timeout=600)
+    @cached(timeout=600, version=1)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -108,7 +108,7 @@ class ProjectSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
+    @cached(timeout=600, version=1)
     def _simplified(self, obj):
         return self._summarized(obj)
 

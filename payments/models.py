@@ -1563,7 +1563,10 @@ class NetworkCurrentPlan(models.Model):
                 if isinstance(discount, int) or isinstance(discount, float):
                     data['discount'] = discount
                     total_amount = total_amount - total_amount * discount / 100
-            data['invoice'] = self.get_invoice(parsed_subscription)
+            try:
+                data['invoice'] = self.get_invoice(parsed_subscription)
+            except:
+                data['invoice'] = {}
             data['total_amount'] = total_amount
             return data
 

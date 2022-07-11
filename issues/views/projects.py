@@ -205,7 +205,9 @@ class ProjectDetailView(BaseView):
         project.network = network
         if project_status:
             project.status = Project.Status.from_slug(project_status)
+        project.reset_counts
         project.save()
+        project.delete_from_cache()
         if project.archived:
             project = Project.archived_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
         else:

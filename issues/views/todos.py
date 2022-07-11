@@ -851,6 +851,9 @@ class ToDoDetailView(ToDoListView):
             Reward.objects.filter(content_uid=todo.uid).update(content_uid=None)
         except:
             pass
+        if todo.project:
+            todo.project.reset_counts
+            todo.project.save()
         todo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

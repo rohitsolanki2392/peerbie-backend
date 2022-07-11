@@ -2,48 +2,69 @@ from rest_framework import serializers
 from datetime import date
 from django.db.models import Sum
 
-from issues.models import Issue, Product, Project, ToDo
+from issues.models import Issue, ToDo
 from users.serializers import UserSerializer
 from django.contrib.contenttypes.models import ContentType
 
 from django.db.models import Q
 from generic.models import Section, SectionAttachments
-# from generic.serializers import CommentSerializer, LikeSerializer
-# from users.models import get_user_full_name
-# from posts.models import Post
-# from posts.serializers import ChoiceSerializer
 from utils.cache.utils import cached
-from api.serializers import BaseSerializer, BaseModelSerializer
-# from utils.helpers import get_privacy_filtered_results
+from api.serializers import BaseModelSerializer
 from folders.models import ToDoList
 
 
-class ProductBaseSerializer(serializers.ModelSerializer):
+class ProductBaseSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Product
-        fields = ('name', 'slug')
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'name': obj.name,
+            'slug': obj.slug
+        }
+        return data
+
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
-class ProjectBaseSerializer(serializers.ModelSerializer):
+class ProjectBaseSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Project
-        fields = ('name', 'slug')
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'name': obj.name,
+            'slug': obj.slug
+        }
+        return data
+
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
-class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
+class ProductSerializer(BaseModelSerializer):
 
-    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
-    user = serializers.SerializerMethodField()
-    channel = serializers.JSONField(source='get_channel')
-    total_count = serializers.SerializerMethodField()
+    @cached(timeout=600, version=2)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'custom_privacy': obj.formatted_custom_privacy,
+            'user': self.get_user(obj),
+            'name': obj.name,
+            'slug': obj.slug,
+            'channel': obj.get_channel,
+            'total_count': self.get_total_count(obj),
+            'created': obj.created,
+            'content_privacy': obj.content_privacy,
+            'archived': obj.archived,
+            'bar_indicator': obj.bar_indicator,
+            'arrow_indicator': obj.arrow_indicator,
+            'network': obj.network_id
+        }
+        return data
 
-    class Meta:
-        """Defining serializer meta data."""
-
-        model = Product
-        fields = "__all__"
+    @cached(timeout=600, version=2)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     @cached
     def get_user(self, obj):
@@ -56,25 +77,38 @@ class ProductSerializer(serializers.ModelSerializer, BaseSerializer):
         return issues.count()
 
 
-class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
+class ProjectSerializer(BaseModelSerializer):
 
-    custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
-    user = serializers.SerializerMethodField()
-    channel = serializers.SerializerMethodField()
-    open_count = serializers.SerializerMethodField()
-    channel = serializers.JSONField(source='get_channel')
-    total_count = serializers.SerializerMethodField()
-    section_count = serializers.SerializerMethodField()
-    total_estimate_time = serializers.SerializerMethodField()
-    total_elapsed_time = serializers.SerializerMethodField()
-    status = serializers.SerializerMethodField()
-    outcome_counts = serializers.SerializerMethodField()
+    @cached(timeout=600, version=2)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'custom_privacy': obj.formatted_custom_privacy,
+            'user': self.get_user(obj),
+            'name': obj.name,
+            'slug': obj.slug,
+            'channel': obj.get_channel,
+            'open_count': self.get_open_count(obj),
+            'total_count': self.get_total_count(obj),
+            'section_count': self.get_section_count(obj),
+            'total_estimate_time': self.get_total_estimate_time(obj),
+            'total_elapsed_time': self.get_total_elapsed_time(obj),
+            'status': self.get_status(obj),
+            'outcome_counts': self.get_outcome_counts(obj),
+            'created': obj.created,
+            'content_privacy': obj.content_privacy,
+            'start_date': obj.start_date,
+            'end_date': obj.end_date,
+            'archived': obj.archived,
+            'email_last_sent': obj.email_last_sent,
+            'email_notifications': obj.email_notifications,
+            'network': obj.network_id
+        }
+        return data
 
-    class Meta:
-        """Defining serializer meta data."""
-
-        model = Project
-        fields = "__all__"
+    @cached(timeout=600, version=2)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     @cached
     def get_user(self, obj):
@@ -145,6 +179,7 @@ class ProjectSerializer(serializers.ModelSerializer, BaseSerializer):
 
 
 class BaseIssueSerializer(BaseModelSerializer):
+
     def _summarized(self, obj):
         data = self._simplified(obj)
         data.update({
@@ -189,50 +224,6 @@ class BaseIssueSerializer(BaseModelSerializer):
             return users
         return None
 
-# class BaseIssueSerializer(serializers.ModelSerializer, BaseSerializer):
-
-#     description = serializers.CharField(source='get_description')
-#     comment_count = serializers.CharField(source='comments.count')
-#     mentioned_users = serializers.SerializerMethodField()
-#     channel = serializers.JSONField(source='get_channel')
-#     # last_comments = serializers.SerializerMethodField()
-#     # last_likes = serializers.SerializerMethodField()
-#     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
-#     type = serializers.CharField(source='type_label')
-#     status = serializers.CharField(source='status_label')
-#     priority = serializers.CharField(source='priority_label')
-#     project = serializers.JSONField(source='get_project')
-#     product = serializers.JSONField(source='get_product')
-
-#     class Meta:
-#         model = Issue
-#         fields = ('uid', 'description', 'title', 'created', 'privacy',
-#                   'comment_count', 'content_privacy', 'custom_privacy',
-#                   'mentioned_users', 'hashtags', 'type', 'attachment_details',
-#                   'status', 'closed_date', 'share_url', 'assigned_user',
-#                   'author', 'channel', 'priority', 'my_relations',
-#                   'last_comments', 'last_likes', 'product', 'likes_count', 'project')
-
-#     @cached
-#     def get_mentioned_users(self, obj):
-#         if obj.mentioned_users.exists():
-#             users = UserSerializer(obj.mentioned_users.all(), many=True, property='simplified').data
-#             return users
-#         return None
-
-#     # def get_last_comments(self, obj):
-#     #     if obj.comments.exists():
-#     #         comment = obj.comments.select_related('user').first()  # Comment.summary_for_user(self, user)
-#     #         return CommentSerializer(instance=comment, network=obj.network).data
-#     #     return None
-
-#     # def get_last_likes(self, obj):
-#     #     like = obj.likes.select_related('user').first()
-#     #     if like:
-#     #         return [LikeSerializer(instance=like).data]
-#     #     return None
-
-
 class IssueSerializer(BaseIssueSerializer):
 
     def _summarized(self, obj):
@@ -251,11 +242,6 @@ class IssueSerializer(BaseIssueSerializer):
             'comment_count': obj.comments.count(),
         })
         return data
-
-    # class Meta(BaseIssueSerializer.Meta):
-    #     fields = BaseIssueSerializer.Meta.fields + (
-    #         'development_time', 'elapsed_time', 'number_of_opens',
-    #         'estimate', 'open_date', 'in_progress_date', 'fix_date', 'version_number', 'customer')
 
 
 class ToDoSerializer(BaseModelSerializer):
@@ -333,51 +319,6 @@ class ToDoSerializer(BaseModelSerializer):
                 network=obj.network).data
             return users
         return None
-
-#
-# class ToDoSerializer(serializers.ModelSerializer):
-#
-#     repeat_cycle = serializers.CharField(source='repeat_cycle_slug')
-#     repeat_freequency = serializers.CharField(source='repeat_freequency_slug')
-#     description = serializers.CharField(source='get_description')
-#     comment_count = serializers.CharField(source='comments.count')
-#     mentioned_users = serializers.SerializerMethodField()
-#     channel = serializers.JSONField(source='get_channel')
-#     # last_comments = serializers.SerializerMethodField()
-#     # last_likes = serializers.SerializerMethodField()
-#     custom_privacy = serializers.JSONField(source='formatted_custom_privacy')
-#     type = serializers.CharField(source='type_label')
-#     status = serializers.CharField(source='status_label')
-#     priority = serializers.CharField(source='priority_label')
-#     project = serializers.JSONField(source='get_project')
-#     product = serializers.JSONField(source='get_product')
-#
-#     class Meta:
-#         model = Issue
-#         fields = ('uid', 'description', 'title', 'created', 'privacy',
-#                   'comment_count', 'content_privacy', 'custom_privacy',
-#                   'mentioned_users', 'hashtags', 'type', 'attachment_details',
-#                   'status', 'closed_date', 'share_url', 'assigned_user',
-#                   'author', 'channel', 'priority', 'my_relations',
-#                   'last_comments', 'last_likes', 'product', 'likes_count',
-#                   'repeat_cycle', 'one_off', 'related_content',
-#                   'due_time', 'post_uid', 'folder_details', 'number_of_opens', 'estimated_time',
-#                   'repeat_freequency', 'project')
-#
-#     @cached
-#     def get_mentioned_users(self, obj):
-#         # is_exists = obj.mentioned_users.exists()
-#         # if obj.network_id and is_exists:
-#         #     return UserSerializer(obj.mentioned_users.all(), network=obj.network, many=True).data
-#         # elif is_exists:
-#         #     return UserSerializer(obj.mentioned_users.all(), many=True).data
-#         # else:
-#         #     return None
-#         users = UserSerializer(obj.mentioned_users.all(), property='simplified').data
-#         if users:
-#             return users
-#         return None
-
 
 class CustomerSerializer(BaseModelSerializer):
 

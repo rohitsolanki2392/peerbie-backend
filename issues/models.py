@@ -381,7 +381,7 @@ class Issue(models.Model, CacheableMixin):
         return result
 
     @property
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def get_folder(self):
         from folders.models import Folder
         if self.folder_id:
@@ -391,7 +391,7 @@ class Issue(models.Model, CacheableMixin):
         return None
 
     @property
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def folder_details(self):
         # from folders.models import Folder
         if self.folder_id and self.get_folder:
@@ -399,7 +399,7 @@ class Issue(models.Model, CacheableMixin):
         return {}
 
     @property
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def post_uid(self):
         # from folders.models import Folder
         if self.folder_id and self.get_folder:
@@ -1421,7 +1421,7 @@ class ToDo(models.Model, CacheableMixin):
         return result
 
     @property
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def get_folder(self):
         from folders.models import Folder
         if self.folder_id:
@@ -1431,7 +1431,7 @@ class ToDo(models.Model, CacheableMixin):
         return None
 
     @property
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def folder_details(self):
         # from folders.models import Folder
         if self.folder_id and self.get_folder:
@@ -1439,7 +1439,7 @@ class ToDo(models.Model, CacheableMixin):
         return {}
 
     @property
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def post_uid(self):
         # from folders.models import Folder
         if self.folder_id and self.get_folder:

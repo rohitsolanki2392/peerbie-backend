@@ -41,6 +41,8 @@ from utils.datastructures import CustomEnum
 # from api.interfaces import ISerializable
 # from cache.mixins import CacheableMixin
 from uploads.models import Upload
+from uploads.serializers import UploadSerializer
+
 # from users.models import Profile
 from users.tasks import create_user_identity_in_mongo, delete_user_info_from_mongo
 from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting
@@ -50,6 +52,7 @@ from notifications.models import InAppNotifications, InAppNotificationType, User
 from network_settings.models import GROUP_ROLES, Domain
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from users.models import get_user_full_name
+
 from utils.cache.utils import cached
 # from networks.signals import update_new_member, update_new_channel_member
 
@@ -322,6 +325,11 @@ class Network(GeoObject, CacheableMixin):
             return None
 
     @property
+    @cached
+    def get_active_members_count(self):
+        return Member.objects.filter(network=self, state=Member.States.Active.value).count()
+
+    @property
     def get_logo_url(self):
         media_url = settings.MEDIA_URL
         try:
@@ -340,6 +348,34 @@ class Network(GeoObject, CacheableMixin):
             elif self.network_type == 5:
                 logo = media_url + 'media/work.jpeg'
         return logo
+
+    @property
+    @cached
+    def get_active_members_count(self):
+        return Member.objects.filter(network=self, state=Member.States.Active.value).count()
+
+    @property
+    @cached
+    def get_pending_membership_count(self):
+        return Member.objects.filter(
+            network=self, state=Member.States.Pending.value).count()
+
+    @cached(timeout=21600)
+    def get_logo(self):
+        return UploadSerializer(self.logo).data if self.logo_id else None
+
+    @cached(timeout=21600)
+    def get_roles(self):
+        from network_settings.models import Role
+        roles = []
+        role_list = self.roles.filter(type=Role.RoleTypes.MEMBER.value).values('slug', 'name', 'validation_method')
+        for role in role_list:
+            roles.append({
+                'slug': role['slug'],
+                'name': role['name'],
+                'validationMethod': role['validation_method']
+            })
+        return roles
 
     def delete(self, *args, **kwargs):
         InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),

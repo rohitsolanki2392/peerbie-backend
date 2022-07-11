@@ -28,7 +28,7 @@ class FolderSerializer(BaseModelSerializer):
         })
         return data
 
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def _simplified(self, obj):
         return {'uid': obj.uid,
                 'post_count': obj.post_count(self.user, self.member),
@@ -70,7 +70,7 @@ class FolderSerializer(BaseModelSerializer):
 
 class FolderListSerializer(BaseModelSerializer):
 
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def _summarized(self, obj):
         data = obj.serialized_data
         data['post_count'] = obj.post_count(self.user, self.member)
@@ -87,7 +87,7 @@ class FolderListSerializer(BaseModelSerializer):
         # # })
         # return data
 
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def _simplified(self, obj):
         return {'uid': obj.uid,
                 # 'issue_status': obj.issue_status,
@@ -129,7 +129,7 @@ class FolderListSerializer(BaseModelSerializer):
 
 class UserToDoListSerializer(BaseModelSerializer):
 
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def _summarized(self, obj):
         data = obj.get_todolist_serialized_data
         data['post_uid'] = obj.post_uid
@@ -143,21 +143,21 @@ class UserToDoListSerializer(BaseModelSerializer):
         })
         return data
 
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def _simplified(self, obj):
         return self._summarized(obj)
 
 
 class ToDoListSerializer(BaseModelSerializer):
 
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def _summarized(self, obj):
         data = obj.get_todolist_serialized_data
         data.update(obj.get_counts)
         data['post_uid'] = obj.post_uid
         return data
 
-    @cached(timeout=600)
+    @cached(timeout=1000)
     def _simplified(self, obj):
         # return self._summarized(obj)
         return {'uid': obj.uid,

@@ -257,8 +257,6 @@ class UserMembershipDetailView(BaseView):
         member = Member.objects.filter(uid=member_uid).annotate_for_user(self.user).first()
         if not member:
             raise ErrorBadRequest()
-        member.delete_from_cache()
-        member.network.delete_from_cache()
         serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         data = serializer.data
         member_role = {}

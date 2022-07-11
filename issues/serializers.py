@@ -66,7 +66,6 @@ class ProductSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return self._summarized(obj)
 
-    @cached
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network or obj.network, user=obj.user).data
 
@@ -106,15 +105,12 @@ class ProjectSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600, version=2)
     def _simplified(self, obj):
         return self._summarized(obj)
 
-    @cached
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network or obj.network, user=obj.user).data
 
-    @cached
     def get_status(self, obj):
         return obj.Status.to_slug(obj.status)
 
@@ -148,7 +144,6 @@ class ProjectSerializer(BaseModelSerializer):
 
         return queryset.filter(Q(content_privacy__isnull=True, custom_privacy__isnull=True, channel__isnull=True))
 
-    @cached
     def get_total_count(self, obj):
         return self.todos(obj).count()
 
@@ -162,11 +157,9 @@ class ProjectSerializer(BaseModelSerializer):
     def get_section_count(self, obj):
         return Section.objects.filter(project=obj).count()
 
-    @cached
     def get_open_count(self, obj):
         return self.todos(obj).filter(status=Issue.Status.OPEN.value).count()
 
-    @cached
     def get_outcome_counts(self, obj):
         todos = self.todos(obj)
         return {
@@ -216,13 +209,13 @@ class BaseIssueSerializer(BaseModelSerializer):
             'project': obj.get_project
         }
 
-    @cached
     def get_mentioned_users(self, obj):
         if obj.mentioned_users.exists():
             users = UserSerializer(
                 obj.mentioned_users.all(), many=True, network=obj.network).data
             return users
         return None
+
 
 class IssueSerializer(BaseIssueSerializer):
 
@@ -311,7 +304,6 @@ class ToDoSerializer(BaseModelSerializer):
                 'project': obj.get_project,
                 'outcome': ToDo.OutcomeTypes.to_slug(obj.outcome)}
 
-    @cached
     def get_mentioned_users(self, obj):
         if obj.mentioned_users.exists():
             users = UserSerializer(
@@ -319,6 +311,7 @@ class ToDoSerializer(BaseModelSerializer):
                 network=obj.network).data
             return users
         return None
+
 
 class CustomerSerializer(BaseModelSerializer):
 
@@ -350,7 +343,6 @@ class CustomerSerializer(BaseModelSerializer):
 
         }
 
-    @cached
     def get_mentioned_users(self, obj):
         if obj.mentioned_users.exists():
             users = UserSerializer(

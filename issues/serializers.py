@@ -79,6 +79,24 @@ class ProductSerializer(BaseModelSerializer):
 
 class ProjectSerializer(BaseModelSerializer):
 
+    @cached(timeout=600)
+    def base_data(self, obj):
+        return {
+            'uid': obj.uid,
+            'custom_privacy': obj.formatted_custom_privacy,
+            'user': self.get_user(obj),
+            'name': obj.name,
+            'slug': obj.slug,
+            'channel': obj.get_channel,
+            'status': self.get_status(obj),
+            'created': obj.created,
+            'content_privacy': obj.content_privacy,
+            'start_date': obj.start_date,
+            'end_date': obj.end_date,
+            'archived': obj.archived,
+            'network': obj.network_id
+        }
+
     @cached(timeout=600, version=2)
     def _summarized(self, obj):
         data = {

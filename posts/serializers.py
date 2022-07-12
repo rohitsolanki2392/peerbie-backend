@@ -73,6 +73,9 @@ class PostSerializer(BaseModelSerializer):
         data.update(obj.get_serialized_data)
         # data.update(self.get_members_info(obj))
         data.update(self.generic_info(obj))
+        if 'counts' not in obj.summarized:
+            obj.update_related_counts
+        data.update(obj.summarized.get('counts', {}))
         if 'attachment_details' not in data:
             data['attachment_details'] = obj.attachment_details
         return data
@@ -90,6 +93,9 @@ class PostSerializer(BaseModelSerializer):
         data['likes_count'] = self.get_likes_count(obj)
         data['state'] = obj.States.to_slug(obj.state)
         data['view_count'] = obj.visited_users.all().count()
+        if 'counts' not in obj.summarized:
+            obj.update_related_counts
+        data.update(obj.summarized.get('counts', {}))
         return data
 
     @cached

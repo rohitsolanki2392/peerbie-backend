@@ -111,6 +111,8 @@ class GenericBase(models.Model):
                         content_uid=self.content.uid, content_type=ctype,
                         created__gt=time_frame).count() >= POST_SORTING_COMMENT_COUNT):
                     self.content.save()
+                self.post.update_related_counts
+                self.post.save()
             if hasattr(self.content, 'content') and isinstance(self.content.content, Post):
                 self.post = self.content.content
                 self.post.delete_from_cache()
@@ -121,6 +123,8 @@ class GenericBase(models.Model):
                         content_uid=self.content.content.uid, content_type=ctype,
                         created__gt=time_frame).count() >= POST_SORTING_COMMENT_COUNT):
                     self.content.content.save()
+                self.post.update_related_counts
+                self.post.save()
 
             if not self.network and hasattr(self.content, 'network'):
                 self.network = self.content.network

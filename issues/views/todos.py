@@ -596,6 +596,7 @@ class ToDoListView(BaseView):
                     post = todolist.post
                     post.summarized['todolist'] = post.get_todolist
                     post.modified = post.modified
+                    post.update_related_counts
                     post.save()
                     post.delete_from_cache()
 

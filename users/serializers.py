@@ -63,7 +63,7 @@ class AuthTokenRefreshSerializer(TokenRefreshSerializer):
 
 class UserAddressSerializer(BaseModelSerializer):
 
-    @cached(timeout=600)
+    @cached(timeout=1800)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -74,7 +74,6 @@ class UserAddressSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -85,7 +84,7 @@ class UserAddressSerializer(BaseModelSerializer):
 class ProfileSerializer(BaseModelSerializer):
     """Serializer of Device data, entered when a device first registered."""
 
-    @cached(timeout=600)
+    @cached(timeout=1800)
     def _summarized(self, obj):
         data = {
             'id': obj.id,
@@ -123,7 +122,6 @@ class ProfileSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -191,7 +189,7 @@ class ProfileSerializer(BaseModelSerializer):
 
 class ContactInformationSerializer(BaseModelSerializer):
 
-    @cached(timeout=600)
+    @cached(timeout=1800)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -209,7 +207,6 @@ class ContactInformationSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -225,7 +222,6 @@ class TagSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -254,7 +250,6 @@ class ImageSerializer(BaseModelSerializer):
 
 class UserSerializer(BaseModelSerializer):
 
-    # @cached
     def _summarized(self, obj):
         data = self._simplified(obj)
         membership = self.get_membership(obj)
@@ -262,7 +257,6 @@ class UserSerializer(BaseModelSerializer):
             data.update(membership)
         return data
 
-    # @cached(timeout=1000)
     def get_membership(self, obj):
         data = {}
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
@@ -285,81 +279,6 @@ class UserSerializer(BaseModelSerializer):
             'email': obj.email,
             # 'resource_uri': obj.profile.get_api_uri()
         }
-
-#
-# class UserSerializer(serializers.ModelSerializer, BaseSerializer):
-#     images = ImageSerializer(source='profile.images', many=True, read_only=True)
-#     userId = serializers.CharField(source='id', read_only=True)
-#     name = serializers.CharField(source='profile.get_full_name', read_only=True)
-#     # name = serializers.SerializerMethodField()
-#
-#     formatted_role = serializers.SerializerMethodField()
-#     member_id = serializers.SerializerMethodField()
-#     primary_role = serializers.SerializerMethodField()
-#
-#     class Meta:
-#         model = User
-#         fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name',
-#                   'formatted_role', 'member_id', 'primary_role', 'email']
-#
-#     @staticmethod
-#     @cached
-#     def get_serialized_user(obj, network=None, user=None):
-#         if network and user:
-#             return UserSerializer(instance=obj, network=network, user=user, read_only=True).data
-#         elif network:
-#             return UserSerializer(instance=obj, network=network, read_only=True).data
-#         elif user:
-#             return UserSerializer(instance=obj, user=user, read_only=True).data
-#
-#         return UserSerializer(instance=obj, read_only=True).data
-#
-#
-#     # def get_name(self, obj):
-#     #     full_name = obj.get_full_name() or obj.username
-#     #     if full_name == obj.username:
-#     #         full_name = full_name.replace(full_name[:8], '*' * 8)
-#     #     return full_name
-#
-#
-#     # @cached
-#     def get_formatted_role(self, obj):
-#         member = self.has_memebrship(obj, self.network)
-#         if member:
-#             return member['formatted_role']
-#         return None
-#
-#     # @cached
-#     def get_member_id(self, obj):
-#         member = self.has_memebrship(obj, self.network)
-#         if member:
-#             return member['uid']
-#         return None
-#
-#     # @cached
-#     def get_primary_role(self, obj):
-#         member = self.has_memebrship(obj, self.network)
-#         if member:
-#             return member['primary_role']
-#         return None
-
-
-# class SimplifiedUserSerializer(serializers.ModelSerializer):
-#     images = ImageSerializer(source='profile.images', many=True, read_only=True)
-#     userId = serializers.CharField(source='id', read_only=True)
-#     name = serializers.CharField(source='profile.get_full_name', read_only=True)
-#     resource_uri = serializers.CharField(source='profile.get_api_uri', read_only=True)
-#     # name = serializers.SerializerMethodField()
-#
-#     class Meta:
-#         model = User
-#         fields = ['username', 'first_name', 'last_name', 'images', 'userId', 'name', 'resource_uri']
-#
-#
-#     @staticmethod
-#     @cached
-#     def get_serialized_user(obj):
-#         return SimplifiedUserSerializer(instance=obj, read_only=True).data
 
 
 class ActivityLogSerializer(BaseModelSerializer):

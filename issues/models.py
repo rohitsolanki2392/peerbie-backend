@@ -868,8 +868,8 @@ class Project(models.Model, CacheableMixin):
         self.total_count = self.todos.count()
         self.section_count = Section.objects.filter(project=self, network=self.network).count()
         self.open_count = self.todos.filter(status=Issue.Status.OPEN.value).count()
-        self.total_estimate_time = self.todos.aggregate(Sum('estimate'))['estimate__sum']
-        self.total_elapsed_time = self.todos.aggregate(Sum('elapsed_time'))['elapsed_time__sum']
+        self.total_estimate_time = self.todos.aggregate(Sum('estimate'))['estimate__sum'] or 0
+        self.total_elapsed_time = self.todos.aggregate(Sum('elapsed_time'))['elapsed_time__sum'] or 0
         self.happy_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.HAPPY.value).count()
         self.sad_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.SAD.value).count()
         self.neutral_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.NEUTRAL.value).count()

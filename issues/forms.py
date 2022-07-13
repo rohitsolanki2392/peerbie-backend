@@ -62,8 +62,8 @@ class IssueForm(forms.Form):
         required=False,
         initial=Issue.PriorityType.P1.value,
     )
-    estimate = forms.FloatField(required=False, initial=0, min_value=0)
-    version_number = forms.FloatField(required=False, initial=0)
+    estimate = forms.FloatField(required=False, initial=0, min_value=0, max_value=500)
+    version_number = forms.FloatField(required=False, initial=0, min_value=0, max_value=500)
     assigned_user = forms.CharField(required=False)
     repeat_cycle = forms.ChoiceField(
         choices=Issue.RepeatCycles.as_user_friendly_slugs(),

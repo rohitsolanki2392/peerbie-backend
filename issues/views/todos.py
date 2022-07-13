@@ -106,8 +106,8 @@ class ToDoListView(BaseView):
                 self.member = member
             else:
                 raise ErrorCredentials()
-
-            queryset = ToDo.objects.filter(folder=todolist)
+            three_months = datetime.now() - timedelta(days=90)
+            queryset = ToDo.objects.filter(folder=todolist, created__gte=three_months)
 
             # author_todos = queryset.filter(user=self.user)
 

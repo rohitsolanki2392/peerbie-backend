@@ -382,6 +382,7 @@ class PostListView(PostViewBase):
                 post.save()
                 post.delete_from_cache()
                 post.summarized = post.get_serialized_data
+                post.update_related_counts
                 post.save()
                 post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
                 post.summarized = post.get_serialized_data
@@ -594,6 +595,7 @@ class PostDetailView(PostViewBase):
             post.delete_from_cache()
             post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
             post.summarized = post.get_serialized_data
+            post.update_related_counts
             post.save()
             serializer = PostSerializer(instance=post)
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -991,6 +993,7 @@ class PostForNetworkView(PostListView):
                     inappnotification_type = InAppNotificationType.objects.get(slug='post-attachment')
                     post.create_inappnotifications(self.user, inappnotification_type)
                 post.summarized = post.get_serialized_data
+                post.update_related_counts
                 post.save()
                 network = network or post.network
                 if network and network.points_earning:

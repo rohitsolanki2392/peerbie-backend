@@ -58,6 +58,7 @@ class ChoiceForPostListView(BaseView):
             serializer = ChoiceSerializer(instance=choice)
             post = Post.objects.get(uid=post_uid)
             post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
+            post.update_related_counts
             post.save()
             post.delete_from_cache()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -109,6 +110,7 @@ class ChoiceForPostDetailView(BaseView):
             choice.save()
             serializer = ChoiceSerializer(instance=choice)
             post.summarized['choices'] = ChoiceSerializer(post.choices.all(), many=True).data
+            post.update_related_counts
             post.save()
             post.delete_from_cache()
             return Response(serializer.data, status=status.HTTP_200_OK)

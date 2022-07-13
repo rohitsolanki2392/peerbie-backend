@@ -83,12 +83,16 @@ def update_todo_relations(todo_uid, image_saved, attachment_type, member_uid):
         # todo.folder.delete_from_cache()
         post = todolist.post
         post.summarized['todolist'] = post.get_todolist
-        post.modified = post.modified
+        post.update_related_counts
         post.save()
         post.delete_from_cache()
     if todo.project:
+        todo.project.reset_counts
+        todo.project.save()
         todo.project.delete_from_cache()
         for post in Post.objects.filter(network=todo.network, project=todo.project):
+            post.update_related_counts
+            post.save()
             post.delete_from_cache()
     if not image_saved and not attachment_type:
         Attachment.objects.filter(todo=todo).delete()

@@ -41,7 +41,6 @@ class RatingSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -67,7 +66,6 @@ class CommentParentSerializer(BaseModelSerializer):
     def get_content_type(self, obj):
         return obj.content_type.model if obj.content_type else None
 
-    @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
         return UserSerializer(obj.user, network=obj.network).data
@@ -148,7 +146,6 @@ class CommentSerializer(BaseModelSerializer):
                 'user', 'user__profile').prefetch_related('user__profile__images').only(
                 'uid', 'text', 'user', 'user__profile', 'user__profile__images')]
 
-    @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
         network = obj.network
@@ -178,9 +175,9 @@ class FlagSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
+
 
 class PurchaseSerializer(BaseModelSerializer):
 
@@ -201,7 +198,6 @@ class PurchaseSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -236,7 +232,6 @@ class VoucherSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -263,7 +258,6 @@ class RSVPSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -289,7 +283,6 @@ class LikeSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -318,7 +311,6 @@ class ShareSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -343,7 +335,6 @@ class ReminderSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -377,7 +368,6 @@ class RequestSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -403,7 +393,6 @@ class WelcomeSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -430,7 +419,6 @@ class InviteSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -472,7 +460,6 @@ class SectionSerializer(BaseModelSerializer):
 
         }
 
-    @cached
     def get_user(self, obj):
         from users.serializers import UserSerializer
         return UserSerializer(obj.user, network=obj.network).data
@@ -491,7 +478,6 @@ class FollowSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -513,6 +499,5 @@ class CommentAttachmentSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)

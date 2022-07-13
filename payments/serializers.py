@@ -54,7 +54,7 @@ class TransactionSerializer(BaseModelSerializer):
 
 class CurrentPlanSerializerForNormalUser(BaseModelSerializer):
 
-    @cached(timeout=600)
+    @cached(timeout=1800)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -71,7 +71,6 @@ class CurrentPlanSerializerForNormalUser(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -114,7 +113,7 @@ class CurrentPlanSerializerForNormalUser(BaseModelSerializer):
 
 class CurrentPlanSerializer(BaseModelSerializer):
 
-    @cached(timeout=600)
+    @cached(timeout=1800)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -138,7 +137,6 @@ class CurrentPlanSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -203,7 +201,7 @@ class CurrentPlanSerializer(BaseModelSerializer):
 
 class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
 
-    @cached(timeout=600)
+    @cached(timeout=1800)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -226,7 +224,6 @@ class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -284,6 +281,7 @@ class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
             return 'active'
         data = obj.get_subscription_summarized(update=False, use_cached=True) or {}
         return data.get('status')
+
 
 class NetworkRewardSerializer(BaseModelSerializer):
 
@@ -364,7 +362,6 @@ class RewardTriggerSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 

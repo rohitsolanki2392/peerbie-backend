@@ -1932,6 +1932,7 @@ class ActiveMembersListView(BaseView):
                         post=post, start_time__date=post.created.date(), network=network).count()
                     post.summarized['last_comments'] = CommentSerializer(instance=comment).data
                     post.summarized['comment_count'] = post.comments.count()
+                    post.update_related_counts
                     post.save()
 
                 validate_assign_reward.delay(instance_id=comment.uid, instance_type='Comment',

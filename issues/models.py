@@ -11,7 +11,7 @@ from django.dispatch import receiver
 from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.query import QuerySet
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.core.cache import cache
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models.signals import post_save, post_delete, pre_save
@@ -832,6 +832,15 @@ class Project(models.Model, CacheableMixin):
     visible_users = models.ManyToManyField(User, blank=True)
     email_last_sent = models.DateTimeField(null=True, blank=True)
     email_notifications = models.BooleanField(default=True)
+    total_count = models.IntegerField(default=0)
+    section_count = models.IntegerField(default=0)
+    open_count = models.IntegerField(default=0)
+    total_estimate_time = models.CharField(max_length=10, default='0')
+    total_elapsed_time = models.CharField(max_length=10, default='0')
+    happy_counts = models.IntegerField(default=0)
+    sad_counts = models.IntegerField(default=0)
+    neutral_counts = models.IntegerField(default=0)
+
 
     def __str__(self):
         return self.name
@@ -846,8 +855,38 @@ class Project(models.Model, CacheableMixin):
         self.delete_from_cache()
 
     @property
+    def todos(self):
+        from generic.models import  Section, SectionAttachments
+        sections = Section.objects.filter(project=self)
+        todo_uids = SectionAttachments.objects.filter(
+            section__in=sections, todo_id__isnull=False).values_list('todo_id', flat=True)
+        return ToDo.objects.filter(Q(project=self, network_id=self.network_id) | Q(uid__in=todo_uids))
+
+    @property
+    def reset_counts(self):
+        from generic.models import Section
+        self.total_count = self.todos.count()
+        self.section_count = Section.objects.filter(project=self, network=self.network).count()
+        self.open_count = self.todos.filter(status=Issue.Status.OPEN.value).count()
+        self.total_estimate_time = self.todos.aggregate(Sum('estimate'))['estimate__sum'] or 0
+        self.total_elapsed_time = self.todos.aggregate(Sum('elapsed_time'))['elapsed_time__sum'] or 0
+        self.happy_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.HAPPY.value).count()
+        self.sad_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.SAD.value).count()
+        self.neutral_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.NEUTRAL.value).count()
+        return
+
+    @property
     def get_channel(self):
         return {'uid': str(self.channel_id), 'name': self.channel.name} if self.channel_id else None
+
+    @property
+    def outcome_counts(self):
+        return {
+            "happy": self.happy_counts,
+            "sad": self.sad_counts,
+            "neutral": self.neutral_counts,
+
+        }
 
     @property
     def formatted_custom_privacy(self):

@@ -76,6 +76,10 @@ class PostSerializer(BaseModelSerializer):
         if 'counts' not in obj.summarized:
             obj.update_related_counts
         data.update(obj.summarized.get('counts', {}))
+        if 'todolist' in obj.summarized['counts'] and 'todolist' in data:
+            data['todolist'].update(obj.summarized['counts']['todolist'])
+        if 'project' in obj.summarized['counts'] and 'project' in data:
+            data['project'].update(obj.summarized['counts']['project'])
         if 'attachment_details' not in data:
             data['attachment_details'] = obj.attachment_details
         return data
@@ -96,6 +100,10 @@ class PostSerializer(BaseModelSerializer):
         if 'counts' not in obj.summarized:
             obj.update_related_counts
         data.update(obj.summarized.get('counts', {}))
+        if 'todolist' in obj.summarized['counts'] and 'todolist' in data:
+            data['todolist'].update(obj.summarized['counts']['todolist'])
+        if 'project' in obj.summarized['counts'] and 'project' in data:
+            data['project'].update(obj.summarized['counts']['project'])
         return data
 
     @cached

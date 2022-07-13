@@ -780,7 +780,7 @@ class Post(GeoObject, CacheableMixin):
             }
 
             return summarized
-        return None
+        return {}
 
     @property
     def get_location_name(self):

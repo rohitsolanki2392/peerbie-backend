@@ -993,6 +993,7 @@ class PostForNetworkView(PostListView):
                     inappnotification_type = InAppNotificationType.objects.get(slug='post-attachment')
                     post.create_inappnotifications(self.user, inappnotification_type)
                 post.summarized = post.get_serialized_data
+                post.update_related_counts
                 post.save()
                 network = network or post.network
                 if network and network.points_earning:

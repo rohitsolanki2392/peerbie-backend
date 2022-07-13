@@ -346,6 +346,7 @@ class Post(GeoObject, CacheableMixin):
             #     post.channel = member.member.first().channel
             post.save()
             post.summarized = post.get_serialized_data
+            post.update_related_counts
             post.save()
             attachment = PostAttachment(post=post)
             attachment.member = member
@@ -374,6 +375,7 @@ class Post(GeoObject, CacheableMixin):
                    category=Category.objects.get(slug='announcements'))
         post.save()
         post.summarized = post.get_serialized_data
+        post.update_related_counts
         post.save()
         if channel.logo:
             attachment = PostAttachment(post=post,
@@ -406,6 +408,7 @@ class Post(GeoObject, CacheableMixin):
         post.title = title
         post.save()
         post.summarized = post.get_serialized_data
+        post.update_related_counts
         post.save()
         attachment = FolderContents(folder=folder, content=post, user=folder.user)
         attachment.content_privacy = post.content_privacy
@@ -500,6 +503,7 @@ class Post(GeoObject, CacheableMixin):
             post.state = post.States.ARCHIVED.value
         post.save()
         post.summarized = post.get_serialized_data
+        post.update_related_counts
         post.save()
         attachment = FolderContents(folder=folder, content=post, user=folder.user)
         attachment.content_privacy = post.content_privacy
@@ -873,7 +877,7 @@ class Post(GeoObject, CacheableMixin):
     def update_related_counts(self):
         from issues.models import ToDo
         counts = {'todolist': {}, 'project': {}}
-        self.modified = self.created
+        # self.modified = self.created
         if self.folder:
             todos = self.folder.todos
             open_todos = todos.filter(status=ToDo.Status.OPEN.value).count()

@@ -10,7 +10,7 @@ from django.utils.translation import ugettext as _
 from utils.helpers import validate_assign_reward
 from utils.sql_helpers import ConvertToTimezone
 # from utils.helpers import get_privacy_filtered_results
-from users.models import Profile
+from users.models import Profile, ActivityLog
 from networks.models import Member, UserActivityLog
 # from folders.models import ToDoList
 from generic.models import Comment
@@ -231,6 +231,13 @@ class Command(BaseCommand):
 
                             #     comment_text += "\n • %s" % todo.title
                             user_log.save()
+                            type_slug = 'end_day'
+
+                            log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
+                                       % {'total_tasks': len(user_log.tasks_uids),
+                                          'total_time': total_time,
+                                          'task_hours': '{:0.2f}'.format(total_time) if total_time else '0'}
+                            ActivityLog.create(member, user_log.tasks_uids, type_slug=type_slug, text=log_text)
                             inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
                             if network.notification_settings != network.NotificationSettings.NONE.value:
                                 user_log.create_inappnotifications(inappnotification_type)
@@ -248,6 +255,7 @@ class Command(BaseCommand):
                                     post=post, start_time__date=post.created.date(), network=network).count()
                                 post.summarized['last_comments'] = CommentSerializer(instance=comment).data
                                 post.summarized['comment_count'] = post.comments.count()
+                                post.update_related_counts
                                 post.save()
                                 validate_assign_reward.delay(
                                     instance_id=comment.uid, instance_type='Comment',

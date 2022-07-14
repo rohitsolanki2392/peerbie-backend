@@ -73,6 +73,7 @@ class Command(BaseCommand):
                     # todo.status = ToDo.Status.OPEN.value
                 todo.saved_from = 'create_repeated_todos/ln:65'
                 todo.save()
+                todo.delete_from_cache()
 
             except Exception as e:
                 print (e)

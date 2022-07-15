@@ -1246,6 +1246,8 @@ class ToDo(models.Model, CacheableMixin):
             due = due_days.days
         if due and self.is_past:
             self.due_time = str(due)
+        else:
+            self.due_time = None
         return self
 
     @property

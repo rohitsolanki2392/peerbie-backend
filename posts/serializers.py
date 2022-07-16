@@ -73,7 +73,7 @@ class PostSerializer(BaseModelSerializer):
         data.update(obj.get_serialized_data)
         # data.update(self.get_members_info(obj))
         data.update(self.generic_info(obj))
-        if 'counts' not in obj.summarized:
+        if not obj.summarized or 'counts' not in obj.summarized:
             obj.update_related_counts
         if 'todolist' in obj.summarized['counts']:
             todolist = obj.summarized['counts'].pop('todolist')
@@ -101,7 +101,7 @@ class PostSerializer(BaseModelSerializer):
         data['likes_count'] = self.get_likes_count(obj)
         data['state'] = obj.States.to_slug(obj.state)
         data['view_count'] = obj.visited_users.all().count()
-        if 'counts' not in obj.summarized:
+        if not obj.summarized or 'counts' not in obj.summarized:
             obj.update_related_counts
         if 'todolist' in obj.summarized['counts']:
             todolist = obj.summarized['counts'].pop('todolist')

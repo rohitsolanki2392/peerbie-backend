@@ -927,7 +927,11 @@ class Post(GeoObject, CacheableMixin):
         counts['rsvp_maybe_count'] = self.rsvps.filter(attending=2).count()
         counts['rsvp_no_count'] = self.rsvps.filter(attending=0).count()
         counts['rsvp_yes_count'] = self.rsvps.filter(attending=1).count()
-        self.summarized['counts'] = counts
+        if self.summarized:
+            self.summarized['counts'] = counts
+        else:
+            self.summarized = {}
+            self.summarized['counts'] = counts
         return self
 
 

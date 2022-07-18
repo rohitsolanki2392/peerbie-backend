@@ -2281,7 +2281,7 @@ def update_todo_report_and_counts(sender, instance, **kwargs):
     """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
 
     # Updating todo counts of the todolist. THis will use in toto's serializer
-    if instance.folder_id:
+    if instance.folder:
         todo_list = instance.folder
         count_dict = {
             'closed_todos': todo_list.todos.filter(status=ToDo.Status.CLOSED.value).count(),

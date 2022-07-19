@@ -28,7 +28,9 @@ class Command(BaseCommand):
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
                 local_time=ConvertToTimezone(Now(), 'timezone')).filter(
-                local_time__hour__gte=9).select_related('user').distinct():
+                local_time__hour__range=[9, 10],
+                user__network_member__network__network_type=5,
+                user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related('user').distinct():
             user = profile.user
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
@@ -70,7 +72,10 @@ class Command(BaseCommand):
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
                 local_time=ConvertToTimezone(Now(), 'timezone')).filter(
-                local_time__hour__gte=19).select_related('user').distinct():
+                local_time__hour__range=[19, 20],
+                user__network_member__network__network_type=5,
+                user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)
+            ).select_related('user').distinct():
             user = profile.user
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
@@ -98,7 +103,10 @@ class Command(BaseCommand):
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
                 local_time=ConvertToTimezone(Now(), 'timezone')).filter(
-                local_time__hour__gte=17).select_related('user').distinct():
+                local_time__hour__range=[17,19],
+                user__network_member__network__network_type=5,
+                user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related(
+                'user').distinct():
             user = profile.user
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
@@ -142,7 +150,10 @@ class Command(BaseCommand):
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
                 local_time=ConvertToTimezone(Now(), 'timezone')).filter(
-                local_time__hour__gte=23).select_related('user').distinct():
+                local_time__hour__gte=23,
+                user__network_member__network__network_type=5,
+                user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related(
+                'user').distinct():
             user = profile.user
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(

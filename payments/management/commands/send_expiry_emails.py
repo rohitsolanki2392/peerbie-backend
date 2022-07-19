@@ -92,6 +92,7 @@ class Command(BaseCommand):
             ).strftime("%d %B %Y"), len(expiring_in_three_days), len(expired)),
             subject_string,
             'no-reply@peerbie.com',
-            ['semih@peerbie.com ', 'sales@peerbie.com', 'sudheerkdty@gmail.com'],
+            ['semih@peerbie.com ', 'sales@peerbie.com', 'peerbie@googlegroups.com'],
+
             fail_silently=True,
         )

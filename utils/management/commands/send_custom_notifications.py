@@ -32,6 +32,7 @@ class Command(BaseCommand):
                 user__network_member__network__network_type=5,
                 user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related('user').distinct():
             user = profile.user
+            print ('9-10', user)
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
@@ -77,6 +78,7 @@ class Command(BaseCommand):
                 user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)
             ).select_related('user').distinct():
             user = profile.user
+            print('19-20', user)
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
@@ -108,6 +110,7 @@ class Command(BaseCommand):
                 user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related(
                 'user').distinct():
             user = profile.user
+            print('17-19', user)
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
@@ -155,6 +158,7 @@ class Command(BaseCommand):
                 user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related(
                 'user').distinct():
             user = profile.user
+            print('23', user)
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):

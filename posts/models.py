@@ -510,6 +510,7 @@ class Post(GeoObject, CacheableMixin):
         attachment.custom_privacy = post.custom_privacy
         attachment.channel = post.channel
         attachment.save()
+        folder.delete_from_cache()
 
         # if folder.network and folder.network.reminder_settings:
         #     settings = folder.network.reminder_settings

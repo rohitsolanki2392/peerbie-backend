@@ -3,6 +3,7 @@ import pika
 import json
 from django.conf import settings
 from django.db.models.functions import Now
+from django.db.models import Sum
 from django.core.management.base import BaseCommand
 from django.utils.translation import ugettext as _
 
@@ -250,11 +251,13 @@ class Command(BaseCommand):
                                 comment_text += "\n • %s" % todo.title
                             user_log.save()
                             type_slug = 'end_day'
-
+                            task_hours = ToDo.all_objects.filter(
+                                uid__in=user_log.tasks_uids, status=ToDo.Status.CLOSED.value).aggregate(
+                                Sum('elapsed_time'))['elapsed_time__sum']
                             log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
                                        % {'total_tasks': len(user_log.tasks_uids),
                                           'total_time': total_time,
-                                          'task_hours': '{:0.2f}'.format(total_time) if total_time else '0'}
+                                          'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
                             ActivityLog.create(member, user_log.tasks_uids, type_slug=type_slug, text=log_text)
                             inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
                             if network.notification_settings != network.NotificationSettings.NONE.value:

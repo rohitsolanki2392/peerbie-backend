@@ -265,7 +265,7 @@ class CommentForUserListView(GenericForUserListView):
                 #     post.summarized = post.get_serialized_data
                 # post.summarized['last_comments'] = CommentSerializer(instance=obj).data
                 # post.summarized['comment_count'] = post.comments.count()
-                post.modified = post.modified
+                # post.modified = post.modified
                 post.update_related_counts
                 post.save()
                 post.delete_from_cache()
@@ -290,6 +290,7 @@ class CommentForUserListView(GenericForUserListView):
                                           inappnotification_type=inappnotification_type)
         if obj.parent:
             obj.parent.delete_from_cache()
+            obj.parent.save()
             inappnotification_type = InAppNotificationType.objects.get(slug='comment-reply')
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)

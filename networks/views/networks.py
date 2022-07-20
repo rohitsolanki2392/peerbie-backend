@@ -40,7 +40,8 @@ from django.template.defaultfilters import slugify
 # from django.db import models
 from validate_email import validate_email
 
-from payments.serializers import NetworkRewardSerializer, NetworkMemberRewardSerializer
+from payments.serializers import NetworkRewardSerializer, NetworkMemberRewardSerializer, \
+    NetworkCurrentPlanBaseSerializer
 from utils.constants import BONUS_REWARD_SLUG
 from utils.helpers import validate_assign_reward
 
@@ -495,13 +496,13 @@ class NetworkDetailView(BaseView):
             current_plan = NetworkCurrentPlan.objects.filter(network=network).select_related('network', 'user').first()
             result['subscription'] = {}
             if current_plan:
-                if current_plan.user == self.user or Member.objects.filter(
-                        network_id=network_uid, type=Member.Types.Admin.value, user=self.user
-                ).exists():
-                    data = CurrentPlanSerializer(instance=current_plan).data
-                else:
-                    data = CurrentPlanSerializerForNormalUser(instance=current_plan).data
-                result['subscription'] = data
+                # if current_plan.user == self.user or Member.objects.filter(
+                #         network_id=network_uid, type=Member.Types.Admin.value, user=self.user
+                # ).exists():
+                #     data = CurrentPlanSerializer(instance=current_plan).data
+                # else:
+                #     data = CurrentPlanSerializerForNormalUser(instance=current_plan).data
+                result['subscription'] = NetworkCurrentPlanBaseSerializer(instance=current_plan).data
             return Response(result, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid):
@@ -1931,6 +1932,7 @@ class ActiveMembersListView(BaseView):
                         post=post, start_time__date=post.created.date(), network=network).count()
                     post.summarized['last_comments'] = CommentSerializer(instance=comment).data
                     post.summarized['comment_count'] = post.comments.count()
+                    post.update_related_counts
                     post.save()
 
                 validate_assign_reward.delay(instance_id=comment.uid, instance_type='Comment',

@@ -178,7 +178,7 @@ def send_welcome_mail(email, language='tr'):
 def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
 
     from_email = 'no-reply@peerbie.com'
-    to_email = 'sales@peerbie.com'
+    to_email = ['sales@peerbie.com', 'oscar@oszmedia.com']
 
     template_name = 'email/email_template.html'
     subject = "New customer account"
@@ -199,12 +199,12 @@ def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
     }
 
     message = get_template(template_name).render(data)
-    msg = EmailMessage(subject, message, to=[to_email], from_email=from_email)
+    msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()
 
 
-def send_active_users_mail(member_queryset, to_email, subject):
+def send_active_users_mail(member_queryset, to_email, subject, bcc=[]):
     from_email = 'no-reply@peerbie.com'
     template_name = 'email/active_users.html'
     members = member_queryset.values(
@@ -216,7 +216,7 @@ def send_active_users_mail(member_queryset, to_email, subject):
         "title_message": subject
     }
     message = get_template(template_name).render(data)
-    msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
+    msg = EmailMessage(subject, message, to=to_email, from_email=from_email, bcc=bcc)
     msg.content_subtype = 'html'
     msg.send()
 

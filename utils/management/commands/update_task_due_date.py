@@ -8,8 +8,8 @@ from django.core.management.base import BaseCommand
 from django.db.models.signals import post_save
 # from django.dispatch import Signal
 
-# from datetime import datetime
-from issues.models import ToDo, update_todo_report
+from datetime import datetime, timedelta
+from issues.models import ToDo, update_todo_report_and_counts
 
 
 def get_lock(process_name):
@@ -37,11 +37,11 @@ class Command(BaseCommand):
 
         get_lock('update_task_due_date')
 
-        for todo in ToDo.objects.filter(status=ToDo.Status.OPEN.value):
+        for todo in ToDo.objects.filter(status=ToDo.Status.OPEN.value, created__gte=datetime.now() - timedelta(days=100)):
             todo.update_due_time
 
-            post_save.disconnect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
+            post_save.disconnect(update_todo_report_and_counts, sender=ToDo, dispatch_uid='update_todo_report_and_counts')
             todo.saved_from = 'update_task_due_date'
             todo.save()
             print (todo.uid, todo.due_time)
-            post_save.connect(update_todo_report, sender=ToDo, dispatch_uid='update_todo_report')
+            post_save.connect(update_todo_report_and_counts, sender=ToDo, dispatch_uid='update_todo_report_and_counts')

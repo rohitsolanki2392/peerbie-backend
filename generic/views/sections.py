@@ -60,6 +60,9 @@ class SectionsListView(BaseView):
             # project_uids = [i.strip() for i in project_uids.split(',')]
             project = Project.objects.filter(uid=project_uid).first()
             section.project = project
+            project.reset_counts
+            project.save()
+            project.delete_from_cache()
         if order:
             section.order = int(order)
 
@@ -108,6 +111,10 @@ class SectionDetailView(BaseView):
             # project_uids = [i.strip() for i in project_uids.split(',')]
             project = Project.objects.filter(uid=project_uid).first()
             section.project = project
+            section.save()
+            project.reset_counts
+            project.save()
+            project.delete_from_cache()
 
         if contents:
             if 'update' not in data:
@@ -132,6 +139,9 @@ class SectionDetailView(BaseView):
                         section=section, project=project,
                         order=int(item['order']))
                     attachment.save()
+                    project.reset_counts
+                    project.save()
+                    project.delete_from_cache()
                 if item['content_type'] == 'todolist' and ToDoList.objects.filter(
                         uid=item['content_uid']).exists():
                     todolist = ToDoList.objects.get(
@@ -196,9 +206,12 @@ class SectionContentDetailView(BaseView):
                     uid=content_uid)).update(section=new_section)
         if content_type == 'project' and Project.objects.filter(
                 uid=content_uid).exists():
+            project = Project.objects.get(uid=content_uid)
             SectionAttachments.objects.filter(
-                section=section, project=Project.objects.get(
-                    uid=content_uid)).update(section=new_section)
+                section=section, project=project).update(section=new_section)
+            project.reset_counts
+            project.save()
+            project.delete_from_cache()
         if content_type == 'todolist' and ToDoList.objects.filter(
                 uid=content_uid).exists():
             SectionAttachments.objects.filter(
@@ -219,9 +232,14 @@ class SectionContentDetailView(BaseView):
                     uid=content_uid)).delete()
         if content_type == 'project' and Project.objects.filter(
                 uid=content_uid).exists():
+
             SectionAttachments.objects.filter(
                 section=section, project=Project.objects.get(
                     uid=content_uid)).delete()
+            project = Project.objects.get(uid=content_uid)
+            project.reset_counts
+            project.save()
+            project.delete_from_cache()
         if content_type == 'todolist' and ToDoList.objects.filter(
                 uid=content_uid).exists():
             SectionAttachments.objects.filter(

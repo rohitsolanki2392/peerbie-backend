@@ -106,8 +106,9 @@ class ToDoListView(BaseView):
                 self.member = member
             else:
                 raise ErrorCredentials()
-
-            queryset = ToDo.objects.filter(folder=todolist)
+            three_months = datetime.now() - timedelta(days=90)
+            queryset = ToDo.objects.filter(
+                folder=todolist, created__gte=three_months, network_id=network, visible_users__id=self.user.id)
 
             # author_todos = queryset.filter(user=self.user)
 
@@ -596,6 +597,7 @@ class ToDoListView(BaseView):
                     post = todolist.post
                     post.summarized['todolist'] = post.get_todolist
                     post.modified = post.modified
+                    post.update_related_counts
                     post.save()
                     post.delete_from_cache()
 
@@ -851,6 +853,9 @@ class ToDoDetailView(ToDoListView):
             Reward.objects.filter(content_uid=todo.uid).update(content_uid=None)
         except:
             pass
+        if todo.project:
+            todo.project.reset_counts
+            todo.project.save()
         todo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

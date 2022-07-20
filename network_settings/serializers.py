@@ -2,20 +2,17 @@
 from rest_framework import serializers
 from geo.geo_utils import find_distance_between_points
 
-from network_settings.models import Role, Department, SubscriptionTemplate, Location, \
-    Checkin, SavedLocation, LocationCategory
+from network_settings.models import Checkin
 
 from networks.models import Member
 from uploads.serializers import UploadSerializer
 from geo.serializers import AddressSerializer
 from users.serializers import UserSerializer
-from api.serializers import BaseSerializer, BaseModelSerializer
+from api.serializers import  BaseModelSerializer
 from utils.cache.utils import cached
 
 
-class RoleSerializer(serializers.ModelSerializer):
-
-    info = serializers.SerializerMethodField(method_name='get_info')
+class RoleSerializer(BaseModelSerializer):
 
     def get_info(self, obj):
         return obj.summarized_for_user(self.user, member=self.member)
@@ -26,23 +23,67 @@ class RoleSerializer(serializers.ModelSerializer):
         self.member = kwargs.pop('member', None)
         super(RoleSerializer, self).__init__(*args, **kwargs)
 
-    class Meta:
-        model = Role
-        fields = ['info']
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'info': self.get_info(obj),
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
-class DepartmentSerializer(serializers.ModelSerializer, BaseSerializer):
+class DepartmentSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = Department
-        exclude = ('network_type', 'name_en', 'name_tr', 'name_hi')
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'name': obj.name,
+            'abbreviation': obj.abbreviation
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
-class SubscriptionTemplateSerializer(serializers.ModelSerializer, BaseSerializer):
+class SubscriptionTemplateSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = SubscriptionTemplate
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'name': obj.name,
+            'fee': obj.fee,
+            'cp_enabled': obj.cp_enabled,
+            'filter_enabled': obj.filter_enabled,
+            'renewal_freequency': obj.renewal_freequency,
+            'trial_period': obj.trial_period,
+            'hierarchy': obj.hierarchy,
+            'fee_type': obj.fee_type,
+            'support': obj.support,
+            'support_fee': obj.support_fee,
+            'network_type': obj.network_type,
+            'network_sub_type': obj.network_sub_type,
+            'subscription_type': obj.subscription_type,
+            'external_purchase_link': obj.external_purchase_link,
+            'stripe_price_id': obj.stripe_price_id,
+            'points_ladder': obj.points_ladder,
+            'reports': obj.reports,
+            'customer_management': obj.customer_management,
+            'admin_panel': obj.admin_panel,
+            'role': obj.role_id,
+            'network': obj.network_id
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
 class CheckinSerializer(BaseModelSerializer):
@@ -86,18 +127,7 @@ class CheckinSerializer(BaseModelSerializer):
 #         return obj.location.serialized_data if obj.location_id else None
 
 
-class LocationSerializer(serializers.ModelSerializer, BaseSerializer):
-
-    point = serializers.SerializerMethodField()
-    reviews = serializers.SerializerMethodField()
-    distance = serializers.SerializerMethodField()
-    category = serializers.SerializerMethodField()
-    # image = UploadSerializer()
-    image = serializers.SerializerMethodField()
-    # address = AddressSerializer()
-    address = serializers.SerializerMethodField()
-    checkin_count = serializers.SerializerMethodField()
-    # last_review = serializers.SerializerMethodField()
+class LocationSerializer(BaseModelSerializer):
 
     def __init__(self, *args, **kwargs):
         self.network = kwargs.pop('network', None)
@@ -105,11 +135,33 @@ class LocationSerializer(serializers.ModelSerializer, BaseSerializer):
         self.user = kwargs.pop('user', None)
         super(LocationSerializer, self).__init__(*args, **kwargs)
 
-    class Meta:
-        model = Location
-        fields = ['uid', 'created', 'venue_id', 'source', 'category', 'name', 'address',
-                  'image', 'rating', 'website', 'phone', 'point', 'reviews', 'distance',
-                  'average_rating', 'user_ratings_count', 'checkin_count']
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'created': obj.created,
+            'venue_id': obj.venue_id,
+            'source': obj.source,
+            'category': self.get_category(obj),
+            'name': obj.name,
+            'address': self.get_address(obj),
+            'image': self.get_image(obj),
+            'rating': obj.rating,
+            'website': obj.website,
+            'phone': obj.phone,
+            'point': self.get_point(obj),
+            'reviews': self.get_reviews(obj),
+            'distance': self.get_distance(obj),
+            'average_rating': obj.average_rating,
+            'user_ratings_count': obj.user_ratings_count,
+            'checkin_count': self.get_checkin_count(obj),
+
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
     def get_image(self, obj):
         return UploadSerializer(obj.image).data if obj.image_id else None
@@ -149,15 +201,36 @@ class LocationSerializer(serializers.ModelSerializer, BaseSerializer):
         return None
 
 
-class SavedLocationSerializer(serializers.ModelSerializer, BaseSerializer):
+class SavedLocationSerializer(BaseModelSerializer):
 
-    class Meta:
-        model = SavedLocation
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'created': obj.created,
+            'network': obj.network_id,
+            'user': obj.user_id,
+            'location': obj.location_id
+        }
+        return data
 
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
-class LocationCategorySerializer(serializers.ModelSerializer, BaseSerializer):
+class LocationCategorySerializer(BaseModelSerializer):
 
-    class Meta:
-        model = LocationCategory
-        fields = "__all__"
+    @cached(timeout=600)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'created': obj.created,
+            'network': obj.network_id,
+            'category_id': obj.category_id,
+            'name': obj.name
+        }
+        return data
+
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)

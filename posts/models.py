@@ -346,6 +346,7 @@ class Post(GeoObject, CacheableMixin):
             #     post.channel = member.member.first().channel
             post.save()
             post.summarized = post.get_serialized_data
+            post.update_related_counts
             post.save()
             attachment = PostAttachment(post=post)
             attachment.member = member
@@ -374,6 +375,7 @@ class Post(GeoObject, CacheableMixin):
                    category=Category.objects.get(slug='announcements'))
         post.save()
         post.summarized = post.get_serialized_data
+        post.update_related_counts
         post.save()
         if channel.logo:
             attachment = PostAttachment(post=post,
@@ -406,6 +408,7 @@ class Post(GeoObject, CacheableMixin):
         post.title = title
         post.save()
         post.summarized = post.get_serialized_data
+        post.update_related_counts
         post.save()
         attachment = FolderContents(folder=folder, content=post, user=folder.user)
         attachment.content_privacy = post.content_privacy
@@ -500,12 +503,14 @@ class Post(GeoObject, CacheableMixin):
             post.state = post.States.ARCHIVED.value
         post.save()
         post.summarized = post.get_serialized_data
+        post.update_related_counts
         post.save()
         attachment = FolderContents(folder=folder, content=post, user=folder.user)
         attachment.content_privacy = post.content_privacy
         attachment.custom_privacy = post.custom_privacy
         attachment.channel = post.channel
         attachment.save()
+        folder.delete_from_cache()
 
         # if folder.network and folder.network.reminder_settings:
         #     settings = folder.network.reminder_settings
@@ -764,39 +769,19 @@ class Post(GeoObject, CacheableMixin):
 
     @property
     def get_todolist(self):
-        from folders.models import Folder
-        from issues.models import ToDo
         if self.folder_id:
-            todos = ToDo.objects.filter(folder=self.folder)
             summarized = {
                 'archived': self.folder.archived,
-                'repeat_cycle': Folder.RepeatCycles.to_slug(self.folder.repeat_cycle)
+                'repeat_cycle': self.folder.RepeatCycles.to_slug(self.folder.repeat_cycle)
                 if self.folder.repeat_cycle else None,
                 'name': self.folder.name,
                 'uid': str(self.folder_id),
-                'openTodos': todos.filter(status=ToDo.Status.OPEN.value).count(),
-                # 'closedTodos': todos.filter(status=Issue.Status.CLOSED.value).count(),
                 'one_off': str(self.folder.one_off) \
-                if self.folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value else None
+                if self.folder.repeat_cycle == self.folder.RepeatCycles.ONE_OFF.value else None
             }
-            if self.folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-                end = self.created
-                summarized['closedTodos'] = todos.filter(
-                    status=ToDo.Status.CLOSED.value, closed_date__date=end.date()).count()
-            elif self.folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
-                end = self.created + timedelta(days=5)
-                summarized['closedTodos'] = todos.filter(
-                    status=ToDo.Status.CLOSED.value, closed_date__date__range=[self.created.date(), end.date()]).count()
-            elif self.folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
-                end = self.created + timedelta(days=30)
-                summarized['closedTodos'] = todos.filter(
-                    status=ToDo.Status.CLOSED.value, closed_date__date__range=[self.created.date(), end.date()]).count()
-            else:
-                summarized['closedTodos'] = todos.filter(status=ToDo.Status.CLOSED.value).count()
-            summarized['totalCount'] = summarized['closedTodos'] + \
-                summarized['openTodos']
+
             return summarized
-        return None
+        return {}
 
     @property
     def get_location_name(self):
@@ -886,9 +871,70 @@ class Post(GeoObject, CacheableMixin):
 
         }
         if self.project:
-            data['project'] = ProjectSerializer(instance=self.project).data
-            data['project']['network'] = str(self.network_id)
+            data['project'] = ProjectSerializer().base_data(self.project)
         return data
+
+    @property
+    def update_related_counts(self):
+        from issues.models import ToDo
+        counts = {'todolist': {}, 'project': {}}
+        # self.modified = self.created
+        if self.folder:
+            todos = self.folder.todos
+            open_todos = todos.filter(status=ToDo.Status.OPEN.value).count()
+
+            if self.folder.repeat_cycle == self.folder.RepeatCycles.DAILY.value:
+                closed_todos = todos.filter(
+                    status=ToDo.Status.CLOSED.value, closed_date__date=self.created.date()).count()
+            elif self.folder.repeat_cycle == self.folder.RepeatCycles.WEEKLY.value:
+                end = self.created + timedelta(days=5)
+                closed_todos = todos.filter(
+                    status=ToDo.Status.CLOSED.value,
+                    closed_date__date__range=[self.created.date(), end.date()]).count()
+            elif self.folder.repeat_cycle == self.folder.RepeatCycles.MONTHLY.value:
+                end = self.created + timedelta(days=30)
+                closed_todos = todos.filter(
+                    status=ToDo.Status.CLOSED.value,
+                    closed_date__date__range=[self.created.date(), end.date()]).count()
+            else:
+                closed_todos = todos.filter(status=ToDo.Status.CLOSED.value).count()
+            counts['todolist']['open_todos'] = open_todos
+            counts['todolist']['closed_todos'] = closed_todos
+            counts['todolist']['total_count'] =  closed_todos + open_todos
+        else:
+            counts['todolist']['open_todos'] = 0
+            counts['todolist']['closed_todos'] = 0
+            counts['todolist']['total_count'] = 0
+        if self.project:
+            counts['project']['total_count'] = self.project.total_count
+            counts['project']['section_count'] = self.project.section_count
+            counts['project']['total_estimate_time'] = self.project.total_elapsed_time
+            counts['project']['total_elapsed_time'] = self.project.total_elapsed_time
+            counts['project']['outcome_counts'] = self.project.outcome_counts
+        else:
+            counts['project']['total_count'] = 0
+            counts['project']['section_count'] = 0
+            counts['project']['total_estimate_time'] = 0
+            counts['project']['total_elapsed_time'] = 0
+            counts['project']['outcome_counts'] = 0
+        counts['comment_count'] = self.comments.count()
+        counts['active_members'] = UserActivityLog.objects.filter(
+            post=self, start_time__date=self.created.date(),
+            network=self.network, end_time__isnull=True).count()
+        counts['total_members'] = UserActivityLog.objects.filter(
+            post=self, start_time__date=self.created.date(), network=self.network).count()
+        counts['total_vote_count'] = self.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
+        counts['rsvp_count'] = self.rsvps.count()
+        counts['rsvp_maybe_count'] = self.rsvps.filter(attending=2).count()
+        counts['rsvp_no_count'] = self.rsvps.filter(attending=0).count()
+        counts['rsvp_yes_count'] = self.rsvps.filter(attending=1).count()
+        if self.summarized:
+            self.summarized['counts'] = counts
+        else:
+            self.summarized = {}
+            self.summarized['counts'] = counts
+        return self
+
 
 
 class PostAttachment(models.Model):

@@ -114,6 +114,7 @@ class RSVPForUserListView(GenericForUserListView):
         summarized['rsvp_no_count'] = post.rsvps.filter(attending=0).count()
         summarized['rsvp_yes_count'] = post.rsvps.filter(attending=1).count()
         post.summarized = summarized
+        post.update_related_counts
         post.save()
         post.delete_from_cache()
         if network and network.points_earning and int(attending) == 1:
@@ -178,6 +179,7 @@ class RSVPForPostListView(GenericForContentListView):
         summarized['rsvp_no_count'] = post.rsvps.filter(attending=0).count()
         summarized['rsvp_yes_count'] = post.rsvps.filter(attending=1).count()
         post.summarized = summarized
+        post.update_related_counts
         post.save()
         post.delete_from_cache()
         inappnotification_type = InAppNotificationType.objects.get(slug='event-attendance')

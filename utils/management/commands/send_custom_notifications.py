@@ -3,6 +3,7 @@ import pika
 import json
 from django.conf import settings
 from django.db.models.functions import Now
+from django.db.models import Sum
 from django.core.management.base import BaseCommand
 from django.utils.translation import ugettext as _
 
@@ -10,7 +11,7 @@ from django.utils.translation import ugettext as _
 from utils.helpers import validate_assign_reward
 from utils.sql_helpers import ConvertToTimezone
 # from utils.helpers import get_privacy_filtered_results
-from users.models import Profile
+from users.models import Profile, ActivityLog
 from networks.models import Member, UserActivityLog
 # from folders.models import ToDoList
 from generic.models import Comment
@@ -28,8 +29,11 @@ class Command(BaseCommand):
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
                 local_time=ConvertToTimezone(Now(), 'timezone')).filter(
-                local_time__hour__gte=9).select_related('user').distinct():
+                local_time__hour__range=[9, 10],
+                user__network_member__network__network_type=5,
+                user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related('user').distinct():
             user = profile.user
+            print ('9-10', user)
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
@@ -70,8 +74,12 @@ class Command(BaseCommand):
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
                 local_time=ConvertToTimezone(Now(), 'timezone')).filter(
-                local_time__hour__gte=19).select_related('user').distinct():
+                local_time__hour__range=[19, 20],
+                user__network_member__network__network_type=5,
+                user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)
+            ).select_related('user').distinct():
             user = profile.user
+            print('19-20', user)
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
@@ -98,8 +106,12 @@ class Command(BaseCommand):
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
                 local_time=ConvertToTimezone(Now(), 'timezone')).filter(
-                local_time__hour__gte=17).select_related('user').distinct():
+                local_time__hour__range=[17,19],
+                user__network_member__network__network_type=5,
+                user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related(
+                'user').distinct():
             user = profile.user
+            print('17-19', user)
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
@@ -142,8 +154,12 @@ class Command(BaseCommand):
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
                 local_time=ConvertToTimezone(Now(), 'timezone')).filter(
-                local_time__hour__gte=23).select_related('user').distinct():
+                local_time__hour__gte=23,
+                user__network_member__network__network_type=5,
+                user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related(
+                'user').distinct():
             user = profile.user
+            print('23', user)
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
@@ -157,47 +173,50 @@ class Command(BaseCommand):
                     start_time__date=profile.local_time.date(), end_time__isnull=False).exists()
                 if start_day and not end_day:
                     comments = Comment.objects.filter(
+                        user=user,
                         network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
                     posts = Post.objects.filter(
+                        user=user,
                         network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
                     todos = ToDo.objects.filter(
+                        user=user,
                         network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
                     closed_todos = ToDo.objects.filter(
-                        network=network,
+                        user=user, network=network,
                         closed_date__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
                     issues = Issue.objects.filter(
+                        user=user,
                         network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
                     if not any([posts, todos, issues, comments, closed_todos]):
                         for user_log in UserActivityLog.objects.filter(
                                 user=user, network=member.network,
                                 start_time__date=profile.local_time.date()):
                             last_seen = user_log.start_time
-                            last_comment = Comment.objects.filter(
+                            last_comment = Comment.objects.filter(user=user,
                                 network=network, created__date=datetime.date.today()).order_by('-created').first()
                             if last_comment and last_comment.created > last_seen:
                                 last_seen = last_comment.created
 
                             last_post = Post.objects.filter(
-                                network=network, created__date=datetime.date.today()).order_by('-created').first()
-                            if last_post and last_post.created > last_seen:
-                                last_seen = last_post.created
-
-                            last_post = Post.objects.filter(
+                                user=user,
                                 network=network, created__date=datetime.date.today()).order_by('-created').first()
                             if last_post and last_post.created > last_seen:
                                 last_seen = last_post.created
 
                             last_todo = ToDo.objects.filter(
+                                user=user,
                                 network=network, created__date=datetime.date.today()).order_by('-created').first()
                             if last_todo and last_todo.created > last_seen:
                                 last_seen = last_todo.created
 
                             last_issue = Issue.objects.filter(
+                                user=user,
                                 network=network, created__date=datetime.date.today()).order_by('-created').first()
                             if last_issue and last_issue.created > last_seen:
                                 last_seen = last_issue.created
 
                             last_todo = ToDo.objects.filter(
+                                user=user,
                                 network=network,
                                 closed_date__date=datetime.date.today()).order_by('-closed_date').first()
                             if last_todo and last_todo.closed_date > last_seen:
@@ -218,19 +237,28 @@ class Command(BaseCommand):
                             comment_text = \
                                 _("Good Bye! I worked for %(total_time)s today and I have completed following tasks:") \
                                 % {'total_time': total_time}
-                            # for todo in ToDo.objects.filter(uid__in=user_log.tasks_uids):
-                            #     if todo.status != ToDo.Status.CLOSED.value:
-                            #         todo.status = ToDo.Status.CLOSED.value
-                            #         todo.closed_date = datetime.datetime.now()
-                            #         todo.save()
-                            #         # user_log.tasks_uids.append(str(todo.uid))
-                            #         slug = 'closed-todo'
-                            #         validate_assign_reward.delay(
-                            #             instance_id=todo.uid, instance_type='Issue', slug=slug,
-                            #             user_id=todo.user_id, network_id=member.network.uid)
+                            for todo in ToDo.objects.filter(uid__in=user_log.tasks_uids):
+                                # if todo.status != ToDo.Status.CLOSED.value:
+                                #     todo.status = ToDo.Status.CLOSED.value
+                                #     todo.closed_date = datetime.datetime.now()
+                                #     todo.save()
+                                #     # user_log.tasks_uids.append(str(todo.uid))
+                                #     slug = 'closed-todo'
+                                #     validate_assign_reward.delay(
+                                #         instance_id=todo.uid, instance_type='Issue', slug=slug,
+                                #         user_id=todo.user_id, network_id=member.network.uid)
 
-                            #     comment_text += "\n • %s" % todo.title
+                                comment_text += "\n • %s" % todo.title
                             user_log.save()
+                            type_slug = 'end_day'
+                            task_hours = ToDo.all_objects.filter(
+                                uid__in=user_log.tasks_uids, status=ToDo.Status.CLOSED.value).aggregate(
+                                Sum('elapsed_time'))['elapsed_time__sum']
+                            log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
+                                       % {'total_tasks': len(user_log.tasks_uids),
+                                          'total_time': total_time,
+                                          'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
+                            ActivityLog.create(member, user_log.tasks_uids, type_slug=type_slug, text=log_text)
                             inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
                             if network.notification_settings != network.NotificationSettings.NONE.value:
                                 user_log.create_inappnotifications(inappnotification_type)
@@ -248,7 +276,11 @@ class Command(BaseCommand):
                                     post=post, start_time__date=post.created.date(), network=network).count()
                                 post.summarized['last_comments'] = CommentSerializer(instance=comment).data
                                 post.summarized['comment_count'] = post.comments.count()
+                                post.update_related_counts
                                 post.save()
+                                post.delete_from_cache()
+                                if post.folder:
+                                    post.folder.delete_from_cache()
                                 validate_assign_reward.delay(
                                     instance_id=comment.uid, instance_type='Comment',
                                     slug='start-end-day', member_id=member_id,

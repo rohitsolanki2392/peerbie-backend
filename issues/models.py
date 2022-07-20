@@ -911,7 +911,7 @@ class Project(models.Model, CacheableMixin):
 
     def get_open_tasks(self):
         """Get Open tasks"""
-        return ToDo.objects.filter(project=self, status=ToDo.Status.OPEN.value)
+        return ToDo.objects.filter(project=self, status=ToDo.Status.OPEN.value).distinct('title')
 
     def get_grouped_tasks(self):
         """Get Open tasks"""

@@ -190,6 +190,7 @@ class Command(BaseCommand):
                         user=user,
                         network=network, created__gte=e).exists()
                     if not any([posts, todos, issues, comments, closed_todos]):
+                        tasks_uids = []
                         for user_log in UserActivityLog.objects.filter(
                                 user=user, network=member.network,
                                 start_time__date=profile.local_time.date()):
@@ -252,16 +253,8 @@ class Command(BaseCommand):
                                 #         user_id=todo.user_id, network_id=member.network.uid)
 
                                 comment_text += "\n • %s" % todo.title
+                                tasks_uids.append(todo.uid)
                             user_log.save()
-                            type_slug = 'end_day'
-                            task_hours = ToDo.all_objects.filter(
-                                uid__in=user_log.tasks_uids, status=ToDo.Status.CLOSED.value).aggregate(
-                                Sum('elapsed_time'))['elapsed_time__sum']
-                            log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
-                                       % {'total_tasks': len(user_log.tasks_uids),
-                                          'total_time': total_time,
-                                          'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
-                            ActivityLog.create(member, user_log.tasks_uids, type_slug=type_slug, text=log_text)
                             inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
                             if network.notification_settings != network.NotificationSettings.NONE.value:
                                 user_log.create_inappnotifications(inappnotification_type)
@@ -302,3 +295,12 @@ class Command(BaseCommand):
                             channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
 
                             connection.close()
+                        type_slug = 'end_day'
+                        task_hours = ToDo.all_objects.filter(
+                            uid__in=tasks_uids, status=ToDo.Status.CLOSED.value).aggregate(
+                            Sum('elapsed_time'))['elapsed_time__sum']
+                        log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
+                                   % {'total_tasks': len(tasks_uids),
+                                      'total_time': total_time,
+                                      'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
+                        ActivityLog.create(member, tasks_uids, type_slug=type_slug, text=log_text)

@@ -31,9 +31,10 @@ class Command(BaseCommand):
                 local_time=ConvertToTimezone(Now(), 'timezone')).filter(
                 local_time__hour__range=[9, 10],
                 user__network_member__network__network_type=5,
-                user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related('user').distinct():
+                user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related(
+                'user').distinct():
             user = profile.user
-            print ('9-10', user)
+            print('9-10', user)
             for member in Member.objects.filter(
                     user=user, network__network_type=5).exclude(
                     member_role__role__slug='external'):
@@ -53,7 +54,7 @@ class Command(BaseCommand):
                             inappnotification_type=inappnotification_type, content=member,
                             user=user, network=member.network)
                         msg.save()
-                    print ('Have you forgotten to take "Start-Day" action?')
+                    print('Have you forgotten to take "Start-Day" action?')
                 elif start_day and not ToDo.objects.filter(
                         user=user, network=member.network, status=ToDo.Status.OPEN.value).exists():
                     # todolists = ToDoList.objects.filter(network=member.network)
@@ -69,7 +70,7 @@ class Command(BaseCommand):
                             inappnotification_type=inappnotification_type, content=member, user=user,
                             network=member.network)
                         msg.save()
-                    print ("It's time to add some to-do tasks and get productive!")
+                    print("It's time to add some to-do tasks and get productive!")
             # profile.save()
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
@@ -77,7 +78,7 @@ class Command(BaseCommand):
                 local_time__hour__range=[19, 20],
                 user__network_member__network__network_type=5,
                 user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)
-            ).select_related('user').distinct():
+                ).select_related('user').distinct():
             user = profile.user
             print('19-20', user)
             for member in Member.objects.filter(
@@ -101,12 +102,12 @@ class Command(BaseCommand):
                             inappnotification_type=inappnotification_type, content=member, user=user,
                             network=member.network)
                         msg.save()
-                    print ('Have you forgotten to take "End-Day" action?')
+                    print('Have you forgotten to take "End-Day" action?')
             # profile.save()
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
                 local_time=ConvertToTimezone(Now(), 'timezone')).filter(
-                local_time__hour__range=[17,19],
+                local_time__hour__range=[17, 19],
                 user__network_member__network__network_type=5,
                 user__last_login__gte=datetime.datetime.now() - datetime.timedelta(days=60)).select_related(
                 'user').distinct():
@@ -132,7 +133,7 @@ class Command(BaseCommand):
                                 inappnotification_type=inappnotification_type, content=member, user=user,
                                 network=member.network)
                             msg.save()
-                        print ('You have pending tasks to complete today')
+                        print('You have pending tasks to complete today')
                     elif ToDo.objects.filter(user=user, network=member.network,
                                              closed_date__date=datetime.datetime.now().date()).exists():
                         inappnotification_type = InAppNotificationType.objects.get(slug='congrats-end-day')
@@ -149,7 +150,7 @@ class Command(BaseCommand):
                                                      slug='congrats-end-day',
                                                      member_id=member.uid, user_id=user.id,
                                                      network_id=member.network.uid)
-                        print ("Good Job! You've achieved plenty today :)")
+                        print("Good Job! You've achieved plenty today :)")
             # profile.save()
 
         for profile in Profile.objects.exclude(timezone__isnull=True).annotate(
@@ -172,33 +173,35 @@ class Command(BaseCommand):
                     user=user, network=member.network,
                     start_time__date=profile.local_time.date(), end_time__isnull=False).exists()
                 if start_day and not end_day:
+                    e = datetime.datetime.now() - datetime.timedelta(minutes=30)
                     comments = Comment.objects.filter(
                         user=user,
-                        network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
+                        network=network, created__gte=e).exists()
                     posts = Post.objects.filter(
-                        user=user,
-                        network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
+                        author=user,
+                        network=network, created__gte=e).exists()
                     todos = ToDo.objects.filter(
                         user=user,
-                        network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
+                        network=network, created__gte=e).exists()
                     closed_todos = ToDo.objects.filter(
                         user=user, network=network,
-                        closed_date__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
+                        closed_date__gte=e).exists()
                     issues = Issue.objects.filter(
                         user=user,
-                        network=network, created__gte=datetime.datetime.now() - datetime.timedelta(minutes=30)).exists()
+                        network=network, created__gte=e).exists()
                     if not any([posts, todos, issues, comments, closed_todos]):
                         for user_log in UserActivityLog.objects.filter(
                                 user=user, network=member.network,
                                 start_time__date=profile.local_time.date()):
                             last_seen = user_log.start_time
-                            last_comment = Comment.objects.filter(user=user,
+                            last_comment = Comment.objects.filter(
+                                user=user,
                                 network=network, created__date=datetime.date.today()).order_by('-created').first()
                             if last_comment and last_comment.created > last_seen:
                                 last_seen = last_comment.created
 
                             last_post = Post.objects.filter(
-                                user=user,
+                                author=user,
                                 network=network, created__date=datetime.date.today()).order_by('-created').first()
                             if last_post and last_post.created > last_seen:
                                 last_seen = last_post.created

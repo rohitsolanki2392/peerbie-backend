@@ -242,7 +242,6 @@ class RSVPSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = {
             'network': obj.network_id,
-            'savings': obj.savings,
             'uid': obj.uid,
             'created': obj.created,
             'content_type': obj.content_type.model if obj.content_type_id else None,

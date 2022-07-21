@@ -1934,6 +1934,8 @@ class ActiveMembersListView(BaseView):
                     post.summarized['comment_count'] = post.comments.count()
                     post.update_related_counts
                     post.save()
+                    post.delete_from_cache()
+                    todolist.delete_from_cache()
 
                 validate_assign_reward.delay(instance_id=comment.uid, instance_type='Comment',
                                              slug='start-end-day', member_id=member_id, user_id=self.user.id,

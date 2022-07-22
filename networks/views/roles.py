@@ -51,6 +51,8 @@ class RoleDetailView(BaseView):
                          'networkType': role.network_type,
                          'roleRestriction': role.role_restriction,
                          'networkId': role.network_type})
+        if member:
+            response['info'] = role.summarized_for_user(user, member=member)
         if network:
             # network = get_object_or_404(Network.objects.only('uid', 'validation_value'), uid=network)
             response['validationValue'] = network.validation_value

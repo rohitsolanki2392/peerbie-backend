@@ -1770,7 +1770,7 @@ class Department(models.Model):
 #         return self.simplified
 
 
-class Role(models.Model):
+class Role(models.Model, CacheableMixin):
 
     class RoleTypes(CustomEnum):
         MEMBER = 0

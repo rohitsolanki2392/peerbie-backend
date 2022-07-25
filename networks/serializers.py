@@ -64,7 +64,8 @@ class NetworkSerializer(BaseModelSerializer):
             'status_change_notification': obj.status_change_notification,
             'quick_messages': obj.quick_messages,
             'city_id': obj.city_id,
-            'reminder_settings': ast.literal_eval(obj.reminder_settings) if obj.reminder_settings else None,
+            'reminder_settings': ast.literal_eval(obj.reminder_settings) if obj.reminder_settings and isinstance(
+                obj.reminder_settings, str) else obj.reminder_settings,
 
         }
         return data

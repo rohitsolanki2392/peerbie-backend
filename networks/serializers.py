@@ -1,5 +1,7 @@
 # from django.contrib.auth.models import User
 # from django.contrib.postgres import fields
+import ast
+
 from rest_framework import serializers
 from datetime import date, datetime
 
@@ -62,7 +64,7 @@ class NetworkSerializer(BaseModelSerializer):
             'status_change_notification': obj.status_change_notification,
             'quick_messages': obj.quick_messages,
             'city_id': obj.city_id,
-            'reminder_settings': obj.reminder_settings,
+            'reminder_settings': ast.literal_eval(obj.reminder_settings) if obj.reminder_settings else None,
 
         }
         return data

@@ -4,6 +4,7 @@ import logging
 from django.core.management.base import BaseCommand
 from datetime import datetime, timedelta
 from issues.models import ToDo
+from django.contrib.contenttypes.models import ContentType
 
 import socket
 import sys
@@ -64,16 +65,25 @@ class Command(BaseCommand):
                 todo.save()
                 todo.set_one_off
                 if not ToDo.objects.filter(title=todo.title, user=todo.user, repeat_time__date=todo.repeat_time.date()):
+                    old_uid = todo.uid
                     todo.pk = None
                     todo.reset
-                    # todo.created = todo.open_date = todo.modified = datetime.now()
                     todo.number_of_opens += 1
-                    # todo.closed_date = None
                     todo.save()
-                    # todo.status = ToDo.Status.OPEN.value
-                todo.saved_from = 'create_repeated_todos/ln:65'
-                todo.save()
-                todo.delete_from_cache()
+                    todo.saved_from = 'create_repeated_todos/ln:65'
+                    todo.save()
+                    todo.delete_from_cache()
+                    for sub_task in  ToDo.sub_tasks.filter(
+                        visible_users__id=todo.user.id,
+                        content_type=ContentType.objects.get_for_model(todo),
+                        content_uid=old_uid):
+                        sub_task.closed_date = None
+                        sub_task.created = sub_task.open_date = sub_task.modified = datetime.now()
+                        sub_task.status = ToDo.Status.OPEN.value
+                        sub_task.repeat_time = None
+                        sub_task.pk = None
+                        sub_task.content = todo
+                        sub_task.save()
 
             except Exception as e:
                 print (e)

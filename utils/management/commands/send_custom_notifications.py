@@ -244,7 +244,7 @@ class Command(BaseCommand):
                             todo_uids = user_log.tasks_uids
                             if post.folder:
                                 todo_uids.extend(ToDo.objects.filter(
-                                    user=user, folder=post.todolist, status=ToDo.Status.CLOSED.value,
+                                    user=user, folder=post.folder, status=ToDo.Status.CLOSED.value,
                                     closed_date=datetime.date.today()))
                             for todo in ToDo.objects.filter(uid__in=todo_uids):
                                 # if todo.status != ToDo.Status.CLOSED.value:

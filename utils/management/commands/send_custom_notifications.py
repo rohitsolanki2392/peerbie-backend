@@ -241,7 +241,12 @@ class Command(BaseCommand):
                             comment_text = \
                                 _("Good Bye! I worked for %(total_time)s today and I have completed following tasks:") \
                                 % {'total_time': total_time}
-                            for todo in ToDo.objects.filter(uid__in=user_log.tasks_uids):
+                            todo_uids = user_log.tasks_uids
+                            if post.folder:
+                                todo_uids.extend(ToDo.objects.filter(
+                                    user=user, folder=post.todolist, status=ToDo.Status.CLOSED.value,
+                                    closed_date=datetime.date.today()))
+                            for todo in ToDo.objects.filter(uid__in=todo_uids):
                                 # if todo.status != ToDo.Status.CLOSED.value:
                                 #     todo.status = ToDo.Status.CLOSED.value
                                 #     todo.closed_date = datetime.datetime.now()

@@ -1,6 +1,8 @@
 import os
 import sys
 from datetime import timedelta
+
+import sentry_sdk
 from django.utils.translation import ugettext_lazy as _
 
 # BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -8,6 +10,9 @@ from django.utils.translation import ugettext_lazy as _
 # See https://docs.djangoproject.com/en/3.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
+from sentry_sdk.integrations.celery import CeleryIntegration
+from sentry_sdk.integrations.django import DjangoIntegration
+
 SECRET_KEY = '+bu==dpe(7-@g410u0b@_5u_$m&sr$gi&ew@hi=vxne8(iq=25'
 
 # SECURITY WARNING: don't run with debug turned on in production!
@@ -556,3 +561,11 @@ OAUTH2_PROVIDER = {
 }
 
 OAUTH2_PROVIDER_REFRESH_TOKEN_MODEL = "oauth2_provider.RefreshToken"
+
+# Add sentry
+
+sentry_sdk.init(
+    dsn="https://ac1feaa55ca34272a2a3296cb7a0c37b@o1336537.ingest.sentry.io/6605540",
+    environment='staging',
+    integrations=[DjangoIntegration(), CeleryIntegration()]
+)

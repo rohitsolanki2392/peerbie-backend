@@ -144,7 +144,7 @@ class UserContentNotificationSerializer(BaseModelSerializer):
             'network': obj.network_id,
             'content_uid': obj.content_uid,
             'user': obj.user_id,
-            'content_type': obj.content_type
+            'content_type':obj.content_type.model if obj.content_type_id else None,
 
         }
         return data

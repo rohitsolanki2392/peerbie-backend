@@ -247,7 +247,6 @@ class RSVPSerializer(BaseModelSerializer):
             'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'user': self.get_user(obj),
-            'total_spent': obj.total_spent,
             'redemption_amount': obj.redemption_amount,
             'at_location': obj.at_location,
             'redeemed': obj.redeemed,

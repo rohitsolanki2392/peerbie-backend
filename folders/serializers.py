@@ -171,6 +171,7 @@ class ToDoListSerializer(BaseModelSerializer):
                 'description': obj.description,
                 'network': obj.network_id,
                 'name': obj.name,
+                'archived': obj.archived,
                 'channel': self.get_channel(obj),
                 'collaboration': obj.collaboration,
                 'share_url': obj.share_url,

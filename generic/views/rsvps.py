@@ -151,6 +151,10 @@ class RSVPDetailView(GenericDetailView):
         if form.is_valid():
             rsvp.attending = self.data['attending']
             rsvp.save()
+            post = Post.objects.get(uid=rsvp.content_uid)
+            post.update_related_counts
+            post.save()
+            post.delete_from_cache()
             return Response(rsvp.serialized_data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)

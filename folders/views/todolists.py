@@ -1,6 +1,7 @@
 import logging
 # import ast
 from datetime import datetime
+from django.utils.translation import ugettext as _
 from django.conf import settings
 
 from django.shortcuts import get_object_or_404
@@ -238,7 +239,7 @@ class ToDoListListView(BaseView):
             archived = data.get('archived', False)
             name = data.get('name')
             if ToDoList.objects.filter(name=name, network=network).exists():
-                raise ErrorBadRequest('ToDoList with same name exists')
+                raise ErrorBadRequest(_('ToDoList with same name exists'))
             if archived in ['True', 'true', True, 1, '1']:
                 archived = True
             else:

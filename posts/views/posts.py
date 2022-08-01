@@ -626,6 +626,7 @@ class PostDetailView(PostViewBase):
         if post.type == Post.Types.OFFER.value:
             inappnotification_type = InAppNotificationType.objects.get(slug='classfied-removed')
             post.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+        post.visible_users.set([])
         post.delete()
         try:
             if post.type == Post.Types.MEETING.value:

@@ -219,7 +219,7 @@ class CommentForUserListView(GenericForUserListView):
         parent = self.data.get('parent', None)
         if parent:
             parent = Comment.objects.filter(uid=parent).first()
-            if parent:
+            if parent and str(parent.uid) != str(obj.uid):
                 obj.parent = parent
                 obj.save()
                 parent.save()
@@ -289,8 +289,8 @@ class CommentForUserListView(GenericForUserListView):
             inappnotification_type = InAppNotificationType.objects.get(slug='comment-mention')
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)
-        if obj.parent:
-            parent = obj.parent
+        if obj.get_parent:
+            parent = obj.get_parent
             parent.delete_from_cache()
             parent.modified = datetime.now()
             parent.save()

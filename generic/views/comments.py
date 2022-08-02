@@ -4,6 +4,7 @@ import requests
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 from django.utils.translation import ugettext as _
+from  datetime import  datetime
 
 from django.contrib.contenttypes.models import ContentType
 from django.shortcuts import get_object_or_404
@@ -289,8 +290,10 @@ class CommentForUserListView(GenericForUserListView):
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)
         if obj.parent:
-            obj.parent.delete_from_cache()
-            obj.parent.save()
+            parent = obj.parent
+            parent.delete_from_cache()
+            parent.modified = datetime.now()
+            parent.save()
             inappnotification_type = InAppNotificationType.objects.get(slug='comment-reply')
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)

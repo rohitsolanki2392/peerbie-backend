@@ -289,8 +289,8 @@ class CommentForUserListView(GenericForUserListView):
             inappnotification_type = InAppNotificationType.objects.get(slug='comment-mention')
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)
-        if obj.get_parent:
-            parent = obj.get_parent
+        if obj.get_parent():
+            parent = obj.get_parent()
             parent.delete_from_cache()
             parent.modified = datetime.now()
             parent.save()

@@ -272,6 +272,7 @@ class ToDoSerializer(BaseModelSerializer):
                 content_uid=obj.uid,
                 content_type=ContentType.objects.get_for_model(obj)).count(),
             'closed_sub_tasks_uids': self.get_closed_subtasks(obj),
+            'post_uid': obj.post_uid,
         })
         return data
 
@@ -313,7 +314,6 @@ class ToDoSerializer(BaseModelSerializer):
                 'one_off': obj.one_off,
                 'related_content': obj.related_content,
                 'due_time': obj.get_due_time,
-                'post_uid': obj.post_uid,
                 'folder_details': obj.folder_details,
                 # 'number_of_opens': obj.number_of_opens,
                 'estimated_time': obj.estimated_time,

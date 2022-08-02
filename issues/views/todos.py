@@ -604,6 +604,7 @@ class ToDoListView(BaseView):
                 if todo.project:
                     todo.project.delete_from_cache()
                 todolist.delete_from_cache()
+                todo.delete_from_cache()
 
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
                 for p in multiple_todos:

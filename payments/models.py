@@ -278,7 +278,7 @@ class Reward(models.Model):
         null=True, blank=True, on_delete=models.CASCADE)
     context = models.IntegerField(default=Contexts.SYSTEM.value, choices=Contexts.as_user_friendly())
     context_uid = models.CharField(max_length=36, null=True, blank=True)
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.DO_NOTHING)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL,
                                related_name='member_reward')
     content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)

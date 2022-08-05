@@ -144,7 +144,7 @@ class FCM(NotificationServiceBase):
                         uid=content.content.content_uid).exists() else 'Folder'
                     payload['contentUid'] = str(content.content.content_uid)
                     payload['comment_id'] = str(content.content_uid)
-                payload['parentCommentUid'] = str(content.content.get_parent.uid) \
+                payload['parentCommentUid'] = str(content.content.get_parent().uid) \
                     if getattr(content.content, 'get_parent', None) else None
             if content.inappnotification_type.slug in ['forgot-end-day', 'forgot-start-day']:
                 payload['contentType'] = 'StatusUpdate'

@@ -259,18 +259,22 @@ class FCM(NotificationServiceBase):
                                                  collapse_key=collapse_key, message_body=data['message_body'],
                                                  message_title=data['message_title'], content_available=True,
                                                  os_type=self.device.os, sound="default", badge=self.device.badge_count)
-        except Exception as e:
-            print (e)
-        print ('ssss', response)
-        self.device.badge_count += 1
-        self.device.save()
+            print('ssss', response)
+            self.device.badge_count += 1
+            self.device.save()
 
-        self.update_device_tokens(response)
-        if 'errors' in response:
-            if receipt:
-                if NotificationReceipt.objects.filter(id=receipt.id).exists():
-                    NotificationReceipt.objects.filter(id=receipt.id).delete()
-        return True
+            self.update_device_tokens(response)
+            if 'errors' in response:
+                if receipt:
+                    if NotificationReceipt.objects.filter(id=receipt.id).exists():
+                        NotificationReceipt.objects.filter(id=receipt.id).delete()
+            return True
+        except Exception as e:
+            print("Notification Exception")
+            print(e)
+            pass
+        return False
+
 
     def update_device_tokens(self, response):
         """

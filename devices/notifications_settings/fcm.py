@@ -15,6 +15,7 @@ from django.contrib.contenttypes.models import ContentType
 from issues.models import ToDo
 from notifications.models import InAppNotificationReport, InAppNotificationType,\
     InAppNotifications
+from django.core.mail import EmailMessage
 
 import logging
 
@@ -272,6 +273,9 @@ class FCM(NotificationServiceBase):
         except Exception as e:
             print("Notification Exception")
             print(e)
+            msg = EmailMessage("Notification Exception", e, to=['kishorekdty@gmail.com'], from_email=None)
+            msg.content_subtype = 'html'
+            msg.send()
             pass
         return False
 

@@ -430,6 +430,7 @@ class Network(GeoObject, CacheableMixin):
             if not member:
                 member = Member(user=self.admin, network=self, state=Member.States.Active.value)
                 member.save()
+                self.delete_from_cache()
             if not member:
                 error_msg = 'Subscription creation failed no membership for user {0}- on network {1}'.format(
                     self.admin, self.name)

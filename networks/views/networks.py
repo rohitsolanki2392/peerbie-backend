@@ -325,7 +325,7 @@ class NetworkListView(generics.GenericAPIView):
             default_availability = _(getattr(network_availability_statuses, 'name', ''))
             member.availability_status = self.data.get('availabilityStatus', default_availability)
             member.save()
-            member.save()
+            network.delete_from_cache()
             data = NetworkSerializer(instance=network, user=user).data
             if not data['membership_uid']:
                 data['membership_uid'] = str(member.uid)
@@ -2858,5 +2858,5 @@ class ExternalAPIView(BaseView):
             else:
                 channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
                 channel_members.append(channel_member)
-
+            network.delete_from_cache()
         return Response({'status': 'success', 'result': [ExternalChannelMemberSerializer(channel_members, many=True).data]})

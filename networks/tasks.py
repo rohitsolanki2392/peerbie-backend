@@ -91,6 +91,7 @@ def update_membership(member_uid):
                 primary_role = 'primary_role_' + i[0]
                 setattr(member, primary_role, resp['primaryRole'])
                 member.save()
+                member.network.delete_from_cache()
                 print ("Saving %s : %s" % (member.user, member.network_id))
             else:
                 print ('Member has no profile and role.. skipping save.. ')
@@ -105,6 +106,7 @@ def verify_member(member_uid):
     member = Member.objects.get(uid=member_uid)
     member.state = Member.States.Active.value
     member.save()
+    member.network.delete_from_cache()
     push_to_queue(member)
 
     post = None
@@ -495,6 +497,7 @@ def create_membership(user, network, member_count, invite):
     member.invite_status = Member.InviteStatus.Invited.value
     member.save()
     member.delete_from_cache()
+    network.delete_from_cache()
 
     membership_invite_email.delay(context, user.email)
 

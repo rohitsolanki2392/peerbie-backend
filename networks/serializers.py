@@ -18,6 +18,8 @@ from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
 from users.models import IdentityProvider
 from payments.models import NetworkCurrentPlan
+from posts.models import Post
+from issues.models import Customer
 
 
 class NetworkSerializer(BaseModelSerializer):
@@ -463,3 +465,21 @@ class ExternalChannelMemberSerializer(BaseModelSerializer):
     @cached
     def get_user(self, obj):
         return UserSerializer(obj.member.user, network=obj.member.network, user=obj.member.user).data
+
+
+class ZapContentSerializer(BaseModelSerializer):
+
+    @cached(timeout=600, version=2)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'title': obj.title,
+            'description': obj.body if isinstance(obj, Post) else obj.description,
+            'url': obj.share_url,
+            'created': obj.created,
+            'type': 'customer' if isinstance(obj, Customer) else obj.type,
+        }
+        return data
+
+    def _simplified(self, obj):
+        return self._summarized(obj)

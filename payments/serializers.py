@@ -13,7 +13,7 @@ class TransactionSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
-            'name': obj.name,
+            # 'name': obj.name,
             'network': self.get_network(obj),
             'amount': obj.amount,
             'state': obj.get_state_display,

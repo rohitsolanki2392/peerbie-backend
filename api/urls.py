@@ -28,6 +28,7 @@ from users.views.sso import SPoAuthView, GetSSOUrlView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView, PatnerStackSignUpView
 from issues.views.projects import SectionProjectListView
 from issues.views.todos import ToDoCountForDatesView
+from users.views.zapier import ZapierSubscriptionCreateView, ZapierSubscriptionDetailView
 
 urlpatterns = [
     path('token/refresh/', AuthTokenRefreshView.as_view(), name='token_refresh'),
@@ -133,5 +134,9 @@ urlpatterns = [
 
     # SCIM endpoints for user provisioning
     path('scim/v2/', include('scim.urls')),
+
+    # Zap endpoints
+    path('create_zap_subscriptions/', ZapierSubscriptionCreateView.as_view(), name='zap-creation'),
+    path('update_zap_subscriptions/<uuid:zapsubscription_uid>/', ZapierSubscriptionDetailView.as_view(), name='zap-update'),
 
 ]

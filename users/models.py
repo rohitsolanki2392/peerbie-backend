@@ -828,6 +828,15 @@ class SCIMGroup(models.Model):
         self.set_scim_id(is_new)
 
 
+class ZapierSubscription(models.Model):
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    network = models.ForeignKey('networks.Network', on_delete=models.CASCADE, null=True, blank=True)
+    channel = models.ForeignKey('networks.Channel', on_delete=models.CASCADE, null=True, blank=True)
+    todolist = models.ForeignKey('folders.Folder', on_delete=models.CASCADE, null=True, blank=True)
+
+
 # Signal handling
 def create_profile(sender, instance, created, raw, **kwargs):
     """Fleshes out the profile for the newly created user"""

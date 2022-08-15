@@ -1022,6 +1022,47 @@ class InvoiceListView(LoginRequiredMixin, TemplateView):
         return JsonResponse({"success": success, "message": response})
 
 
+class ManualInvoiceCreateView(LoginRequiredMixin, FormView):
+    template_name = 'invoice_create.html'
+    network_current_plan = None
+    form_class = NetworkPlanForm
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_staff or request.user.is_superuser:
+            return super().dispatch(request, *args, **kwargs)
+        return Http404()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({
+            'uid': kwargs.get('uid'),
+            'admin_url': reverse('admin:payments_networkcurrentplan_change', args=(self.kwargs.get('uid'),)),
+            'invoice_list': reverse('payments:create_manual_invoice', kwargs={'uid': self.kwargs.get('uid')}),
+            # 'network': self.network
+            # "form": NetworkPlanForm
+        })
+        return context
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if not self.network_current_plan:
+            self.network_current_plan = NetworkCurrentPlan.objects.filter(uid=self.kwargs.get('uid')).first()
+        kwargs['network'] = self.network_current_plan.network
+        return kwargs
+
+    def form_valid(self, form):
+        subscription_template = form.cleaned_data.get('subscription_template')
+        seats_count = form.cleaned_data.get('seats')
+        stripe_coupon_code = form.cleaned_data.get('coupon_code')
+        subscription_period = form.cleaned_data.get('renewal_frequency')
+        response = self.network_current_plan.manual_payment(
+            renewal_freequency=subscription_period,
+            subscription_template=subscription_template, seats=seats_count)
+
+        messages.add_message(self.request, messages.SUCCESS, response)
+        return redirect(reverse('payments:subscriptions_invoice', kwargs={'uid': self.network_current_plan.uid}))
+
+
 class InvoiceCreateView(LoginRequiredMixin, FormView):
     template_name = 'invoice_create.html'
     network_current_plan = None
@@ -1037,7 +1078,7 @@ class InvoiceCreateView(LoginRequiredMixin, FormView):
         context.update({
             'uid': kwargs.get('uid'),
             'admin_url': reverse('admin:payments_networkcurrentplan_change', args=(self.kwargs.get('uid'),)),
-            'invoice_list': reverse('payments:create_invoice', kwargs={'uid': self.kwargs.get('uid')}),
+            'invoice_list': reverse('payments:create_stripe_invoice', kwargs={'uid': self.kwargs.get('uid')}),
             'no_card': True if not self.network_current_plan.get_payment_method() else False,
             'stripe_pk': settings.STRIPE_PUBLISHABLE_KEY
             # 'network': self.network

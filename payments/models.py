@@ -760,6 +760,7 @@ class Transaction(models.Model):
         EXTENDTRIAL = 4
         DELETESUBSCRIPTIONITEM = 5
         ADDSUBSCRIPTIONITEM = 6
+        MANUALPAYMENT = 6
 
     PaymentTypes = (
         (None, None),
@@ -851,11 +852,13 @@ class NetworkCurrentPlan(models.Model):
 
     STRIPE = 'stripe'
     APPSUMO = 'appsumo'
+    MANUAL_PAYMENT = 'manual_payment'
     OTHER = 'other'
     PAYMENT_SOURCE_CHOICES = (
         (STRIPE, STRIPE),
         (APPSUMO, APPSUMO),
         (OTHER, OTHER),
+        (MANUAL_PAYMENT, MANUAL_PAYMENT),
     )
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
@@ -1708,6 +1711,66 @@ class NetworkCurrentPlan(models.Model):
     @property
     def is_appsumo(self):
         return self.source == self.APPSUMO
+
+    @property
+    def is_manual_payment(self):
+        return self.source == self.MANUAL_PAYMENT
+
+    @property
+    def get_status(self):
+        if self.is_manual_payment:
+            if self.renewable_date >= datetime.today():
+                return 'active'
+            return "past_due"
+
+        elif self.is_appsumo:
+            return 'active'
+        data = self.get_subscription_summarized(update=False, use_cached=True) or {}
+        return data.get('status')
+
+    def manual_payment(self, renewal_freequency,
+                       subscription_template, seats=1):
+        self.number_of_seats = seats
+        self.source = self.MANUAL_PAYMENT
+        self.renewal_frequency = renewal_freequency
+        self.subscription_template = subscription_template
+        self.cancelled_stripe_subscription_id = self.stripe_subscription_id
+        self.stripe_subscription_id = None
+        self.subscription_cached = None
+        self.save()
+        total_amount = subscription_template.get_amount(renewal_freequency)
+        action_string = f"Manual payment {subscription_template} {renewal_freequency} for{seats} seats"
+        now = datetime.now()
+        if renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+            renewable_date = date(day=now.day + 1, month=now.month + 1, year=now.year)
+            interval = 'Monthly'
+        else:
+            renewable_date = date(day=now.day + 1, month=now.month, year=now.year + 1)
+            interval = 'Yearly'
+        self.renewable_date = renewable_date
+        # self.renewable_date
+        self.save()
+        transaction_id = f"PBINC-00{Transaction.objects.filter(network=self.network).count()+1}"
+        transaction = None
+        try:
+            transaction = Transaction.objects.create(
+                stripe_charge_id='', stripe_subscription_id='', member=None, status=Transaction.MembershipStatus.Active.value,
+                amount=total_amount * seats, currency=Currency.objects.filter(symbol__iexact='USD').first(),
+                processed=now, number_of_seats=seats, user=self.user, state=Transaction.States.OK.value,
+                subscription_template=self.subscription_template, network=self.network, start_date=now.today(),
+                renewable_date=renewable_date, stripe_response_details='{}', action=Transaction.Action.MANUALPAYMENT.value,
+                action_string=action_string)
+        except Exception as e:
+            logger.exception(e)
+        if transaction:
+            transaction_id = f"PBINC-00{transaction.uid.clock_seq}"
+
+        from payments.tasks import send_manual_payment_receipt
+        send_manual_payment_receipt.delay(
+            self.pk, interval, seats, total_amount * seats, transaction_id)
+        return action_string
+
+
 
 
 @task

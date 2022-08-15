@@ -3086,6 +3086,14 @@ class SubscriptionTemplate(models.Model):
             if item[0] == renewal_frequency:
                 return item[1]
 
+    def get_amount(self, subscription_period):
+        if self.RenewalFreequencies.from_slug(subscription_period) == \
+                self.RenewalFreequencies.YEARLY.value:
+            return int(self.fee or '0') * 12
+        elif self.RenewalFreequencies.from_slug(subscription_period) == \
+                self.RenewalFreequencies.MONTHLY.value:
+            return int(self.fee or '0')
+
 
 class AvailabilityChoice(models.Model):
 

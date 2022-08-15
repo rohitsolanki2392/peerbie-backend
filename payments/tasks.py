@@ -162,3 +162,65 @@ def send_request_dump_email(host, request_path, request_headers, request_body, r
         ['sudheerkdty@gmail.com', 'kishorekdty@gmail.com'],
         fail_silently=False,
     )
+
+@task
+def send_manual_payment_receipt(plan_id, interval, seats, amount_paid, invoice_number):
+    from_email = 'no-reply@peerbie.com'
+    template_name = 'email/email_template.html'
+    from payments.models import NetworkCurrentPlan
+    plan = NetworkCurrentPlan.objects.get(uid=plan_id)
+    subscription_template = plan.subscription_template
+    plan_name = subscription_template.name
+    network = plan.network
+    plan = "({0}) {1} seats {2} Package".format(interval, seats, plan_name)
+
+    table_data = {
+        'Workspace Name': network.name,
+        'Plan': plan,
+        "Date": datetime.today(),
+        'Invoice Number': invoice_number,
+        # 'Subscription Id': subscription_id,
+        'Payment Method': 'Cash',
+        'Amount Due': "{0} {1}".format(amount_paid, 'USD'),
+        'Amount Paid': "{0} {1}".format(amount_paid, 'USD'),
+        'Amount Remaining': "{0} {1}".format(0, 'USD'),
+    }
+
+    # message_body2 = "IMPORTANT: The balance will be automatically charged so you don’t need to take any action."
+    email = ''
+    try:
+        from networks.models import Member
+        emails = list(Member.objects.filter(
+            network_id=network.uid, type=Member.Types.Admin.value
+        ).values_list('user__email', flat=True))
+        if network.admin:
+            emails.append(network.admin.email)
+            email = network.admin.email
+        if not email:
+            email = emails[0] if emails else ''
+    except Exception as e:
+        print(e)
+        pass
+    subject = "PeerBie MyWork Payments {0}".format("Success")
+    message_body1 = f"Your PeerBie MyWork Workspace {network.name} invoice is available. "
+    message_body3 = 'Have a billing question? <a href="mailto:sales@peerbie.com">Contact us</a> and include invoice number'
+
+    context = {
+        "en": True,
+        "email": email,
+        "title_message": subject,
+        "message_body1": message_body1,
+        "message_body2": '',
+        "message_body3": message_body3,
+        "btn_text": None,
+        "btn_url": 'https://my.peerbie.com/',
+        "image1": None,
+        "image2": None,
+        'table_data': table_data
+    }
+    message = get_template(template_name).render(context)
+    msg = EmailMessage(subject, message, to=[email],
+                       cc=['sales@peerbie.com'],
+                       bcc=['peerbie@googlegroups.com'], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()

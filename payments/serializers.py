@@ -105,10 +105,7 @@ class CurrentPlanSerializerForNormalUser(BaseModelSerializer):
         return obj.get_subscription_summarized(update=False, use_cached=True)
 
     def get_status(self, obj):
-        if obj.is_appsumo:
-            return 'active'
-        data = obj.get_subscription_summarized(update=False, use_cached=True) or {}
-        return data.get('status')
+        return obj.get_status
 
 
 class CurrentPlanSerializer(BaseModelSerializer):
@@ -127,7 +124,7 @@ class CurrentPlanSerializer(BaseModelSerializer):
             'cancel_at': self.get_cancel_at(obj),
             'cancelled': self.get_cancelled(obj),
             'is_cancelled': self.get_is_cancelled(obj),
-            'payment_method': self.get_payment_method(obj),
+            'payment_method': 'cash' if obj.is_manual_payment else self.get_payment_method(obj),
             'purchased_plan': self.get_subscription_plan(obj),
             'status': self.get_status(obj),
             'source': obj.source,
@@ -193,10 +190,7 @@ class CurrentPlanSerializer(BaseModelSerializer):
         return obj.subscription_created_date != obj.termination_request_date
 
     def get_status(self, obj):
-        if obj.is_appsumo:
-            return 'active'
-        data = obj.get_subscription_summarized(update=False, use_cached=True) or {}
-        return data.get('status')
+        return obj.get_status
 
 
 class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
@@ -214,7 +208,7 @@ class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
             'cancel_at': self.get_cancel_at(obj),
             'cancelled': self.get_cancelled(obj),
             'is_cancelled': self.get_is_cancelled(obj),
-            'payment_method': self.get_payment_method(obj),
+            'payment_method': 'cash' if obj.is_manual_payment else self.get_payment_method(obj),
             # 'purchased_plan': self.get_subscription_plan(obj),
             'status': self.get_status(obj),
             'source': obj.source,
@@ -271,16 +265,15 @@ class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
             return obj.termination_date
 
     def get_payment_method(self, obj):
+        if obj.is_manual_payment:
+            return None
         return obj.user.profile.get_stripe_payment_method(update=False)
 
     def get_purchased_plan(self, obj):
         return obj.subscription_created_date != obj.termination_request_date
 
     def get_status(self, obj):
-        if obj.is_appsumo:
-            return 'active'
-        data = obj.get_subscription_summarized(update=False, use_cached=True) or {}
-        return data.get('status')
+        return obj.get_status
 
 
 class NetworkRewardSerializer(BaseModelSerializer):

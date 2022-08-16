@@ -11,6 +11,7 @@ import stripe
 from celery import task
 from django.contrib.admin.models import LogEntry, DELETION
 from django.contrib.contenttypes.fields import GenericForeignKey
+from django.core.cache import cache
 from django.db import models
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
@@ -18,6 +19,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.conf import settings
 from django.db.models import QuerySet, Q
 # from django.dispatch import receiver
+from django.db.models.signals import post_save
 from django.utils.translation import ugettext as _
 
 # from uuidfield.fields import UUIDField
@@ -27,6 +29,7 @@ from rest_framework.response import Response
 from stripe.error import InvalidRequestError
 
 from api.exceptions import ErrorBadRequest
+from utils.cache.mixins import CacheableMixin
 from utils.datastructures import CustomEnum
 
 from geo.models import Country
@@ -847,7 +850,7 @@ class Transaction(models.Model):
         return "$%.2f [%s] - %s" % (self.amount, self.get_state_display(), self.stripe_charge_id)
 
 
-class NetworkCurrentPlan(models.Model):
+class NetworkCurrentPlan(models.Model, CacheableMixin):
     """Users current plan details."""
 
     STRIPE = 'stripe'
@@ -1737,6 +1740,10 @@ class NetworkCurrentPlan(models.Model):
         self.cancelled_stripe_subscription_id = self.stripe_subscription_id
         self.stripe_subscription_id = None
         self.subscription_cached = None
+        self.termination_request_date = None
+        # self.renewable_date = None
+        self.termination_date = None
+        self.cancelled = False
         self.save()
         total_amount = subscription_template.get_amount(renewal_freequency)
         action_string = f"Manual payment {subscription_template} {renewal_freequency} for{seats} seats"
@@ -1752,6 +1759,7 @@ class NetworkCurrentPlan(models.Model):
         self.save()
         transaction_id = f"PBINC-00{Transaction.objects.filter(network=self.network).count()+1}"
         transaction = None
+        self.delete_from_cache()
         try:
             transaction = Transaction.objects.create(
                 stripe_charge_id='', stripe_subscription_id='', member=None, status=Transaction.MembershipStatus.Active.value,
@@ -1771,7 +1779,13 @@ class NetworkCurrentPlan(models.Model):
         return action_string
 
 
+def delete_from_cache(sender, instance, created, raw, **kwargs):
+    """Delete model from cache."""
+    logger.info(f"NetworkCurrentPlan {instance.pk} deleted from cache.")
+    instance.delete_from_cache()
 
+
+post_save.connect(delete_from_cache, sender=NetworkCurrentPlan)
 
 @task
 def update_from_plan_from_stripe(plan_id, subscription, parsed_subscription):

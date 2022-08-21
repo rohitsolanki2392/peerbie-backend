@@ -14,46 +14,54 @@ from networks.models import Network, Channel
 from folders.models import ToDoList
 from users.models import ZapierSubscription
 
+
 class ZapierSubscriptionCreateView(BaseView):
     """
+    https://platform.zapier.com/docs/triggers
     """
 
     def post(self, request):
         network = self.data.get('network', None)
         todolist = self.data.get('network', None)
         channel = self.data.get('network', None)
+        webhook_url = self.data.get('url', None)
         if not network:
             raise ErrorBadRequest(_("network needs to be specified."))
+        if not webhook_url:
+            raise ErrorBadRequest(_("'url' parameter is missing."))
         network = Network.objects.filter(uid=network).first()
         if todolist:
             todolist = ToDoList.objects.filter(uid=todolist).first()
         if channel:
             channel = Channel.objects.filter(uid=channel).first()
-        zapsubscription = ZapierSubscription(user=self.user, channel=channel, network=network, todolist=todolist)
-        zapsubscription.save()
+        zap_subscription = ZapierSubscription(
+            user=self.user, channel=channel, network=network, todolist=todolist, url=webhook_url
+        )
+        zap_subscription.save()
 
-        return Response({"uid": zapsubscription.uid}, status=status.HTTP_201_CREATED)
+        return Response({"uid": zap_subscription.uid}, status=status.HTTP_201_CREATED)
 
 
 class ZapierSubscriptionDetailView(BaseView):
     """
+    https://platform.zapier.com/docs/triggers
     """
 
-    def put(self, request, zapsubscription_uid):
-        zapsubscription = get_object_or_404(ZapierSubscription, user=self.user, uid=zapsubscription_uid)
+    def put(self, request, zap_subscription_uid):
+        zap_subscription = get_object_or_404(ZapierSubscription, user=self.user, uid=zap_subscription_uid)
         network = self.data.get('network', None)
         todolist = self.data.get('network', None)
         channel = self.data.get('network', None)
         if network and Network.objects.filter(uid=network).exists():
-            zapsubscription.network = Network.objects.filter(uid=network).first()
+            zap_subscription.network = Network.objects.filter(uid=network).first()
         if channel and Channel.objects.filter(uid=channel).exists():
-            zapsubscription.channel = Channel.objects.filter(uid=channel).first()
+            zap_subscription.channel = Channel.objects.filter(uid=channel).first()
         if todolist and ToDoList.objects.filter(uid=todolist).exists():
-            zapsubscription.todolist = ToDoList.objects.filter(uid=todolist).first()
-        zapsubscription.save()
-        return Response({"uid": zapsubscription.uid}, status=status.HTTP_201_CREATED)
+            zap_subscription.todolist = ToDoList.objects.filter(uid=todolist).first()
+        zap_subscription.save()
+        return Response({"uid": zap_subscription.uid}, status=status.HTTP_201_CREATED)
 
-    def delete(self, request, zapsubscription_uid):
-        zapsubscription = get_object_or_404(ZapierSubscription, user=self.user, uid=zapsubscription_uid)
-        zapsubscription.delete()
+    def delete(self, request, zap_subscription_uid):
+        zap_subscription = get_object_or_404(ZapierSubscription, user=self.user, uid=zap_subscription_uid)
+        zap_subscription.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

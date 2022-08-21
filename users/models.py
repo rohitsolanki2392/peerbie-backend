@@ -831,10 +831,14 @@ class SCIMGroup(models.Model):
 class ZapierSubscription(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
                            editable=False)
+    url = models.TextField(verbose_name="Zap webhook url")
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     network = models.ForeignKey('networks.Network', on_delete=models.CASCADE, null=True, blank=True)
     channel = models.ForeignKey('networks.Channel', on_delete=models.CASCADE, null=True, blank=True)
     todolist = models.ForeignKey('folders.Folder', on_delete=models.CASCADE, null=True, blank=True)
+    last_update = models.DateTimeField(blank=True, null=True)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
 
 
 # Signal handling

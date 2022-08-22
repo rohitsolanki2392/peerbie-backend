@@ -523,6 +523,10 @@ class ActiveTransactions(BaseView):
         if not network_uid:
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
+        try:
+            current_plan.delete_from_cache()
+        except Exception as e:
+            print(e)
         if current_plan.is_appsumo:
             raise ErrorBadRequest(_('Not supported for appsumo'))
         network = get_object_or_404(Network, uid=network_uid)
@@ -774,6 +778,10 @@ class SubscriptionViews(BaseView):
                 if coupon_obj:
                     current_plan.save_coupon_transaction(seats=seats_count,coupon=coupon_obj,
                                                          subscription_period=subscription_period)
+                try:
+                    current_plan.delete_from_cache()
+                except Exception as e:
+                    print(e)
                 if response:
                     response.data.update({'actions': actions})
                     return response
@@ -803,6 +811,10 @@ class SubscriptionViews(BaseView):
                 current_plan = NetworkCurrentPlan.objects.filter(network=network,
                                                                  stripe_subscription_id__isnull=False
                                                                  ).first()
+                try:
+                    current_plan.delete_from_cache()
+                except Exception as e:
+                    print(e)
                 if current_plan:
                     if coupon_obj:
                         current_plan.save_coupon_transaction(seats=seats_count,coupon=coupon_obj,

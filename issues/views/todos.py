@@ -855,8 +855,10 @@ class ToDoDetailView(ToDoListView):
         except:
             pass
         if todo.project:
-            todo.project.reset_counts
-            todo.project.save()
+            project = todo.project
+            project.reset_counts
+            project.save()
+            project.delete_from_cache()
         todo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

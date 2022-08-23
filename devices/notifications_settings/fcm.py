@@ -256,11 +256,12 @@ class FCM(NotificationServiceBase):
                     return False
 
         try:
-            response = self.fcm.notify_single_device(registration_id=self.device.token, data_message=data_raw,
-                                                 collapse_key=collapse_key, message_body=data['message_body'],
-                                                 message_title=data['message_title'], content_available=True,
-                                                 os_type=self.device.os, sound="default", badge=self.device.badge_count)
-            print('ssss', response)
+            response = self.fcm.notify_single_device(
+                registration_id=self.device.token,
+                data_message=data_raw,
+                collapse_key=collapse_key, message_body=data['message_body'],
+                message_title=data['message_title'], content_available=True,
+                os_type=self.device.os, sound="default", badge=self.device.badge_count)
             self.device.badge_count += 1
             self.device.save()
 
@@ -273,12 +274,11 @@ class FCM(NotificationServiceBase):
         except Exception as e:
             print("Notification Exception")
             print(e)
-            msg = EmailMessage("Notification Exception", e, to=['kishorekdty@gmail.com'], from_email=None)
+            msg = EmailMessage("Notification Exception", str(e), to=['kishorekdty@gmail.com'], from_email=None)
             msg.content_subtype = 'html'
             msg.send()
             pass
         return False
-
 
     def update_device_tokens(self, response):
         """

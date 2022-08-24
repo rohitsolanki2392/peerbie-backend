@@ -223,6 +223,7 @@ class CommentForUserListView(GenericForUserListView):
                 obj.parent = parent
                 obj.save()
                 parent.save()
+            parent.delete_from_cache()
 
         if 'hashtags' in self.data:
             for hashtag in self.data['hashtags'].split(','):

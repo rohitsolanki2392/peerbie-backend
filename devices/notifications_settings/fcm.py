@@ -263,7 +263,10 @@ class FCM(NotificationServiceBase):
                 message_title=data['message_title'], content_available=True,
                 os_type=self.device.os, sound="default", badge=self.device.badge_count)
             self.device.badge_count += 1
-            self.device.save()
+            try:
+                self.device.save()
+            except:
+                pass
 
             self.update_device_tokens(response)
             if 'errors' in response:

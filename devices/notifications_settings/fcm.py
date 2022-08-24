@@ -306,7 +306,10 @@ class FCM(NotificationServiceBase):
                 message_id = response['results'][0].get('message_id', None)
                 report.message_id = message_id[:49] if message_id and isinstance(message_id, str) else None
                 report.status_message = response['results'][0].get('error', None)
-                report.save()
+                try:
+                    report.save()
+                except:
+                    pass
                 if report.status_message == 'NotRegistered':
                     # if report.status_message in [
                     #         'MissingRegistration',

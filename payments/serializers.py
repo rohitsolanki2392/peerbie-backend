@@ -9,7 +9,7 @@ from utils.cache.utils import cached
 
 class TransactionSerializer(BaseModelSerializer):
 
-    @cached(timeout=600)
+    # @cached(timeout=600)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -28,7 +28,7 @@ class TransactionSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
+    # @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 

@@ -21,11 +21,11 @@ class TransactionSerializer(BaseModelSerializer):
             'start_date': obj.start_date,
             'renewable_date': obj.renewable_date,
             'number_of_seats': obj.number_of_seats,
-            'subscription_plan': self.get_subscription_plan(obj),
             'subscription_stripe_data': self.get_subscription_stripe_data(obj),
             'action': obj.action_string,
             'user': self.get_user(obj),
         }
+        data['network']['subscription_plan'] = self.get_subscription_plan(obj)
         return data
 
     @cached(timeout=600)
@@ -62,13 +62,13 @@ class CurrentPlanSerializerForNormalUser(BaseModelSerializer):
             'renewable_date': self.get_renewable_date(obj),
             'network': self.get_network(obj),
             'number_of_seats': obj.number_of_seats,
-            'subscription_plan': self.get_subscription_plan(obj),
             'trial_end': self.get_trial_end(obj),
             'cancel_at': self.get_cancel_at(obj),
             'purchased_plan': self.get_subscription_plan(obj),
             'status': self.get_status(obj),
             'source': obj.source
         }
+        data['network']['subscription_plan'] = self.get_subscription_plan(obj)
         return data
 
     def _simplified(self, obj):
@@ -119,7 +119,6 @@ class CurrentPlanSerializer(BaseModelSerializer):
             'renewable_date': self.get_renewable_date(obj),
             'network': self.get_network(obj),
             'number_of_seats': obj.number_of_seats,
-            'subscription_plan': self.get_subscription_plan(obj),
             'trial_end': self.get_trial_end(obj),
             'cancel_at': self.get_cancel_at(obj),
             'cancelled': self.get_cancelled(obj),
@@ -132,6 +131,7 @@ class CurrentPlanSerializer(BaseModelSerializer):
             'subscription_stripe_data': self.get_subscription_stripe_data(obj),
 
         }
+        data['network']['subscription_plan'] = self.get_subscription_plan(obj)
         return data
 
     def _simplified(self, obj):

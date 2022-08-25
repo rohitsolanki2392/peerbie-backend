@@ -314,7 +314,8 @@ class UserMembershipDetailView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        if not self.user == member.user:
+        if not self.user == member.user and self.user != member.network.admin \
+                and not Member.objects.filter(network=member.network, user=self.user, type=Member.Types.Admin.value):
             raise ErrorPermissions()
         # member_info = self.data.get('memberInfo', None)
         state = self.data.get('state', None)

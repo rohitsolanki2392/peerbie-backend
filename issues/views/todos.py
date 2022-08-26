@@ -790,7 +790,7 @@ class ToDoDetailView(ToDoListView):
                         user = User.objects.get(username=mentioned_user)
                         if user not in todo.mentioned_users.all():
                             todo.mentioned_users.add(user)
-            if 'number_of_opens' in data:
+            if 'number_of_opens' in data and data['number_of_opens'].isdigit():
                 todo.number_of_opens = data.get('number_of_opens')
             todolist = todolist or todo.folder
             todo.folder = todolist
@@ -1239,7 +1239,7 @@ class ToDoForUserListView(ToDoListView):
                     todo.closed_date = closed_date
                 if 'priority' not in data:
                     todo.priority = ToDo.PriorityType.NONE.value
-                if 'number_of_opens' in data:
+                if 'number_of_opens' in data and data['number_of_opens'].isdigit():
                     todo.number_of_opens = data.get('number_of_opens')
                 if parent_content_type and parent_content_uid:
                     todo.content_type = ContentType.objects.get(model=parent_content_type)

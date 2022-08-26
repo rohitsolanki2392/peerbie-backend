@@ -180,7 +180,7 @@ def send_welcome_mail(email, language='tr'):
 def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
 
     from_email = 'no-reply@peerbie.com'
-    to_email = ['sales@peerbie.com', 'oscar@oszmedia.com']
+    to_email = ['sales@peerbie.com']
 
     template_name = 'email/email_template.html'
     subject = "New customer account"

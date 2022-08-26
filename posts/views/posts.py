@@ -43,7 +43,7 @@ from ..serializers import PostSerializer
 # from utils.helpers import get_privacy_filtered_results
 from issues.serializers import ToDoSerializer
 from issues.models import ToDo
-from oauth2_provider.models import RefreshToken
+# from oauth2_provider.models import RefreshToken
 
 
 # from django.db.models import Prefetch
@@ -1041,7 +1041,9 @@ class UserPostCalenderView(BaseView):
 
         queryset = Post.objects.filter(
             network=network, author=self.user) | Post.objects.filter(uid__in=event_uids)
-        queryset = queryset.filter(type__in=types, state=Post.States.ACTIVE.value)
+        queryset = queryset.filter(
+            type__in=types,
+            state=Post.States.ACTIVE.value).annotate_for_user(self.user)
         if 'date' in params:
             event_date = dparser.parse(params.get('date'), fuzzy=True)
             queryset = queryset.filter(starts__date=event_date.date())

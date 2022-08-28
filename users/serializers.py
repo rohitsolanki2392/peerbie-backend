@@ -293,7 +293,8 @@ class ActivityLogSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return {
             'label': obj.label,
-            'user': UserSerializer(obj.member.user, network=obj.network, user=obj.member.user).data,
+            'user': {},
+            # 'user': UserSerializer(obj.member.user, network=obj.network, user=obj.member.user).data,
             'created': obj.created,
             'uid': obj.uid,
             'text': obj.text,

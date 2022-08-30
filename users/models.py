@@ -268,23 +268,23 @@ class ActivityLog(models.Model, CacheableMixin):
     @cached
     def label(self):
         if self.activity_type == 0:
-            return _("Task Opened")
+            return "Task Opened"
         elif self.activity_type == 1:
-            return _("Task Started")
+            return "Task Started"
         elif self.activity_type == 2:
-            return _("Task Paused")
+            return "Task Paused"
         elif self.activity_type == 3:
-            return _("Task Completion")
+            return "Task Completion"
         elif self.activity_type == 4:
-            return _("Task Done")
+            return "Task Done"
         elif self.activity_type == 5:
-            return _("Task Undone")
+            return "Task Undone"
         elif self.activity_type == 6:
-            return _("Start Day")
+            return "Start Day"
         elif self.activity_type == 7:
-            return _("End Day")
+            return "End Day"
         elif self.activity_type == 8:
-            return _("Status Changed")
+            return "Status Changed"
         return ''
 
 

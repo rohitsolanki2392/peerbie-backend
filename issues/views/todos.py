@@ -1710,3 +1710,18 @@ class ToDoDuplicateView(BaseView):
         serializer = ToDoSerializer(instance=todo)
 
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ToDoCountsForStartDay(BaseView):
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        queryset = ToDo.objects.filter(
+            status=ToDo.Status.OPEN.value, network = network).filter(
+            Q(user=self.user) | Q(assignee=self.user)).exclude(
+            ~Q(assignee=self.user) & Q(assignee__isnull=False))
+
+        today = date.today()
+        return Response({"past": queryset.filter(one_off__date__lt=today).count(),
+                         "today": queryset.filter(one_off__date=today).count(),
+                         "future": queryset.filter(one_off__date__gt=today).count()})

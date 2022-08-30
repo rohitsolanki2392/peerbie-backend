@@ -36,6 +36,7 @@ from issues.views.customers import CustomerListView, CustomerStautsListView, \
     CustomersGroupedByStatusListView
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
 from users.views.sso import ImportUserView
+from issues.views.todos import ToDoCountsForStartDay
 
 from ..views.sso import DomainViewSet, NetworkSSOConfigViewSet, NetworkIdentityProviderViewSet, \
     SCIMTokenView, SCIMTokenRefreshView, SCIMInviteSettingView
@@ -208,9 +209,8 @@ urlpatterns = [
          name='network-user-daily-messages'),
     path('members/<uuid:member_uid>/activity_logs/', ActivityLogListView.as_view(), name='member-logs'),
     path('members/<uuid:member_uid>/points/', MemberPointListView.as_view(), name='member-points'),
-
-
     path('<uuid:network_uid>/channels-list/', BaseChannelListView.as_view(), name='networks-channels-list'),
+    path('<uuid:network_uid>/user_todo_counts/', ToDoCountsForStartDay.as_view(), name='networks-start-day-todo-counts'),
 
 
 ]

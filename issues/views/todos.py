@@ -1716,12 +1716,15 @@ class ToDoCountsForStartDay(BaseView):
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = ToDo.objects.filter(
-            status=ToDo.Status.OPEN.value, network = network).filter(
+        all_todos = ToDo.objects.filter(
+            network = network).filter(
             Q(user=self.user) | Q(assignee=self.user)).exclude(
             ~Q(assignee=self.user) & Q(assignee__isnull=False))
+        queryset = all_todos.filter(status=ToDo.Status.OPEN.value, )
 
         today = date.today()
         return Response({"past": queryset.filter(one_off__date__lt=today).count(),
                          "today": queryset.filter(one_off__date=today).count(),
-                         "future": queryset.filter(one_off__date__gt=today).count()})
+                         "future": queryset.filter(one_off__date__gt=today).count(),
+                         "closed": all_todos.filter(status=ToDo.Status.CLOSED.value,
+                                                    closed_date__date=today).count()})

@@ -1720,11 +1720,54 @@ class ToDoCountsForStartDay(BaseView):
             network = network).filter(
             Q(user=self.user) | Q(assignee=self.user)).exclude(
             ~Q(assignee=self.user) & Q(assignee__isnull=False))
-        queryset = all_todos.filter(status=ToDo.Status.OPEN.value, )
+        queryset = all_todos.filter(status=ToDo.Status.OPEN.value)
 
-        today = date.today()
-        return Response({"past": queryset.filter(one_off__date__lt=today).count(),
-                         "today": queryset.filter(one_off__date=today).count(),
-                         "future": queryset.filter(one_off__date__gt=today).count(),
+        created_date = datetime.now()
+        end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+        start_of_month = created_date + relativedelta(day=1)
+
+        weekday = created_date.weekday()
+        start_delta = timedelta(days=weekday)
+        start_of_week = created_date - start_delta
+        end_of_week = start_of_week + timedelta(days=5)
+
+        current_tasks = queryset.filter(
+            Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            Q(open_date__range=[start_of_month, end_of_month],
+              repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)).count()
+
+        last_month_end = start_of_month - timedelta(days=1)
+        last_month_start = last_month_end.replace(day=1)
+
+        start_of_last_week = created_date - start_delta - timedelta(days=7)
+        end_of_last_week = start_of_last_week + timedelta(days=5)
+
+        past_tasks = queryset.filter(
+            Q(created__date__lt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            Q(one_off__date__lt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            Q(open_date__range=[last_month_start, last_month_end],
+              repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            Q(open_date__range=[start_of_last_week, end_of_last_week],
+              repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)).count()
+
+        start_of_next_month = end_of_month + timedelta(days=1)
+        end_of_next_month = start_of_next_month + relativedelta(day=1, months=+1, days=-1)
+
+        start_of_next_week = start_of_week + timedelta(days=7)
+        end_of_next_week = start_of_next_week + timedelta(days=5)
+
+        future_tasks = queryset.filter(
+            Q(created__date__gt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            Q(one_off__date__gt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            Q(open_date__range=[start_of_next_month, end_of_next_month],
+              repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            Q(open_date__range=[start_of_next_week, end_of_next_week],
+              repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)).count()
+
+        return Response({"past": past_tasks,
+                         "today": current_tasks,
+                         "future": future_tasks,
                          "closed": all_todos.filter(status=ToDo.Status.CLOSED.value,
-                                                    closed_date__date=today).count()})
+                                                    closed_date__date=created_date.date()).count()})

@@ -685,6 +685,14 @@ class ToDoDetailView(ToDoListView):
         data['channel'] = channel
         todolist_uid = data.get('todolist_uid', None)
         project = data.get('project')
+        estimate = data.get('estimate', 0)
+        if estimate and len(estimate) > 5:
+            if "." in estimate:
+                a, b = estimate.split(".")
+                estimate = "%s.%s" % (a[:3], b[:2])
+            else:
+                estimate = estimate[:3]
+        data["estimate"] = estimate
 
         if todolist_uid:
             archived = request.GET.get('archived', False)

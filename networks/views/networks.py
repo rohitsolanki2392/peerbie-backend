@@ -1779,6 +1779,7 @@ class ActiveMembersListView(BaseView):
                             instance_id=todo.uid, instance_type='Issue', slug=slug,
                             user_id=todo.user_id, network_id=network.uid)
                 if todos_uid:
+                    tasks_uids.append(todos_uid)
                     user_log.tasks_uids = todos_uid
                 user_log.save()
 
@@ -1950,28 +1951,29 @@ class ActiveMembersListView(BaseView):
         if end_time:
             response['total_hours'] = (end_time - user_log.start_time).total_seconds() // 3600
 
-        if self.data.get('end'):
-            action_type = 'end-day'
-            inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
-            type_slug = 'end_day'
+        if tasks_uids:
+            if self.data.get('end'):
+                action_type = 'end-day'
+                inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
+                type_slug = 'end_day'
 
-            total_hours = total_worked_hours.seconds // 3600
-            total_minutes = (total_worked_hours.seconds // 60) % 60
-            total_time = "%s.%s hours" % (total_hours, total_minutes)
-            if total_hours == 0:
-                total_time = "%s minutes" % total_minutes
+                total_hours = total_worked_hours.seconds // 3600
+                total_minutes = (total_worked_hours.seconds // 60) % 60
+                total_time = "%s.%s hours" % (total_hours, total_minutes)
+                if total_hours == 0:
+                    total_time = "%s minutes" % total_minutes
 
-            log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
-                % {'total_tasks': len(tasks_uids),
-                   'total_time': total_time,
-                   'task_hours': '{:0.2f}'.format(total_task_hours) if total_task_hours else '0'}
-        else:
-            action_type = 'start-day'
-            type_slug = 'start_day'
-            inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
-            log_text = "Day's tasks: %s" % (len(tasks_uids))
+                log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
+                    % {'total_tasks': len(tasks_uids),
+                       'total_time': total_time,
+                       'task_hours': '{:0.2f}'.format(total_task_hours) if total_task_hours else '0'}
+            else:
+                action_type = 'start-day'
+                type_slug = 'start_day'
+                inappnotification_type = InAppNotificationType.objects.get(slug='start-day')
+                log_text = "Day's tasks: %s" % (len(tasks_uids))
 
-        ActivityLog.create(member, tasks_uids, type_slug=type_slug, text=log_text)
+            ActivityLog.create(member, tasks_uids, type_slug=type_slug, text=log_text)
 
         import pika
         from django.conf import settings

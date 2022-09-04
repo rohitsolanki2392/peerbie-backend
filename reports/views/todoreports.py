@@ -330,7 +330,7 @@ class TimeSheetReportView(BaseView):
         else:
             if not end:
                 end = datetime.now().date()
-            start = dparser.parse(start).date()
+            start = dparser.parse(str(start)).date()
             while start <= end:
                 days.append(start)
                 if request.GET.get('p') == 'm':

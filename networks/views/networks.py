@@ -1768,6 +1768,7 @@ class ActiveMembersListView(BaseView):
             todos_uid = [str(uid) for uid in no_task_uids]
 
             for todo in ToDo.all_objects.filter(uid__in=todos_uid):
+                tasks_uids.append(str(todo.uid))
                 if self.data.get('end'):
                     if todo.status != ToDo.Status.CLOSED.value:
                         todo.status = ToDo.Status.CLOSED.value
@@ -1779,7 +1780,7 @@ class ActiveMembersListView(BaseView):
                             instance_id=todo.uid, instance_type='Issue', slug=slug,
                             user_id=todo.user_id, network_id=network.uid)
                 if todos_uid:
-                    tasks_uids.append(todos_uid)
+
                     user_log.tasks_uids = todos_uid
                 user_log.save()
 

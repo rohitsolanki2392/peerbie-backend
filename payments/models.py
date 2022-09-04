@@ -1247,7 +1247,7 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             #     trial_end = datetime.now() + timedelta(days=self.subscription_template.trial_period)
             stripe.Subscription.modify(self.stripe_subscription_id, trial_end='now')
             # if trial_end > datetime.now():
-            stripe.Subscription.modify(self.stripe_subscription_id, billing_cycle_anchor='now')
+            # stripe.Subscription.modify(self.stripe_subscription_id, billing_cycle_anchor='now')
         except Exception as e:
             print(e)
             pass

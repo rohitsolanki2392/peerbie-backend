@@ -92,8 +92,8 @@ from generic.serializers import RequestSerializer
 from utils.views.branchio import generate_branch_io_share_url
 from utils.helpers import get_tokens_for_user, update_visible_users_with_member_creation
 from issues.serializers import ToDoSerializer
-from payments.serializers import CurrentPlanSerializer, \
-    CurrentPlanSerializerForNormalUser
+# from payments.serializers import CurrentPlanSerializer, \
+#     CurrentPlanSerializerForNormalUser
 from ..tasks import send_new_network_mail
 from users.forms import PeerPasswordResetForm
 
@@ -1739,6 +1739,7 @@ class ActiveMembersListView(BaseView):
         data = self.data.get('data')
         no_task_uids = self.data.get('no_task_uid', None)
         end_time = None
+        action_type = 'start-day'
         if not data:
             raise ErrorBadRequest('Invalid request')
         data = ast.literal_eval(data)
@@ -1761,6 +1762,7 @@ class ActiveMembersListView(BaseView):
                 user_log.start_time = datetime.now()
                 user_log.save()
             if self.data.get('end'):
+                action_type = 'end-day'
                 user_log.end_time = datetime.now()
                 end_time = user_log.end_time
                 user_log.save()
@@ -1803,6 +1805,7 @@ class ActiveMembersListView(BaseView):
                 user_log.save()
 
             if self.data.get('end'):
+                action_type = 'end-day'
                 for user_log in UserActivityLog.objects.filter(
                         network=network,
                         end_time__isnull=True, start_time__date=datetime.now().date(),

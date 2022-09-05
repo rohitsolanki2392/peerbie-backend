@@ -1,7 +1,7 @@
 # import pytz
 import json
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from enum import Enum
 
 import pytz
@@ -242,12 +242,21 @@ class ActivityLog(models.Model, CacheableMixin):
 
     @classmethod
     def create(cls, member, tasks, type_slug, text):
+        from issues.models import ToDo
         log = cls()
         log.member = member
         log.network = member.network
         log.tasks_uids = tasks
         log.text = text
         log.activity_type = cls.ActivityType.from_slug(type_slug)
+        if log.activity_type == cls.ActivityType.END_DAY.value:
+            queryset = ToDo.objects.filter(
+                network=member.network, status=ToDo.Status.CLOSED.value, closed_date=date.today()).filter(
+                Q(user=member.user) | Q(assignee=member.user)).exclude(
+                ~Q(assignee=member.user) & Q(assignee__isnull=False))
+            for todo in queryset:
+                if str(todo.uid) not in log.tasks_uids:
+                    log.tasks_uids.append(str(todo.uid))
         log.save()
 
     @property

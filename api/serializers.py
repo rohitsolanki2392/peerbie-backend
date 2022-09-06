@@ -9,7 +9,7 @@ from abc import ABC, abstractmethod
 from django.db.models.query import QuerySet
 
 from rest_framework import serializers
-from rest_framework.fields import DateTimeField
+from rest_framework.fields import DateTimeField, DateField
 # from django.utils.functional import Promise
 from django.contrib.gis.geos import Point
 from users.tasks import update_visible_user_count
@@ -29,8 +29,10 @@ class BaseSerializer(serializers.Serializer):
 class JSONEncoder(json.JSONEncoder):
 
     def default(self, obj):
-        if isinstance(obj, (datetime.datetime, datetime.date, datetime.time)):
+        if isinstance(obj, (datetime.datetime, datetime.time)):
             return DateTimeField().to_representation(obj)
+        elif isinstance(obj,  datetime.date):
+            return DateField().to_representation(obj)
         elif isinstance(obj, datetime.timedelta):
             return str(obj.total_seconds())
         elif isinstance(obj, decimal.Decimal):

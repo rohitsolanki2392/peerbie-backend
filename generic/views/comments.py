@@ -295,10 +295,10 @@ class CommentForUserListView(GenericForUserListView):
             parent.delete_from_cache()
             parent.modified = datetime.now()
             parent.save()
-            if obj.mentioned_users.all().count() > 1:
-                inappnotification_type = InAppNotificationType.objects.get(slug='comment-reply')
-                obj.create_inappnotifications(user=self.user,
-                                              inappnotification_type=inappnotification_type)
+            # if obj.mentioned_users.all().count() > 1:
+            inappnotification_type = InAppNotificationType.objects.get(slug='comment-reply')
+            obj.create_inappnotifications(user=self.user,
+                                          inappnotification_type=inappnotification_type)
         network_id = obj.content.network.uid if obj.content.network else None
         credit = validate_assign_reward.delay(instance_id=obj.uid, instance_type='Comment',
                                               user_id=self.user.id, network_id=network_id)

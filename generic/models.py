@@ -583,17 +583,17 @@ class Comment(GenericBase, CacheableMixin):
                     n_child.get_children(children)
         return children
 
-    @property
-    def get_parent(self):
-        if not self.parent:
-            return self
-        return self.parent.get_parent
+    # @property
+    # def get_parent(self):
+    #     if not self.parent:
+    #         return self
+    #     return self.parent.get_parent
 
     def get_parent(self, parent=None):
         if not parent:
             parent = self
         if parent.parent:
-            parent.get_parent(parent.parent)
+            parent = parent.get_parent(parent.parent)
         return parent
 
     @property

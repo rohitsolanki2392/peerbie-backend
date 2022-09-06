@@ -123,7 +123,10 @@ def send_notifications(content):
             user = content.content.member.user
 
         if content.inappnotification_type.slug == 'comment-reply':
-            user = content.content.get_parent().user
+            if content.content.parent:
+                user = content.content.parent.user
+            else:
+                user = content.content.get_parent().user
 
         if content.inappnotification_type.slug == 'todo-assigned':
             user = content.content.assignee

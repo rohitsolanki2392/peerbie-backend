@@ -210,6 +210,7 @@ class NetworkListView(generics.GenericAPIView):
             raise ErrorBadRequest('type needs to be specified')
         user_credentials = {}
         name = data.get('name')
+        user = self.user = request.user
         if Network.objects.filter(Q(name=name) | Q(name_tr=name)).exists():
             raise ErrorBadRequest(_('Network with name %(name)s exists') % {"name": name})
 
@@ -246,7 +247,6 @@ class NetworkListView(generics.GenericAPIView):
         else:
             if not request.user.is_authenticated:
                 raise ErrorPermissions()
-            user = self.user = request.user
             data['admin'] = request.user.id
         state = data.get('state', None)
         if state and state == 'invite_only':
@@ -1416,7 +1416,6 @@ def get_user_details(request):
             'country': user.profile.country.name if user.profile.country else '',
             'sex': user.profile.gender,
             'email': user.email,
-            'sex': user.profile.gender,
             'last_sign': user.last_login.strftime("%d %B %Y, %H:%M:%S %p") if user.last_login else None,
             'joined': user.date_joined.strftime("%d %B %Y, %H:%M:%S %p"),
             'membership': memberships.count()
@@ -2760,6 +2759,127 @@ class UserDailyMessageListView(BaseView):
                 "message2": "",
                 "slug": slug,
                 "networkId": str(network_uid)}
+
+
+        if ToDo.objects.filter(
+                status=ToDo.Status.CLOSED.value,
+                closed_date__range=[datetime.now() - timedelta(minutes=10), datetime.now()],
+                network=network).filter(
+                Q(user=user) | Q(assignee=user)).exclude(
+                ~Q(assignee=user) & Q(assignee__isnull=False)).exists():
+            message = _("Well done with 2 hours continuous work. \
+            It is time to take a 5 min break and stretch those legs!")
+            slug = 'take-a-break'
+            body = {
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "task_uid": None,
+                "message2": "",
+                "slug": slug,
+                "networkId": str(network_uid)}
+        if not Post.objects.filter(
+                author=user, network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
+                created__date=datetime.date()).exists():
+            message = _("You can set your daily focus time up to 2 hours per day. \
+            Your notifications will be silenced during that time frame!")
+
+            slug = 'focus-time'
+            body = {
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "task_uid": None,
+                "message2": "",
+                "slug": slug,
+                "networkId": str(network_uid)}
+
+        if UserActivityLog.objects.filter(
+                user=user, network=network,end_time__range=[datetime.now() - timedelta(minutes=10), datetime.now()]).exists():
+            message = _("Meditation time after a good day at work! Click below!")
+
+            slug = 'meditation'
+            body = {
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "task_uid": None,
+                "message2": "",
+                "slug": slug,
+                "networkId": str(network_uid)}
+        if UserActivityLog.objects.filter(
+                user=user, network=network,
+                end_time__isnull=True,
+                start_time__lte=datetime.now() - timedelta(hours=9)).exists():
+            message = _("ou are working hard today, don't get burned out! Time for 15 mins break!")
+
+            slug = 'burn-out'
+            body = {
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "task_uid": None,
+                "message2": "",
+                "slug": slug,
+                "networkId": str(network_uid)}
+
+        if member.manger and not Post.objects.filter(
+                author=user, network=network, type=Post.Types.EVENT.value,
+                category__slug='events', starts__range=[datetime.now(), datetime.now() + timedelta(days=15)],
+                custom_privacy__icontains=member.manager.user_id).exists():
+            message = _("Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. \
+            Would you like to set one up? ") % {
+                "manager": member.manager.user.profile.get_full_name
+            }
+
+            slug = 'schedule-meeting'
+            body = {
+                "type": "custom-message", "message": message,
+                "userId": user.id,
+                "task_uid": None,
+                "message2": "",
+                "slug": slug,
+                "networkId": str(network_uid)}
+
+        if Member.objects.filter(manager=member).exists():
+            created_date = datetime.now()
+            weekday = created_date.weekday()
+            start_delta = timedelta(days=weekday)
+            start_of_week = created_date - start_delta
+            end_of_week = start_of_week + timedelta(days=5)
+
+            if not Post.objects.filter(
+                    author=user, network=network, type=Post.Types.EVENT.value,
+                    category__slug='no-meeting', created__range=[start_of_week, end_of_week]).exists():
+                message = _("Would you like to setup a 'No Meeting' day this week? \
+                Your team's calendar will be blocked for an entire day once per week. ")
+
+                slug = 'no-meeting'
+                body = {
+                    "type": "custom-message", "message": message,
+                    "userId": user.id,
+                    "task_uid": None,
+                    "message2": "",
+                    "slug": slug,
+                    "networkId": str(network_uid)}
+
+            team_mates_ids = Member.objects.filter(manager=member).values_list('user_id', flat=True)
+            users_list = ''
+            for user_log in UserActivityLog.objects.filter(
+                    user_id__in=team_mates_ids, network=network,
+                    end_time__isnull=True,
+                    start_time__lte=datetime.now() - timedelta(hours=10)).exists():
+                users_list += user_log.user.profile.get_full_name + ", "
+            users_list = users_list.strip(", ")
+            if users_list:
+                message = _("Your team is working hard today. %(user)s worked already more than 10 hours. \
+                Would you like to praise them? ") % {"user": users_list}
+
+                slug = 'praise'
+                body = {
+                    "type": "custom-message", "message": message,
+                    "userId": user.id,
+                    "task_uid": None,
+                    "message2": "",
+                    "slug": slug,
+                    "networkId": str(network_uid)}
+
         return JsonResponse({"data": body}, status=200)
 
 

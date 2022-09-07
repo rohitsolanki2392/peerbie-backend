@@ -4,6 +4,7 @@ import logging
 # import time
 import pymongo
 from bson import ObjectId
+from datetime import datetime
 
 from celery.decorators import task
 from django.contrib.contenttypes.models import ContentType
@@ -133,6 +134,11 @@ def send_notifications(content):
 
         if content.inappnotification_type.slug == BONUS_REWARD_SLUG:
             user = content.user
+
+        if Post.objects.filter(
+                author=user,  network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
+                starts__lte=datetime.now(), ends__gte=datetime.now()).exists():
+            return
 
         log_notification(user, content)
 

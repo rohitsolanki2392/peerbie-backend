@@ -604,6 +604,7 @@ class ToDoListView(BaseView):
                 if todo.project:
                     todo.project.delete_from_cache()
                 todolist.delete_from_cache()
+                todo.delete_from_cache()
 
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
                 for p in multiple_todos:
@@ -684,6 +685,14 @@ class ToDoDetailView(ToDoListView):
         data['channel'] = channel
         todolist_uid = data.get('todolist_uid', None)
         project = data.get('project')
+        estimate = data.get('estimate', 0)
+        if estimate and len(estimate) > 5:
+            if "." in estimate:
+                a, b = estimate.split(".")
+                estimate = "%s.%s" % (a[:3], b[:2])
+            else:
+                estimate = estimate[:3]
+        data["estimate"] = estimate
 
         if todolist_uid:
             archived = request.GET.get('archived', False)
@@ -789,7 +798,7 @@ class ToDoDetailView(ToDoListView):
                         user = User.objects.get(username=mentioned_user)
                         if user not in todo.mentioned_users.all():
                             todo.mentioned_users.add(user)
-            if 'number_of_opens' in data:
+            if 'number_of_opens' in data and data['number_of_opens'].isdigit():
                 todo.number_of_opens = data.get('number_of_opens')
             todolist = todolist or todo.folder
             todo.folder = todolist
@@ -854,8 +863,10 @@ class ToDoDetailView(ToDoListView):
         except:
             pass
         if todo.project:
-            todo.project.reset_counts
-            todo.project.save()
+            project = todo.project
+            project.reset_counts
+            project.save()
+            project.delete_from_cache()
         todo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -1236,7 +1247,7 @@ class ToDoForUserListView(ToDoListView):
                     todo.closed_date = closed_date
                 if 'priority' not in data:
                     todo.priority = ToDo.PriorityType.NONE.value
-                if 'number_of_opens' in data:
+                if 'number_of_opens' in data and data['number_of_opens'].isdigit():
                     todo.number_of_opens = data.get('number_of_opens')
                 if parent_content_type and parent_content_uid:
                     todo.content_type = ContentType.objects.get(model=parent_content_type)
@@ -1707,3 +1718,64 @@ class ToDoDuplicateView(BaseView):
         serializer = ToDoSerializer(instance=todo)
 
         return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class ToDoCountsForStartDay(BaseView):
+
+    def get(self, request, network_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        all_todos = ToDo.objects.filter(
+            network = network).filter(
+            Q(user=self.user) | Q(assignee=self.user)).exclude(
+            ~Q(assignee=self.user) & Q(assignee__isnull=False))
+        queryset = all_todos.filter(status=ToDo.Status.OPEN.value)
+
+        created_date = datetime.now()
+        end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+        start_of_month = created_date + relativedelta(day=1)
+
+        weekday = created_date.weekday()
+        start_delta = timedelta(days=weekday)
+        start_of_week = created_date - start_delta
+        end_of_week = start_of_week + timedelta(days=5)
+
+        current_tasks = queryset.filter(
+            Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            Q(open_date__range=[start_of_month, end_of_month],
+              repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)).count()
+
+        last_month_end = start_of_month - timedelta(days=1)
+        last_month_start = last_month_end.replace(day=1)
+
+        start_of_last_week = created_date - start_delta - timedelta(days=7)
+        end_of_last_week = start_of_last_week + timedelta(days=5)
+
+        past_tasks = queryset.filter(
+            Q(created__date__lt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            Q(one_off__date__lt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            Q(open_date__range=[last_month_start, last_month_end],
+              repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            Q(open_date__range=[start_of_last_week, end_of_last_week],
+              repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)).count()
+
+        start_of_next_month = end_of_month + timedelta(days=1)
+        end_of_next_month = start_of_next_month + relativedelta(day=1, months=+1, days=-1)
+
+        start_of_next_week = start_of_week + timedelta(days=7)
+        end_of_next_week = start_of_next_week + timedelta(days=5)
+
+        future_tasks = queryset.filter(
+            Q(created__date__gt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            Q(one_off__date__gt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            Q(open_date__range=[start_of_next_month, end_of_next_month],
+              repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            Q(open_date__range=[start_of_next_week, end_of_next_week],
+              repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)).count()
+
+        return Response({"past": past_tasks,
+                         "today": current_tasks,
+                         "future": future_tasks,
+                         "closed": all_todos.filter(status=ToDo.Status.CLOSED.value,
+                                                    closed_date__date=created_date.date()).count()})

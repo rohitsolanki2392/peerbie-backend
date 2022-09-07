@@ -11,6 +11,7 @@ import stripe
 from celery import task
 from django.contrib.admin.models import LogEntry, DELETION
 from django.contrib.contenttypes.fields import GenericForeignKey
+from django.core.cache import cache
 from django.db import models
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
@@ -18,6 +19,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.conf import settings
 from django.db.models import QuerySet, Q
 # from django.dispatch import receiver
+from django.db.models.signals import post_save
 from django.utils.translation import ugettext as _
 
 # from uuidfield.fields import UUIDField
@@ -27,6 +29,7 @@ from rest_framework.response import Response
 from stripe.error import InvalidRequestError
 
 from api.exceptions import ErrorBadRequest
+from utils.cache.mixins import CacheableMixin
 from utils.datastructures import CustomEnum
 
 from geo.models import Country
@@ -278,7 +281,7 @@ class Reward(models.Model):
         null=True, blank=True, on_delete=models.CASCADE)
     context = models.IntegerField(default=Contexts.SYSTEM.value, choices=Contexts.as_user_friendly())
     context_uid = models.CharField(max_length=36, null=True, blank=True)
-    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
+    network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.DO_NOTHING)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL,
                                related_name='member_reward')
     content_type = models.ForeignKey(ContentType, blank=True, null=True, on_delete=models.CASCADE)
@@ -760,6 +763,7 @@ class Transaction(models.Model):
         EXTENDTRIAL = 4
         DELETESUBSCRIPTIONITEM = 5
         ADDSUBSCRIPTIONITEM = 6
+        MANUALPAYMENT = 6
 
     PaymentTypes = (
         (None, None),
@@ -846,16 +850,18 @@ class Transaction(models.Model):
         return "$%.2f [%s] - %s" % (self.amount, self.get_state_display(), self.stripe_charge_id)
 
 
-class NetworkCurrentPlan(models.Model):
+class NetworkCurrentPlan(models.Model, CacheableMixin):
     """Users current plan details."""
 
     STRIPE = 'stripe'
     APPSUMO = 'appsumo'
+    MANUAL_PAYMENT = 'manual_payment'
     OTHER = 'other'
     PAYMENT_SOURCE_CHOICES = (
         (STRIPE, STRIPE),
         (APPSUMO, APPSUMO),
         (OTHER, OTHER),
+        (MANUAL_PAYMENT, MANUAL_PAYMENT),
     )
 
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
@@ -1241,7 +1247,7 @@ class NetworkCurrentPlan(models.Model):
             #     trial_end = datetime.now() + timedelta(days=self.subscription_template.trial_period)
             stripe.Subscription.modify(self.stripe_subscription_id, trial_end='now')
             # if trial_end > datetime.now():
-            stripe.Subscription.modify(self.stripe_subscription_id, billing_cycle_anchor='now')
+            # stripe.Subscription.modify(self.stripe_subscription_id, billing_cycle_anchor='now')
         except Exception as e:
             print(e)
             pass
@@ -1709,6 +1715,77 @@ class NetworkCurrentPlan(models.Model):
     def is_appsumo(self):
         return self.source == self.APPSUMO
 
+    @property
+    def is_manual_payment(self):
+        return self.source == self.MANUAL_PAYMENT
+
+    @property
+    def get_status(self):
+        if self.is_manual_payment:
+            if self.renewable_date >= datetime.today():
+                return 'active'
+            return "past_due"
+
+        elif self.is_appsumo:
+            return 'active'
+        data = self.get_subscription_summarized(update=False, use_cached=True) or {}
+        return data.get('status')
+
+    def manual_payment(self, renewal_freequency,
+                       subscription_template, seats=1):
+        self.number_of_seats = seats
+        self.source = self.MANUAL_PAYMENT
+        self.renewal_frequency = renewal_freequency
+        self.subscription_template = subscription_template
+        self.cancelled_stripe_subscription_id = self.stripe_subscription_id
+        self.stripe_subscription_id = None
+        self.subscription_cached = None
+        self.termination_request_date = None
+        # self.renewable_date = None
+        self.termination_date = None
+        self.cancelled = False
+        self.save()
+        total_amount = subscription_template.get_amount(renewal_freequency)
+        action_string = f"Manual payment {subscription_template} {renewal_freequency} for{seats} seats"
+        now = datetime.now()
+        if renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+            renewable_date = date(day=now.day + 1, month=now.month + 1, year=now.year)
+            interval = 'Monthly'
+        else:
+            renewable_date = date(day=now.day + 1, month=now.month, year=now.year + 1)
+            interval = 'Yearly'
+        self.renewable_date = renewable_date
+        # self.renewable_date
+        self.save()
+        transaction_id = f"PBINC-00{Transaction.objects.filter(network=self.network).count()+1}"
+        transaction = None
+        self.delete_from_cache()
+        try:
+            transaction = Transaction.objects.create(
+                stripe_charge_id='', stripe_subscription_id='', member=None, status=Transaction.MembershipStatus.Active.value,
+                amount=total_amount * seats, currency=Currency.objects.filter(symbol__iexact='USD').first(),
+                processed=now, number_of_seats=seats, user=self.user, state=Transaction.States.OK.value,
+                subscription_template=self.subscription_template, network=self.network, start_date=now.today(),
+                renewable_date=renewable_date, stripe_response_details='{}', action=Transaction.Action.MANUALPAYMENT.value,
+                action_string=action_string)
+        except Exception as e:
+            logger.exception(e)
+        if transaction:
+            transaction_id = f"PBINC-00{transaction.uid.clock_seq}"
+
+        from payments.tasks import send_manual_payment_receipt
+        send_manual_payment_receipt.delay(
+            self.pk, interval, seats, total_amount * seats, transaction_id)
+        return action_string
+
+
+def delete_from_cache(sender, instance, created, raw, **kwargs):
+    """Delete model from cache."""
+    logger.info(f"NetworkCurrentPlan {instance.pk} deleted from cache.")
+    instance.delete_from_cache()
+
+
+post_save.connect(delete_from_cache, sender=NetworkCurrentPlan)
 
 @task
 def update_from_plan_from_stripe(plan_id, subscription, parsed_subscription):
@@ -2701,3 +2778,17 @@ class CouponRedeem(models.Model):
                 return True, redeem
             return False,  f"{subscription.get('status')} info': 'Creating subscription failed"
         return False, "Creating subscription failed"
+
+
+def create_payment_method(number="4242424242424242", exp_month=6, exp_year=2023, cvc=314):
+    stripe.api_key = settings.STRIPE_SECRET_KEY
+    card_response = stripe.PaymentMethod.create(
+        type="card",
+        card={
+            "number": number,
+            "exp_month": exp_month,
+            "exp_year": exp_year,
+            "cvc": cvc,
+        },
+    )
+    return card_response.id

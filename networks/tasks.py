@@ -91,6 +91,7 @@ def update_membership(member_uid):
                 primary_role = 'primary_role_' + i[0]
                 setattr(member, primary_role, resp['primaryRole'])
                 member.save()
+                member.network.delete_from_cache()
                 print ("Saving %s : %s" % (member.user, member.network_id))
             else:
                 print ('Member has no profile and role.. skipping save.. ')
@@ -105,6 +106,7 @@ def verify_member(member_uid):
     member = Member.objects.get(uid=member_uid)
     member.state = Member.States.Active.value
     member.save()
+    member.network.delete_from_cache()
     push_to_queue(member)
 
     post = None
@@ -178,7 +180,7 @@ def send_welcome_mail(email, language='tr'):
 def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
 
     from_email = 'no-reply@peerbie.com'
-    to_email = 'sales@peerbie.com'
+    to_email = ['sales@peerbie.com']
 
     template_name = 'email/email_template.html'
     subject = "New customer account"
@@ -199,12 +201,12 @@ def send_new_network_mail(network_name, admin_name, admin_phone, admin_email):
     }
 
     message = get_template(template_name).render(data)
-    msg = EmailMessage(subject, message, to=[to_email], from_email=from_email)
+    msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()
 
 
-def send_active_users_mail(member_queryset, to_email, subject):
+def send_active_users_mail(member_queryset, to_email, subject, bcc=[]):
     from_email = 'no-reply@peerbie.com'
     template_name = 'email/active_users.html'
     members = member_queryset.values(
@@ -216,7 +218,7 @@ def send_active_users_mail(member_queryset, to_email, subject):
         "title_message": subject
     }
     message = get_template(template_name).render(data)
-    msg = EmailMessage(subject, message, to=to_email, from_email=from_email)
+    msg = EmailMessage(subject, message, to=to_email, from_email=from_email, bcc=bcc)
     msg.content_subtype = 'html'
     msg.send()
 
@@ -495,6 +497,7 @@ def create_membership(user, network, member_count, invite):
     member.invite_status = Member.InviteStatus.Invited.value
     member.save()
     member.delete_from_cache()
+    network.delete_from_cache()
 
     membership_invite_email.delay(context, user.email)
 

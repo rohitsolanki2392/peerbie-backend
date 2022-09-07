@@ -1,5 +1,7 @@
 # from django.contrib.auth.models import User
 # from django.contrib.postgres import fields
+import ast
+
 from rest_framework import serializers
 from datetime import date, datetime
 
@@ -16,6 +18,8 @@ from utils.cache.utils import cached
 from api.serializers import BaseSerializer, BaseModelSerializer
 from users.models import IdentityProvider
 from payments.models import NetworkCurrentPlan
+from posts.models import Post
+from issues.models import Customer
 
 
 class NetworkSerializer(BaseModelSerializer):
@@ -62,7 +66,8 @@ class NetworkSerializer(BaseModelSerializer):
             'status_change_notification': obj.status_change_notification,
             'quick_messages': obj.quick_messages,
             'city_id': obj.city_id,
-            'reminder_settings': obj.reminder_settings,
+            'reminder_settings': ast.literal_eval(obj.reminder_settings) if obj.reminder_settings and isinstance(
+                obj.reminder_settings, str) else obj.reminder_settings,
 
         }
         return data
@@ -460,3 +465,21 @@ class ExternalChannelMemberSerializer(BaseModelSerializer):
     @cached
     def get_user(self, obj):
         return UserSerializer(obj.member.user, network=obj.member.network, user=obj.member.user).data
+
+
+class ZapContentSerializer(BaseModelSerializer):
+
+    @cached(timeout=600, version=2)
+    def _summarized(self, obj):
+        data = {
+            'uid': obj.uid,
+            'title': obj.title,
+            'description': obj.body if isinstance(obj, Post) else obj.description,
+            'url': obj.share_url,
+            'created': obj.created,
+            'type': 'customer' if isinstance(obj, Customer) else obj.type,
+        }
+        return data
+
+    def _simplified(self, obj):
+        return self._summarized(obj)

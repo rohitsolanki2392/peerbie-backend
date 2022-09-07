@@ -13,7 +13,7 @@ class TransactionSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
-            'name': obj.name,
+            # 'name': obj.name,
             'network': self.get_network(obj),
             'amount': obj.amount,
             'state': obj.get_state_display,
@@ -21,11 +21,12 @@ class TransactionSerializer(BaseModelSerializer):
             'start_date': obj.start_date,
             'renewable_date': obj.renewable_date,
             'number_of_seats': obj.number_of_seats,
-            'subscription_plan': self.get_subscription_plan(obj),
             'subscription_stripe_data': self.get_subscription_stripe_data(obj),
             'action': obj.action_string,
             'user': self.get_user(obj),
+            'subscription_plan': self.get_subscription_plan(obj),
         }
+        # data['network']['subscription_plan'] = self.get_subscription_plan(obj)
         return data
 
     @cached(timeout=600)
@@ -54,7 +55,7 @@ class TransactionSerializer(BaseModelSerializer):
 
 class CurrentPlanSerializerForNormalUser(BaseModelSerializer):
 
-    @cached(timeout=1800)
+    @cached(timeout=600)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -62,13 +63,14 @@ class CurrentPlanSerializerForNormalUser(BaseModelSerializer):
             'renewable_date': self.get_renewable_date(obj),
             'network': self.get_network(obj),
             'number_of_seats': obj.number_of_seats,
-            'subscription_plan': self.get_subscription_plan(obj),
             'trial_end': self.get_trial_end(obj),
             'cancel_at': self.get_cancel_at(obj),
             'purchased_plan': self.get_subscription_plan(obj),
             'status': self.get_status(obj),
-            'source': obj.source
+            'source': obj.source,
+            'subscription_plan': self.get_subscription_plan(obj),
         }
+        # data['network']['subscription_plan'] = self.get_subscription_plan(obj)
         return data
 
     def _simplified(self, obj):
@@ -105,15 +107,12 @@ class CurrentPlanSerializerForNormalUser(BaseModelSerializer):
         return obj.get_subscription_summarized(update=False, use_cached=True)
 
     def get_status(self, obj):
-        if obj.is_appsumo:
-            return 'active'
-        data = obj.get_subscription_summarized(update=False, use_cached=True) or {}
-        return data.get('status')
+        return obj.get_status
 
 
 class CurrentPlanSerializer(BaseModelSerializer):
 
-    @cached(timeout=1800)
+    @cached(timeout=600)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -122,19 +121,20 @@ class CurrentPlanSerializer(BaseModelSerializer):
             'renewable_date': self.get_renewable_date(obj),
             'network': self.get_network(obj),
             'number_of_seats': obj.number_of_seats,
-            'subscription_plan': self.get_subscription_plan(obj),
             'trial_end': self.get_trial_end(obj),
             'cancel_at': self.get_cancel_at(obj),
             'cancelled': self.get_cancelled(obj),
             'is_cancelled': self.get_is_cancelled(obj),
-            'payment_method': self.get_payment_method(obj),
+            'payment_method': 'cash' if obj.is_manual_payment else self.get_payment_method(obj),
             'purchased_plan': self.get_subscription_plan(obj),
             'status': self.get_status(obj),
             'source': obj.source,
             'invoice': self.get_invoice(obj),
             'subscription_stripe_data': self.get_subscription_stripe_data(obj),
+            'subscription_plan': self.get_subscription_plan(obj),
 
         }
+        # data['network']['subscription_plan'] = self.get_subscription_plan(obj)
         return data
 
     def _simplified(self, obj):
@@ -193,15 +193,12 @@ class CurrentPlanSerializer(BaseModelSerializer):
         return obj.subscription_created_date != obj.termination_request_date
 
     def get_status(self, obj):
-        if obj.is_appsumo:
-            return 'active'
-        data = obj.get_subscription_summarized(update=False, use_cached=True) or {}
-        return data.get('status')
+        return obj.get_status
 
 
 class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
 
-    @cached(timeout=1800)
+    @cached(timeout=600)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -209,12 +206,12 @@ class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
             'renewable_date': self.get_renewable_date(obj),
             'network': self.get_network(obj),
             'number_of_seats': obj.number_of_seats,
-            # 'subscription_plan': self.get_subscription_plan(obj),
+            'subscription_plan': self.get_subscription_plan(obj),
             'trial_end': self.get_trial_end(obj),
             'cancel_at': self.get_cancel_at(obj),
             'cancelled': self.get_cancelled(obj),
             'is_cancelled': self.get_is_cancelled(obj),
-            'payment_method': self.get_payment_method(obj),
+            'payment_method': 'cash' if obj.is_manual_payment else self.get_payment_method(obj),
             # 'purchased_plan': self.get_subscription_plan(obj),
             'status': self.get_status(obj),
             'source': obj.source,
@@ -271,16 +268,15 @@ class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
             return obj.termination_date
 
     def get_payment_method(self, obj):
+        if obj.is_manual_payment:
+            return None
         return obj.user.profile.get_stripe_payment_method(update=False)
 
     def get_purchased_plan(self, obj):
         return obj.subscription_created_date != obj.termination_request_date
 
     def get_status(self, obj):
-        if obj.is_appsumo:
-            return 'active'
-        data = obj.get_subscription_summarized(update=False, use_cached=True) or {}
-        return data.get('status')
+        return obj.get_status
 
 
 class NetworkRewardSerializer(BaseModelSerializer):

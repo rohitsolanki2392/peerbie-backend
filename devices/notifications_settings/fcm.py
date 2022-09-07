@@ -15,6 +15,7 @@ from django.contrib.contenttypes.models import ContentType
 from issues.models import ToDo
 from notifications.models import InAppNotificationReport, InAppNotificationType,\
     InAppNotifications
+from django.core.mail import EmailMessage
 
 import logging
 
@@ -144,7 +145,7 @@ class FCM(NotificationServiceBase):
                         uid=content.content.content_uid).exists() else 'Folder'
                     payload['contentUid'] = str(content.content.content_uid)
                     payload['comment_id'] = str(content.content_uid)
-                payload['parentCommentUid'] = str(content.content.get_parent.uid) \
+                payload['parentCommentUid'] = str(content.content.get_parent().uid) \
                     if getattr(content.content, 'get_parent', None) else None
             if content.inappnotification_type.slug in ['forgot-end-day', 'forgot-start-day']:
                 payload['contentType'] = 'StatusUpdate'
@@ -254,20 +255,33 @@ class FCM(NotificationServiceBase):
                 if self.user and self.user == self.device.user:
                     return False
 
-        response = self.fcm.notify_single_device(registration_id=self.device.token, data_message=data_raw,
-                                                 collapse_key=collapse_key, message_body=data['message_body'],
-                                                 message_title=data['message_title'], content_available=True,
-                                                 os_type=self.device.os, sound="default", badge=self.device.badge_count)
-        print ('ssss', response)
-        self.device.badge_count += 1
-        self.device.save()
+        try:
+            response = self.fcm.notify_single_device(
+                registration_id=self.device.token,
+                data_message=data_raw,
+                collapse_key=collapse_key, message_body=data['message_body'],
+                message_title=data['message_title'], content_available=True,
+                os_type=self.device.os, sound="default", badge=self.device.badge_count)
+            self.device.badge_count += 1
+            try:
+                self.device.save()
+            except:
+                pass
 
-        self.update_device_tokens(response)
-        if 'errors' in response:
-            if receipt:
-                if NotificationReceipt.objects.filter(id=receipt.id).exists():
-                    NotificationReceipt.objects.filter(id=receipt.id).delete()
-        return True
+            self.update_device_tokens(response)
+            if 'errors' in response:
+                if receipt:
+                    if NotificationReceipt.objects.filter(id=receipt.id).exists():
+                        NotificationReceipt.objects.filter(id=receipt.id).delete()
+            return True
+        except Exception as e:
+            print("Notification Exception")
+            print(e)
+            msg = EmailMessage("Notification Exception", str(e), to=['kishorekdty@gmail.com'], from_email=None)
+            msg.content_subtype = 'html'
+            msg.send()
+            pass
+        return False
 
     def update_device_tokens(self, response):
         """
@@ -292,7 +306,10 @@ class FCM(NotificationServiceBase):
                 message_id = response['results'][0].get('message_id', None)
                 report.message_id = message_id[:49] if message_id and isinstance(message_id, str) else None
                 report.status_message = response['results'][0].get('error', None)
-                report.save()
+                try:
+                    report.save()
+                except:
+                    pass
                 if report.status_message == 'NotRegistered':
                     # if report.status_message in [
                     #         'MissingRegistration',

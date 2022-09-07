@@ -123,7 +123,10 @@ def send_notifications(content):
             user = content.content.member.user
 
         if content.inappnotification_type.slug == 'comment-reply':
-            user = content.content.parent.user
+            if content.content.parent:
+                user = content.content.parent.user
+            else:
+                user = content.content.get_parent().user
 
         if content.inappnotification_type.slug == 'todo-assigned':
             user = content.content.assignee
@@ -133,19 +136,22 @@ def send_notifications(content):
 
         log_notification(user, content)
 
-        if network and UserNotification.objects.filter(user=user, network=network).exists():
-            user_mute_setting = UserNotification.objects.filter(user=user, network=network).first()
-            if user_mute_setting and user_mute_setting.is_muted:
-                send_notification = False
-                return False
+        # Unblock me
 
-        if not network and UserNotification.objects.filter(
-                user=user, contact=user.profile.contact).exists():
-            user_mute_setting = UserNotification.objects.filter(
-                user=user, contact=user.profile.contact).first()
-            if user_mute_setting and user_mute_setting.is_muted:
-                send_notification = False
-                return False
+        # if network and UserNotification.objects.filter(user=user, network=network).exists():
+        #     user_mute_setting = UserNotification.objects.filter(user=user, network=network).first()
+        #     if user_mute_setting and user_mute_setting.is_muted:
+        #         send_notification = False
+        #         return False
+
+        # if not network and UserNotification.objects.filter(
+        #         user=user, contact=user.profile.contact).exists():
+        #     user_mute_setting = UserNotification.objects.filter(
+        #         user=user, contact=user.profile.contact).first()
+        #     if user_mute_setting and user_mute_setting.is_muted:
+        #         send_notification = False
+        #         return False
+        # -----------------------
         if send_notification and phone_notifications:
             for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)):
                 device.send_notification(content)
@@ -211,45 +217,50 @@ def send_notifications(content):
                     send_notification = False
                     continue
 
-                # Check if a mute exists for a user
-                user_notification = UserNotification.objects.filter(network=network, user=member.user).first()
-                if user_notification and user_notification.is_muted:
-                    send_notification = False
-                    continue
-                # Check if a mute exists for a network
-                user_network_notification_setting = UserNetworkNotificationSetting.objects.filter(
-                    network=network, user=member.user).first()
-                if user_network_notification_setting and user_network_notification_setting.is_muted:
-                    send_notification = False
-                    continue
+                # Unblock me
+                # # Check if a mute exists for a user
+                # user_notification = UserNotification.objects.filter(network=network, user=member.user).first()
+                # if user_notification and user_notification.is_muted:
+                #     send_notification = False
+                #     continue
+                # # Check if a mute exists for a network
+                # user_network_notification_setting = UserNetworkNotificationSetting.objects.filter(
+                #     network=network, user=member.user).first()
+                # if user_network_notification_setting and user_network_notification_setting.is_muted:
+                #     send_notification = False
+                #     continue
 
+                # Unblock me
                 # Check if a mute exists for a content
-                user_content_notification = UserContentNotification.objects.filter(network=network,
-                                                                                   user=member.user).first()
+                # user_content_notification = UserContentNotification.objects.filter(network=network,
+                #                                                                    user=member.user).first()
 
                 if isinstance(content.content, Comment):
                     comment = content.content
                     # Check if the comment is from a post that user muted
-                    if user_content_notification:
-                        if user_content_notification.content_uid == comment.content_uid:
-                            send_notification = False
-                            continue
+                    # if user_content_notification:
+                    #     if user_content_notification.content_uid == comment.content_uid:
+                    #         send_notification = False
+                    #         continue
 
                     if comment.mentioned_users.exists() and member.user in comment.mentioned_users.all():
                         send_notification = False
                     if comment.parent and member.user == comment.parent.user:
                         send_notification = False
 
-                if network and UserNetworkNotificationSetting.objects.filter(
-                        user=member.user, network=network).exists():
-                    mute_setting = UserNetworkNotificationSetting.objects.filter(
-                        user=member.user, network=network).first()
-                    if mute_setting and mute_setting.is_muted:
-                        send_notification = False
-                content_notification_setting = UserContentNotification.objects.filter(
-                    user=member.user, network=network, content_uid=content.content_uid).first()
-                if content_notification_setting:
-                    send_notification = False
+                # Unblock me
+                # if network and UserNetworkNotificationSetting.objects.filter(
+                #         user=member.user, network=network).exists():
+                #     mute_setting = UserNetworkNotificationSetting.objects.filter(
+                #         user=member.user, network=network).first()
+                #     if mute_setting and mute_setting.is_muted:
+                #         send_notification = False
+
+                # content_notification_setting = UserContentNotification.objects.filter(
+                #     user=member.user, network=network, content_uid=content.content_uid).first()
+                # if content_notification_setting:
+                #     send_notification = False
+                # -----------
 
                 if isinstance(content.content, (Like, Comment, Rating, Flag, Follow, Purchase,
                                                 RSVP, Dislike, Share, Reminder, Welcome)):
@@ -281,8 +292,11 @@ def send_notifications(content):
 
                 if content.custom_privacy and contact.user.id not in content.custom_privacy:
                     continue
-                if UserNotification.objects.filter(user=contact.user, contact=contact, mute=True).exists():
-                    continue
+                # --------------- Unblock me -------
+                # if UserNotification.objects.filter(user=contact.user, contact=contact, mute=True).exists():
+                #     continue
+
+                # ----------------
                 # if UserNotification.objects.filter(
                 #         user=contact.user, muted_user=content.user, mute=True).exists():
                 #     continue

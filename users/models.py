@@ -1,7 +1,7 @@
 # import pytz
 import json
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from enum import Enum
 
 import pytz
@@ -242,12 +242,21 @@ class ActivityLog(models.Model, CacheableMixin):
 
     @classmethod
     def create(cls, member, tasks, type_slug, text):
+        from issues.models import ToDo
         log = cls()
         log.member = member
         log.network = member.network
         log.tasks_uids = tasks
         log.text = text
         log.activity_type = cls.ActivityType.from_slug(type_slug)
+        if log.activity_type == cls.ActivityType.END_DAY.value:
+            queryset = ToDo.objects.filter(
+                network=member.network, status=ToDo.Status.CLOSED.value, closed_date=date.today()).filter(
+                Q(user=member.user) | Q(assignee=member.user)).exclude(
+                ~Q(assignee=member.user) & Q(assignee__isnull=False))
+            for todo in queryset:
+                if str(todo.uid) not in log.tasks_uids:
+                    log.tasks_uids.append(str(todo.uid))
         log.save()
 
     @property
@@ -268,23 +277,23 @@ class ActivityLog(models.Model, CacheableMixin):
     @cached
     def label(self):
         if self.activity_type == 0:
-            return _("Task Opened")
+            return "Task Opened"
         elif self.activity_type == 1:
-            return _("Task Started")
+            return "Task Started"
         elif self.activity_type == 2:
-            return _("Task Paused")
+            return "Task Paused"
         elif self.activity_type == 3:
-            return _("Task Completion")
+            return "Task Completion"
         elif self.activity_type == 4:
-            return _("Task Done")
+            return "Task Done"
         elif self.activity_type == 5:
-            return _("Task Undone")
+            return "Task Undone"
         elif self.activity_type == 6:
-            return _("Start Day")
+            return "Start Day"
         elif self.activity_type == 7:
-            return _("End Day")
+            return "End Day"
         elif self.activity_type == 8:
-            return _("Status Changed")
+            return "Status Changed"
         return ''
 
 
@@ -826,6 +835,19 @@ class SCIMGroup(models.Model):
         super().save(*args, **kwargs)
         is_new = self.id is None
         self.set_scim_id(is_new)
+
+
+class ZapierSubscription(models.Model):
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    url = models.TextField(verbose_name="Zap webhook url")
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    network = models.ForeignKey('networks.Network', on_delete=models.CASCADE, null=True, blank=True)
+    channel = models.ForeignKey('networks.Channel', on_delete=models.CASCADE, null=True, blank=True)
+    todolist = models.ForeignKey('folders.Folder', on_delete=models.CASCADE, null=True, blank=True)
+    last_update = models.DateTimeField(blank=True, null=True)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
 
 
 # Signal handling

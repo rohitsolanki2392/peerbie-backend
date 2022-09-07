@@ -325,7 +325,7 @@ class NetworkListView(generics.GenericAPIView):
             default_availability = _(getattr(network_availability_statuses, 'name', ''))
             member.availability_status = self.data.get('availabilityStatus', default_availability)
             member.save()
-            member.save()
+            network.delete_from_cache()
             data = NetworkSerializer(instance=network, user=user).data
             if not data['membership_uid']:
                 data['membership_uid'] = str(member.uid)
@@ -1768,6 +1768,7 @@ class ActiveMembersListView(BaseView):
             todos_uid = [str(uid) for uid in no_task_uids]
 
             for todo in ToDo.all_objects.filter(uid__in=todos_uid):
+                tasks_uids.append(str(todo.uid))
                 if self.data.get('end'):
                     if todo.status != ToDo.Status.CLOSED.value:
                         todo.status = ToDo.Status.CLOSED.value
@@ -1779,6 +1780,7 @@ class ActiveMembersListView(BaseView):
                             instance_id=todo.uid, instance_type='Issue', slug=slug,
                             user_id=todo.user_id, network_id=network.uid)
                 if todos_uid:
+
                     user_log.tasks_uids = todos_uid
                 user_log.save()
 
@@ -1934,6 +1936,8 @@ class ActiveMembersListView(BaseView):
                     post.summarized['comment_count'] = post.comments.count()
                     post.update_related_counts
                     post.save()
+                    post.delete_from_cache()
+                    todolist.delete_from_cache()
 
                 validate_assign_reward.delay(instance_id=comment.uid, instance_type='Comment',
                                              slug='start-end-day', member_id=member_id, user_id=self.user.id,
@@ -2856,5 +2860,5 @@ class ExternalAPIView(BaseView):
             else:
                 channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
                 channel_members.append(channel_member)
-
+            network.delete_from_cache()
         return Response({'status': 'success', 'result': [ExternalChannelMemberSerializer(channel_members, many=True).data]})

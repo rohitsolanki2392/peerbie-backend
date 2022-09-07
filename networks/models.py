@@ -415,9 +415,13 @@ class Network(GeoObject, CacheableMixin):
             # print('Existing Subscription {0} for {1}'.format(current_plan.subscription_template.name, self.name))
             return False
         if not subscription_template:
-            subscription_template = SubscriptionTemplate.objects.filter(Q(network_type__iexact=str(self.network_type)
-                                                                          ) | Q(network=self)
-                                                                        ).order_by('-fee').exclude(fee=0).first()
+            # subscription_template = SubscriptionTemplate.objects.filter(Q(network_type__iexact=str(self.network_type)
+            #                                                               ) | Q(network=self)
+            #                                                             ).order_by('-fee').exclude(fee=0).first()
+            subscription_template = SubscriptionTemplate.objects.exclude(stripe_price_id__isnull=True).filter(
+                name='Business').first()
+            # subscription_template = SubscriptionTemplate.objects.exclude(stripe_price_id__isnull=True).filter(
+            #     name='Premium').first()
         if subscription_template:
             member = Member.objects.filter(network=self, user=self.admin).first()
             if not member:
@@ -426,6 +430,7 @@ class Network(GeoObject, CacheableMixin):
             if not member:
                 member = Member(user=self.admin, network=self, state=Member.States.Active.value)
                 member.save()
+                self.delete_from_cache()
             if not member:
                 error_msg = 'Subscription creation failed no membership for user {0}- on network {1}'.format(
                     self.admin, self.name)

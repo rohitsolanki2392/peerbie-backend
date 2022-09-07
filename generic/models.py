@@ -378,7 +378,7 @@ class GenericBase(models.Model):
     #     super(GenericBase, self).delete(*args, **kwargs)
 
 
-class Rating(GenericBase):
+class Rating(GenericBase, CacheableMixin):
     __supported_types__ = (Location)
     __detail_view_name__ = 'user-ratings-detail'
     __form_for_fields__ = RatingForm
@@ -583,11 +583,18 @@ class Comment(GenericBase, CacheableMixin):
                     n_child.get_children(children)
         return children
 
-    @property
-    def get_parent(self):
-        if not self.parent:
-            return self
-        return self.parent.get_parent
+    # @property
+    # def get_parent(self):
+    #     if not self.parent:
+    #         return self
+    #     return self.parent.get_parent
+
+    def get_parent(self, parent=None):
+        if not parent:
+            parent = self
+        if parent.parent:
+            parent = parent.get_parent(parent.parent)
+        return parent
 
     @property
     def child(self):
@@ -644,7 +651,7 @@ class CommentAttachment(models.Model):
     #     db_table = 'generic_comment_attachments'
 
 
-class Flag(GenericBase):
+class Flag(GenericBase, CacheableMixin):
     __supported_types__ = (
         Location, GalleryItem, Post, Network, Member, Comment, Issue,
         Customer)
@@ -795,7 +802,7 @@ class Flag(GenericBase):
         unique_together = ('user', 'content_type', 'content_uid')
 
 
-class Follow(GenericBase):
+class Follow(GenericBase, CacheableMixin):
     __supported_types__ = (Location,)
     __detail_view_name__ = 'user-follows-detail'
 
@@ -862,7 +869,7 @@ class PurchaseQuerySet(QuerySet):
         return self.filter(content_type=content_type, content_uid=content.pk)
 
 
-class Purchase(GenericBase):
+class Purchase(GenericBase, CacheableMixin):
     """
     Links a user to offers he's purchased. Stores the dollar value of the savings
     over the original price of the object.
@@ -998,7 +1005,7 @@ class VoucherQuerySet(QuerySet):
         return self.filter(content_type=content_type, content_uid=content.pk)
 
 
-class Voucher(GenericBase):
+class Voucher(GenericBase, CacheableMixin):
     """ Links a user to offers he's purchased """
     __supported_types__ = (Post,)
     __detail_view_name__ = 'user-vouchers-detail'
@@ -1360,7 +1367,7 @@ class RSVPQuerySet(QuerySet):
     #     )
 
 
-class RSVP(GenericBase):
+class RSVP(GenericBase, CacheableMixin):
     __supported_types__ = (Post,)
     __detail_view_name__ = 'user-rsvps-detail'
     __form_for_fields__ = RSVPForm
@@ -1473,7 +1480,7 @@ class RSVP(GenericBase):
     #     return "User %s RSVP'd to %s" % (self.user.username, unicode(self.content))
 
 
-class Like(GenericBase):
+class Like(GenericBase, CacheableMixin):
     __supported_types__ = (GalleryItem, Post, Comment, Location, Issue, Customer, ToDo)
     __detail_view_name__ = 'user-likes-detail'
 
@@ -1539,7 +1546,7 @@ class Like(GenericBase):
         return resp
 
 
-class Dislike(GenericBase):
+class Dislike(GenericBase, CacheableMixin):
     __supported_types__ = (Post, Location)
     __detail_view_name__ = 'user-dislikes-detail'
 
@@ -1570,7 +1577,7 @@ class Dislike(GenericBase):
     #     return summary
 
 
-class Share(GenericBase):
+class Share(GenericBase, CacheableMixin):
     __supported_types__ = (Post,)
     __detail_view_name__ = 'user-shares-detail'
 
@@ -1643,7 +1650,7 @@ class Share(GenericBase):
     #     return summarized
 
 
-class Reminder(GenericBase):
+class Reminder(GenericBase, CacheableMixin):
     __supported_types__ = (Post, Issue, Customer, ToDo)
     __detail_view_name__ = 'user-reminders-detail'
 
@@ -1852,7 +1859,7 @@ class Request(models.Model):
         return self.users.count() + self.anonymous_requests
 
 
-class Welcome(GenericBase):
+class Welcome(GenericBase, CacheableMixin):
     __supported_types__ = (Network, Member, ContactInformation)
     __detail_view_name__ = 'user-likes-detail'
 

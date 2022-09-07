@@ -59,7 +59,7 @@ class InAppNotificationSerializer(BaseModelSerializer):
             'content_uid': obj.content_uid,
             'parent_type': self.get_parent_type(obj),
             'parent_uid': self.get_parent_uid(obj),
-            'parent_comment_uid': str(obj.content.get_parent.uid)
+            'parent_comment_uid': str(obj.content.get_parent().uid)
             if getattr(obj.content, 'get_parent', None) else None
         }
 
@@ -144,7 +144,7 @@ class UserContentNotificationSerializer(BaseModelSerializer):
             'network': obj.network_id,
             'content_uid': obj.content_uid,
             'user': obj.user_id,
-            'content_type': obj.content_type
+            'content_type':obj.content_type.model if obj.content_type_id else None,
 
         }
         return data

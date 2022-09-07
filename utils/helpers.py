@@ -328,6 +328,7 @@ def update_role_details(member, role, data):
                 role_details[item['key']] = value
             member.role_details = role_details
             member.save()
+            member.network.delete_from_cache()
     return member
 
 

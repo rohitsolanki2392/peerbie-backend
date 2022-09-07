@@ -32,7 +32,7 @@ class IssueForm(forms.Form):
     description = forms.CharField(widget=forms.Textarea, required=False)
     latitude = forms.FloatField(min_value=-90.0, max_value=90.0, required=False)
     longitude = forms.FloatField(min_value=-180.0, max_value=180.0, required=False)
-    images = MultipleUploadField(max_uids=4, required=False)
+    images = MultipleUploadField(max_uids=10, required=False)
     channel = forms.CharField(required=False)
     network = forms.CharField(required=False)
     member = forms.CharField(required=False)
@@ -62,8 +62,8 @@ class IssueForm(forms.Form):
         required=False,
         initial=Issue.PriorityType.P1.value,
     )
-    estimate = forms.FloatField(required=False, initial=0, min_value=0)
-    version_number = forms.FloatField(required=False, initial=0)
+    estimate = forms.FloatField(required=False, initial=0, min_value=0, max_value=500)
+    version_number = forms.FloatField(required=False, initial=0, min_value=0, max_value=500)
     assigned_user = forms.CharField(required=False)
     repeat_cycle = forms.ChoiceField(
         choices=Issue.RepeatCycles.as_user_friendly_slugs(),
@@ -532,7 +532,7 @@ class CustomerForm(forms.Form):
     description = forms.CharField(widget=forms.Textarea, required=False)
     latitude = forms.FloatField(min_value=-90.0, max_value=90.0, required=False)
     longitude = forms.FloatField(min_value=-180.0, max_value=180.0, required=False)
-    images = MultipleUploadField(max_uids=4, required=False)
+    images = MultipleUploadField(max_uids=10, required=False)
     channel = forms.CharField(required=False)
     network = forms.CharField(required=False)
     member = forms.CharField(required=False)
@@ -989,7 +989,7 @@ class ToDoForm(forms.Form):
     description = forms.CharField(widget=forms.Textarea, required=False)
     latitude = forms.FloatField(min_value=-90.0, max_value=90.0, required=False)
     longitude = forms.FloatField(min_value=-180.0, max_value=180.0, required=False)
-    images = MultipleUploadField(max_uids=4, required=False)
+    images = MultipleUploadField(max_uids=10, required=False)
     channel = forms.CharField(required=False)
     network = forms.CharField(required=False)
     member = forms.CharField(required=False)

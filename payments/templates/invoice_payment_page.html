@@ -6,7 +6,8 @@
         <div class="row">
             <div class="pull-right">
             <a  href="{{admin_url}}">Admin-NetworkCurrentPlan</a>
-                <a class="btn btn-primary" href="{% url 'payments:create_invoice' uid %}">Create Invoice</a>
+                <a class="btn btn-primary" href="{% url 'payments:create_manual_invoice' uid %}">Create Manual Invoice</a>
+                <a class="btn btn-primary" href="{% url 'payments:create_stripe_invoice' uid %}">Create Stripe Invoice</a>
                 {% if status %}
                     <a class="btn btn-primary" href="{% url 'payments:subscriptions_invoice' uid %}?status=all">View paid</a>
                 {% else %}

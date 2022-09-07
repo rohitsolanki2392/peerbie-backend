@@ -311,7 +311,10 @@ class Issue(models.Model, CacheableMixin):
             settings = self.network.reminder_settings
             if type(settings) == str:
                 settings = ast.literal_eval(settings)
-            if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
+            if self.network.timezone:
+                tz_info = Timezone.objects.filter(name=self.network.timezone).first()
+                one_off = datetime.now(tz_info.as_pytz_timezone)
+            elif 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
                 tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
@@ -868,8 +871,14 @@ class Project(models.Model, CacheableMixin):
         self.total_count = self.todos.count()
         self.section_count = Section.objects.filter(project=self, network=self.network).count()
         self.open_count = self.todos.filter(status=Issue.Status.OPEN.value).count()
-        self.total_estimate_time = self.todos.aggregate(Sum('estimate'))['estimate__sum'] or 0
-        self.total_elapsed_time = self.todos.aggregate(Sum('elapsed_time'))['elapsed_time__sum'] or 0
+        if self.todos.aggregate(Sum('estimate'))['estimate__sum']:
+            self.total_estimate_time = "{:.2f}".format(self.todos.aggregate(Sum('estimate'))['estimate__sum'])
+        else:
+            self.total_estimate_time = 0
+        if self.todos.aggregate(Sum('elapsed_time'))['elapsed_time__sum']:
+            self.total_elapsed_time = "{:.2f}".format(self.todos.aggregate(Sum('elapsed_time'))['elapsed_time__sum'])
+        else:
+            self.total_elapsed_time = 0
         self.happy_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.HAPPY.value).count()
         self.sad_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.SAD.value).count()
         self.neutral_counts = self.todos.filter(outcome=ToDo.OutcomeTypes.NEUTRAL.value).count()
@@ -905,7 +914,7 @@ class Project(models.Model, CacheableMixin):
 
     def get_open_tasks(self):
         """Get Open tasks"""
-        return ToDo.objects.filter(project=self, status=ToDo.Status.OPEN.value)
+        return ToDo.objects.filter(project=self, status=ToDo.Status.OPEN.value).distinct('title')
 
     def get_grouped_tasks(self):
         """Get Open tasks"""
@@ -1240,6 +1249,8 @@ class ToDo(models.Model, CacheableMixin):
             due = due_days.days
         if due and self.is_past:
             self.due_time = str(due)
+        else:
+            self.due_time = None
         return self
 
     @property
@@ -2271,9 +2282,10 @@ class Customer(models.Model, CacheableMixin):
 
 def update_todo_report_and_counts(sender, instance, **kwargs):
     """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
+    from folders.models import Folder
 
     # Updating todo counts of the todolist. THis will use in toto's serializer
-    if instance.folder_id:
+    if Folder.objects.filter(uid=instance.folder_id).exists():
         todo_list = instance.folder
         count_dict = {
             'closed_todos': todo_list.todos.filter(status=ToDo.Status.CLOSED.value).count(),

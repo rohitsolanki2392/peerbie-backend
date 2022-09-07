@@ -4,6 +4,7 @@ import requests
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 from django.utils.translation import ugettext as _
+from datetime import datetime
 
 from django.contrib.contenttypes.models import ContentType
 from django.shortcuts import get_object_or_404
@@ -218,10 +219,11 @@ class CommentForUserListView(GenericForUserListView):
         parent = self.data.get('parent', None)
         if parent:
             parent = Comment.objects.filter(uid=parent).first()
-            if parent:
+            if parent and str(parent.uid) != str(obj.uid):
                 obj.parent = parent
                 obj.save()
                 parent.save()
+                parent.delete_from_cache()
 
         if 'hashtags' in self.data:
             for hashtag in self.data['hashtags'].split(','):
@@ -265,8 +267,10 @@ class CommentForUserListView(GenericForUserListView):
                 #     post.summarized = post.get_serialized_data
                 # post.summarized['last_comments'] = CommentSerializer(instance=obj).data
                 # post.summarized['comment_count'] = post.comments.count()
-                post.modified = post.modified
+                # post.modified = post.modified
+                post.update_related_counts
                 post.save()
+                post.delete_from_cache()
 
             cache_key = "posts:Post:%s:get_last_comments" % post.uid
             cache.delete(cache_key)
@@ -286,7 +290,12 @@ class CommentForUserListView(GenericForUserListView):
             inappnotification_type = InAppNotificationType.objects.get(slug='comment-mention')
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)
-        if obj.parent:
+        if obj.get_parent():
+            parent = obj.get_parent()
+            parent.delete_from_cache()
+            parent.modified = datetime.now()
+            parent.save()
+            # if obj.mentioned_users.all().count() > 1:
             inappnotification_type = InAppNotificationType.objects.get(slug='comment-reply')
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)

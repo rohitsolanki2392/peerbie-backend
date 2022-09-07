@@ -179,6 +179,7 @@ class MembershipListView(BaseView):
                     member.type = Member.Types.Normal.value
                     member.save()
                     member.delete_from_cache()
+            network.delete_from_cache()
             return Response({'success': 'Successfully updated members'}, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest({'error': 'Send memberId, multiple values separated by "|"'})
 
@@ -313,7 +314,8 @@ class UserMembershipDetailView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        if not self.user == member.user:
+        if not self.user == member.user and self.user != member.network.admin \
+                and not Member.objects.filter(network=member.network, user=self.user, type=Member.Types.Admin.value):
             raise ErrorPermissions()
         # member_info = self.data.get('memberInfo', None)
         state = self.data.get('state', None)
@@ -409,6 +411,7 @@ class UserMembershipDetailView(BaseView):
         member.user.profile.delete_from_cache()
         update_membership(str(member.uid))
         member.delete_from_cache()
+        member.network.delete_from_cache()
         update_visible_users_with_member_creation.delay(member.uid, channel_uid=None)
         # member = Member.objects.get(uid=member.uid)
         serializer = MemberSerializer(instance=member, network=member.network, user=member.user)
@@ -664,6 +667,7 @@ class UserMembershipListView(BaseView):
                 member.delete_from_cache()
                 member.user.profile.delete_from_cache()
                 update_membership.delay(str(member.uid))
+                member.network.delete_from_cache()
                 update_visible_users_with_member_creation.delay(member.uid, channel_uid=None)
                 serializer = MemberSerializer(instance=member, network=member.network, user=member.user)
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -927,6 +931,7 @@ class MembershipDetailView(BaseView):
                 welcome_post.post.delete()
             member.delete_from_cache()
             member.deactivate()
+            member.network.delete_from_cache()
             # if member.user.profile.startup_uid and str(member.network.uid) == str(member.user.profile.startup_uid):
             #     member.user.profile.startup_type = None
             #     member.user.profile.startup_uid = None

@@ -289,11 +289,12 @@ class ActivityLogSerializer(BaseModelSerializer):
             data.update(obj.end_day_properties)
         return data
 
-    @cached
+    # @cached
     def _simplified(self, obj):
         return {
             'label': obj.label,
-            'user': UserSerializer(obj.member.user, network=obj.network, user=obj.member.user).data,
+            'user': {},
+            # 'user': UserSerializer(obj.member.user, network=obj.network, user=obj.member.user).data,
             'created': obj.created,
             'uid': obj.uid,
             'text': obj.text,

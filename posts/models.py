@@ -510,6 +510,7 @@ class Post(GeoObject, CacheableMixin):
         attachment.custom_privacy = post.custom_privacy
         attachment.channel = post.channel
         attachment.save()
+        folder.delete_from_cache()
 
         # if folder.network and folder.network.reminder_settings:
         #     settings = folder.network.reminder_settings
@@ -780,7 +781,7 @@ class Post(GeoObject, CacheableMixin):
             }
 
             return summarized
-        return None
+        return {}
 
     @property
     def get_location_name(self):
@@ -927,7 +928,11 @@ class Post(GeoObject, CacheableMixin):
         counts['rsvp_maybe_count'] = self.rsvps.filter(attending=2).count()
         counts['rsvp_no_count'] = self.rsvps.filter(attending=0).count()
         counts['rsvp_yes_count'] = self.rsvps.filter(attending=1).count()
-        self.summarized['counts'] = counts
+        if self.summarized:
+            self.summarized['counts'] = counts
+        else:
+            self.summarized = {}
+            self.summarized['counts'] = counts
         return self
 
 

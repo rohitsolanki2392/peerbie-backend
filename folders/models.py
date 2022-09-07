@@ -232,6 +232,7 @@ class Folder(models.Model, CacheableMixin):
             'description': self.description,
             'network': self.network_id,
             'name': self.name,
+            'archived': self.archived,
             'channel': self.channel.simplified if self.channel_id else {},
             'collaboration': self.collaboration,
             'share_url': self.share_url,

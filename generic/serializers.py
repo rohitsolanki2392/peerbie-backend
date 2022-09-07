@@ -34,7 +34,7 @@ class RatingSerializer(BaseModelSerializer):
             'rating': obj.rating,
             'uid': obj.uid,
             'created': obj.created,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'user': obj.user.profile.get_full_name,
 
@@ -167,7 +167,7 @@ class FlagSerializer(BaseModelSerializer):
             'reason': obj.reason,
             'uid': obj.uid,
             'created': obj.created,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'user': obj.user.profile.get_full_name,
             'text': obj.text
@@ -188,7 +188,7 @@ class PurchaseSerializer(BaseModelSerializer):
             'savings': obj.savings,
             'uid': obj.uid,
             'created': obj.created,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'user': obj.user.profile.get_full_name,
             'total_spent': obj.total_spent,
@@ -224,7 +224,7 @@ class VoucherSerializer(BaseModelSerializer):
             'item_type': obj.item_type,
             'uid': obj.uid,
             'created': obj.created,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'user': obj.user.profile.get_full_name,
             'gift_flag': obj.gift_flag,
@@ -242,16 +242,14 @@ class RSVPSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = {
             'network': obj.network_id,
-            'savings': obj.savings,
             'uid': obj.uid,
             'created': obj.created,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'user': self.get_user(obj),
-            'total_spent': obj.total_spent,
-            'redemption_amount': obj.redemption_amount,
-            'at_location': obj.at_location,
-            'redeemed': obj.redeemed,
+            # 'redemption_amount': obj.redemption_amount,
+            # 'at_location': obj.at_location,
+            # 'redeemed': obj.redeemed,
             'attending': obj.attending,
 
 
@@ -277,7 +275,7 @@ class LikeSerializer(BaseModelSerializer):
             'network': obj.network_id,
             'uid': obj.uid,
             'created': obj.created,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'user': self.get_user(obj),
         }
@@ -305,7 +303,7 @@ class ShareSerializer(BaseModelSerializer):
             'network': obj.network_id,
             'uid': obj.uid,
             'created': obj.created,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'short_url': obj.short_url,
         }
@@ -326,7 +324,7 @@ class ReminderSerializer(BaseModelSerializer):
             'network': obj.network_id,
             'uid': obj.uid,
             'created': obj.created,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'end': obj.end,
             'repeat': obj.repeat,
@@ -361,7 +359,7 @@ class RequestSerializer(BaseModelSerializer):
             'network': obj.network_id,
             'uid': obj.uid,
             'created': obj.created,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'request_type': obj.request_type,
             'user': self.get_user(obj),
@@ -387,7 +385,7 @@ class WelcomeSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'user': self.get_user(obj),
         }
@@ -471,7 +469,7 @@ class FollowSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
-            'content_type': obj.content_type,
+            'content_type': obj.content_type.model if obj.content_type_id else None,
             'content_uid': obj.content_uid,
             'network': obj.network_id,
             'user': obj.user_id,

@@ -29,7 +29,11 @@ class CustomTokenView(TokenView):
             if access_token is not None:
                 token = get_access_token_model().objects.get(token=access_token)
                 app_authorized.send(sender=self, request=request, token=token)
+                body = json.loads(body)
+                body["username"] = token.user.username
+                body = json.dumps(body)
             member_id = request.POST.get("member_id")
+
             if member_id:
                 member = Member.objects.filter(uid=member_id).first()
                 body = json.loads(body)

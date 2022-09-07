@@ -81,19 +81,19 @@ class ProjectSerializer(BaseModelSerializer):
     @cached(timeout=600)
     def base_data(self, obj):
         return {
-            'uid': obj.uid,
+            'uid': str(obj.uid),
             'custom_privacy': obj.formatted_custom_privacy,
             'user': self.get_user(obj),
             'name': obj.name,
             'slug': obj.slug,
             'channel': obj.get_channel,
             'status': self.get_status(obj),
-            'created': obj.created,
+            'created': str(obj.created),
             'content_privacy': obj.content_privacy,
-            'start_date': obj.start_date,
-            'end_date': obj.end_date,
+            'start_date': str(obj.start_date),
+            'end_date': str(obj.end_date),
             'archived': obj.archived,
-            'network': obj.network_id
+            'network': str(obj.network_id)
         }
 
     @cached(timeout=600, version=2)
@@ -272,6 +272,7 @@ class ToDoSerializer(BaseModelSerializer):
                 content_uid=obj.uid,
                 content_type=ContentType.objects.get_for_model(obj)).count(),
             'closed_sub_tasks_uids': self.get_closed_subtasks(obj),
+            'post_uid': obj.post_uid,
         })
         return data
 
@@ -313,7 +314,6 @@ class ToDoSerializer(BaseModelSerializer):
                 'one_off': obj.one_off,
                 'related_content': obj.related_content,
                 'due_time': obj.get_due_time,
-                'post_uid': obj.post_uid,
                 'folder_details': obj.folder_details,
                 # 'number_of_opens': obj.number_of_opens,
                 'estimated_time': obj.estimated_time,

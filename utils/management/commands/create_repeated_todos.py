@@ -86,6 +86,14 @@ class Command(BaseCommand):
                         sub_task.pk = None
                         sub_task.content = todo
                         sub_task.save()
+                    for reminder in Reminder.objects.filter(content_uid=old_uid):
+                        reminder.pk = None
+                        reminder.end = False
+                        reminder.content = todo
+                        reminder.reminder_at = reminder.reminder_at.replace(
+                            day=datetime.now().day, month=datetime.now().month,
+                            year=datetime.now().year)
+                        reminder.save()
 
             except Exception as e:
                 print (e)

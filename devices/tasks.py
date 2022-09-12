@@ -132,7 +132,7 @@ def send_notifications(content):
             user = content.content.assignee
 
         if content.inappnotification_type.slug == BONUS_REWARD_SLUG:
-            user = content.user
+            user = content.content.user
 
         log_notification(user, content)
 

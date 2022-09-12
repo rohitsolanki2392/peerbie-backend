@@ -3066,18 +3066,18 @@ class SubscriptionTemplate(models.Model):
             return self.get_monthly_price_id()
 
     def get_coupon(self, subscription_period):
-        if self.RenewalFreequencies.from_slug(subscription_period) == \
-                self.RenewalFreequencies.YEARLY.value:
-            coupon_id = 'yearly-discount'
-            try:
-                stripe.Coupon.retrieve('yearly-discount')
-            except InvalidRequestError:
-                stripe.Coupon.create(
-                    duration='forever',
-                    id=coupon_id,
-                    percent_off=20,
-                )
-            return coupon_id
+        # if self.RenewalFreequencies.from_slug(subscription_period) == \
+        #         self.RenewalFreequencies.YEARLY.value:
+        #     coupon_id = 'yearly-discount'
+        #     try:
+        #         stripe.Coupon.retrieve('yearly-discount')
+        #     except InvalidRequestError:
+        #         stripe.Coupon.create(
+        #             duration='forever',
+        #             id=coupon_id,
+        #             percent_off=20,
+        #         )
+        #     return coupon_id
         return ''
 
     @staticmethod

@@ -30,6 +30,8 @@ from issues.views.projects import SectionProjectListView
 from issues.views.todos import ToDoCountForDatesView
 from users.views.zapier import ZapierSubscriptionCreateView, ZapierSubscriptionDetailView
 
+from rest_framework_swagger.views import get_swagger_view
+
 urlpatterns = [
     path('token/refresh/', AuthTokenRefreshView.as_view(), name='token_refresh'),
     path('token/', AuthTokenObtainPairView.as_view(), name='token_obtain_pair'),
@@ -138,5 +140,7 @@ urlpatterns = [
     # Zap endpoints
     path('create_zap_subscriptions/', ZapierSubscriptionCreateView.as_view(), name='zap-creation'),
     path('update_zap_subscriptions/<uuid:zapsubscription_uid>/', ZapierSubscriptionDetailView.as_view(), name='zap-update'),
+
+    path('v1/docs/', get_swagger_view(title='Peerbie API')),
 
 ]

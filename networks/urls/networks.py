@@ -18,7 +18,7 @@ from notifications.views.notifications import InAppNotificationsForNetworkListVi
 # from events.views.events import EventsForNetworkListView
 
 # from questions.views.questions import QuestionForNetworkListView
-from posts.views.posts import PostForNetworkView, UserPostCalenderView
+from posts.views.posts import PostForNetworkView, UserPostCalenderView, ZapPostListView
 from generic.views.flags import FlagForNetworkListView
 from generic.views.welcomes import WelcomeForNetworkListView
 from ..views.channels import ChannelListView, BaseChannelListView
@@ -211,6 +211,6 @@ urlpatterns = [
     path('members/<uuid:member_uid>/points/', MemberPointListView.as_view(), name='member-points'),
     path('<uuid:network_uid>/channels-list/', BaseChannelListView.as_view(), name='networks-channels-list'),
     path('<uuid:network_uid>/user_todo_counts/', ToDoCountsForStartDay.as_view(), name='networks-start-day-todo-counts'),
-
+    path('<uuid:network_uid>/zap-posts/', ZapPostListView.as_view(), name='networks-zap-posts'),
 
 ]

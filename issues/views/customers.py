@@ -744,3 +744,59 @@ class CustomersOrderView(BaseView):
                     customer.order = int(item['order'])
                     customer.save()
         return Response(status=status.HTTP_200_OK)
+
+
+class ZapCustomersListView(BaseView):
+
+    serializer_class = CustomerSerializer
+
+    def get(self, request, network_uid):
+        data = {'uid': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                'description': "Customer description goes here",
+                'title': 'test customer',
+                'created': '2021-06-01 06:53:16+0000',
+                'status': 'fixed',
+                'closed_date': None,
+                'assigned_user': {
+                    'username': 'username',
+                    'first_name': 'John',
+                    'last_name': 'Davis',
+                    'userId': 123,
+                    'name': 'John Davis',
+                },
+                'author': {
+                    'username': 'username',
+                    'first_name': 'John',
+                    'last_name': 'Davis',
+                    'userId': 123,
+                    'name': 'John Davis',
+                },
+                'channel': {
+                    'uid': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                    'name': 'UI/UX Team',
+                },
+                'priority': 'p1',
+                'comment_count': 0,
+                'deal_size': 0.0,
+                'currency': 'USD',
+                'deal_type': None,
+                'sales_channel': None,
+                'customer_type': None,
+                'address': {
+                    'building_number': 123,
+                    'state': 'State Name',
+                    'city': 'City Name',
+                    'point': "lat, lng",
+                    'unit': 'unit',
+                    'street1': 'street address 1',
+                    'street2': 'street address 2',
+                    'postcode': 'pincode',
+                    'contact_number': 'contact number',
+                    'email': 'email',
+                    'contact_name': 'country',
+                },
+                'development_time': 0.0,
+                'elapsed_time': 0.0,
+                'open_date': '2021-06-01 06:53:16+0000'
+        }
+        return Response([data], status=status.HTTP_201_CREATED)

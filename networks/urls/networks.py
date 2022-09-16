@@ -18,7 +18,8 @@ from notifications.views.notifications import InAppNotificationsForNetworkListVi
 # from events.views.events import EventsForNetworkListView
 
 # from questions.views.questions import QuestionForNetworkListView
-from posts.views.posts import PostForNetworkView, UserPostCalenderView, ZapPostListView
+from posts.views.posts import PostForNetworkView, UserPostCalenderView, ZapPostListView, \
+    ZapEventsListView
 from generic.views.flags import FlagForNetworkListView
 from generic.views.welcomes import WelcomeForNetworkListView
 from ..views.channels import ChannelListView, BaseChannelListView
@@ -33,10 +34,11 @@ from folders.views.todolists import ToDoListListView, ToDoListForUserListCountVi
 from reports.views.todoreports import ToDoReportView, TimeSheetReportView, IssueReportView
 from reports.views.point_reports import PointLadderReportView
 from issues.views.customers import CustomerListView, CustomerStautsListView, \
-    CustomersGroupedByStatusListView
+    CustomersGroupedByStatusListView, ZapCustomersListView
 from payments.views.rewards import RewardTriggerDetailView, RewardTriggerListViewBase
 from users.views.sso import ImportUserView
-from issues.views.todos import ToDoCountsForStartDay
+from issues.views.todos import ToDoCountsForStartDay, ZapToDosListView
+from issues.views.issues import ZapIssuesListView
 
 from ..views.sso import DomainViewSet, NetworkSSOConfigViewSet, NetworkIdentityProviderViewSet, \
     SCIMTokenView, SCIMTokenRefreshView, SCIMInviteSettingView
@@ -212,5 +214,9 @@ urlpatterns = [
     path('<uuid:network_uid>/channels-list/', BaseChannelListView.as_view(), name='networks-channels-list'),
     path('<uuid:network_uid>/user_todo_counts/', ToDoCountsForStartDay.as_view(), name='networks-start-day-todo-counts'),
     path('<uuid:network_uid>/zap-posts/', ZapPostListView.as_view(), name='networks-zap-posts'),
+    path('<uuid:network_uid>/zap-events/', ZapEventsListView.as_view(), name='networks-zap-events'),
+    path('<uuid:network_uid>/zap-todos/', ZapToDosListView.as_view(), name='networks-zap-todos'),
+    path('<uuid:network_uid>/zap-customers/', ZapCustomersListView.as_view(), name='networks-zap-customers'),
+    path('<uuid:network_uid>/zap-issues/', ZapIssuesListView.as_view(), name='networks-zap-issues'),
 
 ]

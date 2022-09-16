@@ -1779,3 +1779,46 @@ class ToDoCountsForStartDay(BaseView):
                          "future": future_tasks,
                          "closed": all_todos.filter(status=ToDo.Status.CLOSED.value,
                                                     closed_date__date=created_date.date()).count()})
+
+
+class ZapToDosListView(BaseView):
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, network_uid):
+        data = {'uid': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                'description': "Customer description goes here",
+                'title': 'test customer',
+                'created': '2021-06-01 06:53:16+0000',
+                'status': 'fixed',
+                'assigned_user': {
+                    'username': 'username',
+                    'first_name': 'John',
+                    'last_name': 'Davis',
+                    'userId': 123,
+                    'name': 'John Davis',
+                },
+                'author': {
+                    'username': 'username',
+                    'first_name': 'John',
+                    'last_name': 'Davis',
+                    'userId': 123,
+                    'name': 'John Davis',
+                },
+                'channel': {
+                    'uid': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                    'name': 'UI/UX Team',
+                },
+                'priority': 'p1',
+                'closed_date': '2021-06-01 06:53:16+0000',
+                'open_date': '2021-06-01 06:53:16+0000',
+                'repeat_cycle': 'daily',
+                'one_off': None,
+                'estimated_time': None,
+                'start_time': '2022-09-12 15:00:00+0000',
+                'repeat_freequency': None,
+                'outcome': 'none',
+                'estimate': 0.0,
+                'elapsed_time': 0.0,
+        }
+        return Response([data], status=status.HTTP_201_CREATED)

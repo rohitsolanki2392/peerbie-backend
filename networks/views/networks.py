@@ -2507,8 +2507,8 @@ class UserDailyMessageListView(BaseView):
             raise ErrorPermissions()
         today = date.today()
         user_time = request.GET.get('time')
-        if not user_time:
-            raise ErrorBadRequest('time should be sent')
+        # if not user_time:
+        #     raise ErrorBadRequest('time should be sent')
         body = {}
         if user_time == '8':
             start_day = UserActivityLog.objects.filter(

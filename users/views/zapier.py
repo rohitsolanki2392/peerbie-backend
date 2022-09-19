@@ -24,7 +24,7 @@ class ZapierSubscriptionCreateView(BaseView):
     def post(self, request):
         network = self.data.get('network', None)
         todolist = self.data.get('network', None)
-        channel = self.data.get('network', None)
+        channel = self.data.get('channel', None)
         webhook_url = self.data.get('url', None)
         product = self.data.get('product', None)
         subscription_type = self.data.get('type', None)

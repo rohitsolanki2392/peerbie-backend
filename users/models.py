@@ -845,9 +845,11 @@ class ZapierSubscription(models.Model):
     network = models.ForeignKey('networks.Network', on_delete=models.CASCADE, null=True, blank=True)
     channel = models.ForeignKey('networks.Channel', on_delete=models.CASCADE, null=True, blank=True)
     todolist = models.ForeignKey('folders.Folder', on_delete=models.CASCADE, null=True, blank=True)
+    product = models.ForeignKey('issues.Product', on_delete=models.CASCADE, null=True, blank=True)
     last_update = models.DateTimeField(blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
+    type = models.CharField(max_length=10, null=True, blank=True)
 
 
 # Signal handling

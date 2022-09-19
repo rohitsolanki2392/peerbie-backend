@@ -12,6 +12,7 @@ from ..models import Tag, ContactInformation
 from ..serializers import TagSerializer
 from networks.models import Network, Channel
 from folders.models import ToDoList
+from issues.models import Product
 from users.models import ZapierSubscription
 
 
@@ -25,17 +26,22 @@ class ZapierSubscriptionCreateView(BaseView):
         todolist = self.data.get('network', None)
         channel = self.data.get('network', None)
         webhook_url = self.data.get('url', None)
+        product = self.data.get('product', None)
+        subscription_type = self.data.get('type', None)
         if not network:
             raise ErrorBadRequest(_("network needs to be specified."))
         if not webhook_url:
             raise ErrorBadRequest(_("'url' parameter is missing."))
         network = Network.objects.filter(uid=network).first()
-        if todolist:
-            todolist = ToDoList.objects.filter(uid=todolist).first()
-        if channel:
-            channel = Channel.objects.filter(uid=channel).first()
+        if todolist and ToDoList.objects.filter(uid=todolist).exists():
+            todolist = ToDoList.objects.get(uid=todolist)
+        if channel and Channel.objects.filter(uid=channel).exists():
+            channel = Channel.objects.get(uid=channel)
+        if product and Product.objects.filter(uid=product).exists():
+            product = Product.objects.get(uid=product)
         zap_subscription = ZapierSubscription(
-            user=self.user, channel=channel, network=network, todolist=todolist, url=webhook_url
+            user=self.user, channel=channel, network=network, todolist=todolist, url=webhook_url, product=product,
+            type=subscription_type
         )
         zap_subscription.save()
 

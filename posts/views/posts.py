@@ -1087,3 +1087,58 @@ class ViewForPostListView(BaseView):
 
         queryset = post.visited_users.all()
         return self.paginate(queryset)
+
+
+class ZapPostListView(BaseView):
+
+    serializer_class = PostSerializer
+
+    def get(self, request, network_uid):
+        data = {'uid': '190c8f66-3316-45de-8e25-5f644da22894',
+                'author': {'username': 'username',
+                           'first_name': 'Jhon',
+                           'last_name': 'Davis',
+                           'images': [],
+                           'userId': 123,
+                           'name': 'John Davis',
+                           },
+                'network': 'f1f72d60-33d7-448d-b3a0-8df514895727',
+                'body': 'Sample Post Body',
+                'created': '2022-09-11 12:59:25+0000',
+                'title': 'Sample Title',
+                'channel': {'uid': 'id',
+                            'name': 'UI/UX Team',
+                            },
+                }
+        return  Response([data], status=status.HTTP_201_CREATED)
+
+
+class ZapEventsListView(BaseView):
+
+    serializer_class = PostSerializer
+
+    def get(self, request, network_uid):
+        data = {'uid': '190c8f66-3316-45de-8e25-5f644da22894',
+                'author': {'username': 'username',
+                           'first_name': 'Jhon',
+                           'last_name': 'Davis',
+                           'images': [],
+                           'userId': 123,
+                           'name': 'John Davis',
+                           },
+                'network': 'f1f72d60-33d7-448d-b3a0-8df514895727',
+                'body': 'Event Details',
+                'created': '2022-09-11 12:59:25+0000',
+                'ends': '2022-09-11 12:59:25+0000',
+                'starts': '2022-09-11 12:59:25+0000',
+                'title': 'Event Title',
+                'channel': {'uid': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                            'name': 'UI/UX Team',
+                            },
+                'location_name': 'Event Location',
+                'rsvp_count': 0,
+                'rsvp_maybe_count': 0,
+                'rsvp_no_count': 0,
+                'rsvp_yes_count': 0,
+        }
+        return  Response([data], status=status.HTTP_201_CREATED)

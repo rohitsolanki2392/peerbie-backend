@@ -630,3 +630,42 @@ class IssueSubTasksView(BaseView):
         # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
+
+
+class ZapIssuesListView(BaseView):
+
+    serializer_class = IssueSerializer
+
+    def get(self, request, network_uid):
+        data = {'uid': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                'description': "Customer description goes here",
+                'title': 'test customer',
+                'created': '2021-06-01 06:53:16+0000',
+                'status': 'fixed',
+                'assigned_user': {
+                    'username': 'username',
+                    'first_name': 'John',
+                    'last_name': 'Davis',
+                    'userId': 123,
+                    'name': 'John Davis',
+                },
+                'author': {
+                    'username': 'username',
+                    'first_name': 'John',
+                    'last_name': 'Davis',
+                    'userId': 123,
+                    'name': 'John Davis',
+                },
+                'channel': {
+                    'uid': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+                    'name': 'UI/UX Team',
+                },
+                'priority': 'p1',
+                'closed_date': '2021-06-01 06:53:16+0000',
+                'open_date': '2021-06-01 06:53:16+0000',
+                'number_of_opens': 0,
+                'estimate': 0.0,
+                'elapsed_time': 0.0,
+                'version_number': 0.0
+        }
+        return Response([data], status=status.HTTP_201_CREATED)

@@ -64,7 +64,9 @@ class Command(BaseCommand):
                 todo.already_repeated = True
                 todo.save()
                 todo.set_one_off
-                if not ToDo.objects.filter(title=todo.title, user=todo.user, repeat_time__date=todo.repeat_time.date()):
+                if not ToDo.objects.filter(
+                    project=todo.project,
+                    title=todo.title, user=todo.user, repeat_time__date=todo.repeat_time.date()):
                     old_uid = todo.uid
                     todo.pk = None
                     todo.reset
@@ -84,6 +86,14 @@ class Command(BaseCommand):
                         sub_task.pk = None
                         sub_task.content = todo
                         sub_task.save()
+                    for reminder in Reminder.objects.filter(content_uid=old_uid):
+                        reminder.pk = None
+                        reminder.end = False
+                        reminder.content = todo
+                        reminder.reminder_at = reminder.reminder_at.replace(
+                            day=datetime.now().day, month=datetime.now().month,
+                            year=datetime.now().year)
+                        reminder.save()
 
             except Exception as e:
                 print (e)

@@ -2395,7 +2395,7 @@ class AwardRewardToTeamMemberView(BaseView):
                 if reward:
                     in_app_notification_type = InAppNotificationType.objects.filter(slug=BONUS_REWARD_SLUG).first()
                     InAppNotifications.objects.create(inappnotification_type=in_app_notification_type, content=reward,
-                                                      user=member.user)
+                                                      user=self.user)
                 return JsonResponse(status=200, data={"success": True, 'message': 'Bonus reward granted to user'})
             else:
                 return JsonResponse(status=400, data={"success": False, 'message': 'Bonus reward is not supported'})
@@ -2506,8 +2506,8 @@ class UserDailyMessageListView(BaseView):
             raise ErrorPermissions()
         today = date.today()
         user_time = request.GET.get('time')
-        if not user_time:
-            raise ErrorBadRequest('time should be sent')
+        # if not user_time:
+        #     raise ErrorBadRequest('time should be sent')
         body = {}
         if user_time == '8':
             start_day = UserActivityLog.objects.filter(

@@ -461,7 +461,7 @@ class TransactionsListView(BaseView):
     url: alpha/payments/transactions
     """
     serializer_class = TransactionSerializer
-    allowed_methods = 'get'
+    allowed_methods = ['get']
 
     def get(self, request):
         """Returns a list of networks associated with a account"""
@@ -484,7 +484,7 @@ class TransactionsListView(BaseView):
 
 class ActiveTransactions(BaseView):
     serializer_class = TransactionSerializer
-    allowed_methods = 'get'
+    allowed_methods = ['get']
     network = None
 
     def get(self, request):

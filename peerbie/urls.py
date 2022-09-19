@@ -8,7 +8,7 @@ from django.views.generic import TemplateView
 from django.contrib.auth import views as auth_views
 
 from rest_framework.documentation import include_docs_urls
-
+from rest_framework.permissions import IsAuthenticated
 
 from utils.views.webhooks import GetPostView, GetNotificationView,\
     GetChannelView, GetFolderView
@@ -30,7 +30,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('staff/', staff_admin.urls),
     path('alpha/', include('api.urls')),
-    path('api_docs/', include_docs_urls(title='GearUP API')),
+    path('api_docs/', include_docs_urls(title='PeerBie API', permission_classes=[IsAuthenticated])),
     path('external/send_ondemand_notifications/', ExternalOnDemandNotification.as_view(), name='web-hook'),
     path('get_posts/<uuid:post_uid>/<uuid:membership_uid>/', GetPostView.as_view(), name='get-post-member'),
     path('get_notification/<uuid:notification_uid>/', GetNotificationView.as_view(), name='get-notification-socketio'),

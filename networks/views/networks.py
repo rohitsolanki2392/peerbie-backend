@@ -2776,6 +2776,7 @@ class UserDailyMessageListView(BaseView):
                 "task_uid": None,
                 "message2": "",
                 "slug": slug,
+                "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",
                 "networkId": str(network_uid)}
         if not Post.objects.filter(
                 author=user, network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
@@ -2803,6 +2804,7 @@ class UserDailyMessageListView(BaseView):
                 "task_uid": None,
                 "message2": "",
                 "slug": slug,
+                "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",
                 "networkId": str(network_uid)}
         if UserActivityLog.objects.filter(
                 user=user, network=network,

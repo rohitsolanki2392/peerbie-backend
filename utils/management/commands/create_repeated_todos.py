@@ -61,13 +61,14 @@ class Command(BaseCommand):
             #     continue
 
             try:
+                todo.repeat_time = None
+                todo.already_repeated = True
+                todo.save()
+                todo.set_one_off
                 if not ToDo.objects.filter(
                     project=todo.project,
                         title=todo.title, user=todo.user, repeat_time__date=todo.repeat_time.date()):
-                    todo.repeat_time = None
-                    todo.already_repeated = True
-                    todo.save()
-                    todo.set_one_off
+
                     old_uid = todo.uid
                     todo.pk = None
                     todo.reset

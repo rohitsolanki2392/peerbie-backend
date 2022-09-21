@@ -380,6 +380,8 @@ class Network(GeoObject, CacheableMixin):
     def delete(self, *args, **kwargs):
         InAppNotifications.objects.filter(content_type=ContentType.objects.get_for_model(self),
                                           content_uid=self.pk).delete()
+        from payments.models import Reward
+        Reward.objects.filter(network=self).delete()
         super(Network, self).delete(*args, **kwargs)
 
     def activate(self):

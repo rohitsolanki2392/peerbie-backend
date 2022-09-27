@@ -2930,7 +2930,7 @@ class ExternalAPIView(BaseView):
             email = item.get('email')
             name = item.get('name')
             names = name.split(' ')
-            last_name = None
+            last_name = ''
             if len(names) == 1:
                 first_name = name
             else:

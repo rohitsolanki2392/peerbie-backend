@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand
 from datetime import datetime, timedelta
 from issues.models import ToDo
 from django.contrib.contenttypes.models import ContentType
+from generic.models import Reminder
 
 import socket
 import sys
@@ -66,7 +67,8 @@ class Command(BaseCommand):
                 todo.set_one_off
                 if not ToDo.objects.filter(
                     project=todo.project,
-                    title=todo.title, user=todo.user, repeat_time__date=todo.repeat_time.date()):
+                        title=todo.title, user=todo.user, repeat_time__date=todo.repeat_time.date()):
+
                     old_uid = todo.uid
                     todo.pk = None
                     todo.reset
@@ -78,7 +80,7 @@ class Command(BaseCommand):
                     for sub_task in  ToDo.sub_tasks.filter(
                         visible_users__id=todo.user.id,
                         content_type=ContentType.objects.get_for_model(todo),
-                        content_uid=old_uid):
+                            content_uid=old_uid):
                         sub_task.closed_date = None
                         sub_task.created = sub_task.open_date = sub_task.modified = datetime.now()
                         sub_task.status = ToDo.Status.OPEN.value

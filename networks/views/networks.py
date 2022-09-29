@@ -2902,7 +2902,7 @@ class UserDailyMessageListView(BaseView):
                 "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",}
         if not Post.objects.filter(
                 author=user, network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
-                created__date=datetime.date()).exists():
+                created__date=datetime.now().date()).exists():
             message = _("You can set your daily focus time up to 2 hours per day. \
             Your notifications will be silenced during that time frame!")
 

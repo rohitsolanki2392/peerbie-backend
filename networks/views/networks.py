@@ -2496,14 +2496,16 @@ class NetworkPointsTableView(BaseView):
 class UserDailyMessageListView(BaseView):
 
     def get(self, request, network_uid, username):
-        """This endpoints returns daily messages based on user activities.\
+        """This endpoints returns daily messages based on user activities.
+            ---
             Parameters: time=8|14|17|19
-            If time paramter is send, along with the url
-            Following are response format
-            If time == 8:
-                if user had not done start day already and has open tasks:
-                    {
-                    "type": "custom-message", "message": "Good Morning %(user)s! Forgot to start your day?",
+            ---
+            If time paramter is send, along with the url\n
+            Following are response format\n
+            If time == 8:\n
+                if user had not done start day already and has open tasks:\n
+                    {\n
+                    "type": "custom-message", "message": "Good Morning %(user)s! Forgot to start your day?",\n
                         "message2": "",
                         "slug": "forgot-start-day"
                     }
@@ -2939,7 +2941,7 @@ class UserDailyMessageListView(BaseView):
                 "type": "custom-message", "message": message,
                 "slug": slug}
 
-        if member.manger and not Post.objects.filter(
+        if member.manager and not Post.objects.filter(
                 author=user, network=network, type=Post.Types.EVENT.value,
                 category__slug='events', starts__range=[datetime.now(), datetime.now() + timedelta(days=15)],
                 custom_privacy__icontains=member.manager.user_id).exists():

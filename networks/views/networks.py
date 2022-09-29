@@ -2496,12 +2496,10 @@ class NetworkPointsTableView(BaseView):
 class UserDailyMessageListView(BaseView):
 
     def get(self, request, network_uid, username):
-        """This endpoints returns daily messages based on user activities.
-            ---
-            Parameters: time=8|14|17|19
-            ---
-            If time paramter is send, along with the url\n
-            Following are response format\n
+        """:\nThis endpoints returns daily messages based on user activities. \
+            Parameters: time=8|14|17|19 \
+            If time parameter is send, along with the url
+            Following are response format :\n
             If time == 8:\n
                 if user had not done start day already and has open tasks:\n
                     {\n
@@ -2523,7 +2521,7 @@ class UserDailyMessageListView(BaseView):
                         "slug": "start-day-done",
                     }
 
-            If time == 14:
+            If time == 14:\n
                 If user had done start day and no tasks has closed yet.
                     {
                         "type": "custom-message", "message": "Good Afternoon %(user)s! Forgot to complete tasks?",
@@ -2538,7 +2536,7 @@ class UserDailyMessageListView(BaseView):
                         "slug": "tasks-completed"
                     }
 
-            If time == 17:
+            If time == 17:\n
                 If user had not already done end day and has closed tasks:
                     {
                         "type": "custom-message",
@@ -2567,7 +2565,7 @@ class UserDailyMessageListView(BaseView):
                         "message2": "",
                         "slug": "pending-tasks-complete"
                     }
-            If no time parameter is sent and user has any of these events:
+            If no time parameter is sent and user has any of these events:\n
                 If any upcoming events:
                     {
                         "type": "custom-message",
@@ -2578,16 +2576,14 @@ class UserDailyMessageListView(BaseView):
                 If user had closed task in last 10 minutes:
                     {
                         "type": "custom-message",
-                        "message": "Well done with 2 hours continuous work. \
-                            It is time to take a 5 min break and stretch those legs!",
+                        "message": "Well done with 2 hours continuous work. It is time to take a 5 min break and stretch those legs!",
                         "slug": "take-a-break",
                         "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",
                     }
                 If user had not set up focus time already:
                     {
                         "type": "custom-message",
-                        "message": "You can set your daily focus time up to 2 hours per day. \
-                            Your notifications will be silenced during that time frame!",
+                        "message": "You can set your daily focus time up to 2 hours per day. Your notifications will be silenced during that time frame!",
                         "slug": focus-time,
                     }
                 If user had done end day in 10 minutes:
@@ -2606,22 +2602,19 @@ class UserDailyMessageListView(BaseView):
                 If user has no one to one meeting with manager in next 2 weeks:
                     {
                         "type": "custom-message",
-                        "message": "Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. \
-                            Would you like to set one up? ",
+                        "message": "Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. Would you like to set one up? ",
                         "slug": "schedule-meeting",
                     }
                 If user has not set a no meeting day in this week:
                     {
                         "type": "custom-message",
-                        "message": "Would you like to setup a 'No Meeting' day this week? \
-                            Your team's calendar will be blocked for an entire day once per week. ",
+                        "message": "Would you like to setup a 'No Meeting' day this week? Your team's calendar will be blocked for an entire day once per week. ",
                         "slug": "no-meeting",
                     }
                 If team mates is already working more than 10 hours:
                     {
                         "type": "custom-message",
-                        "message": "Your team is working hard today. %(user)s worked already more than 10 hours. \
-                            Would you like to praise them? ",
+                        "message": "Your team is working hard today. %(user)s worked already more than 10 hours. Would you like to praise them? ",
                         "slug": "praise",
                         }
             """
@@ -2982,7 +2975,7 @@ class UserDailyMessageListView(BaseView):
             for user_log in UserActivityLog.objects.filter(
                     user_id__in=team_mates_ids, network=network,
                     end_time__isnull=True,
-                    start_time__lte=datetime.now() - timedelta(hours=10)).exists():
+                    start_time__lte=datetime.now() - timedelta(hours=10)):
                 users_list += user_log.user.profile.get_full_name + ", "
             users_list = users_list.strip(", ")
             if users_list:

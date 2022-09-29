@@ -2496,6 +2496,134 @@ class NetworkPointsTableView(BaseView):
 class UserDailyMessageListView(BaseView):
 
     def get(self, request, network_uid, username):
+        """This endpoints returns daily messages based on user activities.\
+            Parameters: time=8|14|17|19
+            If time paramter is send, along with the url
+            Following are response format
+            If time == 8:
+                if user had not done start day already and has open tasks:
+                    {
+                    "type": "custom-message", "message": "Good Morning %(user)s! Forgot to start your day?",
+                        "message2": "",
+                        "slug": "forgot-start-day"
+                    }
+                If not done start day and has no tasks:
+                    {
+                        "type": "custom-message", "message": "Good Morning %(user)s! Add some tasks?",
+                        "message2": "",
+                        "slug": "create-todo-tasks"
+                    }
+                If user had already done start day:
+                    {
+                        "type": "custom-message",
+                        "message": "Good Morning %(user)s! Great start :-)",
+                        "message2": "%(user)s, you have %(count)s tasks today",
+                        "slug": "start-day-done",
+                    }
+
+            If time == 14:
+                If user had done start day and no tasks has closed yet.
+                    {
+                        "type": "custom-message", "message": "Good Afternoon %(user)s! Forgot to complete tasks?",
+                        "message2": "",
+                        "slug": "pending-tasks-complete"
+                    }
+                Else user had already closed tasks:
+                    {
+                        "type": "custom-message",
+                        "message": "Good Afternoon %(user)s! Going great so far!",
+                        "message2": "%(user)s, you have %(count)s tasks today",
+                        "slug": "tasks-completed"
+                    }
+
+            If time == 17:
+                If user had not already done end day and has closed tasks:
+                    {
+                        "type": "custom-message",
+                        "message": "Good Evening %(user)s! Forgot to End Day?",
+                        "message2": "",
+                        "slug": "forgot-end-day",
+                    }
+                If user had not end day and had open tasks:
+                    {
+                        "type": "custom-message",
+                        "message": "Good Evening %(user)s! Forgot to complete tasks?",
+                        "message2": "",
+                        "slug": "pending-tasks-complete",
+                    }
+                If user had already done end day and no open tasks:
+                    {
+                        "type": "custom-message",
+                        "message": "Good Evening %(user)s! Great Job!",
+                        "message2": "",
+                        "slug": "congrats-end-day"
+                    }
+                If user had already done end day and ther is open tasks:
+                    {
+                        "type": "custom-message",
+                        "message": "Good Evening %(user)s! Forgot to complete tasks?",
+                        "message2": "",
+                        "slug": "pending-tasks-complete"
+                    }
+            If no time parameter is sent and user has any of these events:
+                If any upcoming events:
+                    {
+                        "type": "custom-message",
+                        "message": "%(user)s, you have %(task)s task(s) coming in 10 mins!",
+                        "task_uid": upcoming_task_uid (if only one task),
+                        "slug": "single-upcoming-tasks" or "multiple-upcoming-tasks",
+                    }
+                If user had closed task in last 10 minutes:
+                    {
+                        "type": "custom-message",
+                        "message": "Well done with 2 hours continuous work. \
+                            It is time to take a 5 min break and stretch those legs!",
+                        "slug": "take-a-break",
+                        "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",
+                    }
+                If user had not set up focus time already:
+                    {
+                        "type": "custom-message",
+                        "message": "You can set your daily focus time up to 2 hours per day. \
+                            Your notifications will be silenced during that time frame!",
+                        "slug": focus-time,
+                    }
+                If user had done end day in 10 minutes:
+                    {
+                        "type": "custom-message",
+                        "message": "Meditation time after a good day at work! Click below!",
+                        "slug": "meditation",
+                        "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",
+                    }
+                If user is already been working for more than 9 hours:
+                    {
+                        "type": "custom-message",
+                        "message": "You are working hard today, don't get burned out! Time for 15 mins break!",
+                        "slug": "burn-out",
+                    }
+                If user has no one to one meeting with manager in next 2 weeks:
+                    {
+                        "type": "custom-message",
+                        "message": "Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. \
+                            Would you like to set one up? ",
+                        "slug": "schedule-meeting",
+                    }
+                If user has not set a no meeting day in this week:
+                    {
+                        "type": "custom-message",
+                        "message": "Would you like to setup a 'No Meeting' day this week? \
+                            Your team's calendar will be blocked for an entire day once per week. ",
+                        "slug": "no-meeting",
+                    }
+                If team mates is already working more than 10 hours:
+                    {
+                        "type": "custom-message",
+                        "message": "Your team is working hard today. %(user)s worked already more than 10 hours. \
+                            Would you like to praise them? ",
+                        "slug": "praise",
+                        }
+            """
+
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         network = get_object_or_404(Network, pk=network_uid)
@@ -2754,11 +2882,9 @@ class UserDailyMessageListView(BaseView):
                 task_uid = None
             body = {
                 "type": "custom-message", "message": message,
-                "userId": user.id,
                 "task_uid": task_uid,
                 "message2": "",
-                "slug": slug,
-                "networkId": str(network_uid)}
+                "slug": slug}
 
 
         if ToDo.objects.filter(
@@ -2772,12 +2898,8 @@ class UserDailyMessageListView(BaseView):
             slug = 'take-a-break'
             body = {
                 "type": "custom-message", "message": message,
-                "userId": user.id,
-                "task_uid": None,
-                "message2": "",
                 "slug": slug,
-                "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",
-                "networkId": str(network_uid)}
+                "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",}
         if not Post.objects.filter(
                 author=user, network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
                 created__date=datetime.date()).exists():
@@ -2810,16 +2932,12 @@ class UserDailyMessageListView(BaseView):
                 user=user, network=network,
                 end_time__isnull=True,
                 start_time__lte=datetime.now() - timedelta(hours=9)).exists():
-            message = _("ou are working hard today, don't get burned out! Time for 15 mins break!")
+            message = _("You are working hard today, don't get burned out! Time for 15 mins break!")
 
             slug = 'burn-out'
             body = {
                 "type": "custom-message", "message": message,
-                "userId": user.id,
-                "task_uid": None,
-                "message2": "",
-                "slug": slug,
-                "networkId": str(network_uid)}
+                "slug": slug}
 
         if member.manger and not Post.objects.filter(
                 author=user, network=network, type=Post.Types.EVENT.value,
@@ -2855,11 +2973,7 @@ class UserDailyMessageListView(BaseView):
                 slug = 'no-meeting'
                 body = {
                     "type": "custom-message", "message": message,
-                    "userId": user.id,
-                    "task_uid": None,
-                    "message2": "",
-                    "slug": slug,
-                    "networkId": str(network_uid)}
+                    "slug": slug}
 
             team_mates_ids = Member.objects.filter(manager=member).values_list('user_id', flat=True)
             users_list = ''
@@ -2876,11 +2990,7 @@ class UserDailyMessageListView(BaseView):
                 slug = 'praise'
                 body = {
                     "type": "custom-message", "message": message,
-                    "userId": user.id,
-                    "task_uid": None,
-                    "message2": "",
-                    "slug": slug,
-                    "networkId": str(network_uid)}
+                    "slug": slug,}
 
         return JsonResponse({"data": body}, status=200)
 

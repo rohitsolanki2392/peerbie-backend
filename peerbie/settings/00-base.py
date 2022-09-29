@@ -147,7 +147,7 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(hours=24),
+    'ACCESS_TOKEN_LIFETIME': timedelta(hours=168),
     'REFRESH_TOKEN_LIFETIME': timedelta(hours=8760),
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
@@ -568,10 +568,10 @@ OAUTH2_PROVIDER = {
 OAUTH2_PROVIDER_REFRESH_TOKEN_MODEL = "oauth2_provider.RefreshToken"
 
 
-sentry_sdk.init(
-    dsn="https://ac1feaa55ca34272a2a3296cb7a0c37b@o1336537.ingest.sentry.io/6605540",
-    environment='staging',
-    integrations=[DjangoIntegration(), CeleryIntegration()]
-)
+#sentry_sdk.init(
+#    dsn="https://ac1feaa55ca34272a2a3296cb7a0c37b@o1336537.ingest.sentry.io/6605540",
+#    environment='staging',
+#    integrations=[DjangoIntegration(), CeleryIntegration()]
+#)
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 41943040

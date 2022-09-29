@@ -143,7 +143,11 @@ def prod_deploy():
         run('git pull')
 
     with virtualenv():
+        run('pip install sentry-sdk==1.8.0')
+
+    with virtualenv():
         run('python manage.py migrate')
+
     production_restart()
 
 #@parallel

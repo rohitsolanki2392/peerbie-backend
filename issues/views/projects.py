@@ -208,6 +208,8 @@ class ProjectDetailView(BaseView):
         project.reset_counts
         project.save()
         project.delete_from_cache()
+        for post in project.post_set.all():
+            post.delete_from_cache()
         if project.archived:
             project = Project.archived_objects.filter(uid=project.uid).annotate_for_user(self.user).first()
         else:

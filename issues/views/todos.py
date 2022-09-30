@@ -603,6 +603,8 @@ class ToDoListView(BaseView):
 
                 if todo.project:
                     todo.project.delete_from_cache()
+                    for post in todo.project.post_set.all():
+                        post.delete_from_cache()
                 todolist.delete_from_cache()
                 todo.delete_from_cache()
 
@@ -867,6 +869,8 @@ class ToDoDetailView(ToDoListView):
             project.reset_counts
             project.save()
             project.delete_from_cache()
+            for post in project.post_set.all():
+                post.delete_from_cache()
         todo.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -1354,6 +1358,8 @@ class ToDoForUserListView(ToDoListView):
 
                 if todo.project:
                     todo.project.delete_from_cache()
+                    for post in todo.project.post_set.all():
+                        post.delete_from_cache()
 
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-todo')
                 for p in multiple_todos:

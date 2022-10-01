@@ -1,4 +1,7 @@
 import logging
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 # import ast
 from datetime import datetime
 from django.utils.translation import ugettext as _

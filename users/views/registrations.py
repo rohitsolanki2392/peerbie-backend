@@ -2,17 +2,21 @@ import re
 import logging
 from random import randint
 from datetime import datetime
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 
 # from django.contrib.auth.forms import UserCreationForm
 # from django.contrib.auth.password_validation import validate_password
+from coreapi import Field
 from django.core.mail import EmailMessage
 
 from django.utils.translation import ugettext as _
 from django.contrib.auth.models import User
 from django.db.models import Q
 from django.conf import settings
+from rest_framework.schemas import AutoSchema
 from validate_email import validate_email
-
 
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
@@ -30,7 +34,6 @@ from networks.tasks import membership_verification_sms
 from rest_framework_simplejwt.tokens import RefreshToken
 from users.tasks import send_verification_email
 from payments.models import CouponCode
-
 
 logger = logging.getLogger('user registration')
 
@@ -51,6 +54,78 @@ class RegistrationView(BaseView):
     # Utility methods
     #
     permission_classes = (AllowAny,)
+
+    fields = [
+        {
+            "name": "username",
+            "required": False,
+            "description": "Username",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "phone_number",
+            "required": False,
+            "description": "Phone Number",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "city",
+            "required": False,
+            "description": "City Uid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "platform",
+            "required": False,
+            "description": "Platform",
+            "schema": coreschema.String()
+        },{
+            "name": "country",
+            "required": False,
+            "description": "Country Uid",
+            "schema": coreschema.String()
+        },{
+            "name": "language",
+            "required": False,
+            "description": "Language",
+            "schema": coreschema.String()
+        },{
+            "name": "appsumo",
+            "required": False,
+            "description": "Appsumo code",
+            "schema": coreschema.String()
+        },{
+            "name": "payment_method_id",
+            "required": False,
+            "description": "Payment Method uid",
+            "schema": coreschema.String()
+        },{
+            "name": "partnerstack",
+            "required": False,
+            "description": "Partnerstack login",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "password",
+            "required": True,
+            "description": "Password",
+            "schema": coreschema.String()
+        },
+    ]
+
+    field_definitions = []
+    for field in fields:
+        field_definitions.append(
+            coreapi.Field(
+                field['name'],
+                required=field['required'],
+                description=field['description'],
+                location="path",
+                schema=field['schema'])
+        )
+
+    schema = ManualSchema(fields=field_definitions)
+
 
     @property
     def mapped_post_data(self):
@@ -163,7 +238,7 @@ class RegistrationView(BaseView):
                                              Q(email=new_user.email)).exists():
             contact = ContactInformation.objects.filter(
                 Q(user_contact__user__isnull=True), Q(email=new_user.username) |
-                Q(phone1=new_user.username) | Q(email=new_user.email))[0]
+                                                    Q(phone1=new_user.username) | Q(email=new_user.email))[0]
             profile.contact = contact
             contact.user = new_user
             contact.save()
@@ -230,7 +305,30 @@ class RegistrationView(BaseView):
 
 
 class PreSignUpView(BaseView):
+
     permission_classes = (AllowAny,)
+    schema = ManualSchema(fields=[
+        coreapi.Field(
+            'platform',
+            required=True,
+            location="path",
+            schema=coreschema.String()),
+        coreapi.Field(
+            'country_code',
+            required=True,
+            location="path",
+            schema=coreschema.String()),
+        coreapi.Field(
+            'phone',
+            required=True,
+            location="path",
+            schema=coreschema.String()),
+        coreapi.Field(
+            'email',
+            required=True,
+            location="path",
+            schema=coreschema.String()),
+    ])
 
     def post(self, request):
         platform = self.data.get('platform', None)
@@ -252,7 +350,7 @@ class PreSignUpView(BaseView):
                 if not phone_number.startswith('+'):
                     phone_number = '+' + phone_number
             verification_code = str(randint(100000, 999999))
-            print (verification_code)
+            print(verification_code)
             message = _('Verification code is  %s for your signup request on PeerBie' % verification_code)
 
             result = membership_verification_sms(message, phone_number)
@@ -291,6 +389,34 @@ class PreSignUpView(BaseView):
 class CheckUserView(BaseView):
     permission_classes = (AllowAny,)
 
+    fields = [
+        {
+            "name": "country_code",
+            "required": True,
+            "description": "Country Code",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "phone_number",
+            "required": True,
+            "description": "Phone Number",
+            "schema": coreschema.String()
+        },
+    ]
+
+    field_definitions = []
+    for field in fields:
+        field_definitions.append(
+            coreapi.Field(
+                field['name'],
+                required=field['required'],
+                description=field['description'],
+                location="path",
+                schema=field['schema'])
+        )
+
+    schema = ManualSchema(fields=field_definitions)
+
     def post(self, request):
         country_code = self.data.get('country_code', None)
         phone_number = self.data.get('phone', None)
@@ -308,6 +434,70 @@ class CheckUserView(BaseView):
 
 class PatnerStackSignUpView(BaseView):
     permission_classes = (AllowAny,)
+
+    fields = [
+        {
+            "name": "first_name",
+            "required": False,
+            "description": "First Name",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "last_name",
+            "required": False,
+            "description": "Last Name",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "email",
+            "required": False,
+            "description": "Email",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "ps",
+            "required": False,
+            "description": "PartnerStack",
+            "schema": coreschema.Boolean()
+        },
+        {
+            "name": "phone",
+            "required": False,
+            "description": "Phone",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "org",
+            "required": False,
+            "description": "org",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "no_emp",
+            "required": False,
+            "description": "No of employees",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "call_me",
+            "required": False,
+            "description": "Call Me",
+            "schema": coreschema.String()
+        },
+    ]
+
+    field_definitions = []
+    for field in fields:
+        field_definitions.append(
+            coreapi.Field(
+                field['name'],
+                required=field['required'],
+                description=field['description'],
+                location="path",
+                schema=field['schema'])
+        )
+
+    schema = ManualSchema(fields=field_definitions)
 
     def post(self, request):
         first_name = self.data.get('first_name', '')

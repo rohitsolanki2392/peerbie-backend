@@ -1,4 +1,7 @@
 import logging
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 # import ast
 from datetime import datetime
 from itertools import chain
@@ -46,6 +49,52 @@ class FolderListView(BaseView):
     form: folders.forms.FolderForm
 
     """
+
+    fields = [
+        {
+            "name": "token",
+            "required": True,
+            "description": "Token",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "udid",
+            "required": False,
+            "description": "Udid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "near",
+            "required": False,
+            "description": "Near",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "gcmid",
+            "required": False,
+            "description": "GCMID",
+            "schema": coreschema.String()
+        },
+
+    ]
+    for f in FolderForm().fields:
+        fields.append({
+            "name": f, "required": FolderForm().fields[f].required,
+            "description": FolderForm().fields[f].help_text,
+            "schema": })
+
+    field_definitions = []
+    for field in fields:
+        field_definitions.append(
+            coreapi.Field(
+                field['name'],
+                required=field['required'],
+                description=field['description'],
+                location="path",
+                schema=field['schema'])
+        )
+
+    schema = ManualSchema(fields=field_definitions)
 
     serializer_class = FolderListSerializer
 

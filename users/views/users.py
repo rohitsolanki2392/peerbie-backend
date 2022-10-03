@@ -63,6 +63,178 @@ class UserListView(BaseView):
 
     """
 
+
+    fields = [
+        {
+            "name": "name",
+            "required": False,
+            "description": "User Fullname",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "username",
+            "required": False,
+            "description": "Username is unique",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "mute_settings",
+            "required": False,
+            "description": "Mute Settings",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "daily_digest_settings",
+            "required": False,
+            "description": "Daily digest settings ",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "contacts_mute",
+            "required": False,
+            "description": "Contacts Mute",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "tags",
+            "required": False,
+            "description": "tags",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "posts_last_seen",
+            "required": True,
+            "description": "Posts Last Seen",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "zoom_linked",
+            "required": True,
+            "description": "Zoom Link",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "zoom_expires",
+            "required": True,
+            "description": "Zoom Exipres",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "date_joined",
+            "required": True,
+            "description": "Date Joined",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "membership_count",
+            "required": True,
+            "description": "Membership",
+            "schema": coreschema.Integer()
+        },
+        {
+            "name": "images",
+            "required": True,
+            "description": "Images",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "country",
+            "required": True,
+            "description": "Country",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "current_location",
+            "required": True,
+            "description": "Current Location",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "hometown_location",
+            "required": True,
+            "description": "Home Town Location",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "phone_number",
+            "required": True,
+            "description": "Phone Number",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "unread_in_app_notifications_count",
+            "required": False,
+            "description": "Unread Inapp Notifiications",
+            "schema": coreschema.Integer()
+        },
+        {
+            "name": "first_name",
+            "required": True,
+            "description": "First Name",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "last_name",
+            "required": True,
+            "description": "Last Name",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "email",
+            "required": True,
+            "description": "email",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "muted",
+            "required": True,
+            "description": "Muted",
+            "schema": coreschema.Boolean()
+        },
+        {
+            "name": "gender",
+            "required": True,
+            "description": "Gender",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "dob",
+            "required": True,
+            "description": "dob",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "availability_status",
+            "required": True,
+            "description": "Availability Status",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "timezone",
+            "required": True,
+            "description": "timezone",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "email_verified",
+            "required": True,
+            "description": "email_verified",
+            "schema": coreschema.String()
+        },
+    ]
+    for f in CustomerForm().fields:
+        fields.append({
+            "name": f, "required": CustomerForm().fields[f].required,
+            "description": CustomerForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = ProfileSerializer
     # parser_classes = (NoUnderscoreBeforeNumberCamelCaseJSONParser,)
 

@@ -1,5 +1,8 @@
 import math
 import ast
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 from functools import reduce
 from decimal import Decimal
 from django.http import JsonResponse
@@ -53,6 +56,70 @@ class CustomerListView(BaseView):
     form: customers.forms.CustomerForm
 
     """
+
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "member",
+            "required": False,
+            "description": "Member",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "location",
+            "required": False,
+            "description": "Lpcation",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "mentioned_users",
+            "required": False,
+            "description": "Mentioned Users",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "hashtags",
+            "required": False,
+            "description": "Hash tags",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "attachment_type",
+            "required": False,
+            "description": "Attachment Types",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "products",
+            "required": True,
+            "description": "Products",
+            "schema": coreschema.String()
+        },
+
+    ]
+    for f in CustomerForm().fields:
+        fields.append({
+            "name": f, "required": CustomerForm().fields[f].required,
+            "description": CustomerForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = CustomerSerializer
 
@@ -387,6 +454,76 @@ class CustomerDetailView(CustomerListView):
     form: customers.forms.CustomerChangeForm
 
     """
+
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "member",
+            "required": False,
+            "description": "Member",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "location",
+            "required": False,
+            "description": "Lpcation",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "mentioned_users",
+            "required": False,
+            "description": "Mentioned Users",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "hashtags",
+            "required": False,
+            "description": "Hash tags",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "closed_date",
+            "required": False,
+            "description": "Closed Date",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "product",
+            "required": True,
+            "description": "Product",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "number_of_opens",
+            "required": True,
+            "description": "Number of Opens",
+            "schema": coreschema.String()
+        },
+
+    ]
+    for f in CustomerForm().fields:
+        fields.append({
+            "name": f, "required": CustomerForm().fields[f].required,
+            "description": CustomerForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = CustomerSerializer
 
@@ -729,6 +866,21 @@ class CustomerSubTasksView(BaseView):
 
 
 class CustomersOrderView(BaseView):
+    fields = [
+        {
+            "name": "contents",
+            "required": False,
+            "description": "contents Eg: [{'uid': 'uid', 'order': 'order }]",
+            "schema": coreschema.Array()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     def post(self, request):
         data = self.data.copy()

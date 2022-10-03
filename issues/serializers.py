@@ -235,6 +235,7 @@ class BaseIssueSerializer(BaseModelSerializer):
         return None
 
 
+
 class IssueSerializer(BaseIssueSerializer):
 
     def _summarized(self, obj):

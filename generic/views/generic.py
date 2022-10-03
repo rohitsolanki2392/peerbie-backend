@@ -1,3 +1,7 @@
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from django import db
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
@@ -32,6 +36,78 @@ class GenericListViewBase(BaseView):
     #
     # Hooks to allow derived classes to add signals and so on
     #
+
+    fields = [
+        {
+            "name": "content_type",
+            "required": True,
+            "description": "Content Type",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "content_uid",
+            "required": True,
+            "description": "Content Uid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "parent",
+            "required": False,
+            "description": "Parent",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "hashtags",
+            "required": False,
+            "description": "Hashtags",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "mentioned_users",
+            "required": False,
+            "description": "Mentioned Users",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "member",
+            "required": False,
+            "description": "Member",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "location",
+            "required": False,
+            "description": "Location",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "url",
+            "required": False,
+            "description": "Url",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "images",
+            "required": False,
+            "description": "images",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "attachment_type",
+            "required": False,
+            "description": "Attachment Type",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     def filter_hook(self, queryset):
         """Override to apply an arbitrary filter on the objects returned"""
         return queryset

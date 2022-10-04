@@ -1,8 +1,8 @@
 import ast
-# from functools import reduce
-# from datetime import datetime, date, timedelta
-# import dateutil.parser as dparser
-# from dateutil.relativedelta import relativedelta
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from django.template.defaultfilters import slugify
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
@@ -36,7 +36,6 @@ class ArchivedProjectsListView(BaseView):
     url: alpha/network/<network_uid>/archived_projects/
 
     """
-
     serializer_class = ProjectSerializer
 
     def get(self, request, network_uid):
@@ -64,6 +63,52 @@ class ProjectsListView(BaseView):
     url: alpha/network/<network_uid>/projects/
 
     """
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "channel",
+            "required": False,
+            "description": "Channel",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "name",
+            "required": True,
+            "description": "Name",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "start_date",
+            "required": False,
+            "description": "Start Date",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "end_date",
+            "required": False,
+            "description": "End Date",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = ProjectSerializer
 
@@ -142,6 +187,59 @@ class ProjectDetailView(BaseView):
     url: alpha/network/<network_uid>/projects/<project_uid>/
 
     """
+
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "channel",
+            "required": False,
+            "description": "Channel",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "name",
+            "required": True,
+            "description": "Name",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "start_date",
+            "required": False,
+            "description": "Start Date",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "end_date",
+            "required": False,
+            "description": "End Date",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "status",
+            "required": False,
+            "description": "Status",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = ProjectSerializer
 
@@ -535,6 +633,22 @@ class ProjectSectionListView(BaseView):
 
 
 class ProjectToDosOrderView(BaseView):
+    fields = [
+        {
+            "name": "contents",
+            "required": False,
+            "description": "contents Eg: [{'uid': 'uid', 'order': 'order }]",
+            "schema": coreschema.Array()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     def post(self, request, project_uid):
         project = get_object_or_404(Project, pk=project_uid)
         data = self.data.copy()

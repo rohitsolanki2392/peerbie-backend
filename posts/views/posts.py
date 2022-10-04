@@ -158,7 +158,7 @@ class PostListView(PostViewBase):
 
         if self.user.is_authenticated:
             data = self.data.copy()
-            if not request.META.get('HTTP_USER_AGENT', '') == 'Zapier':
+            if request.META.get('HTTP_USER_AGENT', '') != 'Zapier' or not data.get('images', None):
                 images = data.getlist('images', [])
                 if len(images) == 1 and '|' in images[0]:
                     images = images[0].split('|')

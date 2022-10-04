@@ -656,27 +656,9 @@ class PostCategoryListViewBase(BaseView):
 
     fields = [
         {
-            "name": "custom_privacy",
+            "name": "name",
             "required": False,
-            "description": "Custom Privacy",
-            "schema": coreschema.Array()
-        },
-        {
-            "name": "content_privacy",
-            "required": False,
-            "description": "Content Privacy",
-            "schema": coreschema.Object()
-        },
-        {
-            "name": "channel",
-            "required": False,
-            "description": "Channel",
-            "schema": coreschema.String()
-        },
-        {
-            "name": "product",
-            "required": True,
-            "description": "Product",
+            "description": "Name",
             "schema": coreschema.String()
         },
 
@@ -1699,6 +1681,28 @@ class NetworkMutesView(BaseView):
     url: alpha/networks/<network_uid>/mutes/
 
     """
+    fields = [
+        {
+            "name": "mute_period",
+            "required": False,
+            "description": "Mute Period",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "notification_type",
+            "required": False,
+            "description": "Notification Type",
+            "schema": coreschema.String()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = UserNetworkNotificationSettingSerializer
 
     def get(self, request, network_uid):
@@ -1741,6 +1745,28 @@ class NetworkMuteDetailView(BaseView):
     url: alpha/networks/<network_uid>/mute/<mute_uid>/
 
     """
+
+    fields = [
+        {
+            "name": "mute_period",
+            "required": False,
+            "description": "Mute Period",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "notification_type",
+            "required": False,
+            "description": "Notification Type",
+            "schema": coreschema.String()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = UserNetworkNotificationSettingSerializer
 

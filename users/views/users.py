@@ -1,5 +1,8 @@
 from datetime import datetime
 from uuid import uuid4
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 
 from django.conf import settings
 from django.contrib import messages
@@ -222,12 +225,6 @@ class UserListView(BaseView):
             "schema": coreschema.String()
         },
     ]
-    for f in CustomerForm().fields:
-        fields.append({
-            "name": f, "required": CustomerForm().fields[f].required,
-            "description": CustomerForm().fields[f].help_text,
-            "schema": coreschema.String()})
-
     schema = ManualSchema(fields=[coreapi.Field(
         field['name'],
         required=field['required'],

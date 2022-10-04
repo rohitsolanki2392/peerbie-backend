@@ -1,3 +1,7 @@
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from itertools import chain
 from datetime import datetime
 from django.conf import settings
@@ -37,6 +41,33 @@ class ChannelListView(BaseView):
     form: networks.forms.ChannelForm
 
     """
+
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+    ]
+    for f in ChannelForm().fields:
+        fields.append({
+            "name": f, "required": ChannelForm().fields[f].required,
+            "description": ChannelForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = ChannelSerializer
 
@@ -166,7 +197,7 @@ class ChannelListView(BaseView):
             raise ErrorBadRequest(form.errors)
 
 
-class ChannelDetailView(BaseView):
+class ChannelDetailView(ChannelListView):
 
     """
     Provides the detail of channel of the network with given network uid and channel uid.
@@ -266,6 +297,33 @@ class ChannelMemberListView(BaseView):
     url: alpha/channels/<channel_uid/members/
 
     """
+
+    fields = [
+        {
+            "name": "user",
+            "required": False,
+            "description": "Usernames separated by '|'",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "action",
+            "required": False,
+            "description": "Action",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "delete_users",
+            "required": False,
+            "description": "Usernames separated by '|'",
+            "schema": coreschema.String()
+        },
+    ]
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = ChannelMemberSerializer
 
@@ -475,6 +533,21 @@ class ChannelMemberUserListView(BaseView):
 
     """
 
+    fields = [
+        {
+            "name": "channel_id",
+            "required": True,
+            "description": "Channel uid'",
+            "schema": coreschema.String()
+        }
+    ]
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = ChannelSerializer
 
     def get(self, request, username, member_uid):
@@ -539,6 +612,27 @@ class ChannelMemberDetailView(BaseView):
 
     url: alpha/channels/<channel_uid/members/<member_uid>/
     """
+    fields = [
+        {
+            "name": "state",
+            "required": False,
+            "description": "State",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "action",
+            "required": False,
+            "description": "Action",
+            "schema": coreschema.String()
+        },
+    ]
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
 
     serializer_class = ChannelMemberSerializer
 

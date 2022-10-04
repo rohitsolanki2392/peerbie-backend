@@ -132,9 +132,6 @@ class IssueViewBase(BaseView):
         location="path",
         schema=field['schema']) for field in fields])
 
-    def __int__(self):
-        super().__init__()
-
     def parse_point(self, string):
         """Parse a latitude,longitude pair"""
         try:

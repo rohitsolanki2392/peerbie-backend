@@ -1,4 +1,8 @@
 import ast
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from random import randint
 from datetime import datetime, timedelta, date
 from validate_email import validate_email
@@ -56,6 +60,27 @@ class MembershipListView(BaseView):
     form: users.forms.ExternalUserSignupForm
 
     """
+
+    fields = [
+        {
+            "name": "member_id",
+            "required": False,
+            "description": "Member uids seperated by '|'",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "action",
+            "required": False,
+            "description": "Action",
+            "schema": coreschema.String()
+        },
+    ]
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = MemberSerializer
 
@@ -250,6 +275,65 @@ class UserMembershipDetailView(BaseView):
     form: networks.forms.ContributorForm
     """
 
+    fields = [
+        {
+            "name": "state",
+            "required": False,
+            "description": "State",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "sms_code",
+            "required": False,
+            "description": "Sms Cede",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "privacy_settings",
+            "required": False,
+            "description": "Privacy Settings",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "role",
+            "required": False,
+            "description": "Role",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "visibility",
+            "required": False,
+            "description": "Role",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "availability_status",
+            "required": False,
+            "description": "Availability Status",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "bio_line",
+            "required": False,
+            "description": "Bio Line",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "{{role_slug}}",
+            "required": False,
+            "description": "role slug",
+            "schema": coreschema.Object()
+        },
+    ]
+
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = MemberSerializer
 
     def get(self, request, username, member_uid):
@@ -319,7 +403,7 @@ class UserMembershipDetailView(BaseView):
             raise ErrorPermissions()
         # member_info = self.data.get('memberInfo', None)
         state = self.data.get('state', None)
-        member_id = self.data.get('member_id', None)
+        # member_id = self.data.get('member_id', None)
         code = self.data.get('sms_code', None)
         privacy_settings = self.data.get('privacy_settings', None)
 
@@ -329,11 +413,11 @@ class UserMembershipDetailView(BaseView):
             elif member.verification_expires < datetime.utcnow():
                 raise ErrorBadRequest(_("smsCode expired. Please request for a new code."))
 
-        if member_id:
-            if Member.objects.filter(member_id__iexact=member_id).exists():
-                raise ErrorBadRequest(_("Member ID already used for another account."))
-            else:
-                member.member_id = member_id
+        # if member_id:
+        #     if Member.objects.filter(member_id__iexact=member_id).exists():
+        #         raise ErrorBadRequest(_("Member ID already used for another account."))
+        #     else:
+        #         member.member_id = member_id
         if state and state in ['active', '1', 1]:
             member.state = Member.States.Active.value
         elif state and state in ['pending', '0', 0]:
@@ -433,7 +517,7 @@ class UserMembershipDetailView(BaseView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class UserMembershipListView(BaseView):
+class UserMembershipListView(UserMembershipDetailView):
     """
     Lists all the network accounts of the account with given <uid>
     Also creates roles along with the membership if `role` is passed. See "alpha/roles/" for more info.
@@ -607,7 +691,7 @@ class UserMembershipListView(BaseView):
 
                     network_availability_statuses = member.network.availability_choices.all().first()
                     default_availability = _(getattr(network_availability_statuses, 'name', ''))
-                    member.availability_status = self.data.get('availabilityStatus', default_availability)
+                    member.availability_status = self.data.get('availability_status', default_availability)
                     member.save()
                     member = update_role_details(member, role, self.data)
                     member.formatted_role = role.summarized_for_user(member.user, member)['formattedRole']
@@ -687,6 +771,28 @@ class MembershipReVerification(BaseView):
     -- phone
     -- email
     """
+
+    fields = [
+        {
+            "name": "phone",
+            "required": False,
+            "description": "Phone",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "email",
+            "required": False,
+            "description": "Email",
+            "schema": coreschema.String()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = MemberSerializer
 
@@ -884,6 +990,28 @@ class MembershipDetailView(BaseView):
 
     url: alpha/networks/<network_uid>/members/<member_id>/
     """
+    fields = [
+        {
+            "name": "type",
+            "required": False,
+            "description": "Type",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "state",
+            "required": False,
+            "description": "Channel",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = MemberSerializer
 

@@ -159,11 +159,14 @@ class PostListView(PostViewBase):
         if self.user.is_authenticated:
             data = self.data.copy()
             if request.META.get('HTTP_USER_AGENT', '') != 'Zapier' or data.get('images', None):
-                images = data.getlist('images', [])
-                if len(images) == 1 and '|' in images[0]:
-                    images = images[0].split('|')
-                    data.pop("images")
-                    data.setlist('images', images)
+                if isinstance(data, dict):
+                    data['images'] = data.get('images', [])
+                else:
+                    images = data.getlist('images', [])
+                    if len(images) == 1 and '|' in images[0]:
+                        images = images[0].split('|')
+                        data.pop("images")
+                        data.setlist('images', images)
             else:
                 if "starts" in data:
                     data["starts"] = str(datetime.fromisoformat(data["starts"]).astimezone(pytz.utc)).split("+")[0]

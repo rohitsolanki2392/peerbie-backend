@@ -717,7 +717,12 @@ class InAppNotifications(gismodels.Model):
                 'task': str(self.content.total_tasks),
                 'elapsed': '{:0.2f}'.format(elapsed_time) if elapsed_time else 0}
         elif self.inappnotification_type.slug == BONUS_REWARD_SLUG:
-            body = self.content.description
+            body = _("%(manager)s rewarded you %(reward)s points. '%(body)s'") % {
+                'manager': self.safe_user_name,
+                'reward': self.content.reward_value,
+                'body': self.content.description
+
+            }
         elif self.inappnotification_type.slug == 'project-status-update':
             body = _('<b>%(project)s</b> status updated to %(status)s by <b>%(user)s</b>') % {
                 'user': self.safe_user_name, 'project': encode_html(self.content.name),

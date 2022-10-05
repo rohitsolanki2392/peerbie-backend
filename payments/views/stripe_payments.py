@@ -1,6 +1,9 @@
 # payments/views.py
 import json
 from datetime import datetime, timedelta
+from rest_framework.schemas import ManualSchema
+import coreapi
+import coreschema
 
 import stripe
 from django.conf import settings  # new
@@ -484,8 +487,62 @@ class TransactionsListView(BaseView):
 
 class ActiveTransactions(BaseView):
     serializer_class = TransactionSerializer
-    allowed_methods = ['get']
+    allowed_methods = ['get', 'post']
     network = None
+
+    
+    fields = [
+        {
+            "name": "action",
+            "required": False,
+            "description": "Action is used to cancel a subscription. Passing {action:cancel} cancels a subscription",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "network",
+            "required": True,
+            "description": "Uid  of network",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "renewal_frequency",
+            "required": True,
+            "description": "Renewal Frequencies",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "subscription_template",
+            "required": True,
+            "description": "UID of the subscription_template",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "payment_id",
+            "required": True,
+            "description": "Stripe payment method id created from client side",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "seats",
+            "required": False,
+            "description": "Number of seats slected by customer. Default 1",
+            "schema": coreschema.Integer()
+        },
+        {
+            "name": "coupon",
+            "required": False,
+            "description": "Coupon Code if any",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     def get(self, request):
         """Returns a list of networks associated with a account"""
@@ -618,6 +675,60 @@ class ActiveTransactions(BaseView):
 
 class SubscriptionViews(BaseView):
     allowed_methods = ['get', 'post']
+
+    
+    fields = [
+        {
+            "name": "action",
+            "required": False,
+            "description": "Action is used to cancel a subscription. Passing {action:cancel} cancels a subscription",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "network",
+            "required": True,
+            "description": "Uid  of network",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "renewal_frequency",
+            "required": True,
+            "description": "Renewal Frequencies",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "subscription_template",
+            "required": True,
+            "description": "UID of the subscription_template",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "payment_id",
+            "required": True,
+            "description": "Stripe payment method id created from client side",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "seats",
+            "required": False,
+            "description": "Number of seats slected by customer. Default 1",
+            "schema": coreschema.Integer()
+        },
+        {
+            "name": "coupon",
+            "required": False,
+            "description": "Coupon Code if any",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     def get(self, request, *args, **kwargs):
         network_uid = request.GET.get('network')
@@ -1126,6 +1237,30 @@ class InvoiceCreateView(LoginRequiredMixin, FormView):
 
 
 class CouponValidateView(BaseView):
+
+    
+    fields = [
+        {
+            "name": "network",
+            "required": True,
+            "description": "Uid  of network",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "coupon",
+            "required": False,
+            "description": "Coupon Code if any",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     def get(self, request, *args, **kwargs):
         network_uid = request.GET.get('network')

@@ -1,7 +1,9 @@
 import logging
 import pytz
-# import operator
-# from itertools import chain
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from datetime import datetime
 from django.utils.translation import ugettext as _
 
@@ -84,6 +86,76 @@ class PostListView(PostViewBase):
     form: posts.forms.PostForm
 
     """
+
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "member",
+            "required": False,
+            "description": "Member",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "location",
+            "required": False,
+            "description": "Lpcation",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "mentioned_users",
+            "required": False,
+            "description": "Mentioned Users",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "hashtags",
+            "required": False,
+            "description": "Hash tags",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "choices",
+            "required": False,
+            "description": "Choices",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "duration",
+            "required": True,
+            "description": "Duration",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "pinned_post",
+            "required": False,
+            "description": "Pinned Post",
+            "schema": coreschema.Boolean()
+        }
+
+    ]
+    for f in PostForm().fields:
+        fields.append({
+            "name": f, "required": PostForm().fields[f].required,
+            "description": PostForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     def get(self, request):
 
@@ -213,7 +285,7 @@ class PostListView(PostViewBase):
                 fixed_price = False
             data['fixedPrice'] = fixed_price
 
-            show_results = data.get('showR_results', True)
+            show_results = data.get('show_results', True)
             if show_results in ['True', 'true', True, 1, '1']:
                 show_results = True
             elif show_results in ['False', 'false', False, 0, '0']:
@@ -247,20 +319,6 @@ class PostListView(PostViewBase):
                 post = form.save()
                 post.author = self.user
                 post.point = self.user.profile.point
-                # try:
-                #     content_class, content_pk = self.guess_content()
-                # except ContentError as e:
-                #     raise ErrorBadRequest(e.message)
-                # if content_class and content_pk:
-                #     content = get_object_or_404(content_class, pk=content_pk)
-                #     post.content = content
-                #     if isinstance(content, Network):
-                #         if Member.objects.filter(user=self.user, network=content).exists():
-                #             member = Member.objects.filter(user=self.user, network=content)[0]
-                #             if member.member_role:
-                #                 post.role_details = member.role_details
-                #         post.network = content
-
                 post.duration = duration
                 post.save()
                 image_saved = False

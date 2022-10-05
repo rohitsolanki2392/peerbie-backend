@@ -3,6 +3,9 @@ import logging
 from django.shortcuts import get_object_or_404
 from django.utils.translation import ugettext as _
 
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 
 from rest_framework.response import Response
 from rest_framework import status
@@ -24,6 +27,20 @@ loger = logging.getLogger('commands')
 class VoteForPostListView(BaseView):
 
     serializer_class = VoteSerializer
+
+    fields = []
+    for f in VoteForm().fields:
+        fields.append({
+            "name": f, "required": VoteForm().fields[f].required,
+            "description": VoteForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     def post(self, request, post_uid):
 

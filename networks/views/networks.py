@@ -1868,6 +1868,34 @@ class UsersForNetworkView(BaseView):
 class ActiveMembersListView(BaseView):
     """docstring for ActiveMembersListView"""
 
+    fields = [
+        {
+            "name": "no_task_uid",
+            "required": False,
+            "description": "No tasks uids",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "data",
+            "required": False,
+            "description": "Data",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "end",
+            "required": False,
+            "description": "end day",
+            "schema": coreschema.Boolean()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = MemberBaseSerializer
 
     def get(self, request, network_uid):
@@ -2524,9 +2552,36 @@ class UserCalenderCountsListView(BaseView):
 
         return JsonResponse({"data": daily_tasks}, status=200)
 
-
 class AwardRewardToTeamMemberView(BaseView):
     """Endpoint for manager to award extra points."""
+
+    fields = [
+        {
+            "name": "member_uid",
+            "required": True,
+            "description": "Member uid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "description",
+            "required": True,
+            "description": "Description",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "points",
+            "required": True,
+            "description": "Reward Points",
+            "schema": coreschema.Integer()
+        },
+    ]
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     def post(self, request, network_uid):
         """Override default post method."""
         if not self.user.is_authenticated:
@@ -2576,6 +2631,33 @@ class AwardRewardToTeamMemberView(BaseView):
 
 class NetworkPointsTableView(BaseView):
     """docstring for MemberRewardsView"""
+
+    fields = [
+        {
+            "name": "member_uid",
+            "required": True,
+            "description": "Member uid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "description",
+            "required": True,
+            "description": "Description",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "points",
+            "required": True,
+            "description": "Reward Points",
+            "schema": coreschema.Integer()
+        },
+    ]
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = NetworkMemberRewardSerializer
 

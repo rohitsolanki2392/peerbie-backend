@@ -1,5 +1,8 @@
 import ast
-# import copy
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 import json
 import re
 from functools import reduce
@@ -153,6 +156,71 @@ class NetworkListView(generics.GenericAPIView):
 
     form: networks.forms.NetworkCreateForm
     """
+
+    fields = [
+        {
+            "name": "type",
+            "required": True,
+            "description": "Network type",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "name",
+            "required": False,
+            "description": "Name",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "phone_number",
+            "required": False,
+            "description": "Phone Number",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "first_name",
+            "required": False,
+            "description": "First Name",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "last_name",
+            "required": False,
+            "description": "Last Name",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "state",
+            "required": True,
+            "description": "State",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "sub_type",
+            "required": True,
+            "description": "Network Sub Type",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "verify",
+            "required": True,
+            "description": "Verify",
+            "schema": coreschema.String()
+        },
+
+    ]
+    for f in NetworkCreateForm().fields:
+        fields.append({
+            "name": f, "required": NetworkCreateForm().fields[f].required,
+            "description": NetworkCreateForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = NetworkSerializer
 
     def paginate(self, queryset):
@@ -366,6 +434,48 @@ class NetworkDetailView(BaseView):
     form: networks.forms.NetworkForm
     """
 
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "send_weekly_report",
+            "required": False,
+            "description": "send Weekly Report",
+            "schema": coreschema.Boolean()
+        },
+        {
+            "name": "privacy_settings",
+            "required": True,
+            "description": "Privacy Settings",
+            "schema": coreschema.Object()
+        },
+
+    ]
+
+    for f in NetworkForm().fields:
+        fields.append({
+            "name": f, "required": NetworkForm().fields[f].required,
+            "description": NetworkForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
+
     serializer_class = NetworkSerializer
 
     def parse_point(self, string):
@@ -516,9 +626,9 @@ class NetworkDetailView(BaseView):
 
             false_list = [False, 'false', 'False', 'FALSE', 0, '0']
             true_list = [True, 'true', 'True', 'TRUE', 1, '1']
-            if 'sendWeeklyReport' in self.data and self.data['sendWeeklyReport'] in true_list:
+            if 'send_weekly_report' in self.data and self.data['send_weekly_report'] in true_list:
                 network.send_weekly_report = True
-            elif 'sendWeeklyReport' in self.data and self.data['sendWeeklyReport'] in false_list:
+            elif 'send_weekly_report' in self.data and self.data['send_weekly_report'] in false_list:
                 network.send_weekly_report = False
 
             network.save()
@@ -543,6 +653,23 @@ class GalleryForNetworkListView(GalleryListView):
 class PostCategoryListViewBase(BaseView):
 
     serializer_class = CategorySerializer
+
+    fields = [
+        {
+            "name": "name",
+            "required": False,
+            "description": "Name",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
@@ -1554,6 +1681,28 @@ class NetworkMutesView(BaseView):
     url: alpha/networks/<network_uid>/mutes/
 
     """
+    fields = [
+        {
+            "name": "mute_period",
+            "required": False,
+            "description": "Mute Period",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "notification_type",
+            "required": False,
+            "description": "Notification Type",
+            "schema": coreschema.String()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = UserNetworkNotificationSettingSerializer
 
     def get(self, request, network_uid):
@@ -1596,6 +1745,28 @@ class NetworkMuteDetailView(BaseView):
     url: alpha/networks/<network_uid>/mute/<mute_uid>/
 
     """
+
+    fields = [
+        {
+            "name": "mute_period",
+            "required": False,
+            "description": "Mute Period",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "notification_type",
+            "required": False,
+            "description": "Notification Type",
+            "schema": coreschema.String()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = UserNetworkNotificationSettingSerializer
 
@@ -1696,6 +1867,34 @@ class UsersForNetworkView(BaseView):
 
 class ActiveMembersListView(BaseView):
     """docstring for ActiveMembersListView"""
+
+    fields = [
+        {
+            "name": "no_task_uid",
+            "required": False,
+            "description": "No tasks uids",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "data",
+            "required": False,
+            "description": "Data",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "end",
+            "required": False,
+            "description": "end day",
+            "schema": coreschema.Boolean()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = MemberBaseSerializer
 
@@ -2353,9 +2552,36 @@ class UserCalenderCountsListView(BaseView):
 
         return JsonResponse({"data": daily_tasks}, status=200)
 
-
 class AwardRewardToTeamMemberView(BaseView):
     """Endpoint for manager to award extra points."""
+
+    fields = [
+        {
+            "name": "member_uid",
+            "required": True,
+            "description": "Member uid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "description",
+            "required": True,
+            "description": "Description",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "points",
+            "required": True,
+            "description": "Reward Points",
+            "schema": coreschema.Integer()
+        },
+    ]
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     def post(self, request, network_uid):
         """Override default post method."""
         if not self.user.is_authenticated:
@@ -2405,6 +2631,33 @@ class AwardRewardToTeamMemberView(BaseView):
 
 class NetworkPointsTableView(BaseView):
     """docstring for MemberRewardsView"""
+
+    fields = [
+        {
+            "name": "member_uid",
+            "required": True,
+            "description": "Member uid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "description",
+            "required": True,
+            "description": "Description",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "points",
+            "required": True,
+            "description": "Reward Points",
+            "schema": coreschema.Integer()
+        },
+    ]
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = NetworkMemberRewardSerializer
 

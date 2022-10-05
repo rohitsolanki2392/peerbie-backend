@@ -1712,7 +1712,8 @@ class ToDoCountsForStartDay(BaseView):
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
         all_todos = ToDo.objects.filter(
-            network = network).filter(
+            created__gte=datetime.now() - timedelta(days=90),
+            network=network).filter(
             Q(user=self.user) | Q(assignee=self.user)).exclude(
             ~Q(assignee=self.user) & Q(assignee__isnull=False))
         queryset = all_todos.filter(status=ToDo.Status.OPEN.value)

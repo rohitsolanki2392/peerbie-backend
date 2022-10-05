@@ -1,3 +1,7 @@
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from django.db.models import Q
 from django.utils.translation import ugettext as _
 from django.shortcuts import get_object_or_404
@@ -29,6 +33,21 @@ class LocationListView(BaseView):
     form: networks.forms.LocationForm
 
     """
+
+    fields = []
+    for f in LocationForm().fields:
+        fields.append({
+            "name": f, "required": LocationForm().fields[f].required,
+            "description": LocationForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
 
     serializer_class = LocationSerializer
 
@@ -143,6 +162,20 @@ class ChekinForLocationView(BaseView):
     form: networks.forms.CheckinForm
 
     """
+
+    fields = []
+    for f in CheckinForm().fields:
+        fields.append({
+            "name": f, "required": CheckinForm().fields[f].required,
+            "description": CheckinForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = CheckinSerializer
 
@@ -302,6 +335,19 @@ class SavedLocationListView(BaseView):
     form: networks.forms.SavedLocationForm
 
     """
+    fields = []
+    for f in SavedLocationForm().fields:
+        fields.append({
+            "name": f, "required": SavedLocationForm().fields[f].required,
+            "description": SavedLocationForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = SavedLocationSerializer
 

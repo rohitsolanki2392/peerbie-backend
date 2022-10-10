@@ -43,5 +43,5 @@ class TableItems(models.Model, CacheableMixin):
                            editable=False)
     app = models.ForeignKey(Apps, related_name='table', null=False, blank=False, on_delete=models.CASCADE)
     data = JSONField(null=False, blank=False)
-    
+
 

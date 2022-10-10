@@ -2894,7 +2894,18 @@ class UserDailyMessageListView(BaseView):
             body = {
                 "type": "custom-message", "message": message,
                 "slug": slug,
-                "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",}
+                "video_url": [
+                    "https://www.youtube.com/watch?v=inpok4MKVLM",
+                    "https://www.youtube.com/watch?v=tzIJfCMBBRs",
+                    "https://www.youtube.com/watch?v=NMBuSMxrSaY",
+                    "https://www.youtube.com/watch?v=xRH1To_xyr8",
+                    "https://www.youtube.com/watch?v=drpNPMPqdtI",
+                    "https://youtu.be/o7Ob4TDI2WE",
+                    "https://www.youtube.com/watch?v=MTU4iCDntjs",
+                    "https://youtu.be/6fnLKyRJsrs",
+                    "https://www.youtube.com/watch?v=hLXQXbXsZdI",
+                    "https://www.youtube.com/watch?v=nFIfv-jIgbI"
+                ],}
         if not Post.objects.filter(
                 author=user, network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
                 created__date=datetime.now().date()).exists():
@@ -2921,7 +2932,14 @@ class UserDailyMessageListView(BaseView):
                 "task_uid": None,
                 "message2": "",
                 "slug": slug,
-                "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",
+                "video_url": [
+                    "https://www.youtube.com/watch?v=inpok4MKVLM",
+                    "https://www.youtube.com/watch?v=syx3a1_LeFo",
+                    "https://www.youtube.com/watch?v=sG7DBA-mgFY",
+                    "https://www.youtube.com/watch?v=UV3TQViKSck",
+                    "https://www.youtube.com/watch?v=p7Rfz3M0hIo",
+                    "https://www.youtube.com/watch?v=QtE00VP4W3Y",
+                ],
                 "networkId": str(network_uid)}
         if UserActivityLog.objects.filter(
                 user=user, network=network,

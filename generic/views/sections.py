@@ -101,6 +101,7 @@ class SectionsListView(BaseView):
             # todo_uids = [i.strip() for i in todo_uids.split(',')]
             todo = ToDo.objects.filter(uid=todo_uid).first()
             section.todo = todo
+            todo.delete_from_cache()
         if project_uid:
             # project_uids = [i.strip() for i in project_uids.split(',')]
             project = Project.objects.filter(uid=project_uid).first()
@@ -188,6 +189,7 @@ class SectionDetailView(BaseView):
             # todo_uids = [i.strip() for i in todo_uids.split(',')]
             todo = ToDo.objects.filter(uid=todo_uid).first()
             section.todo = todo
+            todo.delete_from_cache()
         if project_uid:
             # project_uids = [i.strip() for i in project_uids.split(',')]
             project = Project.objects.filter(uid=project_uid).first()
@@ -235,12 +237,20 @@ class SectionDetailView(BaseView):
 
         section.save()
         section.delete_from_cache()
+        if section.todo:
+            section.todo.delete_from_cache()
+        if section.project:
+            section.project.delete_from_cache()
         serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, section_uid):
 
         section = get_object_or_404(Section, pk=section_uid)
+        if section.todo:
+            section.todo.delete_from_cache()
+        if section.project:
+            section.project.delete_from_cache()
         params = self.request.GET
         if not self.user.is_authenticated:
             raise ErrorPermissions()
@@ -319,6 +329,10 @@ class SectionContentDetailView(BaseView):
     def delete(self, request, section_uid, content_type, content_uid):
 
         section = get_object_or_404(Section, pk=section_uid)
+        if section.todo:
+            section.todo.delete_from_cache()
+        if section.project:
+            section.project.delete_from_cache()
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         if content_type == 'todo' and ToDo.all_objects.filter(
@@ -374,5 +388,9 @@ class SectionsOrderView(BaseView):
                 if Section.objects.filter(uid=item['uid']).exists():
                     section = Section.objects.get(uid=item['uid'])
                     section.order = int(item['order'])
+                    if section.todo:
+                        section.todo.delete_from_cache()
+                    if section.project:
+                        section.project.delete_from_cache()
                     section.save()
         return Response(status=status.HTTP_200_OK)

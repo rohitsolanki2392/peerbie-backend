@@ -724,6 +724,7 @@ class ProjectDuplicateView(BaseView):
         project.status = Project.Status.ON_TRACK.value
         project.save()
         project = Project.objects.get(uid=project.uid)
+        project.delete_from_cache()
 
         Section.objects.filter(uid__in=project_section_uid_maps.values()).update(project=project)
         ToDo.objects.filter(uid__in=project_todo_uid_maps.values()).update(project=project)

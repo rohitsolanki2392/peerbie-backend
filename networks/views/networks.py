@@ -3140,7 +3140,6 @@ class UserDailyMessageListView(BaseView):
                 "message2": "",
                 "slug": slug}
 
-        '''
         if ToDo.objects.filter(
                 status=ToDo.Status.CLOSED.value,
                 closed_date__range=[datetime.now() - timedelta(minutes=10), datetime.now()],
@@ -3263,7 +3262,6 @@ class UserDailyMessageListView(BaseView):
                 body = {
                     "type": "custom-message", "message": message,
                     "slug": slug,}
-        '''
         return JsonResponse({"data": body}, status=200)
 
 

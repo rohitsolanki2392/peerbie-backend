@@ -1,3 +1,7 @@
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
 
@@ -28,6 +32,41 @@ class InvitesListView(BaseView):
     url: alpha/users/<username>/invitations/
     """
 
+    fields = [
+        {
+            "name": "context_id",
+            "required": False,
+            "description": "Context Id",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "context",
+            "required": False,
+            "description": "context",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "method_value",
+            "required": False,
+            "description": "Method Value",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "method",
+            "required": False,
+            "description": "method",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = InviteSerializer
 
     def get(self, request, username):
@@ -57,9 +96,9 @@ class InvitesListView(BaseView):
         else:
             user = None
         method = self.data.get('method')
-        method_value = self.data.get('methodValue')
+        method_value = self.data.get('method_value')
         context = self.data.get('context', 0)
-        context_id = self.data.get('contextId')
+        context_id = self.data.get('context_id')
         if not context_id:
             context_id = self.network.uid if self.network else None
 

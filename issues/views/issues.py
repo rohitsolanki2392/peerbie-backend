@@ -2,6 +2,10 @@ import logging
 # import ast
 # import operator
 import math
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from datetime import datetime, timedelta, date
 from decimal import Decimal
 
@@ -51,6 +55,82 @@ class ContentError(Exception):
 class IssueViewBase(BaseView):
 
     serializer_class = IssueSerializer
+
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "member",
+            "required": False,
+            "description": "Member",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "location",
+            "required": False,
+            "description": "Lpcation",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "mentioned_users",
+            "required": False,
+            "description": "Mentioned Users",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "hashtags",
+            "required": False,
+            "description": "Hash tags",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "closed_date",
+            "required": False,
+            "description": "Closed Date",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "products",
+            "required": True,
+            "description": "Products",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "channel",
+            "required": False,
+            "description": "Channel",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "status",
+            "required": True,
+            "description": "Status",
+            "schema": coreschema.String()
+        },
+
+    ]
+    for f in IssueForm().fields:
+        fields.append({
+            "name": f, "required": IssueForm().fields[f].required,
+            "description": IssueForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     def parse_point(self, string):
         """Parse a latitude,longitude pair"""
@@ -298,6 +378,83 @@ class IssueDetailView(IssueViewBase):
 
     """
 
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "member",
+            "required": False,
+            "description": "Member",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "location",
+            "required": False,
+            "description": "Lpcation",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "mentioned_users",
+            "required": False,
+            "description": "Mentioned Users",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "hashtags",
+            "required": False,
+            "description": "Hash tags",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "closed_date",
+            "required": False,
+            "description": "Closed Date",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "product",
+            "required": True,
+            "description": "Product",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "status",
+            "required": True,
+            "description": "Status",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "customer",
+            "required": True,
+            "description": "Customer",
+            "schema": coreschema.String()
+        },
+
+    ]
+    for f in IssueForm().fields:
+        fields.append({
+            "name": f, "required": IssueForm().fields[f].required,
+            "description": IssueForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
+
     serializer_class = IssueSerializer
 
     def get(self, request, issue_uid):
@@ -497,6 +654,7 @@ class IssueForUserListView(BaseView):
     form: folders.forms.FolderForm
 
     """
+    schema = None
 
     serializer_class = IssueSerializer
 
@@ -612,6 +770,7 @@ class IssueForUserListView(BaseView):
 class IssueSubTasksView(BaseView):
 
     serializer_class = ToDoSerializer
+    schema = None
 
     def get(self, request, issue_uid):
         issue = get_object_or_404(Issue, pk=issue_uid)
@@ -635,6 +794,7 @@ class IssueSubTasksView(BaseView):
 class ZapIssuesListView(BaseView):
 
     serializer_class = IssueSerializer
+    schema = None
 
     def get(self, request, network_uid):
         data = {'uid': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',

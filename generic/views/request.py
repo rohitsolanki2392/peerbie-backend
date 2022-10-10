@@ -1,3 +1,6 @@
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 from django.contrib.contenttypes.models import ContentType
 from django.shortcuts import get_object_or_404
 from api.exceptions import ErrorParameterNeeded, ErrorBadRequest
@@ -19,6 +22,27 @@ class ContentError(Exception):
 
 
 class RequestListView(BaseView):
+    fields = [
+        {
+            "name": "content_type",
+            "required": True,
+            "description": "Content Type",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "content_uid",
+            "required": True,
+            "description": "Content Uid",
+            "schema": coreschema.String()
+        }
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = RequestSerializer
 

@@ -1,6 +1,10 @@
 import requests
 # import ast
 # import json
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from urllib.parse import urlparse
 from bs4 import BeautifulSoup
 from django.utils.translation import ugettext as _
@@ -467,6 +471,22 @@ class CommentForGalleryItemListView(GenericForContentListView):
 
 class GenericForUserMultipleListView(BaseView):
     # Returns all generics of a particular class linked to a user
+    fields = [
+        {
+            "name": "comments",
+            "required": True,
+            "description": "Comments, eg: {'uid': 'comment_text'}",
+            "schema": coreschema.Object()
+        }
+    ]
+
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     allowed_methods = ['post']
 

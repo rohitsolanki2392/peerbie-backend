@@ -1,5 +1,8 @@
 import ast
 from functools import reduce
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
@@ -34,6 +37,41 @@ class ProductsListView(BaseView):
     url: alpha/network/<network_uid>/products/
 
     """
+
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "channel",
+            "required": False,
+            "description": "Channel",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "product",
+            "required": True,
+            "description": "Product",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = ProductSerializer
 
@@ -104,6 +142,40 @@ class ProductDetailView(BaseView):
     url: alpha/network/<network_uid>/products/<product_uid>/
 
     """
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "channel",
+            "required": False,
+            "description": "Channel",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "product",
+            "required": True,
+            "description": "Product",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = ProductSerializer
 

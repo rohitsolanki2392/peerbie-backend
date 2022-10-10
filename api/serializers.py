@@ -126,7 +126,7 @@ class BaseModelSerializer(ABC):
                      'username': self.user.username})
             return self.jsonify(self._summarized(self.instance))
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: object, **kwargs: object) -> object:
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
         self.many = kwargs.pop('many', False)
@@ -140,3 +140,96 @@ class BaseModelSerializer(ABC):
             self.instance = kwargs.pop('instance', None)
 
         # super(BaseModelSerializer, self).__init__(*args, **kwargs)
+
+
+class BaseModelSerializerExtended(serializers.ModelSerializer):
+
+
+    """
+    :param
+    args[0] -> Should be the object for serializing
+    network -> network object
+    user -> user object
+    property -> "summarized" or "simplified"
+    :return
+    A dict based on property specified
+
+    If you are creating multiple subclasses for a single instance then make sure to
+    provide version number for cache
+
+    Eg:
+
+
+    @cached(version=)
+    def _simplified(self):
+        pass
+    """
+
+    @abstractmethod
+    def _simplified(self):
+        pass
+
+    @abstractmethod
+    def _summarized(self):
+        pass
+
+    @staticmethod
+    def jsonify(data):
+        return json.loads(encoder.encode(data))
+
+    @property
+    def data(self):
+
+        if self.instance is None:
+            return BaseSerializer().data
+
+        if self.property_type == 'simplified':
+            if self.many:
+                resp = []
+                for obj in self.instance:
+                    if obj.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                        update_visible_user_count.delay(
+                            {'content_type': obj.__class__.__name__,
+                             'content_uid': obj.pk,
+                             'username': self.user.username})
+                    resp.append(self._simplified(obj))
+                return self.jsonify(resp)
+            if self.instance.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                update_visible_user_count.delay(
+                    {'content_type': self.instance.__class__.__name__,
+                     'content_uid': self.instance.pk,
+                     'username': self.user.username})
+            return self.jsonify(self._simplified(self.instance))
+        else:
+            if self.many:
+                resp = []
+                for obj in self.instance:
+                    if obj.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                        update_visible_user_count.delay(
+                            {'content_type': obj.__class__.__name__,
+                             'content_uid': obj.pk,
+                             'username': self.user.username})
+                    resp.append(self._summarized(obj))
+                return self.jsonify(resp)
+            if self.instance.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                update_visible_user_count.delay(
+                    {'content_type': self.instance.__class__.__name__,
+                     'content_uid': self.instance.pk,
+                     'username': self.user.username})
+            return self.jsonify(self._summarized(self.instance))
+
+    def __init__(self, *args: object, **kwargs: object) -> object:
+        self.network = kwargs.pop('network', None)
+        self.user = kwargs.pop('user', None)
+        self.many = kwargs.pop('many', False)
+        self.point = kwargs.pop('point', None)
+        self.member = kwargs.pop('member', None)
+
+        self.property_type = kwargs.pop('property', 'summarized')
+        if len(args):
+            self.instance = args[0]
+        else:
+            self.instance = kwargs.pop('instance', None)
+
+        # super(BaseModelSerializer, self).__init__(*args, **kwargs)
+

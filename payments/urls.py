@@ -29,3 +29,12 @@ urlpatterns = [
     path('webhook/invoice/', views.invoice_webhook, name='webhook_invoice'),  # new
 
 ]
+
+# urlpatterns_internal = ([
+#     path('network_plans/<uuid:uid>/invoices/add/', views.InvoiceCreateView.as_view(), name='create_stripe_invoice'),
+#     path('network_plans/<uuid:uid>/invoices/', views.InvoiceListView.as_view(), name='subscriptions_invoice'),
+#     path('subscriptions/users/', views.IndividualSubscriptionViews.as_view(), name='user_subscriptions'),
+#     path('subscriptions/trial/', views.SubscriptionTrialView.as_view(), name='subscriptions_trial'),
+# ], "payment_internal")
+
+# urlpatterns = urlpatterns + [path('', include(urlpatterns_internal)),

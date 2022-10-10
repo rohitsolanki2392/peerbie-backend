@@ -871,7 +871,7 @@ class Post(GeoObject, CacheableMixin):
 
         }
         if self.project:
-            data['project'] = ProjectSerializer().base_data(self.project)
+            data['project'] = ProjectSerializer(self.project).data
         return data
 
     @property

@@ -1,4 +1,8 @@
 from api.views import BaseView
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from django.utils.translation import ugettext as _
 
 from rest_framework.response import Response
@@ -22,6 +26,47 @@ class DeviceBadgeCountView(BaseView):
     {'token': "Token of device", 'udid': "Udid of device"}
 
     """
+
+    fields = [
+        {
+            "name": "token",
+            "required": True,
+            "description": "Token",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "udid",
+            "required": False,
+            "description": "Udid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "near",
+            "required": False,
+            "description": "Near",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "gcmid",
+            "required": False,
+            "description": "GCMID",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    field_definitions = []
+    for field in fields:
+        field_definitions.append(
+            coreapi.Field(
+                field['name'],
+                required=field['required'],
+                description=field['description'],
+                location="path",
+                schema=field['schema'])
+        )
+
+    schema = ManualSchema(fields=field_definitions)
 
     def post(self, request):
         if not self.user.is_authenticated:
@@ -61,6 +106,46 @@ class DeviceBadgeCountView(BaseView):
 
 
 class ExternalOnDemandNotification(BaseView):
+    fields = [
+        {
+            "name": "url",
+            "required": True,
+            "description": "Notification Url",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "content",
+            "required": False,
+            "description": "Notification Content",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "user",
+            "required": False,
+            "description": "Username",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "network",
+            "required": False,
+            "description": "Network Uid",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    field_definitions = []
+    for field in fields:
+        field_definitions.append(
+            coreapi.Field(
+                field['name'],
+                required=field['required'],
+                description=field['description'],
+                location="path",
+                schema=field['schema'])
+        )
+
+    schema = ManualSchema(fields=field_definitions)
 
     def post(self, request):
         error = {}

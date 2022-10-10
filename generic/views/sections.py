@@ -1,4 +1,8 @@
 import ast
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from django.shortcuts import get_object_or_404
 from django.template.defaultfilters import slugify
 
@@ -18,11 +22,52 @@ from folders.models import ToDoList
 
 class SectionsListView(BaseView):
     """
-    Lists all the inivitations of the user.
+    Lists all the sections of the user.
 
 
     url: alpha/sections/
     """
+
+    fields = [
+        {
+            "name": "order",
+            "required": False,
+            "description": "Order",
+            "schema": coreschema.Integer()
+        },
+        {
+            "name": "project",
+            "required": False,
+            "description": "Project",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "todo",
+            "required": False,
+            "description": "To Do Uid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "name",
+            "required": True,
+            "description": "Name",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "network",
+            "required": True,
+            "description": "Network",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = SectionSerializer
 
@@ -56,6 +101,7 @@ class SectionsListView(BaseView):
             # todo_uids = [i.strip() for i in todo_uids.split(',')]
             todo = ToDo.objects.filter(uid=todo_uid).first()
             section.todo = todo
+            todo.delete_from_cache()
         if project_uid:
             # project_uids = [i.strip() for i in project_uids.split(',')]
             project = Project.objects.filter(uid=project_uid).first()
@@ -77,6 +123,42 @@ class SectionDetailView(BaseView):
 
     url: alpha/sections/<section_uid>/
     """
+
+    fields = [
+        {
+            "name": "contents",
+            "required": False,
+            "description": "contents Eg: [{'content_type': 'todo|project|todolist', 'content_uid': 'uid', 'order': 'order }]",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "project",
+            "required": False,
+            "description": "Project",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "todo",
+            "required": False,
+            "description": "To Do Uid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "name",
+            "required": True,
+            "description": "Name",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = SectionSerializer
 
     def get(self, request, section_uid):
@@ -107,6 +189,7 @@ class SectionDetailView(BaseView):
             # todo_uids = [i.strip() for i in todo_uids.split(',')]
             todo = ToDo.objects.filter(uid=todo_uid).first()
             section.todo = todo
+            todo.delete_from_cache()
         if project_uid:
             # project_uids = [i.strip() for i in project_uids.split(',')]
             project = Project.objects.filter(uid=project_uid).first()
@@ -154,12 +237,20 @@ class SectionDetailView(BaseView):
 
         section.save()
         section.delete_from_cache()
+        if section.todo:
+            section.todo.delete_from_cache()
+        if section.project:
+            section.project.delete_from_cache()
         serializer = SectionSerializer(instance=section, network=self.network, user=self.user)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, section_uid):
 
         section = get_object_or_404(Section, pk=section_uid)
+        if section.todo:
+            section.todo.delete_from_cache()
+        if section.project:
+            section.project.delete_from_cache()
         params = self.request.GET
         if not self.user.is_authenticated:
             raise ErrorPermissions()
@@ -188,6 +279,21 @@ class ToDoSectionListView(BaseView):
 
 
 class SectionContentDetailView(BaseView):
+    fields = [
+        {
+            "name": "uid",
+            "required": False,
+            "description": "Section Uid",
+            "schema": coreschema.String()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     def put(self, request, section_uid, content_type, content_uid):
         data = self.data.copy()
@@ -223,6 +329,10 @@ class SectionContentDetailView(BaseView):
     def delete(self, request, section_uid, content_type, content_uid):
 
         section = get_object_or_404(Section, pk=section_uid)
+        if section.todo:
+            section.todo.delete_from_cache()
+        if section.project:
+            section.project.delete_from_cache()
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         if content_type == 'todo' and ToDo.all_objects.filter(
@@ -250,6 +360,21 @@ class SectionContentDetailView(BaseView):
 
 
 class SectionsOrderView(BaseView):
+    fields = [
+        {
+            "name": "contents",
+            "required": False,
+            "description": "contents Eg: [{'uid': 'uid', 'order': 'order }]",
+            "schema": coreschema.Array()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     def post(self, request):
         data = self.data.copy()
@@ -263,5 +388,9 @@ class SectionsOrderView(BaseView):
                 if Section.objects.filter(uid=item['uid']).exists():
                     section = Section.objects.get(uid=item['uid'])
                     section.order = int(item['order'])
+                    if section.todo:
+                        section.todo.delete_from_cache()
+                    if section.project:
+                        section.project.delete_from_cache()
                     section.save()
         return Response(status=status.HTTP_200_OK)

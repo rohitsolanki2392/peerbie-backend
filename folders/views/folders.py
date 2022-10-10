@@ -1,4 +1,7 @@
 import logging
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 # import ast
 from datetime import datetime
 from itertools import chain
@@ -46,6 +49,58 @@ class FolderListView(BaseView):
     form: folders.forms.FolderForm
 
     """
+
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "collaboration",
+            "required": False,
+            "description": "Collaboration",
+            "schema": coreschema.Boolean()
+        },
+        {
+            "name": "archived",
+            "required": False,
+            "description": "Archived",
+            "schema": coreschema.Boolean()
+        },
+        {
+            "name": "channel",
+            "required": False,
+            "description": "Channel",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "network",
+            "required": True,
+            "description": "Network",
+            "schema": coreschema.String()
+        },
+
+    ]
+    for f in FolderForm().fields:
+        fields.append({
+            "name": f, "required": FolderForm().fields[f].required,
+            "description": FolderForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = FolderListSerializer
 
@@ -237,9 +292,38 @@ class FolderForUserListView(FolderListView):
 
     url: alpha/users/<username>/folders/
 
-    form: folders.forms.FolderForm
-
     """
+
+    fields = [
+        {
+            "name": "follow",
+            "required": True,
+            "description": "Follow",
+            "schema": coreschema.Boolean()
+        },
+        {
+            "name": "archived",
+            "required": False,
+            "description": "Archived",
+            "schema": coreschema.Boolean()
+        },
+
+
+
+    ]
+
+    field_definitions = []
+    for field in fields:
+        field_definitions.append(
+            coreapi.Field(
+                field['name'],
+                required=field['required'],
+                description=field['description'],
+                location="path",
+                schema=field['schema'])
+        )
+
+    schema = ManualSchema(fields=field_definitions)
 
     serializer_class = FolderListSerializer
 
@@ -432,6 +516,29 @@ class FolderContentsView(FolderListView):
     Lists all the contents associated with the folder.
     url: alpha/folders/<folder_uid>/contents/
     """
+
+    fields = [
+        {
+            "name": "content_type",
+            "required": False,
+            "description": "Content Type",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "content_uid",
+            "required": False,
+            "description": "content uid",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+                field['name'],
+                required=field['required'],
+                description=field['description'],
+                location="path",
+                schema=field['schema']) for field in fields])
 
     serializer_class = PostSerializer
 
@@ -656,6 +763,29 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
     url: alpha/networks/<network_uid>/issue_collections/<collection_uid>/
     """
 
+    fields = [
+        {
+            "name": "content_type",
+            "required": False,
+            "description": "Content Type",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "content_uid",
+            "required": False,
+            "description": "content uid",
+            "schema": coreschema.String()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = IssueSerializer
 
     def get(self, request, network_uid, folder_uid):
@@ -828,6 +958,8 @@ class IssueCollectionsContentsView(IssueCollectionsListView):
 
 
 class FoldersListCountView(BaseView):
+
+
     def get(self, request, network_uid):
         if not self.user.is_authenticated:
             raise ErrorPermissions()

@@ -1,4 +1,7 @@
 # from django.core.cache import cache
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 from django.shortcuts import get_object_or_404
 
 from rest_framework.response import Response
@@ -22,6 +25,18 @@ class ParseError(Exception):
 class DepartmentListView(BaseView):
     # Lists all network departments.
 
+    fields = [{
+            "name": f, "required": DepartmentForm().fields[f].required,
+            "description": DepartmentForm().fields[f].help_text,
+            "schema": coreschema.String()} for f in DepartmentForm().fields]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = DepartmentSerializer
 
     def get(self, request, network_uid):
@@ -29,12 +44,6 @@ class DepartmentListView(BaseView):
             network = get_object_or_404(Network, pk=network_uid)
             queryset = network.department.all().order_by('name')
             query = self.request.GET.get('query', None)
-            # if query is None:
-            #     key = '%s_department_qs' % str(network_uid)
-            #     if key in cache:
-            #         queryset = cache.get(key)
-            #     else:
-            #         cache.set(key, queryset)
             if query:
                 queryset = queryset.filter(name__icontains=query)
             return self.paginate(queryset)
@@ -56,11 +65,6 @@ class DepartmentListView(BaseView):
             department.save()
             network.department.add(department)
 
-            # queryset = network.department.all().order_by('name')
-            # key = '%s_department_qs' % str(network_uid)
-            # if key in cache:
-            #     cache.set(key, queryset)
-
             return Response(DepartmentSerializer(instance=department).data, status=status.HTTP_201_CREATED)
         else:
             raise ErrorBadRequest(form.errors)
@@ -73,6 +77,12 @@ class NetworkServiceView(BaseView):
     url: alpha/networks/<network_uid>/services/<slug>/
 
     """
+    schema = ManualSchema(fields=[coreapi.Field(
+        'roles',
+        required=True,
+        description='Roles seperated by comma',
+        location="path",
+        schema=coreschema.String())])
 
     def put(self, request, network_uid, slug):
 
@@ -120,6 +130,12 @@ class NetworkRoleView(BaseView):
     url: alpha/networks/<network_uid>/roles/<slug>/
 
     """
+    schema = ManualSchema(fields=[coreapi.Field(
+        'roles',
+        required=True,
+        description='Roles seperated by comma',
+        location="path",
+        schema=coreschema.String())])
 
     def put(self, request, network_uid, slug):
 

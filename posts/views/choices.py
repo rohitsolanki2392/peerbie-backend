@@ -1,4 +1,7 @@
 import logging
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
 
 from django.shortcuts import get_object_or_404
 
@@ -24,6 +27,19 @@ class ChoiceForPostListView(BaseView):
     form: questions.forms.ChoiceForm
 
     """
+    fields = []
+    for f in ChoiceForm().fields:
+        fields.append({
+            "name": f, "required": ChoiceForm().fields[f].required,
+            "description": ChoiceForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
     serializer_class = ChoiceSerializer
 
     def get(self, request, post_uid):
@@ -76,6 +92,20 @@ class ChoiceForPostDetailView(BaseView):
     form: questions.forms.ChoiceChangeForm
 
     """
+    fields = []
+    for f in ChoiceChangeForm().fields:
+        fields.append({
+            "name": f, "required": ChoiceChangeForm().fields[f].required,
+            "description": ChoiceChangeForm().fields[f].help_text,
+            "schema": coreschema.String()})
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
     serializer_class = ChoiceSerializer
 
     def check_resource_ownership(self, post):

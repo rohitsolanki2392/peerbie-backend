@@ -1953,6 +1953,8 @@ class ActiveMembersListView(BaseView):
                     end_time__isnull=True, start_time__date=datetime.now().date(),
                     user=self.user).first()
             else:
+                if self.data.get('end'):
+                    raise ErrorBadRequest("User had not done start day")
                 user_log = UserActivityLog(
                     post=None,
                     network=network, user=self.user)
@@ -1994,6 +1996,8 @@ class ActiveMembersListView(BaseView):
                     end_time__isnull=True, start_time__date=datetime.now().date(),
                     user=self.user).first()
             else:
+                if self.data.get('end'):
+                    raise ErrorBadRequest("User had not done start day")
                 user_log = UserActivityLog(
                     post=None,
                     network=network, user=self.user)
@@ -2070,6 +2074,8 @@ class ActiveMembersListView(BaseView):
                         end_time__isnull=True, start_time__date=datetime.now().date(),
                         user=self.user).first()
                 else:
+                    if self.data.get('end'):
+                        raise ErrorBadRequest("User had not done start day")
                     user_log = UserActivityLog(
                         post=post,
                         network=network, user=self.user)

@@ -251,9 +251,9 @@ class ActivityLog(models.Model, CacheableMixin):
         log.activity_type = cls.ActivityType.from_slug(type_slug)
         if log.activity_type == cls.ActivityType.END_DAY.value:
             queryset = ToDo.objects.filter(
-                network=member.network, status=ToDo.Status.CLOSED.value, closed_date=date.today()).filter(
+                network=member.network, status=ToDo.Status.CLOSED.value, closed_date__date=date.today()).filter(
                 Q(user=member.user) | Q(assignee=member.user)).exclude(
-                ~Q(assignee=member.user) & Q(assignee__isnull=False))
+                ~Q(assignee=member.user) & Q(assignee__isnull=False)) | ToDo.objects.filter(uid__in=log.tasks_uids)
             for todo in queryset:
                 if str(todo.uid) not in log.tasks_uids:
                     log.tasks_uids.append(str(todo.uid))

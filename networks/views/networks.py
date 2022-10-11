@@ -3149,20 +3149,20 @@ class UserDailyMessageListView(BaseView):
             message = _("Well done with 2 hours continuous work. \
             It is time to take a 5 min break and stretch those legs!")
             slug = 'take-a-break'
-            body = {
-                "type": "custom-message", "message": message,
-                "slug": slug,
-                "video_url": [
-                    "https://www.youtube.com/watch?v=inpok4MKVLM",
-                    "https://www.youtube.com/watch?v=tzIJfCMBBRs",
-                    "https://www.youtube.com/watch?v=NMBuSMxrSaY",
-                    "https://www.youtube.com/watch?v=xRH1To_xyr8",
-                    "https://www.youtube.com/watch?v=drpNPMPqdtI",
-                    "https://youtu.be/o7Ob4TDI2WE",
-                    "https://www.youtube.com/watch?v=MTU4iCDntjs",
-                    "https://youtu.be/6fnLKyRJsrs",
-                    "https://www.youtube.com/watch?v=hLXQXbXsZdI",
-                    "https://www.youtube.com/watch?v=nFIfv-jIgbI"
+                body = {
+                    "type": "custom-message", "message": message,
+                    "slug": slug,
+                    "video_url": [
+                        "https://www.youtube.com/watch?v=inpok4MKVLM",
+                        "https://www.youtube.com/watch?v=tzIJfCMBBRs",
+                        "https://www.youtube.com/watch?v=NMBuSMxrSaY",
+                        "https://www.youtube.com/watch?v=xRH1To_xyr8",
+                        "https://www.youtube.com/watch?v=drpNPMPqdtI",
+                        "https://youtu.be/o7Ob4TDI2WE",
+                        "https://www.youtube.com/watch?v=MTU4iCDntjs",
+                        "https://youtu.be/6fnLKyRJsrs",
+                        "https://www.youtube.com/watch?v=hLXQXbXsZdI",
+                        "https://www.youtube.com/watch?v=nFIfv-jIgbI"
                 ],}
         if not Post.objects.filter(
                 author=user, network=network, type=Post.Types.EVENT.value, category__slug='focus-time',

@@ -3139,6 +3139,7 @@ class UserDailyMessageListView(BaseView):
                 "task_uid": task_uid,
                 "message2": "",
                 "slug": slug}
+            return JsonResponse({"data": body}, status=200)
 
         if ToDo.objects.filter(
                 status=ToDo.Status.CLOSED.value,
@@ -3146,30 +3147,29 @@ class UserDailyMessageListView(BaseView):
                 network=network).filter(
                 Q(user=user) | Q(assignee=user)).exclude(
                 ~Q(assignee=user) & Q(assignee__isnull=False)).exists():
-            message = _("Well done with 2 hours continuous work. \
-            It is time to take a 5 min break and stretch those legs!")
+            message = _("Well done with 2 hours continuous work. It is time to take a 5 min break and stretch those legs!")
             slug = 'take-a-break'
-                body = {
-                    "type": "custom-message", "message": message,
-                    "slug": slug,
-                    "video_url": [
-                        "https://www.youtube.com/watch?v=inpok4MKVLM",
-                        "https://www.youtube.com/watch?v=tzIJfCMBBRs",
-                        "https://www.youtube.com/watch?v=NMBuSMxrSaY",
-                        "https://www.youtube.com/watch?v=xRH1To_xyr8",
-                        "https://www.youtube.com/watch?v=drpNPMPqdtI",
-                        "https://youtu.be/o7Ob4TDI2WE",
-                        "https://www.youtube.com/watch?v=MTU4iCDntjs",
-                        "https://youtu.be/6fnLKyRJsrs",
-                        "https://www.youtube.com/watch?v=hLXQXbXsZdI",
-                        "https://www.youtube.com/watch?v=nFIfv-jIgbI"
-                ],}
+            body = {
+                "type": "custom-message", "message": message,
+                "slug": slug,
+                "video_url": [
+                    "https://www.youtube.com/watch?v=inpok4MKVLM",
+                    "https://www.youtube.com/watch?v=tzIJfCMBBRs",
+                    "https://www.youtube.com/watch?v=NMBuSMxrSaY",
+                    "https://www.youtube.com/watch?v=xRH1To_xyr8",
+                    "https://www.youtube.com/watch?v=drpNPMPqdtI",
+                    "https://youtu.be/o7Ob4TDI2WE",
+                    "https://www.youtube.com/watch?v=MTU4iCDntjs",
+                    "https://youtu.be/6fnLKyRJsrs",
+                    "https://www.youtube.com/watch?v=hLXQXbXsZdI",
+                    "https://www.youtube.com/watch?v=nFIfv-jIgbI"
+            ]}
+
+            return JsonResponse({"data": body}, status=200)
         if not Post.objects.filter(
                 author=user, network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
                 created__date=datetime.now().date()).exists():
-            message = _("You can set your daily focus time up to 2 hours per day. \
-            Your notifications will be silenced during that time frame!")
-
+            message = _("You can set your daily focus time up to 2 hours per day. Your notifications will be silenced during that time frame!")
             slug = 'focus-time'
             body = {
                 "type": "custom-message", "message": message,
@@ -3178,6 +3178,7 @@ class UserDailyMessageListView(BaseView):
                 "message2": "",
                 "slug": slug,
                 "networkId": str(network_uid)}
+            return JsonResponse({"data": body}, status=200)
 
         if UserActivityLog.objects.filter(
                 user=user, network=network,end_time__range=[datetime.now() - timedelta(minutes=10), datetime.now()]).exists():
@@ -3199,6 +3200,7 @@ class UserDailyMessageListView(BaseView):
                     "https://www.youtube.com/watch?v=QtE00VP4W3Y",
                 ],
                 "networkId": str(network_uid)}
+            return JsonResponse({"data": body}, status=200)
         if UserActivityLog.objects.filter(
                 user=user, network=network,
                 end_time__isnull=True,
@@ -3209,13 +3211,13 @@ class UserDailyMessageListView(BaseView):
             body = {
                 "type": "custom-message", "message": message,
                 "slug": slug}
+            return JsonResponse({"data": body}, status=200)
 
         if member.manager and not Post.objects.filter(
                 author=user, network=network, type=Post.Types.EVENT.value,
                 category__slug='events', starts__range=[datetime.now(), datetime.now() + timedelta(days=15)],
                 custom_privacy__icontains=member.manager.user_id).exists():
-            message = _("Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. \
-            Would you like to set one up? ") % {
+            message = _("Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. Would you like to set one up? ") % {
                 "manager": member.manager.user.profile.get_full_name
             }
 
@@ -3227,6 +3229,7 @@ class UserDailyMessageListView(BaseView):
                 "message2": "",
                 "slug": slug,
                 "networkId": str(network_uid)}
+            return JsonResponse({"data": body}, status=200)
 
         if Member.objects.filter(manager=member).exists():
             created_date = datetime.now()
@@ -3238,8 +3241,7 @@ class UserDailyMessageListView(BaseView):
             if not Post.objects.filter(
                     author=user, network=network, type=Post.Types.EVENT.value,
                     category__slug='no-meeting', created__range=[start_of_week, end_of_week]).exists():
-                message = _("Would you like to setup a 'No Meeting' day this week? \
-                Your team's calendar will be blocked for an entire day once per week. ")
+                message = _("Would you like to setup a 'No Meeting' day this week? Your team's calendar will be blocked for an entire day once per week. ")
 
                 slug = 'no-meeting'
                 body = {
@@ -3255,13 +3257,12 @@ class UserDailyMessageListView(BaseView):
                 users_list += user_log.user.profile.get_full_name + ", "
             users_list = users_list.strip(", ")
             if users_list:
-                message = _("Your team is working hard today. %(user)s worked already more than 10 hours. \
-                Would you like to praise them? ") % {"user": users_list}
+                message = _("Your team is working hard today. %(user)s worked already more than 10 hours. Would you like to praise them? ") % {"user": users_list}
 
                 slug = 'praise'
                 body = {
                     "type": "custom-message", "message": message,
-                    "slug": slug,}
+                    "slug": slug}
         return JsonResponse({"data": body}, status=200)
 
 

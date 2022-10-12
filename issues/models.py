@@ -1185,6 +1185,9 @@ class ToDo(models.Model, CacheableMixin):
     start_time = models.DateTimeField(null=True, blank=True)
     paused_time = models.DurationField(null=True, blank=True)
     outcome = models.IntegerField(choices=OutcomeTypes.as_user_friendly(), default=OutcomeTypes.NONE.value)
+    from_time = models.DateTimeField(null=True, blank=True)
+    to_time = models.DateTimeField(null=True, blank=True)
+
 
     class Meta:
         indexes = [models.Index(fields=['network'])]
@@ -1409,6 +1412,8 @@ class ToDo(models.Model, CacheableMixin):
                     hour = starts.split(":")[0]
             if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
                 one_off = one_off.replace(hour=int(hour), minute=int(minute), second=0) + timedelta(days=1)
+                self.from_time = one_off.replace(hour=0, minute=0, second=0)
+                self.to_time = one_off.replace(hour=23, minute=59, second=59)
             elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
                 start_week = settings.get('week_start', 'Monday')
                 week_day = list(calendar.day_name).index(start_week.capitalize())
@@ -1417,6 +1422,8 @@ class ToDo(models.Model, CacheableMixin):
                     self.one_off = one_off
                 else:
                     one_off = self.next_weekday(one_off, week_day).replace(hour=int(hour), minute=0, second=0)
+                self.from_time = one_off.replace(hour=0, minute=0, second=0)
+                self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(weeks=1)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get('month_start', '1')
                 if self.one_off:
@@ -1425,6 +1432,8 @@ class ToDo(models.Model, CacheableMixin):
                 else:
                     one_off = one_off.replace(
                         day=int(month_start), hour=int(hour), minute=0, second=0) + relativedelta(months=1)
+                self.from_time = one_off.replace(hour=0, minute=0, second=0)
+                self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(months=1)
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
                 if self.one_off:
                     one_off = self.one_off.replace(year=self.one_off.year + 1)
@@ -1432,9 +1441,41 @@ class ToDo(models.Model, CacheableMixin):
                 else:
                     one_off = one_off.replace(
                         day=int(1), hour=int(hour), minute=0, second=0) + relativedelta(years=1, month=1)
+                self.from_time = one_off.replace(hour=0, minute=0, second=0)
+                self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(years=1)
+            else:
+                one_off = self.one_off if self.one_off else self.created
+                self.from_time = one_off.replace(hour=0, minute=0, second=0)
+                self.to_time = one_off.replace(hour=23, minute=59, second=59)
             self.repeat_time = one_off
             self.already_repeated = False
+        if self.start_time:
+            self.start_time = self.start_time.replace(year=one_off.year, month=one_off.month, day=one_off.day)
+        if self.estimated_time:
+            self.estimated_time = self.estimated_time.replace(year=one_off.year, month=one_off.month, day=one_off.day)
+
         return self
+
+    @property
+    def set_from_and_to_dates(self):
+        one_off = self.one_off if self.one_off else self.created
+        if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
+            self.from_time = one_off.replace(hour=0, minute=0, second=0)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59)
+        elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
+            self.from_time = one_off.replace(hour=0, minute=0, second=0)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(weeks=1)
+        elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
+            self.from_time = one_off.replace(hour=0, minute=0, second=0)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(months=1)
+        elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
+            self.from_time = one_off.replace(hour=0, minute=0, second=0)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(years=1)
+        else:
+            self.from_time = one_off.replace(hour=0, minute=0, second=0)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59)
+        print("one_off: %s, from_time: %s, to_time: %s" % (one_off, self.from_time, self.to_time))
+        self.save()
 
     @property
     @cached

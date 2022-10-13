@@ -2837,7 +2837,18 @@ class UserDailyMessageListView(BaseView):
                         "type": "custom-message",
                         "message": "Well done with 2 hours continuous work. It is time to take a 5 min break and stretch those legs!",
                         "slug": "take-a-break",
-                        "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",
+                        "video_url": [
+                            "https://www.youtube.com/watch?v=inpok4MKVLM",
+                            "https://www.youtube.com/watch?v=tzIJfCMBBRs",
+                            "https://www.youtube.com/watch?v=NMBuSMxrSaY",
+                            "https://www.youtube.com/watch?v=xRH1To_xyr8",
+                            "https://www.youtube.com/watch?v=drpNPMPqdtI",
+                            "https://youtu.be/o7Ob4TDI2WE",
+                            "https://www.youtube.com/watch?v=MTU4iCDntjs",
+                            "https://youtu.be/6fnLKyRJsrs",
+                            "https://www.youtube.com/watch?v=hLXQXbXsZdI",
+                            "https://www.youtube.com/watch?v=nFIfv-jIgbI"
+                        ],
                     }
                 If user had not set up focus time already:
                     {
@@ -2850,7 +2861,14 @@ class UserDailyMessageListView(BaseView):
                         "type": "custom-message",
                         "message": "Meditation time after a good day at work! Click below!",
                         "slug": "meditation",
-                        "video_url": "https://www.youtube.com/watch?v=inpok4MKVLM",
+                        "video_url": [
+                            "https://www.youtube.com/watch?v=inpok4MKVLM",
+                            "https://www.youtube.com/watch?v=syx3a1_LeFo",
+                            "https://www.youtube.com/watch?v=sG7DBA-mgFY",
+                            "https://www.youtube.com/watch?v=UV3TQViKSck",
+                            "https://www.youtube.com/watch?v=p7Rfz3M0hIo",
+                            "https://www.youtube.com/watch?v=QtE00VP4W3Y",
+                        ]
                     }
                 If user is already been working for more than 9 hours:
                     {

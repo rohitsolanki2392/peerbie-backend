@@ -47,6 +47,11 @@ class Command(BaseCommand):
         get_lock("create_repeated_todos")
 
         for todo in ToDo.objects.filter(
+                repeat_freequency__in=[
+                    ToDo.RepeatFreequency.DAILY.value,
+                    ToDo.RepeatFreequency.WEEKLY.value,
+                    ToDo.RepeatFreequency.MONTHLY.value,
+                    ToDo.RepeatFreequency.YEARLY.value],
                 already_repeated=False, repeat_time__isnull=False,
                 repeat_time__lt=datetime.now()):
 

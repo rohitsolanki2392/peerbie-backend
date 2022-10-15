@@ -1474,7 +1474,7 @@ class ToDo(models.Model, CacheableMixin):
         else:
             self.from_time = one_off.replace(hour=0, minute=0, second=0)
             self.to_time = one_off.replace(hour=23, minute=59, second=59)
-        print("one_off: %s, from_time: %s, to_time: %s" % (one_off, self.from_time, self.to_time))
+        # print("one_off: %s, from_time: %s, to_time: %s" % (one_off, self.from_time, self.to_time))
         self.save()
 
     @property
@@ -1762,6 +1762,8 @@ class ToDo(models.Model, CacheableMixin):
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
         super(ToDo, self).save(*args, **kwargs)
+        if not self.from_time:
+            self.set_from_and_to_dates
         self.save_visible_users()
         if self.folder:
             self.folder.delete_from_cache()

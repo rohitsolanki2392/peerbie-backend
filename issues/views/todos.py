@@ -11,6 +11,7 @@ from itertools import chain
 from datetime import datetime, timedelta, date
 import dateutil.parser as dparser
 from django.db.models.functions.datetime import TruncDay
+from django.db.models import DateField, F, Value, Q
 from dateutil.relativedelta import relativedelta
 from django.db.models.aggregates import Count
 # from decimal import Decimal
@@ -22,7 +23,6 @@ from django.utils.translation import ugettext as _
 from django.shortcuts import get_object_or_404
 from django.http import JsonResponse
 from django.contrib.auth.models import User
-from django.db.models import Q
 from django.contrib.contenttypes.models import ContentType
 # from django.contrib.gis.geos import Point
 
@@ -222,11 +222,10 @@ class ToDoListView(BaseView):
         params = self.request.GET
         sorting = False
         filter_conditions = []
+        annotation = {}
         if params.get('type', None):
             filter_name = params.get('type', None)
             filter_conditions.append(Q(type=ToDo.Types.from_slug(filter_name)))
-
-            # queryset = queryset.filter(type=ToDo.Types.from_slug(filter_name))
 
         # Fulltext filter
         if params.get('query', ''):
@@ -237,10 +236,6 @@ class ToDoListView(BaseView):
                 Q(description__icontains=query) |
                 Q(tags__name__icontains=query))
 
-            # queryset = queryset.filter(
-            #     Q(title__icontains=query) |
-            #     Q(description__icontains=query) |
-            #     Q(tags__name__icontains=query))
         if params.get('active_filter', ''):
             filter_conditions.append(
                 Q(status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
@@ -253,105 +248,92 @@ class ToDoListView(BaseView):
         channel = params.get('channel', None)
         if channel:
             filter_conditions.append(Q(channel_id=channel))
-            # queryset = queryset.filter(channel_id=channel)
         if 'today' in params:
             filter_conditions.append(Q(status=ToDo.Status.CLOSED.value, closed_date__date=datetime.now().date()))
-
-            # queryset = queryset.filter(closed_date__date=datetime.now().date(), status=ToDo.Status.CLOSED.value)
         if 'past' in params:
             today = date.today()
-            weekday = today.weekday()
-            start_delta = timedelta(days=weekday, weeks=1)
-            start_of_week = today - start_delta
-            end_of_week = start_of_week + timedelta(days=5)
-
-            end_of_month = today - timedelta(days=today.day)
-            filter_conditions.append(
-                Q(status=ToDo.Status.OPEN.value) &
-                Q(repeat_cycle=ToDo.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
-                Q(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
-                Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
-                Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
-            # queryset = queryset.filter(status=ToDo.Status.OPEN.value).filter(
+            # weekday = today.weekday()
+            # start_delta = timedelta(days=weekday, weeks=1)
+            # start_of_week = today - start_delta
+            # end_of_week = start_of_week + timedelta(days=5)
+            #
+            # end_of_month = today - timedelta(days=today.day)
+            # filter_conditions.append(
+            #     Q(status=ToDo.Status.OPEN.value) &
             #     Q(repeat_cycle=ToDo.RepeatCycles.DAILY.value, created__date__lt=datetime.now().date()) |
             #     Q(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
             #     Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
             #     Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
+            filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(mydate__range=(F('from_time'), F('to_time'))))
+            annotation["mydate"] = Value(today, output_field=DateField())
 
         if 'open' in params:
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value))
 
-            # queryset = queryset.filter(status=ToDo.Status.OPEN.value)
         if 'priority' in params:
             priority = params.get('priority')
             filter_conditions.append(Q(priority=ToDo.PriorityType.from_slug(priority)))
 
-            # queryset = queryset.filter(priority=ToDo.PriorityType.from_slug(priority))
-
         if 'assigned' in params:
             filter_conditions.append(Q(assignee=self.user))
 
-            # queryset = queryset.filter(assignee=self.user)
         if 'closedDate' in params:
             closed_date = dparser.parse(params.get('closedDate'), fuzzy=True)
             filter_conditions.append(Q(closed_date__date=closed_date.date()))
-            # queryset = queryset.filter(closed_date__date=closed_date.date())
+
         if 'completed' in params:
             filter_conditions.append(Q(closed_date__isnull=False))
 
-            # queryset = queryset.filter(closed_date__isnull=False)
         if 'project' in params:
             filter_conditions.append(Q(project__slug=params.get('project')))
 
-            # queryset = queryset.filter(project__slug=params.get('project'))
         if 'assigned_user' in params:
             filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
-
-            # queryset = queryset.filter(assignee__username=params.get('assigned_user'))
 
         if 'status' in params:
             status = params.get('status')
             filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
 
-            # queryset = queryset.filter(status=ToDow.Status.from_slug(status))
-
         if 'date' in params:
             sorting = True
-            created_date = dparser.parse(params.get('date'), fuzzy=True)
-            end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-            start_of_month = created_date + relativedelta(day=1)
-
-            weekday = created_date.weekday()
-            start_delta = timedelta(days=weekday)
-            start_of_week = created_date - start_delta
-            end_of_week = start_of_week + timedelta(days=5)
-            filter_conditions.append(
-                Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-                Q(open_date__range=[start_of_month, end_of_month],
-                  repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            created_date = dparser.parse(params.get('date'), fuzzy=True).date()
+            # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+            # start_of_month = created_date + relativedelta(day=1)
+            #
+            # weekday = created_date.weekday()
+            # start_delta = timedelta(days=weekday)
+            # start_of_week = created_date - start_delta
+            # end_of_week = start_of_week + timedelta(days=5)
+            # filter_conditions.append(
+            #     Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            #     Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            #     Q(open_date__range=[start_of_month, end_of_month],
+            #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+            annotation["mydate"] = Value(created_date, output_field=DateField())
+            queryset = queryset.annotate(**annotation).filter(mydate__range=(F('from_time'), F('to_time')))
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
 
         if 'this_week' in params:
             sorting = True
             created_date = date.today()
-            end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-            start_of_month = created_date + relativedelta(day=1)
-
-            weekday = created_date.weekday()
-            start_delta = timedelta(days=weekday)
-            start_of_week = created_date - start_delta
-            end_of_week = start_of_week + timedelta(days=5)
-            filter_conditions.append(
-                Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-                Q(open_date__range=[start_of_month, end_of_month],
-                  repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+            # start_of_month = created_date + relativedelta(day=1)
+            #
+            # weekday = created_date.weekday()
+            # start_delta = timedelta(days=weekday)
+            # start_of_week = created_date - start_delta
+            # end_of_week = start_of_week + timedelta(days=5)
+            # filter_conditions.append(
+            #     Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            #     Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            #     Q(open_date__range=[start_of_month, end_of_month],
+            #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+            # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            annotation["mydate"] = Value(created_date, output_field=DateField())
+            queryset = queryset.annotate(**annotation).filter(mydate__range=(F('from_time'), F('to_time')))
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
 
@@ -359,20 +341,22 @@ class ToDoListView(BaseView):
             sorting = True
             today = date.today()
             created_date = today + timedelta(7 - today.isoweekday())
-            end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-            start_of_month = created_date + relativedelta(day=1)
-
-            weekday = created_date.weekday()
-            start_delta = timedelta(days=weekday)
-            start_of_week = created_date - start_delta
-            end_of_week = start_of_week + timedelta(days=5)
-            filter_conditions.append(
-                Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-                Q(open_date__range=[start_of_month, end_of_month],
-                  repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+            # start_of_month = created_date + relativedelta(day=1)
+            #
+            # weekday = created_date.weekday()
+            # start_delta = timedelta(days=weekday)
+            # start_of_week = created_date - start_delta
+            # end_of_week = start_of_week + timedelta(days=5)
+            # filter_conditions.append(
+            #     Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            #     Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            #     Q(open_date__range=[start_of_month, end_of_month],
+            #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+            # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            annotation["mydate"] = Value(created_date, output_field=DateField())
+            queryset = queryset.annotate(**annotation).filter(mydate__range=(F('from_time'), F('to_time')))
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
         if 'closed' in params:
@@ -405,7 +389,11 @@ class ToDoListView(BaseView):
             elif closed == 'All Time':
                 filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
                 # queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
-        queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+        if annotation:
+            queryset = queryset.annotate(**annotation).filter(
+                reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+        else:
+            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
 
         if 'reminder' in params:
             uids = Reminder.objects.filter(
@@ -807,7 +795,6 @@ class ToDoDetailView(ToDoListView):
         location="path",
         schema=field['schema']) for field in fields])
 
-
     serializer_class = ToDoSerializer
 
     def get(self, request, todo_uid):
@@ -894,7 +881,7 @@ class ToDoDetailView(ToDoListView):
             else:
                 assigned_user = User.objects.filter(username=data.get('assigned_user')).first()
         if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
-                raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
+            raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
         if 'member' in data and not Member.objects.filter(uid=data.get('member')).exists():
             raise ErrorBadRequest(_("'%s' is not a valid member uid") % data.get('member'))
         if attachment_type:
@@ -1399,21 +1386,22 @@ class ToDoCountForDatesView(CountForDatesMixin):
         todolist = get_object_or_404(todolists, pk=todolist_uid)
 
         tasks = ToDo.objects.filter(folder=todolist, status=ToDo.Status.OPEN.value)
-        daily_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.DAILY.value,
+
+        daily_tasks = tasks.filter(repeat_freequency__in=[ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.value],
                                    created__date__range=[from_date, end_date]).annotate(
             date=TruncDay('created')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
-        one_off_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
+        one_off_tasks = tasks.filter(repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value,
                                      one_off__date__range=[from_date, end_date]).annotate(
             date=TruncDay('one_off')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
 
-        monthly_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value,
-                                     open_date__date__range=[from_date, end_date]).annotate(
+        monthly_tasks = tasks.filter(repeat_freequency=ToDo.RepeatCycles.MONTHLY.value,
+                                     open_date__month__in=[from_date.month, end_date.month]).annotate(
             date=TruncDay('open_date')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
-        weekly_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value,
-                                    open_date__date__range=[from_date, end_date]).annotate(
+        weekly_tasks = tasks.filter(repeat_freequency=ToDo.RepeatCycles.WEEKLY.value,
+                                    open_date__year__in=[from_date.year, end_date.year]).annotate(
             date=TruncDay('open_date')).values("date").annotate(
             created_count=Count('uid')).order_by("-date")
 
@@ -1494,20 +1482,23 @@ class ProjectToDoCountForDatesView(CountForDatesMixin):
                 raise ErrorBadRequest("Status must be in {0}".format(",".join(ToDo.Status.as_slugs())))
             from_date, end_date = self.get_dates(request)
             tasks = ToDo.objects.filter(project=project, status=issue_status)
-            daily_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.DAILY.value,
-                                       created__date__range=[from_date, end_date]).annotate(
+            daily_tasks = tasks.filter(
+                repeat_freequency__in=[
+                    ToDo.RepeatCycles.DAILY.value,
+                    ToDo.RepeatCycles.NONE.value],
+                created__date__range=[from_date, end_date]).annotate(
                 date=TruncDay('created')).values("date").annotate(
                 created_count=Count('uid')).order_by("-date")
-            one_off_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value,
+            one_off_tasks = tasks.filter(repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value,
                                          one_off__date__range=[from_date, end_date]).annotate(
                 date=TruncDay('one_off')).values("date").annotate(
                 created_count=Count('uid')).order_by("-date")
-            monthly_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value,
-                                         open_date__date__range=[from_date, end_date]).annotate(
+            monthly_tasks = tasks.filter(repeat_freequency=ToDo.RepeatCycles.MONTHLY.value,
+                                         open_date__month__in=[from_date.month, end_date.month]).annotate(
                 date=TruncDay('open_date')).values("date").annotate(
                 created_count=Count('uid')).order_by("-date")
-            weekly_tasks = tasks.filter(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value,
-                                        open_date__date__range=[from_date, end_date]).annotate(
+            weekly_tasks = tasks.filter(repeat_freequency=ToDo.RepeatCycles.WEEKLY.value,
+                                        open_date__year__in=[from_date.year, end_date.year]).annotate(
                 date=TruncDay('open_date')).values("date").annotate(
                 created_count=Count('uid')).order_by("-date")
 
@@ -1728,11 +1719,16 @@ class ToDoCountsForStartDay(BaseView):
         end_of_week = start_of_week + timedelta(days=5)
 
         current_tasks = queryset.filter(
-            Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-            Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-            Q(open_date__range=[start_of_month, end_of_month],
-              repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-            Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)).count()
+            Q(created__date=created_date.date(), repeat_freequency__in=[
+                ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.value]) |
+            Q(one_off__date=created_date.date(), repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value) |
+            Q(open_date__month__range=[start_of_month.month, end_of_month.month],
+              repeat_freequency=ToDo.RepeatCycles.MONTHLY.value) |
+            Q(open_date__range=[start_of_week, end_of_week], repeat_freequency=ToDo.RepeatCycles.WEEKLY.value)).count()
+
+        # current_tasks = queryset.annotate(
+        #     mydate=Value(date.today(), output_field=DateField())).filter(
+        #     mydate__range=(F('from_time'), F('to_time'))).count()
 
         last_month_end = start_of_month - timedelta(days=1)
         last_month_start = last_month_end.replace(day=1)
@@ -1741,12 +1737,13 @@ class ToDoCountsForStartDay(BaseView):
         end_of_last_week = start_of_last_week + timedelta(days=5)
 
         past_tasks = queryset.filter(
-            Q(created__date__lt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-            Q(one_off__date__lt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-            Q(open_date__range=[last_month_start, last_month_end],
-              repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            Q(created__date__lt=created_date.date(), repeat_freequency__in=[
+                ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.value]) |
+            Q(one_off__date__lt=created_date.date(), repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value) |
+            Q(open_date__month__range=[last_month_start.month, last_month_end.month],
+              repeat_freequency=ToDo.RepeatCycles.MONTHLY.value) |
             Q(open_date__range=[start_of_last_week, end_of_last_week],
-              repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)).count()
+              repeat_freequency=ToDo.RepeatCycles.WEEKLY.value)).count()
 
         start_of_next_month = end_of_month + timedelta(days=1)
         end_of_next_month = start_of_next_month + relativedelta(day=1, months=+1, days=-1)
@@ -1755,12 +1752,13 @@ class ToDoCountsForStartDay(BaseView):
         end_of_next_week = start_of_next_week + timedelta(days=5)
 
         future_tasks = queryset.filter(
-            Q(created__date__gt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-            Q(one_off__date__gt=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-            Q(open_date__range=[start_of_next_month, end_of_next_month],
-              repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            Q(created__date__gt=created_date.date(), repeat_freequency__in=[
+                ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.valu]) |
+            Q(one_off__date__gt=created_date.date(), repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value) |
+            Q(open_date__month__range=[start_of_next_month.month, end_of_next_month.month],
+              repeat_freequency=ToDo.RepeatCycles.MONTHLY.value) |
             Q(open_date__range=[start_of_next_week, end_of_next_week],
-              repeat_cycle=ToDo.RepeatCycles.WEEKLY.value)).count()
+              repeat_freequency=ToDo.RepeatCycles.WEEKLY.value)).count()
 
         return Response({"past": past_tasks,
                          "today": current_tasks,

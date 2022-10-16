@@ -222,7 +222,6 @@ class ToDoListView(BaseView):
         params = self.request.GET
         sorting = False
         filter_conditions = []
-        annotation = {}
         if params.get('type', None):
             filter_name = params.get('type', None)
             filter_conditions.append(Q(type=ToDo.Types.from_slug(filter_name)))
@@ -264,8 +263,8 @@ class ToDoListView(BaseView):
             #     Q(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
             #     Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
             #     Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
-            filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(mydate__range=(F('from_time'), F('to_time'))))
-            annotation["mydate"] = Value(today, output_field=DateField())
+            filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(
+                from_time__date__gte=today, to_time__date__lte=today))
 
         if 'open' in params:
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value))
@@ -310,8 +309,7 @@ class ToDoListView(BaseView):
             #     Q(open_date__range=[start_of_month, end_of_month],
             #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
             #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-            annotation["mydate"] = Value(created_date, output_field=DateField())
-            queryset = queryset.annotate(**annotation).filter(mydate__range=(F('from_time'), F('to_time')))
+            queryset = queryset.filter(from_time__date__gte=created_date, to_time__date__lte=created_date)
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
 
@@ -332,8 +330,8 @@ class ToDoListView(BaseView):
             #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
             #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
             # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            annotation["mydate"] = Value(created_date, output_field=DateField())
-            queryset = queryset.annotate(**annotation).filter(mydate__range=(F('from_time'), F('to_time')))
+
+            queryset = queryset.filter(from_time__date__gte=created_date, to_time__date__lte=created_date)
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
 
@@ -355,9 +353,9 @@ class ToDoListView(BaseView):
             #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
             #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
             # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            annotation["mydate"] = Value(created_date, output_field=DateField())
-            queryset = queryset.annotate(**annotation).filter(mydate__range=(F('from_time'), F('to_time')))
+            queryset = queryset.filter(from_time__date__gte=created_date, to_time__date__lte=created_date)
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
+
             return queryset
         if 'closed' in params:
             closed = params.get('closed')
@@ -389,11 +387,7 @@ class ToDoListView(BaseView):
             elif closed == 'All Time':
                 filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
                 # queryset = queryset.filter(status=ToDo.Status.CLOSED.value)
-        if annotation:
-            queryset = queryset.annotate(**annotation).filter(
-                reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-        else:
-            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+        queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
 
         if 'reminder' in params:
             uids = Reminder.objects.filter(

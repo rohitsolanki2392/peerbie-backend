@@ -727,8 +727,8 @@ class ToDoListCountsForUserListView(BaseView):
             assignee=self.user, network=network, created__gte=three_months)
         parent_uids = sub_tasks.values_list('content_uid', flat=True)
         uids = chain(parent_uids, todo_queryset.values_list('uid', flat=True))
-        queryset = ToDo.objects.filter(network=network, uid__in=uids)
-        todo_queryset = todo_queryset | queryset
+        sub_tasks = ToDo.objects.filter(network=network, uid__in=uids)
+        todo_queryset = todo_queryset | sub_tasks
 
         todo_queryset = todo_queryset.filter(
             Q(folder__archived=archived) |

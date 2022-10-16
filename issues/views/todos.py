@@ -1753,7 +1753,7 @@ class ToDoCountsForStartDay(BaseView):
 
         future_tasks = queryset.filter(
             Q(created__date__gt=created_date.date(), repeat_freequency__in=[
-                ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.valu]) |
+                ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.value]) |
             Q(one_off__date__gt=created_date.date(), repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value) |
             Q(open_date__month__range=[start_of_next_month.month, end_of_next_month.month],
               repeat_freequency=ToDo.RepeatCycles.MONTHLY.value) |

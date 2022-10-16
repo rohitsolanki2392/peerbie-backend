@@ -1094,7 +1094,7 @@ class ToDoForUserListView(ToDoListView):
 
         if 'assigned' in params:
             sub_tasks = ToDo.sub_tasks.filter(
-                assignee=self.user, network=network)
+                assignee=self.user, network=network, created__gte=three_months)
             sub_tasks = self.filter_results(queryset=sub_tasks)
             parent_uids = sub_tasks.values_list('content_uid', flat=True)
             uids = chain(parent_uids, queryset.values_list('uid', flat=True))

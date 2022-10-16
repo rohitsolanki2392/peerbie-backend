@@ -3,7 +3,8 @@ import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
 # import ast
-from datetime import datetime
+from datetime import datetime, timedelta
+from itertools import chain
 from django.utils.translation import ugettext as _
 from django.conf import settings
 
@@ -718,12 +719,21 @@ class ToDoListCountsForUserListView(BaseView):
         queryset = author_todolists | queryset
 
         queryset = queryset.distinct()
-        from datetime import timedelta
+
         three_months = datetime.now() - timedelta(days=90)
         todo_queryset = ToDo.objects.filter(
-                network=network, created__gte=three_months).filter(
+                network=network, created__gte=three_months)
+        sub_tasks = ToDo.sub_tasks.filter(
+            assignee=self.user, network=network, created__gte=three_months)
+        parent_uids = sub_tasks.values_list('content_uid', flat=True)
+        uids = chain(parent_uids, todo_queryset.values_list('uid', flat=True))
+        queryset = ToDo.objects.filter(network=network, uid__in=uids)
+        todo_queryset = todo_queryset | queryset
+
+        todo_queryset = todo_queryset.filter(
             Q(folder__archived=archived) |
             Q(folder__in=queryset) | Q(folder__isnull=True))
+
         user_todos = todo_queryset.filter(
             Q(user=self.user) | Q(assignee=self.user)).exclude(
             ~Q(assignee=self.user) & Q(assignee__isnull=False))

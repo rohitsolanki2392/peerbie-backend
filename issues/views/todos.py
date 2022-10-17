@@ -1764,7 +1764,7 @@ class ToDoCountsForStartDay(BaseView):
                          "today": current_tasks,
                          "future": future_tasks,
                          "closed": all_todos.filter(status=ToDo.Status.CLOSED.value,
-                                                    closed_date__date=created_date.date()).count()})
+                                                    closed_date__date=date.today()).count()})
 
 
 class ZapToDosListView(BaseView):

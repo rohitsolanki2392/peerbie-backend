@@ -1701,58 +1701,64 @@ class ToDoCountsForStartDay(BaseView):
             network=network).filter(
             Q(user=self.user) | Q(assignee=self.user)).exclude(
             ~Q(assignee=self.user) & Q(assignee__isnull=False))
-        queryset = all_todos.filter(status=ToDo.Status.OPEN.value)
+        queryset = all_todos.filter(status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                              ToDo.Status.PAUSED.value])
 
-        created_date = datetime.now()
-        end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-        start_of_month = created_date + relativedelta(day=1)
+        # created_date = datetime.now()
+        # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+        # start_of_month = created_date + relativedelta(day=1)
 
-        weekday = created_date.weekday()
-        start_delta = timedelta(days=weekday)
-        start_of_week = created_date - start_delta
-        end_of_week = start_of_week + timedelta(days=5)
+        # weekday = created_date.weekday()
+        # start_delta = timedelta(days=weekday)
+        # start_of_week = created_date - start_delta
+        # end_of_week = start_of_week + timedelta(days=5)
 
-        current_tasks = queryset.filter(
-            Q(created__date=created_date.date(), repeat_freequency__in=[
-                ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.value]) |
-            Q(one_off__date=created_date.date(), repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value) |
-            Q(open_date__month__range=[start_of_month.month, end_of_month.month],
-              repeat_freequency=ToDo.RepeatCycles.MONTHLY.value) |
-            Q(open_date__range=[start_of_week, end_of_week], repeat_freequency=ToDo.RepeatCycles.WEEKLY.value)).count()
+        # current_tasks = queryset.filter(
+        #     Q(created__date=created_date.date(), repeat_freequency__in=[
+        #         ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.value]) |
+        #     Q(one_off__date=created_date.date(), repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value) |
+        #     Q(open_date__month__range=[start_of_month.month, end_of_month.month],
+        #       repeat_freequency=ToDo.RepeatCycles.MONTHLY.value) |
+        #     Q(open_date__range=[start_of_week, end_of_week], repeat_freequency=ToDo.RepeatCycles.WEEKLY.value)).count()
+        #
 
         # current_tasks = queryset.annotate(
         #     mydate=Value(date.today(), output_field=DateField())).filter(
         #     mydate__range=(F('from_time'), F('to_time'))).count()
 
-        last_month_end = start_of_month - timedelta(days=1)
-        last_month_start = last_month_end.replace(day=1)
+        # last_month_end = start_of_month - timedelta(days=1)
+        # last_month_start = last_month_end.replace(day=1)
 
-        start_of_last_week = created_date - start_delta - timedelta(days=7)
-        end_of_last_week = start_of_last_week + timedelta(days=5)
+        # start_of_last_week = created_date - start_delta - timedelta(days=7)
+        # end_of_last_week = start_of_last_week + timedelta(days=5)
 
-        past_tasks = queryset.filter(
-            Q(created__date__lt=created_date.date(), repeat_freequency__in=[
-                ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.value]) |
-            Q(one_off__date__lt=created_date.date(), repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value) |
-            Q(open_date__month__range=[last_month_start.month, last_month_end.month],
-              repeat_freequency=ToDo.RepeatCycles.MONTHLY.value) |
-            Q(open_date__range=[start_of_last_week, end_of_last_week],
-              repeat_freequency=ToDo.RepeatCycles.WEEKLY.value)).count()
+        # past_tasks = queryset.filter(
+        #     Q(created__date__lt=created_date.date(), repeat_freequency__in=[
+        #         ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.value]) |
+        #     Q(one_off__date__lt=created_date.date(), repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value) |
+        #     Q(open_date__month__range=[last_month_start.month, last_month_end.month],
+        #       repeat_freequency=ToDo.RepeatCycles.MONTHLY.value) |
+        #     Q(open_date__range=[start_of_last_week, end_of_last_week],
+        #       repeat_freequency=ToDo.RepeatCycles.WEEKLY.value)).count()
 
-        start_of_next_month = end_of_month + timedelta(days=1)
-        end_of_next_month = start_of_next_month + relativedelta(day=1, months=+1, days=-1)
+        # start_of_next_month = end_of_month + timedelta(days=1)
+        # end_of_next_month = start_of_next_month + relativedelta(day=1, months=+1, days=-1)
 
-        start_of_next_week = start_of_week + timedelta(days=7)
-        end_of_next_week = start_of_next_week + timedelta(days=5)
+        # start_of_next_week = start_of_week + timedelta(days=7)
+        # end_of_next_week = start_of_next_week + timedelta(days=5)
 
-        future_tasks = queryset.filter(
-            Q(created__date__gt=created_date.date(), repeat_freequency__in=[
-                ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.value]) |
-            Q(one_off__date__gt=created_date.date(), repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value) |
-            Q(open_date__month__range=[start_of_next_month.month, end_of_next_month.month],
-              repeat_freequency=ToDo.RepeatCycles.MONTHLY.value) |
-            Q(open_date__range=[start_of_next_week, end_of_next_week],
-              repeat_freequency=ToDo.RepeatCycles.WEEKLY.value)).count()
+        # future_tasks = queryset.filter(
+        #     Q(created__date__gt=created_date.date(), repeat_freequency__in=[
+        #         ToDo.RepeatCycles.DAILY.value, ToDo.RepeatCycles.NONE.value]) |
+        #     Q(one_off__date__gt=created_date.date(), repeat_freequency=ToDo.RepeatCycles.ONE_OFF.value) |
+        #     Q(open_date__month__range=[start_of_next_month.month, end_of_next_month.month],
+        #       repeat_freequency=ToDo.RepeatCycles.MONTHLY.value) |
+        #     Q(open_date__range=[start_of_next_week, end_of_next_week],
+        #       repeat_freequency=ToDo.RepeatCycles.WEEKLY.value)).count()
+
+        current_tasks = queryset.filter(from_time__date__gte=date.today(), to_time__date__lte=date.today()).count()
+        past_tasks = queryset.filter(to_time__date__lt=date.today()).count()
+        future_tasks = queryset.filter(from_time__date__gt=date.today()).count()
 
         return Response({"past": past_tasks,
                          "today": current_tasks,

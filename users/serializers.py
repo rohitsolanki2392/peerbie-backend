@@ -192,7 +192,7 @@ class ProfileSerializer(BaseModelSerializer):
     def get_membership(self, obj):
         data = {}
         if self.network and Member.objects.filter(user=obj.user, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).values(
+            member = Member.objects.filter(user=obj.user, network=self.network).values(
                 'formatted_role', 'uid', 'primary_role', 'manager_id').first()
             data['formatted_role'] = member['formatted_role']
             data['primary_role'] = member['primary_role']

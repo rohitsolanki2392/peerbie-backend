@@ -120,6 +120,8 @@ class ProfileSerializer(BaseModelSerializer):
             'timezone': obj.timezone,
             'email_verified': obj.email_verified,
         }
+        if self.network:
+            data['membership'] = self.get_membership(obj)
         return data
 
     def _simplified(self, obj):
@@ -185,6 +187,17 @@ class ProfileSerializer(BaseModelSerializer):
 
     def get_muted(self, obj):
         return obj.user.user_notification.first().uid if obj.user.user_notification.exists() else None
+
+    def get_membership(self, obj):
+        data = {}
+        if self.network and Member.objects.filter(user=obj.user, network=self.network).exists():
+            member = Member.objects.filter(user=obj, network=self.network).values(
+                'formatted_role', 'uid', 'primary_role', 'manager_id').first()
+            data['formatted_role'] = member['formatted_role']
+            data['primary_role'] = member['primary_role']
+            data['member_id'] = member['uid']
+            data['manager'] = member['manager_id']
+        return data
 
 
 class ContactInformationSerializer(BaseModelSerializer):

@@ -250,7 +250,7 @@ class UserDetailView(BaseView):
         user = get_object_or_404(User.objects.only('id'), username=username)
         profile = Profile.objects.select_related('user').prefetch_related('images').get(user=user)
 
-        serializer = ProfileSerializer(instance=profile)
+        serializer = ProfileSerializer(instance=profile, network=self.network)
         data = {'near': self.data.get('near', '')}
         data['username'] = self.user.username
         data['token'] = self.data.get('token') or self.data.get('gcmid')

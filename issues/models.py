@@ -1185,6 +1185,8 @@ class ToDo(models.Model, CacheableMixin):
     start_time = models.DateTimeField(null=True, blank=True)
     paused_time = models.DurationField(null=True, blank=True)
     outcome = models.IntegerField(choices=OutcomeTypes.as_user_friendly(), default=OutcomeTypes.NONE.value)
+    from_time = models.DateTimeField(null=True, blank=True)
+    to_time = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=['network'])]
@@ -1204,6 +1206,8 @@ class ToDo(models.Model, CacheableMixin):
         self.estimate = None
         self.elapsed_time = None
         self.development_time = None
+        self.from_time = None
+        self.to_time = None
         return self
 
     @property
@@ -1432,9 +1436,37 @@ class ToDo(models.Model, CacheableMixin):
                 else:
                     one_off = one_off.replace(
                         day=int(1), hour=int(hour), minute=0, second=0) + relativedelta(years=1, month=1)
+            else:
+                one_off = self.one_off if self.one_off else self.created
             self.repeat_time = one_off
             self.already_repeated = False
+        if self.start_time:
+            self.start_time = self.start_time.replace(year=one_off.year, month=one_off.month, day=one_off.day)
+        if self.estimated_time:
+            self.estimated_time = self.estimated_time.replace(year=one_off.year, month=one_off.month, day=one_off.day)
+
         return self
+
+    @property
+    def set_from_and_to_dates(self):
+        one_off = self.one_off if self.one_off else self.created
+        if self.repeat_freequency == self.RepeatFreequency.DAILY.value:
+            self.from_time = one_off.replace(hour=0, minute=0, second=0)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59)
+        elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
+            self.from_time = one_off.replace(hour=0, minute=0, second=0)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(weeks=1)
+        elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
+            self.from_time = one_off.replace(hour=0, minute=0, second=0)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(months=1)
+        elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
+            self.from_time = one_off.replace(hour=0, minute=0, second=0)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(years=1)
+        else:
+            self.from_time = one_off.replace(hour=0, minute=0, second=0)
+            self.to_time = one_off.replace(hour=23, minute=59, second=59)
+        # print("one_off: %s, from_time: %s, to_time: %s" % (one_off, self.from_time, self.to_time))
+        self.save()
 
     @property
     @cached
@@ -1721,6 +1753,8 @@ class ToDo(models.Model, CacheableMixin):
             if not self.content_privacy:
                 self.content_privacy = self.folder.content_privacy
         super(ToDo, self).save(*args, **kwargs)
+        if not self.from_time:
+            self.set_from_and_to_dates
         self.save_visible_users()
         if self.folder:
             self.folder.delete_from_cache()

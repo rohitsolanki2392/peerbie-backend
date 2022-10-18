@@ -556,12 +556,12 @@ class Reward(models.Model):
                     action_flag=DELETION)
             except :
                 pass
-            today = datetime.now().date()
+            today = reward.created.date()
             user = reward.user
             network = reward.network
             member = reward.member
-            week_date = WeeklyPoints.get_week_starting_day()
-            month_date = MonthlyPoints.get_month_starting_day()
+            week_date = WeeklyPoints.get_week_starting_day(today=today)
+            month_date = MonthlyPoints.get_month_starting_day(today=today)
             daily_points, created = DailyPoints.objects.get_or_create(
                 user=user, member=member, network=network, date=today)
             weekly_points, created_weekly = WeeklyPoints.objects.get_or_create(

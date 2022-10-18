@@ -260,11 +260,12 @@ class UserSerializer(BaseModelSerializer):
     def get_membership(self, obj):
         data = {}
         if self.network and Member.objects.filter(user=obj, network=self.network).exists():
-            member = Member.objects.filter(user=obj, network=self.network).values('formatted_role',
-                                                                                  'uid', 'primary_role').first()
+            member = Member.objects.filter(user=obj, network=self.network).values(
+                'formatted_role', 'uid', 'primary_role', 'manager_id').first()
             data['formatted_role'] = member['formatted_role']
             data['primary_role'] = member['primary_role']
             data['member_id'] = member['uid']
+            data['manager'] = member['manager_id']
         return data
 
     @cached(timeout=None)

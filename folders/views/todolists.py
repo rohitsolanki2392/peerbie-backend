@@ -3,7 +3,8 @@ import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
 # import ast
-from datetime import datetime
+from datetime import datetime, timedelta
+from itertools import chain
 from django.utils.translation import ugettext as _
 from django.conf import settings
 
@@ -718,22 +719,45 @@ class ToDoListCountsForUserListView(BaseView):
         queryset = author_todolists | queryset
 
         queryset = queryset.distinct()
-        todo_queryset = ToDo.objects.filter(network=network).filter(Q(folder__in=queryset) | Q(folder__isnull=True))
+
+        three_months = datetime.now() - timedelta(days=90)
+        todo_queryset = ToDo.objects.filter(
+                network=network, created__gte=three_months)
+        sub_tasks = ToDo.sub_tasks.filter(
+            assignee=self.user, network=network, created__gte=three_months)
+        parent_uids = sub_tasks.values_list('content_uid', flat=True)
+        uids = chain(parent_uids, todo_queryset.values_list('uid', flat=True))
+        sub_tasks = ToDo.objects.filter(network=network, uid__in=uids)
+        todo_queryset = todo_queryset | sub_tasks
+
+        todo_queryset = todo_queryset.filter(
+            Q(folder__archived=archived) |
+            Q(folder__in=queryset) | Q(folder__isnull=True))
+
         user_todos = todo_queryset.filter(
             Q(user=self.user) | Q(assignee=self.user)).exclude(
             ~Q(assignee=self.user) & Q(assignee__isnull=False))
-        total_open_todos = todo_queryset.filter(status=ToDo.Status.OPEN.value).count()
-        user_open_todos = user_todos.filter(status=ToDo.Status.OPEN.value).count()
+
+        total_open_todos = todo_queryset.filter(status__in=[
+            ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+            ToDo.Status.PAUSED.value]).count()
+        user_open_todos = user_todos.filter(status__in=[
+            ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+            ToDo.Status.PAUSED.value]).count()
         user_closed_todos = user_todos.filter(status=ToDo.Status.CLOSED.value).count()
         total_closed_todos = todo_queryset.filter(status=ToDo.Status.CLOSED.value).count()
         today_open_todos = todo_queryset.filter(
-            status=ToDo.Status.OPEN.value,
+            status__in=[
+            ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+            ToDo.Status.PAUSED.value],
             created__date=datetime.now().date()).count()
         today_closed_todos = todo_queryset.filter(
             status=ToDo.Status.CLOSED.value,
             closed_date__date=datetime.now().date()).count()
         today_user_open_todos = user_todos.filter(
-            status=ToDo.Status.OPEN.value,
+            status__in=[
+                ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                ToDo.Status.PAUSED.value],
             created__date=datetime.now().date()).count()
         today_user_closed_todos = user_todos.filter(
             status=ToDo.Status.CLOSED.value,

@@ -249,8 +249,14 @@ class UserDetailView(BaseView):
     def get(self, request, username, format=None):
         user = get_object_or_404(User.objects.only('id'), username=username)
         profile = Profile.objects.select_related('user').prefetch_related('images').get(user=user)
+        network = self.network
+        network_id = request.GET.get('network')
+        if network_id and Network.objects.filter(uid=network_id).exists():
+            network = Network.objects.get(uid=network_id)
+            if not Member.objects.filter(user=user, network=network).exists():
+                raise ErrorPermissions()
 
-        serializer = ProfileSerializer(instance=profile, network=self.network)
+        serializer = ProfileSerializer(instance=profile, network=network)
         data = {'near': self.data.get('near', '')}
         data['username'] = self.user.username
         data['token'] = self.data.get('token') or self.data.get('gcmid')

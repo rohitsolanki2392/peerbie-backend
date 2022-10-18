@@ -120,8 +120,9 @@ class ProfileSerializer(BaseModelSerializer):
             'timezone': obj.timezone,
             'email_verified': obj.email_verified,
         }
-        if self.network:
-            data['membership'] = self.get_membership(obj)
+        membership = self.get_membership(obj)
+        if membership:
+            data.update(membership)
         return data
 
     def _simplified(self, obj):

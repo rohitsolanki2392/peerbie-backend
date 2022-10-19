@@ -571,7 +571,7 @@ class NetworkDetailView(BaseView):
                     'favorite_id': member.folder_id,
                     'activity_notification_count': member.activity_notification_count,
                     'privacy_settings': member.privacy_settings,
-                    'manager': member.manager_id,
+                    'manager': {"uid": member.manager_id, "user_id": member.manager.user_id} if member.manager else {},
                 }
                 # result['membership']['start_day'] = UserActivityLog.objects.filter(
                 #     user=member.user, network=member.network,

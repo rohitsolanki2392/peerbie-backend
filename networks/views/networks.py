@@ -1933,6 +1933,7 @@ class ActiveMembersListView(BaseView):
         member_id = member.uid
         tasks_uids = []
         total_worked_hours = timedelta(seconds=0)
+        start_time = None
         total_task_hours = 0
         data = self.data.get('data')
         no_task_uids = self.data.get('no_task_uid', None)
@@ -1964,6 +1965,10 @@ class ActiveMembersListView(BaseView):
                 user_log.end_time = datetime.now()
                 end_time = user_log.end_time
                 user_log.save()
+            if not start_time:
+                start_time = user_log.start_time
+            elif start_time < user_log.start_time:
+                start_time = user_log.start_time
 
             todos_uid = [str(uid) for uid in no_task_uids]
 
@@ -1980,7 +1985,6 @@ class ActiveMembersListView(BaseView):
                             instance_id=todo.uid, instance_type='Issue', slug=slug,
                             user_id=todo.user_id, network_id=network.uid)
                 if todos_uid:
-
                     user_log.tasks_uids = todos_uid
                 user_log.save()
 
@@ -2013,6 +2017,12 @@ class ActiveMembersListView(BaseView):
                     user_log.end_time = datetime.now()
                     end_time = user_log.end_time
                     user_log.save()
+
+                    if not start_time:
+                        start_time = user_log.start_time
+                    elif start_time < user_log.start_time:
+                        start_time = user_log.start_time
+
                     if user_log.post:
                         time_diff = end_time - user_log.start_time
                         total_worked_hours += time_diff
@@ -2085,6 +2095,10 @@ class ActiveMembersListView(BaseView):
                     user_log.end_time = datetime.now()
                     end_time = user_log.end_time
                     user_log.save()
+                if not start_time:
+                    start_time = user_log.start_time
+                elif start_time < user_log.start_time:
+                    start_time = user_log.start_time
 
                 todos_uid = [str(uid) for uid in data[item]]
                 if not self.data.get('end'):
@@ -2161,9 +2175,13 @@ class ActiveMembersListView(BaseView):
             inappnotification_type = InAppNotificationType.objects.get(slug='end-day')
             type_slug = 'end_day'
 
+            total_worked_hours = datetime.now() - start_time
+
             total_hours = total_worked_hours.seconds // 3600
             total_minutes = (total_worked_hours.seconds // 60) % 60
             total_time = "%s.%s hours" % (total_hours, total_minutes)
+            total_task_hours = ToDo.all_objects.filter(
+                uid__in=tasks_uids).aggregate(Sum('elapsed_time'))['elapsed_time__sum']
             if total_hours == 0:
                 total_time = "%s minutes" % total_minutes
 

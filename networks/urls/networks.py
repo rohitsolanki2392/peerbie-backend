@@ -218,5 +218,6 @@ urlpatterns = [
     path('<uuid:network_uid>/zap-todos/', ZapToDosListView.as_view(), name='networks-zap-todos'),
     path('<uuid:network_uid>/zap-customers/', ZapCustomersListView.as_view(), name='networks-zap-customers'),
     path('<uuid:network_uid>/zap-issues/', ZapIssuesListView.as_view(), name='networks-zap-issues'),
+    path('<uuid:network_uid>/managements/', include('manageable_apps.urls')),
 
 ]

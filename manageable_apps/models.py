@@ -4,7 +4,9 @@ from django.contrib.auth.models import User
 from django.contrib.postgres.fields import ArrayField, JSONField
 
 from utils.cache.mixins import CacheableMixin
+from utils.cache.utils import cached
 from networks.models import Network, Channel
+from users.models import get_user_full_name
 
 
 class Management(models.Model, CacheableMixin):
@@ -23,6 +25,19 @@ class Management(models.Model, CacheableMixin):
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     visible_users = models.ManyToManyField(User, blank=True)
+    share_url = models.URLField(max_length=255, blank=True, null=True)
+
+    @property
+    @cached
+    def formatted_custom_privacy(self):
+        if self.custom_privacy and self.custom_privacy != []:
+            return [{'id': user.id, 'name': get_user_full_name(user)} for user in
+                    User.objects.filter(id__in=self.custom_privacy).only('id', 'username', 'first_name', 'last_name')]
+        return None
+
+    def save(self, *args, **kwargs):
+        super(Management, self).save(*args, **kwargs)
+        self.save_visible_users()
 
 
 

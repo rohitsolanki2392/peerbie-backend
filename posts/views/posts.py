@@ -430,7 +430,10 @@ class PostListView(PostViewBase):
                         "password": post.meeting_password,
                         "description": post.body
                     }
-                    data = create_meeting(self.user, meeting_data)
+                    try:
+                        data = create_meeting(self.user, meeting_data)
+                    except:
+                        data = {}
                     if data:
                         post.join_url = data['join_url']
                         post.start_url = data['start_url']

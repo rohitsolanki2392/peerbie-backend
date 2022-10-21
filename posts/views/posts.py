@@ -399,6 +399,9 @@ class PostListView(PostViewBase):
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-post')
 
                 post.create_inappnotifications(self.user, inappnotification_type)
+                if post.category.slug == 'focus-time':
+                    post.custom_privacy = [post.author.id]
+                    post.save()
 
                 pinned_post = data.get('pinned_post', False)
                 old_post = None

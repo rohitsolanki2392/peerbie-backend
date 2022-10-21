@@ -106,7 +106,7 @@ class SupportView(generics.GenericAPIView):
 
     @section
     def latestVersion(self):
-        """Returns the latest version for all apps"""
+        """Returns the latest version for all apps.py"""
 
         result = {}
 

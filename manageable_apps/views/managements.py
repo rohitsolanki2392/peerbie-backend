@@ -10,13 +10,15 @@ from api.exceptions import ErrorPermissions, ErrorBadRequest
 from api.views import BaseView
 from generic.serializers import CommentSerializer
 from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializer
+
 # from utils.helpers import get_privacy_filtered_results
 
 from manageable_apps.models import Management
 from manageable_apps.forms import ManagementForm
 from manageable_apps.serializers import ManagementSerializer
 from networks.models import Network, Member
-loger = logging.getLogger('commands')
+
+loger = logging.getLogger("commands")
 
 
 class ManagementListView(BaseView):
@@ -32,20 +34,30 @@ class ManagementListView(BaseView):
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
-        queryset = Management.objects.filter(network=network, visible_users__id=self.user.id)
+        queryset = Management.objects.filter(
+            network=network, visible_users__id=self.user.id
+        )
         return self.paginate(queryset)
 
     def post(self, request, network_uid):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         network = get_object_or_404(Network, pk=network_uid)
-        manager = Member.objects.filter(network=network, user=self.user).first()
-        if not manager:
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
             raise ErrorPermissions()
         form = ManagementForm(self.data)
+        content_privacy = self.data.get("content_privacy", None)
+        custom_privacy = self.data.get("custom_privacy", None)
         if form.is_valid():
             management = form.save()
+            management.network = network
+            management.user = self.user
+            management.custom_privacy = custom_privacy
+            management.content_privacy = content_privacy
             management.save()
+        else:
+            raise ErrorBadRequest(form.errors)
         serializer = ManagementSerializer(management)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
@@ -57,7 +69,8 @@ class ManagementDetailView(BaseView):
 
         network = get_object_or_404(Network, pk=network_uid)
         management = Management.objects.filter(
-            uid=management_uid, network=network, visible_users__id=self.user.id).first()
+            uid=management_uid, network=network, visible_users__id=self.user.id
+        ).first()
         if not management:
             raise ErrorBadRequest()
 
@@ -72,7 +85,8 @@ class ManagementDetailView(BaseView):
         if not member:
             raise ErrorPermissions()
         management = Management.objects.filter(
-            uid=management_uid, network=network, visible_users__id=self.user.id).first()
+            uid=management_uid, network=network, visible_users__id=self.user.id
+        ).first()
         if not management:
             raise ErrorBadRequest()
         form = ManagementForm(self.data, instance=management)
@@ -90,7 +104,8 @@ class ManagementDetailView(BaseView):
         if not member:
             raise ErrorPermissions()
         management = Management.objects.filter(
-            uid=management_uid, network=network, visible_users__id=self.user.id).first()
+            uid=management_uid, network=network, visible_users__id=self.user.id
+        ).first()
         if not management:
             raise ErrorBadRequest()
         management.delete()

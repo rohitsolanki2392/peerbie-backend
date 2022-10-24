@@ -1,0 +1,124 @@
+import logging
+
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+from rest_framework.response import Response
+from rest_framework import status
+from django.utils.translation import ugettext as _
+
+from api.exceptions import ErrorPermissions, ErrorBadRequest
+from api.views import BaseView
+
+from manageable_apps.models import CustomApp, TableItem
+from manageable_apps.forms import TableItemForm
+from manageable_apps.serializers import TableItemSerializer
+from networks.models import Network, Member
+
+loger = logging.getLogger("commands")
+
+
+class TableItemsListView(BaseView):
+    """
+    Lists all the folders.
+
+    url: alpha/managements/
+
+    """
+
+    serializer_class = TableItemSerializer
+
+    def get(self, request, network_uid, app_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        app = CustomApp.objects.filter(
+            uid=app_uid, network=network, management__visible_users__id=self.user.id
+        ).first()
+        if not app:
+            raise ErrorBadRequest()
+        queryset = TableItem.objects.filter(app=app, network=network).order_by(
+            "-created"
+        )
+
+        return self.paginate(queryset)
+
+    def post(self, request, network_uid, app_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        app = CustomApp.objects.filter(
+            uid=app_uid, network=network, management__visible_users__id=self.user.id
+        ).first()
+        if not app:
+            raise ErrorBadRequest()
+        form = TableItemForm(self.data)
+        if form.is_valid():
+            table_item = form.save(commit=False)
+            table_item.user = self.user
+            table_item.app = app
+            table_item.network = app.network
+            table_item.save()
+            serializer = TableItemSerializer(table_item)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        raise ErrorBadRequest(form.errors)
+
+
+class TableItemDetailView(BaseView):
+    serializer_class = TableItemSerializer
+
+    def get(self, request, network_uid, item_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        table_item = TableItem.objects.filter(
+            uid=item_uid,
+            network=network,
+            app__management__visible_users__id=self.user.id,
+        ).first()
+        if not table_item:
+            raise ErrorBadRequest()
+
+        serializer = TableItemSerializer(table_item)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request, network_uid, item_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        table_item = TableItem.objects.filter(
+            uid=item_uid,
+            network=network,
+            app__management__visible_users__id=self.user.id,
+        ).first()
+        if not table_item:
+            raise ErrorBadRequest()
+        form = TableItemForm(self.data, instance=table_item)
+        if form.is_valid():
+            table_item = form.save()
+            table_item.save()
+        serializer = TableItemSerializer(table_item)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def delete(self, request, network_uid, item_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        table_item = TableItem.objects.filter(
+            uid=item_uid,
+            network=network,
+            app__management__visible_users__id=self.user.id,
+        ).first()
+        if not table_item:
+            raise ErrorBadRequest()
+        table_item.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

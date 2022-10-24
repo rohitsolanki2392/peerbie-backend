@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'geo',
     'hashtags',
     'issues',
+    'manageable_apps',
     'network_settings',
     'networks',
     'notifications',

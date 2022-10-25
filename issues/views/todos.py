@@ -960,7 +960,7 @@ class ToDoDetailView(ToDoListView):
                 todo.number_of_opens = data.get('number_of_opens')
             todolist = todolist or todo.folder
             todo.folder = todolist
-
+            todo.set_from_and_to_dates
             todo.save()
             image_saved = False
             if self.data.get('images', None):

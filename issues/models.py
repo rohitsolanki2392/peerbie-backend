@@ -1450,16 +1450,22 @@ class ToDo(models.Model, CacheableMixin):
     @property
     def set_from_and_to_dates(self):
         one_off = self.one_off if self.one_off else self.created
-        if self.repeat_freequency == self.RepeatFreequency.DAILY.value or \
+        if self.repeat_cycle == self.RepeatCycles.WEEKLY.value:
+            weekday = one_off.weekday()
+            start_delta = timedelta(days=weekday)
+            self.from_time = one_off - start_delta
+            self.to_time = one_off + timedelta(days=5)
+        elif self.repeat_cycle == self.RepeatCycles.MONTHLY.value:
+            self.to_time = one_off + relativedelta(day=1, months=+1, days=-1)
+            self.from_time = one_off + relativedelta(day=1)
+        elif self.repeat_freequency == self.RepeatFreequency.DAILY.value or \
                 self.repeat_cycle == self.RepeatCycles.DAILY.value:
             self.from_time = one_off.replace(hour=0, minute=0, second=0)
             self.to_time = one_off.replace(hour=23, minute=59, second=59)
-        elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value or \
-                self.repeat_cycle == self.RepeatCycles.WEEKLY.value:
+        elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
             self.from_time = one_off.replace(hour=0, minute=0, second=0)
             self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(weeks=1)
-        elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value or \
-                self.repeat_cycle == self.RepeatCycles.MONTHLY.value:
+        elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
             self.from_time = one_off.replace(hour=0, minute=0, second=0)
             self.to_time = one_off.replace(hour=23, minute=59, second=59) + relativedelta(months=1)
         elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:

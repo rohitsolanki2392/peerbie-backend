@@ -1701,8 +1701,9 @@ class ToDoCountsForStartDay(BaseView):
             network=network).filter(
             Q(user=self.user) | Q(assignee=self.user)).exclude(
             ~Q(assignee=self.user) & Q(assignee__isnull=False))
-        queryset = all_todos.filter(status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                              ToDo.Status.PAUSED.value])
+        queryset = all_todos.filter(
+            status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                        ToDo.Status.PAUSED.value])
 
         # created_date = datetime.now()
         # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)

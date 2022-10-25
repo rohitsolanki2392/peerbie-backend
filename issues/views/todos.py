@@ -264,7 +264,7 @@ class ToDoListView(BaseView):
             #     Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
             #     Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(
-                from_time__date__gte=today, to_time__date__lte=today))
+                from_time__date__gte=today, to_time__date__gte=today))
 
         if 'open' in params:
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value))
@@ -309,7 +309,7 @@ class ToDoListView(BaseView):
             #     Q(open_date__range=[start_of_month, end_of_month],
             #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
             #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-            queryset = queryset.filter(from_time__date__gte=created_date, to_time__date__lte=created_date)
+            queryset = queryset.filter(from_time__date__gte=created_date, to_time__date__gte=created_date)
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
 
@@ -331,7 +331,7 @@ class ToDoListView(BaseView):
             #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
             # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
 
-            queryset = queryset.filter(from_time__date__gte=created_date, to_time__date__lte=created_date)
+            queryset = queryset.filter(from_time__date__gte=created_date, to_time__date__gte=created_date)
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
 
@@ -353,7 +353,7 @@ class ToDoListView(BaseView):
             #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
             #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
             # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.filter(from_time__date__gte=created_date, to_time__date__lte=created_date)
+            queryset = queryset.filter(from_time__date__gte=created_date, to_time__date__gte=created_date)
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
 
             return queryset
@@ -1756,7 +1756,7 @@ class ToDoCountsForStartDay(BaseView):
         #     Q(open_date__range=[start_of_next_week, end_of_next_week],
         #       repeat_freequency=ToDo.RepeatCycles.WEEKLY.value)).count()
 
-        current_tasks = queryset.filter(from_time__date__gte=date.today(), to_time__date__lte=date.today()).count()
+        current_tasks = queryset.filter(from_time__date__gte=date.today(), to_time__date__gte=date.today()).count()
         past_tasks = queryset.filter(to_time__date__lt=date.today()).count()
         future_tasks = queryset.filter(from_time__date__gt=date.today()).count()
 

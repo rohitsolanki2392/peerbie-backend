@@ -3266,6 +3266,25 @@ class UserDailyMessageListView(BaseView):
                     "networkId": str(network_uid)}
                 return JsonResponse({"data": body}, status=200)
 
+            if Member.objects.filter(manager=member).exists():
+                created_date = datetime.now()
+                weekday = created_date.weekday()
+                start_delta = timedelta(days=weekday)
+                start_of_week = created_date - start_delta
+                end_of_week = start_of_week + timedelta(days=5)
+
+                if not Post.objects.filter(
+                        author=user, network=network, type=Post.Types.EVENT.value,
+                        category__slug='no-meeting', created__range=[start_of_week, end_of_week]).exists():
+                    message = _(
+                        "Would you like to setup a 'No Meeting' day this week? Your team's calendar will be blocked for an entire day once per week.")
+
+                    slug = 'no-meeting'
+                    body = {
+                        "type": "custom-message", "message": message,
+                        "slug": slug}
+                    return JsonResponse({"data": body}, status=200)
+
         if UserActivityLog.objects.filter(
                 user=user, network=network,end_time__range=[datetime.now() - timedelta(minutes=10), datetime.now()]).exists():
             message = _("Meditation time after a good day at work! Click below!")
@@ -3291,39 +3310,22 @@ class UserDailyMessageListView(BaseView):
                 "networkId": str(network_uid)}
             return JsonResponse({"data": body}, status=200)
 
-        if Member.objects.filter(manager=member).exists():
-            created_date = datetime.now()
-            weekday = created_date.weekday()
-            start_delta = timedelta(days=weekday)
-            start_of_week = created_date - start_delta
-            end_of_week = start_of_week + timedelta(days=5)
+        team_mates_ids = Member.objects.filter(manager=member).values_list('user_id', flat=True).distinct()
+        users_list = ''
+        user_ids = UserActivityLog.objects.filter(
+            user_id__in=team_mates_ids, network=network,
+            end_time__isnull=True,
+            start_time__lte=datetime.now() - timedelta(hours=10)).values_list('user_id', flat=True).distinct()
+        for user in User.objects.filter(id__in=user_ids):
+            users_list += user.profile.get_full_name + ", "
 
-            if not Post.objects.filter(
-                    author=user, network=network, type=Post.Types.EVENT.value,
-                    category__slug='no-meeting', created__range=[start_of_week, end_of_week]).exists():
-                message = _("Would you like to setup a 'No Meeting' day this week? Your team's calendar will be blocked for an entire day once per week.")
-
-                slug = 'no-meeting'
-                body = {
-                    "type": "custom-message", "message": message,
-                    "slug": slug}
-
-            team_mates_ids = Member.objects.filter(manager=member).values_list('user_id', flat=True).distinct()
-            users_list = ''
-            user_ids = UserActivityLog.objects.filter(
-                user_id__in=team_mates_ids, network=network,
-                end_time__isnull=True,
-                start_time__lte=datetime.now() - timedelta(hours=10)).values_list('user_id', flat=True).distinct()
-            for user in User.objects.filter(id__in=user_ids):
-                users_list += user.profile.get_full_name + ", "
-
-            users_list = users_list.strip(", ")
-            if users_list:
-                message = _("Your team is working hard today. %(user)s worked already more than 10 hours. Would you like to praise them? ") % {"user": users_list}
-                slug = 'praise'
-                body = {
-                    "type": "custom-message", "message": message,
-                    "slug": slug}
+        users_list = users_list.strip(", ")
+        if users_list:
+            message = _("Your team is working hard today. %(user)s worked already more than 10 hours. Would you like to praise them? ") % {"user": users_list}
+            slug = 'praise'
+            body = {
+                "type": "custom-message", "message": message,
+                "slug": slug}
         return JsonResponse({"data": body}, status=200)
 
 

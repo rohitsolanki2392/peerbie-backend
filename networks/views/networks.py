@@ -3235,7 +3235,7 @@ class UserDailyMessageListView(BaseView):
                     start_time__lte=datetime.now() - timedelta(hours=9)).exists():
                 message = _("You are working hard today, don't get burned out! Time for 15 mins break!")
                 message2 = _("You are almost done with your day! You only have %(task)s remaining tasks.") % {
-                    "tasks": ToDo.objects.filter(
+                    "task": ToDo.objects.filter(
                         status=ToDo.Status.OPEN.value, user=user, network=member.network,
                         to_time__date=date.today()).count()}
                 slug = 'burn-out'
@@ -3253,7 +3253,7 @@ class UserDailyMessageListView(BaseView):
                               "manager": member.manager.user.profile.get_full_name
                           }
                 message2 = _("You have %(task)s remaining tasks for today.") % {
-                    "tasks": ToDo.objects.filter(
+                    "task": ToDo.objects.filter(
                         status=ToDo.Status.OPEN.value, user=user, network=member.network,
                         to_time__date=date.today()).count()}
                 slug = 'schedule-meeting'
@@ -3289,7 +3289,7 @@ class UserDailyMessageListView(BaseView):
                 user=user, network=network,end_time__range=[datetime.now() - timedelta(minutes=10), datetime.now()]).exists():
             message = _("Meditation time after a good day at work! Click below!")
             message2 = _("Good night!  You have %(task)s tasks for tomorrow.") % {
-                "tasks": ToDo.objects.filter(
+                "task": ToDo.objects.filter(
                     status=ToDo.Status.OPEN.value, user=user, network=member.network, to_time__date=date.today() + timedelta(days=1)).count()}
 
             slug = 'meditation'

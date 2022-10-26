@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2022-10-21 08:28+0000\n"
+"POT-Creation-Date: 2022-10-26 12:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -366,7 +366,7 @@ msgstr "Bu kaynak için istekde bulunamazsınız"
 #: networks/views/locations.py:292 networks/views/networks.py:488
 #: notifications/views/notifications.py:119
 #: notifications/views/notifications.py:174 posts/views/posts.py:221
-#: posts/views/posts.py:780 posts/views/posts.py:940
+#: posts/views/posts.py:783 posts/views/posts.py:943
 msgid "Invalid near parameter"
 msgstr "Yakınındakiler aranırken bir hata oluştu"
 
@@ -1243,86 +1243,124 @@ msgstr "Günaydın %(user)s! Görev ekle?"
 msgid "Good Morning %(user)s! Great start :-)"
 msgstr "Günaydın %(user)s! Harika başlangıç :-)"
 
-#: networks/views/networks.py:2985 networks/views/networks.py:3038
+#: networks/views/networks.py:2985 networks/views/networks.py:3039
 #: users/views/users.py:1267 users/views/users.py:1287
 #, python-format
 msgid "%(user)s, you have %(count)s tasks today"
 msgstr "%(user)s, bugün %(count)s görevin var"
 
-#: networks/views/networks.py:3005 users/views/users.py:1276
+#: networks/views/networks.py:3006 users/views/users.py:1276
 #, python-format
 msgid "Good Afternoon %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görev kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:3035 users/views/users.py:1285
+#: networks/views/networks.py:3036 users/views/users.py:1285
 #, python-format
 msgid "Good Afternoon %(user)s! Going great so far!"
 msgstr "%(user)s! verimli bir gün geçiriyorsun!"
 
-#: networks/views/networks.py:3073 users/views/users.py:1296
+#: networks/views/networks.py:3075 users/views/users.py:1296
 #, python-format
 msgid "Good Evening %(user)s! Forgot to End Day?"
 msgstr "%(user)s, günü bitirmeyi unutma!"
 
-#: networks/views/networks.py:3081 networks/views/networks.py:3095
+#: networks/views/networks.py:3083 networks/views/networks.py:3097
 #, python-format
 msgid "Good Evening %(user)s! Forgot to complete tasks?"
 msgstr "%(user)s, görevlerini kapatmayı unuttun mu?"
 
-#: networks/views/networks.py:3090 users/views/users.py:1304
+#: networks/views/networks.py:3092 users/views/users.py:1304
 #, python-format
 msgid "Good Evening %(user)s! Great Job!"
 msgstr "%(user)s, harika bir gün bitirdin!"
 
-#: networks/views/networks.py:3147
+#: networks/views/networks.py:3150
 #, python-format
 msgid "%(user)s, add some tasks for tomorrow?"
 msgstr "%(user)s, yarın için görev ekle!"
 
-#: networks/views/networks.py:3152 users/views/users.py:1312
+#: networks/views/networks.py:3155 users/views/users.py:1312
 #, python-format
 msgid "%(user)s, you have %(count)s tasks tomorrow!"
 msgstr "%(user)s, yarına %(count)s görevin var!"
 
-#: networks/views/networks.py:3155 users/views/users.py:1314
+#: networks/views/networks.py:3158 users/views/users.py:1314
 #, python-format
 msgid "%(user)s, good night!"
 msgstr "%(user)s, iyi geceler "
 
-#: networks/views/networks.py:3166
+#: networks/views/networks.py:3169
 #, python-format
 msgid "%(user)s, you have %(task)s task(s) coming in 10 mins!"
 msgstr "%(user)s, 10 dakika sonra başlayan %(task)s gorevin var!"
 
-#: networks/views/networks.py:3187
-msgid "Well done with 2 hours continuous work. It is time to take a 5 min break and stretch those legs!"
-msgstr "Bravo, 2 saat boyunca yoğun çalıştın. 5 dakika mola zamanı. Biraz egzersize ne dersin? "
+#: networks/views/networks.py:3192
+msgid ""
+"Well done with 2 hours continuous work. It is time to take a 5 min break and "
+"stretch those legs!"
+msgstr ""
+"Bravo, 2 saat boyunca yoğun çalıştın. 5 dakika mola zamanı. Biraz egzersize "
+"ne dersin? "
 
-#: networks/views/networks.py:3209
-msgid "You can set your daily focus time up to 2 hours per day. Your notifications will be silenced during that time frame!"
-msgstr "Kendinize her gün 2 saat fokus zaman ayırabilirsiniz. Bu zaman diliminde bildirimlerinizi kapatacağız. "
+#: networks/views/networks.py:3193 networks/views/networks.py:3218
+#, python-format
+msgid "Good job! You have %(tasks)s remaining tasks for today."
+msgstr "Bravo! Bugün %(tasks)s göreviniz daha var. "
 
-#: networks/views/networks.py:3222
+#: networks/views/networks.py:3217
+msgid ""
+"You can set your daily focus time up to 2 hours per day. Your notifications "
+"will be silenced during that time frame!"
+msgstr ""
+"Kendinize her gün 2 saat fokus zaman ayırabilirsiniz. Bu zaman diliminde "
+"bildirimlerinizi kapatacağız. "
+
+#: networks/views/networks.py:3236
+msgid ""
+"You are working hard today, don't get burned out! Time for 15 mins break!"
+msgstr "Yoğun çalışıyorsunuz, 15 dakika ara verme zamanı! "
+
+#: networks/views/networks.py:3237
+#, python-format
+msgid ""
+"You are almost done with your day! You only have %(task)s remaining tasks."
+msgstr "Nerdeyse gün bitti! Sadece %(task)s göreviniz kaldı."
+
+#: networks/views/networks.py:3252
+#, python-format
+msgid ""
+"Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. Would you "
+"like to set one up?"
+msgstr ""
+"Önümüzdeki iki hafta içinde %(manager)s ile 1:1 toplantın yok. Takvime "
+"eklemek ister misin?"
+
+#: networks/views/networks.py:3255
+msgid "You have %(task)s remaining tasks for today."
+msgstr "Bugün %(task)s göreviniz daha var."
+
+#: networks/views/networks.py:3271
 msgid "Meditation time after a good day at work! Click below!"
 msgstr "Işte güzel bir günden sonra meditasyon zamanı. Aşağıya tıklayın!"
 
-#: networks/views/networks.py:3245
-msgid "You are working hard today, don't get burned out! Time for 15 mins break!"
-msgstr "Yoğun çalışıyorsunuz, 15 dakika ara verme zamanı! "
+#: networks/views/networks.py:3272
+msgid "Good night!  You have %(task)s tasks for tomorrow."
+msgstr "iyi geceler! Yarın için %(task)s göreviniz var. "
 
-#: networks/views/networks.py:3257
-#, python-format
-msgid "Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. Would you like to set one up?"
-msgstr "Önümüzdeki iki hafta içinde %(manager)s ile 1:1 toplantın yok. Takvime eklemek ister misin?"
-
-#: networks/views/networks.py:3281
-msgid "Would you like to setup a 'No Meeting' day this week? Your team's calendar will be blocked for an entire day once per week."
+#: networks/views/networks.py:3304
+msgid ""
+"Would you like to setup a 'No Meeting' day this week? Your team's calendar "
+"will be blocked for an entire day once per week."
 msgstr "Takımınız için 'Toplantısız gün' takvime eklemek ister misiniz?"
 
-#: networks/views/networks.py:3297
+#: networks/views/networks.py:3322
 #, python-format
-msgid "Your team is working hard today. %(user)s worked already more than 10 hours. Would you like to praise them? "
-msgstr "Takımın yüksek tempoda çalışıyor bugün. %(user)s çoktan 10 saatin üzerinde çalıştı bugün. Puanla ödüllendirmek ister misiniz?"
+msgid ""
+"Your team is working hard today. %(user)s worked already more than 10 hours. "
+"Would you like to praise them? "
+msgstr ""
+"Takımın yüksek tempoda çalışıyor bugün. %(user)s çoktan 10 saatin üzerinde "
+"çalıştı bugün. Puanla ödüllendirmek ister misiniz?"
 
 #: notifications/models.py:375
 msgid "Good job!  points rewarded!"
@@ -1886,7 +1924,7 @@ msgstr "%s Oy - Sadece sana açık"
 msgid "%s Votes - Open to everyone"
 msgstr "%s Oy - Herkese açık"
 
-#: posts/views/posts.py:735
+#: posts/views/posts.py:738
 msgid "contentUid is required"
 msgstr "içerik UID gerekmektedir"
 
@@ -2181,8 +2219,6 @@ msgid "Reset my password"
 msgstr "Parolamı sıfırla"
 
 #: templates/overrides/registration/password_reset_subject.txt:2
-#, fuzzy, python-format
-#| msgid "Password reset on %(site_name)s."
 msgid "Password reset on %(site_name)s."
 msgstr "Parola sıfırla bitti"
 
@@ -2481,8 +2517,6 @@ msgid "Please check the link. The verification link is broken or expired."
 msgstr ""
 
 #: users/views/zapier.py:32
-#, fuzzy
-#| msgid "tag needs to be specified."
 msgid "network needs to be specified."
 msgstr "tag belirtilmelidir"
 

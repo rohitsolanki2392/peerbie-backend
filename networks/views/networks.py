@@ -3181,55 +3181,104 @@ class UserDailyMessageListView(BaseView):
                 "slug": slug}
             return JsonResponse({"data": body}, status=200)
 
-        if ToDo.objects.filter(
-                status=ToDo.Status.CLOSED.value,
-                closed_date__range=[datetime.now() - timedelta(minutes=10), datetime.now()],
-                network=network).filter(
-                Q(user=user) | Q(assignee=user)).exclude(
-                ~Q(assignee=user) & Q(assignee__isnull=False)).exists():
-            message = _("Well done with 2 hours continuous work. It is time to take a 5 min break and stretch those legs!")
-            slug = 'take-a-break'
-            body = {
-                "type": "custom-message", "message": message,
-                "slug": slug,
-                "video_url": [
-                    "https://www.youtube.com/watch?v=inpok4MKVLM",
-                    "https://www.youtube.com/watch?v=tzIJfCMBBRs",
-                    "https://www.youtube.com/watch?v=NMBuSMxrSaY",
-                    "https://www.youtube.com/watch?v=xRH1To_xyr8",
-                    "https://www.youtube.com/watch?v=drpNPMPqdtI",
-                    "https://youtu.be/o7Ob4TDI2WE",
-                    "https://www.youtube.com/watch?v=MTU4iCDntjs",
-                    "https://youtu.be/6fnLKyRJsrs",
-                    "https://www.youtube.com/watch?v=hLXQXbXsZdI",
-                    "https://www.youtube.com/watch?v=nFIfv-jIgbI"
-            ]}
+        if not member.done_end_day:
+            if ToDo.objects.filter(
+                    status=ToDo.Status.CLOSED.value,
+                    in_progress_date__lte=datetime.now() - timedelta(hours=2),
+                    closed_date__range=[datetime.now() - timedelta(minutes=10), datetime.now()],
+                    network=network).filter(
+                    Q(user=user) | Q(assignee=user)).exclude(
+                    ~Q(assignee=user) & Q(assignee__isnull=False)).exists():
+                message = _("Well done with 2 hours continuous work. It is time to take a 5 min break and stretch those legs!")
+                message2 = _("Good job! You have %(tasks)s remaining tasks for today.") % {
+                    "tasks": ToDo.objects.filter(user=user, network=member.network, to_time__date=date.today()).count()}
+                slug = 'take-a-break'
+                body = {
+                    "type": "custom-message", "message": message,
+                    "message2": message2,
+                    "slug": slug,
+                    "video_url": [
+                        "https://www.youtube.com/watch?v=inpok4MKVLM",
+                        "https://www.youtube.com/watch?v=tzIJfCMBBRs",
+                        "https://www.youtube.com/watch?v=NMBuSMxrSaY",
+                        "https://www.youtube.com/watch?v=xRH1To_xyr8",
+                        "https://www.youtube.com/watch?v=drpNPMPqdtI",
+                        "https://youtu.be/o7Ob4TDI2WE",
+                        "https://www.youtube.com/watch?v=MTU4iCDntjs",
+                        "https://youtu.be/6fnLKyRJsrs",
+                        "https://www.youtube.com/watch?v=hLXQXbXsZdI",
+                        "https://www.youtube.com/watch?v=nFIfv-jIgbI"
+                ]}
 
-            return JsonResponse({"data": body}, status=200)
-        if not Post.objects.filter(
-                author=user, network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
-                created__date=datetime.now().date()).exists():
-            message = _("You can set your daily focus time up to 2 hours per day. Your notifications will be silenced during that time frame!")
-            slug = 'focus-time'
-            body = {
-                "type": "custom-message", "message": message,
-                "userId": user.id,
-                "task_uid": None,
-                "message2": "",
-                "slug": slug,
-                "networkId": str(network_uid)}
-            return JsonResponse({"data": body}, status=200)
+                return JsonResponse({"data": body}, status=200)
+            if not Post.objects.filter(
+                    author=user, network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
+                    created__date=datetime.now().date()).exists():
+                message = _("You can set your daily focus time up to 2 hours per day. Your notifications will be silenced during that time frame!")
+                message2 = _("Good job! You have %(tasks)s remaining tasks for today.") % {
+                    "tasks": ToDo.objects.filter(
+                        status=ToDo.Status.OPEN.value, user=user, network=member.network,
+                        to_time__date=date.today()).count()}
+                slug = 'focus-time'
+                body = {
+                    "type": "custom-message", "message": message,
+                    "message2": message2,
+                    "userId": user.id,
+                    "task_uid": None,
+                    "slug": slug,
+                    "networkId": str(network_uid)}
+                return JsonResponse({"data": body}, status=200)
+
+            if UserActivityLog.objects.filter(
+                    user=user, network=network,
+                    end_time__isnull=True,
+                    start_time__lte=datetime.now() - timedelta(hours=9)).exists():
+                message = _("You are working hard today, don't get burned out! Time for 15 mins break!")
+                message2 = _("You are almost done with your day! You only have %(task)s remaining tasks.") % {
+                    "tasks": ToDo.objects.filter(
+                        status=ToDo.Status.OPEN.value, user=user, network=member.network,
+                        to_time__date=date.today()).count()}
+                slug = 'burn-out'
+                body = {
+                    "type": "custom-message", "message": message, "message2": message2,
+                    "slug": slug}
+                return JsonResponse({"data": body}, status=200)
+
+            if member.manager and not Post.objects.filter(
+                    author=user, network=network, type=Post.Types.EVENT.value,
+                    category__slug='events', starts__range=[datetime.now(), datetime.now() + timedelta(days=15)],
+                    custom_privacy__icontains=member.manager.user_id).exists():
+                message = _(
+                    "Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. Would you like to set one up?") % {
+                              "manager": member.manager.user.profile.get_full_name
+                          }
+                message2 = _("You have %(task)s remaining tasks for today.") % {
+                    "tasks": ToDo.objects.filter(
+                        status=ToDo.Status.OPEN.value, user=user, network=member.network,
+                        to_time__date=date.today()).count()}
+                slug = 'schedule-meeting'
+                body = {
+                    "type": "custom-message", "message": message,
+                    "userId": user.id,
+                    "task_uid": None,
+                    "message2": message2,
+                    "slug": slug,
+                    "networkId": str(network_uid)}
+                return JsonResponse({"data": body}, status=200)
 
         if UserActivityLog.objects.filter(
                 user=user, network=network,end_time__range=[datetime.now() - timedelta(minutes=10), datetime.now()]).exists():
             message = _("Meditation time after a good day at work! Click below!")
+            message2 = _("Good night!  You have %(task)s tasks for tomorrow.") % {
+                "tasks": ToDo.objects.filter(
+                    status=ToDo.Status.OPEN.value, user=user, network=member.network, to_time__date=date.today() + timedelta(days=1)).count()}
 
             slug = 'meditation'
             body = {
                 "type": "custom-message", "message": message,
+                "message2": message2,
                 "userId": user.id,
                 "task_uid": None,
-                "message2": "",
                 "slug": slug,
                 "video_url": [
                     "https://www.youtube.com/watch?v=inpok4MKVLM",
@@ -3239,35 +3288,6 @@ class UserDailyMessageListView(BaseView):
                     "https://www.youtube.com/watch?v=p7Rfz3M0hIo",
                     "https://www.youtube.com/watch?v=QtE00VP4W3Y",
                 ],
-                "networkId": str(network_uid)}
-            return JsonResponse({"data": body}, status=200)
-        if UserActivityLog.objects.filter(
-                user=user, network=network,
-                end_time__isnull=True,
-                start_time__lte=datetime.now() - timedelta(hours=9)).exists():
-            message = _("You are working hard today, don't get burned out! Time for 15 mins break!")
-
-            slug = 'burn-out'
-            body = {
-                "type": "custom-message", "message": message,
-                "slug": slug}
-            return JsonResponse({"data": body}, status=200)
-
-        if member.manager and not Post.objects.filter(
-                author=user, network=network, type=Post.Types.EVENT.value,
-                category__slug='events', starts__range=[datetime.now(), datetime.now() + timedelta(days=15)],
-                custom_privacy__icontains=member.manager.user_id).exists():
-            message = _("Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. Would you like to set one up?") % {
-                "manager": member.manager.user.profile.get_full_name
-            }
-
-            slug = 'schedule-meeting'
-            body = {
-                "type": "custom-message", "message": message,
-                "userId": user.id,
-                "task_uid": None,
-                "message2": "",
-                "slug": slug,
                 "networkId": str(network_uid)}
             return JsonResponse({"data": body}, status=200)
 

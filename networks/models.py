@@ -899,6 +899,13 @@ class Member(models.Model, CacheableMixin):
             'validationValue': self.network.validation_value
         }
 
+    @property
+    def done_end_day(self):
+        today = date.today()
+        return False if UserActivityLog.objects.filter(
+            user=self.user, network=self.network,
+            start_time__date=today, end_time__isnull=True).exists() else True
+
     # @property
     # def points(self):
     #     return 0

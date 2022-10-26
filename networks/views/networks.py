@@ -2992,6 +2992,7 @@ class UserDailyMessageListView(BaseView):
                     "message2": message2,
                     "slug": "start-day-done",
                 }
+            return JsonResponse({"data": body}, status=200)
         elif user_time == '14':
             start_day = UserActivityLog.objects.filter(
                 user=user, network=network, start_time__date=today).exists()
@@ -3042,6 +3043,7 @@ class UserDailyMessageListView(BaseView):
                         message2 = ""
                     body = {"type": "custom-message", "message": message,
                             "message2": message2, "slug": "tasks-completed"}
+                return JsonResponse({"data": body}, status=200)
         elif user_time == '17':
             start_day = UserActivityLog.objects.filter(
                 user=user, network=member.network, start_time__date=today).exists()
@@ -3096,6 +3098,7 @@ class UserDailyMessageListView(BaseView):
                             "user": profile.get_full_name}
                         body = {"type": "custom-message", "message": message,
                                 "message2": "", "slug": "pending-tasks-complete"}
+                return JsonResponse({"data": body}, status=200)
         elif user_time == '19':
             start_day = UserActivityLog.objects.filter(
                 user=user, network=member.network, start_time__date=today).exists()

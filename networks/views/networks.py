@@ -2962,23 +2962,23 @@ class UserDailyMessageListView(BaseView):
                     folder__archived=True)
                 queryset = queryset.filter(status=ToDo.Status.OPEN.value)
                 created_date = today
-                end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-                start_of_month = created_date + relativedelta(day=1)
-                filter_conditions = []
-                weekday = created_date.weekday()
-                start_delta = timedelta(days=weekday)
-                start_of_week = created_date - start_delta
-                end_of_week = start_of_week + timedelta(days=5)
-                filter_conditions.append(
-                    Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-                    Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-                    Q(open_date__range=[start_of_month, end_of_month],
-                      repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-                    Q(open_date__range=[start_of_week, end_of_week],
-                      repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-                queryset = queryset.filter(
-                    reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-                task_count = queryset.count()
+                # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+                # start_of_month = created_date + relativedelta(day=1)
+                # filter_conditions = []
+                # weekday = created_date.weekday()
+                # start_delta = timedelta(days=weekday)
+                # start_of_week = created_date - start_delta
+                # end_of_week = start_of_week + timedelta(days=5)
+                # filter_conditions.append(
+                #     Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+                #     Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+                #     Q(open_date__range=[start_of_month, end_of_month],
+                #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+                #     Q(open_date__range=[start_of_week, end_of_week],
+                #       repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+                # queryset = queryset.filter(
+                #     reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+                task_count = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date).count()
 
                 message = _("Good Morning %(user)s! Great start :-)") % {"user": profile.get_full_name}
                 if task_count:
@@ -3013,24 +3013,26 @@ class UserDailyMessageListView(BaseView):
                         user=user, network=member.network,
                         status=ToDo.Status.OPEN.value)
                     created_date = today
-                    end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-                    start_of_month = created_date + relativedelta(day=1)
-
-                    filter_conditions = []
-                    weekday = created_date.weekday()
-                    start_delta = timedelta(days=weekday)
-                    start_of_week = created_date - start_delta
-                    end_of_week = start_of_week + timedelta(days=5)
-                    filter_conditions.append(
-                        Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-                        Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-                        Q(open_date__range=[start_of_month, end_of_month],
-                          repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-                        Q(open_date__range=[start_of_week, end_of_week],
-                          repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-                    queryset = queryset.filter(
-                        reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-                    task_count = queryset.count()
+                    # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+                    # start_of_month = created_date + relativedelta(day=1)
+                    #
+                    # filter_conditions = []
+                    # weekday = created_date.weekday()
+                    # start_delta = timedelta(days=weekday)
+                    # start_of_week = created_date - start_delta
+                    # end_of_week = start_of_week + timedelta(days=5)
+                    # filter_conditions.append(
+                    #     Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+                    #     Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+                    #     Q(open_date__range=[start_of_month, end_of_month],
+                    #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+                    #     Q(open_date__range=[start_of_week, end_of_week],
+                    #       repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+                    # queryset = queryset.filter(
+                    #     reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+                    # task_count = queryset.count()
+                    task_count = queryset.filter(from_time__date__lte=created_date,
+                                                 to_time__date__gte=created_date).count()
 
                     print("Good Afternoon Semih! Going great so far!")
                     message = _("Good Afternoon %(user)s! Going great so far!") % {
@@ -3052,23 +3054,24 @@ class UserDailyMessageListView(BaseView):
                 start_time__date=today, end_time__isnull=False).exists()
             queryset = ToDo.objects.filter(user=user, network=member.network)
             created_date = today
-            end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-            start_of_month = created_date + relativedelta(day=1)
-
-            filter_conditions = []
-            weekday = created_date.weekday()
-            start_delta = timedelta(days=weekday)
-            start_of_week = created_date - start_delta
-            end_of_week = start_of_week + timedelta(days=5)
-            filter_conditions.append(
-                Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-                Q(open_date__range=[start_of_month, end_of_month],
-                  repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-            queryset = queryset.filter(
-                reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.distinct()
+            # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+            # start_of_month = created_date + relativedelta(day=1)
+            #
+            # filter_conditions = []
+            # weekday = created_date.weekday()
+            # start_delta = timedelta(days=weekday)
+            # start_of_week = created_date - start_delta
+            # end_of_week = start_of_week + timedelta(days=5)
+            # filter_conditions.append(
+            #     Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            #     Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            #     Q(open_date__range=[start_of_month, end_of_month],
+            #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+            # queryset = queryset.filter(
+            #     reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            # queryset = queryset.distinct()
+            queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
             if not end_day:
                 if queryset.exists() and not queryset.filter(status=ToDo.Status.OPEN.value).exists():
                     print ("Good Evening Semih! Forgot to End Day?")
@@ -3111,22 +3114,22 @@ class UserDailyMessageListView(BaseView):
                 ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
                 folder__archived=True)
             created_date = today + timedelta(days=1)
-            end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-            start_of_month = created_date + relativedelta(day=1)
-            filter_conditions = []
-            weekday = created_date.weekday()
-            start_delta = timedelta(days=weekday)
-            start_of_week = created_date - start_delta
-            end_of_week = start_of_week + timedelta(days=5)
-            filter_conditions.append(
-                Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-                Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-                Q(open_date__range=[start_of_month, end_of_month],
-                  repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-                Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-            queryset = queryset.filter(
-                reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.distinct()
+            # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
+            # start_of_month = created_date + relativedelta(day=1)
+            # filter_conditions = []
+            # weekday = created_date.weekday()
+            # start_delta = timedelta(days=weekday)
+            # start_of_week = created_date - start_delta
+            # end_of_week = start_of_week + timedelta(days=5)
+            # filter_conditions.append(
+            #     Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
+            #     Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
+            #     Q(open_date__range=[start_of_month, end_of_month],
+            #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
+            #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+            # queryset = queryset.filter(
+            #     reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            # queryset = queryset.distinct()
 
             # # created_date = dparser.parse(params.get('date'), fuzzy=True)
             # # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
@@ -3144,6 +3147,7 @@ class UserDailyMessageListView(BaseView):
             #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
             # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             # queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
+            queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
 
             if not queryset.exists():
                 print("Semih, add some tasks for tomorrow?")
@@ -3191,7 +3195,10 @@ class UserDailyMessageListView(BaseView):
                     ~Q(assignee=user) & Q(assignee__isnull=False)).exists():
                 message = _("Well done with 2 hours continuous work. It is time to take a 5 min break and stretch those legs!")
                 message2 = _("Good job! You have %(tasks)s remaining tasks for today.") % {
-                    "tasks": ToDo.objects.filter(user=user, network=member.network, to_time__date=date.today()).count()}
+                    "tasks": ToDo.objects.filter(
+                        user=user, status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                                               ToDo.Status.PAUSED.value], network=member.network,
+                        to_time__date=date.today()).count()}
                 slug = 'take-a-break'
                 body = {
                     "type": "custom-message", "message": message,
@@ -3217,7 +3224,8 @@ class UserDailyMessageListView(BaseView):
                 message = _("You can set your daily focus time up to 2 hours per day. Your notifications will be silenced during that time frame!")
                 message2 = _("Good job! You have %(tasks)s remaining tasks for today.") % {
                     "tasks": ToDo.objects.filter(
-                        status=ToDo.Status.OPEN.value, user=user, network=member.network,
+                        status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
                         to_time__date=date.today()).count()}
                 slug = 'focus-time'
                 body = {
@@ -3236,7 +3244,8 @@ class UserDailyMessageListView(BaseView):
                 message = _("You are working hard today, don't get burned out! Time for 15 mins break!")
                 message2 = _("You are almost done with your day! You only have %(task)s remaining tasks.") % {
                     "task": ToDo.objects.filter(
-                        status=ToDo.Status.OPEN.value, user=user, network=member.network,
+                        status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
                         to_time__date=date.today()).count()}
                 slug = 'burn-out'
                 body = {
@@ -3254,7 +3263,8 @@ class UserDailyMessageListView(BaseView):
                           }
                 message2 = _("You have %(task)s remaining tasks for today.") % {
                     "task": ToDo.objects.filter(
-                        status=ToDo.Status.OPEN.value, user=user, network=member.network,
+                        status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
                         to_time__date=date.today()).count()}
                 slug = 'schedule-meeting'
                 body = {
@@ -3290,7 +3300,9 @@ class UserDailyMessageListView(BaseView):
             message = _("Meditation time after a good day at work! Click below!")
             message2 = _("Good night!  You have %(task)s tasks for tomorrow.") % {
                 "task": ToDo.objects.filter(
-                    status=ToDo.Status.OPEN.value, user=user, network=member.network, to_time__date=date.today() + timedelta(days=1)).count()}
+                    status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                                ToDo.Status.PAUSED.value], user=user, network=member.network,
+                    to_time__date=date.today() + timedelta(days=1)).count()}
 
             slug = 'meditation'
             body = {

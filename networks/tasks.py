@@ -513,7 +513,8 @@ def create_user_account(user, network, member_count, invite):
             # create user account
             new_user = User.objects.create(username=user['primaryEmail'])
             if 'name' in user:
-                first_name, last_name = user['name']['fullName'].split()
+                first_name, *last_name = user['name']['fullName'].split()
+                last_name = ' '.join(last_name)
             else:
                 first_name, last_name = user["displayName"], None
 
@@ -529,7 +530,7 @@ def create_user_account(user, network, member_count, invite):
                 profile = new_user.profile
                 profile.azure_ad_user_id = user["id"]
                 profile.save()
-
+    
             create_membership(new_user, network, member_count, invite)
 
     except IntegrityError as e:

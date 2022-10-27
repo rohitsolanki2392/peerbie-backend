@@ -267,7 +267,9 @@ class ToDoListView(BaseView):
                 from_time__date__lte=today, to_time__date__gte=today))
 
         if 'open' in params:
-            filter_conditions.append(Q(status=ToDo.Status.OPEN.value))
+            filter_conditions.append(Q(status=ToDo.Status.OPEN.value) |
+                                     Q(status=ToDo.Status.IN_PROGRESS.value) |
+                                     Q(status=ToDo.Status.PAUSED.value))
 
         if 'priority' in params:
             priority = params.get('priority')

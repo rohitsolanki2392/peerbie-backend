@@ -1968,7 +1968,7 @@ class ActiveMembersListView(BaseView):
                 user_log.save()
             if not start_time:
                 start_time = user_log.start_time
-            elif start_time < user_log.start_time:
+            elif start_time > user_log.start_time:
                 start_time = user_log.start_time
 
             todos_uid = [str(uid) for uid in no_task_uids]
@@ -2021,7 +2021,7 @@ class ActiveMembersListView(BaseView):
 
                     if not start_time:
                         start_time = user_log.start_time
-                    elif start_time < user_log.start_time:
+                    elif start_time > user_log.start_time:
                         start_time = user_log.start_time
 
                     if user_log.post:
@@ -2098,7 +2098,7 @@ class ActiveMembersListView(BaseView):
                     user_log.save()
                 if not start_time:
                     start_time = user_log.start_time
-                elif start_time < user_log.start_time:
+                elif start_time > user_log.start_time:
                     start_time = user_log.start_time
 
                 todos_uid = [str(uid) for uid in data[item]]

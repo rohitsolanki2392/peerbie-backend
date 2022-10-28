@@ -3326,7 +3326,7 @@ class UserDailyMessageListView(BaseView):
         users_list = ''
         user_ids = UserActivityLog.objects.filter(
             user_id__in=team_mates_ids, network=network,
-            end_time__isnull=True,
+            end_time__isnull=True, start_time__date=date.today(),
             start_time__lte=datetime.now() - timedelta(hours=10)).values_list('user_id', flat=True).distinct()
         for user in User.objects.filter(id__in=user_ids):
             users_list += user.profile.get_full_name + ", "

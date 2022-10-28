@@ -2925,12 +2925,14 @@ class UserDailyMessageListView(BaseView):
             raise ErrorPermissions()
         today = date.today()
         user_time = request.GET.get('time')
+        three_months = datetime.now() - timedelta(days=90)
         todays_open_tasks = ToDo.objects.filter(
-            Q(network=member.network, status=ToDo.Status.OPEN.value),
+
+            Q(network=member.network, created__gte=three_months,
+              status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                          ToDo.Status.PAUSED.value]),
             Q(user=user) | Q(assignee=user)).filter(
-            Q(status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                        ToDo.Status.PAUSED.value]) |
-            Q(to_time__date=date.today())).count()
+            Q(from_time__date__lte=today, to_time__date__gte=today)).count()
 
         # if not user_time:
         #     raise ErrorBadRequest('time should be sent')

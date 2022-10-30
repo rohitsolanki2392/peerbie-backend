@@ -283,7 +283,7 @@ class ToDoListView(BaseView):
             filter_conditions.append(Q(closed_date__date=closed_date.date()))
 
         if 'completed' in params:
-            filter_conditions.append(Q(closed_date__isnull=False))
+            filter_conditions.append(Q(status=ToDo.Status.CLOSED.value))
 
         if 'project' in params:
             filter_conditions.append(Q(project__slug=params.get('project')))

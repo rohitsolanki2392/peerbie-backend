@@ -263,8 +263,7 @@ class ToDoListView(BaseView):
             #     Q(repeat_cycle=ToDo.RepeatCycles.WEEKLY.value, created__date__lt=end_of_week) |
             #     Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
             #     Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
-            filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(
-                from_time__date__lte=today, to_time__date__gte=today))
+            filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__lt=today))
 
         if 'open' in params:
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value) |

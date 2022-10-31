@@ -70,6 +70,7 @@ class CustomApp(ManagementBase):
         "CustomApp", null=True, blank=True, on_delete=models.CASCADE
     )
     management = models.ForeignKey("Management", on_delete=models.CASCADE)
+    actions = ArrayField(JSONField(), null=True, blank=True)
 
 
 class TableItem(ManagementBase):

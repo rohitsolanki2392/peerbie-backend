@@ -110,7 +110,7 @@ class DepartmentAdmin(admin.ModelAdmin):
 class RoleAdmin(admin.ModelAdmin):
     # raw_id_fields = ('content_type',)
     prepopulated_fields = {'slug': ('name',)}
-    list_display = ('name', 'slug', 'type', 'validation_method')
+    list_display = ('name', 'slug', 'type', 'validation_method', 'default_role')
     form = RoleAdminForm
 
 

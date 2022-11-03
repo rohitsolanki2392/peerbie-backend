@@ -1800,6 +1800,8 @@ class Role(models.Model, CacheableMixin):
     primary_role = models.CharField(max_length=100, blank=True, null=True)
     default_content_privacy = models.CharField(max_length=100, blank=True, null=True)
 
+    default_role = models.BooleanField(default=False)
+
     def __str__(self):
         return "%s - %s" % (self.slug, self.RoleTypes.to_slug(self.type))
 

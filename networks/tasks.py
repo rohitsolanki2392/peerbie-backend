@@ -101,13 +101,27 @@ def update_membership(member_uid):
 
 @task
 def verify_member(member_uid):
-    from .models import push_to_queue
+    from .models import push_to_queue, UUIDEncoder
+    from users.serializers import UserSerializer
+    from uuid import UUID
 
     member = Member.objects.get(uid=member_uid)
     member.state = Member.States.Active.value
     member.save()
     member.network.delete_from_cache()
-    push_to_queue(member)
+
+    data = UserSerializer(instance=member.user, network=member.network).data
+    membership = {}
+    membership['formatted_role'] = member.formatted_role
+    membership['primary_role'] = member.primary_role
+    membership['member_id'] = str(UUID(str(member.uid)))
+    data['membership'] = membership
+
+    body = json.dumps({
+        'type': 'verification',
+        'user': data}, cls=UUIDEncoder)
+
+    push_to_queue(body)
 
     post = None
     if member.network.welcome and member.state == Member.States.Active.value:
@@ -447,6 +461,7 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
 
 
 def create_membership(user, network, member_count, invite):
+    from network_settings.models import Role, MemberRole, NetworkRole
     # create network membership
     member = Member(user=user, network=network)
 
@@ -490,6 +505,14 @@ def create_membership(user, network, member_count, invite):
         'network_name': network.formatted_name,
         'footer': _("Sent by Peerbie MyWork %(email)s ") % {'email': 'hello@peerbie.com'},
     }
+
+    if NetworkRole.objects.filter(
+            network=network, role__network_type=network.network_type, role__default_role=True).exists():
+        role = NetworkRole.objects.filter(
+            network=network, role__network_type=network.network_type, role__default_role=True).first()
+        member_role = MemberRole(role=role, content=member)
+        member_role.save()
+        member.member_role = member_role
 
     member.verification_expires = datetime.utcnow() + timedelta(hours=expiry_in_hours)
     member.verification_code = verification_code

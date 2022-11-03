@@ -461,7 +461,7 @@ def provision_gsuite_users(network, invite, provider, member_count, sync):
 
 
 def create_membership(user, network, member_count, invite):
-    from network_settings.models import Role, MemberRole, NetworkRole
+    from network_settings.models import MemberRole, NetworkRole
     # create network membership
     member = Member(user=user, network=network)
 
@@ -509,7 +509,7 @@ def create_membership(user, network, member_count, invite):
     if NetworkRole.objects.filter(
             network=network, role__network_type=network.network_type, role__default_role=True).exists():
         role = NetworkRole.objects.filter(
-            network=network, role__network_type=network.network_type, role__default_role=True).first()
+            network=network, role__network_type=network.network_type, role__default_role=True).first().role
         member_role = MemberRole(role=role, content=member)
         member_role.save()
         member.member_role = member_role

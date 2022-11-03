@@ -458,7 +458,7 @@ def create_membership(user, network, member_count, invite):
     verification_code = str(randint(100000, 999999))
     verify_link = \
         "%s/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" % \
-        (BASE_URL, verification_code, str(member.uid), user['primaryEmail'])
+        (BASE_URL, verification_code, str(member.uid), user.email)
     expiry_in_hours = 48
 
     language = 'en'

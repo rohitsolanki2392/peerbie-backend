@@ -7,6 +7,7 @@ from utils.cache.mixins import CacheableMixin
 from utils.cache.utils import cached
 from networks.models import Network, Channel
 from users.models import get_user_full_name
+from simple_history.models import HistoricalRecords
 
 
 class ManagementBase(models.Model, CacheableMixin):
@@ -38,6 +39,7 @@ class Management(ManagementBase):
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     visible_users = models.ManyToManyField(User, blank=True)
+    history = HistoricalRecords()
 
     @property
     @cached
@@ -71,6 +73,7 @@ class CustomApp(ManagementBase):
     )
     management = models.ForeignKey("Management", on_delete=models.CASCADE)
     actions = ArrayField(JSONField(), null=True, blank=True)
+    history = HistoricalRecords()
 
 
 class TableItem(ManagementBase):
@@ -82,3 +85,4 @@ class TableItem(ManagementBase):
         on_delete=models.CASCADE,
     )
     data = JSONField(null=False, blank=False)
+    history = HistoricalRecords()

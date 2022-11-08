@@ -3114,6 +3114,23 @@ class UserDailyMessageListView(BaseView):
                 ]}
 
                 return JsonResponse({"data": body}, status=200)
+
+            if UserActivityLog.objects.filter(
+                    user=user, network=network,
+                    end_time__isnull=True,
+                    start_time__lte=datetime.now() - timedelta(hours=6)).exists():
+                message = _("You are working hard today, don't get burned out! Time for 15 mins break!")
+                message2 = _("You are almost done with your day! You only have %(task)s remaining tasks.") % {
+                    "task": ToDo.objects.filter(
+                        status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
+                        to_time__date=date.today()).count()}
+                slug = 'burn-out'
+                body = {
+                    "type": "custom-message", "message": message, "message2": message2,
+                    "slug": slug}
+                return JsonResponse({"data": body}, status=200)
+
             if not Post.objects.filter(
                     author=user, network=network, type=Post.Types.EVENT.value, category__slug='focus-time',
                     created__date=datetime.now().date()).exists():
@@ -3131,22 +3148,6 @@ class UserDailyMessageListView(BaseView):
                     "task_uid": None,
                     "slug": slug,
                     "networkId": str(network_uid)}
-                return JsonResponse({"data": body}, status=200)
-
-            if UserActivityLog.objects.filter(
-                    user=user, network=network,
-                    end_time__isnull=True,
-                    start_time__lte=datetime.now() - timedelta(hours=6)).exists():
-                message = _("You are working hard today, don't get burned out! Time for 15 mins break!")
-                message2 = _("You are almost done with your day! You only have %(task)s remaining tasks.") % {
-                    "task": ToDo.objects.filter(
-                        status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
-                        to_time__date=date.today()).count()}
-                slug = 'burn-out'
-                body = {
-                    "type": "custom-message", "message": message, "message2": message2,
-                    "slug": slug}
                 return JsonResponse({"data": body}, status=200)
 
             if Member.objects.filter(manager=member).exists():

@@ -73,7 +73,7 @@ from api.views import BaseView
 from uuid import UUID, uuid4, uuid1
 from ..decorators import network_edit_required
 
-from geo.models import City, Country
+from geo.models import City, Country, Timezone
 #  Address, GeoDataSource
 from generic.models import Request, Invite, RequestType, Like, Comment, RSVP
 from generic.serializers import CommentSerializer
@@ -2920,11 +2920,16 @@ class UserDailyMessageListView(BaseView):
         network = get_object_or_404(Network, pk=network_uid)
         user = get_object_or_404(User, username=username)
         profile = user.profile
+        if profile.timezone:
+            tz_info = Timezone.objects.filter(name=profile.timezone).first()
+            now = datetime.now(tz_info.as_pytz_timezone)
+        else:
+            now = datetime.now()
+        user_time = now.hour
         member = Member.objects.filter(network=network, user=user).first()
         if not member:
             raise ErrorPermissions()
         today = date.today()
-        user_time = request.GET.get('time')
         three_months = datetime.now() - timedelta(days=90)
         todays_open_tasks = ToDo.objects.filter(
 
@@ -2937,7 +2942,7 @@ class UserDailyMessageListView(BaseView):
         # if not user_time:
         #     raise ErrorBadRequest('time should be sent')
         body = {}
-        if user_time == '8':
+        if user_time == 6:
             start_day = UserActivityLog.objects.filter(
                 user=user, network=member.network, start_time__date=today).exists()
             if todays_open_tasks and not start_day:
@@ -2960,15 +2965,6 @@ class UserDailyMessageListView(BaseView):
             elif start_day and todays_open_tasks:
                 # - tasks, start day taken...
                 print("- tasks, start day taken...")
-                # queryset = ToDo.objects.filter(
-                #     # Q(network=member.network),
-                #     # Q(user=user) | Q(assignee=user)).exclude(
-                #     # ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
-                #     # folder__archived=True)
-                # queryset = queryset.filter(status=ToDo.Status.OPEN.value)
-                # created_date = today
-                # task_count = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date).count()
-
                 message = _("Good Morning %(user)s! Great start :-)") % {"user": profile.get_full_name}
                 if todays_open_tasks:
                     message2 = _("%(user)s, you have %(count)s tasks today") % {
@@ -2982,13 +2978,10 @@ class UserDailyMessageListView(BaseView):
                     "slug": "start-day-done",
                 }
             return JsonResponse({"data": body}, status=200)
-        elif user_time == '14':
+        elif user_time == 14:
             start_day = UserActivityLog.objects.filter(
                 user=user, network=network, start_time__date=today).exists()
-            end_day = UserActivityLog.objects.filter(
-                user=user, network=network,
-                start_time__date=today, end_time__isnull=False).exists()
-            if start_day and not end_day:
+            if start_day and not member.done_end_day:
                 if not ToDo.objects.filter(user=user, network=network, closed_date__date=today).exists():
                     # - No completed tasks...
                     print("Good Afternoon Semih! Forgot to complete tasks?")
@@ -2998,13 +2991,6 @@ class UserDailyMessageListView(BaseView):
                             "message2": "",
                             "slug": "pending-tasks-complete"}
                 else:
-                    # queryset = ToDo.objects.filter(
-                    #     user=user, network=member.network,
-                    #     status=ToDo.Status.OPEN.value)
-                    # created_date = today
-                    # task_count = queryset.filter(from_time__date__lte=created_date,
-                    #                              to_time__date__gte=created_date).count()
-
                     print("Good Afternoon Semih! Going great so far!")
                     message = _("Good Afternoon %(user)s! Going great so far!") % {
                         "user": profile.get_full_name}
@@ -3017,12 +3003,9 @@ class UserDailyMessageListView(BaseView):
                     body = {"type": "custom-message", "message": message,
                             "message2": message2, "slug": "tasks-completed"}
                 return JsonResponse({"data": body}, status=200)
-        elif user_time == '17':
-            end_day = UserActivityLog.objects.filter(
-                user=user, network=member.network,
-                start_time__date=today, end_time__isnull=False).exists()
-            if not end_day:
-                if not todays_open_tasks:
+        elif user_time == 18:
+            if not member.done_end_day:
+                if ToDo.objects.filter(user=user, network=network, closed_date__date=today).exists():
                     print ("Good Evening Semih! Forgot to End Day?")
                     message = _("Good Evening %(user)s! Forgot to End Day?") % {"user": profile.get_full_name}
                     body = {
@@ -3052,35 +3035,7 @@ class UserDailyMessageListView(BaseView):
                             "message2": "", "slug": "pending-tasks-complete"}
             if body:
                 return JsonResponse({"data": body}, status=200)
-        elif user_time == '19':
-            # start_day = UserActivityLog.objects.filter(
-            #     user=user, network=member.network, start_time__date=today).exists()
-            # end_day = UserActivityLog.objects.filter(
-            #     start_time__date=today, end_time__isnull=False).exists()
-
-            queryset = ToDo.objects.filter(
-                Q(network=member.network),
-                Q(user=user) | Q(assignee=user)).exclude(
-                ~Q(assignee=user) & Q(assignee__isnull=False)).exclude(
-                folder__archived=True)
-            created_date = today + timedelta(days=1)
-            queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
-
-            if not queryset.exists():
-                print("Semih, add some tasks for tomorrow?")
-                message = _("%(user)s, add some tasks for tomorrow?") % {"user": profile.get_full_name}
-                body = {"type": "custom-message", "message": message,
-                        "message2": "", "slug": "create-todo-tasks"}
-            else:
-                print("Semih, you have X tasks tomorrow!")
-                message = _("%(user)s, you have %(count)s tasks tomorrow!") % {
-                    "user": profile.get_full_name,
-                    "count": queryset.count()}
-                message2 = _("%(user)s, good night!") % {"user": profile.get_full_name}
-                body = {"type": "custom-message", "message": message,
-                        "message2": message2, "slug": "tomorrow-tasks"}
-            if body:
-                return JsonResponse({"data": body}, status=200)
+        #  Upcoming tasks
         time_start = datetime.now()
         time_end = time_start + timedelta(minutes=10)
         queryset = ToDo.objects.filter(
@@ -3103,15 +3058,37 @@ class UserDailyMessageListView(BaseView):
                 "message2": "",
                 "slug": slug}
             return JsonResponse({"data": body}, status=200)
+        # Upcoming tasks ends
 
         if not member.done_end_day:
+            if user_time == 10 and member.manager and not Post.objects.filter(
+                    author=user, network=network, type=Post.Types.EVENT.value,
+                    category__slug='events', starts__range=[datetime.now(), datetime.now() + timedelta(days=15)],
+                    custom_privacy__icontains=member.manager.user_id).exists():
+                message = _(
+                    "Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. Would you like to set one up?") % {
+                              "manager": member.manager.user.profile.get_full_name
+                          }
+                message2 = _("You have %(task)s remaining tasks for today.") % {
+                    "task": ToDo.objects.filter(
+                        status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
+                        to_time__date=date.today()).count()}
+                slug = 'schedule-meeting'
+                body = {
+                    "type": "custom-message", "message": message,
+                    "userId": user.id,
+                    "task_uid": None,
+                    "message2": message2,
+                    "slug": slug,
+                    "networkId": str(network_uid)}
+                return JsonResponse({"data": body}, status=200)
+
             if ToDo.objects.filter(
                     status=ToDo.Status.CLOSED.value,
                     in_progress_date__lte=datetime.now() - timedelta(hours=2),
                     closed_date__range=[datetime.now() - timedelta(minutes=10), datetime.now()],
-                    network=network).filter(
-                    Q(user=user) | Q(assignee=user)).exclude(
-                    ~Q(assignee=user) & Q(assignee__isnull=False)).exists():
+                    network=network, assignee=user).exists():
                 message = _("Well done with 2 hours continuous work. It is time to take a 5 min break and stretch those legs!")
                 message2 = _("Good job! You have %(tasks)s remaining tasks for today.") % {
                     "tasks": ToDo.objects.filter(
@@ -3159,7 +3136,7 @@ class UserDailyMessageListView(BaseView):
             if UserActivityLog.objects.filter(
                     user=user, network=network,
                     end_time__isnull=True,
-                    start_time__lte=datetime.now() - timedelta(hours=9)).exists():
+                    start_time__lte=datetime.now() - timedelta(hours=6)).exists():
                 message = _("You are working hard today, don't get burned out! Time for 15 mins break!")
                 message2 = _("You are almost done with your day! You only have %(task)s remaining tasks.") % {
                     "task": ToDo.objects.filter(
@@ -3170,29 +3147,6 @@ class UserDailyMessageListView(BaseView):
                 body = {
                     "type": "custom-message", "message": message, "message2": message2,
                     "slug": slug}
-                return JsonResponse({"data": body}, status=200)
-
-            if member.manager and not Post.objects.filter(
-                    author=user, network=network, type=Post.Types.EVENT.value,
-                    category__slug='events', starts__range=[datetime.now(), datetime.now() + timedelta(days=15)],
-                    custom_privacy__icontains=member.manager.user_id).exists():
-                message = _(
-                    "Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. Would you like to set one up?") % {
-                              "manager": member.manager.user.profile.get_full_name
-                          }
-                message2 = _("You have %(task)s remaining tasks for today.") % {
-                    "task": ToDo.objects.filter(
-                        status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
-                        to_time__date=date.today()).count()}
-                slug = 'schedule-meeting'
-                body = {
-                    "type": "custom-message", "message": message,
-                    "userId": user.id,
-                    "task_uid": None,
-                    "message2": message2,
-                    "slug": slug,
-                    "networkId": str(network_uid)}
                 return JsonResponse({"data": body}, status=200)
 
             if Member.objects.filter(manager=member).exists():
@@ -3240,24 +3194,24 @@ class UserDailyMessageListView(BaseView):
                 ],
                 "networkId": str(network_uid)}
             return JsonResponse({"data": body}, status=200)
+        if user_time == 21:
+            team_mates_ids = Member.objects.filter(manager=member).values_list('user_id', flat=True).distinct()
+            users_list = ''
+            user_ids = UserActivityLog.objects.filter(
+                user_id__in=team_mates_ids, network=network,
+                start_time__date=date.today(),
+                start_time__lte=datetime.now() - timedelta(hours=10)).values_list('user_id', flat=True).distinct()
+            for user in User.objects.filter(id__in=user_ids):
+                users_list += user.profile.get_full_name + ", "
 
-        team_mates_ids = Member.objects.filter(manager=member).values_list('user_id', flat=True).distinct()
-        users_list = ''
-        user_ids = UserActivityLog.objects.filter(
-            user_id__in=team_mates_ids, network=network,
-            end_time__isnull=True, start_time__date=date.today(),
-            start_time__lte=datetime.now() - timedelta(hours=10)).values_list('user_id', flat=True).distinct()
-        for user in User.objects.filter(id__in=user_ids):
-            users_list += user.profile.get_full_name + ", "
-
-        users_list = users_list.strip(", ")
-        if users_list:
-            message = _("Your team is working hard today. %(user)s worked already more than 10 hours. Would you like to praise them? ") % {"user": users_list}
-            slug = 'praise'
-            body = {
-                "type": "custom-message", "message": message,
-                "slug": slug}
-            return JsonResponse({"data": body}, status=200)
+            users_list = users_list.strip(", ")
+            if users_list:
+                message = _("Your team is working hard today. %(user)s worked already more than 10 hours. Would you like to praise them? ") % {"user": users_list}
+                slug = 'praise'
+                body = {
+                    "type": "custom-message", "message": message,
+                    "slug": slug}
+                return JsonResponse({"data": body}, status=200)
         if not body:
             message = _("%(user)s, you have %(count)s tasks today") % {
                 "user": profile.get_full_name,

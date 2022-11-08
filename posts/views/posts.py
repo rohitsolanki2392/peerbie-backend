@@ -393,15 +393,13 @@ class PostListView(PostViewBase):
                     inappnotification_type = InAppNotificationType.objects.get(slug='classified-added')
                 elif post.type == Post.Types.QUESTION.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-question')
-                # elif post.type == Post.Types.MEETING.value:
-                #     inappnotification_type = InAppNotificationType.objects.get(slug='new-meeting')
                 else:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-post')
-
-                post.create_inappnotifications(self.user, inappnotification_type)
                 if post.category.slug == 'focus-time':
                     post.custom_privacy = [post.author.id]
                     post.save()
+                else:
+                    post.create_inappnotifications(self.user, inappnotification_type)
 
                 pinned_post = data.get('pinned_post', False)
                 old_post = None

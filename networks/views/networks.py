@@ -3117,7 +3117,7 @@ class UserDailyMessageListView(BaseView):
 
             if UserActivityLog.objects.filter(
                     user=user, network=network,
-                    end_time__isnull=True, start_day__date=today,
+                    end_time__isnull=True, start_time__date=today,
                     start_time__lte=datetime.now() - timedelta(hours=6)).exists():
                 message = _("You are working hard today, don't get burned out! Time for 15 mins break!")
                 message2 = _("You are almost done with your day! You only have %(task)s remaining tasks.") % {

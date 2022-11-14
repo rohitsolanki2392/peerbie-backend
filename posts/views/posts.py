@@ -395,7 +395,7 @@ class PostListView(PostViewBase):
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-question')
                 else:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-post')
-                if post.category.slug == 'focus-time':
+                if post.category.slug in ['focus-time', 'no-meeting']:
                     post.custom_privacy = [post.author.id]
                     post.save()
                 else:

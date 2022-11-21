@@ -23,7 +23,7 @@ class ZapierSubscriptionCreateView(BaseView):
 
     def post(self, request):
         network = self.data.get('network', None)
-        todolist = self.data.get('network', None)
+        todolist = self.data.get('todolist', None)
         channel = self.data.get('channel', None)
         webhook_url = self.data.get('url', None)
         product = self.data.get('product', None)
@@ -56,8 +56,8 @@ class ZapierSubscriptionDetailView(BaseView):
     def put(self, request, zap_subscription_uid):
         zap_subscription = get_object_or_404(ZapierSubscription, user=self.user, uid=zap_subscription_uid)
         network = self.data.get('network', None)
-        todolist = self.data.get('network', None)
-        channel = self.data.get('network', None)
+        todolist = self.data.get('todolist', None)
+        channel = self.data.get('channel', None)
         if network and Network.objects.filter(uid=network).exists():
             zap_subscription.network = Network.objects.filter(uid=network).first()
         if channel and Channel.objects.filter(uid=channel).exists():

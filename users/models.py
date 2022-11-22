@@ -1025,13 +1025,13 @@ class ZapierSubscription(models.Model):
     def get_content_type(instance):
         class_name = instance.__class__.__name__
         if class_name.endswith("ToDo"):
-            return "check todolist"
+            return "todo"
         if class_name.endswith("Issue"):
-            return "check channel"
+            return "issue"
         if class_name.endswith("Customer"):
-            return "check network"
+            return "customer"
         if class_name.endswith("Post"):
-            return "check"
+            return "post"
         if class_name.endswith("Event"):
             return "check"
 

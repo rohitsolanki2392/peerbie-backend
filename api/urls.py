@@ -139,7 +139,7 @@ urlpatterns = [
 
     # Zap endpoints
     path('create_zap_subscriptions/', ZapierSubscriptionCreateView.as_view(), name='zap-creation'),
-    path('update_zap_subscriptions/<uuid:zapsubscription_uid>/', ZapierSubscriptionDetailView.as_view(), name='zap-update'),
+    path('update_zap_subscriptions/<uuid:zap_subscription_uid>/', ZapierSubscriptionDetailView.as_view(), name='zap-update'),
 
     path('v1/docs/', get_swagger_view(title='Peerbie API')),
 

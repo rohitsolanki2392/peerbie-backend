@@ -360,8 +360,11 @@ class IssueListView(IssueViewBase):
                 for p in multiple_issues:
                     if folder.visible:
                         p.create_inappnotifications(self.user, inappnotification_type)
-                serializer = IssueSerializer(instance=issue)
-                return Response(serializer.data, status=status.HTTP_200_OK)
+                serializer = IssueSerializer(instance=issue).data
+                from users.models import ZapierSubscription
+                if ZapierSubscription.objects.filter(user__in=issue.visible_users.all()).exists():
+                    ZapierSubscription.fetch_push_to_sockets(issue, serializer)
+                return Response(serializer, status=status.HTTP_200_OK)
             else:
                 raise ErrorBadRequest(form.errors)
         else:
@@ -797,7 +800,7 @@ class ZapIssuesListView(BaseView):
     schema = None
 
     def get(self, request, network_uid):
-        data = {'uid': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
+        data = {"uid": 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
                 'description': "Customer description goes here",
                 'title': 'test customer',
                 'created': '2021-06-01 06:53:16+0000',

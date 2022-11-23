@@ -33,16 +33,16 @@ class ZapierSubscriptionCreateView(BaseView):
         if not webhook_url:
             raise ErrorBadRequest(_("'url' parameter is missing."))
         network = Network.objects.filter(uid=network).first()
-        if todolist and ToDoList.objects.filter(uid=todolist).exists():
-            todolist = ToDoList.objects.get(uid=todolist)
-        if channel and Channel.objects.filter(uid=channel).exists():
-            channel = Channel.objects.get(uid=channel)
-        if product and Product.objects.filter(uid=product).exists():
-            product = Product.objects.get(uid=product)
         zap_subscription = ZapierSubscription(
-            user=self.user, channel=channel, network=network, todolist=todolist, url=webhook_url, product=product,
-            type=subscription_type
+            user=self.user, network=network, type=subscription_type
         )
+        if todolist and ToDoList.objects.filter(uid=todolist).exists():
+            zap_subscription.todolist = ToDoList.objects.get(uid=todolist)
+
+        if channel and Channel.objects.filter(uid=channel).exists():
+            zap_subscription.channel = Channel.objects.get(uid=channel)
+        if product and Product.objects.filter(uid=product).exists():
+            zap_subscription.product = Product.objects.get(uid=product)
         zap_subscription.save()
 
         return Response({"uid": zap_subscription.uid}, status=status.HTTP_201_CREATED)

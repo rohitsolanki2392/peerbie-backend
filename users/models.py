@@ -1,7 +1,9 @@
 # import pytz
 import json
 import uuid
+import requests
 from datetime import datetime, timedelta, date
+from functools import reduce
 from enum import Enum
 
 import pytz
@@ -1022,36 +1024,30 @@ class ZapierSubscription(models.Model):
     type = models.CharField(max_length=10, null=True, blank=True)
 
     @staticmethod
-    def get_content_type(instance):
-        class_name = instance.__class__.__name__
-        if class_name.endswith("ToDo"):
-            return "todo"
-        if class_name.endswith("Issue"):
-            return "issue"
-        if class_name.endswith("Customer"):
-            return "customer"
-        if class_name.endswith("Post"):
-            return "post"
-        if class_name.endswith("Event"):
-            return "check"
-
-    @staticmethod
-    def fetch_push_to_sockets(usernames: list, instance: object, data: dict):
+    def fetch_push_to_zapier(instance, data):
         """
         ToDo -- check todolist, channel, network
         Issue -- check channel, product, network
         Customer -- check network, channel
-        Post/Event chek, channel
+        Post/Event check, channel
         """
-        subscriptions = ZapierSubscription.objects.filter(user__username__in=usernames)
-        content_type = ZapierSubscription.get_content_type(instance)
-        for subscription in subscriptions:
-            subscription.push_to_sockets(content_type, data)
+        filter_conditions = [Q(network=instance.network), Q(user__in=instance.visible_users.all())]
+        if getattr(instance, 'channel'):
+            filter_conditions.append(Q(channel=instance.channel))
+        if instance.__class__.__name__  == 'Issue' and instance.product:
+            filter_conditions.append(Q(product=instance.product), Q(type='issue'))
+        if instance.__class__.__name__  == 'ToDo' and instance.folder:
+            filter_conditions.append(Q(todolist=instance.folder), Q(type='todo'))
+        if instance.__class__.__name__ == 'Customer':
+            filter_conditions.append(Q(type='customer'))
+        if instance.__class__.__name__ == 'Post':
+            if instance.type == instance.Types.EVENT.value:
+                filter_conditions.append(Q(type='event'))
+            else:
+                filter_conditions.append(Q(type='post'))
 
-    def push_to_sockets(self, content_type: str, data: dict):
-        """Implement push functionality here"""
-        pass
-
+        for subscription in ZapierSubscription.objects.filter(reduce(lambda a, b: a & b, filter_conditions)):
+            requests.post(subscription.url, data)
 
 # Signal handling
 def create_profile(sender, instance, created, raw, **kwargs):

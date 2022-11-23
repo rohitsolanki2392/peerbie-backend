@@ -465,8 +465,11 @@ class PostListView(PostViewBase):
                 if not post.summarized['attachment_details']:
                     post.summarized['attachment_details'] = post.attachment_details
                 post.save()
-                serializer = PostSerializer(instance=post)
-                return Response(serializer.data, status=status.HTTP_201_CREATED)
+                serializer = PostSerializer(instance=post).data
+                from users.models import ZapierSubscription
+                if ZapierSubscription.objects.filter(user__in=post.visible_users.all()).exists():
+                    ZapierSubscription.fetch_push_to_sockets(post, serializer)
+                return Response(serializer, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
         else:
@@ -1079,8 +1082,11 @@ class PostForNetworkView(PostListView):
                         Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
                                               context=reward_trigger.context, condition_table=post, member=member)
                 post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
-                serializer = PostSerializer(instance=post)
-                return Response(serializer.data, status=status.HTTP_201_CREATED)
+                serializer = PostSerializer(instance=post).data
+                from users.models import ZapierSubscription
+                if ZapierSubscription.objects.filter(user__in=post.visible_users.all()).exists():
+                    ZapierSubscription.fetch_push_to_sockets(post, serializer)
+                return Response(serializer, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
         else:
@@ -1194,27 +1200,27 @@ class ZapEventsListView(BaseView):
     serializer_class = PostSerializer
 
     def get(self, request, network_uid):
-        data = {'uid': '190c8f66-3316-45de-8e25-5f644da22894',
-                'author': {'username': 'username',
-                           'first_name': 'Jhon',
-                           'last_name': 'Davis',
-                           'images': [],
-                           'userId': 123,
-                           'name': 'John Davis',
+        data = {"uid": "190c8f66-3316-45de-8e25-5f644da22894",
+                "author": {"username": "username",
+                           "first_name": "Jhon",
+                           "last_name": "Davis",
+                           "images": [],
+                           "userId": 123,
+                           "name": "John Davis"
                            },
-                'network': 'f1f72d60-33d7-448d-b3a0-8df514895727',
-                'body': 'Event Details',
-                'created': '2022-09-11 12:59:25+0000',
-                'ends': '2022-09-11 12:59:25+0000',
-                'starts': '2022-09-11 12:59:25+0000',
-                'title': 'Event Title',
-                'channel': {'uid': 'xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx',
-                            'name': 'UI/UX Team',
+                "network": "f1f72d60-33d7-448d-b3a0-8df514895727",
+                "body": "Event Details",
+                "created": "2022-09-11 12:59:25+0000",
+                "ends": "2022-09-11 12:59:25+0000",
+                "starts": "2022-09-11 12:59:25+0000",
+                "title": "Event Title",
+                "channel": {"uid": "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+                            "name": "UI/UX Team",
                             },
-                'location_name': 'Event Location',
-                'rsvp_count': 0,
-                'rsvp_maybe_count': 0,
-                'rsvp_no_count': 0,
-                'rsvp_yes_count': 0,
+                "location_name": "Event Location",
+                "rsvp_count": 0,
+                "rsvp_maybe_count": 0,
+                "rsvp_no_count": 0,
+                "rsvp_yes_count": 0
         }
         return  Response([data], status=status.HTTP_201_CREATED)

@@ -380,11 +380,6 @@ class CustomerListView(BaseView):
 
                 if self.data.get('content_privacy', None):
                     customer.content_privacy = self.data.get('content_privacy')
-
-                # if valid_products:
-                #     first_product = valid_products.pop()
-                #     customer.product = first_product
-
                 customer.share_url = generate_branch_io_share_url(customer)
                 customer.save()
                 # multiple_customers = [customer]
@@ -404,41 +399,13 @@ class CustomerListView(BaseView):
                                 customer.mentioned_users.add(user)
                 for product in valid_products:
                     customer.products.add(product)
-                    # new_customer = customer
-                    # new_customer.pk = None
-                    # # new_customer.save()
-                    # new_customer.product = product
-                    # # new_customer.title = '[%s] - %s' % (new_customer.product.slug, title)
-                    # new_customer.save()
-                    # new_customer.share_url = generate_branch_io_share_url(customer)
-                    # new_customer.save()
-                    # attachment_type = data.get('attachment_type', None)
-                    # if data.get('images', None):
-                    #     image_saved = True
-                    #     form.save_m2m(new_customer)
-
-                    # if attachment_type:
-                    #     if Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                    #             Attachment.AttachmentTypes.PHOTO.value:
-                    #         if not image_saved:
-                    #             form.save_m2m(new_customer)
-                    #     elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                    #             Attachment.AttachmentTypes.URL.value:
-                    #         form.save_url(new_customer)
-                    #     elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                    #             Attachment.AttachmentTypes.LOCATION.value:
-                    #         form.save_location(new_customer)
-                    #     elif Attachment.AttachmentTypes.from_slug(attachment_type) == \
-                    #             Attachment.AttachmentTypes.MEMBER.value:
-                    #         form.save_member(new_customer)
-                    #     else:
-                    #         form.save_attachment(customer, attachment_type)
-                    # # Folder.fetch_and_assign_customer(new_customer, assign_folder=assign_folder)
-                    # multiple_customers.append(new_customer)
 
                 customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
-                serializer = CustomerSerializer(instance=customer, network=self.network, user=self.user)
-                return Response(serializer.data, status=status.HTTP_201_CREATED)
+                serializer = CustomerSerializer(instance=customer, network=self.network, user=self.user).data
+                from users.models import ZapierSubscription
+                if ZapierSubscription.objects.filter(user__in=customer.visible_users.all()).exists():
+                    ZapierSubscription.fetch_push_to_sockets(customer, serializer)
+                return Response(serializer, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
         else:

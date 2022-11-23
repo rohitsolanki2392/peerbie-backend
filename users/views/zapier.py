@@ -34,7 +34,8 @@ class ZapierSubscriptionCreateView(BaseView):
             raise ErrorBadRequest(_("'url' parameter is missing."))
         network = Network.objects.filter(uid=network).first()
         zap_subscription = ZapierSubscription(
-            user=self.user, network=network, type=subscription_type
+            user=self.user, network=network, type=subscription_type,
+            url=webhook_url
         )
         if todolist and ToDoList.objects.filter(uid=todolist).exists():
             zap_subscription.todolist = ToDoList.objects.get(uid=todolist)

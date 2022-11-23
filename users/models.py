@@ -1035,9 +1035,9 @@ class ZapierSubscription(models.Model):
         if getattr(instance, 'channel'):
             filter_conditions.append(Q(channel=instance.channel))
         if instance.__class__.__name__  == 'Issue' and instance.product:
-            filter_conditions.append(Q(product=instance.product), Q(type='issue'))
+            filter_conditions.append(Q(product=instance.product, type='issue'))
         if instance.__class__.__name__  == 'ToDo' and instance.folder:
-            filter_conditions.append(Q(todolist=instance.folder), Q(type='todo'))
+            filter_conditions.append(Q(todolist=instance.folder, type='todo'))
         if instance.__class__.__name__ == 'Customer':
             filter_conditions.append(Q(type='customer'))
         if instance.__class__.__name__ == 'Post':

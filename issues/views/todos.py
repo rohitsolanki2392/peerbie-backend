@@ -672,8 +672,8 @@ class ToDoListView(BaseView):
                 serializer = ToDoSerializer(instance=todo)
                 response = serializer.data
                 from users.models import ZapierSubscription
-                if ZapierSubscription.objects.filter(user__in=todo.visible_users.all()).exists():
-                    ZapierSubscription.fetch_push_to_sockets(todo, serializer)
+                if ZapierSubscription.objects.filter(user__in=todo.visible_users.all(), network=todo.network).exists():
+                    ZapierSubscription.fetch_push_to_zapier(todo, serializer)
                 response['multiple_todos'] = multiple_todos_uids
                 return Response(response, status=status.HTTP_201_CREATED)
             else:
@@ -1329,8 +1329,8 @@ class ToDoForUserListView(ToDoListView):
                 response = serializer.data
                 response['multiple_todos'] = multiple_todos_uids
                 from users.models import ZapierSubscription
-                if ZapierSubscription.objects.filter(user__in=todo.visible_users.all()).exists():
-                    ZapierSubscription.fetch_push_to_sockets(todo, serializer)
+                if ZapierSubscription.objects.filter(user__in=todo.visible_users.all(), network=todo.network).exists():
+                    ZapierSubscription.fetch_push_to_zapier(todo, serializer)
                 return Response(response, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

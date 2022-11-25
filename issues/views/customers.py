@@ -403,8 +403,8 @@ class CustomerListView(BaseView):
                 customer = Customer.objects.filter(uid=customer.uid).annotate_for_user(self.user).first()
                 serializer = CustomerSerializer(instance=customer, network=self.network, user=self.user).data
                 from users.models import ZapierSubscription
-                if ZapierSubscription.objects.filter(user__in=customer.visible_users.all()).exists():
-                    ZapierSubscription.fetch_push_to_sockets(customer, serializer)
+                if ZapierSubscription.objects.filter(user__in=customer.visible_users.all(), network=customer.network).exists():
+                    ZapierSubscription.fetch_push_to_zapier(customer, serializer)
                 return Response(serializer, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

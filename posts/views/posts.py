@@ -467,8 +467,8 @@ class PostListView(PostViewBase):
                 post.save()
                 serializer = PostSerializer(instance=post).data
                 from users.models import ZapierSubscription
-                if ZapierSubscription.objects.filter(user__in=post.visible_users.all()).exists():
-                    ZapierSubscription.fetch_push_to_sockets(post, serializer)
+                if ZapierSubscription.objects.filter(user__in=post.visible_users.all(), network=post.network).exists():
+                    ZapierSubscription.fetch_push_to_zapier(post, serializer)
                 return Response(serializer, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -1084,8 +1084,8 @@ class PostForNetworkView(PostListView):
                 post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
                 serializer = PostSerializer(instance=post).data
                 from users.models import ZapierSubscription
-                if ZapierSubscription.objects.filter(user__in=post.visible_users.all()).exists():
-                    ZapierSubscription.fetch_push_to_sockets(post, serializer)
+                if ZapierSubscription.objects.filter(user__in=post.visible_users.all(), network=post.network).exists():
+                    ZapierSubscription.fetch_push_to_zapier(post, serializer)
                 return Response(serializer, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

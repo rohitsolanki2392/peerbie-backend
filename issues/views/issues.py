@@ -362,8 +362,8 @@ class IssueListView(IssueViewBase):
                         p.create_inappnotifications(self.user, inappnotification_type)
                 serializer = IssueSerializer(instance=issue).data
                 from users.models import ZapierSubscription
-                if ZapierSubscription.objects.filter(user__in=issue.visible_users.all()).exists():
-                    ZapierSubscription.fetch_push_to_sockets(issue, serializer)
+                if ZapierSubscription.objects.filter(user__in=issue.visible_users.all(), network=issue.network).exists():
+                    ZapierSubscription.fetch_push_to_zapier(issue, serializer)
                 return Response(serializer, status=status.HTTP_200_OK)
             else:
                 raise ErrorBadRequest(form.errors)

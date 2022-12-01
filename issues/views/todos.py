@@ -577,9 +577,10 @@ class ToDoListView(BaseView):
                     todo.content_privacy = self.data.get('content_privacy')
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
-                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
-                        if hashtag not in todo.tags.all():
-                            todo.tags.add(hashtag)
+                        if hashtag.strip():
+                            hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
+                            if hashtag not in todo.tags.all():
+                                todo.tags.add(hashtag)
 
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
@@ -950,9 +951,10 @@ class ToDoDetailView(ToDoListView):
             todo.tags.remove()
             if 'hashtags' in data:
                 for hashtag in data['hashtags'].split(','):
-                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
-                    if hashtag not in todo.tags.all():
-                        todo.tags.add(hashtag)
+                    if hashtag.strip():
+                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
+                        if hashtag not in todo.tags.all():
+                            todo.tags.add(hashtag)
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):
                     mentioned_user = mentioned_user.strip()
@@ -1248,9 +1250,10 @@ class ToDoForUserListView(ToDoListView):
                     todo.content_privacy = self.data.get('content_privacy')
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
-                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
-                        if hashtag not in todo.tags.all():
-                            todo.tags.add(hashtag)
+                        if hashtag.strip():
+                            hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
+                            if hashtag not in todo.tags.all():
+                                todo.tags.add(hashtag)
 
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):

@@ -366,9 +366,10 @@ class PostListView(PostViewBase):
                 if self.data.get('content_privacy', None):
                     post.content_privacy = self.data.get('content_privacy')
                 for hashtag in hashtags:
-                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
-                    if hashtag not in post.tags.all():
-                        post.tags.add(hashtag)
+                    if hashtag.strip():
+                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
+                        if hashtag not in post.tags.all():
+                            post.tags.add(hashtag)
 
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
@@ -593,9 +594,10 @@ class PostDetailView(PostViewBase):
             post.save()
             post.tags.remove()
             for hashtag in hashtags:
-                hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
-                if hashtag not in post.tags.all():
-                    post.tags.add(hashtag)
+                if hashtag.strip():
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=post.network)[0]
+                    if hashtag not in post.tags.all():
+                        post.tags.add(hashtag)
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):
                     mentioned_user = mentioned_user.strip()

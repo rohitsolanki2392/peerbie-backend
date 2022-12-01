@@ -37,6 +37,7 @@ class HashTagListView(BaseView):
             queryset = queryset.filter(network=network)
         if query:
             queryset = queryset.filter(name__icontains=query)
+        queryset = queryset.exclude(name='')
         return self.paginate(queryset)
 
 

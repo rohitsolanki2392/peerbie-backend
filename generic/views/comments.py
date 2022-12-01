@@ -231,10 +231,11 @@ class CommentForUserListView(GenericForUserListView):
 
         if 'hashtags' in self.data:
             for hashtag in self.data['hashtags'].split(','):
-                hashtag = HashTag.objects.get_or_create(name=hashtag.strip(),
-                                                        network=obj.content.network)[0]
-                if hashtag not in obj.tags.all():
-                    obj.tags.add(hashtag)
+                if hashtag.strip():
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(),
+                                                            network=obj.content.network)[0]
+                    if hashtag not in obj.tags.all():
+                        obj.tags.add(hashtag)
         if 'mentioned_users' in self.data:
             for mentioned_user in self.data.get('mentioned_users').split(','):
                 mentioned_user = mentioned_user.strip()
@@ -362,10 +363,11 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
         gen.save()
         if 'hashtags' in self.data:
             for hashtag in self.data['hashtags'].split(','):
-                hashtag = HashTag.objects.get_or_create(name=hashtag.strip(),
-                                                        network=gen.content.network)[0]
-                if hashtag not in gen.tags.all():
-                    gen.tags.add(hashtag)
+                if hashtag.strip():
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(),
+                                                            network=gen.content.network)[0]
+                    if hashtag not in gen.tags.all():
+                        gen.tags.add(hashtag)
         if 'mentioned_users' in self.data:
             for mentioned_user in self.data.get('mentioned_users').split(','):
                 mentioned_user = mentioned_user.strip()

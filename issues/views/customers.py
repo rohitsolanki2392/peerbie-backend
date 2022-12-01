@@ -386,9 +386,10 @@ class CustomerListView(BaseView):
 
                 if 'hashtags' in data:
                     for hashtag in data['hashtags'].split(','):
-                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=customer.network)[0]
-                        if hashtag not in customer.tags.all():
-                            customer.tags.add(hashtag)
+                        if hashtag.strip():
+                            hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=customer.network)[0]
+                            if hashtag not in customer.tags.all():
+                                customer.tags.add(hashtag)
 
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
@@ -544,9 +545,10 @@ class CustomerDetailView(CustomerListView):
             customer.tags.remove()
             if 'hashtags' in data:
                 for hashtag in data['hashtags'].split(','):
-                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=customer.network)[0]
-                    if hashtag not in customer.tags.all():
-                        customer.tags.add(hashtag)
+                    if hashtag.strip():
+                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=customer.network)[0]
+                        if hashtag not in customer.tags.all():
+                            customer.tags.add(hashtag)
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):
                     mentioned_user = mentioned_user.strip()

@@ -75,6 +75,13 @@ class CustomApp(ManagementBase):
     actions = ArrayField(JSONField(), null=True, blank=True)
     history = HistoricalRecords()
 
+    def save(self, *args, **kwargs):
+        if self.columns:
+            for column in self.columns:
+                if "uid" not in column:
+                    column["uid"] = uuid.uuid()
+        super(CustomApp, self).save(*args, **kwargs)
+
 
 class TableItem(ManagementBase):
     app = models.ForeignKey(

@@ -27,7 +27,7 @@ This script has 3 modes of operation.
 first step in logging in via OAuth2.
 
   oauth2 --user=xxx@gmail.com \
-    --client_id=1038[...].apps.googleusercontent.com \
+    --client_id=1038[...].apps.py.googleusercontent.com \
     --client_secret=VWFn8LIKAMC-MsjBMhJeOplZ \
     --generate_oauth2_token
 
@@ -43,7 +43,7 @@ reuse.
 2. The script will generate new access tokens using a refresh token.
 
   oauth2 --user=xxx@gmail.com \
-    --client_id=1038[...].apps.googleusercontent.com \
+    --client_id=1038[...].apps.py.googleusercontent.com \
     --client_secret=VWFn8LIKAMC-MsjBMhJeOplZ \
     --refresh_token=1/Yzm6MRy4q1xi7Dx2DuWXNgT6s37OrP_DW_IoyTum4YA
 

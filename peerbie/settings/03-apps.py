@@ -71,7 +71,7 @@ PAYMENTS_SCRIPTS_SECRET = '41e027c946a0437b8eb0978976800289'
 
 
 GOOGLE_OAUTH_REDIRECT_URI = "https://my.peerbie.com/oauth"
-GOOGLE_OAUTH_CLIENT_ID = "799824477656-jqj5s16vqlcv91nd0c3sh3orohhbfpee.apps.googleusercontent.com"
+GOOGLE_OAUTH_CLIENT_ID = "799824477656-jqj5s16vqlcv91nd0c3sh3orohhbfpee.apps.py.googleusercontent.com"
 GOOGLE_OAUTH_CLIENT_SECRET = "HugwRn-UuOttpsLw3zBonGsL"
 GOOGLE_OAUTH_SCOPE = ['https://www.googleapis.com/auth/admin.directory.user']
 GOOGLE_WEBHOOK_URL = "https://api.peerbie.com/alpha/gd-notifications/"

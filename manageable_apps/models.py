@@ -79,7 +79,7 @@ class CustomApp(ManagementBase):
         if self.columns:
             for column in self.columns:
                 if "uid" not in column:
-                    column["uid"] = uuid.uuid()
+                    column["uid"] = str(uuid.uuid4())
         super(CustomApp, self).save(*args, **kwargs)
 
 

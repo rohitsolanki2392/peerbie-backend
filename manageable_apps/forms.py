@@ -103,6 +103,7 @@ class AppForm(forms.ModelForm):
     columns = JSONField()
     parent = forms.CharField(required=False)
     management = forms.CharField(required=False)
+    actions = JSONField()
 
     # FIELD_NAME_MAP = {
     #     "network_id": "network",

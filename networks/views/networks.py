@@ -3151,7 +3151,7 @@ class UserDailyMessageListView(BaseView):
                 return JsonResponse({"data": body}, status=200)
 
             if Member.objects.filter(manager=member).exists():
-                created_date = datetime.now()
+                created_date = date.today()
                 weekday = created_date.weekday()
                 start_delta = timedelta(days=weekday)
                 start_of_week = created_date - start_delta
@@ -3159,7 +3159,7 @@ class UserDailyMessageListView(BaseView):
 
                 if not Post.objects.filter(
                         author=user, network=network, type=Post.Types.EVENT.value,
-                        category__slug='no-meeting', created__range=[start_of_week, end_of_week]).exists():
+                        category__slug='no-meeting', created__date__range=[start_of_week, end_of_week]).exists():
                     message = _(
                         "Would you like to setup a 'No Meeting' day this week? Your team's calendar will be blocked for an entire day once per week.")
 

@@ -3063,7 +3063,7 @@ class UserDailyMessageListView(BaseView):
         if not member.done_end_day:
             if user_time == 10 and member.manager and not Post.objects.filter(
                     author=user, network=network, type=Post.Types.EVENT.value,
-                    category__slug='events', starts__range=[datetime.now(), datetime.now() + timedelta(days=15)],
+                    category__slug='events', starts__date__range=[date.today(), date.today() + timedelta(days=15)],
                     custom_privacy__icontains=member.manager.user_id).exists():
                 message = _(
                     "Seems like you have no 1:1 meeting with %(manager)s next 2 weeks. Would you like to set one up?") % {

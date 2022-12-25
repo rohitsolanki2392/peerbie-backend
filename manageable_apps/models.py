@@ -8,6 +8,7 @@ from utils.cache.utils import cached
 from networks.models import Network, Channel
 from users.models import get_user_full_name
 from simple_history.models import HistoricalRecords
+from notifications.models import InAppNotifications
 
 
 class ManagementBase(models.Model, CacheableMixin):
@@ -19,6 +20,7 @@ class ManagementBase(models.Model, CacheableMixin):
     description = models.TextField(blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
+
     network = models.ForeignKey(
         Network,
         related_name="custom_%(class)s",
@@ -73,6 +75,12 @@ class CustomApp(ManagementBase):
     )
     management = models.ForeignKey("Management", on_delete=models.CASCADE)
     actions = ArrayField(JSONField(), null=True, blank=True)
+    channel = models.ForeignKey(
+        Channel, null=True, blank=True, on_delete=models.CASCADE
+    )
+    content_privacy = JSONField(null=True, blank=True)
+    custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
+    visible_users = models.ManyToManyField(User, blank=True)
     history = HistoricalRecords()
 
     def save(self, *args, **kwargs):
@@ -80,7 +88,23 @@ class CustomApp(ManagementBase):
             for column in self.columns:
                 if "uid" not in column:
                     column["uid"] = str(uuid.uuid4())
+        if self.actions:
+            for action in self.actions:
+                if "uid" not in action:
+                    action["uid"] = str(uuid.uuid4())
         super(CustomApp, self).save(*args, **kwargs)
+
+    @property
+    @cached
+    def formatted_custom_privacy(self):
+        if self.custom_privacy and self.custom_privacy != []:
+            return [
+                {"id": user.id, "name": get_user_full_name(user)}
+                for user in User.objects.filter(id__in=self.custom_privacy).only(
+                    "id", "username", "first_name", "last_name"
+                )
+            ]
+        return None
 
 
 class TableItem(ManagementBase):
@@ -91,5 +115,31 @@ class TableItem(ManagementBase):
         blank=False,
         on_delete=models.CASCADE,
     )
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE)
     data = JSONField(null=False, blank=False)
+    action = JSONField(null=True, blank=True)
     history = HistoricalRecords()
+
+    def create_inappnotifications(self, user=None, inappnotification_type=None):
+        msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
+        msg.save()
+
+    @property
+    def custom_privacy(self):
+        return self.app.custom_privacy
+
+    @property
+    def content_privacy(self):
+        return self.app.custom_privacy
+
+    @property
+    def visible_users(self):
+        return self.app.visible_users
+
+    @property
+    def get_item_name(self):
+        if 'name' in self.data:
+            return self.data['name']
+        if 'title' in self.data:
+            return self.data['title']
+        return 'Content'

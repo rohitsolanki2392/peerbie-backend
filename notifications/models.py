@@ -727,6 +727,10 @@ class InAppNotifications(gismodels.Model):
             body = _('<b>%(project)s</b> status updated to %(status)s by <b>%(user)s</b>') % {
                 'user': self.safe_user_name, 'project': encode_html(self.content.name),
                 'status': self.content.Status.to_slug(self.content.status)}
+        elif self.inappnotification_type.slug == 'new-table-item':
+            body = _('<b>%(title)s</b> updated to %(app)s by <b>%(user)s</b>') % {
+                'user': self.safe_user_name, 'title': encode_html(self.content.get_item_name),
+                'app': self.content.app.title}
         return body
 
     @property

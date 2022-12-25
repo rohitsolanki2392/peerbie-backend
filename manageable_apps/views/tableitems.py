@@ -1,6 +1,7 @@
 import logging
 
 from django.http import Http404
+from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
 from rest_framework.response import Response
 from rest_framework import status
@@ -13,6 +14,7 @@ from manageable_apps.models import CustomApp, TableItem
 from manageable_apps.forms import TableItemForm
 from manageable_apps.serializers import TableItemSerializer
 from networks.models import Network, Member
+from notifications.models import InAppNotificationType
 
 loger = logging.getLogger("commands")
 
@@ -64,6 +66,11 @@ class TableItemsListView(BaseView):
             table_item.network = app.network
             table_item.save()
             serializer = TableItemSerializer(table_item)
+            if table_item.action and 'user' in table_item.action:
+                user = User.objects.filter(username=table_item.action['user']).first()
+                inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
+                if inappnotification_type:
+                    table_item.create_inappnotifications(user, inappnotification_type)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
 
@@ -104,6 +111,11 @@ class TableItemDetailView(BaseView):
             table_item = form.save()
             table_item.save()
         serializer = TableItemSerializer(table_item)
+        if table_item.action and 'user' in table_item.action:
+            user = User.objects.filter(username=table_item.action['user']).first()
+            inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
+            if inappnotification_type:
+                table_item.create_inappnotifications(user, inappnotification_type)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, item_uid):

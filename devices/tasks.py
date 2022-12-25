@@ -179,23 +179,26 @@ def send_notifications(content):
                         device.send_notification(content)
     else:
         if network:
-            if content.channel_id:
-                member_uids = ChannelMember.objects.filter(
-                    channel=content.channel).values_list('member_id', flat=True)
-                members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active.value).select_related(
-                    'user')
+            if hasattr(content, 'visible_users'):
+                members = Member.objects.filter(network=network, user__in=content.visible_users.all())
             else:
-                members = Member.objects.filter(network=network, state=Member.States.Active.value).select_related(
-                    'user')
-            if content.inappnotification_type.slug in ['start-day', 'end-day']:
-                if network.notification_settings == Network.NotificationSettings.MANAGER.value:
-                    members = Member.objects.filter(
-                        uid=content.content.member.manager_id, network=content.network)
-                elif network.notification_settings == Network.NotificationSettings.RELAVANT.value:
-                    members = Member.objects.filter(
-                        manager=content.content.member.manager, network=content.network)
+                if content.channel_id:
+                    member_uids = ChannelMember.objects.filter(
+                        channel=content.channel).values_list('member_id', flat=True)
+                    members = Member.objects.filter(uid__in=member_uids, state=Member.States.Active.value).select_related(
+                        'user')
                 else:
-                    members = Member.objects.none()
+                    members = Member.objects.filter(network=network, state=Member.States.Active.value).select_related(
+                        'user')
+                if content.inappnotification_type.slug in ['start-day', 'end-day']:
+                    if network.notification_settings == Network.NotificationSettings.MANAGER.value:
+                        members = Member.objects.filter(
+                            uid=content.content.member.manager_id, network=content.network)
+                    elif network.notification_settings == Network.NotificationSettings.RELAVANT.value:
+                        members = Member.objects.filter(
+                            manager=content.content.member.manager, network=content.network)
+                    else:
+                        members = Member.objects.none()
             for member in members.exclude(user=content.user):
                 send_notification = True
                 if content.inappnotification_type.slug == 'new-network-member' and \

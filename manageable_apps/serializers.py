@@ -39,6 +39,7 @@ class AppSerializer(BaseModelSerializer):
             "title": obj.title,
             "description": obj.description,
             "columns": obj.columns,
+            "actions": obj.actions,
             "created": obj.created,
         }
         return data
@@ -63,7 +64,7 @@ class TableItemSerializer(BaseModelSerializer):
             "title": obj.title,
             "description": obj.description,
             "created": obj.created,
-            "data": obj.data
+            "data": self.get_data(obj),
         }
         return data
 
@@ -74,3 +75,12 @@ class TableItemSerializer(BaseModelSerializer):
     @cached
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network, user=obj.user).data
+
+    @cached
+    def get_data(self, obj):
+        data = []
+        for item in obj.app.columns:
+            if "name" in item:
+                item["value"] = obj.data.get(item["name"])
+                data.append(item)
+        return data

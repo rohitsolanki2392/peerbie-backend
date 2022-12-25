@@ -29,7 +29,7 @@ class AppsListView(BaseView):
 
     """
 
-    serializer_class = ManagementSerializer
+    serializer_class = AppSerializer
 
     def get(self, request, network_uid, management_uid):
 

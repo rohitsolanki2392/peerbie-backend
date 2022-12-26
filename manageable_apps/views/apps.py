@@ -39,7 +39,7 @@ class AppsListView(BaseView):
             raise ErrorPermissions()
         queryset = CustomApp.objects.filter(
             network=network,
-            visible_users__id=self.user.id,
+            # visible_users__id=self.user.id,
         )
         return self.paginate(queryset)
 
@@ -73,7 +73,7 @@ class AppDetailView(BaseView):
         if not member:
             raise ErrorPermissions()
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network, visible_users__id=self.user.id
+            uid=app_uid, network=network
         ).first()
         if not app:
             raise ErrorBadRequest()
@@ -89,7 +89,7 @@ class AppDetailView(BaseView):
         if not member:
             raise ErrorPermissions()
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network, visible_users__id=self.user.id
+            uid=app_uid, network=network
         ).first()
         if not app:
             raise ErrorBadRequest()
@@ -110,7 +110,7 @@ class AppDetailView(BaseView):
             raise ErrorPermissions()
 
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network, visible_users__id=self.user.id
+            uid=app_uid, network=network
         ).first()
         if not app:
             raise ErrorBadRequest()

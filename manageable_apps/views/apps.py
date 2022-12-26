@@ -31,40 +31,32 @@ class AppsListView(BaseView):
 
     serializer_class = AppSerializer
 
-    def get(self, request, network_uid, management_uid):
+    def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        management = Management.objects.filter(
-            uid=management_uid, network=network, visible_users__id=self.user.id
-        ).first()
-        if not management:
-            raise ErrorBadRequest()
-
         queryset = CustomApp.objects.filter(
             network=network,
-            management=management,
-            management__visible_users__id=self.user.id,
+            visible_users__id=self.user.id,
         )
         return self.paginate(queryset)
 
-    def post(self, request, network_uid, management_uid):
+    def post(self, request, network_uid):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        form = AppForm(self.data, initial={"management_id": management_uid})
+        form = AppForm(self.data, initial={"network_id": network_uid})
         print(self.data)
         if form.is_valid():
             app = form.save(commit=False)
             app.user = self.user
             print(app.columns)
             app.network = network
-            app.management_id = management_uid
             app.save()
             serializer = AppSerializer(app)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -81,7 +73,7 @@ class AppDetailView(BaseView):
         if not member:
             raise ErrorPermissions()
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network, management__visible_users__id=self.user.id
+            uid=app_uid, network=network, visible_users__id=self.user.id
         ).first()
         if not app:
             raise ErrorBadRequest()
@@ -97,7 +89,7 @@ class AppDetailView(BaseView):
         if not member:
             raise ErrorPermissions()
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network, management__visible_users__id=self.user.id
+            uid=app_uid, network=network, visible_users__id=self.user.id
         ).first()
         if not app:
             raise ErrorBadRequest()
@@ -105,7 +97,7 @@ class AppDetailView(BaseView):
         if form.is_valid():
             app = form.save()
             app.save()
-            serializer = ManagementSerializer(app)
+            serializer = AppSerializer(app)
             return Response(serializer.data, status=status.HTTP_200_OK)
         raise ErrorBadRequest()
 
@@ -118,7 +110,7 @@ class AppDetailView(BaseView):
             raise ErrorPermissions()
 
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network, management__visible_users__id=self.user.id
+            uid=app_uid, network=network, visible_users__id=self.user.id
         ).first()
         if not app:
             raise ErrorBadRequest()

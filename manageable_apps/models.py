@@ -20,6 +20,7 @@ class ManagementBase(models.Model, CacheableMixin):
     description = models.TextField(blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
+    visible_users = models.ManyToManyField(User, blank=True)
 
     network = models.ForeignKey(
         Network,
@@ -40,7 +41,6 @@ class Management(ManagementBase):
     )
     content_privacy = JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
-    visible_users = models.ManyToManyField(User, blank=True)
     history = HistoricalRecords()
 
     @property
@@ -73,7 +73,7 @@ class CustomApp(ManagementBase):
     parent = models.ForeignKey(
         "CustomApp", null=True, blank=True, on_delete=models.CASCADE
     )
-    management = models.ForeignKey("Management", on_delete=models.CASCADE)
+    management = models.ForeignKey("Management", on_delete=models.CASCADE, null=True, blank=True)
     actions = ArrayField(JSONField(), null=True, blank=True)
     channel = models.ForeignKey(
         Channel, null=True, blank=True, on_delete=models.CASCADE

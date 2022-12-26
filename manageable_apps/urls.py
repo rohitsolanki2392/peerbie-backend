@@ -11,9 +11,9 @@ urlpatterns = [
     #     name="management-detail",
     # ),
     path("", AppsListView.as_view(), name="apps-list"),
-    path("apps/<uuid:app_uid>/", AppDetailView.as_view(), name="networks-app-details"),
+    path("<uuid:app_uid>/", AppDetailView.as_view(), name="networks-app-details"),
     path(
-        "apps/<uuid:app_uid>/items/",
+        "<uuid:app_uid>/items/",
         TableItemsListView.as_view(),
         name="networks-app-details",
     ),

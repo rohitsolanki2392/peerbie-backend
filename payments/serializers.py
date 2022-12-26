@@ -16,7 +16,7 @@ class TransactionSerializer(BaseModelSerializer):
             # 'name': obj.name,
             'network': self.get_network(obj),
             'amount': obj.amount,
-            'state': obj.get_state_display,
+            'state': obj.get_state_display(),
             'status': obj.status,
             'start_date': obj.start_date,
             'renewable_date': obj.renewable_date,

@@ -1,5 +1,9 @@
 import logging
 
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from django.http import Http404
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
@@ -26,6 +30,28 @@ class TableItemsListView(BaseView):
     url: alpha/managements/
 
     """
+
+    fields = [
+        {
+            "name": "data",
+            "required": True,
+            "description": "data",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "action",
+            "required": True,
+            "description": "Action",
+            "schema": coreschema.Object()
+        },
+
+    ]
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = TableItemSerializer
 
@@ -75,7 +101,7 @@ class TableItemsListView(BaseView):
         raise ErrorBadRequest(form.errors)
 
 
-class TableItemDetailView(BaseView):
+class TableItemDetailView(TableItemsListView):
     serializer_class = TableItemSerializer
 
     def get(self, request, network_uid, item_uid):

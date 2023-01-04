@@ -6,6 +6,10 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.utils.translation import ugettext as _
 
+import coreapi
+import coreschema
+from rest_framework.schemas import ManualSchema
+
 from api.exceptions import ErrorPermissions, ErrorBadRequest
 from api.views import BaseView
 from generic.serializers import CommentSerializer
@@ -13,7 +17,7 @@ from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializ
 
 # from utils.helpers import get_privacy_filtered_results
 
-from manageable_apps.models import Management, CustomApp
+from manageable_apps.models import Management, CustomApp, AppTemplate
 from manageable_apps.forms import AppForm
 from manageable_apps.serializers import ManagementSerializer, AppSerializer
 from networks.models import Network, Member
@@ -28,6 +32,59 @@ class AppsListView(BaseView):
     url: alpha/managements/
 
     """
+
+    fields = [
+        {
+            "name": "custom_privacy",
+            "required": False,
+            "description": "Custom Privacy",
+            "schema": coreschema.Array()
+        },
+        {
+            "name": "content_privacy",
+            "required": False,
+            "description": "Content Privacy",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "title",
+            "required": True,
+            "description": "Title",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "description",
+            "required": True,
+            "description": "Description",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "channel",
+            "required": False,
+            "description": "Channel",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "columns",
+            "required": True,
+            "description": "Table Definitions",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "actions",
+            "required": True,
+            "description": "App Actions",
+            "schema": coreschema.Object()
+        },
+
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
 
     serializer_class = AppSerializer
 
@@ -63,8 +120,7 @@ class AppsListView(BaseView):
         raise ErrorBadRequest(form.errors)
 
 
-class AppDetailView(BaseView):
-    serializer_class = AppSerializer
+class AppDetailView(AppsListView):
 
     def get(self, request, network_uid, app_uid):
 
@@ -116,3 +172,23 @@ class AppDetailView(BaseView):
             raise ErrorBadRequest()
         app.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AppTemplateView(BaseView):
+
+    def put(self, request, app_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        app = get_object_or_404(CustomApp, pk=app_uid)
+
+        network = app.network
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+
+        template_data = app.get_template_data
+        if app.parent:
+            template_data["parent"] = app.parent.get_template_data
+        template = AppTemplate(user=self.user, data=template_data)
+        template.save()
+        return Response(template_data, status=status.HTTP_201_CREATED)

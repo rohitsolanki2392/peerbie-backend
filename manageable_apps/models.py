@@ -93,6 +93,7 @@ class CustomApp(ManagementBase):
                 if "uid" not in action:
                     action["uid"] = str(uuid.uuid4())
         super(CustomApp, self).save(*args, **kwargs)
+        self.save_visible_users()
 
     @property
     @cached
@@ -105,6 +106,29 @@ class CustomApp(ManagementBase):
                 )
             ]
         return None
+
+    @property
+    def get_template_data(self):
+        data = {
+            "title": self.title,
+            "description": self.description,
+        }
+        columns = []
+        actions = []
+        if self.columns:
+            for col in self.columns:
+                if 'uid' in col:
+                    col.pop('uid')
+                columns.append(col)
+        data["columns"] = columns
+
+        if self.actions:
+            for action in self.actions:
+                if 'uid' in action:
+                    action.pop('uid')
+                actions.append(action)
+        data["actions"] = actions
+        return data
 
 
 class TableItem(ManagementBase):
@@ -143,3 +167,11 @@ class TableItem(ManagementBase):
         if 'title' in self.data:
             return self.data['title']
         return 'Content'
+
+
+class AppTemplate(models.Model):
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        User, related_name="custom_%(class)s", on_delete=models.CASCADE
+    )
+    data = JSONField(null=True, blank=True)

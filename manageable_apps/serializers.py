@@ -84,3 +84,12 @@ class TableItemSerializer(BaseModelSerializer):
                 item["value"] = obj.data.get(item["name"])
                 data.append(item)
         return data
+
+
+class TemplateSerializer(BaseModelSerializer):
+
+    def _summarized(self, obj):
+        return obj.data
+
+    def _simplified(self, obj):
+        return self._summarized(obj)

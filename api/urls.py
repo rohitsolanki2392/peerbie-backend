@@ -29,6 +29,7 @@ from users.views.registrations import PreSignUpView, RegistrationView, CheckUser
 from issues.views.projects import SectionProjectListView
 from issues.views.todos import ToDoCountForDatesView
 from users.views.zapier import ZapierSubscriptionCreateView, ZapierSubscriptionDetailView
+from manageable_apps.views.templates import CustomFlowTemplates
 
 from rest_framework_swagger.views import get_swagger_view
 
@@ -82,7 +83,7 @@ urlpatterns = [
     path('zoom-event/', ZoomEventView.as_view(), name='zoom_event'),
     path('zoom-event', ZoomEventView.as_view(), name='zoom_event'),
     path('gd-notifications/', GoogleDirectoryEventView.as_view(), name='gd_event'),
-
+    path('custom_flow_templates/', CustomFlowTemplates.as_view(), name='custom-flow-templates'),
 
     # Registration
     path('accounts/logout/', auth_views.LogoutView.as_view(),

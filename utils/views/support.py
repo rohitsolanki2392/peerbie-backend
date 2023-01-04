@@ -226,3 +226,14 @@ class SupportView(generics.GenericAPIView):
             ('closed', _('CLOSED')),
             ('done', _('DONE')),
             ('undone', _('UNDONE'))]}
+
+    @section
+    def AllowedFields(self):
+        return {"fields": ["BooleanField",
+                "DateField",
+                "DateTimeField",
+                "FileField",
+                "ChoiceField",
+                "FloatField",
+                "IntegerField",
+                "TextField"]}

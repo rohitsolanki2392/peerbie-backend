@@ -79,6 +79,7 @@ class SectionsListView(BaseView):
     def post(self, request):
         data = self.data
         name = data.get('name')
+
         network = data.get('network')
         todo_uid = data.get('todo', None)
         project_uid = data.get('project', None)
@@ -90,6 +91,8 @@ class SectionsListView(BaseView):
             raise ErrorBadRequest('name is required')
         if network and not Network.objects.filter(uid=network).exists():
             raise ErrorBadRequest('Invalid network')
+        if len(name) >= 200:
+            raise ErrorBadRequest("name cannot be greater than 200 characters")
         network = Network.objects.get(uid=network)
         if not Member.objects.filter(user=self.user, network=network).exists():
             raise ErrorPermissions()

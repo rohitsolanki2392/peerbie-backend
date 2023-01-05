@@ -806,7 +806,7 @@ class ToDoDetailView(ToDoListView):
             # if todo.user == self.user:
             #     serializer = ToDoSerializer(instance=todo)
             #     return Response(serializer.data, status=status.HTTP_200_OK)
-            queryset = ToDo.objects.filter(uid=todo_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
+            queryset = ToDo.all_objects.filter(uid=todo_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
             todo = queryset.first()
             if not todo:
                 raise ErrorPermissions()

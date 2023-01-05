@@ -800,7 +800,7 @@ class ToDoDetailView(ToDoListView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         else:
-            todo = ToDo.objects.filter(uid=todo_uid).first()
+            todo = ToDo.all_objects.filter(uid=todo_uid).first()
             if not todo:
                 raise ErrorNotFound()
             # if todo.user == self.user:

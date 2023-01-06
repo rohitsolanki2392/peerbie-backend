@@ -397,3 +397,34 @@ class SectionsOrderView(BaseView):
                         section.project.delete_from_cache()
                     section.save()
         return Response(status=status.HTTP_200_OK)
+
+
+class SectionAttachmentsReorderView(BaseView):
+
+    def put(self, request, section_uid):
+        section = get_object_or_404(Section, pk=section_uid)
+        target_task_id = self.data.get('target_task_id')
+        source_task_id = self.data.get('source_task_id')
+        target_task = SectionAttachments.objects.filter(section=section, todo_uid=target_task_id).first()
+        source_task = SectionAttachments.objects.filter(section=section, todo_uid=source_task_id).first()
+        replace_order = source_task.order
+        increment = False
+        if target_task.order < source_task.order:
+            from_order = target_task.order
+            to_order = source_task.order
+        else:
+            increment = True
+            from_order = source_task.order
+            to_order = target_task.order
+
+        for task in SectionAttachments.objects.filter(section=section, order__gte=from_order, order__lte=to_order):
+            if increment:
+                task.order += 1
+            else:
+                task.order -= 1
+            task.save()
+        target_task.order = replace_order
+        target_task.save()
+        return Response(status=status.HTTP_200_OK)
+
+

@@ -401,7 +401,7 @@ class SectionsOrderView(BaseView):
 
 class SectionAttachmentsReorderView(BaseView):
 
-    def put(self, request, section_uid):
+    def post(self, request, section_uid):
         section = get_object_or_404(Section, pk=section_uid)
         target_task_id = self.data.get('target_task_id')
         source_task_id = self.data.get('source_task_id')

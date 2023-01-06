@@ -1819,3 +1819,55 @@ class ZapToDosListView(BaseView):
                 "elapsed_time": 0.0
         }
         return Response([data], status=status.HTTP_201_CREATED)
+
+
+class ToDoSubTasksReOrderView(BaseView):
+    fields = [
+        {
+            "name": "target_task_id",
+            "required": True,
+            "description": "target sub task uid",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "source_task_id",
+            "required": True,
+            "description": "Source sub task uid",
+            "schema": coreschema.String()
+        },
+    ]
+
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
+    def post(self, request, todo_uid):
+        todo = get_object_or_404(ToDo, pk=todo_uid)
+        target_task_id = self.data.get('target_task_id')
+        source_task_id = self.data.get('source_task_id')
+        target_task = ToDo.sub_tasks.filter(parent=todo, uid=target_task_id).first()
+        source_task = ToDo.sub_tasks.filter(parent=todo, uid=source_task_id).first()
+        replace_order = source_task.order
+        increment = False
+        if target_task.order < source_task.order:
+            from_order = target_task.order
+            to_order = source_task.order
+        else:
+            increment = True
+            from_order = source_task.order
+            to_order = target_task.order
+
+        for task in ToDo.sub_tasks.filter(parent=todo, order__gte=from_order, order__lte=to_order):
+            if increment:
+                task.order += 1
+            else:
+                task.order -= 1
+            task.save()
+        target_task.order = replace_order
+        target_task.save()
+
+
+        return Response(status=status.HTTP_200_OK)

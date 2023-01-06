@@ -1222,9 +1222,10 @@ class Member(models.Model, CacheableMixin):
     def get_department_members(self):
         department = self.role_details.get('department') if self.role_details else None
         return Member.objects.filter(
+            role_details__department=department,
             network=self.network, state=Member.States.Active.value).exclude(
             member_role__role__slug='external'
-        ).filter(role_details__department=department).select_related('user', 'user__profile')
+        ).select_related('user', 'user__profile')
 
     def get_open_tasks(self):
         """Open Tasks for member."""

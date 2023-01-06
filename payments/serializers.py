@@ -379,6 +379,7 @@ class NetworkMemberRewardSerializer(BaseModelSerializer):
 
         super(NetworkMemberRewardSerializer, self).__init__(*args, **kwargs)
 
+    @cached(timeout=600)
     def _summarized(self, obj):
         data = self._simplified(obj)
         data.update({
@@ -399,17 +400,21 @@ class NetworkMemberRewardSerializer(BaseModelSerializer):
         })
         return data
 
+    @cached(timeout=600)
     def get_points(self, obj):
         starting_point, points = obj.get_points(self.filter_by, self.year)
         return points
 
+    @cached(timeout=600)
     def get_starting_point(self, obj):
         starting_point, points = obj.get_points(self.filter_by, self.year)
         return starting_point
 
+    @cached(timeout=600)
     def get_current_rank(self, obj):
         return obj.get_current_rank(self.filter_by, self.year, self.query_set)
 
+    @cached(timeout=600)
     def get_previous_rank(self, obj):
         return obj.get_previous_rank(self.filter_by, self.year, self.query_set)
 

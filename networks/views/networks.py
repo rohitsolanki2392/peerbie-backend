@@ -2688,10 +2688,9 @@ class NetworkPointsTableView(BaseView):
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
-        member_qs = Member.objects.filter(user=self.user, network=network)
-        if not member_qs.exists():
+        member = Member.objects.filter(user=self.user, network=network).first()
+        if not member:
             raise ErrorPermissions()
-        member = member_qs.first()
 
         if network.points_table_privacy == Network.PointsTablePrivacyChoices.Department.value:
             queryset = member.get_department_members()

@@ -143,7 +143,7 @@ def prod_deploy():
         run('git pull')
 
     with virtualenv():
-        run('pip install django-simple-history==3.2.0')
+        run('pip install django-ratelimit')
 
     with virtualenv():
         run('python manage.py migrate')

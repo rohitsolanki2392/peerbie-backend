@@ -3,6 +3,8 @@
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
+from django_ratelimit.decorators import ratelimit
+
 # from rest_framework_simplejwt.views import TokenRefreshView,
 
 # from notifications.views.notifications import InAppNotificationsAllUsersListView
@@ -90,7 +92,7 @@ urlpatterns = [
          name='auth_logout'),
     path('accounts/login/', auth_views.LoginView.as_view(),
          name='auth_login'),
-    path('accounts/password/reset/', PeerPasswordResetView.as_view(),
+    path('accounts/password/reset/', ratelimit(key='ip', rate='1/m')(PeerPasswordResetView.as_view()),
          name='auth_password_reset'),
     path('accounts/password_reset/<uuid:token>', set_password_custom,
          name='custom_password_reset'),

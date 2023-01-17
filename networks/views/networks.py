@@ -27,6 +27,7 @@ from dateutil.relativedelta import relativedelta
 
 from django.utils.translation import ugettext as _
 from django.utils.decorators import method_decorator
+from django_ratelimit.decorators import ratelimit
 from django.contrib.auth.models import User
 # from django.contrib.sites.models import Site
 from django.contrib.contenttypes.models import ContentType
@@ -1924,6 +1925,7 @@ class ActiveMembersListView(BaseView):
         queryset = Member.objects.filter(network=network, user__in=active_users)
         return self.paginate(queryset)
 
+    @method_decorator(ratelimit(key='ip', rate='1/s', method='GET'))
     def post(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
         if not Member.objects.filter(user=self.user, network=network).exists():

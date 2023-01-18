@@ -17,6 +17,7 @@ from rest_framework import status
 from api.views import BaseView
 from api.exceptions import ErrorBadRequest, ErrorPermissions, ErrorParameterNeeded
 from utils.helpers import validate_assign_reward
+from posts.models import Post
 
 
 class GenericViewConfigurationError(Exception):
@@ -448,6 +449,11 @@ class GenericDetailView(BaseView):
 
         # fetch the item and delete it
         gen = get_object_or_404(self.generic_class, pk=pk)
+
+        if isinstance(gen.content, Post):
+            gen.content.delete_from_cache()
+        if hasattr(gen, 'post'):
+            gen.post.delete_from_cache()
 
         # Delete and send the signal to any listeners out there
         gen.delete()

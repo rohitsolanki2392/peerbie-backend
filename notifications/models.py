@@ -708,7 +708,7 @@ class InAppNotifications(gismodels.Model):
         elif self.inappnotification_type.slug == 'end-day':
             if self.content and self.content.tasks_uids:
                 elapsed_time = ToDo.all_objects.filter(
-                    uid__in=self.content.tasks_uids).aggregate(Sum('elapsed_time'))['elapsed_time__sum']
+                    uid__in=self.content.all_tasks_uids).aggregate(Sum('elapsed_time'))['elapsed_time__sum']
             else:
                 elapsed_time = 0
             body = _('<b>%(user)s</b> worked %(hour)s hours today and completed %(task)s tasks in %(elapsed)s hours') % {

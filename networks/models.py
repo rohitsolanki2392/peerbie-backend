@@ -1684,12 +1684,9 @@ class UserActivityLog(models.Model):
                 total_minutes = '0%s' % total_minutes
             total_time = "%s.%s" % (total_hours, total_minutes)
             if total_time == '0.00' and self.member:
-                activity_log = ActivityLog.objects.filter(
-                    member=self.member, network=self.network, created__date=self.end_time.date(),
-                    activity_type=ActivityLog.ActivityType.END_DAY.value).first()
-                if activity_log:
-                    textWorked = re.findall(r'(\d+.\d+)', activity_log.end_day_properties["textWorked"])
-                    total_time = textWorked[0] if textWorked else "0"
+                if self.end_day_activity_log:
+                    text_worked = re.findall(r'(\d+.\d+)', self.end_day_activity_log.end_day_properties["textWorked"])
+                    total_time = text_worked[0] if text_worked else "0"
             return total_time
         return '0'
 
@@ -1703,6 +1700,18 @@ class UserActivityLog(models.Model):
         msg.save()
 
     @property
+    def end_day_activity_log(self):
+        return ActivityLog.objects.filter(
+                    member=self.member, network=self.network, created__date=self.end_time.date(),
+                    activity_type=ActivityLog.ActivityType.END_DAY.value).order_by('-created').first()
+
+    @property
+    def all_tasks_uids(self):
+        if not self.tasks_uids and self.end_day_activity_log:
+            return self.end_day_activity_log.tasks_uids
+        return self.tasks_uids
+
+    @property
     def total_tasks(self):
         count = 0
         for log in UserActivityLog.objects.filter(
@@ -1710,6 +1719,8 @@ class UserActivityLog(models.Model):
                 user=self.user,
                 start_time__date=datetime.now().date()):
             count += len(log.tasks_uids) if log.tasks_uids else 0
+        if self.end_day_activity_log.tasks_uids:
+            count = len(self.end_day_activity_log.tasks_uids) if len(self.end_day_activity_log.tasks_uids) > count else count
         return count
 
 

@@ -1702,7 +1702,7 @@ class UserActivityLog(models.Model):
     @property
     def end_day_activity_log(self):
         return ActivityLog.objects.filter(
-                    member=self.member, network=self.network, created__date=self.end_time.date(),
+                    member=self.member, network=self.network, created__date=self.start_time.date(),
                     activity_type=ActivityLog.ActivityType.END_DAY.value).order_by('-created').first()
 
     @property

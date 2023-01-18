@@ -1,6 +1,7 @@
 import uuid
 from functools import reduce
 import itertools
+import re
 # import pytz
 # import ast
 import json
@@ -51,7 +52,7 @@ from notifications.models import InAppNotifications, InAppNotificationType, User
 # from geo.models import Postcode
 from network_settings.models import GROUP_ROLES, Domain
 from django.contrib.postgres.search import SearchVector, SearchQuery
-from users.models import get_user_full_name
+from users.models import get_user_full_name, ActivityLog
 
 from utils.cache.utils import cached
 # from networks.signals import update_new_member, update_new_channel_member
@@ -1682,8 +1683,19 @@ class UserActivityLog(models.Model):
             if len(str(total_minutes)) == 1:
                 total_minutes = '0%s' % total_minutes
             total_time = "%s.%s" % (total_hours, total_minutes)
+            if total_time == '0.00' and self.member:
+                activity_log = ActivityLog.objects.filter(
+                    member=self.member, network=self.network, created__date=self.end_time.date(),
+                    activity_type=ActivityLog.ActivityType.END_DAY.value).first()
+                if activity_log:
+                    textWorked = re.findall(r'(\d+.\d+)', activity_log.end_day_properties["textWorked"])
+                    total_time = textWorked[0] if textWorked else "0"
             return total_time
         return '0'
+
+    @property
+    def member(self):
+        return Member.objects.filter(user=self.user, network=self.network).first()
 
     def create_inappnotifications(self, inappnotification_type):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self,

@@ -295,65 +295,23 @@ class ToDoListView(BaseView):
             filter_conditions.append(Q(status=ToDo.Status.from_slug(status)))
 
         if 'date' in params:
-            sorting = True
             created_date = dparser.parse(params.get('date'), fuzzy=True).date()
-            # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-            # start_of_month = created_date + relativedelta(day=1)
-            #
-            # weekday = created_date.weekday()
-            # start_delta = timedelta(days=weekday)
-            # start_of_week = created_date - start_delta
-            # end_of_week = start_of_week + timedelta(days=5)
-            # filter_conditions.append(
-            #     Q(created__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-            #     Q(one_off__date=created_date.date(), repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-            #     Q(open_date__range=[start_of_month, end_of_month],
-            #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-            #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
+            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
 
         if 'this_week' in params:
-            sorting = True
             created_date = date.today()
-            # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-            # start_of_month = created_date + relativedelta(day=1)
-            #
-            # weekday = created_date.weekday()
-            # start_delta = timedelta(days=weekday)
-            # start_of_week = created_date - start_delta
-            # end_of_week = start_of_week + timedelta(days=5)
-            # filter_conditions.append(
-            #     Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-            #     Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-            #     Q(open_date__range=[start_of_month, end_of_month],
-            #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-            #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-            # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-
+            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
             return queryset
 
         if 'next_week' in params:
-            sorting = True
             today = date.today()
             created_date = today + timedelta(7 - today.isoweekday())
-            # end_of_month = created_date + relativedelta(day=1, months=+1, days=-1)
-            # start_of_month = created_date + relativedelta(day=1)
-            #
-            # weekday = created_date.weekday()
-            # start_delta = timedelta(days=weekday)
-            # start_of_week = created_date - start_delta
-            # end_of_week = start_of_week + timedelta(days=5)
-            # filter_conditions.append(
-            #     Q(created__date=created_date, repeat_cycle=ToDo.RepeatCycles.DAILY.value) |
-            #     Q(one_off__date=created_date, repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value) |
-            #     Q(open_date__range=[start_of_month, end_of_month],
-            #       repeat_cycle=ToDo.RepeatCycles.MONTHLY.value) |
-            #     Q(open_date__range=[start_of_week, end_of_week], repeat_cycle=ToDo.RepeatCycles.WEEKLY.value))
-            # queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
             queryset = queryset.distinct().order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
 

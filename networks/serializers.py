@@ -24,7 +24,7 @@ from issues.models import Customer
 
 class NetworkSerializer(BaseModelSerializer):
 
-    @cached(timeout=600, version=2)
+    @cached
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,

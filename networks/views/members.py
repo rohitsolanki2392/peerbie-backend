@@ -514,6 +514,7 @@ class UserMembershipDetailView(BaseView):
         member.delete_from_cache()
         user.profile.delete_from_cache()
         member.deactivate()
+        member.network.delete_from_cache()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -1103,6 +1104,7 @@ class MembershipDetailView(BaseView):
         user.profile.delete_from_cache()
         member.delete_from_cache()
         member.deactivate()
+        member.network.delete_from_cache()
         # Member.objects.filter(network=network, user=user).delete()
         if user.profile.startup_uid and str(network.uid) == str(user.profile.startup_uid):
             user.profile.startup_type = None

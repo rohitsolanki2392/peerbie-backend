@@ -1719,7 +1719,7 @@ class UserActivityLog(models.Model):
                 user=self.user,
                 start_time__date=datetime.now().date()):
             count += len(log.tasks_uids) if log.tasks_uids else 0
-        if self.end_day_activity_log.tasks_uids:
+        if self.end_day_activity_log and self.end_day_activity_log.tasks_uids:
             count = len(self.end_day_activity_log.tasks_uids) if len(self.end_day_activity_log.tasks_uids) > count else count
         return count
 

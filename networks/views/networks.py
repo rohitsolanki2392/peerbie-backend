@@ -781,7 +781,7 @@ class NetworksSearchListView(BaseView):
         search_sub_type = False
         network = None
         filter_conditions = []
-
+        self.network = None
         sub_type_resp = {}
         if type_resp is None:
             channel_type = network_type.upper()
@@ -835,6 +835,8 @@ class NetworksSearchListView(BaseView):
         qs = qs.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else qs
         qs = qs.fulltext(search_query)
         # serializer = NetworkSerializer(qs, network=self.network, user=self.user, many=True)
+        for i in qs:
+            i.delete_from_cache()
         result['objects'] = NetworkSerializer(qs, user=self.user, many=True).data
         if not qs.exists():
             if country.get_network_permission(network_type) == Country.NetworkPermissions.Disabled.value:
@@ -878,6 +880,7 @@ class NetworksSearchListView(BaseView):
                 if content_types.exists():
                     content = content_types[0]
                     if isinstance(content, Network) and content.verified:
+                        network.delete_from_cache()
                         result['objects'] = [NetworkSerializer(instance=network, user=self.user).data]
                 else:
                     if target != 'City' and country.get_network_permission(network_type) in [

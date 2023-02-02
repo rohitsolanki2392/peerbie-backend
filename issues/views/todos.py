@@ -41,7 +41,7 @@ from ..serializers import ToDoSerializer
 
 # from users.models import ContactInformation, Tag
 from notifications.models import InAppNotificationType
-from networks.models import Network, Member
+from networks.models import Network, Member, Channel
 from network_settings.models import Location as NetworkLocation
 from folders.models import ToDoList, FolderContents
 # from users.models import ActivityLog
@@ -794,16 +794,12 @@ class ToDoDetailView(ToDoListView):
             data.pop('products')
         member = Member.objects.filter(user=self.user, network=todo.network).first()
 
-        content_privacy = data.get('content_privacy', None)
-        custom_privacy = data.get('custom_privacy', None)
         parent_content_type = data.get('parent_content_type', None)
         parent_content_uid = data.get('parent_content_uid', None)
         if parent_content_type and not ContentType.objects.filter(model=parent_content_type).exists():
             raise ErrorBadRequest('Invalid parent_content_type sent')
 
         images = data.getlist('images', [])
-        channel = data.get('channel', None)
-        data['channel'] = channel
         todolist_uid = data.get('todolist_uid', None)
         project = data.get('project')
         estimate = data.get('estimate', 0)
@@ -853,104 +849,146 @@ class ToDoDetailView(ToDoListView):
                 raise ErrorBadRequest('member should be specified')
 
         form = ToDoForm(data, instance=todo)
-        if form.is_valid():
-            todo = form.save()
-            todo.content_privacy = content_privacy
+        if data.get("title"):
+            todo.title = data.get("title")
+        if data.get("description"):
+            todo.description = data.get("description")
+
+        channel = data.get('channel', None)
+        if channel and Channel.objects.filter(uid=channel).exists():
+            todo.channel_id = channel
+
+        if data.get('content_privacy', None):
+            todo.content_privacy = data.get('content_privacy', None)
+        custom_privacy = data.get('custom_privacy', None)
+        if custom_privacy:
             todo.custom_privacy = custom_privacy
-            if not channel:
-                todo.channel = None
-            if elapsed_time:
-                todo.elapsed_time = elapsed_time
-            todo.assignee = assigned_user
-            if data.get('closed_date'):
-                closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
-                todo.closed_date = closed_date
 
-            if todo.status == ToDo.Status.OPEN.value:
-                # todo.update_due_time
-                todo.closed_date = None
-            if todo.repeat_freequency:
-                todo.set_one_off
-            else:
-                todo.repeat_time = None
-            if not project:
-                todo.project = None
-            if not data.get('estimated_time') and not todo.status == ToDo.Status.CLOSED.value:
-                # fix estimated time gets none while closing task
-                todo.estimated_time = None
-            if not data.get('start_time'):
-                todo.start_time = None
-            if parent_content_type and parent_content_uid:
-                todo.content_type = ContentType.objects.get(model=parent_content_type)
-                todo.content_uid = parent_content_uid
-                todo.type = ToDo.Types.SUB_TASK.value
-            if todo_status == 'closed':
-                todo.status = ToDo.Status.CLOSED.value
-                todo.closed_date = datetime.now()
-                if todo.in_progress_date:
-                    in_progress_date = todo.in_progress_date
-                    elapsed = todo.closed_date - in_progress_date
-                    if todo.paused_time:
-                        elapsed = elapsed - todo.paused_time
-                    todo.elapsed_time = '%s.%s' % (elapsed.seconds // 3600, (elapsed.seconds // 60) % 60)
-                if not todo.estimate and todo.elapsed_time:
-                    todo.estimate = todo.elapsed_time
-            # todo.saved_from = 'issues/views/todos/ln:681'
-            if todo.status == ToDo.Status.IN_PROGRESS.value:
-                if old_status == 'open':
-                    todo.in_progress_date = datetime.now()
-                elif old_status == 'paused' and todo.paused_date:
-                    if todo.paused_time:
-                        todo.paused_time += datetime.now() - todo.paused_date
-                    else:
-                        todo.paused_time = datetime.now() - todo.paused_date
-            elif todo.status == ToDo.Status.PAUSED.value:
-                todo.paused_date = datetime.now()
-            todo.tags.remove()
-            if 'hashtags' in data:
-                for hashtag in data['hashtags'].split(','):
-                    if hashtag.strip():
-                        hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
-                        if hashtag not in todo.tags.all():
-                            todo.tags.add(hashtag)
-            if 'mentioned_users' in data:
-                for mentioned_user in data.get('mentioned_users').split(','):
-                    mentioned_user = mentioned_user.strip()
-                    if User.objects.filter(username=mentioned_user).exists():
-                        user = User.objects.get(username=mentioned_user)
-                        if user not in todo.mentioned_users.all():
-                            todo.mentioned_users.add(user)
-            if 'number_of_opens' in data and data['number_of_opens'].isdigit():
-                todo.number_of_opens = data.get('number_of_opens')
-            todolist = todolist or todo.folder
-            todo.folder = todolist
-            todo.set_from_and_to_dates
-            todo.save()
-            image_saved = False
-            if self.data.get('images', None):
-                image_saved = True
-                form.save_m2m(todo)
+        project = data.get("project")
+        if project and Project.objects.filter(uid=project).exists():
+            todo.project_id = project
 
-            if attachment_type:
-                if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO.value:
-                    if not image_saved:
-                        form.save_m2m(todo)
-                elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.URL.value:
-                    form.save_url(todo)
-                elif Attachment.AttachmentTypes.from_slug(attachment_type) ==\
-                        Attachment.AttachmentTypes.LOCATION.value:
-                    form.save_location(todo)
-                elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.MEMBER.value:
-                    form.save_member(todo)
-                else:
-                    form.save_attachment(todo, attachment_type)
-            update_todo_relations.delay(todo_uid, image_saved, attachment_type, str(member.uid))
-            todo.delete_from_cache()
-            serializer = ToDoSerializer(instance=todo)
+        todo.status = ToDo.Status.from_slug(todo_status)
+        priority = data.get('priority')
+        if priority:
+            todo.priority = ToDo.PriorityType.from_slug(priority)
 
-            return Response(serializer.data, status=status.HTTP_200_OK)
+        if data.get("version_number"):
+            todo.version_number = data.get("version_number")
+        if data.get('estimate'):
+            todo.estimate = data.get('estimate')
+        repeat_cycle = data.get('priority')
+        if repeat_cycle:
+            todo.repeat_cycle = ToDo.RepeatCycles.from_slug(repeat_cycle)
+
+        if data.get('estimated_time'):
+            todo.estimated_time = data.get('estimated_time')
+        if data.get('one_off'):
+            todo.one_off = data.get('one_off')
+
+        repeat_freequency = data.get('repeat_freequency')
+        if repeat_freequency:
+            todo.repeat_freequency = ToDo.RepeatFreequency.from_slug(repeat_freequency)
+        if data.get('order'):
+            todo.order = data.get('order')
+        if data.get('start_time'):
+            todo.start_time = data.get('start_time')
+
+        outcome = data.get('outcome')
+        if outcome:
+            todo.outcome = ToDo.OutcomeTypes.from_slug(outcome)
+
+        # form = ToDoForm(data, instance=todo)
+        # if form.is_valid():
+        #     todo = form.save()
+        if elapsed_time:
+            todo.elapsed_time = elapsed_time
+        todo.assignee = assigned_user
+        if data.get('closed_date'):
+            closed_date = dparser.parse(data.get('closed_date'), fuzzy=True)
+            todo.closed_date = closed_date
+
+        if todo.status == ToDo.Status.OPEN.value:
+            # todo.update_due_time
+            todo.closed_date = None
+        if todo.repeat_freequency:
+            todo.set_one_off
         else:
-            raise ErrorBadRequest(form.errors)
+            todo.repeat_time = None
+        if not data.get('estimated_time') and not todo.status == ToDo.Status.CLOSED.value:
+            # fix estimated time gets none while closing task
+            todo.estimated_time = None
+        if not data.get('start_time'):
+            todo.start_time = None
+        if parent_content_type and parent_content_uid:
+            todo.content_type = ContentType.objects.get(model=parent_content_type)
+            todo.content_uid = parent_content_uid
+            todo.type = ToDo.Types.SUB_TASK.value
+        if todo_status == 'closed':
+            todo.status = ToDo.Status.CLOSED.value
+            todo.closed_date = datetime.now()
+            if todo.in_progress_date:
+                in_progress_date = todo.in_progress_date
+                elapsed = todo.closed_date - in_progress_date
+                if todo.paused_time:
+                    elapsed = elapsed - todo.paused_time
+                todo.elapsed_time = '%s.%s' % (elapsed.seconds // 3600, (elapsed.seconds // 60) % 60)
+            if not todo.estimate and todo.elapsed_time:
+                todo.estimate = todo.elapsed_time
+        # todo.saved_from = 'issues/views/todos/ln:681'
+        if todo.status == ToDo.Status.IN_PROGRESS.value:
+            if old_status == 'open':
+                todo.in_progress_date = datetime.now()
+            elif old_status == 'paused' and todo.paused_date:
+                if todo.paused_time:
+                    todo.paused_time += datetime.now() - todo.paused_date
+                else:
+                    todo.paused_time = datetime.now() - todo.paused_date
+        elif todo.status == ToDo.Status.PAUSED.value:
+            todo.paused_date = datetime.now()
+        todo.tags.remove()
+        if 'hashtags' in data:
+            for hashtag in data['hashtags'].split(','):
+                if hashtag.strip():
+                    hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=todo.network)[0]
+                    if hashtag not in todo.tags.all():
+                        todo.tags.add(hashtag)
+        if 'mentioned_users' in data:
+            for mentioned_user in data.get('mentioned_users').split(','):
+                mentioned_user = mentioned_user.strip()
+                if User.objects.filter(username=mentioned_user).exists():
+                    user = User.objects.get(username=mentioned_user)
+                    if user not in todo.mentioned_users.all():
+                        todo.mentioned_users.add(user)
+        if 'number_of_opens' in data and data['number_of_opens'].isdigit():
+            todo.number_of_opens = data.get('number_of_opens')
+        todolist = todolist or todo.folder
+        todo.folder = todolist
+        todo.set_from_and_to_dates
+        todo.save()
+        image_saved = False
+        if self.data.get('images', None):
+            image_saved = True
+            form.save_m2m(todo)
+
+        if attachment_type:
+            if Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.PHOTO.value:
+                if not image_saved:
+                    form.save_m2m(todo)
+            elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.URL.value:
+                form.save_url(todo)
+            elif Attachment.AttachmentTypes.from_slug(attachment_type) ==\
+                    Attachment.AttachmentTypes.LOCATION.value:
+                form.save_location(todo)
+            elif Attachment.AttachmentTypes.from_slug(attachment_type) == Attachment.AttachmentTypes.MEMBER.value:
+                form.save_member(todo)
+            else:
+                form.save_attachment(todo, attachment_type)
+        update_todo_relations.delay(todo_uid, image_saved, attachment_type, str(member.uid))
+        todo.delete_from_cache()
+        serializer = ToDoSerializer(instance=todo)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def check_access(self, todo):
         if not self.user.is_authenticated:

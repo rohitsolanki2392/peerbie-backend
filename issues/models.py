@@ -843,7 +843,7 @@ class Project(models.Model, CacheableMixin):
     happy_counts = models.IntegerField(default=0)
     sad_counts = models.IntegerField(default=0)
     neutral_counts = models.IntegerField(default=0)
-
+    send_update_email = models.BooleanField(default=True)
 
     def __str__(self):
         return self.name
@@ -2428,7 +2428,8 @@ def generate_project_update_email(sender, instance, **kwargs):
                 }
         from issues.tasks import send_project_update
         if update_data:
-            send_project_update.delay(instance.project.uid, update_data)
+            if instance.project and instance.project.send_update_email:
+                send_project_update.delay(instance.project.uid, update_data)
     except Exception as e:
         logger.exception(e)
 

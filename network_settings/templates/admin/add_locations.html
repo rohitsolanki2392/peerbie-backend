@@ -1,0 +1,66 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% load i18n admin_urls static admin_modify %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+     <a href="../../../">{% trans "Home" %}</a> &rsaquo;
+     <a href="../../">Circle Settings</a> &rsaquo;
+     <a href="../">Locations</a> &rsaquo;
+     {% trans 'Add manual Locations' %}
+</div>
+<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{{ form.media }}
+<form action="" method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% for field in  form.visible_fields %}
+       <p><label>{{field.label}}:</label> {{field}} {{field.errors}}</p>
+    {% endfor %}
+    <input type="submit" name="go" value="Go" />
+</form>
+
+<script >
+    function generic_drop_down(id){
+        var val = "#"+id;
+    }
+    $('#id_country').on('change', function() {
+        var country_id = this.value;
+        $.ajax({
+            url: '/admin/network_settings/location/get-states/',
+            data: {
+                'country': country_id
+            },
+            dataType: 'json',
+            success: function (data) {
+                r = '<option value="0">Select State</option>'
+                $.each(data.states, function (key, val) {
+                    r += '<option  value="'+val.id+'">'+val.name+'</option>'
+                });
+                $('#id_state').html(r)
+            }
+        });
+    });
+    $('#id_state').on('change', function() {
+        var state_id = this.value;
+        var country_id = $("#id_country option:selected").val();
+        $.ajax({
+            url: '/admin/network_settings/location/get-cities/',
+            data: {
+                'country': country_id,
+                'state': state_id
+            },
+            dataType: 'json',
+            success: function (data) {
+                r = '<option value="0">Select City</option>'
+                $.each(data.cities, function (key, val) {
+                    r += '<option  value="'+val.id+'">'+val.name+'</option>'
+                });
+                $('#id_city').html(r)
+            }
+        });
+    });
+    </script>
+
+{% endblock %}

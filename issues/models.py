@@ -843,7 +843,7 @@ class Project(models.Model, CacheableMixin):
     happy_counts = models.IntegerField(default=0)
     sad_counts = models.IntegerField(default=0)
     neutral_counts = models.IntegerField(default=0)
-    send_update_email = models.BooleanField(default=True)
+    send_update_email = models.BooleanField(default=True, null=True, blank=True)
 
     def __str__(self):
         return self.name

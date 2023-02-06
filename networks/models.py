@@ -1154,9 +1154,11 @@ class Member(models.Model, CacheableMixin):
 
     def get_previous_rank(self, filter_by=None, year=None, members=None):
         from payments.models import DailyPoints, MonthlyPoints, WeeklyPoints
-        members = Member.objects.filter(
-            network=self.network, state=Member.States.Active.value).exclude(
-            member_role__role__slug='external').values_list('uid', flat=True)
+
+        if not members:
+            members = Member.objects.filter(
+                network=self.network, state=Member.States.Active.value).exclude(
+                member_role__role__slug='external').values_list('uid', flat=True)
         today = date.today()
         if filter_by == 'All Time':
             return 1

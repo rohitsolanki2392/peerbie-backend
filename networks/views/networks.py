@@ -2710,12 +2710,13 @@ class NetworkPointsTableView(BaseView):
         if query:
             filtered_qs = queryset.filter(
                 Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
-
+        print(request.GET)
         serializer = NetworkMemberRewardSerializer(
             filtered_qs, many=True, network=network,
             request_data=request.GET,
             user=self.user,
-            queryset=queryset
+            queryset=queryset,
+            members_id=list(queryset.values_list('uid', flat=True))
         )
         serializer_data = sorted(
             serializer.data, key=lambda k: k['current_rank'])

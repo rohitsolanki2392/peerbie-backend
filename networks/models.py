@@ -1051,43 +1051,37 @@ class Member(models.Model, CacheableMixin):
         return None
 
     def get_points(self, filter_by=None, year=None):
+
         from payments.models import PointTotal
         starting_point = 0
         points = 0
-        if filter_by == 'all time':
+        if filter_by == 'All Time':
             starting_point = 0
-            PointTotal.objects.create(user=self.user, network=self.network, points=10)
             total_points = PointTotal.objects.filter(user=self.user, network=self.network).first()
             points = total_points.total if total_points else 0
-        elif filter_by == 'daily':
+        elif filter_by == 'Daily':
             today = date.today()
-            from payments.models import DailyPoints
-            DailyPoints.objects.create(user=self.user, network=self.network, points=10)
             daily_reward = self.member_daily_reward.filter(date=today).first()
             starting_point = daily_reward.starting_points if daily_reward else 0
             points = daily_reward.daily_points if daily_reward else 0
-        elif filter_by == 'yesterday':
+        elif filter_by == 'Yesterday':
             yesterday = date.today() - timedelta(days=1)
-            from payments.models import DailyPoints
-            DailyPoints.objects.create(user=self.user, network=self.network, points=10)
             yesterday_reward = self.member_daily_reward.filter(date=yesterday).first()
             starting_point = yesterday_reward.starting_points if yesterday_reward else 0
             points = yesterday_reward.daily_points if yesterday_reward else 0
-        elif filter_by == 'weekly':
+        elif filter_by == 'Weekly':
             from payments.models import WeeklyPoints
             week_date = WeeklyPoints.get_week_starting_day()
-            WeeklyPoints.objects.create(user=self.user, network=self.network, points=10)
             weekly_reward = self.member_weekly_reward.filter(date=week_date).first()
             points = weekly_reward.weekly_points if weekly_reward else 0
             starting_point = weekly_reward.starting_points if weekly_reward else 0
-        elif filter_by == 'monthly':
+        elif filter_by == 'Monthly':
             from payments.models import MonthlyPoints
             month_date = MonthlyPoints.get_month_starting_day()
-            MonthlyPoints.objects.create(user=self.user, network=self.network, monthly_points=10)
             monthly_reward = self.member_monthly_reward.filter(date=month_date).first()
             points = monthly_reward.monthly_points if monthly_reward else 0
             starting_point = monthly_reward.starting_points if monthly_reward else 0
-        elif filter_by == 'yearly':
+        elif filter_by == 'Yearly':
             if year is None:
                 year = datetime.now().year
             monthly_rewards = self.member_monthly_reward.filter(date__year=year).order_by('date')
@@ -1103,7 +1097,7 @@ class Member(models.Model, CacheableMixin):
             members = Member.objects.filter(
                 network=self.network, state=Member.States.Active.value).exclude(
                 member_role__role__slug='external').values_list('uid', flat=True)
-        if filter_by == 'all time':
+        if filter_by == 'All Time':
             qs = list(PointTotal.objects.filter(network=self.network,
                                                 member__uid__in=members).order_by(
                 '-total').values_list('user__username', flat=True))
@@ -1111,7 +1105,7 @@ class Member(models.Model, CacheableMixin):
                 return list(qs).index(self.user.username) + 1
             except ValueError:
                 return len(qs) + 1
-        elif filter_by == 'daily':
+        elif filter_by == 'Daily':
             today = date.today()
             qs = list(DailyPoints.objects.filter(date=today, network=self.network,
                                                  member__uid__in=members).order_by(
@@ -1120,7 +1114,7 @@ class Member(models.Model, CacheableMixin):
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
-        elif filter_by == 'yesterday':
+        elif filter_by == 'Yesterday':
             yesterday = date.today() - timedelta(days=1)
             qs = list(DailyPoints.objects.filter(date=yesterday, network=self.network,
                                                  member__uid__in=members).order_by(
@@ -1129,7 +1123,7 @@ class Member(models.Model, CacheableMixin):
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
-        elif filter_by == 'weekly':
+        elif filter_by == 'Weekly':
             week_date = WeeklyPoints.get_week_starting_day()
             qs = list(WeeklyPoints.objects.filter(date=week_date, network=self.network,
                                                   member__uid__in=members).order_by(
@@ -1138,7 +1132,7 @@ class Member(models.Model, CacheableMixin):
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
-        elif filter_by == 'monthly':
+        elif filter_by == 'Monthly':
             month_date = MonthlyPoints.get_month_starting_day()
             qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network,
                                                    member__uid__in=members).order_by(
@@ -1147,7 +1141,7 @@ class Member(models.Model, CacheableMixin):
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
-        elif filter_by == 'yearly':
+        elif filter_by == 'Yearly':
             if year is None:
                 year = datetime.now().year
             qs = list(MonthlyPoints.objects.filter(date__year=year, network=self.network,
@@ -1167,9 +1161,9 @@ class Member(models.Model, CacheableMixin):
                 network=self.network, state=Member.States.Active.value).exclude(
                 member_role__role__slug='external').values_list('uid', flat=True)
         today = date.today()
-        if filter_by == 'all time':
+        if filter_by == 'All Time':
             return 1
-        elif filter_by == 'daily':
+        elif filter_by == 'Daily':
             previous_day = today - timedelta(days=1)
             qs = list(DailyPoints.objects.filter(date=previous_day, network=self.network,
                                                  member__uid__in=members).order_by(
@@ -1178,7 +1172,7 @@ class Member(models.Model, CacheableMixin):
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
-        elif filter_by == 'yesterday':
+        elif filter_by == 'Yesterday':
             day_before_yesterday = today - timedelta(days=2)
             qs = list(DailyPoints.objects.filter(date=day_before_yesterday, network=self.network,
                                                  member__uid__in=members).order_by(
@@ -1187,7 +1181,7 @@ class Member(models.Model, CacheableMixin):
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
-        elif filter_by == 'weekly':
+        elif filter_by == 'Weekly':
             last_week_day = today - timedelta(days=7)
             previous_week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
             qs = list(WeeklyPoints.objects.filter(
@@ -1197,7 +1191,7 @@ class Member(models.Model, CacheableMixin):
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
-        elif filter_by == 'monthly':
+        elif filter_by == 'Monthly':
             last_month = date(day=1, month=today.month, year=today.year) - timedelta(days=1)
             month_date = MonthlyPoints.get_month_starting_day(today=last_month)
             qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network,
@@ -1207,7 +1201,7 @@ class Member(models.Model, CacheableMixin):
                 return list(qs).index(self.uid) + 1
             except ValueError:
                 return len(qs) + 1
-        elif filter_by == 'yearly':
+        elif filter_by == 'Yearly':
             if year is None:
                 year = datetime.now().year
             last_year = int(year) - 1

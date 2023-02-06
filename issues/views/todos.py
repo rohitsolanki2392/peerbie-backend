@@ -884,7 +884,7 @@ class ToDoDetailView(ToDoListView):
         if data.get('estimated_time'):
             todo.estimated_time = data.get('estimated_time')
         if data.get('one_off'):
-            todo.one_off = data.get('one_off')
+            todo.one_off = dparser.parse(data.get('one_off'))
 
         repeat_freequency = data.get('repeat_freequency')
         if repeat_freequency:

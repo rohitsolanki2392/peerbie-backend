@@ -368,10 +368,13 @@ class NetworkMemberRewardSerializer(BaseModelSerializer):
         self.network = kwargs.pop('network', None)
         self.user = kwargs.pop('user', None)
         request_data = kwargs.pop('request_data', {})
-        self.filter_by = request_data.get('filter_by', 'Daily')
+        filter_by = request_data.get('filter_by', 'daily')
         self.year = request_data.get('year', None)
         self.query_set = kwargs.pop('queryset', {})
         self.members_id = kwargs.pop('members_id', {})
+        if isinstance(filter_by, list):
+            filter_by = filter_by[0]
+        self.filter_by = filter_by.lower()
         # try:
         #     self.query_set = self.query_set.values_list('uid', flat=True)
         # except Exception as e:

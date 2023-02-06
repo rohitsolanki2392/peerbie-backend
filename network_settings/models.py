@@ -1451,20 +1451,20 @@ GROUP_ROLES = {
         }),
     ]),
     'participant': OrderedDict([
-        ('location', {
-            'model': 'Member',
-            'name': _('City'),
-            'field': 'current_city',
-            'key': 'location',
-            'type': 'city',
-            'filterable': True,
-            'visible': True,
-            'mandatory': True,
-            'value': None,
-            'simple': True,
-            'CP': True,
-            'valueLabel': None
-        }),
+        # ('location', {
+        #     'model': 'Member',
+        #     'name': _('City'),
+        #     'field': 'current_city',
+        #     'key': 'location',
+        #     'type': 'city',
+        #     'filterable': True,
+        #     'visible': True,
+        #     'mandatory': True,
+        #     'value': None,
+        #     'simple': True,
+        #     'CP': True,
+        #     'valueLabel': None
+        # }),
         ('company', {
             'model': 'Work',
             'name': _('Organisation Name'),

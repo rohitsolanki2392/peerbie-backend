@@ -849,58 +849,60 @@ class ToDoDetailView(ToDoListView):
                 raise ErrorBadRequest('member should be specified')
 
         form = ToDoForm(data, instance=todo)
-        if data.get("title"):
-            todo.title = data.get("title")
-        if data.get("description"):
-            todo.description = data.get("description")
+        # if data.get("title"):
+        #     todo.title = data.get("title")
+        # if data.get("description"):
+        #     todo.description = data.get("description")
+        #
+        # channel = data.get('channel', None)
+        # if channel and Channel.objects.filter(uid=channel).exists():
+        #     todo.channel_id = channel
+        #
+        # if data.get('content_privacy', None):
+        #     todo.content_privacy = data.get('content_privacy', None)
+        # custom_privacy = data.get('custom_privacy', None)
+        # if custom_privacy:
+        #     todo.custom_privacy = custom_privacy
+        #
+        # project = data.get("project")
+        # if project and Project.objects.filter(uid=project).exists():
+        #     todo.project_id = project
+        #
+        # todo.status = ToDo.Status.from_slug(todo_status)
+        # priority = data.get('priority')
+        # if priority:
+        #     todo.priority = ToDo.PriorityType.from_slug(priority)
+        #
+        # if data.get("version_number"):
+        #     todo.version_number = data.get("version_number")
+        # if data.get('estimate'):
+        #     todo.estimate = data.get('estimate')
+        # repeat_cycle = data.get('priority')
+        # if repeat_cycle:
+        #     todo.repeat_cycle = ToDo.RepeatCycles.from_slug(repeat_cycle)
+        #
+        # if data.get('estimated_time'):
+        #     todo.estimated_time = data.get('estimated_time')
+        # if data.get('one_off'):
+        #     todo.one_off = data.get('one_off')
+        #
+        # repeat_freequency = data.get('repeat_freequency')
+        # if repeat_freequency:
+        #     todo.repeat_freequency = ToDo.RepeatFreequency.from_slug(repeat_freequency)
+        # if data.get('order'):
+        #     todo.order = data.get('order')
+        # if data.get('start_time'):
+        #     todo.start_time = data.get('start_time')
+        #
+        # outcome = data.get('outcome')
+        # if outcome:
+        #     todo.outcome = ToDo.OutcomeTypes.from_slug(outcome)
 
-        channel = data.get('channel', None)
-        if channel and Channel.objects.filter(uid=channel).exists():
-            todo.channel_id = channel
-
-        if data.get('content_privacy', None):
-            todo.content_privacy = data.get('content_privacy', None)
-        custom_privacy = data.get('custom_privacy', None)
-        if custom_privacy:
-            todo.custom_privacy = custom_privacy
-
-        project = data.get("project")
-        if project and Project.objects.filter(uid=project).exists():
-            todo.project_id = project
-
-        todo.status = ToDo.Status.from_slug(todo_status)
-        priority = data.get('priority')
-        if priority:
-            todo.priority = ToDo.PriorityType.from_slug(priority)
-
-        if data.get("version_number"):
-            todo.version_number = data.get("version_number")
-        if data.get('estimate'):
-            todo.estimate = data.get('estimate')
-        repeat_cycle = data.get('priority')
-        if repeat_cycle:
-            todo.repeat_cycle = ToDo.RepeatCycles.from_slug(repeat_cycle)
-
-        if data.get('estimated_time'):
-            todo.estimated_time = data.get('estimated_time')
-        if data.get('one_off'):
-            todo.one_off = data.get('one_off')
-
-        repeat_freequency = data.get('repeat_freequency')
-        if repeat_freequency:
-            todo.repeat_freequency = ToDo.RepeatFreequency.from_slug(repeat_freequency)
-        if data.get('order'):
-            todo.order = data.get('order')
-        if data.get('start_time'):
-            todo.start_time = data.get('start_time')
-
-        outcome = data.get('outcome')
-        if outcome:
-            todo.outcome = ToDo.OutcomeTypes.from_slug(outcome)
-
-        # form = ToDoForm(data, instance=todo)
-        # if form.is_valid():
-        #     todo = form.save()
+        form = ToDoForm(data, instance=todo)
+        if form.is_valid():
+            todo = form.save()
+        else:
+            raise ErrorBadRequest(form.errors)
         if elapsed_time:
             todo.elapsed_time = elapsed_time
         todo.assignee = assigned_user

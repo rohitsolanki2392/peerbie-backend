@@ -116,7 +116,7 @@ class NetworkBaseSerializer(BaseModelSerializer):
             'share_url': obj.share_url,
             'pending_membership_count': obj.get_pending_membership_count,
             'email': obj.admin.email,
-            'sub_type': obj.sub_type,
+            'sub_type': obj.get_sub_type,
             'active_members_count': obj.get_active_members_count,
             'points_earning': obj.points_earning,
             'privacy_settings': obj.privacy_settings,

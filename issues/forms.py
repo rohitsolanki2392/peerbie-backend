@@ -1321,15 +1321,6 @@ class ToDoForm(forms.Form):
         url = self.cleaned_data.get('url')
         if not url and "url" in self.data:
             url = self.data["url"]
-            if url:
-                try:
-                    headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
-                    AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
-                    ret = requests.get(url, headers=headers)
-                except:
-                    raise forms.ValidationError(_("'%s' is not a valid url") % url)
-                if ret.status_code != 200:
-                    raise forms.ValidationError(_("'%s' is not a valid url") % url)
 
         attachment = Attachment(todo=instance)
         attachment.url = url

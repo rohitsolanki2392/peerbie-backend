@@ -1,5 +1,6 @@
 import logging
 import ast
+import requests
 # import operator
 # import math
 import coreapi
@@ -798,6 +799,17 @@ class ToDoDetailView(ToDoListView):
         parent_content_uid = data.get('parent_content_uid', None)
         if parent_content_type and not ContentType.objects.filter(model=parent_content_type).exists():
             raise ErrorBadRequest('Invalid parent_content_type sent')
+
+        if data.get("url"):
+            url = data.get("url")
+            try:
+                headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
+                AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
+                ret = requests.get(url, headers=headers)
+            except:
+                raise ErrorBadRequest(_("'%s' is not a valid url") % url)
+            if ret.status_code != 200:
+                raise ErrorBadRequest(_("'%s' is not a valid url") % url)
 
         images = data.getlist('images', [])
         todolist_uid = data.get('todolist_uid', None)

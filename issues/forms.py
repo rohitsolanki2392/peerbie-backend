@@ -1202,6 +1202,8 @@ class ToDoForm(forms.Form):
 
     def clean_url(self):
         url = self.cleaned_data.get('url', '')
+        if not url and 'url' in self.data:
+            url = self.data['url']
         if url:
             try:
                 headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
@@ -1317,6 +1319,18 @@ class ToDoForm(forms.Form):
         Attachment.objects.filter(todo=instance).delete()
         # if not instance.type == Issue.Types.EVENT.value:
         url = self.cleaned_data.get('url')
+        if not url and "url" in self.data:
+            url = self.data["url"]
+            if url:
+                try:
+                    headers = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_5)\
+                    AppleWebKit/537.36 (KHTML, like Gecko) Chrome/50.0.2661.102 Safari/537.36'}
+                    ret = requests.get(url, headers=headers)
+                except:
+                    raise forms.ValidationError(_("'%s' is not a valid url") % url)
+                if ret.status_code != 200:
+                    raise forms.ValidationError(_("'%s' is not a valid url") % url)
+
         attachment = Attachment(todo=instance)
         attachment.url = url
         attachment.type = Attachment.AttachmentTypes.URL.value
@@ -1325,6 +1339,8 @@ class ToDoForm(forms.Form):
 
     def save_location(self, instance):
         location = self.cleaned_data.get('location')
+        if not location and 'location' in self.data:
+            location = self.data["location"]
         location = Location.objects.get(uid=location)
         Attachment.objects.filter(todo=instance).delete()
         if not Attachment.objects.filter(todo=instance, location=location).exists():
@@ -1342,6 +1358,8 @@ class ToDoForm(forms.Form):
 
     def save_member(self, instance):
         member = self.cleaned_data.get('member')
+        if not member and "member" in self.data:
+            member = self.data["member"]
         member = Member.objects.get(uid=member)
         Attachment.objects.filter(todo=instance).delete()
         # Attachment.objects.filter(

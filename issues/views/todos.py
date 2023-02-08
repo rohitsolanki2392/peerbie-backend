@@ -899,10 +899,8 @@ class ToDoDetailView(ToDoListView):
             todo.outcome = ToDo.OutcomeTypes.from_slug(outcome)
 
         # form = ToDoForm(data, instance=todo)
-        # if form.is_valid():
-        #     todo = form.save()
-        # else:
-        #     raise ErrorBadRequest(form.errors)
+        if form.is_valid():
+            form.save()
         if elapsed_time:
             todo.elapsed_time = elapsed_time
         todo.assignee = assigned_user

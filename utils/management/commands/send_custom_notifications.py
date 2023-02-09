@@ -193,7 +193,7 @@ class Command(BaseCommand):
                         tasks_uids = []
                         for user_log in UserActivityLog.objects.filter(
                                 user=user, network=member.network,
-                                start_time__date=profile.local_time.date()):
+                                start_time__date=profile.local_time.date(), end_time__isnull=False):
                             last_seen = user_log.start_time
                             last_comment = Comment.objects.filter(
                                 user=user,
@@ -238,6 +238,7 @@ class Command(BaseCommand):
                             total_time = "%s.%s hours" % (total_hours, total_minutes)
                             if total_hours == 0:
                                 total_time = "%s minutes" % total_minutes
+
                             comment_text = \
                                 _("Good Bye! I worked for %(total_time)s today and I have completed following tasks:") \
                                 % {'total_time': total_time}
@@ -301,9 +302,9 @@ class Command(BaseCommand):
 
                             connection.close()
                         type_slug = 'end_day'
+
                         task_hours = ToDo.all_objects.filter(
-                            uid__in=tasks_uids, status=ToDo.Status.CLOSED.value).aggregate(
-                            Sum('elapsed_time'))['elapsed_time__sum']
+                            uid__in=tasks_uids).aggregate(Sum('elapsed_time'))['elapsed_time__sum']
                         log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
                                    % {'total_tasks': len(tasks_uids),
                                       'total_time': total_time,

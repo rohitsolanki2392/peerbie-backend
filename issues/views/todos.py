@@ -808,8 +808,8 @@ class ToDoDetailView(ToDoListView):
                 ret = requests.get(url, headers=headers)
             except:
                 raise ErrorBadRequest(_("'%s' is not a valid url") % url)
-            if ret.status_code != 200:
-                raise ErrorBadRequest(_("'%s' is not a valid url") % url)
+            # if ret.status_code != 200:
+            #     raise ErrorBadRequest(_("'%s' is not a valid url") % url)
 
         images = data.getlist('images', [])
         todolist_uid = data.get('todolist_uid', None)

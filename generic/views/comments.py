@@ -107,8 +107,8 @@ class CommentForUserListView(GenericForUserListView):
                 ret = requests.get(url)
             except:
                 raise ErrorBadRequest(_("'%s' is not a valid url") % url)
-            if ret.status_code != 200:
-                raise ErrorBadRequest(_("'%s' is not a valid url") % url)
+            # if ret.status_code != 200:
+            #     raise ErrorBadRequest(_("'%s' is not a valid url") % url)
         return url
 
     def save_images(self, instance):

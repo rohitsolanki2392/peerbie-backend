@@ -352,8 +352,8 @@ class IssueForm(forms.Form):
                 ret = requests.get(url, headers=headers)
             except:
                 raise forms.ValidationError(_("'%s' is not a valid url") % url)
-            if ret.status_code != 200:
-                raise forms.ValidationError(_("'%s' is not a valid url") % url)
+            # if ret.status_code != 200:
+            #     raise forms.ValidationError(_("'%s' is not a valid url") % url)
         return url
 
     def clean_channel(self):
@@ -819,8 +819,8 @@ class CustomerForm(forms.Form):
                 ret = requests.get(url, headers=headers)
             except:
                 raise forms.ValidationError(_("'%s' is not a valid url") % url)
-            if ret.status_code != 200:
-                raise forms.ValidationError(_("'%s' is not a valid url") % url)
+            # if ret.status_code != 200:
+            #     raise forms.ValidationError(_("'%s' is not a valid url") % url)
         return url
 
     def clean_channel(self):
@@ -1211,8 +1211,8 @@ class ToDoForm(forms.Form):
                 ret = requests.get(url, headers=headers)
             except:
                 raise forms.ValidationError(_("'%s' is not a valid url") % url)
-            if ret.status_code != 200:
-                raise forms.ValidationError(_("'%s' is not a valid url") % url)
+            # if ret.status_code != 200:
+            #     raise forms.ValidationError(_("'%s' is not a valid url") % url)
         return url
 
     def clean_channel(self):

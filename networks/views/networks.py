@@ -3224,7 +3224,7 @@ class UserDailyMessageListView(BaseView):
                 "count": todays_open_tasks}
             body = {
                 "type": "custom-message", "message": message,
-                "slug": "start-day-done"}
+                "slug": "forgot-start-day"}
             return JsonResponse({"data": body}, status=200)
 
 

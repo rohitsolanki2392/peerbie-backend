@@ -193,7 +193,7 @@ class Command(BaseCommand):
                         tasks_uids = []
                         for user_log in UserActivityLog.objects.filter(
                                 user=user, network=member.network,
-                                start_time__date=profile.local_time.date(), end_time__isnull=False):
+                                start_time__date=profile.local_time.date(), end_time__isnull=True):
                             last_seen = user_log.start_time
                             last_comment = Comment.objects.filter(
                                 user=user,

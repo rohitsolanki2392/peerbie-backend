@@ -243,7 +243,7 @@ class Command(BaseCommand):
                                 _("Good Bye! I worked for %(total_time)s today and I have completed following tasks:") \
                                 % {'total_time': total_time}
                             todo_uids = user_log.tasks_uids
-                            if post.folder:
+                            if post and post.folder:
                                 todo_uids.extend(ToDo.objects.filter(
                                     user=user, folder=post.folder, status=ToDo.Status.CLOSED.value,
                                     closed_date=datetime.date.today()))

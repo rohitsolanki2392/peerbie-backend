@@ -2644,6 +2644,16 @@ class SubscriptionTemplate(models.Model):
         return self.RenewalFreequencies.MONTHLY.value
 
     @staticmethod
+    def get_free_plan(role_id=6):
+        """Get or create a free subscription"""
+        subscription = SubscriptionTemplate.objects.filter(stripe_price_id__isnull=True, fee=0).first()
+        if not subscription:
+            subscription = SubscriptionTemplate.objects.create(
+                name="Free", fee=0, role_id=role_id,
+                renewal_freequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value)
+        return subscription
+
+    @staticmethod
     def get_plan_if_multiple(subscription):
         plan = {
 

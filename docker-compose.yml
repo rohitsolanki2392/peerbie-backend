@@ -9,6 +9,7 @@ services:
             dockerfile: ./test.Dockerfile
         volumes:
             - static_volume:/opt/peerbie/static
+            - .:/app/peerbie
         command: >
             sh -c "python3 /app/peerbie/manage.py migrate && python3 /app/peerbie/manage.py runserver "
         expose:

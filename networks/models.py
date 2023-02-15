@@ -421,8 +421,9 @@ class Network(GeoObject, CacheableMixin):
             # subscription_template = SubscriptionTemplate.objects.filter(Q(network_type__iexact=str(self.network_type)
             #                                                               ) | Q(network=self)
             #                                                             ).order_by('-fee').exclude(fee=0).first()
-            subscription_template = SubscriptionTemplate.objects.exclude(stripe_price_id__isnull=True).filter(
-                name='Business').first()
+            role = self.roles.all().first()
+
+            subscription_template = SubscriptionTemplate.get_free_plan(role_id = role.id if role else 6)
             # subscription_template = SubscriptionTemplate.objects.exclude(stripe_price_id__isnull=True).filter(
             #     name='Premium').first()
         if subscription_template:
@@ -440,13 +441,27 @@ class Network(GeoObject, CacheableMixin):
                 print(error_msg)
                 errors.append(error_msg)
                 return {'errors': errors}
-            stripe_customer_id = self.admin.profile.get_stripe_customer_id()
-            renewal_freq = subscription_template.RenewalFreequencies.MONTHLY.to_slug(
-                subscription_template.RenewalFreequencies.MONTHLY.value)
-            response = subscription_template.purchase_subscription(member, stripe_customer_id, None, None,
+            if subscription_template.stripe_price_id:
+                stripe_customer_id = self.admin.profile.get_stripe_customer_id()
+                renewal_freq = subscription_template.RenewalFreequencies.MONTHLY.to_slug(
+                    subscription_template.RenewalFreequencies.MONTHLY.value)
+                response = subscription_template.purchase_subscription(member, stripe_customer_id, None, None,
                                                                    renewal_freq, seats_count=0, is_trial=True)
-            print('Subscription {0} created for {1}'.format(subscription_template.name, self.name))
-            return response
+                print('Subscription {0} created for {1}'.format(subscription_template.name, self.name))
+                return response
+            else:
+
+                plan = NetworkCurrentPlan.objects.filter(network=self).first()
+                if not plan:
+                    plan = NetworkCurrentPlan(user=self.admin, network = self)
+                plan.renewal_freequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value
+                plan.subscription_template = subscription_template
+                plan.number_of_seats= 20
+                plan.start_date = datetime.now()
+                plan.renewable_date = datetime.now() + timedelta(days=4380) # 12 years.
+                plan.user = self.admin
+                plan.source = plan.OTHER
+                plan.save() 
         else:
             error_msg = 'No Subscription template found for {0}-Type-{1}'.format(
                 self.name, self.get_network_type_display())

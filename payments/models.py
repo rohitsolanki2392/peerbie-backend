@@ -1667,8 +1667,10 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             return False
         coupon = CouponRedeem.objects.filter(user=network.admin).first()
         if not coupon:
+            print("No coupon found.")
             return False
         if coupon.network_plan:
+            print("No coupon found for this network.")
             return False
         else:
             plan = NetworkCurrentPlan.objects.create(
@@ -1691,8 +1693,10 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             return False
         coupon = CouponRedeem.objects.filter(user=network.admin).first()
         if not coupon:
+            print("No coupon found for this network.")
             return False
         if coupon.network_plan:
+            print("No coupon found for this network.")
             return False
         if coupon.stripe_subscription_id and NetworkCurrentPlan.objects.filter(
                 stripe_subscription_id=coupon.stripe_subscription_id).exists():

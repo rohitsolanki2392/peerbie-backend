@@ -3,7 +3,7 @@ import pika
 import json
 from django.conf import settings
 from django.db.models.functions import Now
-from django.db.models import Sum
+from django.db.models import Sum, Q
 from django.core.management.base import BaseCommand
 from django.utils.translation import ugettext as _
 
@@ -191,6 +191,7 @@ class Command(BaseCommand):
                         network=network, created__gte=e).exists()
                     if not any([posts, todos, issues, comments, closed_todos]):
                         tasks_uids = []
+                        total_time = None
                         for user_log in UserActivityLog.objects.filter(
                                 user=user, network=member.network,
                                 start_time__date=profile.local_time.date(), end_time__isnull=True):
@@ -301,12 +302,22 @@ class Command(BaseCommand):
                             channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
 
                             connection.close()
-                        type_slug = 'end_day'
+                        if total_time:
+                            type_slug = 'end_day'
 
-                        task_hours = ToDo.all_objects.filter(
-                            uid__in=tasks_uids).aggregate(Sum('elapsed_time'))['elapsed_time__sum']
-                        log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
-                                   % {'total_tasks': len(tasks_uids),
-                                      'total_time': total_time,
-                                      'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
-                        ActivityLog.create(member, tasks_uids, type_slug=type_slug, text=log_text)
+                            queryset = ToDo.objects.filter(
+                                network=member.network,
+                                status=ToDo.Status.CLOSED.value,
+                                closed_date__date=datetime.date.today(),
+                            ).filter(Q(user=member.user) | Q(assignee=member.user)).exclude(
+                                ~Q(assignee=member.user) & Q(assignee__isnull=False)
+                            ) | ToDo.all_objects.filter(
+                                uid__in=tasks_uids
+                            )
+
+                            task_hours = queryset.aggregate(Sum('elapsed_time'))['elapsed_time__sum']
+                            log_text = _('%(total_tasks)s tasks--Day: %(total_time)s--Tasks: %(task_hours)s hours') \
+                                % {'total_tasks': len(tasks_uids),
+                                   'total_time': total_time,
+                                   'task_hours': '{:0.2f}'.format(task_hours) if task_hours else '0'}
+                            ActivityLog.create(member, tasks_uids, type_slug=type_slug, text=log_text)

@@ -570,6 +570,7 @@ class ActiveTransactions(BaseView):
         return Response(data)
 
     def post(self, request):
+        log.info(f"Post call to update a plan, {request.user}")
         action = request.POST.get('action')
         network_uid = request.POST.get('network')
         subscription_period = request.POST.get('renewal_frequency')

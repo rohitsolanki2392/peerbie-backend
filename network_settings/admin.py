@@ -463,6 +463,7 @@ class SubscriptionTemplateAdmin(admin.ModelAdmin):
     search_fields = ['network__name', 'name']
     list_filter = ['subscription_type', 'renewal_freequency', 'support', 'cp_enabled', 'role', 'network_sub_type']
     form = SubscriptionTemplateForm
+    filter_horizontal = ('enabled_services',)
     fieldsets = (
         ('Basic', {
             'fields': ('name', 'fee', 'subscription_type', 'renewal_freequency', 'trial_period', 'stripe_price_id')
@@ -473,9 +474,9 @@ class SubscriptionTemplateAdmin(admin.ModelAdmin):
         ('Business', {
             'fields': ('fee_type', 'support', 'support_fee', 'network_type', 'network_sub_type', 'network'),
         }),
-        # ('Features', {
-        #     'fields': ('points_ladder', 'reports', 'customer_management', 'admin_panel'),
-        # }),
+        ('Features', {
+            'fields': ('enabled_services', ),
+        }),
     )
 
 

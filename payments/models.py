@@ -19,7 +19,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.conf import settings
 from django.db.models import QuerySet, Q
 # from django.dispatch import receiver
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_save
 from django.utils.translation import ugettext as _
 
 # from uuidfield.fields import UUIDField
@@ -1782,6 +1782,18 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             self.pk, interval, seats, total_amount * seats, transaction_id)
         return action_string
 
+    def assign_services_to_network(self, clear=False):
+        if not self.subscription_template:
+            logger.warn("No subscription template.")
+            return False 
+        if clear:
+            log.warn("Clearing all services for network {self.Network}")
+            self.network.service.clear()
+        for service in self.subscription_template.enabled_services.all():
+            self.network.service.add(service)
+            logger.info(f"Adding service {service} to {self.network}")
+        self.network.save()
+
 
 def delete_from_cache(sender, instance, created, raw, **kwargs):
     """Delete model from cache."""
@@ -2796,3 +2808,18 @@ def create_payment_method(number="4242424242424242", exp_month=6, exp_year=2023,
         },
     )
     return card_response.id
+
+
+def assign_services_to_network(sender, instance, *args, **kwargs):
+    """Create enabled_services for new network as per plan."""
+    logger.info(f"Updating services for network{instance.network} {instance.subscription_template}")
+    logger.info(f"{sender}, {instance}, {args}, {kwargs}")
+    previous = NetworkCurrentPlan.objects.filter(uid=instance.uid).first()
+    if previous and previous.subscription_template == instance.subscription_template:
+        logger.info(f"SKIP Updating services for network{instance.network} {instance.subscription_template} no change in plan")
+        return False
+    if instance.network and instance.subscription_template and instance.subscription_template.enabled_services:
+        instance.assign_services_to_network()
+
+
+pre_save.connect(assign_services_to_network, sender=NetworkCurrentPlan, dispatch_uid='assign_services_to_network')

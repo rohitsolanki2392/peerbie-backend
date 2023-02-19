@@ -2562,6 +2562,7 @@ class SubscriptionTemplate(models.Model):
     reports = models.BooleanField(default=False)
     customer_management = models.BooleanField(default=False)
     admin_panel = models.BooleanField(default=False)
+    enabled_services = models.ManyToManyField('network_settings.Service', blank=True, related_name="subscription_template_service")
 
     def __str__(self):
         return self.name

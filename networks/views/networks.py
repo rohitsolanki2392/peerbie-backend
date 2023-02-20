@@ -794,9 +794,9 @@ class NetworksSearchListView(BaseView):
                                 network_type = item
                                 sub_type_resp = j[sub_type]
                                 type_resp = CONFIGURATIONS[item]
-        if not country:
+        if not country and network_type != 'enterprise':
             raise ErrorBadRequest(_('User must have a country enabled'))
-        if type_resp['volunteer'] in country.get_network_service and \
+        if country and type_resp['volunteer'] in country.get_network_service and \
                 country.get_network_service[type_resp['volunteer']]:
             type_resp['discovery'] = 'List'
         if not network_type:
@@ -826,7 +826,7 @@ class NetworksSearchListView(BaseView):
 
         if not search_sub_type and sub_type_resp:
             filter_conditions.append(Q(sub_type=sub_type_resp['value']))
-        if country:
+        if country and network_type != 'enterprise':
             filter_conditions.append(
                 Q(country__isnull=True) | Q(country=country) | Q(coverage=Network.CoverageTypes.Global.value))
             if not query and type_resp['volunteer'] in country.get_network_service and\
@@ -839,7 +839,7 @@ class NetworksSearchListView(BaseView):
             i.delete_from_cache()
         result['objects'] = NetworkSerializer(qs, user=self.user, many=True).data
         if not qs.exists():
-            if country.get_network_permission(network_type) == Country.NetworkPermissions.Disabled.value:
+            if network_type != 'enterprise' and country.get_network_permission(network_type) == Country.NetworkPermissions.Disabled.value:
                 return Response(result)
             if not search_sub_type and type_resp['target'] == 'CompanySearch':
                 domain_details = None
@@ -883,8 +883,9 @@ class NetworksSearchListView(BaseView):
                         network.delete_from_cache()
                         result['objects'] = [NetworkSerializer(instance=network, user=self.user).data]
                 else:
-                    if target != 'City' and country.get_network_permission(network_type) in [
-                            Country.NetworkPermissions.Restricted.value, Country.NetworkPermissions.Enabled.value]:
+                    if country and target != 'City' and (country and country.get_network_permission(network_type) in [
+                            Country.NetworkPermissions.Restricted.value, Country.NetworkPermissions.Enabled.value] or \
+                                                         network_type == 'enterprise'):
                         content = content_type.model_class()()
                         content.name = query
                         if target == 'Network':

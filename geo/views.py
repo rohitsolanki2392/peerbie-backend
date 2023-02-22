@@ -5,6 +5,7 @@ from api.views import BaseView
 from django.contrib.gis.geos import Point
 from django.core.cache import cache
 from django.urls import reverse
+from django.views.decorators.csrf import csrf_protect
 from rest_framework import generics
 from django.db.models import Q
 from django.http import JsonResponse
@@ -307,6 +308,7 @@ class CityNeighbourhood(ListView):
         return context
 
 
+@csrf_protect
 def remove_neighbourhood(request):
     """Remove neighbourhood/city/state from city/state/country respectively."""
     if request.method == 'POST':
@@ -331,6 +333,7 @@ def remove_neighbourhood(request):
             return JsonResponse({'success': False})
 
 
+@csrf_protect
 def fetch_cities_openstreet(request):
     """Fetch neighbourhood/city/state from openstreet api."""
     if request.method == 'POST':
@@ -404,6 +407,7 @@ class CityCreateView(CreateView):
         return super(CityCreateView, self).form_valid(form)
 
 
+@csrf_protect
 def add_neighbourhood(request):
     if request.method == 'GET':
         name = request.GET.get('name')

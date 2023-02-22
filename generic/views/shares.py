@@ -35,12 +35,7 @@ class ShareDetailView(GenericDetailView):
 
         try:
             # FIXME: remove once Android clients are upgraded to 2.0.1
-            import re
-            agent = self.request.META.get('HTTP_USER_AGENT', '')
-            if re.search('Android', agent):
-                url = share.content.get_absolute_url(share)
-            else:
-                url = share.content.get_absolute_url(share)
+            url = share.content.get_absolute_url(share)
 
             # Redirect to the URL
             return MovedPermanently(where=url)

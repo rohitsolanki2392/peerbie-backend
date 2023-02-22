@@ -509,8 +509,8 @@ class InAppNotifications(gismodels.Model):
             body = _('<b>%(user)s</b> is attending an event: <b>%(event)s</b>') % {
                 'user': self.safe_user_name, 'event': encode_html(self.content.title or self.content.body)}
 
-        elif self.inappnotification_type.slug == 'new-network-member':
-            body = _('<b>%(user)s</b> joined. Welcome him!') % {'user': self.safe_user_name}
+        # elif self.inappnotification_type.slug == 'new-network-member':
+        #     body = _('<b>%(user)s</b> joined. Welcome him!') % {'user': self.safe_user_name}
 
         elif self.inappnotification_type.slug == 'new-channel-member':
             body = _('You are approved to %(channel)s channel. Click here to get started!') % {
@@ -520,13 +520,13 @@ class InAppNotifications(gismodels.Model):
             body = _('You are added to %(channel)s channel by <b>%(admin)s</b>') % {
                 'admin': self.get_safe_user_name(self.user),
                 'channel': encode_html(self.channel.name)}
-        elif self.inappnotification_type.slug == 'member-termination':
-            if self.channel:
-                body = _('<b>%(user)s</b> terminated from <b>%(network)s</b>') % {
-                    'user': self.safe_user_name, 'network': encode_html(self.channel.name)}
-            else:
-                body = _('<b>%(user)s</b> terminated from <b>%(network)s</b>') % {
-                    'user': self.safe_user_name, 'network': encode_html(self.network.name)}
+        # elif self.inappnotification_type.slug == 'member-termination':
+        #     if self.channel:
+        #         body = _('<b>%(user)s</b> terminated from <b>%(network)s</b>') % {
+        #             'user': self.safe_user_name, 'network': encode_html(self.channel.name)}
+        #     else:
+        #         body = _('<b>%(user)s</b> terminated from <b>%(network)s</b>') % {
+        #             'user': self.safe_user_name, 'network': encode_html(self.network.name)}
 
         elif self.inappnotification_type.slug == 'network-request':
             if self.channel:
@@ -534,11 +534,11 @@ class InAppNotifications(gismodels.Model):
             else:
                 body = _('<b>%(network)s</b> requested') % {'network': encode_html(self.content.name)}
 
-        elif self.inappnotification_type.slug == 'network-activated':
-            if self.channel:
-                body = _('<b>%(network)s</b> is activated.') % {'network': encode_html(self.channel.name)}
-            else:
-                body = _('<b>%(network)s</b> is activated.') % {'network': encode_html(self.network.name)}
+        # elif self.inappnotification_type.slug == 'network-activated':
+        #     if self.channel:
+        #         body = _('<b>%(network)s</b> is activated.') % {'network': encode_html(self.channel.name)}
+        #     else:
+        #         body = _('<b>%(network)s</b> is activated.') % {'network': encode_html(self.network.name)}
 
         elif self.inappnotification_type.slug == 'classified-added':
             body = _('New item for sale: <b>%(offer)s</b>') % {
@@ -584,9 +584,9 @@ class InAppNotifications(gismodels.Model):
         #     # Work around here like 'credit-expiry'
         #     body = _('Your discounts will expire soon.')
 
-        elif self.inappnotification_type.slug == 'network-request':
-            body = _('<b> %(user)s </b> requested <b> %(network)s </b>') % {
-                'user': self.safe_user_name, 'network': self.network.formatted_name}
+        # elif self.inappnotification_type.slug == 'network-request':
+        #     body = _('<b> %(user)s </b> requested <b> %(network)s </b>') % {
+        #         'user': self.safe_user_name, 'network': self.network.formatted_name}
 
         elif self.inappnotification_type.slug == 'network-activated':
             if self.channel:
@@ -932,10 +932,10 @@ class UserNotification(models.Model):
             return today <= self.mute_from + timedelta(hours=2)
         elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
             return today <= self.mute_from + timedelta(hours=4)
-        elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
-            return today.date() == self.mute_from.date
+        elif self.mute_period == self.MutePeriod.TODAY.value:
+            return today.date() == self.mute_from.date()
         elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
-            today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
+            return today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
     # def __str__(self):
     #     return self.user.username
@@ -990,10 +990,10 @@ class UserNetworkNotificationSetting(models.Model):
             return today <= self.mute_from + timedelta(hours=2)
         elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
             return today <= self.mute_from + timedelta(hours=4)
-        elif self.mute_period == self.MutePeriod.FOUR_HOUR.value:
-            return today.date() == self.mute_from.date
+        elif self.mute_period == self.MutePeriod.TODAY.value:
+            return today.date() == self.mute_from.date()
         elif self.mute_period == self.MutePeriod.THIS_WEEK.value:
-            today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
+            return today.date() <= self.mute_from.date() + timedelta(days=(6 - self.mute_from.date().weekday()))
 
 
 class UserContentNotification(models.Model):

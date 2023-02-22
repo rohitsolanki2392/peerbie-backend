@@ -168,7 +168,6 @@ class GetChannelView(BaseView):
         if channel_member and channel_member.state == ChannelMember.States.Active.value:
             serializer = ChannelSerializer(instance=channel, network=member.network, user=member.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
-            return channel_member.summarized_for_list_view
         elif channel.access == Channel.AccessTypes.Open:
             serializer = ChannelSerializer(instance=channel, network=member.network, user=member.user)
             return Response(serializer.data, status=status.HTTP_200_OK)

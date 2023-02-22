@@ -90,13 +90,13 @@ class PeerPasswordResetForm(PasswordResetForm):
 
         active_users = []
         username = self.get_username()
-        email = self.cleaned_data.get('email')
+        data_email = self.cleaned_data.get('email')
         print(username)
         if username and username != self.cleaned_data.get('country_code'):
             users = User.objects.filter(is_active=True, username__iexact=username)
             active_users.extend(u for u in users if u.has_usable_password())
-        if email:
-            users = User.objects.filter(is_active=True, email__iexact=email)
+        if data_email:
+            users = User.objects.filter(is_active=True, email__iexact=data_email)
             active_users.extend(u for u in users if u.has_usable_password())
         return active_users
 

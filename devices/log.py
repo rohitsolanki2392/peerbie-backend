@@ -16,7 +16,7 @@ RECORD_LOCATION_DISTANCE = getattr(
 
 OS_REGEXES = (
     (Device.OperatingSystems.ANDROID.value, re.compile(r'Android')),
-    (Device.OperatingSystems.IOS.value, re.compile(r'iOS|iPhone|iPad|iPhone'))
+    (Device.OperatingSystems.IOS.value, re.compile(r'iOS|iPhone|iPad'))
 )
 
 
@@ -67,10 +67,7 @@ class Logger(object):
             return cls._extract_coordpair(request.POST)
         elif request.method == 'GET':
             return cls._extract_near(request.GET)
-        else:
-            return cls._extract_coordpair(cls._decode_data(request))
-
-        return None
+        return cls._extract_coordpair(cls._decode_data(request))
 
     @classmethod
     def extract_device(cls, request):

@@ -1166,12 +1166,12 @@ class ToDoForUserListView(ToDoListView):
                     linked_issue = Issue.objects.filter(uid=data.get('content_uid')).first()
 
             valid_assigned_users = []
-            for username in assigned_users:
-                username = username.strip()
-                if not User.objects.filter(username=username).exists():
-                    raise ErrorBadRequest('Invalid username %s in assigned_user' % username)
+            for uname in assigned_users:
+                uname = uname.strip()
+                if not User.objects.filter(username=uname).exists():
+                    raise ErrorBadRequest('Invalid username %s in assigned_user' % uname)
                 else:
-                    valid_assigned_users.append(User.objects.filter(username=username).first())
+                    valid_assigned_users.append(User.objects.filter(username=uname).first())
 
             data['assigned_user'] = None
             custom_privacy = data.get('custom_privacy', None)

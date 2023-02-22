@@ -327,11 +327,7 @@ class ToDoListListView(BaseView):
                 todolist.content_privacy = content_privacy
                 todolist.save()
                 if todolist.visible:
-                    if todolist.collaboration:
-                        inappnotification_type = InAppNotificationType.objects.get(
-                            slug='new-todolist')
-                    else:
-                        inappnotification_type = InAppNotificationType.objects.get(slug='new-todolist')
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-todolist')
                     todolist.create_inappnotifications(self.user, inappnotification_type)
                 Post.create_todolist_post(todolist)
                 todolist.share_url = generate_branch_io_share_url(todolist)

@@ -121,8 +121,7 @@ class VoucherForm(GenericForm):
         self._payment_method = None
         self._stripe_token = None
         self._credit = None
-
-        return super(VoucherForm, self).__init__(*args, **kwargs)
+        super(VoucherForm, self).__init__(*args, **kwargs)
 
     #
     # Properties
@@ -258,8 +257,7 @@ class VoucherPutForm(GenericForm):
         "Save the `instance` parameter if present"
         self.instance = kwargs.pop('instance', None)
         self.error_code = None
-
-        return super(VoucherPutForm, self).__init__(*args, **kwargs)
+        super(VoucherPutForm, self).__init__(*args, **kwargs)
 
     def clean_used(self):
         "Make sure to keep the state of the voucher consistent"

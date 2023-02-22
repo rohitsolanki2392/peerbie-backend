@@ -102,7 +102,7 @@ class CommentForUserListView(GenericForUserListView):
     def clean_url(self, url):
         if url:
             if not url.startswith('http'):
-                url = 'http://' + url
+                url = 'https://' + url
             try:
                 ret = requests.get(url)
             except:

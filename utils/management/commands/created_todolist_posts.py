@@ -31,11 +31,7 @@ class Command(BaseCommand):
                 post = Post.create_todolist_post(todolist)
                 print ("post created", post)
                 if todolist.visible:
-                    if todolist.collaboration:
-                        inappnotification_type = InAppNotificationType.objects.get(
-                            slug='new-todolist')
-                    else:
-                        inappnotification_type = InAppNotificationType.objects.get(slug='new-todolist')
+                    inappnotification_type = InAppNotificationType.objects.get(slug='new-todolist')
                     todolist.create_inappnotifications(todolist.user, inappnotification_type)
             except Exception as e:
                 print (e)

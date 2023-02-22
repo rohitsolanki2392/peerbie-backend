@@ -15,6 +15,7 @@ import dateutil.parser as dparser
 from urllib.parse import urlparse
 
 # from django.db.models.functions import Cast
+from django.views.decorators.csrf import csrf_protect
 from django.core.exceptions import ValidationError
 from rest_framework import generics
 # import dateutil.parser as dparser
@@ -1037,6 +1038,7 @@ def staff_group_check(user):
     return user.groups.filter(name__in=['Admin', 'Staff']).exists()
 
 
+@csrf_protect
 def get_network_report(request):
     """Filter Networks based on given params and return report."""
     success = False
@@ -1147,6 +1149,7 @@ class UniversityInvitesReport(TemplateView):
         return context
 
 
+@csrf_protect
 def get_user_network_engagement_report(request):
     """Filter Networks based on given params and return report."""
     if not staff_group_check(request.user):
@@ -1299,6 +1302,7 @@ class NetworkReferalReports(TemplateView):
 
 
 # @method_decorator(staff_group_check)
+@csrf_protect
 def get_networks_for_type(request):
     """Filter Networks based on given params and return report."""
     success = False
@@ -1319,6 +1323,7 @@ def get_networks_for_type(request):
         return JsonResponse({'success': success})
 
 
+@csrf_protect
 def get_network_referrals(request):
     """Referals report."""
 
@@ -1341,7 +1346,6 @@ def get_network_referrals(request):
         network = i.network.uid if i.network else ''
         user_networks = '{0}{1}'.format(i.invited_user.pk, str(network))
         if not data.get(user_networks):
-            data[user_networks] = {}
             data[user_networks] = {
                 'invited_user': i.invited_user.profile.get_full_name,
                 'accepted': 1 if i.user else 0,
@@ -1389,6 +1393,7 @@ class NetworkEngagementsReports(TemplateView):
         return context
 
 
+@csrf_protect
 def get_engagements_for_network(request):
     """Engagement report."""
 
@@ -1530,6 +1535,7 @@ class UserReports(TemplateView):
         return context
 
 
+@csrf_protect
 def get_user_details(request):
     """Engagement report."""
     if not staff_group_check(request.user):
@@ -1557,6 +1563,7 @@ def get_user_details(request):
     return JsonResponse({'data': data})
 
 
+@csrf_protect
 def get_user_membership_engagement_details(request):
     """Engagement report."""
     if not staff_group_check(request.user):

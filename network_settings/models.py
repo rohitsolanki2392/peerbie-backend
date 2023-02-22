@@ -2819,14 +2819,15 @@ class SubscriptionTemplate(models.Model):
             status = Transaction.MembershipStatus.Pending.value
             state = Transaction.States.PROCESSING.value
             amount = 0
-            currency = None
+            subscription_currency = None
             parsed_subscription = self.get_plan_if_multiple(subscription)
             if parsed_subscription:
                 if parsed_subscription.get('active'):
                     status = Transaction.MembershipStatus.Active.value
                     state = Transaction.States.OK.value
                 amount = parsed_subscription.get('amount', 0)
-                currency = parsed_subscription.get('currency')
+                subscription_currency = parsed_subscription.get('currency')
+            currency = subscription_currency if subscription_currency else currency
             start_date = parsed_subscription.get('current_period_start')
             renewable_date = parsed_subscription.get('current_period_end')
             from payments.models import Currency
@@ -2952,14 +2953,15 @@ class SubscriptionTemplate(models.Model):
             status = Transaction.MembershipStatus.Pending.value
             state = Transaction.States.PROCESSING.value
             amount = 0
-            currency = None
+            subscription_currency = None
             parsed_subscription = self.get_plan_if_multiple(subscription)
             if parsed_subscription:
                 if parsed_subscription.get('active'):
                     status = Transaction.MembershipStatus.Active.value
                     state = Transaction.States.OK.value
                 amount = parsed_subscription.get('amount', 0)
-                currency = parsed_subscription.get('currency')
+                subscription_currency = parsed_subscription.get('currency')
+            currency = subscription_currency if subscription_currency else currency
             start_date = parsed_subscription.get('current_period_start')
             renewable_date = parsed_subscription.get('current_period_end')
             from payments.models import Currency

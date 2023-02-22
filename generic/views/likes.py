@@ -27,8 +27,12 @@ class LikeForUserListView(GenericForUserListView):
         slug = 'like'
 
         if obj.content.__class__.__name__ == 'Comment' and isinstance(obj.content.content, Post):
-            inappnotification_type = InAppNotificationType.objects.get(slug='post-comment-like')
-            obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+            if obj.content.content.type == Post.Types.QUESTION.value:
+                inappnotification_type = InAppNotificationType.objects.get(slug='question-comment-like')
+                obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
+            else:
+                inappnotification_type = InAppNotificationType.objects.get(slug='post-comment-like')
+                obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
         elif isinstance(obj.content, Post):
             inappnotification_type = None
             if obj.content.type == Post.Types.POST.value:
@@ -54,10 +58,6 @@ class LikeForUserListView(GenericForUserListView):
             if obj.content.network:
                 credit = validate_assign_reward.delay(instance_id=obj.uid, instance_type='Like', slug='post-like',
                                                       user_id=obj.user.id, network_id=obj.network_id)
-        elif obj.content.__class__.__name__ == 'Comment' and isinstance(obj.content.content, Post):
-            if obj.content.content.type == Post.Types.QUESTION.value:
-                inappnotification_type = InAppNotificationType.objects.get(slug='question-comment-like')
-                obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
 
         if getattr(obj.content, 'network', None):
             network = obj.content.network

@@ -52,8 +52,6 @@ class NotificationServiceBase(object):
             self.prepare_notification_payload(content),
             content=content)
 
-        return False
-
     def send_notification(self, payload, content=None):
         "Sends the notification to the device, creating a receipt on success"
         from devices.models import NotificationReceipt, Device

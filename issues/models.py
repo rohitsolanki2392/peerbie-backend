@@ -740,7 +740,7 @@ class Product(models.Model, CacheableMixin):
 
         self.bar_indicator = {
             "open": int(current_open_count >= prev_open_count),
-            "fixed": int(current_fixed_count >= current_fixed_count),
+            "fixed": int(current_fixed_count >= prev_fixed_count),
             "net": int(current_fixed_count >= current_open_count)
         }
 
@@ -1780,7 +1780,7 @@ class ToDo(models.Model, CacheableMixin):
             return 1.2
         elif self.priority == self.PriorityType.P2.value:
             return 1
-        elif self.priority == self.PriorityType.P2.value:
+        elif self.priority == self.PriorityType.P3.value:
             return 0.8
         return 1
 

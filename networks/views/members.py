@@ -826,7 +826,7 @@ class MembershipReVerification(BaseView):
                     verification_code = str(randint(100000, 999999))
                     # current_site = Site.objects.get_current()
                     verify_link = \
-                        "http://api.peerbie.com/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" %\
+                        "https://api.peerbie.com/alpha/membership_verification/?code=%s&member_uid=%s&email=%s" %\
                         (verification_code, str(member.uid), email)
                     language = None
                     email_domain = email.split('@')[1]

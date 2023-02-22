@@ -77,7 +77,7 @@ def get_country(lat, lon, ip_address):
             pass
     elif lat and lon:
         ip_location_url = \
-            'http://api.geonames.org/findNearbyPlaceNameJSON?lat={0}&lng={1}&username={2}'.format(
+            'https://api.geonames.org/findNearbyPlaceNameJSON?lat={0}&lng={1}&username={2}'.format(
                 lat, lon, settings.GEONAMES_USERNAME)
         response = requests.get(ip_location_url)
         country_name = response.json().get('geonames', [])[0].get('countryName')

@@ -23,13 +23,13 @@
     <p><b>Number of devices selected : {{ devices|length }}<b></p>
     <br />
     <table>
-      <tr><td><label><strong style="font-size:13px;">Pick notification data:<strong></label></td>
-      	<td>
+      <tr><th><label><strong style="font-size:13px;">Pick notification data:<strong></label></th>
+      	<th>
       	<input type="hidden" id="id_ondemand" />
 
        <a href="/admin/devices/ondemandnotification/?t=uid" class="related-lookup" id="lookup_id_ondemand" onclick="return showRelatedObjectLookupPopup(this);"> <img src='{% static "admin/img/selector-search.gif" %}' width="16" height="16" alt="Lookup"></a>
        <input type="button" id="load_data" value="Load data" />
-   	</td></tr>
+   	</th></tr>
 
     {{form.as_table}}
    <tr><td> <input type="hidden" name="action" value="send_notification" />

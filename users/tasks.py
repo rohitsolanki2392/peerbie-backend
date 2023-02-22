@@ -72,16 +72,16 @@ def remove_duplicate_messages(messages):
             #         message_slugs[message.inappnotification_type.slug].append(message.content)
             #         if message.user:
             #             users_list.append(message.user)
-            if isinstance(message.content, Location) and message.safe_request_count():
-                message_list.append(message)
-                message_slugs[message.inappnotification_type.slug].append(message.content)
-                if message.user:
-                    users_list.append(message.user)
-            else:
-                message_list.append(message)
-                message_slugs[message.inappnotification_type.slug].append(message.content)
-                if message.user:
-                    users_list.append(message.user)
+            # if isinstance(message.content, Location) and message.safe_request_count():
+            #     message_list.append(message)
+            #     message_slugs[message.inappnotification_type.slug].append(message.content)
+            #     if message.user:
+            #         users_list.append(message.user)
+            # else:
+            message_list.append(message)
+            message_slugs[message.inappnotification_type.slug].append(message.content)
+            if message.user:
+                users_list.append(message.user)
     return message_list
 
 

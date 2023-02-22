@@ -1029,10 +1029,9 @@ class Member(models.Model, CacheableMixin):
                     values.append(j)
 
         if self.membership_level_id:
-            values.append({"membership_level": "%s"} % str(self.membership_level.uid))
-            values.append({"renewalStatus": "%s"}
-                          % str(self.membership_level.RenewalFreequencies.to_slug(
-                                self.membership_level.renewal_freequency)))
+            values.append({"membership_level": str(self.membership_level.uid)})
+            values.append({"renewalStatus": str(self.membership_level.RenewalFreequencies.to_slug(
+                                self.membership_level.renewal_freequency)) })
         if self.member_transaction.exists():
             from payments.models import Transaction
             transaction = self.member_transaction.values('status', 'on_trial').first()
@@ -1051,10 +1050,9 @@ class Member(models.Model, CacheableMixin):
                     values.append({key: j})
 
         if self.membership_level_id:
-            values.append({key: {"membership_level": "%s"} % str(self.membership_level.uid)})
-            values.append({key: {"renewalStatus": "%s"}}
-                          % str(self.membership_level.RenewalFreequencies.to_slug(
-                                self.membership_level.renewal_freequency)))
+            values.append({key: {"membership_level": str(self.membership_level.uid)}})
+            values.append({key: {"renewalStatus": str(self.membership_level.RenewalFreequencies.to_slug(
+                                self.membership_level.renewal_freequency))}})
         if self.member_transaction.exists():
             from payments.models import Transaction
             transaction = self.member_transaction.values('status', 'on_trial').first()

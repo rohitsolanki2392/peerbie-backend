@@ -443,7 +443,7 @@ class UserMembershipDetailView(BaseView):
             # Role validation method goes here
             # if member.state != Member.States.Active.value:
 
-            if role != old_role and not state:
+            if role != old_role:
                 if role.validation_method == Role.ValidationMethods.NONE.value:
                     member.state = Member.States.Active.value
                 elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
@@ -452,6 +452,8 @@ class UserMembershipDetailView(BaseView):
                 elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
                     member.state = Member.States.Pending.value
                 elif role.validation_method == Role.ValidationMethods.PHONE.value:
+                    member.state = Member.States.Pending.value
+                elif role.slug == 'external':
                     member.state = Member.States.Pending.value
             # if member.user == member.network.admin:
             #     member.state = Member.States.Active.value
@@ -643,16 +645,18 @@ class UserMembershipListView(UserMembershipDetailView):
                     member.set_notification_controls
 
                     # Role validation method goes here
-                    if not state:
-                        if role.validation_method == Role.ValidationMethods.NONE.value:
-                            member.state = Member.States.Active.value
-                        elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
-                                                        Role.ValidationMethods.EMAIL_DOMAIN.value]:
-                            member.state = Member.States.Pending.value
-                        elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
-                            member.state = Member.States.Pending.value
-                        elif role.validation_method == Role.ValidationMethods.PHONE.value:
-                            member.state = Member.States.Pending.value
+                    # if not state:
+                    if role.validation_method == Role.ValidationMethods.NONE.value:
+                        member.state = Member.States.Active.value
+                    elif role.validation_method in [Role.ValidationMethods.EMAIL.value,
+                                                    Role.ValidationMethods.EMAIL_DOMAIN.value]:
+                        member.state = Member.States.Pending.value
+                    elif role.validation_method == Role.ValidationMethods.CONFIRM.value:
+                        member.state = Member.States.Pending.value
+                    elif role.validation_method == Role.ValidationMethods.PHONE.value:
+                        member.state = Member.States.Pending.value
+                    elif role.slug == 'external':
+                        member.state = Member.States.Pending.value
 
                     member.user.profile.delete_from_cache()
                     folder = Folder.objects.get_or_create(

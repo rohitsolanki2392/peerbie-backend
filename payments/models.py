@@ -1724,6 +1724,11 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
         return self.source == self.MANUAL_PAYMENT
 
     @property
+    def is_free(self):
+        if self.subscription_template:
+            return self.subscription_template.name.lower() == 'free'
+        return not self.stripe_subscription_id and self.renewal_frequency == SubscriptionTemplate.RenewalFreequencies.LIFETIME.value
+    @property
     def get_status(self):
         if self.is_manual_payment:
             if self.renewable_date >= datetime.today():
@@ -1731,6 +1736,8 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             return "past_due"
 
         elif self.is_appsumo:
+            return 'active'
+        elif self.is_free:
             return 'active'
         data = self.get_subscription_summarized(update=False, use_cached=True) or {}
         return data.get('status')

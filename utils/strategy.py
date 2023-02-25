@@ -23,7 +23,6 @@ class JWTDjangoStrategy(DjangoStrategy):
         return value
 
     def redirect(self, url):
-        print(self.request.user, "------------->")
         if self.request.user.is_authenticated:
             refresh = RefreshToken.for_user(self.request.user)
             acccess_token = str(refresh.access_token)

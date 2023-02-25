@@ -74,7 +74,6 @@ class CustomTokenAuthentication(authentication.BaseAuthentication):
         return ",".join(['{k}="{v}"'.format(k=k, v=v) for k, v in my_dict.items()])
 
     def authenticate(self, request):
-        print ("sssssssss")
         try:
             header = self.get_header(request)
             if header is None:
@@ -83,12 +82,9 @@ class CustomTokenAuthentication(authentication.BaseAuthentication):
             raw_token = self.get_raw_token(header)
             if raw_token is None:
                 return None
-            print ("11111111")
             validated_token = self.get_validated_token(raw_token)
-            print("222222222")
             return self.get_user(validated_token), validated_token
         except Exception as e:
-            print (e)
             oauthlib_core = get_oauthlib_core()
             valid, r = oauthlib_core.verify_request(request, scopes=[])
             if valid:

@@ -292,8 +292,8 @@ class TimeSheetReportView(BaseView):
                     current_date = current_date + timedelta(days=7)
             else:
 
-                min_date = data.first()['end_time__date']
-                max_date = data.last()['end_time__date']
+                min_date = data.first()['created__date']
+                max_date = data.last()['created__date']
 
                 current_date = min_date
                 while current_date <= max_date:
@@ -301,7 +301,7 @@ class TimeSheetReportView(BaseView):
 
                     f = False
                     for d in data:
-                        if d['end_time__date'] == current_date:
+                        if d['created__date'] == current_date:
                             avg_duration.append(d.workday_duration)
                             f = True
                             break

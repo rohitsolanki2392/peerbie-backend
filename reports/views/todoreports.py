@@ -214,6 +214,7 @@ class TimeSheetReportView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
+        end = None
         data = ActivityLog.objects.filter(
             network_id=network_uid, member__user=self.user, activity_type=ActivityLog.ActivityType.END_DAY.value)
 

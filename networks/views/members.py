@@ -455,8 +455,8 @@ class UserMembershipDetailView(BaseView):
                     member.state = Member.States.Pending.value
                 elif role.slug == 'external':
                     member.state = Member.States.Pending.value
-            # if member.user == member.network.admin:
-            #     member.state = Member.States.Active.value
+            if member.user == member.network.admin:
+                member.state = Member.States.Active.value
 
             member = update_role_details(member, role, self.data)
             member.formatted_role = role.summarized_for_user(member.user, member)['formattedRole']
@@ -657,6 +657,8 @@ class UserMembershipListView(UserMembershipDetailView):
                         member.state = Member.States.Pending.value
                     elif role.slug == 'external':
                         member.state = Member.States.Pending.value
+                    if member.user == member.network.admin:
+                        member.state = Member.States.Active.value
 
                     member.user.profile.delete_from_cache()
                     folder = Folder.objects.get_or_create(

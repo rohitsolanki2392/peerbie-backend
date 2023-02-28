@@ -1,6 +1,7 @@
 # import pytz
 import json
 import uuid
+import re
 import requests
 from datetime import datetime, timedelta, date
 from functools import reduce
@@ -348,6 +349,14 @@ class ActivityLog(models.Model, CacheableMixin):
         elif self.activity_type == 8:
             return "Status Changed"
         return ""
+
+    @property
+    def workday_duration(self):
+        total_time = 0
+        if self.end_day_properties:
+            text_worked = re.findall(r'(\d+.\d+)', self.end_day_properties["textWorked"])
+            total_time = text_worked[0] if text_worked else 0
+        return total_time
 
 
 class Profile(models.Model, CacheableMixin):

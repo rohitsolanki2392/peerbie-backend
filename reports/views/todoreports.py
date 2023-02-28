@@ -23,6 +23,7 @@ from api.exceptions import ErrorPermissions
 from reports.models import TodoReport
 from networks.models import UserActivityLog
 from issues.models import Issue, Product
+from users.models import ActivityLog
 # from utils.helpers import get_privacy_filtered_results
 
 
@@ -213,7 +214,120 @@ class TimeSheetReportView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        data = UserActivityLog.objects.using('reportdb').filter(network_id=network_uid)
+        data = ActivityLog.objects.filter(
+            network_id=network_uid, member__user=self.user, activity_type=ActivityLog.ActivityType.END_DAY.value)
+
+        if request.GET.get('filter') == '1m':
+            start = datetime.now() - timedelta(days=30)
+            data = data.filter(created__gte=start)
+        elif request.GET.get('filter') == '3m':
+            start = datetime.now() - timedelta(days=90)
+            data = data.filter(created__gte=start)
+        elif request.GET.get('filter') == '6m':
+            start = datetime.now() - timedelta(days=180)
+            data = data.filter(created__gte=start)
+        elif request.GET.get('filter') == '1y':
+            start = datetime.now() - timedelta(days=365)
+            data = data.filter(created__gte=start)
+        elif request.GET.get('filter') == '7d':
+            start = datetime.now() - timedelta(days=7)
+            data = data.filter(created__gte=start)
+        elif not request.GET.get('filter') == 'all':
+            start, end = request.GET.get('filter').split('|')
+            data = data.filter(created__gte=start, created__lte=end)
+
+        if request.GET.get('p') == 'm':
+            data = data.annotate(year=ExtractYear('created__date')).annotate(p=ExtractMonth('created__date')).values(
+                'year', 'p')
+        elif request.GET.get('p') == 'w':
+            data = data.annotate(year=ExtractYear('created__date')).annotate(p=ExtractWeek('created__date')).values(
+                'year', 'p')
+        else:
+            data = data.values('created__date')
+
+        data = data.order_by('created')
+
+        avg_duration = []
+        days = []
+        if data.exists():
+            if request.GET.get('p') == 'm':
+                min_data = data.first()
+                max_data = data.last()
+
+                current_date = dparser.parse('%s-%s-%s' % (min_data['year'], min_data['p'], '01')).date()
+                max_date = dparser.parse('%s-%s-%s' % (max_data['year'], max_data['p'], '01')).date()
+                while current_date <= max_date:
+                    days.append(current_date)
+
+                    f = False
+                    for d in data:
+                        if (d['year'] == current_date.year) and (d['p'] == current_date.month):
+                            avg_duration.append(d.workday_duration)
+                            f = True
+                            break
+                    if not f:
+                        avg_duration.append(0)
+
+                    current_date = current_date + relativedelta(months=+1)
+
+            elif request.GET.get('p') == 'w':
+                min_data = data.first()
+                max_data = data.last()
+
+                current_date = nth_week_start_end(datetime(min_data['year'], 1, 1), min_data['p'], 0)[0].date()
+                max_date = nth_week_start_end(datetime(max_data['year'], 1, 1), max_data['p'], 6)[1].date()
+
+                while current_date <= max_date:
+                    days.append(current_date)
+
+                    f = False
+                    for d in data:
+                        if (d['year'] == current_date.year) and (d['p'] == current_date.isocalendar()[1]):
+                            avg_duration.append(d.workday_duration)
+                            f = True
+                            break
+                    if not f:
+                        avg_duration.append(0)
+
+                    current_date = current_date + timedelta(days=7)
+            else:
+
+                min_date = data.first()['end_time__date']
+                max_date = data.last()['end_time__date']
+
+                current_date = min_date
+                while current_date <= max_date:
+                    days.append(current_date)
+
+                    f = False
+                    for d in data:
+                        if d['end_time__date'] == current_date:
+                            avg_duration.append(d.workday_duration)
+                            f = True
+                            break
+                    if not f:
+                        avg_duration.append(0)
+
+                    current_date = current_date + timedelta(days=1)
+
+            return Response({'dataExists': True, "days": days,
+                             "avgDuration": avg_duration}, status=status.HTTP_200_OK)
+
+        else:
+            if not end:
+                end = datetime.now().date()
+            start = dparser.parse(str(start)).date()
+            while start <= end:
+                days.append(start)
+                if request.GET.get('p') == 'm':
+                    start = start + relativedelta(months=+1)
+                elif request.GET.get('p') == 'w':
+                    start = start + timedelta(days=7)
+                else:
+                    start = start + timedelta(days=1)
+                avg_duration.append(0)
+
+        '''data = UserActivityLog.objects.using('reportdb').filter(network_id=network_uid)
         end = None
         if request.GET.get('channel', None):
             data = data.filter(post__channel_id=request.GET.get('channel'))
@@ -339,7 +453,7 @@ class TimeSheetReportView(BaseView):
                     start = start + timedelta(days=7)
                 else:
                     start = start + timedelta(days=1)
-                avg_duration.append(0)
+                avg_duration.append(0)'''
         return Response({'dataExists': True, "days": days,
                          "avgDuration": avg_duration}, status=status.HTTP_200_OK)
 

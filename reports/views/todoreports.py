@@ -238,12 +238,12 @@ class TimeSheetReportView(BaseView):
 
         if request.GET.get('p') == 'm':
             data = data.annotate(year=ExtractYear('created__date')).annotate(p=ExtractMonth('created__date')).values(
-                'year', 'p')
+                'year', 'p', 'uid')
         elif request.GET.get('p') == 'w':
             data = data.annotate(year=ExtractYear('created__date')).annotate(p=ExtractWeek('created__date')).values(
-                'year', 'p')
+                'year', 'p', 'uid')
         else:
-            data = data.values('created__date')
+            data = data.values('created__date', 'uid')
 
         data = data.order_by('created')
 
@@ -262,7 +262,8 @@ class TimeSheetReportView(BaseView):
                     f = False
                     for d in data:
                         if (d['year'] == current_date.year) and (d['p'] == current_date.month):
-                            avg_duration.append(d.workday_duration)
+                            log = ActivityLog.objects.get(uid=d["uid"])
+                            avg_duration.append(log.workday_duration)
                             f = True
                             break
                     if not f:
@@ -283,7 +284,8 @@ class TimeSheetReportView(BaseView):
                     f = False
                     for d in data:
                         if (d['year'] == current_date.year) and (d['p'] == current_date.isocalendar()[1]):
-                            avg_duration.append(d.workday_duration)
+                            log = ActivityLog.objects.get(uid=d["uid"])
+                            avg_duration.append(log.workday_duration)
                             f = True
                             break
                     if not f:
@@ -302,7 +304,8 @@ class TimeSheetReportView(BaseView):
                     f = False
                     for d in data:
                         if d['created__date'] == current_date:
-                            avg_duration.append(d.workday_duration)
+                            log = ActivityLog.objects.get(uid=d["uid"])
+                            avg_duration.append(log.workday_duration)
                             f = True
                             break
                     if not f:

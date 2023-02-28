@@ -24,7 +24,7 @@ from networks.views.members import UserMembershipListView, UserMembershipDetailV
 
 # from questions.views.questions import QuestionForUserListView
 from posts.views.posts import PostForUserListView
-from users.views.users import ContactsListView, CurrentUserView, UserSampleResponseView
+from users.views.users import ContactsListView, CurrentUserView, UserSampleResponseView, SocialAppSignupView
 from users.views.tags import TagsListView, TagDetailView
 from relationships.views.relationships import RelationShipListView, RelationshipUpdateView
 from networks.views.channels import ChannelMemberUserListView, ChannelsListCountView
@@ -95,4 +95,5 @@ urlpatterns = [
     path('<str:username>/multiple_comments/', GenericForUserMultipleListView.as_view(), name='user-multiple-comments'),
     path('<str:username>/issues/', IssueForUserListView.as_view(), name='user-issues'),
     path('<str:username>/<uuid:network_uid>/<slug:slug>/', UserSampleResponseView.as_view(), name='user-tags-list'),
+    path('register-by-token/<str:backend>/', SocialAppSignupView.as_view(), name='register-by-token'),
 ]

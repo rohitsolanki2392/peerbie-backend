@@ -3,6 +3,8 @@ from uuid import uuid4
 import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
+from social_django.utils import psa
+from social_core.exceptions import AuthForbidden
 
 from django.conf import settings
 from django.contrib import messages
@@ -1328,3 +1330,72 @@ class UserSampleResponseView(BaseView):
         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
         connection.close()
         return JsonResponse({"success": True, "data": {}}, status=200)
+
+
+class SocialAppSignupView(BaseView):
+    """
+    Helper API to support sign up using google/apple for mobile APPs
+    params: access_token
+    url: users/signup-by-token/<google-oauth2>/
+
+    """
+    fields = [
+        {
+            "name": "access_token",
+            "required": True,
+            "description": "Access toke on google/apple",
+            "schema": coreschema.String()
+        },
+        {
+            "name": "backend",
+            "required": True,
+            "description": "google-oauth2/apple",
+            "schema": coreschema.String()
+        }
+    ]
+    schema = ManualSchema(
+        fields=[
+            coreapi.Field(
+                field['name'],
+                required=field['required'],
+                description=field['description'],
+                location="path",
+                schema=field['schema']
+            ) for field in fields
+        ]
+    )
+
+    permission_classes = (AllowAny,)
+    serializer_class = ProfileSerializer
+
+    allowed_methods = ['post']
+
+    @method_decorator(psa('social:complete'))
+    def dispatch(self, *args, **kwargs):
+        return super().dispatch(*args, **kwargs)
+
+    def post(self, request, backend):
+        token = request.data.get('access_token')
+        if not token:
+            return Response({"error": "access_token is required"}, 
+                status=status.HTTP_400_BAD_REQUEST
+                )
+        try:
+            user = request.backend.do_auth(token)
+        except AuthForbidden:
+            return Response({"error": "Invalid access_token"}, 
+                status=status.HTTP_400_BAD_REQUEST)
+        if user:
+            profile = Profile.objects.get(user=user)
+            refresh = RefreshToken.for_user(user)
+            data = ProfileSerializer(instance=profile).data
+            data['refresh'] = str(refresh)
+            data['access'] = str(refresh.access_token)
+            data['expires'] = (
+                    datetime.now() + refresh.access_token.lifetime
+                ).strftime('%Y-%m-%d %H:%M:00+0000')
+
+            return Response(data, status=status.HTTP_200_OK)
+
+        return Response({"error": "Error in processing the request"}, 
+                        status=status.HTTP_400_BAD_REQUEST)

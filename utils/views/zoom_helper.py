@@ -1,6 +1,8 @@
 import base64
 import requests
 import json
+import hashlib
+import hmac
 # import ast
 from datetime import datetime, timedelta
 from django.conf import settings
@@ -83,12 +85,38 @@ class ZoomEventView(BaseView):
     def post(self, request):
         data = json.loads(request.body.decode('utf-8'))
         # data = request.POST.copy()
-        print ("ZOOM BODY: %s" % data)
-        print ("ZOOM VAR: %s" % settings.ZOOM_VARIFICATION)
+        print("ZOOM BODY: %s" % data)
+        print(request.META)
 
-        if not request.META.get('HTTP_AUTHORIZATION', '') == settings.ZOOM_VARIFICATION:
+        if data.get('event') == 'endpoint.url_validation':
+            plain_token = data['payload']['plainToken']
+            encrypted_token = hmac.new(
+                settings.ZOOM_VARIFICATION.encode(), 
+                plain_token.encode(), 
+                hashlib.sha256
+            ).hexdigest()
+            return Response(
+                    {'plainToken': plain_token, "encryptedToken": encrypted_token}, 
+                    status=status.HTTP_200_OK
+                )
+
+        x_zm_request_timestamp = request.META.get('x-zm-request-timestamp')
+        x_zm_signature = request.META.get('x-zm-signature')
+        msg = f'v0:{x_zm_request_timestamp}:{data}'
+
+        hash_msg = hmac.new(
+            settings.ZOOM_VARIFICATION.encode(), 
+            msg.encode(), 
+            hashlib.sha256
+        ).hexdigest()
+
+        signature = f'v0={hash_msg}'
+
+        print(signature, x_zm_signature)
+
+        if not x_zm_signature == signature:
             raise ErrorBadRequest("Access denied")
-
+        
         if data.get('event') == 'app_deauthorized':
             profiles = Profile.objects.filter(
                 zoom_user_id=data['payload']['user_id'])
@@ -111,8 +139,7 @@ class ZoomEventView(BaseView):
 
             headers = {'Authorization': 'Basic {}'.format(code), 'Content-Type': 'application/json',
                        'cache-control': 'no-cache'}
-            res = requests.post(zoom_url, d, headers=headers)
-            print (res.status_code)
+            requests.post(zoom_url, d, headers=headers)
         elif data.get('event') == 'meeting.started':
             if Post.objects.filter(meeting_id=data['payload']['object']['id']).exists():
                 post = Post.objects.filter(meeting_id=data['payload']['object']['id']).first()

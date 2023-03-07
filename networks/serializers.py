@@ -178,6 +178,7 @@ class MemberListSerializer(BaseModelSerializer):
             'activity_notification_count': obj.activity_notification_count,
             # 'account_notification_count': obj.account_notification_count,
             'privacy_settings': obj.privacy_settings,
+            'apps_used': obj.apps_used
         }
 
     def get_role_slug(self, obj):
@@ -236,6 +237,7 @@ class MemberSerializer(BaseModelSerializer):
             'user_items': obj.user_items,
             'muted': self.get_muted(obj),
             'privacy_settings': obj.privacy_settings,
+            'apps_used': obj.apps_used
         }
 
     def get_muted(self, obj):

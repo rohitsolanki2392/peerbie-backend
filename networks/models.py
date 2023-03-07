@@ -736,6 +736,7 @@ class Member(models.Model, CacheableMixin):
     reminders_last_sent = JSONField(default=get_reminders_last_sent_default)
 
     zapier = models.ForeignKey(RefreshToken, null=True, blank=True, on_delete=models.SET_NULL)
+    apps_used = models.CharField(max_length=250, null=True, blank=True)
 
     @property
     def my_relations(self):

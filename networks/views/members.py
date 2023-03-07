@@ -473,6 +473,8 @@ class UserMembershipDetailView(BaseView):
 
         if self.data.get('bio_line'):
             member.bio_line = self.data.get('bio_line')
+        if self.data.get("apps_used"):
+            member.apps_used = self.data.get("apps_used")
         if self.data.get('visibility'):
             visibility = self.data.get('visibility')
             if visibility in [True, 1, '1', 'True', 'true']:
@@ -591,7 +593,7 @@ class UserMembershipListView(UserMembershipDetailView):
         network_uid = self.data.get('network', None)
         role = self.data.get('role')
         state = self.data.get('state', None)
-        # education = self.data.get('education')
+        apps_used = self.data.get('apps_used')
         # work = self.data.get('work')
         privacy_settings = self.data.get('privacy_settings', None)
         if role is not None:
@@ -691,6 +693,8 @@ class UserMembershipListView(UserMembershipDetailView):
                         member.privacy_settings = privacy_settings
                     else:
                         member.privacy_settings = None
+                    if apps_used:
+                        member.apps_used = apps_used
                     member.save()
 
                     if not state and member.user == network.admin:

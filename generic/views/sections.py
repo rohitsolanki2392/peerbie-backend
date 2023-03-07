@@ -100,9 +100,9 @@ class SectionsListView(BaseView):
         # if Section.objects.filter(slug=slug, network=network, user=self.user).exists():
         #     raise ErrorBadRequest('Section with same name already exists for user')
         section = Section(user=self.user, name=name, slug=slug, network=network)
-        if todo_uid:
+        if todo_uid and ToDo.all_objects.filter(uid=todo_uid).exists():
             # todo_uids = [i.strip() for i in todo_uids.split(',')]
-            todo = ToDo.objects.filter(uid=todo_uid).first()
+            todo = ToDo.all_objects.filter(uid=todo_uid).first()
             section.todo = todo
             todo.delete_from_cache()
         if project_uid:
@@ -188,9 +188,9 @@ class SectionDetailView(BaseView):
         if name:
             section.name = name
             section.slug = slug
-        if todo_uid:
+        if todo_uid and ToDo.all_objects.filter(uid=todo_uid).exists():
             # todo_uids = [i.strip() for i in todo_uids.split(',')]
-            todo = ToDo.objects.filter(uid=todo_uid).first()
+            todo = ToDo.all_objects.filter(uid=todo_uid).first()
             section.todo = todo
             todo.delete_from_cache()
         if project_uid:

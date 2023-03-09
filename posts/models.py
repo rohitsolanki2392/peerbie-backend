@@ -535,6 +535,28 @@ class Post(GeoObject, CacheableMixin):
         #     #     folder.save()
         return post
 
+    @classmethod
+    def create_project_post(cls, project, section):
+        post = cls(type=cls.Types.POST.value,
+                   author=project.user,
+                   network=project.network,
+                   commentable=True,
+                   shareable=True,
+                   state=cls.States.ACTIVE.value,
+                   title=_('Congrats! A milestone is reached! '),
+
+                   channel=project.channel,
+                   body=_("Congratulations team 🎉 %(section)s in %(project)s is reached.")  % {
+                       "section": section.title, "project": project.name},
+                   content_privacy=project.content_privacy,
+                   custom_privacy=project.custom_privacy,
+                   category=Category.objects.get(slug='announcements'))
+        post.save()
+        post.summarized = post.get_serialized_data
+        post.update_related_counts
+        post.save()
+        return post
+
     # @property
     # @cached
     # def attachment_type(self):

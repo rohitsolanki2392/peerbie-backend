@@ -998,6 +998,14 @@ class ToDoDetailView(ToDoListView):
                 form.save_attachment(todo, attachment_type)
         update_todo_relations.delay(todo_uid, image_saved, attachment_type, str(member.uid))
         todo.delete_from_cache()
+
+        if todo_status == 'closed' and SectionAttachments.objects.filter(todo=todo).exists() and todo.project:
+            section = SectionAttachments.objects.filter(todo=todo).first().section
+            todo_uids = SectionAttachments.objects.filter(section=section).values_list('todo_id', flat=True).distinct('todo_id')
+            if len(todo_uids) == ToDo.all_objects.filter(uid__in=todo_uids, status=ToDo.Status.CLOSED.value).count():
+                Post.create_project_post(todo.project, section)
+                project.save()
+                
         serializer = ToDoSerializer(instance=todo)
 
         return Response(serializer.data, status=status.HTTP_200_OK)

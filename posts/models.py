@@ -554,6 +554,8 @@ class Post(GeoObject, CacheableMixin):
         post.save()
         post.summarized = post.get_serialized_data
         post.update_related_counts
+        post.project_post = True
+        post.project = project
         post.save()
         return post
 

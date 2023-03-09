@@ -547,7 +547,7 @@ class Post(GeoObject, CacheableMixin):
 
                    channel=project.channel,
                    body=_("Congratulations team 🎉 %(section)s in %(project)s is reached.")  % {
-                       "section": section.title, "project": project.name},
+                       "section": section.name, "project": project.name},
                    content_privacy=project.content_privacy,
                    custom_privacy=project.custom_privacy,
                    category=Category.objects.get(slug='announcements'))

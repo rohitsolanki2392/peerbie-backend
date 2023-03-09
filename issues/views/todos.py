@@ -51,7 +51,7 @@ from hashtags.models import HashTag
 from utils.views.branchio import generate_branch_io_share_url
 # from posts.serializers import PostSerializer
 from utils.helpers import validate_assign_reward
-from issues.tasks import update_todo_relations
+from issues.tasks import update_todo_relations, send_project_update
 
 loger = logging.getLogger('todo')
 
@@ -999,13 +999,20 @@ class ToDoDetailView(ToDoListView):
         update_todo_relations.delay(todo_uid, image_saved, attachment_type, str(member.uid))
         todo.delete_from_cache()
 
-        if todo_status == 'closed' and SectionAttachments.objects.filter(todo=todo).exists() and todo.project:
+        if todo_status == 'closed' and SectionAttachments.objects.filter(todo=todo).exists():
             section = SectionAttachments.objects.filter(todo=todo).first().section
-            todo_uids = SectionAttachments.objects.filter(section=section).values_list('todo_id', flat=True).distinct('todo_id')
-            if len(todo_uids) == ToDo.all_objects.filter(uid__in=todo_uids, status=ToDo.Status.CLOSED.value).count():
-                Post.create_project_post(todo.project, section)
-                project.save()
-                
+            if section.project:
+                todo_uids = SectionAttachments.objects.filter(section=section).values_list('todo_id', flat=True).distinct('todo_id')
+                if len(todo_uids) == ToDo.all_objects.filter(uid__in=todo_uids, status=ToDo.Status.CLOSED.value).count():
+                    Post.create_project_post(section.project, section)
+                    project.save()
+                update_data = {}
+                for todo in ToDo.all_objects.filter(uid__in=todo_uids):
+                    update_data["{} has updated status of task to {}".format(
+                        todo.assigned_user.get("name"), todo.get_status_display())] = todo.title
+                if update_data:
+                    send_project_update.delay(section.project.uid, update_data)
+
         serializer = ToDoSerializer(instance=todo)
 
         return Response(serializer.data, status=status.HTTP_200_OK)

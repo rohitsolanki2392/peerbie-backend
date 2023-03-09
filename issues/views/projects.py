@@ -4,6 +4,8 @@ import coreschema
 from rest_framework.schemas import ManualSchema
 
 from django.template.defaultfilters import slugify
+from django.utils.translation import ugettext as _
+
 from django.shortcuts import get_object_or_404
 from django.db.models import Q
 # from django.contrib.contenttypes.models import ContentType
@@ -179,6 +181,9 @@ class ProjectsListView(BaseView):
             project.save()
             project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
             serializer = ProjectSerializer(instance=project, user=self.user)
+            for item in [_("ToDos"), _("Doing"), _("Done")]:
+                section = Section(network=network, project=project, user=self.user, name=item)
+                section.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
 
 

@@ -733,6 +733,8 @@ class SubscriptionViews(BaseView):
 
     def get(self, request, *args, **kwargs):
         network_uid = request.GET.get('network')
+        if not network_uid or network_uid == 'null':
+            raise ErrorBadRequest('Invalid network')
         network = get_object_or_404(Network, uid=network_uid)
         subscriptions = SubscriptionTemplate.objects.exclude(
             subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value)

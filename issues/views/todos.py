@@ -1007,8 +1007,9 @@ class ToDoDetailView(ToDoListView):
                     Post.create_project_post(section.project, section)
                 update_data = {}
                 for todo in ToDo.all_objects.filter(uid__in=todo_uids):
+                    todo_user = todo.assignee or todo.user
                     update_data["{} has updated status of task to {}".format(
-                        todo.assigned_user.get("name"), todo.get_status_display())] = todo.title
+                        todo_user.profile.get_full_name, todo.get_status_display())] = todo.title
                 if update_data:
                     send_project_update.delay(section.project.uid, update_data)
 

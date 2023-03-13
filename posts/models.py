@@ -940,7 +940,11 @@ class Post(GeoObject, CacheableMixin):
             counts['project']['section_count'] = 0
             counts['project']['total_estimate_time'] = 0
             counts['project']['total_elapsed_time'] = 0
-            counts['project']['outcome_counts'] = 0
+            counts['project']['outcome_counts'] = {
+                "happy": 0,
+                "sad": 0,
+                "neutral": 0,
+            }
         counts['comment_count'] = self.comments.count()
         counts['active_members'] = UserActivityLog.objects.filter(
             post=self, start_time__date=self.created.date(),

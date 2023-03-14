@@ -100,10 +100,10 @@ class AppForm(forms.ModelForm):
     assignee = forms.CharField(required=False)
     title = forms.CharField(required=True)
     description = forms.CharField(required=True)
-    columns = JSONField()
+    columns = JSONField(required=False)
     parent = forms.CharField(required=False)
     management = forms.CharField(required=False)
-    actions = JSONField()
+    actions = JSONField(required=False)
 
     # FIELD_NAME_MAP = {
     #     "network_id": "network",

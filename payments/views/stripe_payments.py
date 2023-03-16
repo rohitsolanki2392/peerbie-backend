@@ -492,7 +492,6 @@ class ActiveTransactions(BaseView):
     allowed_methods = ['get', 'post']
     network = None
 
-    
     fields = [
         {
             "name": "action",
@@ -599,6 +598,65 @@ class ActiveTransactions(BaseView):
                 return JsonResponse({'error': 'Invalid Coupon'}, status=400)
         subscription = current_plan.get_subscription_from_stripe()
         if not subscription:
+            # TODO Clean up this
+            customer_id = self.user.profile.get_stripe_customer_id()
+
+            subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
+            member = Member.objects.filter(user=self.user, network=network).first()
+            response = subscription_template.purchase_subscription(member=member, customer_id=customer_id,
+                                                                   payment_method_id=payment_id,
+                                                                   currency=None,
+                                                                   seats_count=seats_count,
+                                                                   interval=subscription_period,
+                                                                   coupon_code=stripe_coupon_code)
+            if response.get('subscription'):
+                data = {
+                    'stripe_subscription_id': response.get('subscription').get('id'),
+                    'start_date': response.get('start_date'),
+                    'amount': response.get('amount'),
+                    'seats': response.get('seats'),
+                    'trial_end': response.get('trial_end', 0),
+                    'trial_start': response.get('trial_start', 0),
+                    'subscription': subscription_template.summarized,
+                    'message': subscription_period,
+                    'seats_params': seats_count,
+                    'transaction_id': response.get('transaction_id'),
+                    'status': response.get('status')
+                }
+
+                current_plan = NetworkCurrentPlan.objects.filter(network=network,
+                                                                 stripe_subscription_id__isnull=False
+                                                                 ).first()
+                try:
+                    current_plan.delete_from_cache()
+                except Exception as e:
+                    print(e)
+                if current_plan:
+                    if coupon_obj:
+                        current_plan.save_coupon_transaction(seats=seats_count,coupon=coupon_obj,
+                                                             subscription_period=subscription_period)
+                    summarized_data = current_plan.get_subscription_summarized() or {}
+                    data.update({
+                        'subscription_stripe_data': summarized_data,
+                        'invoice': summarized_data.get('invoice'),
+                    })
+                send_sales_mail.delay(
+                    network_name=network.name, admin_name=member.user.get_full_name(),
+                    admin_phone=member.user.username, admin_email=member.user.email,
+                    purchase_type="New",
+                    frequency=subscription_period, seats=seats_count, plan=subscription_template.name,
+                    amount=data.get('amount'))
+
+                host = self.request.META.get('HTTP_HOST')
+                meta = {key: str(self.request.META[key]) for key in self.request.META.keys()}
+                send_request_dump_email.delay(host=host, request_body=request.POST, request_path=request.path,
+                                              request_headers=meta, response=data)
+                try:
+                    current_plan.get_subscription_from_stripe()
+                except:
+                    pass
+                return JsonResponse(data, status=200)
+            # TODO Clean up this ends
             raise ErrorBadRequest(_("There is no subscription for this network"))
         status = subscription.get('status')
         if status == 'canceled':

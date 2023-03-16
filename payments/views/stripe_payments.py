@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from rest_framework.schemas import ManualSchema
 import coreapi
 import coreschema
+import logging
 
 import stripe
 from django.conf import settings  # new
@@ -39,6 +40,7 @@ endpoint_secret = settings.SECRET_KEY
 
 # Create your views here.
 
+logger = logging.getLogger('payments.stripe_payment')
 
 class LoginRequiredMixin(object):
     """It checks user is authenticated."""
@@ -570,7 +572,7 @@ class ActiveTransactions(BaseView):
         return Response(data)
 
     def post(self, request):
-        log.info(f"Post call to update a plan, {request.user}")
+        logger.info(f"Post call to update a plan, {request.user}")
         action = request.POST.get('action')
         network_uid = request.POST.get('network')
         subscription_period = request.POST.get('renewal_frequency')

@@ -657,7 +657,7 @@ class ActiveTransactions(BaseView):
                     pass
                 return JsonResponse(data, status=200)
             # TODO Clean up this ends
-            raise ErrorBadRequest(_("There is no subscription for this network"))
+            raise ErrorBadRequest(str(response))
         status = subscription.get('status')
         if status == 'canceled':
             raise ErrorBadRequest(_('Subscription is cancelled purchase a new plan'))

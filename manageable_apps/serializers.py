@@ -41,6 +41,8 @@ class AppSerializer(BaseModelSerializer):
             "columns": obj.columns,
             "actions": obj.actions,
             "created": obj.created,
+            "colour": obj.colour,
+            "icon": obj.icon
         }
         return data
 

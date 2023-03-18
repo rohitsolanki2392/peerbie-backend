@@ -82,6 +82,9 @@ class CustomApp(ManagementBase):
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     visible_users = models.ManyToManyField(User, blank=True)
     history = HistoricalRecords()
+    icon = models.CharField(max_length=50, null=True, blank=True)
+    colour = models.CharField(max_length=50, null=True, blank=True)
+
 
     def save(self, *args, **kwargs):
         if self.columns:

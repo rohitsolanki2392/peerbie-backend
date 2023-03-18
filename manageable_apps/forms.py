@@ -104,6 +104,8 @@ class AppForm(forms.ModelForm):
     parent = forms.CharField(required=False)
     management = forms.CharField(required=False)
     actions = JSONField(required=False)
+    icon = forms.CharField(required=False)
+    colour = forms.CharField(required=False)
 
     # FIELD_NAME_MAP = {
     #     "network_id": "network",

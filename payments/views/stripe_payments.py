@@ -922,6 +922,8 @@ class SubscriptionViews(BaseView):
                     currency_code = user.profile.country.currency_code
                 except AttributeError:
                     currency_code = 'USD'
+            if not currency:
+                currency = Currency.objects.filter(symbol__iexact=currency_code).first()
             if not subscription_template.stripe_price_id:
                 response = subscription_template.purchase_free_plan(member, seats_count)
                 response['subscription'] = subscription_template.summarized

@@ -580,6 +580,10 @@ class ActiveTransactions(BaseView):
         seats_count = request.POST.get('seats', 0)
         coupon_code = request.POST.get('coupon')
         currency_code = request.POST.get('currency') or 'USD'
+        try:
+            seats_count = int(seats_count)
+        except ValueError:
+            seats_count = 0
         if not network_uid:
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
@@ -609,6 +613,8 @@ class ActiveTransactions(BaseView):
         subscription = current_plan.get_subscription_from_stripe()
         if not subscription:
             # TODO Clean up this
+
+            logger.info(f"No stripe subscription found. Creating a new one.")
             customer_id = self.user.profile.get_stripe_customer_id()
 
             subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
@@ -619,6 +625,8 @@ class ActiveTransactions(BaseView):
                                                                    seats_count=seats_count,
                                                                    interval=subscription_period,
                                                                    coupon_code=stripe_coupon_code)
+
+            logger.info(f"Created a new subscription {response.get(subscription)}")
             if response.get('subscription'):
                 data = {
                     'stripe_subscription_id': response.get('subscription').get('id'),
@@ -695,10 +703,6 @@ class ActiveTransactions(BaseView):
         if subscription_period or seats_count or subscription_template_id:
             if action:
                 raise ErrorBadRequest(_('Cant Pass action with other params'))
-        try:
-            seats_count = int(seats_count)
-        except ValueError:
-            seats_count = 0
         actions_append, response = current_plan.manage_plan(seats_count, subscription_template,
                                                             subscription_period, payment_id=payment_id,
                                                             coupon_code=stripe_coupon_code)

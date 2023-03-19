@@ -4,6 +4,8 @@ import copy
 import json
 import math
 import uuid
+import traceback
+import logging
 # import pytz
 # # from uuid import UUID
 # import copy
@@ -40,7 +42,7 @@ from notifications.models import InAppNotifications
 
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.db.models import Q
-
+logger = logging.getLogger('network_settings.models')
 
 DS_MEMBER_ID = "000001"
 FIELD_NAME_MAP = {
@@ -2751,7 +2753,11 @@ class SubscriptionTemplate(models.Model):
         """Pay to subscription."""
 
         from payments.models import Transaction, NetworkCurrentPlan
-        stripe.api_key = settings.STRIPE_SECRET_KEY
+        stripe.api_key = settings.STRIPE_SECRET_KEY 
+        if isinstance(seats_count, str):
+            seats_count = int(seats_count)
+
+        logger.info(f"Creating a subscription {member, customer_id, payment_method_id, currency, interval, seats_count, is_trial, coupon_code}")
         end = datetime.now() + timedelta(minutes=1)
         if self.trial_period != 0:
             end = datetime.now() + timedelta(days=int(self.trial_period or 0))
@@ -2774,6 +2780,7 @@ class SubscriptionTemplate(models.Model):
                 )
 
         except Exception as e:
+            traceback.print_exc()
             return {'error': {'message': str(e), 'info': 'attaching payment method failed'}}
         try:
             items = []
@@ -2787,6 +2794,7 @@ class SubscriptionTemplate(models.Model):
             else:
                 items = [{'price': self.get_price_id(interval), 'quantity': quantity}]
             # Create the subscription
+            logger.info("Fetched items for subscription")
             if not coupon_code:
                 coupon_code = self.get_coupon(interval)
             if is_trial:
@@ -2798,6 +2806,8 @@ class SubscriptionTemplate(models.Model):
                     coupon=coupon_code,
                     cancel_at_period_end=is_trial
                 )
+
+                logger.info("Trial subscription")
             else:
                 subscription = stripe.Subscription.create(
                     customer=customer_id,
@@ -2807,8 +2817,9 @@ class SubscriptionTemplate(models.Model):
                     coupon=coupon_code,
                     # cancel_at_period_end=is_trial
                 )
-
                 stripe_subscription_id = subscription.get('id')
+
+                logger.info(f"Created Subscription {stripe_subscription_id}")
                 # trial_days = end - datetime.now()
                 # if subscription.get('billing_cycle_anchor') and (trial_days > timedelta(days=0)):
                 #     updated_billing_anchor = datetime.fromtimestamp(subscription.get('billing_cycle_anchor')) + trial_days
@@ -2830,9 +2841,11 @@ class SubscriptionTemplate(models.Model):
             currency = subscription_currency if subscription_currency else currency
             start_date = parsed_subscription.get('current_period_start')
             renewable_date = parsed_subscription.get('current_period_end')
+
             from payments.models import Currency
             quantity = parsed_subscription.get('quantity')
             amount = amount * quantity
+            logger.info(f"Created Subscription currency: {currency} start_date: {start_date} renewable_date: {renewable_date} amount: {amount} quantity {quantity}")
             action_string = "plan: {0} seats:{1} interval: {2}".format(self.name, seats_count, interval)
             transaction = Transaction.objects.create(stripe_charge_id=stripe_subscription_id,
                                                      stripe_subscription_id=stripe_subscription_id,
@@ -2851,6 +2864,8 @@ class SubscriptionTemplate(models.Model):
                                                      action=Transaction.Action.CREATESUBSCRIPTION.value,
                                                      action_string=action_string
                                                      )
+
+            logger.info(f"Created Transaction Entry {transaction.pk}")
             number_of_seats = 0
             if state == Transaction.States.OK.value:
 
@@ -2862,7 +2877,9 @@ class SubscriptionTemplate(models.Model):
                         network=transaction.network, user=transaction.user)
                 user_current_plan.number_of_seats = seats_count
                 if transaction not in user_current_plan.transactions.all():
-                    user_current_plan.number_of_seats = user_current_plan.number_of_seats + transaction.number_of_seats
+                    transaction_seats = int(transaction.number_of_seats) if isinstance(transaction.number_of_seats, str) else transaction.number_of_seats
+                    curr_plan_seats = int(user_current_plan.number_of_seats) if isinstance(user_current_plan.number_of_seats, str) else user_current_plan.number_of_seats
+                    user_current_plan.number_of_seats = transaction_seats + transaction.number_of_seats
                     if user_current_plan.renewable_date and \
                             user_current_plan.renewable_date < transaction.renewable_date:
                         user_current_plan.renewable_date = transaction.renewable_date
@@ -2898,6 +2915,7 @@ class SubscriptionTemplate(models.Model):
                 'trial_start': datetime.fromtimestamp(parsed_subscription.get('trial_start') or 0)
             }
         except Exception as e:
+            traceback.print_exc()
             return {'error': {'message': str(e), 'info': 'error while creating subscription'}}
 
     def purchase_individual_subscription(self, member, customer_id, payment_method_id, currency, interval,

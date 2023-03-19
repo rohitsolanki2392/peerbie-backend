@@ -579,6 +579,7 @@ class ActiveTransactions(BaseView):
         payment_id = request.POST.get('payment_id')
         seats_count = request.POST.get('seats', 0)
         coupon_code = request.POST.get('coupon')
+        currency_code = request.POST.get('currency') or 'USD'
         if not network_uid:
             raise ErrorBadRequest(_("Network is required"))
         current_plan = get_object_or_404(NetworkCurrentPlan, network_id=network_uid)
@@ -588,6 +589,15 @@ class ActiveTransactions(BaseView):
             print(e)
         if current_plan.is_appsumo:
             raise ErrorBadRequest(_('Not supported for appsumo'))
+        currency = Currency.objects.filter(symbol__iexact=currency_code).first()
+        if not currency_code:
+            try:
+                currency_code = self.user.profile.country.currency_code
+            except AttributeError:
+                currency_code = 'USD'
+        if not currency:
+            currency = Currency.objects.filter(symbol__iexact=currency_code).first()
+        
         network = get_object_or_404(Network, uid=network_uid)
         stripe_coupon_code = None
         coupon_obj = None
@@ -605,7 +615,7 @@ class ActiveTransactions(BaseView):
             member = Member.objects.filter(user=self.user, network=network).first()
             response = subscription_template.purchase_subscription(member=member, customer_id=customer_id,
                                                                    payment_method_id=payment_id,
-                                                                   currency=None,
+                                                                   currency=currency,
                                                                    seats_count=seats_count,
                                                                    interval=subscription_period,
                                                                    coupon_code=stripe_coupon_code)

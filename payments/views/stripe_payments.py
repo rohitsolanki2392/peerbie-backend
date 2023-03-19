@@ -676,7 +676,7 @@ class ActiveTransactions(BaseView):
                 success = False
                 message = e
             if not success:
-                return JsonResponse({'error': 'Attaching payment method failed' + str(message)}, status=400)
+                return JsonResponse({'error': f'Attaching payment method failed {message}'}, status=400)
             else:
                 actions.append('Payment Method Updated')
 
@@ -838,7 +838,7 @@ class SubscriptionViews(BaseView):
         subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id)
         seats_count = request.POST.get('seats', 0)
         subscription_period = request.POST.get('renewal_frequency')
-        currency_code = request.POST.get('currency')
+        currency_code = request.POST.get('currency') or 'USD'
         customer_id = self.user.profile.get_stripe_customer_id()
         payment_method_id = request.POST.get('payment_id')
 
@@ -1084,7 +1084,7 @@ class IndividualSubscriptionViews(BaseView):
         subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id,
                                                   subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value)
         subscription_period = request.POST.get('renewal_frequency')
-        currency_code = request.POST.get('currency')
+        currency_code = request.POST.get('currency') or 'USD'
         customer_id = self.user.profile.get_stripe_customer_id()
         payment_method_id = request.POST.get('payment_id')
 

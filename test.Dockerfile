@@ -18,7 +18,7 @@ RUN mkdir -p /app/peerbie
 COPY .pip_cache /app/pip_cache/
 COPY . /app/peerbie/
 WORKDIR /app/peerbie/
-RUN pip install -r /app/peerbie/requirements.txt --cache-dir /opt/app/pip_cache
+RUN pip install -r /app/peerbie/requirements_dev.txt --cache-dir /opt/app/pip_cache
 RUN pip install gunicorn
 RUN pip install redis
 RUN chown -R www-data:www-data /opt/app

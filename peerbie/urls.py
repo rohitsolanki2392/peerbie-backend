@@ -58,6 +58,7 @@ urlpatterns = [
     path('accounts/login/', auth_views.LoginView.as_view()),
     path('accounts/logout/', auth_views.LogoutView.as_view()),
     path('docs/', TemplateView.as_view(template_name="docs.html"), name='posts-docs'),
+    path('markup-docs',  TemplateView.as_view(template_name="api_doc.html"), name='markup-docs'),
 
 ]
 

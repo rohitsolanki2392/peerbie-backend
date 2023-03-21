@@ -1,0 +1,6013 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<title></title>
+	</head>
+	<body>
+		<h1 id="project-v1-x">Project: v1.x</h1>
+		<h1 id="-collection-projects">📁 Collection: Projects</h1>
+		<h2 id="end-point-projects-get-request">End-point: Projects GET request</h2>
+		<h3 id="method-get">Method: GET</h3>
+		<blockquote>
+			<pre><code>https://api.peerbie.com/alpha/networks/f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727/projects/?channel=fbc2d743-b667<span class="hljs-string">-4</span>d43<span class="hljs-string">-963</span>b-fb4d70265acf&amp;query=Refactors
+		</code></pre><h3 id="query-params">Query Params</h3>
+	</blockquote>
+	<table>
+		<thead>
+			<tr>
+				<th>Param</th>
+				<th>value</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>channel</td>
+				<td>fbc2d743-b667-4d43-963b-fb4d70265acf</td>
+			</tr>
+			<tr>
+				<td>query</td>
+				<td>Refactors</td>
+			</tr>
+		</tbody>
+	</table>
+	<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+	<h2 id="end-point-create-new-project">End-point: Create new project</h2>
+	<h3 id="method-post">Method: POST</h3>
+	<blockquote>
+		<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>networks<span class="hljs-regexp">/f1f72d60-33d7-448d-b3a0-8df514895727/</span>projects<span class="hljs-regexp">/</span>
+	</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+	<thead>
+		<tr>
+			<th>Param</th>
+			<th>value</th>
+			<th>Type</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>name</td>
+			<td>Sample Project</td>
+			<td>text</td>
+		</tr>
+		<tr>
+			<td>archived</td>
+			<td>false</td>
+			<td>text</td>
+		</tr>
+		<tr>
+			<td>channel</td>
+			<td>fbc2d743-b667-4d43-963b-fb4d70265acf</td>
+			<td>text</td>
+		</tr>
+		<tr>
+			<td>start_date</td>
+			<td>2022-11-20</td>
+			<td>text</td>
+		</tr>
+		<tr>
+			<td>end_date</td>
+			<td>2022-12-20</td>
+			<td>text</td>
+		</tr>
+		<tr>
+			<td>custom_privacy</td>
+			<td>[234]</td>
+			<td>text</td>
+		</tr>
+		<tr>
+			<td>content_privacy</td>
+			<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+			<td>text</td>
+		</tr>
+	</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+	<thead>
+		<tr>
+			<th>Param</th>
+			<th>value</th>
+			<th>Type</th>
+		</tr>
+	</thead>
+	<tbody>
+		<tr>
+			<td>token</td>
+			<td><BEARER TOKEN></td>
+			<td>string</td>
+		</tr>
+	</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-update-project">End-point: Update Project</h2>
+<h3 id="method-put">Method: PUT</h3>
+<blockquote>
+	<pre><code>https://api.peerbie.com/alpha/networks/f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727/projects/ecfa1fa2<span class="hljs-string">-3</span>f68<span class="hljs-string">-46</span>d0<span class="hljs-string">-84</span>a0<span class="hljs-string">-293</span>f576d8f9d/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+	<tr>
+		<th>Param</th>
+		<th>value</th>
+		<th>Type</th>
+	</tr>
+</thead>
+<tbody>
+	<tr>
+		<td>name</td>
+		<td>Sample Project Updated</td>
+		<td>text</td>
+	</tr>
+	<tr>
+		<td>archived</td>
+		<td>false</td>
+		<td>text</td>
+	</tr>
+	<tr>
+		<td>channel</td>
+		<td>fbc2d743-b667-4d43-963b-fb4d70265acf</td>
+		<td>text</td>
+	</tr>
+	<tr>
+		<td>start_date</td>
+		<td>2022-11-20</td>
+		<td>text</td>
+	</tr>
+	<tr>
+		<td>end_date</td>
+		<td>2022-12-20</td>
+		<td>text</td>
+	</tr>
+	<tr>
+		<td>custom_privacy</td>
+		<td>[234]</td>
+		<td>text</td>
+	</tr>
+	<tr>
+		<td>content_privacy</td>
+		<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+		<td>text</td>
+	</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+	<tr>
+		<th>Param</th>
+		<th>value</th>
+		<th>Type</th>
+	</tr>
+</thead>
+<tbody>
+	<tr>
+		<td>token</td>
+		<td><BEARER TOKEN></td>
+		<td>string</td>
+	</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-project-details">End-point: Project Details</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727/projects/ecfa1fa2<span class="hljs-string">-3</span>f68<span class="hljs-string">-46</span>d0<span class="hljs-string">-84</span>a0<span class="hljs-string">-293</span>f576d8f9d/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+	<th>Param</th>
+	<th>value</th>
+	<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>name</td>
+	<td>Sample Project Updated</td>
+	<td>text</td>
+</tr>
+<tr>
+	<td>archived</td>
+	<td>false</td>
+	<td>text</td>
+</tr>
+<tr>
+	<td>channel</td>
+	<td>fbc2d743-b667-4d43-963b-fb4d70265acf</td>
+	<td>text</td>
+</tr>
+<tr>
+	<td>start_date</td>
+	<td>2022-11-20</td>
+	<td>text</td>
+</tr>
+<tr>
+	<td>end_date</td>
+	<td>2022-12-20</td>
+	<td>text</td>
+</tr>
+<tr>
+	<td>custom_privacy</td>
+	<td>[234]</td>
+	<td>text</td>
+</tr>
+<tr>
+	<td>content_privacy</td>
+	<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+	<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+	<th>Param</th>
+	<th>value</th>
+	<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+	<td>token</td>
+	<td><BEARER TOKEN></td>
+	<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-project-delete">End-point: Project Delete</h2>
+<h3 id="method-delete">Method: DELETE</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727/projects/ecfa1fa2<span class="hljs-string">-3</span>f68<span class="hljs-string">-46</span>d0<span class="hljs-string">-84</span>a0<span class="hljs-string">-293</span>f576d8f9d/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>Sample Project Updated</td>
+<td>text</td>
+</tr>
+<tr>
+<td>archived</td>
+<td>false</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>fbc2d743-b667-4d43-963b-fb4d70265acf</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_date</td>
+<td>2022-11-20</td>
+<td>text</td>
+</tr>
+<tr>
+<td>end_date</td>
+<td>2022-12-20</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-project-todos">End-point: Project Todos</h2>
+<p>This endpoint has all filters in todos endpoint
+Extra filter is remove_section_tasks=true, which filters out todos that are added to any sections</p>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>projects<span class="hljs-regexp">/c83ac50d-f22c-4811-8d63-1de23ae675d7/</span>todos<span class="hljs-regexp">/?remove_section_tasks=true</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>Sample Project Updated</td>
+<td>text</td>
+</tr>
+<tr>
+<td>archived</td>
+<td>false</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>fbc2d743-b667-4d43-963b-fb4d70265acf</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_date</td>
+<td>2022-11-20</td>
+<td>text</td>
+</tr>
+<tr>
+<td>end_date</td>
+<td>2022-12-20</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>remove_section_tasks</td>
+<td>true</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-projects-base-list">End-point: Projects Base List</h2>
+<p>This will only return project uid and title. This is used for zapier</p>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>networks<span class="hljs-regexp">/f1f72d60-33d7-448d-b3a0-8df514895727/</span>projects-lists<span class="hljs-regexp">/</span>
+</code></pre><h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-archived-project-count">End-point: Archived Project Count</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>networks<span class="hljs-regexp">/f1f72d60-33d7-448d-b3a0-8df514895727/</span>project_counts<span class="hljs-regexp">/</span>
+</code></pre><h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-project-sections">End-point: Project Sections</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>projects<span class="hljs-regexp">/5df0879a-46d7-4aec-b699-0fa3a984f890/</span>sections<span class="hljs-regexp">/</span>
+</code></pre><h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-project-todo-ordering">End-point: Project ToDo ordering</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>projects<span class="hljs-regexp">/5df0879a-46d7-4aec-b699-0fa3a984f890/</span>todo_order<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>contents</td>
+<td>[{&quot;uid&quot;: &quot;b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606&quot;, &quot;order&quot;: 0}, {&quot;uid&quot;: &quot;7c3b35c2-9fe4-46de-aff9-e31c9db26b99&quot;, &quot;order&quot;: 1}]</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-project-duplicate-view">End-point: Project Duplicate View</h2>
+<h3 id="method-put">Method: PUT</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>projects<span class="hljs-regexp">/2321ea1c-20d6-43d0-b1c5-5c3d3a634760/</span>duplicate<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>contents</td>
+<td>[{&quot;uid&quot;: &quot;b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606&quot;, &quot;order&quot;: 0}, {&quot;uid&quot;: &quot;7c3b35c2-9fe4-46de-aff9-e31c9db26b99&quot;, &quot;order&quot;: 1}]</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-project-sections-todo-counts">End-point: Project Sections Todo counts</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/projects/2321ea1c<span class="hljs-string">-20</span>d6<span class="hljs-string">-43</span>d0-b1c5<span class="hljs-string">-5</span>c3d3a634760/sections/7d09a56d<span class="hljs-string">-0186</span><span class="hljs-string">-4439</span>-b65c-af88f68139b0/tasks_count/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>contents</td>
+<td>[{&quot;uid&quot;: &quot;b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606&quot;, &quot;order&quot;: 0}, {&quot;uid&quot;: &quot;7c3b35c2-9fe4-46de-aff9-e31c9db26b99&quot;, &quot;order&quot;: 1}]</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-project-todos-counts-within-date-range">End-point: Project Todos counts within date range</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/projects/2321ea1c<span class="hljs-string">-20</span>d6<span class="hljs-string">-43</span>d0-b1c5<span class="hljs-string">-5</span>c3d3a634760/todo_count_dates/?from_date=2022<span class="hljs-string">-09</span><span class="hljs-string">-01</span>&amp;end_date=2022<span class="hljs-string">-11</span><span class="hljs-string">-18</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>Sample Project Updated</td>
+<td>text</td>
+</tr>
+<tr>
+<td>archived</td>
+<td>false</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>fbc2d743-b667-4d43-963b-fb4d70265acf</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_date</td>
+<td>2022-11-20</td>
+<td>text</td>
+</tr>
+<tr>
+<td>end_date</td>
+<td>2022-12-20</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>from_date</td>
+<td>2022-09-01</td>
+</tr>
+<tr>
+<td>end_date</td>
+<td>2022-11-18</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-archived-projects-list">End-point: Archived projects list</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727/projects/?archived=true&amp;udid=8af9ffc7b66e44ab8aba26af48ceaa9e&amp;gcmid=null&amp;app_id=f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727&amp;l=en-IN
+</code></pre><h3 id="query-params">Query Params</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>archived</td>
+<td>true</td>
+</tr>
+<tr>
+<td>udid</td>
+<td>8af9ffc7b66e44ab8aba26af48ceaa9e</td>
+</tr>
+<tr>
+<td>gcmid</td>
+<td>null</td>
+</tr>
+<tr>
+<td>app_id</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+</tr>
+<tr>
+<td>l</td>
+<td>en-IN</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-unarchive-project">End-point: Unarchive project</h2>
+<h3 id="method-put">Method: PUT</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727/projects/260a6112-dd61<span class="hljs-string">-4</span>a66-a4e2<span class="hljs-string">-0</span>fdf87a003be/?udid=8af9ffc7b66e44ab8aba26af48ceaa9e&amp;l=en-IN
+</code></pre><h3 id="headers">Headers</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authority</td>
+<td>api.peerbie.com</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept</td>
+<td>application/json, text/plain, <em>/</em></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept-language</td>
+<td>tr,en-US;q=0.9,en;q=0.8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authorization</td>
+<td>Bearer TOKEN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cache-control</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content-type</td>
+<td>application/x-www-form-urlencoded</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>origin</td>
+<td><a href="http://localhost:4200">http://localhost:4200</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pragma</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>referer</td>
+<td><a href="http://localhost:4200/">http://localhost:4200/</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua</td>
+<td>&quot;Opera&quot;;v=&quot;93&quot;, &quot;Not/A)Brand&quot;;v=&quot;8&quot;, &quot;Chromium&quot;;v=&quot;107&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-mobile</td>
+<td>?0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-platform</td>
+<td>&quot;Windows&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-dest</td>
+<td>empty</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-mode</td>
+<td>cors</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-site</td>
+<td>cross-site</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user-agent</td>
+<td>Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36 OPR/93.0.0.0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>udid</td>
+<td>8af9ffc7b66e44ab8aba26af48ceaa9e</td>
+</tr>
+<tr>
+<td>l</td>
+<td>en-IN</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-archive-project">End-point: Archive project</h2>
+<h3 id="method-put">Method: PUT</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727/projects/260a6112-dd61<span class="hljs-string">-4</span>a66-a4e2<span class="hljs-string">-0</span>fdf87a003be/?udid=8af9ffc7b66e44ab8aba26af48ceaa9e&amp;l=en-IN
+</code></pre><h3 id="headers">Headers</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authority</td>
+<td>api.peerbie.com</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept</td>
+<td>application/json, text/plain, <em>/</em></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept-language</td>
+<td>tr,en-US;q=0.9,en;q=0.8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authorization</td>
+<td>Bearer TOKEN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cache-control</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content-type</td>
+<td>application/x-www-form-urlencoded</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>origin</td>
+<td><a href="http://localhost:4200">http://localhost:4200</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pragma</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>referer</td>
+<td><a href="http://localhost:4200/">http://localhost:4200/</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua</td>
+<td>&quot;Opera&quot;;v=&quot;93&quot;, &quot;Not/A)Brand&quot;;v=&quot;8&quot;, &quot;Chromium&quot;;v=&quot;107&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-mobile</td>
+<td>?0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-platform</td>
+<td>&quot;Windows&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-dest</td>
+<td>empty</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-mode</td>
+<td>cors</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-site</td>
+<td>cross-site</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user-agent</td>
+<td>Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36 OPR/93.0.0.0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>udid</td>
+<td>8af9ffc7b66e44ab8aba26af48ceaa9e</td>
+</tr>
+<tr>
+<td>l</td>
+<td>en-IN</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h1 id="-collection-sections">📁 Collection: Sections</h1>
+<h2 id="end-point-section-tasks-first-load-">End-point: section tasks [first load]</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/sections/bd949381<span class="hljs-string">-50</span>da<span class="hljs-string">-43</span>bd<span class="hljs-string">-8885</span>-ebb0f9e8934c/todos/?udid=8af9ffc7b66e44ab8aba26af48ceaa9e&amp;gcmid=null&amp;app_id=f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727&amp;l=tr-IN
+</code></pre><h3 id="headers">Headers</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authority</td>
+<td>api.peerbie.com</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept</td>
+<td>application/json, text/plain, <em>/</em></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept-language</td>
+<td>tr,en-US;q=0.9,en;q=0.8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authorization</td>
+<td>Bearer TOKEN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cache-control</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content-type</td>
+<td>application/x-www-form-urlencoded</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>origin</td>
+<td><a href="http://localhost:4200">http://localhost:4200</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pragma</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>referer</td>
+<td><a href="http://localhost:4200/">http://localhost:4200/</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua</td>
+<td>&quot;Opera&quot;;v=&quot;93&quot;, &quot;Not/A)Brand&quot;;v=&quot;8&quot;, &quot;Chromium&quot;;v=&quot;107&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-mobile</td>
+<td>?0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-platform</td>
+<td>&quot;Windows&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-dest</td>
+<td>empty</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-mode</td>
+<td>cors</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-site</td>
+<td>cross-site</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user-agent</td>
+<td>Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36 OPR/93.0.0.0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>udid</td>
+<td>8af9ffc7b66e44ab8aba26af48ceaa9e</td>
+</tr>
+<tr>
+<td>gcmid</td>
+<td>null</td>
+</tr>
+<tr>
+<td>app_id</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+</tr>
+<tr>
+<td>l</td>
+<td>tr-IN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-noauth">🔑 Authentication noauth</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-tasks-next-page-2-">End-point: section tasks [next:page 2]</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/sections/bd949381<span class="hljs-string">-50</span>da<span class="hljs-string">-43</span>bd<span class="hljs-string">-8885</span>-ebb0f9e8934c/todos/?udid=8af9ffc7b66e44ab8aba26af48ceaa9e&amp;gcmid=null&amp;app_id=f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727&amp;l=tr-IN&amp;limit=10&amp;offset=10
+</code></pre><h3 id="headers">Headers</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authority</td>
+<td>api.peerbie.com</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept</td>
+<td>application/json, text/plain, <em>/</em></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept-language</td>
+<td>tr,en-US;q=0.9,en;q=0.8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authorization</td>
+<td>Bearer TOKEN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cache-control</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content-type</td>
+<td>application/x-www-form-urlencoded</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>origin</td>
+<td><a href="http://localhost:4200">http://localhost:4200</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pragma</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>referer</td>
+<td><a href="http://localhost:4200/">http://localhost:4200/</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua</td>
+<td>&quot;Opera&quot;;v=&quot;93&quot;, &quot;Not/A)Brand&quot;;v=&quot;8&quot;, &quot;Chromium&quot;;v=&quot;107&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-mobile</td>
+<td>?0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-platform</td>
+<td>&quot;Windows&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-dest</td>
+<td>empty</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-mode</td>
+<td>cors</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-site</td>
+<td>cross-site</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user-agent</td>
+<td>Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36 OPR/93.0.0.0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>udid</td>
+<td>8af9ffc7b66e44ab8aba26af48ceaa9e</td>
+</tr>
+<tr>
+<td>gcmid</td>
+<td>null</td>
+</tr>
+<tr>
+<td>app_id</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+</tr>
+<tr>
+<td>l</td>
+<td>tr-IN</td>
+</tr>
+<tr>
+<td>limit</td>
+<td>10</td>
+</tr>
+<tr>
+<td>offset</td>
+<td>10</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-noauth">🔑 Authentication noauth</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-tasks-next-page-3-">End-point: section tasks [next:page 3]</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/sections/bd949381<span class="hljs-string">-50</span>da<span class="hljs-string">-43</span>bd<span class="hljs-string">-8885</span>-ebb0f9e8934c/todos/?&amp;udid=8af9ffc7b66e44ab8aba26af48ceaa9e&amp;gcmid=null&amp;app_id=f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727&amp;l=tr-IN&amp;limit=10&amp;offset=20
+</code></pre><h3 id="headers">Headers</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authority</td>
+<td>api.peerbie.com</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept</td>
+<td>application/json, text/plain, <em>/</em></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept-language</td>
+<td>tr,en-US;q=0.9,en;q=0.8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authorization</td>
+<td>Bearer TOKEN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cache-control</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content-type</td>
+<td>application/x-www-form-urlencoded</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>origin</td>
+<td><a href="http://localhost:4200">http://localhost:4200</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pragma</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>referer</td>
+<td><a href="http://localhost:4200/">http://localhost:4200/</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua</td>
+<td>&quot;Opera&quot;;v=&quot;93&quot;, &quot;Not/A)Brand&quot;;v=&quot;8&quot;, &quot;Chromium&quot;;v=&quot;107&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-mobile</td>
+<td>?0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-platform</td>
+<td>&quot;Windows&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-dest</td>
+<td>empty</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-mode</td>
+<td>cors</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-site</td>
+<td>cross-site</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user-agent</td>
+<td>Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36 OPR/93.0.0.0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>null</td>
+<td>null</td>
+</tr>
+<tr>
+<td>udid</td>
+<td>8af9ffc7b66e44ab8aba26af48ceaa9e</td>
+</tr>
+<tr>
+<td>gcmid</td>
+<td>null</td>
+</tr>
+<tr>
+<td>app_id</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+</tr>
+<tr>
+<td>l</td>
+<td>tr-IN</td>
+</tr>
+<tr>
+<td>limit</td>
+<td>10</td>
+</tr>
+<tr>
+<td>offset</td>
+<td>20</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-noauth">🔑 Authentication noauth</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-projects-list">End-point: Section Projects List</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>sections<span class="hljs-regexp">/7d09a56d-0186-4439-b65c-af88f68139b0/</span>projects<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>contents</td>
+<td>[{&quot;uid&quot;: &quot;b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606&quot;, &quot;order&quot;: 0}, {&quot;uid&quot;: &quot;7c3b35c2-9fe4-46de-aff9-e31c9db26b99&quot;, &quot;order&quot;: 1}]</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-list">End-point: Section List</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>sections<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>contents</td>
+<td>[{&quot;uid&quot;: &quot;b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606&quot;, &quot;order&quot;: 0}, {&quot;uid&quot;: &quot;7c3b35c2-9fe4-46de-aff9-e31c9db26b99&quot;, &quot;order&quot;: 1}]</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-create">End-point: Section Create</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>sections<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>Test Section</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>2321ea1c-20d6-43d0-b1c5-5c3d3a634760</td>
+<td>text</td>
+</tr>
+<tr>
+<td>todo</td>
+<td>b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>2</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-detail">End-point: Section Detail</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>sections<span class="hljs-regexp">/7d09a56d-0186-4439-b65c-af88f68139b0/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>Test Section</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>2321ea1c-20d6-43d0-b1c5-5c3d3a634760</td>
+<td>text</td>
+</tr>
+<tr>
+<td>todo</td>
+<td>b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>2</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-update">End-point: Section Update</h2>
+<h3 id="method-put">Method: PUT</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>sections<span class="hljs-regexp">/c8a33483-ea2c-4741-9203-503cbad208fb/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>Test Section Updated</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>2321ea1c-20d6-43d0-b1c5-5c3d3a634760</td>
+<td>text</td>
+</tr>
+<tr>
+<td>todo</td>
+<td>b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>2</td>
+<td>text</td>
+</tr>
+<tr>
+<td>update</td>
+<td>true</td>
+<td>text</td>
+</tr>
+<tr>
+<td>contents</td>
+<td>[{&quot;content_type&quot;: &quot;todo&quot;, &quot;content_uid&quot;: &quot;60c80a8f-a72d-4245-9483-aee832c83ef8&quot;, &quot;order&quot;: &quot;0&quot;}, {&quot;content_type&quot;: &quot;todo&quot;, &quot;content_uid&quot;: &quot;b607fe5e-5337-46d0-bf23-007ade8f73b9&quot;, &quot;order&quot;: &quot;1&quot;}, {&quot;content_type&quot;: &quot;project&quot;, &quot;content_uid&quot;: &quot;2321ea1c-20d6-43d0-b1c5-5c3d3a634760&quot;, &quot;order&quot;: &quot;2&quot;}]</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-delete">End-point: Section Delete</h2>
+<p>NOTE: send delete_all=true as parameter, and this will delete all contents associated with the section, such as todos, projects, todolists etc added as section attachments will be deleted</p>
+<h3 id="method-delete">Method: DELETE</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>sections<span class="hljs-regexp">/c8a33483-ea2c-4741-9203-503cbad208fb/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>Test Section Updated</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>2321ea1c-20d6-43d0-b1c5-5c3d3a634760</td>
+<td>text</td>
+</tr>
+<tr>
+<td>todo</td>
+<td>b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>2</td>
+<td>text</td>
+</tr>
+<tr>
+<td>update</td>
+<td>true</td>
+<td>text</td>
+</tr>
+<tr>
+<td>contents</td>
+<td>[{&quot;content_type&quot;: &quot;todo&quot;, &quot;content_uid&quot;: &quot;60c80a8f-a72d-4245-9483-aee832c83ef8&quot;, &quot;order&quot;: &quot;0&quot;}, {&quot;content_type&quot;: &quot;todo&quot;, &quot;content_uid&quot;: &quot;b607fe5e-5337-46d0-bf23-007ade8f73b9&quot;, &quot;order&quot;: &quot;1&quot;}, {&quot;content_type&quot;: &quot;project&quot;, &quot;content_uid&quot;: &quot;2321ea1c-20d6-43d0-b1c5-5c3d3a634760&quot;, &quot;order&quot;: &quot;2&quot;}]</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-ordering">End-point: Section Ordering</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>sections<span class="hljs-regexp">/order/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>contents</td>
+<td>[{&quot;uid&quot;: &quot;7d09a56d-0186-4439-b65c-af88f68139b0&quot;, &quot;order&quot;: &quot;2&quot;}]</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-projects-list">End-point: Section Projects List</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>sections<span class="hljs-regexp">/7d09a56d-0186-4439-b65c-af88f68139b0/</span>projects<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>Test Section</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>2321ea1c-20d6-43d0-b1c5-5c3d3a634760</td>
+<td>text</td>
+</tr>
+<tr>
+<td>todo</td>
+<td>b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>2</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-todos-list">End-point: Section Todos List</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>sections<span class="hljs-regexp">/7d09a56d-0186-4439-b65c-af88f68139b0/</span>todos<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>Test Section</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>2321ea1c-20d6-43d0-b1c5-5c3d3a634760</td>
+<td>text</td>
+</tr>
+<tr>
+<td>todo</td>
+<td>b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>2</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-todolist-list">End-point: Section ToDoList List</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>sections<span class="hljs-regexp">/7d09a56d-0186-4439-b65c-af88f68139b0/</span>todolists<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>name</td>
+<td>Test Section</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>2321ea1c-20d6-43d0-b1c5-5c3d3a634760</td>
+<td>text</td>
+</tr>
+<tr>
+<td>todo</td>
+<td>b2d9ea2d-ea9d-4de5-adc0-d7e9d38df606</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>2</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-content-detail">End-point: Section Content Detail</h2>
+<p>This will move the content from one section to another section whose uid is passed.</p>
+<p>Url is like sections/<uuid:section_uid>/<str:content_type>/<uuid:content_uid>/
+content_type can be todo, project or todolist. and content_uid, its corresponding uid</p>
+<h3 id="method-put">Method: PUT</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/sections/7d09a56d<span class="hljs-string">-0186</span><span class="hljs-string">-4439</span>-b65c-af88f68139b0/todo/b2d9ea2d-ea9d<span class="hljs-string">-4</span>de5-adc0-d7e9d38df606/?uid=ef5d8bb4-f2cd<span class="hljs-string">-4</span>e17<span class="hljs-string">-9</span>f6c-be0b9944eae1
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>uid</td>
+<td>ef5d8bb4-f2cd-4e17-9f6c-be0b9944eae1</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>uid</td>
+<td>ef5d8bb4-f2cd-4e17-9f6c-be0b9944eae1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-section-content-delete">End-point: Section Content Delete</h2>
+<h3 id="method-delete">Method: DELETE</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/sections/7d09a56d<span class="hljs-string">-0186</span><span class="hljs-string">-4439</span>-b65c-af88f68139b0/todo/b2d9ea2d-ea9d<span class="hljs-string">-4</span>de5-adc0-d7e9d38df606/?uid=ef5d8bb4-f2cd<span class="hljs-string">-4</span>e17<span class="hljs-string">-9</span>f6c-be0b9944eae1
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>uid</td>
+<td>ef5d8bb4-f2cd-4e17-9f6c-be0b9944eae1</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>uid</td>
+<td>ef5d8bb4-f2cd-4e17-9f6c-be0b9944eae1</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h1 id="-collection-todos">📁 Collection: Todos</h1>
+<h2 id="end-point-todos-in-todolist">End-point: Todos in Todolist</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/todolists/<span class="hljs-number">5</span>c89fb06-bc5c-<span class="hljs-number">449</span>b-<span class="hljs-number">94</span>d3-f2e5f34af547/todos/?query=test&amp;active_filter=<span class="hljs-literal">true</span>&amp;assigned_to=<span class="hljs-literal">true</span>&amp;role=employee&amp;assigned_to=<span class="hljs-literal">true</span>&amp;channel=fbc2d743-b667-<span class="hljs-number">4</span>d43-<span class="hljs-number">963</span>b-fb4d70265acf&amp;today=<span class="hljs-literal">true</span>&amp;past=<span class="hljs-literal">true</span>&amp;<span class="hljs-literal">open</span>=<span class="hljs-literal">true</span>&amp;priority=p1&amp;assigned=<span class="hljs-literal">true</span>&amp;closedDate=<span class="hljs-number">2022</span>-<span class="hljs-number">11</span>-<span class="hljs-number">10</span>&amp;completed=<span class="hljs-literal">true</span>&amp;project=<span class="hljs-literal">custom</span>-flows&amp;assigned_user=<span class="hljs-number">919496354197</span>&amp;status=<span class="hljs-literal">open</span>&amp;date=<span class="hljs-number">2022</span>-<span class="hljs-number">11</span>-<span class="hljs-number">30</span>&amp;this_week=<span class="hljs-literal">true</span>&amp;next_week=<span class="hljs-literal">true</span>&amp;closed=Today&amp;reminder=<span class="hljs-literal">true</span>&amp;due_date=<span class="hljs-literal">true</span>&amp;sort_priority=<span class="hljs-literal">true</span>&amp;sort_title=<span class="hljs-literal">true</span>&amp;sort_status=<span class="hljs-literal">true</span>
+</code></pre><h3 id="query-params">Query Params</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>query</td>
+<td>test</td>
+</tr>
+<tr>
+<td>active_filter</td>
+<td>true</td>
+</tr>
+<tr>
+<td>assigned_to</td>
+<td>true</td>
+</tr>
+<tr>
+<td>role</td>
+<td>employee</td>
+</tr>
+<tr>
+<td>assigned_to</td>
+<td>true</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>fbc2d743-b667-4d43-963b-fb4d70265acf</td>
+</tr>
+<tr>
+<td>today</td>
+<td>true</td>
+</tr>
+<tr>
+<td>past</td>
+<td>true</td>
+</tr>
+<tr>
+<td>open</td>
+<td>true</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>p1</td>
+</tr>
+<tr>
+<td>assigned</td>
+<td>true</td>
+</tr>
+<tr>
+<td>closedDate</td>
+<td>2022-11-10</td>
+</tr>
+<tr>
+<td>completed</td>
+<td>true</td>
+</tr>
+<tr>
+<td>project</td>
+<td>custom-flows</td>
+</tr>
+<tr>
+<td>assigned_user</td>
+<td>919496354197</td>
+</tr>
+<tr>
+<td>status</td>
+<td>open</td>
+</tr>
+<tr>
+<td>date</td>
+<td>2022-11-30</td>
+</tr>
+<tr>
+<td>this_week</td>
+<td>true</td>
+</tr>
+<tr>
+<td>next_week</td>
+<td>true</td>
+</tr>
+<tr>
+<td>closed</td>
+<td>Today</td>
+</tr>
+<tr>
+<td>reminder</td>
+<td>true</td>
+</tr>
+<tr>
+<td>due_date</td>
+<td>true</td>
+</tr>
+<tr>
+<td>sort_priority</td>
+<td>true</td>
+</tr>
+<tr>
+<td>sort_title</td>
+<td>true</td>
+</tr>
+<tr>
+<td>sort_status</td>
+<td>true</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-user-todo-list">End-point: User ToDo List</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/users/<span class="hljs-number">919496354197</span>/todos/?query=test&amp;active_filter=<span class="hljs-literal">true</span>&amp;assigned_to=<span class="hljs-literal">true</span>&amp;role=employee&amp;assigned_to=<span class="hljs-literal">true</span>&amp;channel=fbc2d743-b667-<span class="hljs-number">4</span>d43-<span class="hljs-number">963</span>b-fb4d70265acf&amp;today=<span class="hljs-literal">true</span>&amp;past=<span class="hljs-literal">true</span>&amp;<span class="hljs-literal">open</span>=<span class="hljs-literal">true</span>&amp;priority=p1&amp;assigned=<span class="hljs-literal">true</span>&amp;closedDate=<span class="hljs-number">2022</span>-<span class="hljs-number">11</span>-<span class="hljs-number">10</span>&amp;completed=<span class="hljs-literal">true</span>&amp;project=<span class="hljs-literal">custom</span>-flows&amp;assigned_user=<span class="hljs-number">919496354197</span>&amp;status=<span class="hljs-literal">open</span>&amp;date=<span class="hljs-number">2022</span>-<span class="hljs-number">11</span>-<span class="hljs-number">30</span>&amp;this_week=<span class="hljs-literal">true</span>&amp;next_week=<span class="hljs-literal">true</span>&amp;closed=Today&amp;reminder=<span class="hljs-literal">true</span>&amp;due_date=<span class="hljs-literal">true</span>&amp;sort_priority=<span class="hljs-literal">true</span>&amp;sort_title=<span class="hljs-literal">true</span>&amp;sort_status=<span class="hljs-literal">true</span>&amp;network=f1f72d60-<span class="hljs-number">33</span>d7-<span class="hljs-number">448</span>d-b3a0-<span class="hljs-number">8</span>df514895727
+</code></pre><h3 id="query-params">Query Params</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>query</td>
+<td>test</td>
+</tr>
+<tr>
+<td>active_filter</td>
+<td>true</td>
+</tr>
+<tr>
+<td>assigned_to</td>
+<td>true</td>
+</tr>
+<tr>
+<td>role</td>
+<td>employee</td>
+</tr>
+<tr>
+<td>assigned_to</td>
+<td>true</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>fbc2d743-b667-4d43-963b-fb4d70265acf</td>
+</tr>
+<tr>
+<td>today</td>
+<td>true</td>
+</tr>
+<tr>
+<td>past</td>
+<td>true</td>
+</tr>
+<tr>
+<td>open</td>
+<td>true</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>p1</td>
+</tr>
+<tr>
+<td>assigned</td>
+<td>true</td>
+</tr>
+<tr>
+<td>closedDate</td>
+<td>2022-11-10</td>
+</tr>
+<tr>
+<td>completed</td>
+<td>true</td>
+</tr>
+<tr>
+<td>project</td>
+<td>custom-flows</td>
+</tr>
+<tr>
+<td>assigned_user</td>
+<td>919496354197</td>
+</tr>
+<tr>
+<td>status</td>
+<td>open</td>
+</tr>
+<tr>
+<td>date</td>
+<td>2022-11-30</td>
+</tr>
+<tr>
+<td>this_week</td>
+<td>true</td>
+</tr>
+<tr>
+<td>next_week</td>
+<td>true</td>
+</tr>
+<tr>
+<td>closed</td>
+<td>Today</td>
+</tr>
+<tr>
+<td>reminder</td>
+<td>true</td>
+</tr>
+<tr>
+<td>due_date</td>
+<td>true</td>
+</tr>
+<tr>
+<td>sort_priority</td>
+<td>true</td>
+</tr>
+<tr>
+<td>sort_title</td>
+<td>true</td>
+</tr>
+<tr>
+<td>sort_status</td>
+<td>true</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-create-sub-task-inside-todolist">End-point: Create sub task inside ToDolist</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>todolists<span class="hljs-regexp">/5c89fb06-bc5c-449b-94d3-f2e5f34af547/</span>todos<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>parent_content_type</td>
+<td>todo</td>
+<td>text</td>
+</tr>
+<tr>
+<td>parent_content_uid</td>
+<td>00242c27-437e-4d68-a6a3-296b7eb0f63b</td>
+<td>text</td>
+</tr>
+<tr>
+<td>images</td>
+<td>742ae606198d324b21ac8366e468cf55b7060673</td>
+<td>text</td>
+</tr>
+<tr>
+<td>assigned_user</td>
+<td>919496354197</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>attachment_type</td>
+<td>member</td>
+<td>text</td>
+</tr>
+<tr>
+<td>member</td>
+<td>cbaa051b-24b1-47e1-b2c8-59bc0da6c60f</td>
+<td>text</td>
+</tr>
+<tr>
+<td>title</td>
+<td>Sample todo from postman</td>
+<td>text</td>
+</tr>
+<tr>
+<td>description</td>
+<td>Description goes here</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>de32aaaa-e590-4008-9ad0-94303c8306f7</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>dff3c031-c1a4-40d8-8c55-b907344b9c24</td>
+<td>text</td>
+</tr>
+<tr>
+<td>status</td>
+<td>open</td>
+<td>text</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>p1</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimate</td>
+<td>2.0</td>
+<td>text</td>
+</tr>
+<tr>
+<td>version_number</td>
+<td>211</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_cycle</td>
+<td>daily</td>
+<td>text</td>
+</tr>
+<tr>
+<td>one_off</td>
+<td>2022-10-11</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimated_time</td>
+<td>2022-10-30</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_freequency</td>
+<td>monthly</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>2022-10-12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>closed_date</td>
+<td>2022-10-25</td>
+<td>text</td>
+</tr>
+<tr>
+<td>number_of_opens</td>
+<td>2</td>
+<td>text</td>
+</tr>
+<tr>
+<td>hashtags</td>
+<td>todo,peerbie</td>
+<td>text</td>
+</tr>
+<tr>
+<td>mentioned_users</td>
+<td>919496354197,911111111111</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-create-task-inside-todolist">End-point: Create Task inside ToDolist</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>todolists<span class="hljs-regexp">/5c89fb06-bc5c-449b-94d3-f2e5f34af547/</span>todos<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>images</td>
+<td>742ae606198d324b21ac8366e468cf55b7060673</td>
+<td>text</td>
+</tr>
+<tr>
+<td>assigned_user</td>
+<td>919496354197</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>attachment_type</td>
+<td>member</td>
+<td>text</td>
+</tr>
+<tr>
+<td>member</td>
+<td>cbaa051b-24b1-47e1-b2c8-59bc0da6c60f</td>
+<td>text</td>
+</tr>
+<tr>
+<td>title</td>
+<td>Sample todo from postman</td>
+<td>text</td>
+</tr>
+<tr>
+<td>description</td>
+<td>Description goes here</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>de32aaaa-e590-4008-9ad0-94303c8306f7</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>dff3c031-c1a4-40d8-8c55-b907344b9c24</td>
+<td>text</td>
+</tr>
+<tr>
+<td>status</td>
+<td>open</td>
+<td>text</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>p1</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimate</td>
+<td>2.0</td>
+<td>text</td>
+</tr>
+<tr>
+<td>version_number</td>
+<td>211</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_cycle</td>
+<td>daily</td>
+<td>text</td>
+</tr>
+<tr>
+<td>one_off</td>
+<td>2022-10-11</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimated_time</td>
+<td>2022-10-30</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_freequency</td>
+<td>monthly</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>2022-10-12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>closed_date</td>
+<td>2022-10-25</td>
+<td>text</td>
+</tr>
+<tr>
+<td>number_of_opens</td>
+<td>2</td>
+<td>text</td>
+</tr>
+<tr>
+<td>hashtags</td>
+<td>todo,peerbie</td>
+<td>text</td>
+</tr>
+<tr>
+<td>mentioned_users</td>
+<td>919496354197,911111111111</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-create-sub-task-without-todolist">End-point: Create sub task without Todolist</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/u</span>sers<span class="hljs-regexp">/919496354197/</span>todos<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>parent_content_type</td>
+<td>todo</td>
+<td>text</td>
+</tr>
+<tr>
+<td>parent_content_uid</td>
+<td>00242c27-437e-4d68-a6a3-296b7eb0f63b</td>
+<td>text</td>
+</tr>
+<tr>
+<td>images</td>
+<td>742ae606198d324b21ac8366e468cf55b7060673</td>
+<td>text</td>
+</tr>
+<tr>
+<td>assigned_user</td>
+<td>919496354197</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>attachment_type</td>
+<td>member</td>
+<td>text</td>
+</tr>
+<tr>
+<td>member</td>
+<td>cbaa051b-24b1-47e1-b2c8-59bc0da6c60f</td>
+<td>text</td>
+</tr>
+<tr>
+<td>title</td>
+<td>Sample todo from postman</td>
+<td>text</td>
+</tr>
+<tr>
+<td>description</td>
+<td>Description goes here</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>de32aaaa-e590-4008-9ad0-94303c8306f7</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>dff3c031-c1a4-40d8-8c55-b907344b9c24</td>
+<td>text</td>
+</tr>
+<tr>
+<td>status</td>
+<td>open</td>
+<td>text</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>p1</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimate</td>
+<td>2.0</td>
+<td>text</td>
+</tr>
+<tr>
+<td>version_number</td>
+<td>211</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_cycle</td>
+<td>daily</td>
+<td>text</td>
+</tr>
+<tr>
+<td>one_off</td>
+<td>2022-10-11</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimated_time</td>
+<td>2022-10-30</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_freequency</td>
+<td>monthly</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>2022-10-12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>closed_date</td>
+<td>2022-10-25</td>
+<td>text</td>
+</tr>
+<tr>
+<td>number_of_opens</td>
+<td>2</td>
+<td>text</td>
+</tr>
+<tr>
+<td>hashtags</td>
+<td>todo,peerbie</td>
+<td>text</td>
+</tr>
+<tr>
+<td>mentioned_users</td>
+<td>919496354197,911111111111</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-create-task-without-todolist">End-point: Create task without Todolist</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/u</span>sers<span class="hljs-regexp">/919496354197/</span>todos<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>images</td>
+<td>742ae606198d324b21ac8366e468cf55b7060673</td>
+<td>text</td>
+</tr>
+<tr>
+<td>assigned_user</td>
+<td>919496354197</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>attachment_type</td>
+<td>member</td>
+<td>text</td>
+</tr>
+<tr>
+<td>member</td>
+<td>cbaa051b-24b1-47e1-b2c8-59bc0da6c60f</td>
+<td>text</td>
+</tr>
+<tr>
+<td>title</td>
+<td>Sample todo from postman</td>
+<td>text</td>
+</tr>
+<tr>
+<td>description</td>
+<td>Description goes here</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>de32aaaa-e590-4008-9ad0-94303c8306f7</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>dff3c031-c1a4-40d8-8c55-b907344b9c24</td>
+<td>text</td>
+</tr>
+<tr>
+<td>status</td>
+<td>open</td>
+<td>text</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>p1</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimate</td>
+<td>2.0</td>
+<td>text</td>
+</tr>
+<tr>
+<td>version_number</td>
+<td>211</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_cycle</td>
+<td>daily</td>
+<td>text</td>
+</tr>
+<tr>
+<td>one_off</td>
+<td>2022-10-11</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimated_time</td>
+<td>2022-10-30</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_freequency</td>
+<td>monthly</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>2022-10-12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>closed_date</td>
+<td>2022-10-25</td>
+<td>text</td>
+</tr>
+<tr>
+<td>number_of_opens</td>
+<td>2</td>
+<td>text</td>
+</tr>
+<tr>
+<td>hashtags</td>
+<td>todo,peerbie</td>
+<td>text</td>
+</tr>
+<tr>
+<td>mentioned_users</td>
+<td>919496354197,911111111111</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-todo-detail-view">End-point: ToDo Detail View</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>todos<span class="hljs-regexp">/00242c27-437e-4d68-a6a3-296b7eb0f63b/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>parent_content_type</td>
+<td>todo</td>
+<td>text</td>
+</tr>
+<tr>
+<td>parent_content_uid</td>
+<td>00242c27-437e-4d68-a6a3-296b7eb0f63b</td>
+<td>text</td>
+</tr>
+<tr>
+<td>images</td>
+<td>742ae606198d324b21ac8366e468cf55b7060673</td>
+<td>text</td>
+</tr>
+<tr>
+<td>assigned_user</td>
+<td>919496354197</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>attachment_type</td>
+<td>member</td>
+<td>text</td>
+</tr>
+<tr>
+<td>member</td>
+<td>cbaa051b-24b1-47e1-b2c8-59bc0da6c60f</td>
+<td>text</td>
+</tr>
+<tr>
+<td>title</td>
+<td>Sample todo from postman</td>
+<td>text</td>
+</tr>
+<tr>
+<td>description</td>
+<td>Description goes here</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>de32aaaa-e590-4008-9ad0-94303c8306f7</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>dff3c031-c1a4-40d8-8c55-b907344b9c24</td>
+<td>text</td>
+</tr>
+<tr>
+<td>status</td>
+<td>open</td>
+<td>text</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>p1</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimate</td>
+<td>2.0</td>
+<td>text</td>
+</tr>
+<tr>
+<td>version_number</td>
+<td>211</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_cycle</td>
+<td>daily</td>
+<td>text</td>
+</tr>
+<tr>
+<td>one_off</td>
+<td>2022-10-11</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimated_time</td>
+<td>2022-10-30</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_freequency</td>
+<td>monthly</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>2022-10-12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>closed_date</td>
+<td>2022-10-25</td>
+<td>text</td>
+</tr>
+<tr>
+<td>number_of_opens</td>
+<td>2</td>
+<td>text</td>
+</tr>
+<tr>
+<td>hashtags</td>
+<td>todo,peerbie</td>
+<td>text</td>
+</tr>
+<tr>
+<td>mentioned_users</td>
+<td>919496354197,911111111111</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-todo-detail-view-copy">End-point: ToDo Detail View Copy</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>todos<span class="hljs-regexp">/00242c27-437e-4d68-a6a3-296b7eb0f63b/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>parent_content_type</td>
+<td>todo</td>
+<td>text</td>
+</tr>
+<tr>
+<td>parent_content_uid</td>
+<td>00242c27-437e-4d68-a6a3-296b7eb0f63b</td>
+<td>text</td>
+</tr>
+<tr>
+<td>images</td>
+<td>742ae606198d324b21ac8366e468cf55b7060673</td>
+<td>text</td>
+</tr>
+<tr>
+<td>assigned_user</td>
+<td>919496354197</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>attachment_type</td>
+<td>member</td>
+<td>text</td>
+</tr>
+<tr>
+<td>member</td>
+<td>cbaa051b-24b1-47e1-b2c8-59bc0da6c60f</td>
+<td>text</td>
+</tr>
+<tr>
+<td>title</td>
+<td>Sample todo from postman</td>
+<td>text</td>
+</tr>
+<tr>
+<td>description</td>
+<td>Description goes here</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>de32aaaa-e590-4008-9ad0-94303c8306f7</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>dff3c031-c1a4-40d8-8c55-b907344b9c24</td>
+<td>text</td>
+</tr>
+<tr>
+<td>status</td>
+<td>open</td>
+<td>text</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>p1</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimate</td>
+<td>2.0</td>
+<td>text</td>
+</tr>
+<tr>
+<td>version_number</td>
+<td>211</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_cycle</td>
+<td>daily</td>
+<td>text</td>
+</tr>
+<tr>
+<td>one_off</td>
+<td>2022-10-11</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimated_time</td>
+<td>2022-10-30</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_freequency</td>
+<td>monthly</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>2022-10-12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>closed_date</td>
+<td>2022-10-25</td>
+<td>text</td>
+</tr>
+<tr>
+<td>number_of_opens</td>
+<td>2</td>
+<td>text</td>
+</tr>
+<tr>
+<td>hashtags</td>
+<td>todo,peerbie</td>
+<td>text</td>
+</tr>
+<tr>
+<td>mentioned_users</td>
+<td>919496354197,911111111111</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-todo-update">End-point: ToDo Update</h2>
+<h3 id="method-put">Method: PUT</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>todos<span class="hljs-regexp">/943050f4-0f7c-4436-a08e-d72dbd91c68a/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>images</td>
+<td>742ae606198d324b21ac8366e468cf55b7060673</td>
+<td>text</td>
+</tr>
+<tr>
+<td>assigned_user</td>
+<td>919496354197</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>attachment_type</td>
+<td>member</td>
+<td>text</td>
+</tr>
+<tr>
+<td>member</td>
+<td>cbaa051b-24b1-47e1-b2c8-59bc0da6c60f</td>
+<td>text</td>
+</tr>
+<tr>
+<td>title</td>
+<td>Sample todo from postman</td>
+<td>text</td>
+</tr>
+<tr>
+<td>description</td>
+<td>Description goes here</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>de32aaaa-e590-4008-9ad0-94303c8306f7</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>dff3c031-c1a4-40d8-8c55-b907344b9c24</td>
+<td>text</td>
+</tr>
+<tr>
+<td>status</td>
+<td>open</td>
+<td>text</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>p1</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimate</td>
+<td>2.0</td>
+<td>text</td>
+</tr>
+<tr>
+<td>version_number</td>
+<td>211</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_cycle</td>
+<td>daily</td>
+<td>text</td>
+</tr>
+<tr>
+<td>one_off</td>
+<td>2022-10-11</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimated_time</td>
+<td>2022-10-30</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_freequency</td>
+<td>monthly</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>2022-10-12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>closed_date</td>
+<td>2022-10-25</td>
+<td>text</td>
+</tr>
+<tr>
+<td>number_of_opens</td>
+<td>2</td>
+<td>text</td>
+</tr>
+<tr>
+<td>hashtags</td>
+<td>todo,peerbie</td>
+<td>text</td>
+</tr>
+<tr>
+<td>mentioned_users</td>
+<td>919496354197,911111111111</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-todo-update-copy">End-point: ToDo Update Copy</h2>
+<h3 id="method-put">Method: PUT</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>todos<span class="hljs-regexp">/943050f4-0f7c-4436-a08e-d72dbd91c68a/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>images</td>
+<td>742ae606198d324b21ac8366e468cf55b7060673</td>
+<td>text</td>
+</tr>
+<tr>
+<td>assigned_user</td>
+<td>919496354197</td>
+<td>text</td>
+</tr>
+<tr>
+<td>custom_privacy</td>
+<td>[234]</td>
+<td>text</td>
+</tr>
+<tr>
+<td>attachment_type</td>
+<td>member</td>
+<td>text</td>
+</tr>
+<tr>
+<td>member</td>
+<td>cbaa051b-24b1-47e1-b2c8-59bc0da6c60f</td>
+<td>text</td>
+</tr>
+<tr>
+<td>title</td>
+<td>Sample todo from postman</td>
+<td>text</td>
+</tr>
+<tr>
+<td>description</td>
+<td>Description goes here</td>
+<td>text</td>
+</tr>
+<tr>
+<td>channel</td>
+<td>de32aaaa-e590-4008-9ad0-94303c8306f7</td>
+<td>text</td>
+</tr>
+<tr>
+<td>content_privacy</td>
+<td>{&quot;role&quot;: &quot;employee&quot;}</td>
+<td>text</td>
+</tr>
+<tr>
+<td>network</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+<td>text</td>
+</tr>
+<tr>
+<td>project</td>
+<td>dff3c031-c1a4-40d8-8c55-b907344b9c24</td>
+<td>text</td>
+</tr>
+<tr>
+<td>status</td>
+<td>open</td>
+<td>text</td>
+</tr>
+<tr>
+<td>priority</td>
+<td>p1</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimate</td>
+<td>2.0</td>
+<td>text</td>
+</tr>
+<tr>
+<td>version_number</td>
+<td>211</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_cycle</td>
+<td>daily</td>
+<td>text</td>
+</tr>
+<tr>
+<td>one_off</td>
+<td>2022-10-11</td>
+<td>text</td>
+</tr>
+<tr>
+<td>estimated_time</td>
+<td>2022-10-30</td>
+<td>text</td>
+</tr>
+<tr>
+<td>repeat_freequency</td>
+<td>monthly</td>
+<td>text</td>
+</tr>
+<tr>
+<td>order</td>
+<td>12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>start_time</td>
+<td>2022-10-12</td>
+<td>text</td>
+</tr>
+<tr>
+<td>closed_date</td>
+<td>2022-10-25</td>
+<td>text</td>
+</tr>
+<tr>
+<td>number_of_opens</td>
+<td>2</td>
+<td>text</td>
+</tr>
+<tr>
+<td>hashtags</td>
+<td>todo,peerbie</td>
+<td>text</td>
+</tr>
+<tr>
+<td>mentioned_users</td>
+<td>919496354197,911111111111</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-todo-delete-view">End-point: ToDo Delete View</h2>
+<h3 id="method-delete">Method: DELETE</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/todos/943050f4-0f7c-4436<span class="hljs-_">-a</span>08e<span class="hljs-_">-d</span>72dbd91c68a/?delete_all=<span class="hljs-literal">true</span>&amp;delete_future=<span class="hljs-literal">true</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>delete_all</td>
+<td>true</td>
+</tr>
+<tr>
+<td>delete_future</td>
+<td>true</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-todos-counts-in-date-range">End-point: Todos counts in date range</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/todolists/5c89fb06-bc5c<span class="hljs-string">-449</span>b<span class="hljs-string">-94</span>d3-f2e5f34af547/todo_count_dates/?from_date=2022<span class="hljs-string">-10</span><span class="hljs-string">-1</span>&amp;end_date=2022<span class="hljs-string">-10</span><span class="hljs-string">-31</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>from_date</td>
+<td>2022-10-1</td>
+</tr>
+<tr>
+<td>end_date</td>
+<td>2022-10-31</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-subtsks-in-todos-list-view">End-point: Subtsks in Todos List View</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/todos/652f785c-6d71-<span class="hljs-number">46b5</span>-<span class="hljs-number">81b4</span>-4334519f3ec0/sub_tasks/?remove_section_tasks=<span class="hljs-literal">true</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>remove_section_tasks</td>
+<td>true</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-subtsks-ordering-inside-todos-list-view">End-point: Subtsks Ordering inside Todos List View</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/todos/652f785c-6d71-<span class="hljs-number">46b5</span>-<span class="hljs-number">81b4</span>-4334519f3ec0/sub_tasks_order/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>contents</td>
+<td>[{&quot;uid&quot;: &quot;1b4c6cc8-df15-4a40-b12a-1fdaee13929c&quot;, &quot;order&quot;: 1}]</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-todo-duplicating-view">End-point: ToDo Duplicating View</h2>
+<h3 id="method-put">Method: PUT</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>todos<span class="hljs-regexp">/00242c27-437e-4d68-a6a3-296b7eb0f63b/</span>duplicate<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-todos-count-view-for-start-day">End-point: ToDos Count View for start day</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/</span>networks<span class="hljs-regexp">/f1f72d60-33d7-448d-b3a0-8df514895727/u</span>ser_todo_counts<span class="hljs-regexp">/</span>
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td><BEARER TOKEN></td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h1 id="-collection-team-todolist-">📁 Collection: Team (todolist)</h1>
+<h2 id="end-point-new-request">End-point: New Request</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code><span class="hljs-literal">undefined</span>
+</code></pre></blockquote>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-list-tasks">End-point: list tasks</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/todolists/a1f0668e-c0a4<span class="hljs-string">-4</span>d96-a131<span class="hljs-string">-257</span>ac63b0922/todos/?active_filter=true&amp;udid=8af9ffc7b66e44ab8aba26af48ceaa9e&amp;gcmid=null&amp;app_id=f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727&amp;l=tr-IN
+</code></pre><h3 id="headers">Headers</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authority</td>
+<td>api.peerbie.com</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept</td>
+<td>application/json, text/plain, <em>/</em></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept-language</td>
+<td>tr,en-US;q=0.9,en;q=0.8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authorization</td>
+<td>Bearer TOKEN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cache-control</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content-type</td>
+<td>application/x-www-form-urlencoded</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>origin</td>
+<td><a href="http://localhost:4200">http://localhost:4200</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pragma</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>referer</td>
+<td><a href="http://localhost:4200/">http://localhost:4200/</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua</td>
+<td>&quot;Opera&quot;;v=&quot;93&quot;, &quot;Not/A)Brand&quot;;v=&quot;8&quot;, &quot;Chromium&quot;;v=&quot;107&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-mobile</td>
+<td>?0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-platform</td>
+<td>&quot;Windows&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-dest</td>
+<td>empty</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-mode</td>
+<td>cors</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-site</td>
+<td>cross-site</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user-agent</td>
+<td>Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/107.0.0.0 Safari/537.36 OPR/93.0.0.0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>active_filter</td>
+<td>true</td>
+</tr>
+<tr>
+<td>udid</td>
+<td>8af9ffc7b66e44ab8aba26af48ceaa9e</td>
+</tr>
+<tr>
+<td>gcmid</td>
+<td>null</td>
+</tr>
+<tr>
+<td>app_id</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+</tr>
+<tr>
+<td>l</td>
+<td>tr-IN</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h1 id="-collection-custom-flows">📁 Collection: Custom Flows</h1>
+<h2 id="end-point-apps-list">End-point: Apps List</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/afcea698<span class="hljs-string">-00</span>ea<span class="hljs-string">-4</span>f09<span class="hljs-string">-85</span>f3<span class="hljs-string">-537467</span>fd59c6/apps/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td>BEARER TOKEN</td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-create-a-new-app-within-the-management">End-point: Create a new App within the management</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/afcea698<span class="hljs-string">-00</span>ea<span class="hljs-string">-4</span>f09<span class="hljs-string">-85</span>f3<span class="hljs-string">-537467</span>fd59c6/apps/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>title</td>
+<td>Customer Management</td>
+<td>text</td>
+</tr>
+<tr>
+<td>description</td>
+<td>des goes here..</td>
+<td>text</td>
+</tr>
+<tr>
+<td>columns</td>
+<td>[{</td>
+</tr>
+</tbody>
+</table>
+<pre><code><span class="hljs-string">"name"</span>: <span class="hljs-string">"name"</span>,
+<span class="hljs-string">"label"</span>: <span class="hljs-string">"Name"</span>,
+<span class="hljs-string">"type"</span>: <span class="hljs-string">"text"</span>,
+<span class="hljs-string">"required"</span>: <span class="hljs-string">"true"</span>
+</code></pre><p>}, {
+&quot;name&quot;: &quot;state&quot;,
+&quot;label&quot;: &quot;State&quot;,
+&quot;type&quot;: &quot;list&quot;,
+&quot;required&quot;: &quot;true&quot;,
+&quot;choices&quot;: [&quot;new&quot;, &quot;trial&quot;, &quot;active&quot;, &quot;inactive&quot;]
+}, {
+&quot;name&quot;: &quot;priority&quot;,
+&quot;label&quot;: &quot;Priority&quot;,
+&quot;type&quot;: &quot;list&quot;,
+&quot;choices&quot;: [&quot;p1&quot;, &quot;p2&quot;, &quot;p3&quot;, &quot;none&quot;],
+&quot;required&quot;: &quot;true&quot;
+}, {
+&quot;name&quot;: &quot;assignee&quot;,
+&quot;label&quot;: &quot;Assignee&quot;,
+&quot;type&quot;: &quot;user&quot;,
+&quot;required&quot;: &quot;false&quot;
+}]|text|
+|actions|[{
+&quot;name&quot;: &quot;New&quot;,
+&quot;slug&quot;: &quot;new&quot;,
+&quot;order&quot;: &quot;0&quot;,
+&quot;assigned_user&quot;: &quot;null&quot;,
+&quot;state&quot;: [&quot;Short Listed&quot;, &quot;Failed&quot;]
+}, {
+&quot;name&quot;: &quot;Trial&quot;,
+&quot;slug&quot;: &quot;trial&quot;,
+&quot;order&quot;: &quot;1&quot;,
+&quot;assigned_user&quot;: &quot;null&quot;
+}, {
+&quot;name&quot;: &quot;Short Listed&quot;,
+&quot;slug&quot;: &quot;short-listed&quot;,
+&quot;order&quot;: &quot;2&quot;,
+&quot;assigned_user&quot;: &quot;null&quot;,
+&quot;state&quot;: [&quot;Passed&quot;, &quot;Rejected&quot;]
+}, {
+&quot;name&quot;: &quot;Passed&quot;,
+&quot;slug&quot;: &quot;passed&quot;,
+&quot;order&quot;: &quot;3&quot;,
+&quot;assigned_user&quot;: &quot;null&quot;,
+&quot;state&quot;: [&quot;Accepted&quot;]
+}, {
+&quot;name&quot;: &quot;Accepted&quot;,
+&quot;slug&quot;: &quot;accepted&quot;,
+&quot;order&quot;: &quot;4&quot;,
+&quot;assigned_user&quot;: &quot;null&quot;,
+&quot;state&quot;: [&quot;Onboarded&quot;]
+}]|text|
+|content_privacy|{&quot;role&quot;: &quot;employee&quot;}|text|
+|custom_privacy|[234]|text|
+|icon|arrows-fullscreen|text|
+|colour|black|text|</p>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td>TOKEN</td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-details-of-the-app">End-point: Details of the App</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/afcea698<span class="hljs-string">-00</span>ea<span class="hljs-string">-4</span>f09<span class="hljs-string">-85</span>f3<span class="hljs-string">-537467</span>fd59c6/apps/98c91f32<span class="hljs-string">-7</span>c86<span class="hljs-string">-4934</span>-b310-ffd1ee5e3d37/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td>BEARER TOKEN</td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-update-an-app">End-point: Update an app</h2>
+<h3 id="method-put">Method: PUT</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/afcea698<span class="hljs-string">-00</span>ea<span class="hljs-string">-4</span>f09<span class="hljs-string">-85</span>f3<span class="hljs-string">-537467</span>fd59c6/apps/8be56c66-e792<span class="hljs-string">-4</span>a37-a04c-eba2c4df4ae1/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>title</td>
+<td>Customer Management updated</td>
+<td>text</td>
+</tr>
+<tr>
+<td>description</td>
+<td>des goes here..</td>
+<td>text</td>
+</tr>
+<tr>
+<td>columns</td>
+<td>[{</td>
+</tr>
+</tbody>
+</table>
+<pre><code><span class="hljs-string">"name"</span>: <span class="hljs-string">"name"</span>,
+<span class="hljs-string">"label"</span>: <span class="hljs-string">"Name"</span>,
+<span class="hljs-string">"type"</span>: <span class="hljs-string">"text"</span>,
+<span class="hljs-string">"required"</span>: <span class="hljs-string">"true"</span>
+</code></pre><p>}, {
+&quot;name&quot;: &quot;state&quot;,
+&quot;label&quot;: &quot;State&quot;,
+&quot;type&quot;: &quot;list&quot;,
+&quot;required&quot;: &quot;true&quot;,
+&quot;choices&quot;: [&quot;new&quot;, &quot;trial&quot;, &quot;active&quot;, &quot;inactive&quot;]
+}, {
+&quot;name&quot;: &quot;priority&quot;,
+&quot;label&quot;: &quot;Priority&quot;,
+&quot;type&quot;: &quot;list&quot;,
+&quot;choices&quot;: [&quot;p1&quot;, &quot;p2&quot;, &quot;p3&quot;, &quot;none&quot;],
+&quot;required&quot;: &quot;true&quot;
+}, {
+&quot;name&quot;: &quot;assignee&quot;,
+&quot;label&quot;: &quot;Assignee&quot;,
+&quot;type&quot;: &quot;user&quot;,
+&quot;required&quot;: &quot;false&quot;
+}]|text|
+|actions|[{&quot;name&quot;: &quot;New&quot;,&quot;slug&quot;: &quot;new&quot;,&quot;order&quot;: &quot;0&quot;,&quot;assigned_user&quot;: &quot;null&quot;
+}, {&quot;name&quot;: &quot;Trial&quot;,&quot;slug&quot;: &quot;trial&quot;,&quot;order&quot;: &quot;1&quot;,&quot;assigned_user&quot;: &quot;null&quot;
+}, {&quot;name&quot;: &quot;Active&quot;,&quot;slug&quot;: &quot;active&quot;,&quot;order&quot;: &quot;2&quot;,&quot;assigned_user&quot;: &quot;null&quot;
+}, {&quot;name&quot;: &quot;InActive&quot;,&quot;slug&quot;: &quot;inactive&quot;,&quot;order&quot;: &quot;3&quot;,&quot;assigned_user&quot;: &quot;null&quot;
+}, {&quot;name&quot;: &quot;In Progress&quot;,&quot;slug&quot;: &quot;in_progress&quot;,&quot;order&quot;: &quot;4&quot;,&quot;assigned_user&quot;: &quot;null&quot;
+}]|text|
+|content_privacy|{&quot;role&quot;: &quot;employee&quot;}|text|
+|custom_privacy|[234]|text|
+|icon|arrows-fullscreen|text|
+|colour|black|text|</p>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td>TOKEN</td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-delete-an-app">End-point: Delete an App</h2>
+<h3 id="method-delete">Method: DELETE</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/afcea698<span class="hljs-string">-00</span>ea<span class="hljs-string">-4</span>f09<span class="hljs-string">-85</span>f3<span class="hljs-string">-537467</span>fd59c6/apps/85002439<span class="hljs-string">-78</span>ed<span class="hljs-string">-4971</span>-a35a-d22931d2c491/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td>BEARER TOKEN</td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-get-table-records-of-the-app">End-point: Get table records of the app</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/afcea698<span class="hljs-string">-00</span>ea<span class="hljs-string">-4</span>f09<span class="hljs-string">-85</span>f3<span class="hljs-string">-537467</span>fd59c6/apps/98c91f32<span class="hljs-string">-7</span>c86<span class="hljs-string">-4934</span>-b310-ffd1ee5e3d37/items/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td>BEARER TOKEN</td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-add-a-record-to-table">End-point: Add a record to table</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/afcea698<span class="hljs-string">-00</span>ea<span class="hljs-string">-4</span>f09<span class="hljs-string">-85</span>f3<span class="hljs-string">-537467</span>fd59c6/apps/98c91f32<span class="hljs-string">-7</span>c86<span class="hljs-string">-4934</span>-b310-ffd1ee5e3d37/items/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>data</td>
+<td>{&quot;name&quot;: &quot;zapier&quot;, &quot;state&quot;: &quot;trial&quot;, &quot;priority&quot;: &quot;p1&quot;}</td>
+<td>text</td>
+</tr>
+<tr>
+<td>action</td>
+<td>{&quot;name&quot;: &quot;new&quot;, &quot;assigned_user&quot;: null}</td>
+<td>text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td>BEARER TOKEN</td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-get-a-table-item-detail">End-point: Get a table item detail</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/afcea698<span class="hljs-string">-00</span>ea<span class="hljs-string">-4</span>f09<span class="hljs-string">-85</span>f3<span class="hljs-string">-537467</span>fd59c6/items/3fb5a20c-e851<span class="hljs-string">-45</span>e3-ba40<span class="hljs-string">-847</span>c32d45e6b/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td>BEARER TOKEN</td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-delete-a-table-item">End-point: Delete a table item</h2>
+<h3 id="method-delete">Method: DELETE</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/networks/afcea698<span class="hljs-string">-00</span>ea<span class="hljs-string">-4</span>f09<span class="hljs-string">-85</span>f3<span class="hljs-string">-537467</span>fd59c6/items/3fb5a20c-e851<span class="hljs-string">-45</span>e3-ba40<span class="hljs-string">-847</span>c32d45e6b/
+</code></pre><h3 id="body-formdata">Body formdata</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h3 id="-authentication-bearer">🔑 Authentication bearer</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+<th>Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>token</td>
+<td>BEARER TOKEN</td>
+<td>string</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h1 id="-collection-bugs">📁 Collection: bugs</h1>
+<h2 id="end-point-purchase-transaction-bug">End-point: purchase/transaction bug</h2>
+<h3 id="method-get">Method: GET</h3>
+<blockquote>
+<pre><code>https://api.peerbie.com/alpha/payments/transactions/?transaction_id=be176dc1<span class="hljs-string">-0</span>ef0<span class="hljs-string">-4131</span><span class="hljs-string">-9332</span><span class="hljs-string">-540</span>a4f1064c9&amp;udid=ef71ec9118a5470eb0d93196d1c535c2&amp;gcmid=null&amp;app_id=f1f72d60<span class="hljs-string">-33</span>d7<span class="hljs-string">-448</span>d-b3a0<span class="hljs-string">-8</span>df514895727&amp;l=en-IN
+</code></pre><h3 id="headers">Headers</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authority</td>
+<td>api.peerbie.com</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept</td>
+<td>application/json, text/plain, <em>/</em></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept-language</td>
+<td>tr,en-US;q=0.9,en;q=0.8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authorization</td>
+<td>Bearer TOKEN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cache-control</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content-type</td>
+<td>application/x-www-form-urlencoded</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>origin</td>
+<td><a href="https://dev.peerbie.com">https://dev.peerbie.com</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pragma</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>referer</td>
+<td><a href="https://dev.peerbie.com/">https://dev.peerbie.com/</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua</td>
+<td>&quot;Chromium&quot;;v=&quot;108&quot;, &quot;Opera&quot;;v=&quot;94&quot;, &quot;Not)A;Brand&quot;;v=&quot;99&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-mobile</td>
+<td>?0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-platform</td>
+<td>&quot;Windows&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-dest</td>
+<td>empty</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-mode</td>
+<td>cors</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-site</td>
+<td>same-site</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user-agent</td>
+<td>Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36 OPR/94.0.0.0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>transaction_id</td>
+<td>be176dc1-0ef0-4131-9332-540a4f1064c9</td>
+</tr>
+<tr>
+<td>udid</td>
+<td>ef71ec9118a5470eb0d93196d1c535c2</td>
+</tr>
+<tr>
+<td>gcmid</td>
+<td>null</td>
+</tr>
+<tr>
+<td>app_id</td>
+<td>f1f72d60-33d7-448d-b3a0-8df514895727</td>
+</tr>
+<tr>
+<td>l</td>
+<td>en-IN</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<h2 id="end-point-user-mute-is-not-working">End-point: user mute is not working</h2>
+<h3 id="method-post">Method: POST</h3>
+<blockquote>
+<pre><code>https:<span class="hljs-regexp">//</span>api.peerbie.com<span class="hljs-regexp">/alpha/u</span>sers<span class="hljs-regexp">/905467226337/mu</span>te<span class="hljs-regexp">/?udid=8af9ffc7b66e44ab8aba26af48ceaa9e&amp;gcmid=null&amp;l=tr-IN</span>
+</code></pre><h3 id="headers">Headers</h3>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authority</td>
+<td>api.peerbie.com</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept</td>
+<td>application/json, text/plain, <em>/</em></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept-language</td>
+<td>tr,en-US;q=0.9,en;q=0.8</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>authorization</td>
+<td>Bearer TOKEN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cache-control</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content-length</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content-type</td>
+<td>application/x-www-form-urlencoded</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>origin</td>
+<td><a href="http://localhost:4200">http://localhost:4200</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pragma</td>
+<td>no-cache</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>referer</td>
+<td><a href="http://localhost:4200/">http://localhost:4200/</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua</td>
+<td>&quot;Chromium&quot;;v=&quot;108&quot;, &quot;Opera&quot;;v=&quot;94&quot;, &quot;Not)A;Brand&quot;;v=&quot;99&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-mobile</td>
+<td>?0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-ch-ua-platform</td>
+<td>&quot;Windows&quot;</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-dest</td>
+<td>empty</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-mode</td>
+<td>cors</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sec-fetch-site</td>
+<td>cross-site</td>
+</tr>
+</tbody>
+</table>
+<h3 id="headers">Headers</h3>
+<table>
+<thead>
+<tr>
+<th>Content-Type</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>user-agent</td>
+<td>Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/108.0.0.0 Safari/537.36 OPR/94.0.0.0</td>
+</tr>
+</tbody>
+</table>
+<h3 id="query-params">Query Params</h3>
+<table>
+<thead>
+<tr>
+<th>Param</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>udid</td>
+<td>8af9ffc7b66e44ab8aba26af48ceaa9e</td>
+</tr>
+<tr>
+<td>gcmid</td>
+<td>null</td>
+</tr>
+<tr>
+<td>l</td>
+<td>tr-IN</td>
+</tr>
+</tbody>
+</table>
+<p>⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃ ⁃</p>
+<hr>
+<p>Powered By: <a href="https://github.com/bautistaj/postman-to-markdown/">postman-to-markdown</a></p>
+</body>
+</html>

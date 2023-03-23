@@ -4,7 +4,7 @@ import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
 from social_django.utils import psa
-from social_core.exceptions import AuthForbidden
+from social_core.exceptions import AuthForbidden, AuthFailed
 
 from django.conf import settings
 from django.contrib import messages
@@ -1384,6 +1384,9 @@ class SocialAppSignupView(BaseView):
             user = request.backend.do_auth(token)
         except AuthForbidden:
             return Response({"error": "Invalid access_token"}, 
+                status=status.HTTP_400_BAD_REQUEST)
+        except AuthFailed:
+            return Response({"error": "Token validation failed"}, 
                 status=status.HTTP_400_BAD_REQUEST)
         if user:
             profile = Profile.objects.get(user=user)

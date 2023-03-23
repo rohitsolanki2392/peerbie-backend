@@ -115,6 +115,7 @@ TEMPLATES = [
 AUTHENTICATION_BACKENDS = [
     'social_core.backends.saml.SAMLAuth',
     'social_core.backends.google.GoogleOAuth2',
+    'social_core.backends.apple.AppleIdAuth',
     'django.contrib.auth.backends.ModelBackend',
     'users.auth.backend.CaseInsensitiveModelBackend',
 ]

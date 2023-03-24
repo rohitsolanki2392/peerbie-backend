@@ -565,6 +565,20 @@ SOCIAL_AUTH_GOOGLE_OAUTH2_PIPELINE = (
     'peerbie.pipeline.save_avatar',
 )
 
+SOCIAL_AUTH_APPLE_ID_PIPELINE = (
+    'social_core.pipeline.social_auth.social_details',
+    'social_core.pipeline.social_auth.social_uid',
+    'social_core.pipeline.social_auth.auth_allowed',
+    'peerbie.pipeline.load_user',
+    'social_core.pipeline.social_auth.associate_by_email',
+    'social_core.pipeline.user.create_user',
+    'social_core.pipeline.social_auth.social_user',
+    'social_core.pipeline.social_auth.associate_user',
+    'social_core.pipeline.social_auth.load_extra_data',
+    'social_core.pipeline.user.user_details',
+    # 'peerbie.pipeline.save_avatar',
+)
+
 
 # SCIM
 

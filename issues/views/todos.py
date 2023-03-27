@@ -1004,7 +1004,7 @@ class ToDoDetailView(ToDoListView):
             if section.project:
                 todo_uids = SectionAttachments.objects.filter(section=section).values_list('todo_id', flat=True).distinct('todo_id')
                 if len(todo_uids) == ToDo.all_objects.filter(uid__in=todo_uids, status=ToDo.Status.CLOSED.value).count():
-                    Post.create_project_post(section.project, section)
+                    Post.create_project_post(section.project, section, len(todo_uids))
                 update_data = {}
                 for todo in ToDo.all_objects.filter(uid__in=todo_uids):
                     todo_user = todo.assignee or todo.user

@@ -536,7 +536,7 @@ class Post(GeoObject, CacheableMixin):
         return post
 
     @classmethod
-    def create_project_post(cls, project, section):
+    def create_project_post(cls, project, section, todo_count=0):
         post = cls(type=cls.Types.POST.value,
                    author=project.user,
                    network=project.network,
@@ -553,6 +553,7 @@ class Post(GeoObject, CacheableMixin):
                    category=Category.objects.get(slug='announcements'))
         post.save()
         post.summarized = post.get_serialized_data
+        post.summarized["section"] = {"name": section.name, "uid": section.uid, "total_tasks": todo_count}
         post.update_related_counts
         post.project_post = True
         post.project = project
@@ -892,6 +893,7 @@ class Post(GeoObject, CacheableMixin):
             'rsvp_maybe_count': self.rsvps.filter(attending=2).count(),
             'rsvp_no_count': self.rsvps.filter(attending=0).count(),
             'rsvp_yes_count': self.rsvps.filter(attending=1).count(),
+            'section': {}
 
         }
         if self.project:
@@ -901,6 +903,7 @@ class Post(GeoObject, CacheableMixin):
     @property
     def update_related_counts(self):
         from issues.models import ToDo
+        from generic.models import Section, SectionAttachments
         counts = {'todolist': {}, 'project': {}}
         # self.modified = self.created
         if self.folder:
@@ -935,11 +938,20 @@ class Post(GeoObject, CacheableMixin):
             counts['project']['total_estimate_time'] = self.project.total_elapsed_time
             counts['project']['total_elapsed_time'] = self.project.total_elapsed_time
             counts['project']['outcome_counts'] = self.project.outcome_counts
+            section_projects = Section.objects.filter(network=self.network, project=self.project)
+            count = 0
+            for section in section_projects:
+                todo_uids = SectionAttachments.objects.filter(section=section).values_list(
+                    'todo_id', flat=True).distinct('todo_id')
+                if len(todo_uids) == ToDo.all_objects.filter(uid__in=todo_uids, status=ToDo.Status.CLOSED.value).count():
+                    count += 1
+            counts['project']['section'] = {"total": section_projects.count(), "closed": count}
         else:
             counts['project']['total_count'] = 0
             counts['project']['section_count'] = 0
             counts['project']['total_estimate_time'] = 0
             counts['project']['total_elapsed_time'] = 0
+            counts['project']['section'] = {"total": 0, "closed": 0}
             counts['project']['outcome_counts'] = {
                 "happy": 0,
                 "sad": 0,

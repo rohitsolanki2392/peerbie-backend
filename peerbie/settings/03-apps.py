@@ -99,3 +99,17 @@ AZURE_CLIENT_SECRET = "SZX7Q~rrrcBvn5rr0WfRkqgPQrZAN1ZokDcfM"
 
 ACS_URL = "https://api.peerbie.com/complete/saml/"
 IDENTITY_URL = "https://my.peerbie.com/network"
+
+
+SOCIAL_AUTH_APPLE_ID_CLIENT = 'com.andone.peerbie.mywork'             # Your client_id com.application.your, aka "Service ID"
+SOCIAL_AUTH_APPLE_ID_TEAM = '83R7B6MEHQ'               # Your Team ID, ie K2232113
+SOCIAL_AUTH_APPLE_ID_KEY = '7WWR2CRMLT'                # Your Key ID, ie Y2P99J3N81K
+SOCIAL_AUTH_APPLE_ID_SECRET = """
+-----BEGIN PRIVATE KEY-----
+MIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQgrkrT9RZV8rX/jaq+
+/Wi56mZW8DSmXImXDcphMEPUVdigCgYIKoZIzj0DAQehRANCAAQx27YpYoXtk2dO
+CYkk9GZNepwT5tRB9yJLY3xs8m1Y+whwKWE7aeSHf4twdSrhLlToCL1CiF+YC5zQ
+sCmyv7Gk
+-----END PRIVATE KEY-----"""
+SOCIAL_AUTH_APPLE_ID_SCOPE = ['email', 'name']
+SOCIAL_AUTH_APPLE_ID_EMAIL_AS_USERNAME = True   # If you want to use email as username

@@ -4,7 +4,7 @@ import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
 from social_django.utils import psa
-from social_core.exceptions import AuthForbidden, AuthFailed
+from social_core.exceptions import AuthForbidden, AuthFailed, AuthAlreadyAssociated
 
 from django.conf import settings
 from django.contrib import messages
@@ -1388,6 +1388,9 @@ class SocialAppSignupView(BaseView):
         except AuthFailed:
             return Response({"error": "Token validation failed"}, 
                 status=status.HTTP_400_BAD_REQUEST)
+        except AuthAlreadyAssociated:
+            return Response({"error": "This account is already in use"},
+                            status=status.HTTP_400_BAD_REQUEST)
         if user:
             profile = Profile.objects.get(user=user)
             refresh = RefreshToken.for_user(user)

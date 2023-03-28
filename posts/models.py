@@ -553,7 +553,7 @@ class Post(GeoObject, CacheableMixin):
                    category=Category.objects.get(slug='announcements'))
         post.save()
         post.summarized = post.get_serialized_data
-        post.summarized["section"] = {"name": section.name, "uid": section.uid, "total_tasks": todo_count}
+        post.summarized["section"] = {"name": section.name, "uid": str(section.uid), "total_tasks": todo_count}
         post.update_related_counts
         post.project_post = True
         post.project = project

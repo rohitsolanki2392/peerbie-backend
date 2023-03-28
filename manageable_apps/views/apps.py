@@ -153,6 +153,7 @@ class AppDetailView(AppsListView):
         if form.is_valid():
             app = form.save()
             app.save()
+            app.delete_from_cache()
             serializer = AppSerializer(app)
             return Response(serializer.data, status=status.HTTP_200_OK)
         raise ErrorBadRequest()

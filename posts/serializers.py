@@ -84,6 +84,7 @@ class PostSerializer(BaseModelSerializer):
             if 'project' in data:
                 data['project'].update(project)
         data.update(obj.summarized.get('counts', {}))
+        data["section"] = obj.summarized.get('section', {})
         if not data.get('attachment_details'):
             data['attachment_details'] = obj.attachment_details
         return data

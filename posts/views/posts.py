@@ -675,7 +675,10 @@ class PostDetailView(PostViewBase):
                     old_post.delete_from_cache()
             post.delete_from_cache()
             post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
+            section = post.summarized.get("section", {})
             post.summarized = post.get_serialized_data
+            if section:
+                post.summarized["section"] = section
             post.update_related_counts
             post.save()
             serializer = PostSerializer(instance=post)
@@ -1074,7 +1077,10 @@ class PostForNetworkView(PostListView):
                 if PostAttachment.objects.filter(post=post).exists():
                     inappnotification_type = InAppNotificationType.objects.get(slug='post-attachment')
                     post.create_inappnotifications(self.user, inappnotification_type)
+                section = post.summarized.get("section", {})
                 post.summarized = post.get_serialized_data
+                if section:
+                    post.summarized["section"] = section
                 post.update_related_counts
                 post.save()
                 network = network or post.network

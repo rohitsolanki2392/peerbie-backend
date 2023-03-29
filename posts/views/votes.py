@@ -61,7 +61,10 @@ class VoteForPostListView(BaseView):
                 choice.save()
                 inappnotification_type = InAppNotificationType.objects.get(slug='question-vote')
                 post.create_inappnotifications(self.user, inappnotification_type)
+                section = post.summarized.get("section", {})
                 post.summarized = post.get_serialized_data
+                if section:
+                    post.summarized["section"] = section
                 post.update_related_counts
                 post.save()
                 post.delete_from_cache()

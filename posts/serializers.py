@@ -2,7 +2,7 @@ from django.utils.translation import ugettext as _
 from django.db.models import Sum
 
 from posts.models import Post, Vote, PostAttachment
-from generic.models import Welcome, Reminder, Like
+from generic.models import Welcome, Reminder, Like, Section
 from utils.cache.utils import cached
 from network_settings.models import Role, Department
 from geo.models import City
@@ -84,6 +84,12 @@ class PostSerializer(BaseModelSerializer):
             project = obj.summarized['counts'].pop('project')
             if 'project' in data:
                 data['project'].update(project)
+            count = 0
+            section_projects = Section.objects.filter(network=obj.network, project=obj.project)
+            for section in section_projects:
+                if section.todos.count() == section.todos.filter(status=ToDo.Status.CLOSED.value).count():
+                    count += 1
+            data['project']['section'] = {"total": section_projects.count(), "closed": count}
         data.update(obj.summarized.get('counts', {}))
         if obj.section:
             data["section"] = {

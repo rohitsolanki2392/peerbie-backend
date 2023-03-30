@@ -2014,7 +2014,7 @@ class Section(models.Model, CacheableMixin):
     @property
     def todos(self):
         todo_uids = SectionAttachments.objects.filter(section=self, todo__isnull=False).values_list("todo_id", flat=True)
-        return ToDo.objects.filter(uid__in=todo_uids)
+        return ToDo.all_objects.filter(uid__in=todo_uids)
 
 
 class SectionAttachments(models.Model):

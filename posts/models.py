@@ -944,9 +944,7 @@ class Post(GeoObject, CacheableMixin):
             section_projects = Section.objects.filter(network=self.network, project=self.project)
             count = 0
             for section in section_projects:
-                todo_uids = SectionAttachments.objects.filter(section=section).values_list(
-                    'todo_id', flat=True).distinct('todo_id')
-                if len(todo_uids) == ToDo.all_objects.filter(uid__in=todo_uids, status=ToDo.Status.CLOSED.value).count():
+                if section.todos.count() == section.todos.filter(status=ToDo.Status.CLOSED.value).count():
                     count += 1
             counts['project']['section'] = {"total": section_projects.count(), "closed": count}
         else:

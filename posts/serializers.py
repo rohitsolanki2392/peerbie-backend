@@ -8,6 +8,7 @@ from network_settings.models import Role, Department
 from geo.models import City
 from users.models import get_user_full_name
 from api.serializers import BaseModelSerializer
+from issues.models import ToDo
 
 
 class CategorySerializer(BaseModelSerializer):
@@ -84,7 +85,13 @@ class PostSerializer(BaseModelSerializer):
             if 'project' in data:
                 data['project'].update(project)
         data.update(obj.summarized.get('counts', {}))
-        data["section"] = obj.summarized.get('section', {})
+        if obj.section:
+            data["section"] = {
+                "uid": obj.section.uid,
+                "name": obj.section.name,
+                "closed": obj.section.todos.filter(status=ToDo.Status.CLOSED.value).count(),
+                "total": obj.section.todos.count()
+            }
         if not data.get('attachment_details'):
             data['attachment_details'] = obj.attachment_details
         return data

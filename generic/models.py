@@ -2011,6 +2011,11 @@ class Section(models.Model, CacheableMixin):
     def todolist_count(self):
         return SectionAttachments.objects.filter(section=self, todolist__isnull=False).count()
 
+    @property
+    def todos(self):
+        todo_uids = SectionAttachments.objects.filter(section=self, todo__isnull=False).values_list("todo_id", flat=True)
+        return ToDo.objects.filter(uid__in=todo_uids)
+
 
 class SectionAttachments(models.Model):
     network = models.ForeignKey(Network, on_delete=models.CASCADE)

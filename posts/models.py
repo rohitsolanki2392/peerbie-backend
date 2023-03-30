@@ -291,6 +291,7 @@ class Post(GeoObject, CacheableMixin):
 
     project_post = models.BooleanField(default=False, null=True, blank=True)
     project = models.ForeignKey('issues.Project', null=True, blank=True, on_delete=models.CASCADE)
+    section = models.ForeignKey('generic.Section', null=True, blank=True, on_delete=models.CASCADE)
 
     class Meta:
         indexes = [models.Index(fields=['network'])]
@@ -550,10 +551,12 @@ class Post(GeoObject, CacheableMixin):
                        "section": section.name, "project": project.name},
                    content_privacy=project.content_privacy,
                    custom_privacy=project.custom_privacy,
-                   category=Category.objects.get(slug='announcements'))
+                   category=Category.objects.get(slug='announcements'),
+                   section=section,
+                   )
         post.save()
         post.summarized = post.get_serialized_data
-        post.summarized["section"] = {"name": section.name, "uid": str(section.uid), "total_tasks": todo_count}
+        # post.summarized["section"] = {"name": section.name, "uid": str(section.uid), "total_tasks": todo_count}
         post.update_related_counts
         post.project_post = True
         post.project = project

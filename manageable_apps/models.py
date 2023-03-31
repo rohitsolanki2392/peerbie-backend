@@ -75,6 +75,7 @@ class CustomApp(ManagementBase):
     )
     management = models.ForeignKey("Management", on_delete=models.CASCADE, null=True, blank=True)
     actions = ArrayField(JSONField(), null=True, blank=True)
+    states = ArrayField(JSONField(), null=True, blank=True)
     channel = models.ForeignKey(
         Channel, null=True, blank=True, on_delete=models.CASCADE
     )

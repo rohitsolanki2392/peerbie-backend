@@ -265,6 +265,9 @@ class ToDoListView(BaseView):
             #     Q(repeat_cycle=ToDo.RepeatCycles.MONTHLY.value, created__date__lt=end_of_month) |
             #     Q(repeat_cycle=ToDo.RepeatCycles.ONE_OFF.value, one_off__date__lt=today))
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__lt=today))
+        if 'upcoming' in params:
+            today = date.today()
+            filter_conditions.append(Q(status=ToDo.Status.OPEN.value) & Q(to_time__date__gt=today))
 
         if 'open' in params:
             filter_conditions.append(Q(status=ToDo.Status.OPEN.value) |

@@ -302,14 +302,14 @@ class ToDoListView(BaseView):
             created_date = dparser.parse(params.get('date'), fuzzy=True).date()
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
-            queryset = queryset.distinct().order_by('to_time')
+            queryset = queryset.distinct().order_by('start_time')
             return queryset
 
         if 'this_week' in params:
             created_date = date.today()
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
-            queryset = queryset.distinct().order_by('to_time')
+            queryset = queryset.distinct().order_by('start_time')
             return queryset
 
         if 'next_week' in params:
@@ -317,7 +317,7 @@ class ToDoListView(BaseView):
             created_date = today + timedelta(7 - today.isoweekday())
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
             queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
-            queryset = queryset.distinct().order_by('to_time')
+            queryset = queryset.distinct().order_by('start_time')
 
             return queryset
         if 'closed' in params:
@@ -382,7 +382,7 @@ class ToDoListView(BaseView):
             sorting = True
             queryset = queryset.order_by('status')
         if not sorting:
-            queryset = queryset.distinct().order_by('to_time')
+            queryset = queryset.distinct().order_by('start_time')
         return queryset
 
     def post(self, request, todolist_uid):

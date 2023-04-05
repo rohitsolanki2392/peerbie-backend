@@ -2422,6 +2422,7 @@ class Checkin(models.Model):
                     return _("%(user)s and %(count)s others checked in here") %\
                         {'user': username, 'count': checkins.count() - 1}
         else:
+            user = checkins.first().user
             if checkins.count() == 1:
                 username = checkins.first().user.profile.get_full_name if user and user.profile else 'Unknown'
                 return _("%(user)s checked in here") % {'user': username}

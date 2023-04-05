@@ -129,12 +129,6 @@ class CheckinSerializer(BaseModelSerializer):
 
 class LocationSerializer(BaseModelSerializer):
 
-    def __init__(self, *args, **kwargs):
-        self.network = kwargs.pop('network', None)
-        self.point = kwargs.pop('point', None)
-        self.user = kwargs.pop('user', None)
-        super(LocationSerializer, self).__init__(*args, **kwargs)
-
     @cached(timeout=600)
     def _summarized(self, obj):
         data = {
@@ -185,7 +179,7 @@ class LocationSerializer(BaseModelSerializer):
 
     def get_reviews(self, obj):
         if self.user:
-            network_uids = Member.objects.filter(user=self.user).values_list('network_id', flat=True)
+            network_uids = Member.objects.filter(user=self.user, network=self.network).values_list('network_id', flat=True)
             return CheckinSerializer(
                 Checkin.objects.filter(
                     location=obj,

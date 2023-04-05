@@ -1126,8 +1126,10 @@ class ToDoForUserListView(ToDoListView):
             uids = chain(parent_uids, queryset.values_list('uid', flat=True))
             queryset = ToDo.objects.filter(network=network, uid__in=uids)
             queryset = queryset.distinct()
-            if 'date' in params:
-                queryset = queryset.order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
+
+            # if 'date' in params:
+            #     queryset = queryset.order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
+        queryset = queryset.order_by('start_time')
 
         queryset = queryset.annotate_for_user(user)
         return self.paginate(queryset)

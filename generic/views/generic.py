@@ -452,7 +452,7 @@ class GenericDetailView(BaseView):
 
         if isinstance(gen.content, Post):
             gen.content.delete_from_cache()
-        if hasattr(gen, 'post'):
+        if hasattr(gen, 'post') and gen.post:
             gen.post.delete_from_cache()
 
         # Delete and send the signal to any listeners out there

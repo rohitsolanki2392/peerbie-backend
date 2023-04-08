@@ -42,7 +42,11 @@ class AppSerializer(BaseModelSerializer):
             "actions": obj.actions,
             "created": obj.created,
             "colour": obj.colour,
-            "icon": obj.icon
+            'custom_privacy': obj.formatted_custom_privacy,
+            'content_privacy': obj.content_privacy,
+            "icon": obj.icon,
+            "assignee": self.get_assignee(obj),
+
         }
         return data
 
@@ -53,6 +57,12 @@ class AppSerializer(BaseModelSerializer):
     @cached
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network, user=obj.user).data
+
+    @cached
+    def get_assignee(self, obj):
+        if obj.assignee:
+            return UserSerializer(obj.assignee, network=self.network, user=obj.user).data
+        return {}
 
 
 class TableItemSerializer(BaseModelSerializer):

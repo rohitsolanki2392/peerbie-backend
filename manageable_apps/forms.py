@@ -156,12 +156,19 @@ class AppForm(forms.ModelForm):
         # Pre-load cleaned data from initial, then get the new values
         cleaned_data = super(AppForm, self).clean()
         assignee = cleaned_data.get("assignee")
-        if assignee and not User.objects.filter(username=assignee).exists():
-            raise ValidationError(
-                "Invalid username sent."
-            )
-        elif assignee:
+        user = cleaned_data.get("user")
+        if assignee:
+            if not User.objects.filter(username=assignee).exists():
+                raise ValidationError(
+                    "Invalid assignee sent."
+                )
             cleaned_data["assignee"] = User.objects.get(username=assignee)
+        if user:
+            if not User.objects.filter(username=user).exists():
+                raise ValidationError(
+                    "Invalid username sent."
+                )
+            cleaned_data["user"] = User.objects.get(username=user)
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data

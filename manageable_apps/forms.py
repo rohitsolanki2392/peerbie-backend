@@ -1,6 +1,8 @@
 from django import forms
 from manageable_apps.models import Management, CustomApp, TableItem
 from django.contrib.postgres.forms import SimpleArrayField, JSONField
+from django.core.exceptions import ValidationError
+from django.contrib.auth.models import User
 
 
 class ManagementForm(forms.Form):
@@ -108,15 +110,7 @@ class AppForm(forms.ModelForm):
     icon = forms.CharField(required=False)
     colour = forms.CharField(required=False)
 
-    # FIELD_NAME_MAP = {
-    #     "network_id": "network",
-    #     "user_id": "user",
-    #     "assignee_id": "assignee",
-    #     "title": "title",
-    #     "description": "description",
-    #     "management_id": "management",
-    #     "parent_id": "parent",
-    # }
+
 
     class Meta:
         model = CustomApp
@@ -161,12 +155,17 @@ class AppForm(forms.ModelForm):
         """
         # Pre-load cleaned data from initial, then get the new values
         cleaned_data = super(AppForm, self).clean()
-
+        assignee = cleaned_data.get("assignee")
+        if assignee and not User.objects.filter(username=assignee).exists():
+            raise ValidationError(
+                "Invalid username sent."
+            )
+        elif assignee:
+            cleaned_data["assignee"] = User.objects.get(username=assignee)
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data
 
-    # def copy_values(self, member):
     #     """
     #     Iterate over all the fields and decide what to copy from where
     #     """

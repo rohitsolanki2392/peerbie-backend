@@ -432,8 +432,13 @@ class UserMuteView(BaseView):
     def get(self, request, username, format=None):
         """Get the user's details"""
         user = get_object_or_404(User.objects.only('id'), username=username)
-        queryset = UserNotification.objects.filter(user=user).select_related('user', 'user__profile')
+        network_uid = request.POST.get('network_uid', None)
 
+        queryset = UserNotification.objects.filter(user=user).select_related('user', 'user__profile')
+        if network_uid:
+            network = Network.objects.filter(uid=network_uid).first()
+            if network:
+                queryset = queryset.filter(network=network)
         return self.paginate(queryset)
 
     def post(self, request, username):

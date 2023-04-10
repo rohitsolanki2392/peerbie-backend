@@ -444,40 +444,13 @@ class UserMuteView(BaseView):
             raise ErrorPermissions()
         # Change user network mute settings
         network_uid = request.POST.get('network_uid', None)
-        # mute a specific content or user
-        # content_uid = data.get('contentUid', None)
-        # content_type = data.get('contentType', None)
-        user_id = request.POST.get('user_id', None)
-        # mute_id = data.get("muteUid", None)
+        if not network_uid:
+            raise ErrorBadRequest("Please send network_uid")
+        network = get_object_or_404(Network, pk=network_uid)
 
-        # if mute_id:
-        #     if UserNotification.objects.filter(uid=mute_id).exists():
-        #         UserNotification.objects.get(uid=mute_id).delete()
-        #         return Created({'success': 'Successfully unmuted'})
-        #     else:
-        #         return ErrorNotFound()
-        user_notification = None
-        muted_user = User.objects.filter(username=user_id).first() or User.objects.filter(pk=user_id).first()
-        if user_id and not muted_user:
-            return ErrorBadRequest(_("UserId is not valid"))
-        if network_uid is not None and muted_user:
-            network_ids = [uid.strip() for uid in network_uid.split("|")]
-            for network in Network.objects.filter(uid__in=network_ids):
-
-                if Member.objects.filter(user=user, network=network).exists():
-                    # if content_type and content_uid:
-                    #     user_notification = UserNotification.objects.get_or_create(
-                    #         user=user, content_type=ContentType.objects.get(model=Member),
-                    #         content_uid=content_uid, network=network)[0]
-                    if user_id:
-                        user_notification = UserNotification.objects.get_or_create(
-                            user=user, muted_user=muted_user, network=network)[0]
-                    else:
-                        raise ErrorBadRequest(_("Invalid Request"))
+        user_notification = UserNotification.objects.filter(user=user, network=network).first()
         if not user_notification:
-            user_notification = UserNotification.objects.filter(user=user).first()
-        if not user_notification:
-            user_notification = UserNotification.objects.create(user=user)
+            user_notification = UserNotification.objects.create(user=user, network=network)
         mute_period = self.data.get('mute_period')
         if mute_period:
             user_notification.mute_period = UserNotification.MutePeriod.from_slug(mute_period)

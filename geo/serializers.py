@@ -152,3 +152,18 @@ class LocaleSerializer(BaseModelSerializer):
             "support": obj.support,
             "closest": obj.closest_id,
         }
+
+
+class TimezoneSerializer(BaseModelSerializer):
+
+    def _summarized(self, obj):
+        data = self._simplified(obj)
+        return data
+
+    @cached
+    def _simplified(self, obj):
+        return {
+            "id": obj.id,
+            "name": obj.name,
+            "offset": obj.offset,
+        }

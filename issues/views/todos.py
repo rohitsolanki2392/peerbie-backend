@@ -1855,5 +1855,66 @@ class ToDoSubTasksReOrderView(BaseView):
         target_task.order = replace_order
         target_task.save()
 
-
         return Response(status=status.HTTP_200_OK)
+
+
+class ToDoForTeamsListView(ToDoListView):
+    """
+    Lists all the todos associated with the user.
+
+    url: alpha/managers/<member_uid>/team_todos/
+
+    form: folders.forms.FolderForm
+
+    """
+
+    serializer_class = ToDoSerializer
+
+    def get(self, request, manager_uid):
+        member = get_object_or_404(Member, pk=manager_uid)
+        params = self.request.GET
+        query = params.get('query', '')
+        if query and len(query) < 3:
+            return self.paginate(ToDo.objects.none())
+        user_ids = Member.objects.filter(network=member.network, manager=member).values_list("user_id", flat=True)
+        users = User.objects.filter(id__in=user_ids)
+
+        # todolists = None
+        network = member.network
+        three_months = datetime.now() - timedelta(days=90)
+        if 'assigned_to' not in params:
+            queryset = ToDo.objects.filter(
+                network=network, created__gte=three_months).filter(
+                Q(folder__archived=False) | Q(folder__isnull=True)).filter(
+                Q(user__in=users) | Q(assignee__in=users)).exclude(
+                ~Q(assignee__in=users) & Q(assignee__isnull=False))
+        else:
+            queryset = ToDo.objects.filter(
+                network=network, created__gte=three_months).filter(
+                Q(folder__archived=False) | Q(folder__isnull=True)).filter(
+                Q(user__in=users) | Q(assignee__in=users))
+        # channel_uid = params.get("channel", None)
+
+        # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
+        if 'role' in params:
+            search_pattern = '"role": "%s"' % (params['role'])
+            queryset = queryset.filter(content_privacy__icontains=search_pattern)
+
+        queryset = queryset.distinct()
+        queryset = self.filter_results(queryset=queryset)
+
+        if 'assigned' in params:
+            sub_tasks = ToDo.sub_tasks.filter(
+                assignee__in=users, network=network, created__gte=three_months)
+            sub_tasks = self.filter_results(queryset=sub_tasks)
+            parent_uids = sub_tasks.values_list('content_uid', flat=True)
+            uids = chain(parent_uids, queryset.values_list('uid', flat=True))
+            queryset = ToDo.objects.filter(network=network, uid__in=uids)
+            queryset = queryset.distinct()
+
+            # if 'date' in params:
+            #     queryset = queryset.order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
+        queryset = queryset.order_by('start_time', 'to_time')
+
+        queryset = queryset.annotate_for_user(self.user)
+        return self.paginate(queryset)

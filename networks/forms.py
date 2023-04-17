@@ -135,6 +135,9 @@ class NetworkForm(forms.Form):
         cleaned_data = super(NetworkForm, self).clean()
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
+        timezone = cleaned_data.get("timezone")
+        if timezone and not Timezone.objects.filter(name=timezone).exists():
+            raise forms.ValidationError("Invalid timezone sent")
         return cleaned_data
 
     # def parse_address(self, network):

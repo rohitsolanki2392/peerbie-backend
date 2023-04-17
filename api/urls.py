@@ -29,7 +29,7 @@ from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, Pee
 from users.views.sso import SPoAuthView, GetSSOUrlView
 from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView, PatnerStackSignUpView
 from issues.views.projects import SectionProjectListView
-from issues.views.todos import ToDoCountForDatesView
+from issues.views.todos import ToDoCountForDatesView, ToDoForTeamsListView
 from users.views.zapier import ZapierSubscriptionCreateView, ZapierSubscriptionDetailView
 from manageable_apps.views.templates import CustomFlowTemplates
 
@@ -133,6 +133,8 @@ urlpatterns = [
     path('comments/<uuid:comment_uid>/views/', ViewForCommentListView.as_view(), name='comment-views'),
 
     path('comments/<uuid:comment_uid>/children/', CommentChildrenListView.as_view(), name='comment-child-view'),
+
+    path('managers/<uuid:manager_uid>/team_todos/', ToDoForTeamsListView.as_view(), name='team-todos'),
 
     # sso oauth
     path('oauth/', SPoAuthView.as_view(), name='user-oauth'),

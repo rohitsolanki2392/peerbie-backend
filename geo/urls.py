@@ -2,7 +2,7 @@ from django.urls import path
 
 from geo.views import CityListView, CityDetailView, CountryListView, CountryDetailView, CountrySupportedLangaugesView,\
     CountryNeighbourhood, StateNeighbourhood, CityNeighbourhood, CityCreateView, remove_neighbourhood,\
-    add_neighbourhood, NeighbourhoodListView, fetch_cities_openstreet
+    add_neighbourhood, NeighbourhoodListView, fetch_cities_openstreet, TimezoneListView
 
 urlpatterns = [
     path('cities/', CityListView.as_view(), name='geo-cities-root'),
@@ -27,5 +27,6 @@ urlpatterns = [
          CityNeighbourhood.as_view(), name='city-neighbourhood'),
     path('neighbourhood/countries/<uuid:country_uid>/states/<uuid:state_uid>/cities/<uuid:city_uid>/neighbourhoods/add/',
          CityCreateView.as_view(), name='add-city-neighbourhood'),
+    path('cities/', TimezoneListView.as_view(), name='geo-timezones'),
 
 ]

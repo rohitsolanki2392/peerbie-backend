@@ -22,9 +22,9 @@ from rest_framework import status
 from geo.forms import CityForm
 from geo.get_neighbourhood import get_nearby_cities, get_state_cities
 
-from geo.models import City, Country, GeoDataSource, Locale, State
+from geo.models import City, Country, GeoDataSource, Locale, State, Timezone
 
-from geo.serializers import CountrySerializer, CitySerializer, LocaleSerializer
+from geo.serializers import CountrySerializer, CitySerializer, LocaleSerializer, TimezoneSerializer
 
 
 class ParseError(Exception):
@@ -501,3 +501,16 @@ class NeighbourhoodListView(BaseView):
             return self.paginate(result)
         except ParseError as e:
             raise ErrorBadRequest(e.message)
+
+
+class TimezoneListView(BaseView):
+    """
+    Reterives the supported languages for country with the given country code.
+
+    url: alpha/geo/timezones/
+    """
+    serializer_class = TimezoneSerializer
+
+    def get(self, request):
+        queryset = Timezone.objects.all().order_by("name")
+        return self.paginate(queryset)

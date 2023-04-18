@@ -565,6 +565,7 @@ class NetworkDetailView(BaseView):
                 result['membership'] = {
                     'uid': str(member.uid), 'state': member.state,
                     'memberType': member_type,
+                    'is_manager':  member.is_manager,
                     'userItems': {
                         "tasksExists": bool(member.tasksExists),
                         "issuesExists": bool(member.issuesExists),

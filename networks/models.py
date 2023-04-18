@@ -777,6 +777,10 @@ class Member(models.Model, CacheableMixin):
         return city
 
     @property
+    def is_manager(self):
+        return Member.objects.filter(manager=self).exists()
+
+    @property
     def volunteer_network_name(self):
         return self.volunteer_network.name if self.volunteer_network_id else None
 

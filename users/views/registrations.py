@@ -1,7 +1,9 @@
 import re
 import logging
+import time
+import jwt
 from random import randint
-from datetime import datetime
+from datetime import datetime, timedelta
 import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
@@ -9,9 +11,17 @@ from rest_framework.schemas import ManualSchema
 # from django.contrib.auth.forms import UserCreationForm
 # from django.contrib.auth.password_validation import validate_password
 from coreapi import Field
+
+from django.views.generic import View as GenericView
+from django.views.decorators.csrf import csrf_exempt
+from django.utils.decorators import method_decorator
+
 from django.core.mail import EmailMessage
+from django.template.loader import get_template
 
 from django.utils.translation import ugettext as _
+from django.utils import translation
+from django.shortcuts import render
 from django.contrib.auth.models import User
 from django.db.models import Q
 from django.conf import settings
@@ -25,7 +35,7 @@ from api.views import BaseView
 from api.exceptions import ErrorBadRequest
 from geo.models import Locale, City, Country
 from users.forms import UserSignupForm
-from users.models import Profile, ContactInformation, PartnerStackProfile
+from users.models import Profile, ContactInformation, PartnerStackProfile, EmailValidation
 from generic.models import Invite
 from notifications.models import InAppNotificationType
 
@@ -363,27 +373,45 @@ class PreSignUpView(BaseView):
                 raise ErrorBadRequest(_("Please provide a valid email adddress. (validation failed)"))
             if User.objects.filter(Q(username=email) | Q(email=email)).exists():
                 raise ErrorBadRequest(_("User with email already exists"))
-            verification_code = str(randint(100000, 999999))
             from django.utils.safestring import mark_safe
             language = self.data.get('l')
+            if language:
+                translation.activate(language)
             if language and 'tr' in language:
                 peerbie_url = 'https://tr.peerbie.com/'
             else:
                 peerbie_url = '"https://peerbie.com/'
+            token = jwt.encode(payload={"email": email, "time": str(time.time())},
+                               key=settings.HASH_SECRET_KEY, algorithm="HS256")
+            EmailValidation.objects.create(email=email, token=token)
+            verify_link = \
+                "https://api.peerbie.com/alpha/email_verify/?token=%s" % token
+
+            from django.utils.safestring import mark_safe
+
             context = {
-                'email': email,
                 'subject': _('Membership, email verification'),
-                'confirm_text': _("Please confirm your email address."),
+                'full_name': _("Hello,"),
+                'welcome_to': _("Welcome to PeerBie"),
+                'recieved_request': _("We received your request to join PeerBie "),
+                'confirm_text': _("Please confirm your email address by clicking on the button below"),
+                'confirm': _("Click here to confirm"),
                 'thanks': _("- Thanks"),
-                'verification_code': verification_code,
                 'find_more': _("By the way if you're wondering where you can find more of this"),
                 'visit': mark_safe(_("visit %(peerbie_url)s ") % {'peerbie_url': ''}),
                 'peerbie_url': peerbie_url,
+                'verification_link': verify_link,
                 'footer': _("Sent by Peerbie app %(email)s ") % {'email': 'hello@peerbie.com'},
             }
-            result = send_verification_email(context, email)
-            return Response({'status': result['status'], 'verificationCode': '%s' % str(verification_code),
-                             'validatePeriod': 15, 'message': result['message']})
+
+            from_email = 'no-reply@peerbie.com'
+
+            message = get_template('email/email_verification.html').render(context)
+            msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
+            msg.content_subtype = 'html'
+            msg.send()
+
+            return Response({'status': "sucess", 'validatePeriod': 15, 'message': "Email Sent successfully"})
 
 
 class CheckUserView(BaseView):
@@ -528,3 +556,49 @@ class PatnerStackSignUpView(BaseView):
         # msg.content_subtype = 'html'
         msg.send()
         return Response({'status': 'success'})
+
+
+class EmailVerification(GenericView):
+    initial = {'key': 'value'}
+    template_name = 'email_verification.html'
+
+    @method_decorator(csrf_exempt)
+    def dispatch(self, request, *args, **kwargs):
+        lang = request.GET.get('l') or request.POST.get('l')
+        if lang:
+            translation.activate(lang)
+        return super(EmailVerification, self).dispatch(request, *args, **kwargs)
+
+    def get(self, request, *args, **kwargs):
+        token = request.GET.get('token')
+        if not token:
+            result = {'success': True, 'message': "Please send a valid token",
+                    'verified': False}
+            return render(request, self.template_name, result)
+        decoded_data = jwt.decode(jwt=token,
+                                  key=settings.HASH_SECRET_KEY,
+                                  algorithms=["HS256"])
+        email = decoded_data.get("email")
+        token_time = decoded_data.get("time")
+        token_time = datetime.fromtimestamp(float(token_time))
+        verified = False
+        message = _("Sorry Invalid link.")
+        success = False
+        if token_time > datetime.now() + timedelta(minutes=15):
+            message = _("Sorry, Verification link expired")
+            success = False
+        if EmailValidation.objects.filter(email=email, token=token).exists():
+            user = User.objects.filter(username=email).first()
+            if user and user.profile:
+                user.profile.email_verified = True
+                user.profile.save()
+                message = _("Your email is successfully verified.")
+                success = True
+                verified = True
+            else:
+                success = True
+                message = _("No such user found. Please try sign up again.")
+        result = {'success': success, 'message': message,
+                  'verified': verified}
+        return render(request, self.template_name, result)
+

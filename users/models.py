@@ -1058,6 +1058,14 @@ class ZapierSubscription(models.Model):
         for subscription in ZapierSubscription.objects.filter(reduce(lambda a, b: a & b, filter_conditions)):
             requests.post(subscription.url, data)
 
+
+class EmailValidation(models.Model):
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    token = models.CharField(max_length=100)
+    email = models.EmailField()
+
+
+
 # Signal handling
 def create_profile(sender, instance, created, raw, **kwargs):
     """Fleshes out the profile for the newly created user"""

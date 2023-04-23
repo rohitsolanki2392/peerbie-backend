@@ -27,7 +27,8 @@ from issues.views.todos import ToDoListView, SectionToDosListView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
     set_password_custom, PeerBiePasswordResetConfirmView, PeerBieEmailConfirmView
 from users.views.sso import SPoAuthView, GetSSOUrlView
-from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView, PatnerStackSignUpView
+from users.views.registrations import PreSignUpView, RegistrationView, CheckUserView, PatnerStackSignUpView,\
+    EmailVerification
 from issues.views.projects import SectionProjectListView
 from issues.views.todos import ToDoCountForDatesView, ToDoForTeamsListView
 from users.views.zapier import ZapierSubscriptionCreateView, ZapierSubscriptionDetailView
@@ -68,6 +69,8 @@ urlpatterns = [
     path('roles/<str:slug>/', RoleDetailView.as_view(), name='role-details'),
     path('membership_verification/', MembershipVerification.as_view(), name='membership-verification'),
     path('memberships/<uuid:membership_uid>/', MembershipReVerification.as_view(), name='membership-re-verification'),
+
+    path('email_verify/', EmailVerification.as_view(), name='email-verification'),
 
     # path('contacts/<uuid:contact_uid>/', ContactsDetailView.as_view(), name='contact-detail'),
 

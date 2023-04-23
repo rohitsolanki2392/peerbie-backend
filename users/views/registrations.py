@@ -412,7 +412,9 @@ class PreSignUpView(BaseView):
                 msg.content_subtype = 'html'
                 msg.send()
 
-            return Response({'status': "sucess", 'validatePeriod': 15, 'message': "Email Sent successfully"})
+            return Response({'status': "Success", 'verificationCode': '000000',
+                             'validatePeriod': 15, 'message': "Email Sent successfully"})
+            # return Response({'status': "sucess", 'validatePeriod': 15, 'message': "Email Sent successfully"})
 
 
 class CheckUserView(BaseView):

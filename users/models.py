@@ -1061,7 +1061,7 @@ class ZapierSubscription(models.Model):
 
 class EmailValidation(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    token = models.CharField(max_length=100)
+    token = models.CharField(max_length=300)
     email = models.EmailField()
 
 

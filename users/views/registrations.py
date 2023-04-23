@@ -383,33 +383,34 @@ class PreSignUpView(BaseView):
                 peerbie_url = '"https://peerbie.com/'
             token = jwt.encode(payload={"email": email, "time": str(time.time())},
                                key=settings.HASH_SECRET_KEY, algorithm="HS256")
-            EmailValidation.objects.create(email=email, token=token)
-            verify_link = \
-                "https://api.peerbie.com/alpha/email_verify/?token=%s" % token
+            if not EmailValidation.objects.filter(email=email, email_verified=True).exists():
+                EmailValidation.objects.create(email=email, token=token)
+                verify_link = \
+                    "https://api.peerbie.com/alpha/email_verify/?token=%s" % token
 
-            from django.utils.safestring import mark_safe
+                from django.utils.safestring import mark_safe
 
-            context = {
-                'subject': _('Membership, email verification'),
-                'full_name': _("Hello,"),
-                'welcome_to': _("Welcome to PeerBie"),
-                'recieved_request': _("We received your request to join PeerBie "),
-                'confirm_text': _("Please confirm your email address by clicking on the button below"),
-                'confirm': _("Click here to confirm"),
-                'thanks': _("- Thanks"),
-                'find_more': _("By the way if you're wondering where you can find more of this"),
-                'visit': mark_safe(_("visit %(peerbie_url)s ") % {'peerbie_url': ''}),
-                'peerbie_url': peerbie_url,
-                'verification_link': verify_link,
-                'footer': _("Sent by Peerbie app %(email)s ") % {'email': 'hello@peerbie.com'},
-            }
+                context = {
+                    'subject': _('Membership, email verification'),
+                    'full_name': _("Hello,"),
+                    'welcome_to': _("Welcome to PeerBie"),
+                    'recieved_request': _("We received your request to join PeerBie "),
+                    'confirm_text': _("Please confirm your email address by clicking on the button below"),
+                    'confirm': _("Click here to confirm"),
+                    'thanks': _("- Thanks"),
+                    'find_more': _("By the way if you're wondering where you can find more of this"),
+                    'visit': mark_safe(_("visit %(peerbie_url)s ") % {'peerbie_url': ''}),
+                    'peerbie_url': peerbie_url,
+                    'verification_link': verify_link,
+                    'footer': _("Sent by Peerbie app %(email)s ") % {'email': 'hello@peerbie.com'},
+                }
 
-            from_email = 'no-reply@peerbie.com'
+                from_email = 'no-reply@peerbie.com'
 
-            message = get_template('email/email_verification.html').render(context)
-            msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
-            msg.content_subtype = 'html'
-            msg.send()
+                message = get_template('email/email_verification.html').render(context)
+                msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
+                msg.content_subtype = 'html'
+                msg.send()
 
             return Response({'status': "sucess", 'validatePeriod': 15, 'message': "Email Sent successfully"})
 
@@ -587,17 +588,22 @@ class EmailVerification(GenericView):
         if token_time > datetime.now() + timedelta(minutes=15):
             message = _("Sorry, Verification link expired")
             success = False
-        if EmailValidation.objects.filter(email=email, token=token).exists():
-            user = User.objects.filter(username=email).first()
-            if user and user.profile:
-                user.profile.email_verified = True
-                user.profile.save()
-                message = _("Your email is successfully verified.")
-                success = True
-                verified = True
-            else:
-                success = True
-                message = _("No such user found. Please try sign up again.")
+        else:
+            if EmailValidation.objects.filter(email=email, token=token).exists():
+                user = User.objects.filter(username=email).first()
+                if user and user.profile:
+                    user.profile.email_verified = True
+                    user.profile.save()
+                    message = _("Your email is successfully verified.")
+                    success = True
+                    verified = True
+                else:
+                    email_validation = EmailValidation.objects.filter(email=email, token=token).first()
+                    email_validation.email_verified = True
+                    email_validation.save()
+                    success = True
+                    verified = True
+                    message = _("Your email is successfully verified.")
         result = {'success': success, 'message': message,
                   'verified': verified}
         return render(request, self.template_name, result)

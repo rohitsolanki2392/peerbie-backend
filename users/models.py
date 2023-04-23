@@ -1063,6 +1063,7 @@ class EmailValidation(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     token = models.CharField(max_length=300)
     email = models.EmailField()
+    email_verified = models.BooleanField(default=False)
 
 
 
@@ -1102,7 +1103,10 @@ def create_profile(sender, instance, created, raw, **kwargs):
 
         profile = Profile(user=instance, contact=contact)
         profile.save()
-
+        if EmailValidation.objects.filter(email=instance.username, email_verified=True).exists():
+            profile.email_verified = True
+            profile.save()
+            EmailValidation.objects.filter(email=instance.username).delete()
         create_user_identity_in_mongo.delay(str(instance.id))
 
 

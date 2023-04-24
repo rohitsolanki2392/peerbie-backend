@@ -383,6 +383,7 @@ class PreSignUpView(BaseView):
                 peerbie_url = '"https://peerbie.com/'
             token = jwt.encode(payload={"email": email, "time": str(time.time())},
                                key=settings.HASH_SECRET_KEY, algorithm="HS256")
+            token = token.decode()
             if not EmailValidation.objects.filter(email=email, email_verified=True).exists():
                 EmailValidation.objects.create(email=email, token=token)
                 verify_link = \

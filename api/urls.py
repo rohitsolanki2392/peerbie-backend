@@ -115,9 +115,9 @@ urlpatterns = [
     path('accounts/email/confirm/<uidb64>/<token>/', PeerBieEmailConfirmView.as_view(),
          name='email_reverify'),
 
-    path('accounts/presignup/', PreSignUpView.as_view(), name='pre-sign-up'),
+    path('accounts/presignup/', ratelimit(key='ip', rate='1/m')(PreSignUpView.as_view()), name='pre-sign-up'),
     path('accounts/check_user/', CheckUserView.as_view(), name='check-user-exists'),
-    path('accounts/signup/', RegistrationView.as_view(),
+    path('accounts/signup/', ratelimit(key='ip', rate='1/m')(RegistrationView.as_view()),
          name='registration-signup'),
     path('accounts/partnerstack/', PatnerStackSignUpView.as_view(), name='partnerstack-sign-up'),
 

@@ -61,6 +61,8 @@ class InAppNotificationsListView(BaseView):
         # filter by scope
         filter_type = params.get('type', None)
         if filter_type:
+            if filter_type not in InAppNotificationType.Types.as_slugs():
+                raise ErrorBadRequest("Invalid type sent")
             queryset = queryset.filter(inappnotification_type__type=InAppNotificationType.Types.from_slug(filter_type))
 
         follow = params.get('follow', False)
@@ -182,6 +184,8 @@ class InAppNotificationsForNetworkListView(BaseView):
         # filter by scope
         filter_type = params.get('type', None)
         if filter_type:
+            if filter_type not in InAppNotificationType.Types.as_slugs():
+                raise ErrorBadRequest("Invalid type sent")
             queryset = queryset.filter(inappnotification_type__type=InAppNotificationType.Types.from_slug(filter_type))
 
         channel_id = params.get('channel', None)

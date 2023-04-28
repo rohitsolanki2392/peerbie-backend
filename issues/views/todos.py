@@ -911,6 +911,9 @@ class ToDoDetailView(ToDoListView):
 
         outcome = data.get('outcome')
         if outcome:
+            if outcome not in ToDo.OutcomeTypes.as_slugs():
+                raise ErrorBadRequest("Invalid outcome sent")
+
             todo.outcome = ToDo.OutcomeTypes.from_slug(outcome)
 
         # form = ToDoForm(data, instance=todo)

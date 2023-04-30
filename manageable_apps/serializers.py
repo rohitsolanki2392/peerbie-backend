@@ -46,6 +46,7 @@ class AppSerializer(BaseModelSerializer):
             'content_privacy': obj.content_privacy,
             "icon": obj.icon,
             "assignee": self.get_assignee(obj),
+            "states": obj.states,
 
         }
         return data

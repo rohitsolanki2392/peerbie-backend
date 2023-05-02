@@ -157,6 +157,8 @@ class PostListView(PostViewBase):
         location="path",
         schema=field['schema']) for field in fields])
 
+    http_method_names = ['post']
+
     def get(self, request):
 
         queryset = Post.objects.filter(state=Post.States.ACTIVE.value, collection_post=False)

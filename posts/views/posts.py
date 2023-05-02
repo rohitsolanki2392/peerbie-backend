@@ -734,6 +734,8 @@ class PostForUserListView(PostListView):
 
     """
 
+    http_method_names = ['get']
+
     def get(self, request, username):
         user = get_object_or_404(User, username=username)
         posts = Post.objects.filter(state=Post.States.ACTIVE.value, collection_post=False)
@@ -829,6 +831,8 @@ class PostForNetworkView(PostListView):
     """
 
     serializer_class = PostSerializer
+
+    http_method_names = ['get', 'post']
 
     def check_network_credentials(self, network):
 

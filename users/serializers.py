@@ -89,7 +89,7 @@ class ProfileSerializer(BaseModelSerializer):
         data = {
             'id': obj.id,
             'name': obj.get_full_name,
-            'username': obj.user.username,
+            'username': obj.user.profile.uid,
             'user_id': obj.user_id,
             'mute_settings': self.get_mutesettings(obj),
             'daily_digest_settings': self.get_dailydigestsettings(obj),
@@ -285,7 +285,7 @@ class UserSerializer(BaseModelSerializer):
     @cached(timeout=None)
     def _simplified(self, obj):
         return {
-            'username': obj.username,
+            'username': obj.profile.uid,
             'first_name': obj.first_name,
             'last_name': obj.last_name,
             'images': ImageSerializer(obj.profile.images.all(), many=True).data,

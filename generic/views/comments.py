@@ -239,8 +239,8 @@ class CommentForUserListView(GenericForUserListView):
         if 'mentioned_users' in self.data:
             for mentioned_user in self.data.get('mentioned_users').split(','):
                 mentioned_user = mentioned_user.strip()
-                if User.objects.filter(username=mentioned_user).exists():
-                    user = User.objects.get(username=mentioned_user)
+                if User.objects.filter(profile__uid=mentioned_user).exists():
+                    user = User.objects.get(profile__uid=mentioned_user)
                     if user not in obj.mentioned_users.all():
                         obj.mentioned_users.add(user)
         attachment_type = self.data.get('attachment_type', None)
@@ -344,7 +344,7 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
         """Deletes the generic object."""
 
         # make sure the user can only operate on he's own items
-        if not self.user.username == username:
+        if not self.user.profile.uid == username:
             raise ErrorPermissions()
 
         # fetch the item and delete it
@@ -371,8 +371,8 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
         if 'mentioned_users' in self.data:
             for mentioned_user in self.data.get('mentioned_users').split(','):
                 mentioned_user = mentioned_user.strip()
-                if User.objects.filter(username=mentioned_user).exists():
-                    user = User.objects.get(username=mentioned_user)
+                if User.objects.filter(profile__uid=mentioned_user).exists():
+                    user = User.objects.get(profile__uid=mentioned_user)
                     if user not in gen.mentioned_users.all():
                         gen.mentioned_users.add(user)
 
@@ -493,7 +493,7 @@ class GenericForUserMultipleListView(BaseView):
     allowed_methods = ['post']
 
     def post(self, request, username):
-        if self.user.username != username:
+        if self.user.profile.uid != username:
             raise ErrorPermissions()
 
         data = self.request.data.get('comments')

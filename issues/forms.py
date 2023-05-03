@@ -385,10 +385,10 @@ class IssueForm(forms.Form):
         assignee = self.cleaned_data.get('assigned_user', None)
 
         if assignee:
-            if not User.objects.filter(username=assignee).exists():
+            if not User.objects.filter(profile__uid=assignee).exists():
                 raise forms.ValidationError(_("Invalid Assigned User"))
             else:
-                assignee = User.objects.filter(username=assignee).first()
+                assignee = User.objects.filter(profile__uid=assignee).first()
                 self.cleaned_data['assigned_user'] = assignee
                 return assignee
         return None
@@ -852,10 +852,10 @@ class CustomerForm(forms.Form):
         assignee = self.cleaned_data.get('assigned_user', None)
 
         if assignee:
-            if not User.objects.filter(username=assignee).exists():
+            if not User.objects.filter(profile__uid=assignee).exists():
                 raise forms.ValidationError(_("Invalid Assigned User"))
             else:
-                assignee = User.objects.filter(username=assignee).first()
+                assignee = User.objects.filter(profile__uid=assignee).first()
                 self.cleaned_data['assigned_user'] = assignee
                 return assignee
         return None
@@ -1244,10 +1244,10 @@ class ToDoForm(forms.Form):
         assignee = self.cleaned_data.get('assigned_user', None)
 
         if assignee:
-            if not User.objects.filter(username=assignee).exists():
+            if not User.objects.filter(profile__uid=assignee).exists():
                 raise forms.ValidationError(_("Invalid Assigned User"))
             else:
-                assignee = User.objects.filter(username=assignee).first()
+                assignee = User.objects.filter(profile__uid=assignee).first()
                 self.cleaned_data['assigned_user'] = assignee
                 return assignee
         return None

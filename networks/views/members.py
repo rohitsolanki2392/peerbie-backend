@@ -342,6 +342,8 @@ class UserMembershipDetailView(BaseView):
         member = Member.objects.filter(uid=member_uid).annotate_for_user(self.user).first()
         if not member:
             raise ErrorBadRequest()
+        if member.user.profile.uid != username:
+            raise ErrorPermissions()
         serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         data = serializer.data
         member_role = {}
@@ -556,8 +558,10 @@ class UserMembershipListView(UserMembershipDetailView):
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
+        from users.models import Profile
 
-        user = get_object_or_404(User.objects.only('id', 'username'), username=username)
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        user = profile.user
         # print (user, self.user)
         # if not self.user == user:
         #     raise ErrorPermissions()

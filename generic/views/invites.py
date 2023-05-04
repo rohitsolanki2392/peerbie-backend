@@ -12,6 +12,7 @@ from api.views import BaseView
 
 from api.exceptions import ErrorPermissions
 from utils.helpers import validate_assign_reward
+from users.models import Profile
 from ..models import Invite
 # from payments.models import Reward, RewardTrigger
 from notifications.models import InAppNotificationType
@@ -70,9 +71,9 @@ class InvitesListView(BaseView):
     serializer_class = InviteSerializer
 
     def get(self, request, username):
-
-        user = get_object_or_404(User, username=username)
-        if not self.user.username == username:
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        user = profile.user
+        if not self.user.profile.uid == username:
             raise ErrorPermissions()
 
         queryset = Invite.objects.filter(invited_user=user)
@@ -87,12 +88,13 @@ class InvitesListView(BaseView):
         return Response(serializer.data)
 
     def post(self, request, username):
-        if self.user.username != username:
+        if self.user.profile.uid != username:
             raise ErrorPermissions()
 
         if self.data.get('user', None):
             user = self.data.get('user')
-            user = get_object_or_404(User, username=user)
+            profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+            user = profile.user
         else:
             user = None
         method = self.data.get('method')

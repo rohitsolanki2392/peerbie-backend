@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest
-from users.models import ContactInformation
+from users.models import ContactInformation, Profile
 from notifications.models import InAppNotificationType
 from networks.models import Network, Member
 
@@ -59,7 +59,8 @@ class WelcomeContentListView(GenericForContentListView):
                 users = [self.user]
         else:
             users = [user.strip() for user in users.split(',')]
-            users = User.objects.filter(username__in=users)
+            user_ids = Profile.objects.filter(uid__in=users).values_list('user_id', flat=True)
+            users = User.objects.filter(id__in=user_ids)
         for user in users:
             # send to the create method & validate
             gen = None
@@ -137,9 +138,8 @@ class WelcomeForContactListView(WelcomeContentListView):
     def get(self, request, username):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(self.content_class)
-
-        user = get_object_or_404(User, username=username)
-        content = user.profile.contact
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        content = profile.contact
 
         queryset = self.generic_class.objects.filter(
             content_type=content_type, content_uid=content.uid)
@@ -157,12 +157,12 @@ class WelcomeForContactListView(WelcomeContentListView):
         as-is, and data that isn't required by the object at all will be
         ignored.
         """
-        if not self.user.username == self.data.get('username', None):
+        if not self.user.profile.uid == self.data.get('username', None):
             raise ErrorPermissions()
 
         # check the content we are attaching this to exists
-        user = get_object_or_404(User, username=username)
-        content = user.profile.contact
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        content = profile.contact
 
         # send to the create method & validate
         gen = None
@@ -180,8 +180,8 @@ class WelcomeForContactListView(WelcomeContentListView):
 
     def delete(self, request, username):
 
-        user = get_object_or_404(User, username=username)
-        content = user.profile.contact
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        content = profile.contact
 
         content_type = ContentType.objects.get_for_model(self.content_class)
 

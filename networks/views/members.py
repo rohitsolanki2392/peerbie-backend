@@ -713,10 +713,10 @@ class UserMembershipListView(UserMembershipDetailView):
                     member.save()
 
                 # check inviatation exists for this user
-                if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
+                if Invite.objects.filter(user__isnull=True, method_value=member.user.profile.uid,
                                          context_id=member.network_id, context=Invite.ContextTypes.NETWORK.value,
                                          state=Invite.States.ACTIVE.value).exists():
-                    Invite.objects.filter(user__isnull=True, method_value=member.user.username,
+                    Invite.objects.filter(user__isnull=True, method_value=member.user.profile.uid,
                                           context_id=member.network_id, context=Invite.ContextTypes.NETWORK.value,
                                           state=Invite.States.ACTIVE.value).update(user=member.user)
 

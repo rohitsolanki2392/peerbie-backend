@@ -18,6 +18,7 @@ from api.views import BaseView
 from api.exceptions import ErrorBadRequest, ErrorPermissions, ErrorParameterNeeded
 from utils.helpers import validate_assign_reward
 from posts.models import Post
+from users.models import Profile
 
 
 class GenericViewConfigurationError(Exception):
@@ -193,15 +194,15 @@ class GenericForUserListView(GenericListViewBase):
 
         if not content_pk:
             raise ContentError('content_uid')
-        print (content_pk, content_class, '..........')
         return (content_class, content_pk)
 
     def get(self, request, username):
         # first make sure the user exists
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        user = profile.user
 
         # If the user is not the same user that is logged in, just crap out
-        if not self.user.username == username:
+        if not self.user.profile.uid == username:
             raise ErrorPermissions()
 
         # filter the queryset by user and content type
@@ -224,10 +225,11 @@ class GenericForUserListView(GenericListViewBase):
 
     def delete(self, request, username):
         """Deletes all generics matching the parameters"""
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        user = profile.user
 
         # If the user is not the same user that is logged in, just crap out
-        if not self.user.username == username:
+        if not self.user.profile.uid == username:
             raise ErrorPermissions()
 
         # filter by content
@@ -260,7 +262,7 @@ class GenericForUserListView(GenericListViewBase):
         """
 
         # If the user is not the same user that is logged in, just crap out
-        if not self.user.username == username:
+        if not self.user.profile.uid == username:
             raise ErrorPermissions()
 
         # Try to guess the content type and UID
@@ -340,7 +342,7 @@ class GenericForContentListView(GenericListViewBase):
         as-is, and data that isn't required by the object at all will be
         ignored.
         """
-        if not self.user.username == self.data.get('username', None):
+        if not self.user.profile.uid == self.data.get('username', None):
             raise ErrorPermissions()
 
         # check the content we are attaching this to exists
@@ -444,7 +446,7 @@ class GenericDetailView(BaseView):
         """Deletes the generic object."""
 
         # make sure the user can only operate on he's own items
-        if not self.user.username == username:
+        if not self.user.profile.uid == username:
             raise ErrorPermissions()
 
         # fetch the item and delete it

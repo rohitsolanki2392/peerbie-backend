@@ -49,7 +49,7 @@ from folders.models import ToDoList, FolderContents
 from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
-# from posts.serializers import PostSerializer
+from users.models import Profile
 from utils.helpers import validate_assign_reward
 from issues.tasks import update_todo_relations, send_project_update
 
@@ -292,7 +292,7 @@ class ToDoListView(BaseView):
             filter_conditions.append(Q(project__slug=params.get('project')))
 
         if 'assigned_user' in params:
-            filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
+            filter_conditions.append(Q(assignee__profile__uid=params.get('assigned_user')))
 
         if 'status' in params:
             status = params.get('status')
@@ -447,10 +447,10 @@ class ToDoListView(BaseView):
             valid_assigned_users = []
             for username in assigned_users:
                 username = username.strip()
-                if not User.objects.filter(username=username).exists():
+                if not Profile.objects.filter(uid=username).exists():
                     raise ErrorBadRequest('Invalid username %s in assigned_user' % username)
                 else:
-                    valid_assigned_users.append(User.objects.filter(username=username).first())
+                    valid_assigned_users.append(User.objects.filter(profile__uid=username).first())
 
             data['assigned_user'] = None
             custom_privacy = data.get('custom_privacy', None)

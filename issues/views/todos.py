@@ -778,6 +778,8 @@ class ToDoDetailView(ToDoListView):
                 serializer['project']['content_privacy'] = todo.project.content_privacy
                 serializer['project']['channel'] = todo.project.channel.simplified if todo.project.channel else None
                 serializer['comment_count'] = todo.comments.count()
+            if todo.content:
+                serializer['parent_todo_uid'] = todo.content_uid
             return Response(serializer, status=status.HTTP_200_OK)
 
     def put(self, request, todo_uid):

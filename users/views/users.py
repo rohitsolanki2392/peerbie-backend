@@ -854,7 +854,7 @@ class AuthTokenObtainPairView(TokenObtainPairView):
         data = request.POST.copy()
         username = data.get('username')
         password = data.get('password')
-        user = User.objects.filter(Q(username=username) | Q(email=username) | Q(profile__uid=username)).first()
+        user = User.objects.filter(Q(username=username) | Q(email=username)).first()
         if not user:
             raise ErrorBadRequest(_("Invalid username."))
         if user and not user.check_password(password):

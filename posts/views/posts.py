@@ -376,8 +376,8 @@ class PostListView(PostViewBase):
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
                         mentioned_user = mentioned_user.strip()
-                        if User.objects.filter(username=mentioned_user).exists():
-                            user = User.objects.get(username=mentioned_user)
+                        if User.objects.filter(profile__uid=mentioned_user).exists():
+                            user = User.objects.get(profile__uid=mentioned_user)
                             if user not in post.mentioned_users.all():
                                 post.mentioned_users.add(user)
                 post.save()
@@ -603,8 +603,8 @@ class PostDetailView(PostViewBase):
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):
                     mentioned_user = mentioned_user.strip()
-                    if User.objects.filter(username=mentioned_user).exists():
-                        user = User.objects.get(username=mentioned_user)
+                    if User.objects.filter(profile__uid=mentioned_user).exists():
+                        user = User.objects.get(profile__uid=mentioned_user)
                         if user not in post.mentioned_users.all():
                             post.mentioned_users.add(user)
             if tag and Tag.objects.filter(user=self.user, label=tag):
@@ -737,7 +737,8 @@ class PostForUserListView(PostListView):
     http_method_names = ['get']
 
     def get(self, request, username):
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         posts = Post.objects.filter(state=Post.States.ACTIVE.value, collection_post=False)
         user_ids = user.contactinformation_set.filter(user_contact__isnull=False).values_list(
             'user_contact__user_id', flat=True)

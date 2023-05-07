@@ -101,6 +101,7 @@ from payments.serializers import CurrentPlanSerializer, \
     CurrentPlanSerializerForNormalUser
 from ..tasks import send_new_network_mail
 from users.forms import PeerPasswordResetForm
+from users.models import Profile
 
 CONFIGURATIONS = settings.CONFIGURATIONS
 api_key = getattr(settings, 'GOOGLE_API_KEY')
@@ -1543,7 +1544,7 @@ def get_user_details(request):
         return JsonResponse({'success': False})
     query = request.GET.get('query')
     users = User.objects.filter(
-        Q(username__icontains=query) |
+        Q(username__icontains=query) | Q(profile__uid=query) |
         Q(first_name__icontains=query) | Q(last_name__icontains=query) | Q(email__icontains=query))
     data = []
     for user in users:
@@ -1551,7 +1552,7 @@ def get_user_details(request):
         data.append({
             'uid': user.id,
             'name': user.profile.get_full_name,
-            'username': user.username,
+            'username': user.profile.uid,
             'city': user.profile.city.name if user.profile.city else '',
             'country': user.profile.country.name if user.profile.country else '',
             'sex': user.profile.gender,
@@ -1841,7 +1842,7 @@ class UsersForNetworkView(BaseView):
             queryset = Member.objects.filter(network=network,
                                              state=Member.States.Active.value).filter(
                 Q(user__username__icontains=query) | Q(user__first_name__icontains=query) |
-                Q(user__last_name__icontains=query))
+                Q(user__last_name__icontains=query) | Q(user__profile__uid=query))
         else:
             queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
         channel = request.GET.get('channel', None)
@@ -2487,7 +2488,8 @@ class UserCalenderCountsListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         network = get_object_or_404(Network, pk=network_uid)
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         member = Member.objects.filter(network=network, user=user).first()
         if not member:
             raise ErrorPermissions()
@@ -2932,8 +2934,8 @@ class UserDailyMessageListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         network = get_object_or_404(Network, pk=network_uid)
-        user = get_object_or_404(User, username=username)
-        profile = user.profile
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         if profile.timezone:
             tz_info = Timezone.objects.filter(name=profile.timezone).first()
             now = datetime.now(tz_info.as_pytz_timezone)

@@ -382,7 +382,7 @@ class ChannelMemberListView(BaseView):
             result = []
             if username:
                 usernames = [i.strip() for i in username.split('|')]
-                users = User.objects.filter(username__in=usernames)
+                users = User.objects.filter(profile__uid__in=usernames)
                 for user in users:
                     member = Member.objects.filter(
                         Q(network=channel.network, user=user, state=Member.States.Active.value) &
@@ -394,10 +394,10 @@ class ChannelMemberListView(BaseView):
                             channel_member.save()
                             update_visible_users_with_member_creation.delay(member.uid, channel_uid=channel.uid)
 
-                            if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
+                            if Invite.objects.filter(user__isnull=True, method_value=member.user.profile.uid,
                                                      context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
                                                      state=Invite.States.ACTIVE.value).exists():
-                                Invite.objects.filter(user__isnull=True, method_value=member.user.username,
+                                Invite.objects.filter(user__isnull=True, method_value=member.user.profile.uid,
                                                       context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
                                                       state=Invite.States.ACTIVE.value).update(user=member.user)
 
@@ -427,7 +427,7 @@ class ChannelMemberListView(BaseView):
                             channel_member.create_inappnotifications(inappnotification_type, user=channel.moderator)
             if delete_users:
                 delete_users = [i.strip() for i in delete_users.split('|')]
-                user_ids = User.objects.filter(username__in=delete_users).values_list('id', flat=True)
+                user_ids = User.objects.filter(profile__uin=delete_users).values_list('id', flat=True)
                 for channel_member in ChannelMember.objects.filter(
                         channel=channel,
                         member__user__id__in=user_ids):
@@ -438,7 +438,7 @@ class ChannelMemberListView(BaseView):
             return Response(result, status=status.HTTP_200_OK)
 
         else:
-            user = User.objects.get(username=username)
+            user = User.objects.get(profile__uid=username)
             member = None
             if Member.objects.filter(Q(network=channel.network, user=user, state=Member.States.Active.value) &
                                      Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
@@ -495,10 +495,10 @@ class ChannelMemberListView(BaseView):
                 else:
                     channel_member = ChannelMember.objects.filter(channel=channel, member=member).first()
 
-            if Invite.objects.filter(user__isnull=True, method_value=member.user.username,
+            if Invite.objects.filter(user__isnull=True, method_value=member.user.profile.uid,
                                      context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
                                      state=Invite.States.ACTIVE.value).exists():
-                Invite.objects.filter(user__isnull=True, method_value=member.user.username,
+                Invite.objects.filter(user__isnull=True, method_value=member.user.profile.uid,
                                       context_id=channel.uid, context=Invite.ContextTypes.CHANNEL.value,
                                       state=Invite.States.ACTIVE.value).update(user=member.user)
 
@@ -553,7 +553,7 @@ class ChannelMemberUserListView(BaseView):
     serializer_class = ChannelSerializer
 
     def get(self, request, username, member_uid):
-        user = User.objects.get(username=username)
+        user = User.objects.get(profile__uid=username)
 
         if not self.user.is_authenticated or self.user != user:
             raise ErrorPermissions()
@@ -575,7 +575,7 @@ class ChannelMemberUserListView(BaseView):
         return self.paginate(queryset)
 
     def post(self, request, username, member_uid):
-        user = User.objects.get(username=username)
+        user = User.objects.get(profile__uid=username)
 
         if not self.user.is_authenticated or self.user != user:
             raise ErrorPermissions()
@@ -758,7 +758,7 @@ class ChannelsListCountView(BaseView):
     serializer_class = ChannelMemberSerializer
 
     def get(self, request, username, member_uid):
-        user = User.objects.get(username=username)
+        user = User.objects.get(profile__uid=username)
 
         if not self.user.is_authenticated or self.user != user:
             raise ErrorPermissions()

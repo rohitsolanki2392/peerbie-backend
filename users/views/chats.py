@@ -42,7 +42,7 @@ class SendMessageNotification(BaseView):
         schema=field['schema']) for field in fields])
 
     def post(self, request, username):
-        if self.user.username != username:
+        if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
 
         conversation_id = self.data.get('conversation', None)
@@ -52,7 +52,7 @@ class SendMessageNotification(BaseView):
         if conversation_id is None:
             raise ErrorBadRequest(_("`conversation` needs to be send"))
         try:
-            send_layer_notification.delay(username, conversation_id, message_type, message)
+            send_layer_notification.delay(self.user.username, conversation_id, message_type, message)
         except Exception as e:
             print ("Error while sending message notifications %s" % e)
         return Response({'success': True}, status=status.HTTP_201_CREATED)

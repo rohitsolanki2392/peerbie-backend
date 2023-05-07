@@ -93,7 +93,7 @@ class TableItemsListView(BaseView):
             table_item.save()
             serializer = TableItemSerializer(table_item)
             if table_item.action and 'user' in table_item.action:
-                user = User.objects.filter(username=table_item.action['user']).first()
+                user = User.objects.filter(profile__uid=table_item.action['user']).first()
                 inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
                 if inappnotification_type:
                     table_item.create_inappnotifications(user, inappnotification_type)
@@ -138,7 +138,7 @@ class TableItemDetailView(TableItemsListView):
             table_item.save()
         serializer = TableItemSerializer(table_item)
         if table_item.action and 'user' in table_item.action:
-            user = User.objects.filter(username=table_item.action['user']).first()
+            user = User.objects.filter(profile__uid=table_item.action['user']).first()
             inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
             if inappnotification_type:
                 table_item.create_inappnotifications(user, inappnotification_type)

@@ -249,7 +249,8 @@ class UserDetailView(BaseView):
     serializer_class = ProfileSerializer
 
     def get(self, request, username, format=None):
-        user = get_object_or_404(User.objects.only('id'), username=username)
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        user = profile.user
         profile = Profile.objects.select_related('user').prefetch_related('images').get(user=user)
         network = self.network
         network_id = request.GET.get('network')
@@ -260,7 +261,7 @@ class UserDetailView(BaseView):
 
         serializer = ProfileSerializer(instance=profile, network=network)
         data = {'near': self.data.get('near', '')}
-        data['username'] = self.user.username
+        data['username'] = self.user.profile.uid
         data['token'] = self.data.get('token') or self.data.get('gcmid')
         data['udid'] = self.data.get('udid')
         update_device_badge_count.delay(data)
@@ -269,7 +270,8 @@ class UserDetailView(BaseView):
     def put(self, request, username, format=None):
         """Allows updates on the user profile"""
         # Load user and make sure the current user can modify it
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         if not self.user == user:
             raise ErrorPermissions()
 
@@ -431,7 +433,8 @@ class UserMuteView(BaseView):
 
     def get(self, request, username, format=None):
         """Get the user's details"""
-        user = get_object_or_404(User.objects.only('id'), username=username)
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        user = profile.user
         network_uid = request.POST.get('network_uid', None)
 
         queryset = UserNotification.objects.filter(user=user).select_related('user', 'user__profile')
@@ -444,7 +447,8 @@ class UserMuteView(BaseView):
     def post(self, request, username):
         """Allows updates on the user profile"""
         # Load user and make sure the current user can modify it
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         if not self.user == user:
             raise ErrorPermissions()
         # Change user network mute settings
@@ -481,7 +485,8 @@ class UserVisibilityView(BaseView):
 
     def get(self, request, username, format=None):
         """Get the user's details"""
-        user = get_object_or_404(User.objects.only('id'), username=username)
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        user = profile.user
         members = Member.objects.filter(user=user).values('uid', 'visibility')
         visibility_list = []
         for member in members:
@@ -495,7 +500,8 @@ class UserVisibilityView(BaseView):
     def post(self, request, username, format=None):
         """Allows updates on the user profile"""
         # Load user and make sure the current user can modify it
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         if not self.user == user:
             raise ErrorPermissions()
 
@@ -540,7 +546,8 @@ class ChangePasswordView(BaseView):
     serializer_class = ProfileSerializer
 
     def put(self, request, username):
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         if not self.user == user:
             raise ErrorPermissions()
         form = PasswordChangeForm(user=user, data=self.data)
@@ -565,7 +572,8 @@ class UserContentMuteView(BaseView):
 
         params = request.GET
 
-        user = get_object_or_404(User.objects.only('id'), username=username)
+        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
+        user = profile.user
         queryset = UserContentNotification.objects.filter(user=user)
         network = params.get('network', None)
         if network and Network.objects.filter(uid=network).exists():
@@ -580,7 +588,8 @@ class UserContentMuteView(BaseView):
 
     def post(self, request, username):
 
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         mute = UserContentNotification(user=user)
         network_uid = self.data.get('network_uid', None)
         content_uid = self.data.get('content_uid', None)
@@ -637,7 +646,7 @@ class UserMuteDetailView(BaseView):
 
     def get(self, request, username, mute_uid):
         mute = get_object_or_404(UserNotification.objects.select_related('user').only('user__username'), pk=mute_uid)
-        if mute.user.username != username:
+        if str(mute.user.profile.uid) != username:
             raise ErrorPermissions()
 
         serializer = UserNotificationSerializer(instance=mute, network=self.network, user=self.user)
@@ -689,8 +698,9 @@ class ContactsListView(BaseView):
 
     def get(self, request, username):
 
-        user = get_object_or_404(User.objects.only('id'), username=username)
-        if not self.user.username == username:
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
+        if not str(self.user.profile.uid) == username:
             raise ErrorPermissions()
 
         queryset = ContactInformation.objects.filter(user_contact__user__isnull=False, imported_users=user)
@@ -698,7 +708,7 @@ class ContactsListView(BaseView):
         return self.paginate(queryset)
 
     def post(self, request, username):
-        if self.user.username != username:
+        if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
         # contacts = self.data.get('contacts', None)
         # result = []
@@ -746,7 +756,7 @@ class ContactsListView(BaseView):
         return Response({"success": "ok"}, status=status.HTTP_200_OK)
 
     def put(self, request, username):
-        if self.user.username != username:
+        if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
 
         # contacts = self.data.get('contacts', None)
@@ -844,7 +854,7 @@ class AuthTokenObtainPairView(TokenObtainPairView):
         data = request.POST.copy()
         username = data.get('username')
         password = data.get('password')
-        user = User.objects.filter(Q(username=username) | Q(email=username)).first()
+        user = User.objects.filter(Q(username=username) | Q(email=username) | Q(profile__uid=username)).first()
         if not user:
             raise ErrorBadRequest(_("Invalid username."))
         if user and not user.check_password(password):
@@ -1223,9 +1233,9 @@ class UserSampleResponseView(BaseView):
         """Get the user's details"""
         import json
         import pika
-        user = get_object_or_404(User.objects.only('id'), username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         # network = get_object_or_404(Network, pk=network_uid)
-        profile = user.profile
         if slug == "forgot-start-day":
             message = _("Good Morning %(user)s! Forgot to start your day?" % {"user": profile.get_full_name})
             body = json.dumps({

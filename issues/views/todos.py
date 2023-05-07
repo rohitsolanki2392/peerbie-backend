@@ -547,8 +547,8 @@ class ToDoListView(BaseView):
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
                         mentioned_user = mentioned_user.strip()
-                        if User.objects.filter(username=mentioned_user).exists():
-                            user = User.objects.get(username=mentioned_user)
+                        if User.objects.filter(profile__uid=mentioned_user).exists():
+                            user = User.objects.get(profile__uid=mentioned_user)
                             if user not in todo.mentioned_users.all():
                                 todo.mentioned_users.add(user)
                 multiple_todos_uids = [todo.uid]
@@ -846,10 +846,10 @@ class ToDoDetailView(ToDoListView):
             data.setlist('images', images)
         attachment_type = self.data.get('attachment_type', None)
         if 'assigned_user' in data:
-            if not User.objects.filter(username=data.get('assigned_user')).exists():
+            if not User.objects.filter(profile__uid=data.get('assigned_user')).exists():
                 raise ErrorBadRequest('Invalid assignedUser')
             else:
-                assigned_user = User.objects.filter(username=data.get('assigned_user')).first()
+                assigned_user = User.objects.filter(profile__uid=data.get('assigned_user')).first()
         if 'location' in data and not NetworkLocation.objects.filter(uid=data.get('location')).exists():
             raise ErrorBadRequest(_("'%s' is not a valid location") % data.get('location'))
         if 'member' in data and not Member.objects.filter(uid=data.get('member')).exists():
@@ -976,8 +976,8 @@ class ToDoDetailView(ToDoListView):
         if 'mentioned_users' in data:
             for mentioned_user in data.get('mentioned_users').split(','):
                 mentioned_user = mentioned_user.strip()
-                if User.objects.filter(username=mentioned_user).exists():
-                    user = User.objects.get(username=mentioned_user)
+                if User.objects.filter(profile__uid=mentioned_user).exists():
+                    user = User.objects.get(profile__uid=mentioned_user)
                     if user not in todo.mentioned_users.all():
                         todo.mentioned_users.add(user)
         if 'number_of_opens' in data and data['number_of_opens'].isdigit():
@@ -1081,7 +1081,8 @@ class ToDoForUserListView(ToDoListView):
     serializer_class = ToDoSerializer
 
     def get(self, request, username):
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.uid
         params = self.request.GET
         query = params.get('query', '')
         if query and len(query) < 3:
@@ -1193,10 +1194,10 @@ class ToDoForUserListView(ToDoListView):
             valid_assigned_users = []
             for uname in assigned_users:
                 uname = uname.strip()
-                if not User.objects.filter(username=uname).exists():
+                if not User.objects.filter(profile__uid=uname).exists():
                     raise ErrorBadRequest('Invalid username %s in assigned_user' % uname)
                 else:
-                    valid_assigned_users.append(User.objects.filter(username=uname).first())
+                    valid_assigned_users.append(User.objects.filter(profile__uid=uname).first())
 
             data['assigned_user'] = None
             custom_privacy = data.get('custom_privacy', None)
@@ -1291,8 +1292,8 @@ class ToDoForUserListView(ToDoListView):
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
                         mentioned_user = mentioned_user.strip()
-                        if User.objects.filter(username=mentioned_user).exists():
-                            user = User.objects.get(username=mentioned_user)
+                        if User.objects.filter(profile__uid=mentioned_user).exists():
+                            user = User.objects.get(profile__uid=mentioned_user)
                             if user not in todo.mentioned_users.all():
                                 todo.mentioned_users.add(user)
 

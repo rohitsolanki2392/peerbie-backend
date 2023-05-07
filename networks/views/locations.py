@@ -19,6 +19,7 @@ from posts.models import PostAttachment
 from network_settings.models import Location, Checkin, SavedLocation
 from ..forms import LocationForm, CheckinForm, SavedLocationForm
 from ..models import Network, Member
+from users.models import Profile
 
 from network_settings.serializers import LocationSerializer, CheckinSerializer, \
     SavedLocationSerializer, LocationCategorySerializer
@@ -231,7 +232,7 @@ class UserCheckinsView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        if self.user.username != username:
+        if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
 
         queryset = Checkin.objects.filter(user=self.user)
@@ -391,7 +392,8 @@ class SavedLocationForUserListView(SavedLocationListView):
     serializer_class = SavedLocationSerializer
 
     def get(self, request, username):
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         queryset = SavedLocation.objects.filter(user=user)
 
         params = self.request.GET

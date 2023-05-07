@@ -26,7 +26,7 @@ from networks.models import Network, Member
 from network_settings.models import Location as NetworkLocation
 from hashtags.models import HashTag
 from generic.models import Reminder
-
+from users.models import Profile
 
 from api.views import BaseView
 from api.exceptions import ErrorPermissions, ErrorBadRequest, \
@@ -223,7 +223,7 @@ class CustomerListView(BaseView):
             filter_conditions.append(Q(sales_channel=Customer.SalesChannels.from_slug(sales_channel)))
 
         if 'assigned_user' in params:
-            filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
+            filter_conditions.append(Q(assignee__username=params.get('assigned_user')) | Q(assignee__profile__uid=params.get('assigned_user')))
 
             # queryset = queryset.filter(assignee__username=params.get('assigned_user'))
 
@@ -394,8 +394,8 @@ class CustomerListView(BaseView):
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
                         mentioned_user = mentioned_user.strip()
-                        if User.objects.filter(username=mentioned_user).exists():
-                            user = User.objects.get(username=mentioned_user)
+                        if User.objects.filter(profile__uid=mentioned_user).exists():
+                            user = User.objects.get(profile__uid=mentioned_user)
                             if user not in customer.mentioned_users.all():
                                 customer.mentioned_users.add(user)
                 for product in valid_products:
@@ -552,8 +552,8 @@ class CustomerDetailView(CustomerListView):
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):
                     mentioned_user = mentioned_user.strip()
-                    if User.objects.filter(username=mentioned_user).exists():
-                        user = User.objects.get(username=mentioned_user)
+                    if User.objects.filter(profile__uid=mentioned_user).exists():
+                        user = User.objects.get(profile__uid=mentioned_user)
                         if user not in customer.mentioned_users.all():
                             customer.mentioned_users.add(user)
             if 'number_of_opens' in data:
@@ -752,13 +752,12 @@ class CustomersGroupedByStatusListView(CustomerListView):
 
         elif status == 'assignee':
             queryset = base_queryset.values(
-                'assignee__username').order_by('assignee__username').annotate(todos=Count('uid'))
+                'assignee__profile__uid').order_by('assignee__username').annotate(todos=Count('uid'))
             for i in queryset:
                 resp.append({
                     'customerCount': i['todos'],
-                    'username': i['assignee__username'],
-                    'name': User.objects.get(
-                        username=i['assignee__username']).profile.get_full_name if i['assignee__username'] else None})
+                    'username': i['assignee__profile__uid'],
+                    'name': Profile.objects.get(uid=i['assignee__profile__uid']).get_full_name if i['assignee__profile__uid'] else None})
             return JsonResponse({"data": resp}, status=200)
         elif status == 'closed_time_frame':
             filter_date = datetime.now() - timedelta(days=1)

@@ -49,9 +49,9 @@ class InAppNotificationsListView(BaseView):
 
     def check_user_relations(self, username):
         """Make sure the logged in user is requesting his own messages"""
-        if not self.user.username == username:
+        if not str(self.user.profile.uid) == username:
             if not self.user.to_users.filter(from_user__username=username).exists() or not \
-                    self.user.contactinformation_set.filter(user_contact__user__username=username).exists():
+                    self.user.contactinformation_set.filter(user_contact__user__profile__uid=username).exists():
                 raise ErrorPermissions()
 
     def filter_results(self, queryset):

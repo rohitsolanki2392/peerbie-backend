@@ -21,6 +21,7 @@ from networks.serializers import ChannelSerializer
 from folders.serializers import FolderSerializer
 from utils.helpers import get_privacy_filtered_results
 
+from users.models import Profile
 
 class AppRedirectView(GenericView):
 
@@ -108,7 +109,8 @@ class GetNotificationView(BaseView):
 
     def get(self, request, notification_uid):
         username = self.request.GET.get('username', None)
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         notification = get_object_or_404(InAppNotifications, pk=notification_uid)
         queryset = user.messages.filter(uid=notification_uid, user__isnull=False)
         network = self.request.GET.get('network', None) or notification.network_id

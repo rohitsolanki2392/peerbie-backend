@@ -416,7 +416,7 @@ class ProductIssueListView(BaseView):
             # queryset = queryset.filter(assignee=self.user)
 
         if 'assigned_user' in params:
-            filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
+            filter_conditions.append(Q(assignee__username=params.get('assigned_user')) | Q(assignee__profile__uid=params.get('assigned_user')))
 
             # queryset = queryset.filter(assignee__username=params.get('assigned_user'))
 
@@ -664,7 +664,7 @@ class ProductIssueWithStatusListView(BaseView):
             # queryset = queryset.filter(assignee=self.user)
 
         if 'assigned_user' in params:
-            filter_conditions.append(Q(assignee__username=params.get('assigned_user')))
+            filter_conditions.append(Q(assignee__username=params.get('assigned_user')) | Q(assignee__profile__uid=params.get('assigned_user')))
 
             # queryset = queryset.filter(assignee__username=params.get('assigned_user'))
 

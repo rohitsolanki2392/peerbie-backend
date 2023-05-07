@@ -44,6 +44,7 @@ from hashtags.models import HashTag
 # from questions.models import Choice
 from utils.views.branchio import generate_branch_io_share_url
 from utils.helpers import validate_assign_reward, remove_reward
+from users.models import Profile
 
 loger = logging.getLogger('commands')
 
@@ -664,7 +665,8 @@ class IssueForUserListView(BaseView):
     serializer_class = IssueSerializer
 
     def get(self, request, username):
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         queryset = Issue.objects.filter(type=Issue.Types.ISSUE.value).filter(Q(user=user) | Q(assignee=user))
         params = self.request.GET
 

@@ -1082,7 +1082,7 @@ class ToDoForUserListView(ToDoListView):
 
     def get(self, request, username):
         profile = get_object_or_404(Profile, uid=username)
-        user = profile.uid
+        user = profile.user
         params = self.request.GET
         query = params.get('query', '')
         if query and len(query) < 3:

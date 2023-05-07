@@ -198,7 +198,6 @@ class GenericForUserListView(GenericListViewBase):
 
     def get(self, request, username):
         # first make sure the user exists
-        print ("ssssasdadasd")
         profile = get_object_or_404(Profile.objects.only('id'), uid=username)
         user = profile.user
 

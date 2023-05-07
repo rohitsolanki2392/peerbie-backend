@@ -30,6 +30,7 @@ from utils.views.branchio import generate_branch_io_share_url
 # from utils.helpers import get_privacy_filtered_results
 from issues.models import ToDo
 from generic.models import Section, SectionAttachments
+from users.models import Profile
 
 loger = logging.getLogger('commands')
 
@@ -588,7 +589,8 @@ class ToDoListForUserListView(BaseView):
     serializer_class = UserToDoListSerializer
 
     def get(self, request, username):
-        user = get_object_or_404(User.objects.only('id', 'username'), username=username)
+        profile = get_object_or_404(Profile.objects.only('id', 'uid'), uid=username)
+        user = profile.user
         archived = request.GET.get('archived', False)
         if archived:
             todolists = ToDoList.archived_objects
@@ -641,7 +643,8 @@ class ToDoListForUserListView(BaseView):
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
     def post(self, request, username):
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         todolist = self.data.get('todolist')
         follow = self.data.get('follow', True)
         if follow in ['True', 'true', True, 1, '1']:
@@ -678,7 +681,8 @@ class ToDoListCountsForUserListView(BaseView):
     serializer_class = ToDoListSerializer
 
     def get(self, request, username):
-        user = get_object_or_404(User.objects.only('id', 'username'), username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         archived = request.GET.get('archived', False)
         if archived:
             todolists = ToDoList.archived_objects

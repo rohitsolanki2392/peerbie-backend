@@ -30,6 +30,7 @@ from posts.models import Post
 from posts.serializers import PostSerializer
 from utils.views.branchio import generate_branch_io_share_url
 from utils.helpers import get_privacy_filtered_results
+from users.models import Profile
 
 from issues.serializers import IssueSerializer
 
@@ -328,7 +329,8 @@ class FolderForUserListView(FolderListView):
     serializer_class = FolderListSerializer
 
     def get(self, request, username):
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         archived = request.GET.get('archived', False)
         # queryset = folders.filter(Q(custom_privacy__icontains=self.user.id) | Q(custom_privacy__isnull=True))
         # queryset = queryset.filter(user=self.user) | queryset.filter(visible=True)
@@ -368,7 +370,8 @@ class FolderForUserListView(FolderListView):
         return self.paginate(queryset.order_by('repeat_cycle', '-open_count'))
 
     def post(self, request, username):
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         folder = self.data.get('folder')
         archived = self.data.get('archived', False)
 

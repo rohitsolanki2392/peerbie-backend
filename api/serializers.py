@@ -198,7 +198,7 @@ class BaseModelSerializerExtended(serializers.ModelSerializer):
                 update_visible_user_count.delay(
                     {'content_type': self.instance.__class__.__name__,
                      'content_uid': self.instance.pk,
-                     'username': self.user.username})
+                     'username': self.user.profile.uid})
             return self.jsonify(self._simplified(self.instance))
         else:
             if self.many:

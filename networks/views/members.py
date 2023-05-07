@@ -342,7 +342,7 @@ class UserMembershipDetailView(BaseView):
         member = Member.objects.filter(uid=member_uid).annotate_for_user(self.user).first()
         if not member:
             raise ErrorBadRequest()
-        if member.user.profile.uid != username:
+        if str(member.user.profile.uid) != username:
             raise ErrorPermissions()
         serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
         data = serializer.data

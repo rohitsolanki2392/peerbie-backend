@@ -344,7 +344,7 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
         """Deletes the generic object."""
 
         # make sure the user can only operate on he's own items
-        if not self.user.profile.uid == username:
+        if not str(self.user.profile.uid) == username:
             raise ErrorPermissions()
 
         # fetch the item and delete it
@@ -493,7 +493,7 @@ class GenericForUserMultipleListView(BaseView):
     allowed_methods = ['post']
 
     def post(self, request, username):
-        if self.user.profile.uid != username:
+        if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
 
         data = self.request.data.get('comments')

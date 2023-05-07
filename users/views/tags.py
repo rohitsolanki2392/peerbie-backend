@@ -29,7 +29,7 @@ class TagsListView(BaseView):
 
         profile = get_object_or_404(Profile.objects.only('id'), uid=username)
         user = profile.user
-        if not self.user.profile.uid == username:
+        if not str(self.user.profile.uid) == username:
             raise ErrorPermissions()
 
         queryset = Tag.objects.filter(user=user)
@@ -37,7 +37,7 @@ class TagsListView(BaseView):
         return self.paginate(queryset)
 
     def post(self, request, username):
-        if self.user.profile.uid != username:
+        if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
         contacts = self.data.get('contacts', None)
         tag = self.data.get('tag', None)
@@ -67,14 +67,14 @@ class TagDetailView(BaseView):
     serializer_class = TagSerializer
 
     def get(self, request, username, uid):
-        if self.user.profile.uid != username:
+        if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
         tag = get_object_or_404(Tag, user=self.user, uid=uid)
         serializer = TagSerializer(instance=tag)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def put(self, request, username, uid):
-        if self.user.profile.uid != username:
+        if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
         tag = get_object_or_404(Tag, user=self.user, uid=uid)
         label = self.data.get('tag')
@@ -97,7 +97,7 @@ class TagDetailView(BaseView):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, username, uid):
-        if self.user.profile.uid != username:
+        if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
         tag = get_object_or_404(Tag, user=self.user, uid=uid)
         tag.delete()

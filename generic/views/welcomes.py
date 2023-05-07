@@ -157,7 +157,7 @@ class WelcomeForContactListView(WelcomeContentListView):
         as-is, and data that isn't required by the object at all will be
         ignored.
         """
-        if not self.user.profile.uid == self.data.get('username', None):
+        if not str(self.user.profile.uid) == self.data.get('username', None):
             raise ErrorPermissions()
 
         # check the content we are attaching this to exists

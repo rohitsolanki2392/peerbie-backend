@@ -73,7 +73,7 @@ class InvitesListView(BaseView):
     def get(self, request, username):
         profile = get_object_or_404(Profile.objects.only('id'), uid=username)
         user = profile.user
-        if not self.user.profile.uid == username:
+        if not str(self.user.profile.uid) == username:
             raise ErrorPermissions()
 
         queryset = Invite.objects.filter(invited_user=user)
@@ -88,7 +88,7 @@ class InvitesListView(BaseView):
         return Response(serializer.data)
 
     def post(self, request, username):
-        if self.user.profile.uid != username:
+        if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
 
         if self.data.get('user', None):

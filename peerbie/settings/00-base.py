@@ -152,7 +152,9 @@ REST_FRAMEWORK = {
 }
 
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(hours=168),
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=5),
+    # 'ACCESS_TOKEN_LIFETIME': timedelta(hours=168),
+
     'REFRESH_TOKEN_LIFETIME': timedelta(hours=8760),
     'AUTH_HEADER_TYPES': ('Bearer',),
 }

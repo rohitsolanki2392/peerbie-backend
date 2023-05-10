@@ -141,9 +141,9 @@ def prod_deploy():
     require('dest_path')
     with cd(env.dest_path):
         run('git pull')
-
-    with virtualenv():
-        run('pip install django-ratelimit')
+    #
+    # with virtualenv():
+    #     run('pip install django-ratelimit')
 
     with virtualenv():
         run('python manage.py migrate')

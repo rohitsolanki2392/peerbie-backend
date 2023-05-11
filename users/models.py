@@ -397,6 +397,7 @@ class Profile(models.Model, CacheableMixin):
         def as_choices(cls):
             return tuple((i.name, i.value) for i in cls)
 
+    uid = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     gender = models.CharField(
         max_length=1, blank=True, choices=Genders.as_user_friendly(), default="-"

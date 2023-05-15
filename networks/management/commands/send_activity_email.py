@@ -14,6 +14,7 @@ from networks.models import Network, Member
 from posts.models import Post
 from django.core.mail import EmailMessage, send_mail
 from django.template.loader import get_template
+from generic.models import Invite
 
 from users.models import Profile
 
@@ -59,6 +60,84 @@ class Command(BaseCommand):
     #     Profile.ActivityEmailStatuses.NO_ISSUES,
     #     Profile.ActivityEmailStatuses.NO_TODO
     # ]
+
+    def send_onboard_emails(self):
+
+        #  7) a) has a network  b) Has NOT created a single To-DO at all
+        logger = logging.getLogger('main')
+        actions = 'Promo Emails Sending Started {0}'.format(datetime.now().strftime("%d %B %Y, %H:%M:%S %p"))
+        print('Promo Emails Sending Started')
+        logger.debug('Promo Emails Sending Started')
+        two_days = datetime.now() - timedelta(days=2)
+
+        four_days = datetime.now() - timedelta(days=4)
+        all_users = User.objects.filter(email__gt='', is_active=True).exclude(
+            profile__isnull=True).exclude(profile__unsubscribe_mails=True)
+        all_users = all_users.filter(date_joined__gte=two_days)
+        invite_users = all_users.filter(date_joined__gte=four_days)
+
+        users_with__todo_ids = ToDo.objects.filter(user__in=all_users).values_list('user_id', flat=True).distinct()
+        users_without_todo = all_users.exclude(id__in=users_with__todo_ids)
+        print('Promo Emails For users without ToDo {0}'.format(users_without_todo.count()))
+        actions += '\nPromo Emails For users without ToDo {0}'.format(users_without_todo.count())
+        logger.debug('Promo Emails For users without ToDo {0}'.format(users_without_todo.count()))
+        for user in users_without_todo:
+            profile = user.profile
+            if profile.selected_promo_already_sent(7):
+                continue
+            if user.email and Member.objects.filter(user=user).exists():
+                member = Member.objects.filter(user=user).first()
+                from users.tasks import send_onboard_activity_email
+                context = {
+                    "title": "Create your own tasks and stay productive!",
+                    "body1": "Hello, we noticed that you are logged in and not created any tasks to any network.",
+                    "body2": "You can now create your own tasks and stay productive.",
+                    "button_text": "Create Tasks Now!",
+                    "button_url": "https://mywork.peerbie.com/%s?createtask=true" % str(member.network_id)
+                }
+
+                send_onboard_activity_email(
+                    content={
+                        "subject": "Create your First Task",
+                        "email": user.email,
+                        "message":  get_template("email/onboard_email.html").render(context),
+                    },
+                    email=user.email,
+                )
+
+            profile.last_sent_activity_mail = profile.ActivityEmailStatuses.N0_TODO_CREATED.value
+            profile.save()
+
+        users_with_invites_ids = Invite.objects.filter(invited_user__in=invite_users).values_list('user_id', flat=True).distinct()
+        users_without_invites = invite_users.exclude(id__in=users_with_invites_ids)
+
+        for user in users_without_invites:
+            profile = user.profile
+            if profile.selected_promo_already_sent(8):
+                continue
+            if user.email and Member.objects.filter(user=user).exists():
+                member = Member.objects.filter(user=user).first()
+                from users.tasks import send_onboard_activity_email
+                context = {
+                    "title": "Invite your friends to PeerBie!",
+                    "body1": "Hello, we noticed that you are logged in and not invited any users to network.",
+                    "body2": "You can now invite your friends and stay productive.",
+                    "button_text": "Invite your friends now!",
+                    "button_url": member.network.share_url
+                }
+
+                send_onboard_activity_email(
+                    content={
+                        "subject": "Create your First Task",
+                        "email": user.email,
+                        "message": get_template("email/onboard_email.html").render(context),
+                    },
+                    email=user.email,
+                )
+
+            profile.last_sent_activity_mail = profile.ActivityEmailStatuses.NO_INVITE.value
+            profile.save()
+
 
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""

@@ -261,6 +261,19 @@ def send_no_activity_email(content, email, index):
 
 
 @task
+def send_onboard_activity_email(content, email):
+    subject = content.get('subject')
+    template = content.get('template')
+    from_email = 'no-reply@peerbie.com'
+    message = content.get('message')
+
+    # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
+    msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+    msg.content_subtype = 'html'
+    msg.send()
+
+
+@task
 def unsubscribe_email(email):
     user = User.objects.filter(email=email).first()
     if user and user.profile:

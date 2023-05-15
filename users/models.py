@@ -392,6 +392,9 @@ class Profile(models.Model, CacheableMixin):
         NO_TODO = (
             "no_todo"  # a) has a network  b) Has NOT created a single To-DO at all
         )
+        N0_TODO_CREATED = "no_todo_created"  # no todo created in a networ
+
+        NO_INVITE = "no_invite"  # no invites on 4 th day
 
         @classmethod
         def as_choices(cls):
@@ -562,6 +565,8 @@ class Profile(models.Model, CacheableMixin):
             self.ActivityEmailStatuses.NO_.value,
             self.ActivityEmailStatuses.NO_ISSUES.value,
             self.ActivityEmailStatuses.NO_TODO.value,
+            self.ActivityEmailStatuses.N0_TODO_CREATED.value,
+            self.ActivityEmailStatuses.NO_INVITE.value
         ]
 
     def send_promotion_email(self, email_condition: int, circulate=False):

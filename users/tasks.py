@@ -146,7 +146,7 @@ def password_reset_sms(message, phone_number):
 
 
 @task()
-def send_welcome_email(user, network, password, country):
+def send_welcome_email(user, network, password, country, lang=None):
     from networks.models import Network
     from geo.models import Country
     if country:
@@ -154,15 +154,20 @@ def send_welcome_email(user, network, password, country):
         language = country.default_locale
         if language:
             translation.activate(language.code)
+    elif lang:
+        translation.activate(lang)
     user = User.objects.get(id=user)
-    network = Network.objects.get(uid=network)
     from_email = settings.DEFAULT_FROM_EMAIL
     log = DailyLog(user=user, date=datetime.now().date())
-    log.network = network
+    network = None
+    if network:
+        network = Network.objects.get(uid=network)
+        log.network = network
+
     context = {
-        'network_name': network.name,
-        'android_link': network.and_app_url or 'https://mywork.peerbie.com',
-        'ios_link': network.ios_app_url or 'https://mywork.peerbie.com',
+        'network_name': network.name if network else "PeerBie",
+        'android_link': network.and_app_url if network else 'https://mywork.peerbie.com',
+        'ios_link': network.ios_app_url if network else 'https://mywork.peerbie.com',
         'username': user.username,
         'password': password,
         'message_intro': _("Thanks for registering with %(network)s.") % {'network': network.name},
@@ -172,8 +177,8 @@ def send_welcome_email(user, network, password, country):
         'username_text': _("username"),
         'password_text': _("password"),
     }
-
-    subject = _("Welcome to %(network)s!") % {'network': network.name}
+    network_name = network.name if network else "PeerBie"
+    subject = _("Welcome to %(network)s!") % {'network': network_name}
 
     message = get_template('email/welcome_email.html').render(context)
     msg = EmailMessage(subject, message, to=[user.email], from_email=from_email)

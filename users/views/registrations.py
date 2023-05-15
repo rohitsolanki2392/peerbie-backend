@@ -44,7 +44,7 @@ from networks.tasks import membership_verification_sms
 from rest_framework_simplejwt.tokens import RefreshToken
 from users.tasks import send_verification_email
 from payments.models import CouponCode
-from networks.tasks import send_welcome_mail
+from users.tasks import send_welcome_email
 
 logger = logging.getLogger('user registration')
 
@@ -314,7 +314,7 @@ class RegistrationView(BaseView):
         data['expires'] = (datetime.now() + refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
         lang = request.POST.get('l')
         if email:
-            send_welcome_mail.delay(email, language='tr')
+            send_welcome_email.delay(str(profile.user.id), None, password, country=None, lang=lang)
 
         return Response(data)
 

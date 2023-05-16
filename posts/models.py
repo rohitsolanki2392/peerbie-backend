@@ -430,7 +430,7 @@ class Post(GeoObject, CacheableMixin):
         # from issues.models import Issue, ToDo
         if not folder.status_post:
             return None
-        title = '%s ' % folder.name
+        # title = '%s ' % folder.name
         # body = ''
         post = cls(type=cls.Types.POST.value,
                    author=folder.user,
@@ -448,32 +448,33 @@ class Post(GeoObject, CacheableMixin):
         if not folder.visible:
             post.custom_privacy = [folder.user_id]
         d = datetime.now()
-        start = d - timedelta(days=d.weekday())
-        end = start + timedelta(days=6)
+        # start = d - timedelta(days=d.weekday())
+        # end = start + timedelta(days=6)
         if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
             post.starts = d
-            title = _('%(title)s dashboard for %(day)s') % {
-                "title": title, "day": "{0} {1} {2}".format(
-                    d.strftime("%d"),
-                    _(calendar.month_name[d.month]), _(d.strftime("%A")))}
+            # title = _('%(title)s dashboard for %(day)s') % {
+            #     "title": title, "day": "{0} {1} {2}".format(
+            #         d.strftime("%d"),
+            #         _(calendar.month_name[d.month]), _(d.strftime("%A")))}
         elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
             start = d - timedelta(days=d.weekday())
-            title += _('dashboard for this week %(month)s %(start_day)s-%(end_day)s') % {
-                "month": _(calendar.month_name[d.month]),
-                "start_day": start.day, "end_day": end.day}
+            # title += _('dashboard for this week %(month)s %(start_day)s-%(end_day)s') % {
+            #     "month": _(calendar.month_name[d.month]),
+            #     "start_day": start.day, "end_day": end.day}
             post.starts = start
         elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
             post.starts = d.replace(day=1)
-            title += _('dashboard for this month %(month)s') % {"month": calendar.month_name[d.month]}
+            # title += _('dashboard for this month %(month)s') % {"month": calendar.month_name[d.month]}
         elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value and folder.one_off:
-            title += _('dashboard for %(one_off)s') % {
-                "one_off": "{0} {1}. {2} {3}".format(
-                    _(folder.one_off.strftime("%A")),
-                    _(folder.one_off.strftime("%d")),
-                    _(folder.one_off.strftime("%B")),
-                    _(folder.one_off.strftime("%Y")))}
+            # title += _('dashboard for %(one_off)s') % {
+            #     "one_off": "{0} {1}. {2} {3}".format(
+            #         _(folder.one_off.strftime("%A")),
+            #         _(folder.one_off.strftime("%d")),
+            #         _(folder.one_off.strftime("%B")),
+            #         _(folder.one_off.strftime("%Y")))}
             post.created = post.modified = folder.one_off
-        post.title = title
+        post.title = _("Collaboration Post")
+        post.body = _("Team check in/out, task status and discussions")
         # if FolderContents.objects.filter(
         #          folder=folder, content_type=ContentType.objects.get_for_model(Issue)).exists():
         #     todo_uids = FolderContents.objects.filter(
@@ -544,7 +545,7 @@ class Post(GeoObject, CacheableMixin):
                    commentable=True,
                    shareable=True,
                    state=cls.States.ACTIVE.value,
-                   title=_('Congrats! A milestone is reached! '),
+                   title=_('🎉 Congrats! A milestone is reached! '),
 
                    channel=project.channel,
                    body=_("Congratulations team 🎉 %(section)s in %(project)s is reached.")  % {

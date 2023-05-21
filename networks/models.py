@@ -1895,15 +1895,62 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
 
 def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
     """Create welcome tasks for new network member or admin."""
+
     if created and instance.network:
+        from posts.models import Post, Category
         if instance.type == Member.Types.Admin.value or instance.network.admin == instance.user:
-            from issues.tasks import create_assign_admin_tasks
-            create_assign_admin_tasks.delay(instance.uid)
-            print(f'creating admin tasks for {instance.network.name} {instance.user.username}')
-        else:
-            from issues.tasks import create_assign_member_tasks
-            create_assign_member_tasks.delay(instance.uid)
-            print(f'creating user tasks for {instance.network.name} {instance.user.username}')
+            post = Post(author=instance.user, network=instance.network,
+                        commentable=True,
+                        shareable=True,
+                        state=Post.States.ACTIVE.value,
+                        welcome_post=True, category=Category.objects.get(slug='recommendations')
+                        )
+            post.title = "Welcome to Peerbie! 🎉"
+            body = [
+                "Welcome to Peerbie! 🎉",
+                "We're excited to have you join our community, and we're here to help you make the most of your experience.",
+                "To get started, we've put together a few resources and key actions for you:",
+                '''1. Learn Peerbie in 2 Minutes! 🚀 Check out our quick "Learn Peerbie in 2 Minutes" video to get an overview of our platform and its features.''',
+                "This brief introduction will help you understand the basics and get started right away. Watch it here: https://youtu.be/KG3xg4LMGlg",
+                "2. Visit Peerbie Academy 🎓 Dive deeper into Peerbie's features and functionalities by exploring our Peerbie Academy.",
+                "Here, you'll find comprehensive articles, guides, and tips to help you master the platform and enhance your collaboration experience.",
+                "Start learning now: http://www.peerbie.com",
+                "3. Schedule a Demo Call 📞 For a personalized walkthrough and answers to your questions, schedule a demo call with one of our experts.",
+                "This one-on-one session will help you better understand how Peerbie can benefit your team and organization."
+                "Book your demo here: http://www.peerbie.com",
+                "4. Invite Your Teammates 🤝 Maximize the potential of Peerbie by inviting your teammates to join the platform.",
+                "Collaborate, communicate, and share information seamlessly with your colleagues to foster a culture of innovation and productivity.",
+                "Send invites here: %s" % instance.network.share_url,
+                "We're committed to supporting you every step of the way."
+                "If you have any questions or need assistance, feel free to reach out. We're always here to help!",
+                "Happy collaborating! 🚀",
+                "Your friends at Peerbie"]
+            post.body = "\n".join(body)
+            try:
+                if instance.member_role.role.default_content_privacy:
+                        resp = instance.role_details
+                        post.content_privacy = {instance.member_role.role.default_content_privacy: resp[
+                            instance.member_role.role.default_content_privacy]}
+            except:
+                pass
+            # if member.member.all().count() == 1:
+            #     post.channel = member.member.first().channel
+            post.save()
+            post.summarized = post.get_serialized_data
+            post.update_related_counts
+            post.save()
+
+            instance.network.pinned_post = post
+            post.save()
+
+        # if instance.type == Member.Types.Admin.value or instance.network.admin == instance.user:
+        #     from issues.tasks import create_assign_admin_tasks
+        #     create_assign_admin_tasks.delay(instance.uid)
+        #     print(f'creating admin tasks for {instance.network.name} {instance.user.username}')
+        # else:
+        #     from issues.tasks import create_assign_member_tasks
+        #     create_assign_member_tasks.delay(instance.uid)
+        #     print(f'creating user tasks for {instance.network.name} {instance.user.username}')
 
     # if instance.joined > datetime.now() - timedelta(days=5):
     #     if instance.todolist_id:

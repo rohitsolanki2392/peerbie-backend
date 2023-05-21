@@ -44,6 +44,7 @@ from networks.tasks import membership_verification_sms
 from rest_framework_simplejwt.tokens import RefreshToken
 from users.tasks import send_verification_email
 from payments.models import CouponCode
+from users.tasks import send_welcome_email
 
 logger = logging.getLogger('user registration')
 
@@ -180,6 +181,7 @@ class RegistrationView(BaseView):
         payment_method = self.data.get('payment_method_id', None)
         partnerstack = self.data.get('partnerstack', None)
         city = None
+        email = None
 
         if f6s_code and not payment_method:
             raise ErrorBadRequest(_("Missing payment details for code redemption"))
@@ -216,7 +218,7 @@ class RegistrationView(BaseView):
         new_user = User.objects.create(username=self.data['username'], password=password)
         new_user.set_password(password)
         if validate_email(self.data['username']):
-            new_user.email = self.data['username']
+            email = new_user.email = self.data['username']
         new_user.save()
         profile = Profile.objects.get(user=new_user)
         if partnerstack:
@@ -310,6 +312,9 @@ class RegistrationView(BaseView):
         data['refresh'] = str(refresh)
         data['access'] = str(refresh.access_token)
         data['expires'] = (datetime.now() + refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
+        lang = request.POST.get('l')
+        if email:
+            send_welcome_email.delay(str(profile.user.id), None, password, country=None, lang=lang)
 
         return Response(data)
 

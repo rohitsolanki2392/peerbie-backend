@@ -65,7 +65,7 @@ class TableItemsListView(BaseView):
             uid=app_uid, network=network, management__visible_users__id=self.user.id
         ).first()
         if not app:
-            raise ErrorBadRequest()
+            raise ErrorPermissions()
         queryset = TableItem.objects.filter(app=app, network=network).order_by(
             "-created"
         )
@@ -83,7 +83,7 @@ class TableItemsListView(BaseView):
             uid=app_uid, network=network, management__visible_users__id=self.user.id
         ).first()
         if not app:
-            raise ErrorBadRequest()
+            raise ErrorPermissions()
         form = TableItemForm(self.data)
         if form.is_valid():
             table_item = form.save(commit=False)
@@ -113,7 +113,7 @@ class TableItemDetailView(TableItemsListView):
             app__management__visible_users__id=self.user.id,
         ).first()
         if not table_item:
-            raise ErrorBadRequest()
+            raise ErrorPermissions()
 
         serializer = TableItemSerializer(table_item)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -131,7 +131,7 @@ class TableItemDetailView(TableItemsListView):
             app__management__visible_users__id=self.user.id,
         ).first()
         if not table_item:
-            raise ErrorBadRequest()
+            raise ErrorPermissions()
         form = TableItemForm(self.data, instance=table_item)
         if form.is_valid():
             table_item = form.save()
@@ -157,6 +157,6 @@ class TableItemDetailView(TableItemsListView):
             app__management__visible_users__id=self.user.id,
         ).first()
         if not table_item:
-            raise ErrorBadRequest()
+            raise ErrorPermissions()
         table_item.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

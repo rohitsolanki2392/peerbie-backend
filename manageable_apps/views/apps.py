@@ -96,7 +96,7 @@ class AppsListView(BaseView):
             raise ErrorPermissions()
         queryset = CustomApp.objects.filter(
             network=network,
-            # visible_users__id=self.user.id,
+            visible_users__id=self.user.id,
         )
         return self.paginate(queryset)
 
@@ -129,10 +129,11 @@ class AppDetailView(AppsListView):
         if not member:
             raise ErrorPermissions()
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network
+            uid=app_uid, network=network,
+            visible_users__id=self.user.id,
         ).first()
         if not app:
-            raise ErrorBadRequest()
+            raise ErrorPermissions()
 
         serializer = AppSerializer(app)
         return Response(serializer.data, status=status.HTTP_200_OK)
@@ -145,10 +146,13 @@ class AppDetailView(AppsListView):
         if not member:
             raise ErrorPermissions()
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network
+            uid=app_uid, network=network,
+            visible_users__id=self.user.id,
         ).first()
         if not app:
-            raise ErrorBadRequest()
+            raise ErrorPermissions()
+        if app.user != self.user:
+            raise ErrorPermissions()
         form = AppForm(self.data, instance=app)
         if form.is_valid():
             app = form.save()
@@ -156,7 +160,7 @@ class AppDetailView(AppsListView):
             app.delete_from_cache()
             serializer = AppSerializer(app)
             return Response(serializer.data, status=status.HTTP_200_OK)
-        raise ErrorBadRequest()
+        raise ErrorBadRequest(form.errors)
 
     def delete(self, request, network_uid, app_uid):
         if not self.user.is_authenticated:
@@ -170,7 +174,9 @@ class AppDetailView(AppsListView):
             uid=app_uid, network=network
         ).first()
         if not app:
-            raise ErrorBadRequest()
+            raise ErrorPermissions()
+        if app.user != self.user:
+            raise ErrorPermissions()
         app.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

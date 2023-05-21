@@ -32,6 +32,9 @@ class UploadListView(BaseView):
         if not form.is_valid():
             raise ErrorBadRequest(form.errors)
         upload = form.save(self.user)
+        if self.network:
+            upload.network = self.network
+            upload.save()
         serializer = UploadSerializer(instance=upload)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

@@ -159,6 +159,13 @@ class BaseView(generics.GenericAPIView):
         self.user = request.user
         self.data = request.GET.copy()
 
+        # if request.method == "GET":
+        #     raise ErrorPermissions()
+        #
+        # print ("------------------------")
+        # print (request.resolver_match.url_name, request.method)
+        # print ("------------------------")
+
         network_uid = request.GET.get('app_id', None)
 
         if not network_uid:

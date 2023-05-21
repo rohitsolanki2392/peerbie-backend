@@ -65,6 +65,12 @@ class Upload(models.Model):
     name = models.CharField(max_length=500, null=True, blank=True)
     content_type = models.CharField(max_length=250, null=True, blank=True)
     file_size = models.CharField(max_length=250, null=True, blank=True)
+    network = models.ForeignKey(
+        "networks.Network",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )
 
     class Meta:
         ordering = ('-created',)

@@ -1842,7 +1842,7 @@ class UsersForNetworkView(BaseView):
             queryset = Member.objects.filter(network=network,
                                              state=Member.States.Active.value).filter(
                 Q(user__username__icontains=query) | Q(user__first_name__icontains=query) |
-                Q(user__last_name__icontains=query) | Q(user__profile__uid=query))
+                Q(user__last_name__icontains=query))
         else:
             queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
         channel = request.GET.get('channel', None)

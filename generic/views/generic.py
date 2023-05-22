@@ -202,7 +202,7 @@ class GenericForUserListView(GenericListViewBase):
         user = profile.user
 
         # If the user is not the same user that is logged in, just crap out
-        if not str(self.user.profile.uid) == username:
+        if self.user.profile.uid != username:
             raise ErrorPermissions()
 
         # filter the queryset by user and content type

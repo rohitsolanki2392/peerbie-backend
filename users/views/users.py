@@ -646,7 +646,7 @@ class UserMuteDetailView(BaseView):
 
     def get(self, request, username, mute_uid):
         mute = get_object_or_404(UserNotification.objects.select_related('user').only('user__username'), pk=mute_uid)
-        if str(mute.user.profile.uid) != username:
+        if mute.user.profile.uid != username:
             raise ErrorPermissions()
 
         serializer = UserNotificationSerializer(instance=mute, network=self.network, user=self.user)

@@ -229,7 +229,7 @@ class GenericForUserListView(GenericListViewBase):
         user = profile.user
 
         # If the user is not the same user that is logged in, just crap out
-        if not str(self.user.profile.uid) == username:
+        if not self.user.profile.uid == username:
             raise ErrorPermissions()
 
         # filter by content
@@ -262,7 +262,7 @@ class GenericForUserListView(GenericListViewBase):
         """
 
         # If the user is not the same user that is logged in, just crap out
-        if not str(self.user.profile.uid) == username:
+        if not self.user.profile.uid == username:
             raise ErrorPermissions()
 
         # Try to guess the content type and UID
@@ -342,7 +342,7 @@ class GenericForContentListView(GenericListViewBase):
         as-is, and data that isn't required by the object at all will be
         ignored.
         """
-        if not str(self.user.profile.uid) == self.data.get('username', None):
+        if not self.user.profile.uid == self.data.get('username', None):
             raise ErrorPermissions()
 
         # check the content we are attaching this to exists
@@ -446,7 +446,7 @@ class GenericDetailView(BaseView):
         """Deletes the generic object."""
 
         # make sure the user can only operate on he's own items
-        if not str(self.user.profile.uid) == username:
+        if not self.user.profile.uid == username:
             raise ErrorPermissions()
 
         # fetch the item and delete it

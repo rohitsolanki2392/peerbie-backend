@@ -232,7 +232,7 @@ class UserCheckinsView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        if str(self.user.profile.uid) != username:
+        if self.user.profile.uid != username:
             raise ErrorPermissions()
 
         queryset = Checkin.objects.filter(user=self.user)

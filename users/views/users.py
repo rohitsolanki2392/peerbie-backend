@@ -700,7 +700,7 @@ class ContactsListView(BaseView):
 
         profile = get_object_or_404(Profile, uid=username)
         user = profile.user
-        if not str(self.user.profile.uid) == username:
+        if not self.user.profile.uid == username:
             raise ErrorPermissions()
 
         queryset = ContactInformation.objects.filter(user_contact__user__isnull=False, imported_users=user)
@@ -708,7 +708,7 @@ class ContactsListView(BaseView):
         return self.paginate(queryset)
 
     def post(self, request, username):
-        if str(self.user.profile.uid) != username:
+        if self.user.profile.uid != username:
             raise ErrorPermissions()
         # contacts = self.data.get('contacts', None)
         # result = []
@@ -756,7 +756,7 @@ class ContactsListView(BaseView):
         return Response({"success": "ok"}, status=status.HTTP_200_OK)
 
     def put(self, request, username):
-        if str(self.user.profile.uid) != username:
+        if self.user.profile.uid != username:
             raise ErrorPermissions()
 
         # contacts = self.data.get('contacts', None)

@@ -208,7 +208,7 @@ def create_user_identity_in_mongo(user, insert=True):
         profile_pic = ImageSerializer(instance=profile.image).data['thumbnails']['120'] if profile.image_id else ''
     networks = [str(uid) for uid in profile.user.network_member.all().values_list('network_id', flat=True)]
     user_data = {
-        'username': profile.user.username,
+        'username': str(profile.uid),
         'name': profile.get_full_name,
         'pic': profile_pic,
         'groups': [],
@@ -232,10 +232,10 @@ def delete_user_info_from_mongo(user_id, network_id=None):
     db = client.PeerbieChatDB
 
     user = User.objects.get(id=user_id)
-    mongo_user = db.users.find_one({"username": user.username})
+    mongo_user = db.users.find_one({"username": str(user.profile.uid)})
 
     if not network_id:
-        db.users.remove({"username": user.username})
+        db.users.remove({"username": str(user.profile.uid)})
         db.conversations.update(
             {"participants": mongo_user['_id']},
             {"$pull": {"participants": mongo_user['_id']}}, multi=True)
@@ -335,7 +335,7 @@ def update_visible_user_count(data):
     content_uid = data.get('content_uid')
     content_type = data.get('content_type')
     username = data.get('username')
-    user = User.objects.get(username=username)
+    user = User.objects.get(profile__uid=username)
     if content_type == 'Post':
         content = Post.objects.get(uid=content_uid)
         if user not in content.visited_users.all():

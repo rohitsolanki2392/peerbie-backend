@@ -158,17 +158,17 @@ class AppForm(forms.ModelForm):
         assignee = cleaned_data.get("assignee")
         user = cleaned_data.get("user")
         if assignee:
-            if not User.objects.filter(username=assignee).exists():
+            if not User.objects.filter(profile__uid=assignee).exists():
                 raise ValidationError(
                     "Invalid assignee sent."
                 )
-            cleaned_data["assignee"] = User.objects.get(username=assignee)
+            cleaned_data["assignee"] = User.objects.get(profile__uid=assignee)
         if user:
-            if not User.objects.filter(username=user).exists():
+            if not User.objects.filter(profile__uid=user).exists():
                 raise ValidationError(
                     "Invalid username sent."
                 )
-            cleaned_data["user"] = User.objects.get(username=user)
+            cleaned_data["user"] = User.objects.get(profile__uid=user)
         # Make it squeaky clean and return
         cleaned_data = self.remove_empty_fields(cleaned_data)
         return cleaned_data

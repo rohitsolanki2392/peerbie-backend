@@ -219,7 +219,7 @@ def create_user_identity_in_mongo(user, insert=True):
         resp = db.users.insert(user_data)
     else:
         resp = db.users.find_one_and_update({
-            "username": profile.uid},
+            "username": str(profile.uid)},
             {"$set": user_data}, upsert=True)
     return resp
 

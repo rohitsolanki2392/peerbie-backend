@@ -62,7 +62,7 @@ class TableItemsListView(BaseView):
         if not member:
             raise ErrorPermissions()
         app = CustomApp.objects.filter(
-            uid=app_uid, network=network, management__visible_users__id=self.user.id
+            uid=app_uid, network=network, visible_users__id=self.user.id
         ).first()
         if not app:
             raise ErrorPermissions()

@@ -7,7 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.pagination import LimitOffsetPagination  # , _positive_int
 
 from networks.models import Network, Member
-from api.exceptions import ErrorPermissions, ErrorBadRequest
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorQuotaReached
 from devices.log import Logger
 # from devices.models import Device
 # from rest_framework.utils.urls import replace_query_param
@@ -158,15 +158,17 @@ class BaseView(generics.GenericAPIView):
         self.member = None
         self.user = request.user
         self.data = request.GET.copy()
+        if request.method == 'POST':
+            self.data = request.POST.copy()
+        elif request.method == 'PUT':
+            self.data = request.data.copy()
+        else:
+            self.data = request.data.copy()
+        if not self.data:
+            self.data = request.data.copy()
 
-        # if request.method == "GET":
-        #     raise ErrorPermissions()
-        #
-        # print ("------------------------")
-        # print (request.resolver_match.url_name, request.method)
-        # print ("------------------------")
-
-        network_uid = request.GET.get('app_id', None)
+        network_uid = self.data.get("app_id", None) or self.data.get("network_uid", None) or \
+                      self.data.get("network", None) or self.data.get("network_id", None)
 
         if not network_uid:
             if '/posts/?' in request.get_full_path() and len(request.path.split('/')) > 3:
@@ -182,15 +184,6 @@ class BaseView(generics.GenericAPIView):
 
             if not self.network:
                 raise ErrorPermissions
-
-        if request.method == 'POST':
-            self.data = request.POST.copy()
-        elif request.method == 'PUT':
-            self.data = request.data.copy()
-        else:
-            self.data = request.data.copy()
-        if not self.data:
-            self.data = request.data.copy()
 
         if 'content_privacy' in self.data:
             try:
@@ -209,6 +202,31 @@ class BaseView(generics.GenericAPIView):
                 self.data['privacy_settings'] = ast.literal_eval(self.data['privacy_settings'].strip())
             except:
                 raise ErrorBadRequest('Invalid Privacy Settings')
+
+        if request.method == "POST" and self.network and self.network.subscription_template:
+            if request.resolver_match.url_name in ['user-todos', 'todolist-todos']:
+                if self.network.subscription_template.number_of_todos > self.network.plan_quotas.get("number_of_todos", 0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more tasks.")
+
+            elif request.resolver_match.url_name == "user-networks-root":
+                if self.network.subscription_template.number_of_admins > self.network.plan_quotas.get("number_of_admins", 0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more members.")
+            elif request.resolver_match.url_name == "network-projects":
+                if self.network.subscription_template.number_of_projects > self.network.plan_quotas.get(
+                        "number_of_projects", 0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more projects.")
+            elif request.resolver_match.url_name == "uploads-root":
+                if self.network.subscription_template.file_size > self.network.plan_quotas.get(
+                        "file_size", 0):
+                    raise ErrorQuotaReached("Sorry, Your file upload limit has exceeded.")
+            elif request.resolver_match.url_name == "apps-list":
+                if self.network.subscription_template.number_of_custom_flows > self.network.plan_quotas.get(
+                        "number_of_custom_flows", 0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more custom flows.")
+            elif request.resolver_match.url_name == "network-products":
+                if self.network.subscription_template.number_of_products > self.network.plan_quotas.get(
+                        "number_of_products", 0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more products.")
 
         if request.user and request.user.is_authenticated:
             self.user = User.objects.select_related('profile', 'profile__image').get(id=request.user.id)

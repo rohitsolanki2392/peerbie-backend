@@ -769,6 +769,8 @@ class UserMembershipListView(UserMembershipDetailView):
                 member.network.delete_from_cache()
                 update_visible_users_with_member_creation.delay(member.uid, channel_uid=None)
                 serializer = MemberSerializer(instance=member, network=member.network, user=member.user)
+                network.plan_quotas['number_of_admins'] = Member.objects.filter(network=network).count()
+                network.save()
                 return Response(serializer.data, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

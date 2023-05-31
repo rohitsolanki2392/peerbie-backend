@@ -115,6 +115,8 @@ class AppsListView(BaseView):
             print(app.columns)
             app.network = network
             app.save()
+            network.plan_quotas['number_of_custom_flows'] = CustomApp.objects.filter(network=network).count()
+            network.save()
             serializer = AppSerializer(app)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)

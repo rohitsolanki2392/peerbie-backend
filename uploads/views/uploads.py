@@ -4,6 +4,9 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework import status
 
+from django.db.models import IntegerField, Q
+from django.db.models.functions import Cast
+from django.db.models.aggregates import Sum
 
 from api.exceptions import ErrorBadRequest, ErrorNotFound
 from api.views import BaseView
@@ -12,6 +15,7 @@ from ..models import Upload, Gallery, GalleryItem, StockImage
 from ..forms import UploadForm, GalleryItemForm
 from ..serializers import UploadSerializer, GalleryItemSerializer, StockImageSerializer
 
+from networks.models import Network
 from posts.models import Post
 
 
@@ -28,13 +32,23 @@ class UploadListView(BaseView):
         #     raise ErrorPermissions()
 
         # process form
+        network_uid = self.data.get("network_uid")
+        if not network_uid:
+            raise ErrorBadRequest("Network uid should be sent")
+        if not Network.objects.filter(uid=network_uid).exists():
+            raise ErrorBadRequest("Invalid network_uid sent")
+        network = Network.objects.get(uid=network_uid)
         form = UploadForm(request.POST, request.FILES)
         if not form.is_valid():
             raise ErrorBadRequest(form.errors)
         upload = form.save(self.user)
-        if self.network:
-            upload.network = self.network
-            upload.save()
+        upload.network = network
+        upload.save()
+        file_sizes = Upload.objects.filter(Q(file_size__isnull=False), ~Q(file_size=""), Q(network=network)).annotate(
+            as_float=Cast('file_size', IntegerField())).aggregate(Sum('as_float'))["as_float__sum"]
+        network.plan_quotas['file_size'] = file_sizes
+        network.save()
+
         serializer = UploadSerializer(instance=upload)
         return Response(serializer.data, status=status.HTTP_200_OK)
 

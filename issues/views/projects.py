@@ -179,6 +179,9 @@ class ProjectsListView(BaseView):
             else:
                 project.archived = False
             project.save()
+
+            network.plan_quotas['number_of_projects'] = Project.objects.filter(network=network).count()
+            network.save()
             project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()
             serializer = ProjectSerializer(instance=project, user=self.user)
             section = Section(network=network, project=project, user=self.user, name=_("ToDos"))

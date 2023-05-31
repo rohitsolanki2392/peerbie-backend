@@ -2435,3 +2435,57 @@ def generate_project_update_email(sender, instance, **kwargs):
 
 
 pre_save.connect(generate_project_update_email, sender=ToDo, dispatch_uid='generate_project_update_email')
+
+#
+# def update_todo_socket(sender, instance, created, raw, **kwargs):
+#     """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
+#
+#     import pika
+#     from django.conf import settings
+#
+#     # Start the connection
+#     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+#     connection = pika.BlockingConnection(parameters)
+#
+#     channel = connection.channel()
+#
+#     body = json.dumps({"type": "create", "todoId": str(instance.uid), "networkId": str(instance.network_id)})
+#     # channel.exchange_declare(exchange=uri, exchange_type='direct')
+#     channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+#     channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+#
+#     connection.close()
+#
+#
+# def update_socket_todo_delete(sender, instance, **kwargs):
+#     """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
+#
+#     # if created:
+#     import pika
+#     from django.conf import settings
+#     from folders.models import FolderContents
+#     from generic.models import Comment
+#
+#     InAppNotifications.objects.filter(content_uid=instance.uid).delete()
+#     comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list('uid', flat=True)
+#     InAppNotifications.objects.filter(content_uid__in=[str(i) for i in comment_uids]).delete()
+#     Comment.objects.filter(content_uid=instance.uid).delete()
+#     FolderContents.objects.filter(content_uid=instance.uid).delete()
+#
+#     # Start the connection
+#     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+#     connection = pika.BlockingConnection(parameters)
+#
+#     channel = connection.channel()
+#
+#     body = json.dumps({"type": "delete", "todoId": str(instance.uid), "networkId": str(instance.network_id)})
+#     # channel.exchange_declare(exchange=uri, exchange_type='direct')
+#     channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+#     channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+#
+#     connection.close()
+#
+#
+# post_save.connect(update_todo_socket, sender=ToDo, dispatch_uid='update__todo_socket_io')
+#
+# post_delete.connect(update_socket_todo_delete, sender=ToDo, dispatch_uid='update_socket_io_todo_delete')

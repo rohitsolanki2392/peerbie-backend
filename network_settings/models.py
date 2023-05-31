@@ -2565,7 +2565,15 @@ class SubscriptionTemplate(models.Model):
     reports = models.BooleanField(default=False)
     customer_management = models.BooleanField(default=False)
     admin_panel = models.BooleanField(default=False)
-    enabled_services = models.ManyToManyField('network_settings.Service', blank=True, related_name="subscription_template_service")
+    enabled_services = models.ManyToManyField('network_settings.Service', blank=True,
+                                              related_name="subscription_template_service")
+    number_of_todos = models.IntegerField(default=0)
+    data_history_days = models.IntegerField(default=0)
+    file_size = models.CharField(max_length=100, null=True, blank=True)
+    number_of_projects = models.IntegerField(default=0)
+    number_of_products = models.IntegerField(default=0)
+    number_of_admins = models.IntegerField(default=0)
+    number_of_custom_flows = models.IntegerField(default=1)
 
     def __str__(self):
         return self.name

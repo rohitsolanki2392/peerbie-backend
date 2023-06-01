@@ -2573,7 +2573,7 @@ class SubscriptionTemplate(models.Model):
     number_of_projects = models.IntegerField(default=0)
     number_of_products = models.IntegerField(default=0)
     number_of_admins = models.IntegerField(default=0)
-    number_of_custom_flows = models.IntegerField(default=1)
+    number_of_custom_flows = models.IntegerField(default=0)
 
     def __str__(self):
         return self.name

@@ -59,7 +59,7 @@ urlpatterns = [
     path('accounts/logout/', auth_views.LogoutView.as_view()),
     path('docs/', TemplateView.as_view(template_name="docs.html"), name='posts-docs'),
     path('markup-docs',  TemplateView.as_view(template_name="api_doc.html"), name='markup-docs'),
-    path('get_posts/<uuid:todo_uid>/<uuid:membership_uid>/', GetToDoView.as_view(), name='get-todo-member'),
+    path('get_todos/<uuid:todo_uid>/<uuid:membership_uid>/', GetToDoView.as_view(), name='get-todo-member'),
 
 ]
 

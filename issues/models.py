@@ -2449,7 +2449,7 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
 
     channel = connection.channel()
 
-    body = json.dumps({"type": "create", "todoId": str(instance.uid), "networkId": str(instance.network_id)})
+    body = json.dumps({"type": "todo-create", "todoId": str(instance.uid), "networkId": str(instance.network_id)})
     # channel.exchange_declare(exchange=uri, exchange_type='direct')
     channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
     channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
@@ -2480,7 +2480,7 @@ def update_socket_todo_delete(sender, instance, **kwargs):
 
     channel = connection.channel()
 
-    body = json.dumps({"type": "delete", "todoId": str(instance.uid), "networkId": str(instance.network_id)})
+    body = json.dumps({"type": "todo-delete", "todoId": str(instance.uid), "networkId": str(instance.network_id)})
     # channel.exchange_declare(exchange=uri, exchange_type='direct')
     channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
     channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)

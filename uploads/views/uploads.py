@@ -46,6 +46,8 @@ class UploadListView(BaseView):
         upload.save()
         file_sizes = Upload.objects.filter(Q(file_size__isnull=False), ~Q(file_size=""), Q(network=network)).annotate(
             as_float=Cast('file_size', IntegerField())).aggregate(Sum('as_float'))["as_float__sum"]
+        if not network.plan_quotas:
+            network.plan_quotas = {}
         network.plan_quotas['file_size'] = file_sizes
         network.save()
 

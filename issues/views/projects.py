@@ -179,7 +179,8 @@ class ProjectsListView(BaseView):
             else:
                 project.archived = False
             project.save()
-
+            if not network.plan_quotas:
+                network.plan_quotas = {}
             network.plan_quotas['number_of_projects'] = Project.objects.filter(network=network).count()
             network.save()
             project = Project.objects.filter(uid=project.uid).annotate_for_user(self.user).first()

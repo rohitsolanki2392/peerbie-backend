@@ -154,6 +154,7 @@ class BaseView(generics.GenericAPIView):
     def initial(self, request, *args, **kwargs):
         """Check if the requesting user has authorization to view contents."""
 
+        super(BaseView, self).initial(request, *args, **kwargs)
         self.network = None
         self.member = None
         self.user = request.user
@@ -179,7 +180,9 @@ class BaseView(generics.GenericAPIView):
                 self.network = Network.objects.filter(uid=network_uid).only(
                     'uid', 'name', 'country', 'pinned_post', 'network_type',
                     'state', 'verified', 'admin').first()
-            except:
+            except Exception as e:
+
+                print (e)
                 network_uid = None
 
             if not self.network:
@@ -203,7 +206,7 @@ class BaseView(generics.GenericAPIView):
             except:
                 raise ErrorBadRequest('Invalid Privacy Settings')
 
-        if request.method == "POST" and self.network and self.network.subscription_template:
+        if request.method == "POST" and self.network and self.network.subscription_template and self.network.plan_quotas:
             if request.resolver_match.url_name in ['user-todos', 'todolist-todos']:
                 if self.network.subscription_template.number_of_todos > self.network.plan_quotas.get("number_of_todos", 0):
                     raise ErrorQuotaReached("Sorry, You cannot create more tasks.")
@@ -237,6 +240,7 @@ class BaseView(generics.GenericAPIView):
                         network=self.network).select_related('network', 'user', "member_role").first()
 
         return super(BaseView, self).initial(request, *args, **kwargs)
+
 
     def finalize_response(self, request, response, *args, **kwargs):
         """

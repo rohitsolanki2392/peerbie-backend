@@ -253,9 +253,8 @@ class GetToDoView(BaseView):
 
         todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
         member = get_object_or_404(Member, pk=membership_uid)
-        todos = Post.objects.filter(
+        todos = ToDo.all_objects.filter(
             uid=todo_uid, visible_users__id=member.user_id)
-        # posts = get_privacy_filtered_results(member, posts, member.user)
         if todo in todos:
             todo = todos[0]
             serializer = ToDoSerializer(instance=todo, network=member.network, user=member.user)

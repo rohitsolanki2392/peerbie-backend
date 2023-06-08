@@ -167,11 +167,11 @@ class BaseView(generics.GenericAPIView):
             self.data = request.data.copy()
         if not self.data:
             self.data = request.data.copy()
+        network_uid = None
+        if isinstance(self.data, dict):
 
-        network_uid = self.data.get("app_id", None) or self.data.get("network_uid", None) or \
-                      self.data.get("network", None) or self.data.get("network_id", None)
-        print ("ssss", self.data, network_uid)
-
+            network_uid = self.data.get("app_id", None) or self.data.get("network_uid", None) or \
+                          self.data.get("network", None) or self.data.get("network_id", None)
         if not network_uid:
             if '/posts/?' in request.get_full_path() and len(request.path.split('/')) > 3:
                 network_uid = request.path.split('/')[3]

@@ -1728,6 +1728,7 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
         if self.subscription_template:
             return self.subscription_template.name.lower() == 'free'
         return not self.stripe_subscription_id and self.renewal_frequency == SubscriptionTemplate.RenewalFreequencies.LIFETIME.value
+
     @property
     def get_status(self):
         if self.is_manual_payment:
@@ -1740,7 +1741,7 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
         elif self.is_free:
             return 'active'
         data = self.get_subscription_summarized(update=False, use_cached=True) or {}
-        return data.get('status')
+        return data.get('status', self.status)
 
     def manual_payment(self, renewal_freequency,
                        subscription_template, seats=1):

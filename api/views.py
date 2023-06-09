@@ -172,6 +172,8 @@ class BaseView(generics.GenericAPIView):
 
             network_uid = self.data.get("app_id", None) or self.data.get("network_uid", None) or \
                           self.data.get("network", None) or self.data.get("network_id", None)
+        if not network_uid and request.resolver_match.kwargs.get("network_uid", None):
+            network_uid = request.resolver_match.kwargs.get("network_uid")
         if not network_uid:
             if '/posts/?' in request.get_full_path() and len(request.path.split('/')) > 3:
                 network_uid = request.path.split('/')[3]

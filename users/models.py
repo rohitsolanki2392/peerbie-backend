@@ -1068,10 +1068,10 @@ class ZapierSubscription(models.Model):
 
 class EmailValidation(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    token = models.CharField(max_length=300)
+    token = models.CharField(max_length=300, null=True, blank=True)
     email = models.EmailField()
     email_verified = models.BooleanField(default=False)
-
+    expiry = models.DateTimeField(null=True, blank=True)
 
 
 # Signal handling

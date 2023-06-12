@@ -22,6 +22,7 @@ from notifications.serializers import InAppNotificationSerializer
 from networks.serializers import ChannelSerializer
 from folders.serializers import FolderSerializer
 from utils.helpers import get_privacy_filtered_results
+from generic.models import SectionAttachments
 
 from users.models import Profile
 
@@ -257,7 +258,10 @@ class GetToDoView(BaseView):
             uid=todo_uid, visible_users__id=member.user_id)
         if todo in todos:
             todo = todos[0]
-            serializer = ToDoSerializer(instance=todo, network=member.network, user=member.user)
-            return Response(serializer.data, status=status.HTTP_200_OK)
+
+            response = ToDoSerializer(instance=todo, network=member.network, user=member.user).data
+            response["sectionTodo"] = True if SectionAttachments.objects.filter(
+                todo=todo, network=todo.network).exists() else False
+            return Response(response, status=status.HTTP_200_OK)
 
         return Response({}, status=status.HTTP_200_OK)

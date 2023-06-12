@@ -260,8 +260,10 @@ class GetToDoView(BaseView):
             todo = todos[0]
 
             response = ToDoSerializer(instance=todo, network=member.network, user=member.user).data
-            response["sectionTodo"] = True if SectionAttachments.objects.filter(
-                todo=todo, network=todo.network).exists() else False
+            section = SectionAttachments.objects.filter(
+                todo=todo, network=todo.network).first()
+            response["sectionTodo"] = True if section else False
+            response["section_id"] = str(section.uid) if section else None
             return Response(response, status=status.HTTP_200_OK)
 
         return Response({}, status=status.HTTP_200_OK)

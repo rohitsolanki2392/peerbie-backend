@@ -578,6 +578,9 @@ class EmailVerification(GenericView):
 
     def get(self, request, *args, **kwargs):
         token = request.GET.get('token')
+        verified = False
+        message = _("Sorry Invalid link.")
+        success = False
         if not token:
             result = {'success': True, 'message': "Please send a valid token",
                     'verified': False}

@@ -1757,7 +1757,7 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
         self.termination_date = None
         self.cancelled = False
         self.save()
-        total_amount = subscription_template.get_amount(renewal_freequency)
+        total_amount = subscription_template.get_amount(renewal_freequency) or 0
         action_string = f"Manual payment {subscription_template} {renewal_freequency} for{seats} seats"
         now = datetime.now()
         if renewal_freequency == SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:

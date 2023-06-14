@@ -131,6 +131,10 @@ class ProductsListView(BaseView):
             product.user = self.user
             product.network = network
             product.save()
+            if not network.plan_quotas:
+                network.plan_quotas = {}
+            network.plan_quotas['number_of_products'] = Product.objects.filter(network=network).count()
+            network.save()
             serializer = ProductSerializer(instance=product, user=self.user)
             return Response(serializer.data, status=status.HTTP_200_OK)
 

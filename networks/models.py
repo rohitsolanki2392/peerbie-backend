@@ -263,6 +263,7 @@ class Network(GeoObject, CacheableMixin):
     quick_messages = models.BooleanField(default=False)
     # external_link_expiration_time = models.DateTimeField(null=True, blank=True)
     external_link_key = models.CharField(max_length=50, null=True, blank=True)
+    plan_quotas = JSONField(null=True, blank=True)
 
     def __str__(self):
         return self.name
@@ -603,6 +604,12 @@ class Network(GeoObject, CacheableMixin):
                 }
             }
             return {"error": "Invalid Data", "sample": sample}
+
+    @property
+    def subscription_template(self):
+        current_plan = self.network_current_plan.all().first()
+        return current_plan.subscription_template if current_plan else None
+
 
 
 class MemberQueryset(gismodels.QuerySet):

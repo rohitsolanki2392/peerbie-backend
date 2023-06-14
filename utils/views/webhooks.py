@@ -12,14 +12,17 @@ from rest_framework import status
 from api.views import BaseView
 from networks.models import Network, Member, ChannelMember, Channel
 from folders.models import Folder
+from issues.models import ToDo
 from posts.models import Post
 from notifications.models import InAppNotifications, InAppNotificationType
 from rest_framework.permissions import AllowAny
 from posts.serializers import PostSerializer
+from issues.serializers import ToDoSerializer
 from notifications.serializers import InAppNotificationSerializer
 from networks.serializers import ChannelSerializer
 from folders.serializers import FolderSerializer
 from utils.helpers import get_privacy_filtered_results
+from generic.models import SectionAttachments
 
 from users.models import Profile
 
@@ -234,3 +237,33 @@ class GoogleDirectoryEventView(BaseView):
             create_membership.delay(data, network, member_count, invite=ip.config["invite"])
 
         return Response({'message': "Success"}, status=status.HTTP_200_OK)
+
+
+class GetToDoView(BaseView):
+    """
+    Provides the detail of post if the member has the authority
+
+    url: get_todos/<todo_uid>/<member_uid>/
+
+    """
+    permission_classes = (AllowAny,)
+
+    allowed_methods = ['get']
+
+    def get(self, request, todo_uid, membership_uid):
+
+        todo = get_object_or_404(ToDo.all_objects.all(), pk=todo_uid)
+        member = get_object_or_404(Member, pk=membership_uid)
+        todos = ToDo.all_objects.filter(
+            uid=todo_uid, visible_users__id=member.user_id)
+        if todo in todos:
+            todo = todos[0]
+
+            response = ToDoSerializer(instance=todo, network=member.network, user=member.user).data
+            attachment = SectionAttachments.objects.filter(
+                todo=todo, network=todo.network).first()
+            response["sectionTodo"] = True if attachment else False
+            response["section_id"] = str(attachment.section.uid) if attachment else None
+            return Response(response, status=status.HTTP_200_OK)
+
+        return Response({}, status=status.HTTP_200_OK)

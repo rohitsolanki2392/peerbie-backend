@@ -11,7 +11,7 @@ from rest_framework.documentation import include_docs_urls
 from rest_framework.permissions import IsAuthenticated
 
 from utils.views.webhooks import GetPostView, GetNotificationView,\
-    GetChannelView, GetFolderView
+    GetChannelView, GetFolderView, GetToDoView
 from devices.views import ExternalOnDemandNotification
 from notifications.views.notifications import NotificationReports
 from utils.staffadmin import staff_admin
@@ -59,6 +59,7 @@ urlpatterns = [
     path('accounts/logout/', auth_views.LogoutView.as_view()),
     path('docs/', TemplateView.as_view(template_name="docs.html"), name='posts-docs'),
     path('markup-docs',  TemplateView.as_view(template_name="api_doc.html"), name='markup-docs'),
+    path('get_todos/<uuid:todo_uid>/<uuid:membership_uid>/', GetToDoView.as_view(), name='get-todo-member'),
 
 ]
 

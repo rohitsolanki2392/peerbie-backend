@@ -80,3 +80,9 @@ class ErrorContentArchived(APIException):
     status_code = 400
     default_code = "error_archived_content"
     default_detail = _("Error, You are trying to perform action on archived content.")
+
+
+class ErrorQuotaReached(APIException):
+    status_code = 402
+    default_code = "error_quota_reached"
+    default_detail = _("Sorry, Your quota limit has exhausted.")

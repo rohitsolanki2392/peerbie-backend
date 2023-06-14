@@ -7,7 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.pagination import LimitOffsetPagination  # , _positive_int
 
 from networks.models import Network, Member
-from api.exceptions import ErrorPermissions, ErrorBadRequest
+from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorQuotaReached
 from devices.log import Logger
 # from devices.models import Device
 # from rest_framework.utils.urls import replace_query_param
@@ -154,20 +154,26 @@ class BaseView(generics.GenericAPIView):
     def initial(self, request, *args, **kwargs):
         """Check if the requesting user has authorization to view contents."""
 
+        super(BaseView, self).initial(request, *args, **kwargs)
         self.network = None
         self.member = None
         self.user = request.user
         self.data = request.GET.copy()
+        if request.method == 'POST':
+            self.data = request.POST.copy()
+        elif request.method == 'PUT':
+            self.data = request.data.copy()
+        else:
+            self.data = request.data.copy()
+        if not self.data:
+            self.data = request.data.copy()
+        network_uid = None
+        if isinstance(self.data, dict):
 
-        # if request.method == "GET":
-        #     raise ErrorPermissions()
-        #
-        # print ("------------------------")
-        # print (request.resolver_match.url_name, request.method)
-        # print ("------------------------")
-
-        network_uid = request.GET.get('app_id', None)
-
+            network_uid = self.data.get("app_id", None) or self.data.get("network_uid", None) or \
+                          self.data.get("network", None) or self.data.get("network_id", None)
+        if not network_uid and request.resolver_match.kwargs.get("network_uid", None):
+            network_uid = request.resolver_match.kwargs.get("network_uid")
         if not network_uid:
             if '/posts/?' in request.get_full_path() and len(request.path.split('/')) > 3:
                 network_uid = request.path.split('/')[3]
@@ -177,20 +183,13 @@ class BaseView(generics.GenericAPIView):
                 self.network = Network.objects.filter(uid=network_uid).only(
                     'uid', 'name', 'country', 'pinned_post', 'network_type',
                     'state', 'verified', 'admin').first()
-            except:
+            except Exception as e:
+
+                print (e)
                 network_uid = None
 
             if not self.network:
                 raise ErrorPermissions
-
-        if request.method == 'POST':
-            self.data = request.POST.copy()
-        elif request.method == 'PUT':
-            self.data = request.data.copy()
-        else:
-            self.data = request.data.copy()
-        if not self.data:
-            self.data = request.data.copy()
 
         if 'content_privacy' in self.data:
             try:
@@ -210,6 +209,33 @@ class BaseView(generics.GenericAPIView):
             except:
                 raise ErrorBadRequest('Invalid Privacy Settings')
 
+        if request.method == "POST" and self.network and self.network.subscription_template and self.network.plan_quotas:
+            if request.resolver_match.url_name in ['user-todos', 'todolist-todos']:
+                if 0 < self.network.subscription_template.number_of_todos < self.network.plan_quotas.get(
+                        "number_of_todos",0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more tasks.")
+
+            elif request.resolver_match.url_name == "user-networks-root":
+                if 0 < self.network.subscription_template.number_of_admins < self.network.plan_quotas.get(
+                        "number_of_admins", 0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more members.")
+            elif request.resolver_match.url_name == "network-projects":
+                if 0 < self.network.subscription_template.number_of_projects < self.network.plan_quotas.get(
+                        "number_of_projects", 0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more projects.")
+            elif request.resolver_match.url_name == "uploads-root":
+                if int(self.network.subscription_template.file_size) > self.network.plan_quotas.get(
+                        "file_size", 0):
+                    raise ErrorQuotaReached("Sorry, Your file upload limit has exceeded.")
+            elif request.resolver_match.url_name == "apps-list":
+                if 0 < self.network.subscription_template.number_of_custom_flows < self.network.plan_quotas.get(
+                        "number_of_custom_flows", 0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more custom flows.")
+            elif request.resolver_match.url_name == "network-products":
+                if 0 < self.network.subscription_template.number_of_products < self.network.plan_quotas.get(
+                        "number_of_products", 0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more products.")
+
         if request.user and request.user.is_authenticated:
             self.user = User.objects.select_related('profile', 'profile__image').get(id=request.user.id)
             if self.network:
@@ -219,6 +245,7 @@ class BaseView(generics.GenericAPIView):
                         network=self.network).select_related('network', 'user', "member_role").first()
 
         return super(BaseView, self).initial(request, *args, **kwargs)
+
 
     def finalize_response(self, request, response, *args, **kwargs):
         """

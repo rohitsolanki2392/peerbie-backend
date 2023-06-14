@@ -477,6 +477,10 @@ class SubscriptionTemplateAdmin(admin.ModelAdmin):
         ('Features', {
             'fields': ('enabled_services', ),
         }),
+        ('Quotas', {
+            'fields': ('number_of_todos', 'data_history_days', 'file_size', 'number_of_projects', 'number_of_products',
+                       'number_of_admins', 'number_of_custom_flows'),
+        }),
     )
 
 

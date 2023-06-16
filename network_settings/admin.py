@@ -479,7 +479,7 @@ class SubscriptionTemplateAdmin(admin.ModelAdmin):
         }),
         ('Quotas', {
             'fields': ('number_of_todos', 'data_history_days', 'file_size', 'number_of_projects', 'number_of_products',
-                       'number_of_admins', 'number_of_custom_flows'),
+                       'number_of_admins', 'number_of_custom_flows', 'number_of_customers'),
         }),
     )
 

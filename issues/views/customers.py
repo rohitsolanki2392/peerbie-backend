@@ -406,6 +406,10 @@ class CustomerListView(BaseView):
                 from users.models import ZapierSubscription
                 if ZapierSubscription.objects.filter(user__in=customer.visible_users.all(), network=customer.network).exists():
                     ZapierSubscription.fetch_push_to_zapier(customer, serializer)
+                if not network.plan_quotas:
+                    network.plan_quotas = {}
+                network.plan_quotas['number_of_customers'] = ToDo.all_objects.filter(network=network).count()
+                network.save()
                 return Response(serializer, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)

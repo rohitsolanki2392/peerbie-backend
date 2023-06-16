@@ -238,6 +238,10 @@ class BaseView(generics.GenericAPIView):
                 if 0 < self.network.subscription_template.number_of_products < self.network.plan_quotas.get(
                         "number_of_products", 0):
                     raise ErrorQuotaReached("Sorry, You cannot create more products.")
+            elif request.resolver_match.url_name == "network-customers":
+                if 0 < self.network.subscription_template.number_of_customers < self.network.plan_quotas.get(
+                        "number_of_customers", 0):
+                    raise ErrorQuotaReached("Sorry, You cannot create more customers.")
 
         if request.user and request.user.is_authenticated:
             self.user = User.objects.select_related('profile', 'profile__image').get(id=request.user.id)

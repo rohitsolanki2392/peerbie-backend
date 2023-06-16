@@ -2574,9 +2574,23 @@ class SubscriptionTemplate(models.Model):
     number_of_products = models.IntegerField(default=0)
     number_of_admins = models.IntegerField(default=0)
     number_of_custom_flows = models.IntegerField(default=0)
+    number_of_customers = models.IntegerField(default=0)
 
     def __str__(self):
         return self.name
+
+    @property
+    def plan_quotas(self):
+        return {
+            "number_of_customers": self.number_of_customers,
+            "number_of_custom_flows": self.number_of_custom_flows,
+            "number_of_admins": self.number_of_admins,
+            "number_of_products": self.number_of_products,
+            "number_of_projects": self.number_of_projects,
+            "file_size": self.file_size,
+            "data_history_days": self.data_history_days,
+            "number_of_todos": self.number_of_todos
+        }
 
     @property
     def get_network_sub_type(self):

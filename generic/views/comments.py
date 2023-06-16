@@ -239,7 +239,7 @@ class CommentForUserListView(GenericForUserListView):
         if 'mentioned_users' in self.data:
             for mentioned_user in self.data.get('mentioned_users').split(','):
                 mentioned_user = mentioned_user.strip()
-                if User.objects.filter(profile__uid=mentioned_user).exists():
+                if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                     user = User.objects.get(profile__uid=mentioned_user)
                     if user not in obj.mentioned_users.all():
                         obj.mentioned_users.add(user)
@@ -371,7 +371,7 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
         if 'mentioned_users' in self.data:
             for mentioned_user in self.data.get('mentioned_users').split(','):
                 mentioned_user = mentioned_user.strip()
-                if User.objects.filter(profile__uid=mentioned_user).exists():
+                if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                     user = User.objects.get(profile__uid=mentioned_user)
                     if user not in gen.mentioned_users.all():
                         gen.mentioned_users.add(user)

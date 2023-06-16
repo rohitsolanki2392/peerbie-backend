@@ -122,7 +122,7 @@ class PostQuerySet(QuerySet):
             Q(search=SearchQuery(string)) |
             Q(body__icontains=string) | Q(title__icontains=string) |
             Q(author__username__icontains=string) | Q(author__first_name__icontains=string) |
-            Q(author__last_name__icontains=string) | Q(author__profile__uid=string))
+            Q(author__last_name__icontains=string))
 
     def with_pinned_post(self, network_id):
         return self.extra(select=SortedDict([

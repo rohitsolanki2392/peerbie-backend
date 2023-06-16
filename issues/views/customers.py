@@ -394,7 +394,7 @@ class CustomerListView(BaseView):
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
                         mentioned_user = mentioned_user.strip()
-                        if User.objects.filter(profile__uid=mentioned_user).exists():
+                        if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                             user = User.objects.get(profile__uid=mentioned_user)
                             if user not in customer.mentioned_users.all():
                                 customer.mentioned_users.add(user)
@@ -406,6 +406,10 @@ class CustomerListView(BaseView):
                 from users.models import ZapierSubscription
                 if ZapierSubscription.objects.filter(user__in=customer.visible_users.all(), network=customer.network).exists():
                     ZapierSubscription.fetch_push_to_zapier(customer, serializer)
+                if not network.plan_quotas:
+                    network.plan_quotas = {}
+                network.plan_quotas['number_of_customers'] = ToDo.all_objects.filter(network=network).count()
+                network.save()
                 return Response(serializer, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -552,7 +556,7 @@ class CustomerDetailView(CustomerListView):
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):
                     mentioned_user = mentioned_user.strip()
-                    if User.objects.filter(profile__uid=mentioned_user).exists():
+                    if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                         user = User.objects.get(profile__uid=mentioned_user)
                         if user not in customer.mentioned_users.all():
                             customer.mentioned_users.add(user)

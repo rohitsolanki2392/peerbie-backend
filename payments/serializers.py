@@ -215,6 +215,7 @@ class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
             # 'purchased_plan': self.get_subscription_plan(obj),
             'status': self.get_status(obj),
             'source': obj.source,
+            'plan_quotas': obj.subscription_template.plan_quotas
             # 'invoice': self.get_invoice(obj),
             # 'subscription_stripe_data': self.get_subscription_stripe_data(obj),
 

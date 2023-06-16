@@ -304,7 +304,7 @@ class IssueListView(IssueViewBase):
                 if 'mentioned_users' in data:
                     for mentioned_user in data.get('mentioned_users').split(','):
                         mentioned_user = mentioned_user.strip()
-                        if User.objects.filter(profile__uid=mentioned_user).exists():
+                        if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                             user = User.objects.get(profile__uid=mentioned_user)
                             if user not in issue.mentioned_users.all():
                                 issue.mentioned_users.add(user)
@@ -541,7 +541,7 @@ class IssueDetailView(IssueViewBase):
             if 'mentioned_users' in data:
                 for mentioned_user in data.get('mentioned_users').split(','):
                     mentioned_user = mentioned_user.strip()
-                    if User.objects.filter(profile__uid=mentioned_user).exists():
+                    if mentioned_user and User.objects.filter(profile__uid=mentioned_user).exists():
                         user = User.objects.get(profile__uid=mentioned_user)
                         if user not in issue.mentioned_users.all():
                             issue.mentioned_users.add(user)

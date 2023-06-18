@@ -340,7 +340,7 @@ def send_layer_notification(username, conversation_id, message_type, message):
 
     if last_message:
         sender = db.users.find_one({"_id": ObjectId(last_message["sender"])})
-        sender = User.objects.get(username=sender["username"])
+        sender = Profile.objects.get(uid=sender["username"]).user
 
     # participants = conversation['participants']
 

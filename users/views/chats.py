@@ -42,6 +42,7 @@ class SendMessageNotification(BaseView):
         schema=field['schema']) for field in fields])
 
     def post(self, request, username):
+        print("Message Notification : ", str(self.user.profile.uid), username)
         if str(self.user.profile.uid) != username:
             raise ErrorPermissions()
 

@@ -18,7 +18,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import QuerySet, Sum
 from uploads.models import Upload
 from django.contrib.gis.db import models as gismodels
-from django.db.models.signals import post_save, post_delete
+from django.db.models.signals import post_save, post_delete, pre_delete
 
 # from api.interfaces import ISerializable
 from networks.models import Channel, Network, UserActivityLog
@@ -1066,6 +1066,8 @@ def update_socket(sender, instance, created, raw, **kwargs):
 
         import pika
         from django.conf import settings
+        from posts import feed_generator
+        from networks.models import Member
 
         # Start the connection
         parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
@@ -1079,6 +1081,9 @@ def update_socket(sender, instance, created, raw, **kwargs):
         channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
 
         connection.close()
+
+        # Update post cache
+        update_post_cache(None, instance)
 
 
 def update_socket_post_delete(sender, instance, **kwargs):
@@ -1109,9 +1114,25 @@ def update_socket_post_delete(sender, instance, **kwargs):
 
         connection.close()
 
+        # Update post cache
+        update_post_cache(None, instance)
+
+
+def update_post_cache(sender, instance, **kwargs):
+        from posts import feed_generator
+        from networks.models import Member
+        # Update post cache
+        members = Member.objects.filter(user__in=instance.visible_users.all())
+
+        fg = feed_generator.FeedGenerator(instance.network, members=members)
+        fg.generate()
+
+
 post_save.connect(update_socket, sender=Post, dispatch_uid='update_socket_io')
 
 post_delete.connect(update_socket_post_delete, sender=Post, dispatch_uid='update_socket_io_post_delete')
+
+pre_delete.connect(update_post_cache, sender=Post, dispatch_uid='update_cache_post_pre_delete')
 
 
 class Choice(models.Model):

@@ -1,4 +1,5 @@
 import logging
+from django.http import JsonResponse
 import pytz
 import coreapi
 import coreschema
@@ -16,12 +17,14 @@ from django.contrib.auth.models import User
 from django.contrib.gis.db.models.functions import GeometryDistance
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.gis.geos import Point
+from django.core.cache import cache
 
 from rest_framework.response import Response
 from rest_framework import status
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
+from utils.pagination_helper import PageUtil
 
 from utils.views.branchio import generate_branch_io_share_url
 from utils.views.zoom_helper import create_meeting, delete_meeting, update_meeting
@@ -852,14 +855,10 @@ class PostForNetworkView(PostListView):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
 
-        # filter_keys = [
-        #     'type', 'category', 'query', 'channel', 'condition',
-        #     'tag', 'saved', 'owner', 'role', 'only_me', 'rsvp']
         params = self.request.GET
         owner = params.get("owner", None)
         role = params.get('role', None)
         near = params.get('near')
-        # channel_uid = params.get("channel", None)
         archived = request.GET.get('archived', False)
         archived = True if archived in ['True', 'true', True, 1, '1'] else False
         network = get_object_or_404(
@@ -873,58 +872,39 @@ class PostForNetworkView(PostListView):
             raise ErrorPermissions()
         if not member.member_role:
             raise ErrorBadRequest('Please update role')
-        # Device.objects.filter(user=request.user, network__isnull=True).update(network=network)
-
+        
+        # Get data from cache if there is no filters in the requests
+        default_params = ['udid', 'app_id', 'l', 'apns', 'format', 'token', 'gcmid', 'limit', 'offset']
+        filters = any([key for key in request.GET.keys() if key not in default_params])
+        offset = int(params.get('offset', 0))
+        limit = int(params.get('limit', 10))
+        if not filters and not offset > 20 and not limit > 10:
+            key = f"N:{network.uid}-M:{member.uid}-POSTS"
+            post_data = cache.get(key)
+            if post_data:
+                pager = PageUtil(request, post_data["count"])
+                update_user_details = params.get('update_user_details', False)
+                if not update_user_details:
+                    update_last_seen.delay(str(member.uid), content_type='member')
+                res = {
+                    "count": post_data["count"],
+                    "next": pager.get_next_link(),
+                    "previous": pager.get_previous_link(),
+                    "objects": post_data["data"][offset:limit+offset]
+                }
+                return JsonResponse(res)
+            
+        # Fetch from DB, if not present in cache
         queryset = Post.current_posts.filter(network=network, collection_post=False)
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
-        # author_posts = queryset.filter(author=self.user)
-
-        # queryset = get_privacy_filtered_results(
-        #     member, queryset, self.user, channel_uid, archived=archived)
-        # queryset = queryset | author_posts
         queryset = queryset.filter(visible_users__id=self.user.id)
 
         if member.member_role.role.slug == 'external':
             queryset = queryset.exclude(welcome_post=True)
 
-        # posts_from = datetime.now() - timedelta(days=network.show_contents_from_period)
-        # limit = params.get('limit')
-        # offset = params.get('offset', 0)
-
-        # if member.posts_last_seen:
-        #     posts_from = posts_from if posts_from < member.posts_last_seen else member.posts_last_seen
-
-        # if not any(name in params for name in filter_keys):
-        #     filtered_query = True
-        #     self.paginator.filtered_query = True
-        #     queryset = base_queryset.filter(modified__gte=posts_from)
-        # else:
-        #     filtered_query = False
-        #     self.paginator.filtered_query = False
-        #     queryset = base_queryset
-
-        # if limit and offset and int(limit) + int(offset) >= queryset.count() and filtered_query:
-        #     self.paginator.filtered_query = False
-        #     queryset = base_queryset.filter(modified__lte=posts_from)
-
-        # # queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
-        # # author_posts = queryset.filter(author=self.user)
-
-        # # queryset = get_privacy_filtered_results(member, queryset, self.user, channel_uid)
-
-        # # queryset = queryset | author_posts
-
-        # if not queryset.exists() and filtered_query:
-        #     # Additional precautions not to skip out posts.
-        #     filtered_query = False
-        #     self.paginator.filtered_query = False
-        #     queryset = base_queryset
-
         queryset = queryset.select_related(
             'network', 'channel', 'folder')
 
-        # queryset = queryset.select_related(
-        #     'author', 'network', 'channel', 'folder', 'last_comment', 'author__profile__image')
 
         if owner:
             if owner == 'me':
@@ -953,8 +933,6 @@ class PostForNetworkView(PostListView):
             if key in params:
                 search_pattern = '"%s": "%s"' % (key, params[key])
                 queryset = queryset.filter(content_privacy__icontains=search_pattern)
-        # if offset == 0 and network.pinned_post_id and network.pinned_post not in queryset:
-        #     queryset = Post.objects.filter(uid=network.pinned_post_id) | queryset
         queryset = self.filter_results(queryset).with_pinned_post(network_uid).filter(visible_users__id=self.user.id)
 
         if near:
@@ -963,26 +941,16 @@ class PostForNetworkView(PostListView):
             except:
                 raise ErrorBadRequest(_('Invalid near parameter'))
 
-            # self.user and self.user.profile.point:
-            # point = self.user.profile.point
             queryset = queryset.annotate_for_user(self.user)
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
             queryset = queryset.annotate_for_user(self.user)
             queryset = queryset.order_by('-pinned', '-modified')
-            # if not/ any(name in params for name in filter_keys) and network.pinned_post:
-            # if network.pinned_post_id and queryset.filter(uid=network.pinned_post_id).exists():
-            #     queryset = list(chain(Post.objects.filter(
-            #         uid=network.pinned_post_id).select_related(
-            #         'author', 'author__profile', 'network',
-            #         'last_comment', 'last_comment__user', 'last_comment__user__profile',
-            #         'channel', 'folder').annotate_for_user(self.user), queryset.exclude(
-            #         uid=network.pinned_post_id)))
         update_user_details = params.get('update_user_details', False)
         if not update_user_details:
             update_last_seen.delay(str(member.uid), content_type='member')
         return self.paginate(queryset)
-
+    
     def post(self, request, network_uid):
 
         if self.user.is_authenticated:

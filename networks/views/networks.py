@@ -677,23 +677,16 @@ class PostCategoryListViewBase(BaseView):
         schema=field['schema']) for field in fields])
 
     def get(self, request, network_uid):
-        network = get_object_or_404(Network, pk=network_uid)
-        queryset = network.post_category.all().distinct()
+        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
+        queryset = network.post_category.all().only('service_category', 'name', 'slug').distinct()
 
         if not Member.objects.filter(network=network, user=self.user).exists():
             raise ErrorPermissions()
-        # else:
-        #     member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
 
         products = Product.active_objects.filter(
-            network=network, visible_users__id=self.user.id).select_related(
-            'user', 'network')
-        # products = get_privacy_filtered_results(member, products, self.user)
+            network=network, visible_users__id=self.user.id).only('name', 'slug')
         projects = Project.active_objects.filter(
-            network=network, visible_users__id=self.user.id).select_related(
-            'user', 'network')
-        # projects = get_privacy_filtered_results(member, projects, self.user)
-        projects = projects.annotate_for_user(self.user)
+            network=network, visible_users__id=self.user.id).only('name', 'slug')
 
         return Response({'meta': {'total_count': queryset.count()},
                          'objects': CategorySerializer(queryset, many=True).data,
@@ -2716,12 +2709,14 @@ class NetworkPointsTableView(BaseView):
             queryset = Member.objects.filter(
                 network=network, state=Member.States.Active.value).exclude(
                 member_role__role__slug='external').select_related('user', 'user__profile')
+                
         query = request.GET.get('query', None)
         filtered_qs = queryset
+
         if query:
             filtered_qs = queryset.filter(
                 Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
-        print(request.GET)
+
         serializer = NetworkMemberRewardSerializer(
             filtered_qs, many=True, network=network,
             request_data=request.GET,
@@ -2933,8 +2928,9 @@ class UserDailyMessageListView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = get_object_or_404(Network, pk=network_uid)
-        profile = get_object_or_404(Profile, uid=username)
+        
+        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
+        profile = get_object_or_404(Profile.objects.select_related('user'), uid=username)
         user = profile.user
         if profile.timezone:
             tz_info = Timezone.objects.filter(name=profile.timezone).first()
@@ -2942,25 +2938,24 @@ class UserDailyMessageListView(BaseView):
         else:
             now = datetime.now()
         user_time = now.hour
+
         member = Member.objects.filter(network=network, user=user).first()
         if not member:
             raise ErrorPermissions()
+        
         today = date.today()
         three_months = datetime.now() - timedelta(days=90)
         todays_open_tasks = ToDo.objects.filter(
-
-            Q(network=member.network, created__gte=three_months,
+            Q(network=network, created__gte=three_months,
               status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
                           ToDo.Status.PAUSED.value]),
             Q(user=user) | Q(assignee=user)).filter(
             Q(from_time__date__lte=today, to_time__date__gte=today)).count()
 
-        # if not user_time:
-        #     raise ErrorBadRequest('time should be sent')
         body = {}
         if user_time == 6:
             start_day = UserActivityLog.objects.filter(
-                user=user, network=member.network, start_time__date=today).exists()
+                user=user, network=network, start_time__date=today).exists()
             if todays_open_tasks and not start_day:
                 message = _("Good Morning %(user)s! Forgot to start your day?") % {
                     "user": profile.get_full_name}
@@ -3055,13 +3050,13 @@ class UserDailyMessageListView(BaseView):
         time_start = datetime.now()
         time_end = time_start + timedelta(minutes=10)
         queryset = ToDo.objects.filter(
-            Q(network=member.network, status=ToDo.Status.OPEN.value),
+            Q(network=network, status=ToDo.Status.OPEN.value),
             Q(user=user) | Q(assignee=user)).filter(
             Q(estimated_time__range=[time_start, time_end]) |
             Q(start_time__range=[time_start, time_end]))
         if queryset.exists():
             message = _("%(user)s, you have %(task)s task(s) coming in 10 mins!") % {
-                "user": user.profile.get_full_name, "task": queryset.count()}
+                "user": profile.get_full_name, "task": queryset.count()}
             if queryset.count() == 1:
                 slug = 'single-upcoming-tasks'
                 task_uid = queryset.first().uid
@@ -3077,7 +3072,7 @@ class UserDailyMessageListView(BaseView):
         # Upcoming tasks ends
 
         if not member.done_end_day:
-            if user_time == 10 and member.manager and not Post.objects.filter(
+            if user_time == 10 and member.manager_id and not Post.objects.filter(
                     author=user, network=network, type=Post.Types.EVENT.value,
                     category__slug='events', starts__date__range=[date.today(), date.today() + timedelta(days=15)],
                     custom_privacy__icontains=member.manager.user_id).exists():
@@ -3088,7 +3083,7 @@ class UserDailyMessageListView(BaseView):
                 message2 = _("You have %(task)s remaining tasks for today.") % {
                     "task": ToDo.objects.filter(
                         status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
+                                    ToDo.Status.PAUSED.value], user=user, network=network,
                         to_time__date=date.today()).count()}
                 slug = 'schedule-meeting'
                 body = {
@@ -3109,7 +3104,7 @@ class UserDailyMessageListView(BaseView):
                 message2 = _("Good job! You have %(tasks)s remaining tasks for today.") % {
                     "tasks": ToDo.objects.filter(
                         user=user, status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                               ToDo.Status.PAUSED.value], network=member.network,
+                                               ToDo.Status.PAUSED.value], network=network,
                         to_time__date=date.today()).count()}
                 slug = 'take-a-break'
                 body = {
@@ -3139,7 +3134,7 @@ class UserDailyMessageListView(BaseView):
                 message2 = _("You are almost done with your day! You only have %(task)s remaining tasks.") % {
                     "task": ToDo.objects.filter(
                         status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
+                                    ToDo.Status.PAUSED.value], user=user, network=network,
                         to_time__date=date.today()).count()}
                 slug = 'burn-out'
                 body = {
@@ -3154,7 +3149,7 @@ class UserDailyMessageListView(BaseView):
                 message2 = _("Good job! You have %(tasks)s remaining tasks for today.") % {
                     "tasks": ToDo.objects.filter(
                         status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
+                                    ToDo.Status.PAUSED.value], user=user, network=network,
                         to_time__date=date.today()).count()}
                 slug = 'focus-time'
                 body = {
@@ -3191,7 +3186,7 @@ class UserDailyMessageListView(BaseView):
             message2 = _("Good night!  You have %(task)s tasks for tomorrow.") % {
                 "task": ToDo.objects.filter(
                     status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                ToDo.Status.PAUSED.value], user=user, network=member.network,
+                                ToDo.Status.PAUSED.value], user=user, network=network,
                     to_time__date=date.today() + timedelta(days=1)).count()}
 
             slug = 'meditation'

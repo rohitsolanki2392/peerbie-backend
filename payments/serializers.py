@@ -399,7 +399,7 @@ class NetworkMemberRewardSerializer(BaseModelSerializer):
         data = UserSerializer(obj.user, property='simplified').data
         data.update({
             'primary_role': obj.get_primary_role,
-            'formatted_role': obj.get_formatted_role,
+            # 'formatted_role': obj.get_formatted_role,
             'uid': obj.uid
         })
         return data

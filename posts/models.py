@@ -20,6 +20,9 @@ from uploads.models import Upload
 from django.contrib.gis.db import models as gismodels
 from django.db.models.signals import post_save, post_delete, pre_delete
 
+from django_replicated.decorators import use_slave
+
+
 # from api.interfaces import ISerializable
 from networks.models import Channel, Network, UserActivityLog
 # from cache.mixins import CacheableMixin
@@ -1008,22 +1011,6 @@ class PostAttachment(models.Model):
     def __str__(self):
         return self.post.title if self.post.title else self.post.body
 
-    # class Meta:
-    #     db_table = 'posts_post_attachments'
-
-    # @property
-    # def simplified(self):
-    #     # Make sure not to fail if there's an error
-    #     simple = {
-    #         "uid": str(self.uid),
-    #         "image": self.upload.simplified
-    #     }
-    #     return simple
-
-    # @property
-    # def summarized(self):
-    #     summary = self.simplified
-    #     return summary
 
 
 class Category(models.Model):
@@ -1048,18 +1035,6 @@ class Category(models.Model):
         from posts.serializers import CategorySerializer
         return CategorySerializer(instance=self).data
 
-    # @property
-    # def simplified(self):
-    #     return {
-    #         'name': self.name,
-    #         'slug': self.slug,
-    #         'serviceCategory': self.service_category
-    #     }
-
-    # @property
-    # def summarized(self):
-    #     return self.simplified
-
 
 def update_socket(sender, instance, created, raw, **kwargs):
     """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
@@ -1083,7 +1058,7 @@ def update_socket(sender, instance, created, raw, **kwargs):
     connection.close()
 
     # Update post cache
-    update_post_cache(None, instance)
+    refresh_post_cache(instance)
 
 
 def update_socket_post_delete(sender, instance, **kwargs):
@@ -1115,19 +1090,24 @@ def update_socket_post_delete(sender, instance, **kwargs):
     connection.close()
 
     # Update post cache
-    update_post_cache(None, instance)
+    refresh_post_cache(instance)
 
 
-def update_post_cache(sender, instance, **kwargs):
+@use_slave
+def refresh_post_cache(post):
     from posts import feed_generator
     from networks.models import Member
     days = datetime.now() - timedelta(days=20)
     # Update post cache
-    members = Member.objects.filter(user__in=instance.visible_users.filter(last_login__gte=days), 
-                                    network=instance.network, state=1)
+    members = Member.objects.filter(user__in=post.visible_users.filter(last_login__gte=days), 
+                                    network=post.network, state=1)
 
-    fg = feed_generator.FeedGenerator(instance.network, members=members)
+    fg = feed_generator.FeedGenerator(post.network, members=members)
     fg.generate()
+
+
+def update_post_cache(sender, instance, **kwargs):
+    refresh_post_cache(instance)
 
 
 post_save.connect(update_socket, sender=Post, dispatch_uid='update_socket_io')
@@ -1153,37 +1133,6 @@ class Choice(models.Model):
     def __str__(self):
         return self.choice
 
-    # @property
-    # # @cached
-    # def simplified(self):
-    #     summary = {
-    #         'uid': self.uid,
-    #         'choice': self.choice
-    #     }
-    #     return summary
-
-    # @property
-    # def summarized(self):
-    #     summarized = self.simplified
-    #     summarized['votes'] = self.votes
-    #     summarized['order'] = self.order
-    #     summarized['percentage'] = self.vote_percentage
-    #     return summarized
-
-    # @property
-    # def vote_percentage(self):
-    #     if self.votes:
-    #         sum_of_votes = self.post.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
-    #         return (float(self.votes) / float(sum_of_votes)) * 100
-    #     return 0
-
-    # def get_cache_associated_values(self):
-    #     return [self.votes, self.order, self.choice]
-
-    # def save(self, *args, **kwargs):
-    #     super(Choice, self).save(*args, **kwargs)
-    #     self.delete_from_cache()
-
 
 class Vote(models.Model):
 
@@ -1199,61 +1148,6 @@ class Vote(models.Model):
 
     def __str__(self):
         return self.choice.choice
-
-    # @property
-    # # @cached
-    # def simplified(self):
-    #     summary = {
-    #         'uid': self.uid,
-    #         'choice': self.choice.summarized,
-    #         'created': self.created
-    #     }
-
-    #     try:
-    #         profile = Profile.objects.get(user=self.user)
-    #         author_info = profile.summarized
-    #     except:
-    #         author_info = self.serialize_user(self.user)
-    #     summary['user'] = author_info
-
-        # return summary
-
-    # @property
-    # def summarized(self):
-    #     return self.simplified
-
-    # def serialize_user(self, user):
-    #     """Utility method to serialized broken users"""
-    #     from django.core.urlresolvers import reverse
-    #     return {
-    #         'username': user.username,
-    #         'name': user.profile.get_full_name,
-    #         'resourceUri': reverse('users-detail', args=(),
-    #                                kwargs={'username': user.username})
-    #     }
-
-    # @property
-    # def network(self):
-    #     try:
-    #         return self.choice.question.network
-    #     except:
-    #         return None
-
-    # @property
-    # def create_rewards(self):
-    #     from payments.models import Reward, RewardTrigger
-    #     from networks.models import Member
-    #     reward_trigger = RewardTrigger.objects.filter(trigger='vote').first()
-    #     member = None
-    #     if self.network:
-    #         if RewardTrigger.objects.filter(context_uid=str(self.network.uid), trigger='vote',
-    # context=RewardTrigger.Contexts.NETWORK).exists():
-    #             reward_trigger = RewardTrigger.objects.filter(context_uid=str(self.network.uid), trigger='vote',
-    #                                                           context=RewardTrigger.Contexts.NETWORK).first()
-    #             member = Member.objects.filter(network=self.network, user=self.user).first()
-    #     if reward_trigger:
-    #         Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
-    #                               context=reward_trigger.context, condition_table=self, member=member)
 
 
 def increment_vote(sender, instance, created, raw, **kwargs):

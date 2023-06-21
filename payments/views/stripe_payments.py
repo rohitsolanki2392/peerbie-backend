@@ -810,22 +810,26 @@ class SubscriptionViews(BaseView):
         if not network_uid or network_uid == 'null':
             raise ErrorBadRequest('Invalid network')
         network = get_object_or_404(Network, uid=network_uid)
-        subscriptions = SubscriptionTemplate.objects.exclude(
+        # subscriptions = SubscriptionTemplate.objects.exclude(
+        #     subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value)
+        subscriptions = SubscriptionTemplate.objects.filter(
+            network_type__iexact=str(network.network_type),
+            network_sub_type=network.sub_type).exclude(
             subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value)
-        network_templates = subscriptions.filter(network=network)
-        network_sub_type_template = subscriptions.filter(network_sub_type=network.sub_type)
-        network_type_templates = subscriptions.filter(
-            network__isnull=True, network_type__iexact=str(network.network_type)
-        ).exclude(uid__in=network_sub_type_template.values_list('uid', flat=True))
-        subscription_templates = []
-        for template in network_templates:
-            subscription_templates.append(template.summarized)
-        if not subscription_templates:
-            for template in network_sub_type_template:
-                subscription_templates.append(template.summarized)
-        if not subscription_templates:
-            for template in network_type_templates:
-                subscription_templates.append(template.summarized)
+        # network_templates = subscriptions.filter(network=network)
+        # network_sub_type_template = subscriptions.filter(network_sub_type=network.sub_type)
+        # network_type_templates = subscriptions.filter(
+        #     network__isnull=True, network_type__iexact=str(network.network_type)
+        # ).exclude(uid__in=network_sub_type_template.values_list('uid', flat=True))
+        subscription_templates = [template.summarized for template in subscriptions]
+        # for template in network_templates:
+        #     subscription_templates.append(template.summarized)
+        # if not subscription_templates:
+        #     for template in network_sub_type_template:
+        #         subscription_templates.append(template.summarized)
+        # if not subscription_templates:
+        #     for template in network_type_templates:
+        #         subscription_templates.append(template.summarized)
         # subscription_templates = SubscriptionTemplate.objects.filter(
         #     Q(network=network) |
         #     Q(network_sub_type=network.sub_type) |

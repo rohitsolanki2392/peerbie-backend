@@ -93,7 +93,7 @@ class TableItemSerializer(BaseModelSerializer):
     def get_data(self, obj):
         data = []
         for item in obj.app.columns:
-            if "name" in item:
+            if "name" in item and isinstance(obj.data, dict):
                 item["value"] = obj.data.get(item["name"])
                 data.append(item)
         return data

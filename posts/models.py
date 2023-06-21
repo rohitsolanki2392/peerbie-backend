@@ -25,8 +25,8 @@ try:
 except:
     def use_slave(fn):
         """dummy fn"""
-        def inner():
-            fn()
+        def inner(data):
+            fn(data)
         return inner
 
 # from api.interfaces import ISerializable

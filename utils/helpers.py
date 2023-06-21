@@ -679,8 +679,3 @@ def get_datetime_from_ts(ts):
 
 
 
-def use_slave(fn):
-    """dummy fn"""
-    def inner():
-        fn()
-    return inner

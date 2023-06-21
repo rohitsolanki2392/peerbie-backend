@@ -23,8 +23,11 @@ from django.db.models.signals import post_save, post_delete, pre_delete
 try:
     from django_replicated.decorators import use_slave
 except:
-    from utils.helpers import use_slave
-
+    def use_slave(fn):
+        """dummy fn"""
+        def inner():
+            fn()
+        return inner
 
 # from api.interfaces import ISerializable
 from networks.models import Channel, Network, UserActivityLog

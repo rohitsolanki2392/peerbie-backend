@@ -1,16 +1,10 @@
 from optparse import make_option
-from datetime import datetime, timedelta, time
-from django.conf import settings
 
 from django.core.management.base import BaseCommand, CommandError
-from django.contrib.auth.models import User
-from django.contrib.contenttypes.models import ContentType
 
 from django.db.models import Q
-from django.db.models.functions import Length
 from posts.feed_generator import FeedGenerator
 
-from posts.models import Post
 from networks.models import Member, Network
 
 
@@ -44,15 +38,13 @@ class Command(BaseCommand):
                 self.members = Member.objects.filter(user__pk__in=self.options.get('user').split(','))
 
         for network in active_networks:
-            self._generate_feed_for_network(network)
+            plan = network.network_current_plan.first()
+            if plan and plan.status in ['On Trial', 'Paid']:
+                self._generate_feed_for_network(network)
 
     def _generate_feed_for_network(self, network):
         """Generate an cache post feeds for the given network"""
-        start = datetime.now()
         feed_generator = FeedGenerator(network, members=self.members)
         feed_generator.generate()
-        end = datetime.now()
-
-        print("Duration : ", (end-start).total_seconds())
 
 

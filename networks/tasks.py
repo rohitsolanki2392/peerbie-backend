@@ -17,6 +17,10 @@ from django.db.models.signals import post_save
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
 
+from django.db.models import Q
+from django.core.cache import cache
+from djangorestframework_camel_case.util import camelize
+
 from django.utils import translation
 from django.conf import settings
 from django.core.mail import EmailMessage
@@ -25,8 +29,19 @@ from networks.models import Member, Network, push_to_queue, notify_verification
 from notifications.models import InAppNotificationType, InAppNotifications
 from payments.models import RewardTrigger, Reward
 from posts.models import Post
+from posts.serializers import PostSerializer
 from users.models import IdentityProvider, Profile
 from utils.oauth import googleoauth, msoauth
+
+try:
+    from django_replicated.decorators import use_slave
+except:
+    def use_slave(fn):
+        """dummy fn"""
+        def inner(*args):
+            fn(*args)
+        return inner
+
 
 TWILIO_NO = settings.TWILIO_NO
 TWILIO_ACCOUNT_SID = settings.TWILIO_ACCOUNT_SID
@@ -656,3 +671,41 @@ def send_task_reminder_mail(member_id, to_email=None):
     msg.content_subtype = 'html'
     msg.send()
     translation.deactivate()
+
+
+@use_slave
+def refresh_post_feed_cache(network_id, member_id):
+    member = Member.objects.get(uid=member_id).select_related(
+                'network', 'user', 'member_role', 'member_role__role').only(
+                'user__id',  'user__first_name', 'network__uid', 'role_details', 'membership_level',
+                'posts_last_seen', 'state', 'member_role', 'member_role__role')
+    network = Network.objects.get(uid=network_id)
+    base_queryset = Post.current_posts.filter(network_id=network_id, collection_post=False)
+    base_queryset = base_queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
+
+    queryset = base_queryset.filter(visible_users__id=member.user.id)
+    if member.member_role_id and member.member_role.role.slug == 'external':
+        queryset = queryset.exclude(welcome_post=True)
+
+    post_count = queryset.distinct().count()
+    if post_count:
+        print(f"Cache posts for member {member.user.first_name}. Post count : {post_count}")
+        queryset = queryset.select_related('network', 'channel', 'folder')
+        queryset = queryset.with_pinned_post(network.uid).filter(
+            visible_users__id=member.user.id).annotate_for_user(member.user).order_by('-pinned', '-modified').distinct()
+        queryset = queryset[:20]
+
+        serialized_posts = PostSerializer(queryset, many=True, user=member.user, member=member,
+            network=network).data
+        serialized_posts = camelize(serialized_posts)
+        post_data = {"count": post_count, "data": serialized_posts}
+        key = f"N:{network.uid}-M:{member.uid}-POSTS"
+        cache.set(key, post_data, timeout=82800) # cache for 23 hrs
+
+
+
+@task
+def refresh_post_feed_cache_task(network_id, member_id):
+    refresh_post_feed_cache(network_id, member_id)
+
+

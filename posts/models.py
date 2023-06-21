@@ -20,7 +20,10 @@ from uploads.models import Upload
 from django.contrib.gis.db import models as gismodels
 from django.db.models.signals import post_save, post_delete, pre_delete
 
-from django_replicated.decorators import use_slave
+try:
+    from django_replicated.decorators import use_slave
+except:
+    from utils.helpers import use_slave
 
 
 # from api.interfaces import ISerializable

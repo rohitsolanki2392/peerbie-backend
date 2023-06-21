@@ -427,7 +427,7 @@ class ChannelMemberListView(BaseView):
                             channel_member.create_inappnotifications(inappnotification_type, user=channel.moderator)
             if delete_users:
                 delete_users = [i.strip() for i in delete_users.split('|')]
-                user_ids = User.objects.filter(profile__uin=delete_users).values_list('id', flat=True)
+                user_ids = User.objects.filter(profile__uid__in=delete_users).values_list('id', flat=True)
                 for channel_member in ChannelMember.objects.filter(
                         channel=channel,
                         member__user__id__in=user_ids):

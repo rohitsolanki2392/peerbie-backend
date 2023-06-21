@@ -34,7 +34,7 @@ from generic.models import Like, Share, Comment, Rating, Flag, Follow, \
     Purchase, RSVP, Dislike, Reminder, Welcome
 from utils.constants import BONUS_REWARD_SLUG
 from utils.helpers import get_privacy_filtered_results
-
+from users.models import Profile
 
 logger = logging.getLogger('celery.tasks.device_tasks')
 RECORD_LOCATION_DISTANCE = getattr(settings, 'DEVICE_RECORD_LOCATION_DISTANCE_M', 100)
@@ -340,7 +340,7 @@ def send_layer_notification(username, conversation_id, message_type, message):
 
     if last_message:
         sender = db.users.find_one({"_id": ObjectId(last_message["sender"])})
-        sender = User.objects.get(username=sender["username"])
+        sender = Profile.objects.get(uid=sender["username"]).user
 
     # participants = conversation['participants']
 
@@ -355,21 +355,23 @@ def send_layer_notification(username, conversation_id, message_type, message):
         network = None
 
     data = {'name': sender.profile.get_full_name,
-            'username': sender.username,
+            'username': str(sender.profile.uid),
             'conversation_id': conversation_id, 'network': network,
             'conversation_name': conversation_name, 'metadata': metadata,
             'message_type': message_type, 'message': message, 'sender': sender,
             'profile_pic': sender.profile.image.url if sender.profile.image else None}
-    usernames = db.users.find({"_id": {"$in": conversation['participants']}}).distinct('username')
-    if username in usernames:
-        usernames.remove(username)
-    for user in User.objects.filter(username__in=usernames):
-        if network and UserNotification.objects.filter(user=user, network=network).exists():
-            user_mute_setting = UserNotification.objects.filter(user=user, network=network).first()
+    uids = db.users.find({"_id": {"$in": conversation['participants']}}).distinct('username')
+
+    if str(sender.profile.uid) in uids:
+        uids.remove(str(sender.profile.uid))
+        
+    for profile in Profile.objects.filter(uid__in=uids):
+        if network and UserNotification.objects.filter(user=profile.user, network=network).exists():
+            user_mute_setting = UserNotification.objects.filter(user=profile.user, network=network).first()
             if user_mute_setting and user_mute_setting.is_muted:
                 continue
 
-        for device in user.devices.filter(Q(network=network) | Q(network__isnull=True)).distinct():
+        for device in profile.user.devices.filter(Q(network=network) | Q(network__isnull=True)).distinct():
             device.send_layer_notification(data)
 
 

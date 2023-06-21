@@ -1062,70 +1062,72 @@ class Category(models.Model):
 
 
 def update_socket(sender, instance, created, raw, **kwargs):
-        """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
+    """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
 
-        import pika
-        from django.conf import settings
-        from posts import feed_generator
-        from networks.models import Member
+    import pika
+    from django.conf import settings
+    from posts import feed_generator
+    from networks.models import Member
 
-        # Start the connection
-        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
-        connection = pika.BlockingConnection(parameters)
+    # Start the connection
+    parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+    connection = pika.BlockingConnection(parameters)
 
-        channel = connection.channel()
+    channel = connection.channel()
 
-        body = json.dumps({"type": "create", "postId": str(instance.uid), "networkId": str(instance.network_id)})
-        # channel.exchange_declare(exchange=uri, exchange_type='direct')
-        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
-        channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+    body = json.dumps({"type": "create", "postId": str(instance.uid), "networkId": str(instance.network_id)})
+    # channel.exchange_declare(exchange=uri, exchange_type='direct')
+    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+    channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
 
-        connection.close()
+    connection.close()
 
-        # Update post cache
-        update_post_cache(None, instance)
+    # Update post cache
+    update_post_cache(None, instance)
 
 
 def update_socket_post_delete(sender, instance, **kwargs):
-        """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
+    """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
 
-        # if created:
-        import pika
-        from django.conf import settings
-        from folders.models import FolderContents
-        from generic.models import Comment
+    # if created:
+    import pika
+    from django.conf import settings
+    from folders.models import FolderContents
+    from generic.models import Comment
 
-        InAppNotifications.objects.filter(content_uid=instance.uid).delete()
-        comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list('uid', flat=True)
-        InAppNotifications.objects.filter(content_uid__in=[str(i) for i in comment_uids]).delete()
-        Comment.objects.filter(content_uid=instance.uid).delete()
-        FolderContents.objects.filter(content_uid=instance.uid).delete()
+    InAppNotifications.objects.filter(content_uid=instance.uid).delete()
+    comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list('uid', flat=True)
+    InAppNotifications.objects.filter(content_uid__in=[str(i) for i in comment_uids]).delete()
+    Comment.objects.filter(content_uid=instance.uid).delete()
+    FolderContents.objects.filter(content_uid=instance.uid).delete()
 
-        # Start the connection
-        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
-        connection = pika.BlockingConnection(parameters)
+    # Start the connection
+    parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+    connection = pika.BlockingConnection(parameters)
 
-        channel = connection.channel()
+    channel = connection.channel()
 
-        body = json.dumps({"type": "delete", "postId": str(instance.uid), "networkId": str(instance.network_id)})
-        # channel.exchange_declare(exchange=uri, exchange_type='direct')
-        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
-        channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+    body = json.dumps({"type": "delete", "postId": str(instance.uid), "networkId": str(instance.network_id)})
+    # channel.exchange_declare(exchange=uri, exchange_type='direct')
+    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+    channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
 
-        connection.close()
+    connection.close()
 
-        # Update post cache
-        update_post_cache(None, instance)
+    # Update post cache
+    update_post_cache(None, instance)
 
 
 def update_post_cache(sender, instance, **kwargs):
-        from posts import feed_generator
-        from networks.models import Member
-        # Update post cache
-        members = Member.objects.filter(user__in=instance.visible_users.all())
+    from posts import feed_generator
+    from networks.models import Member
+    days = datetime.now() - timedelta(days=20)
+    # Update post cache
+    members = Member.objects.filter(user__in=instance.visible_users.filter(last_login__gte=days), 
+                                    network=instance.network, state=1)
 
-        fg = feed_generator.FeedGenerator(instance.network, members=members)
-        fg.generate()
+    fg = feed_generator.FeedGenerator(instance.network, members=members)
+    fg.generate()
 
 
 post_save.connect(update_socket, sender=Post, dispatch_uid='update_socket_io')

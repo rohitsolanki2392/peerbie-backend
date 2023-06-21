@@ -5,6 +5,8 @@ from datetime import datetime, timedelta
 from django.db.models import Q
 from django.core.cache import cache
 
+from djangorestframework_camel_case.settings import api_settings
+from djangorestframework_camel_case.util import camelize
 
 from networks.models import Member
 from posts.models import Post
@@ -59,6 +61,7 @@ class FeedGenerator:
 
                 serialized_posts = PostSerializer(queryset, many=True, user=member.user, member=member,
                     network=self.network).data
+                serialized_posts = camelize(serialized_posts)
                 post_data = {"count": post_count, "data": serialized_posts}
                 key = f"N:{self.network.uid}-M:{member.uid}-POSTS"
                 cache.set(key, post_data, timeout=82800) # cache for 23 hrs

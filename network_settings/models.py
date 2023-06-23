@@ -2587,7 +2587,7 @@ class SubscriptionTemplate(models.Model):
             "number_of_admins": self.number_of_admins,
             "number_of_products": self.number_of_products,
             "number_of_projects": self.number_of_projects,
-            "file_size": self.file_size,
+            "file_size": self.file_size if self.file_size else 0,
             "data_history_days": self.data_history_days,
             "number_of_todos": self.number_of_todos
         }

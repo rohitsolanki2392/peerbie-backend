@@ -174,9 +174,9 @@ class BaseView(generics.GenericAPIView):
                           self.data.get("network", None) or self.data.get("network_id", None)
         if not network_uid and request.resolver_match.kwargs.get("network_uid", None):
             network_uid = request.resolver_match.kwargs.get("network_uid")
-        if not network_uid:
-            if '/posts/?' in request.get_full_path() and len(request.path.split('/')) > 3:
-                network_uid = request.path.split('/')[3]
+        # if not network_uid:
+        #     if '/posts/?' in request.get_full_path() and len(request.path.split('/')) > 3:
+        #         network_uid = request.path.split('/')[3]
 
         if network_uid:
             try:
@@ -211,35 +211,35 @@ class BaseView(generics.GenericAPIView):
 
         if request.method == "POST" and self.network and self.network.subscription_template and self.network.plan_quotas:
             if request.resolver_match.url_name in ['user-todos', 'todolist-todos']:
-                if 0 < self.network.subscription_template.number_of_todos < self.network.plan_quotas.get(
+                if 0 < self.network.subscription_template.number_of_todos <= self.network.plan_quotas.get(
                         "number_of_todos",0):
                     raise ErrorQuotaReached("Sorry, You cannot create more tasks.")
 
             elif request.resolver_match.url_name == "user-networks-root":
-                if 0 < self.network.subscription_template.number_of_admins < self.network.plan_quotas.get(
+                if 0 < self.network.subscription_template.number_of_admins <= self.network.plan_quotas.get(
                         "number_of_admins", 0):
                     raise ErrorQuotaReached("Sorry, You cannot create more members.")
             elif request.resolver_match.url_name == "network-projects":
-                if 0 < self.network.subscription_template.number_of_projects < self.network.plan_quotas.get(
+                if 0 < self.network.subscription_template.number_of_projects <= self.network.plan_quotas.get(
                         "number_of_projects", 0):
                     raise ErrorQuotaReached("Sorry, You cannot create more projects.")
             elif request.resolver_match.url_name == "uploads-root":
                 try:
-                    if int(self.network.subscription_template.file_size) > self.network.plan_quotas.get(
+                    if int(self.network.subscription_template.file_size) >= self.network.plan_quotas.get(
                             "file_size", 0):
                         raise ErrorQuotaReached("Sorry, Your file upload limit has exceeded.")
                 except:
                     pass
             elif request.resolver_match.url_name == "apps-list":
-                if 0 < self.network.subscription_template.number_of_custom_flows < self.network.plan_quotas.get(
+                if 0 < self.network.subscription_template.number_of_custom_flows <= self.network.plan_quotas.get(
                         "number_of_custom_flows", 0):
                     raise ErrorQuotaReached("Sorry, You cannot create more custom flows.")
             elif request.resolver_match.url_name == "network-products":
-                if 0 < self.network.subscription_template.number_of_products < self.network.plan_quotas.get(
+                if 0 < self.network.subscription_template.number_of_products <= self.network.plan_quotas.get(
                         "number_of_products", 0):
                     raise ErrorQuotaReached("Sorry, You cannot create more products.")
             elif request.resolver_match.url_name == "network-customers":
-                if 0 < self.network.subscription_template.number_of_customers < self.network.plan_quotas.get(
+                if 0 < self.network.subscription_template.number_of_customers <= self.network.plan_quotas.get(
                         "number_of_customers", 0):
                     raise ErrorQuotaReached("Sorry, You cannot create more customers.")
 

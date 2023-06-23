@@ -518,7 +518,7 @@ class PostDetailView(PostViewBase):
             # post = queryset.first()
             # if not post:
             #     raise ErrorPermissions()
-            data = PostSerializer(instance=post, user=self.user).data
+            data = PostSerializer(instance=post, user=self.user, log=True).data
             data['state'] = Post.States.to_slug(post.state)
             return Response(data, status=status.HTTP_200_OK)
 

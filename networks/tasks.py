@@ -696,7 +696,7 @@ def refresh_post_feed_cache(network_id, member_id):
         queryset = queryset[:20]
 
         serialized_posts = PostSerializer(queryset, many=True, user=member.user, member=member,
-            network=network).data
+            network=network, log=False).data
         serialized_posts = camelize(serialized_posts)
         post_data = {"count": post_count, "data": serialized_posts}
         key = f"N:{network.uid}-M:{member.uid}-POSTS"

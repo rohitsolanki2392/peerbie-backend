@@ -140,7 +140,7 @@ class BaseView(generics.GenericAPIView):
         if page is not None:
             serializer = self.serializer_class(
                 page, many=True, user=self.user, member=self.member,
-                network=self.network)
+                network=self.network, log=True)
             s = datetime.now()
             d = serializer.data
             e = datetime.now()

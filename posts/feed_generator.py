@@ -23,7 +23,7 @@ class FeedGenerator:
     """
     def __init__(self, network, team=None, members=None) -> None:
         self.network = network
-        days = datetime.now() - timedelta(days=20)
+        days = datetime.now() - timedelta(days=40)
         if members:
             self.members = members.only('uid', 'user__first_name')
         else:
@@ -42,6 +42,6 @@ class FeedGenerator:
 
         for member in self.members:
             print (f"Cache posts for member {member.user.first_name}")
-            refresh_post_feed_cache_task.delay(str(self.network.uid), str(member.uid))
+            refresh_post_feed_cache_task(str(self.network.uid), str(member.uid))
             
             

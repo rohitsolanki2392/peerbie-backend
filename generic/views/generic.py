@@ -17,7 +17,7 @@ from rest_framework import status
 from api.views import BaseView
 from api.exceptions import ErrorBadRequest, ErrorPermissions, ErrorParameterNeeded
 from utils.helpers import validate_assign_reward
-from posts.models import Post
+from posts.models import Post, refresh_post_cache
 from users.models import Profile
 
 
@@ -359,22 +359,7 @@ class GenericForContentListView(GenericListViewBase):
             raise ErrorBadRequest(_("This resource can only be created once per user and content"))
         except Exception as e:
             raise ErrorBadRequest(e)
-        # if gen.__class__.__name__ == 'Comment':
-        #     if 'hashtags' in self.data:
-        #         for hashtag in self.data['hashtags'].split(','):
-        #             hashtag = HashTag.objects.get_or_create(name=hashtag.strip(), network=content.network)[0]
-        #             if hashtag not in gen.tags.all():
-        #                 gen.tags.add(hashtag)
-        #     if 'mentioned_users' in self.data:
-        #         for mentioned_user in self.data.get('mentioned_users').split(','):
-        #             mentioned_user = mentioned_user.strip()
-        #             if User.objects.filter(username=mentioned_user).exists():
-        #                 user = User.objects.get(username=mentioned_user)
-        #                 if user not in gen.mentioned_users.all():
-        #                     gen.mentioned_users.add(user)
-        # result = gen.simplified
-        # if credit:
-        #     result['earnedCredit'] = credit.simplified_with_totalcredit
+
         try:
             if self.network and self.network.points_earning and gen:
                 credit = validate_assign_reward.delay(instance_id=gen.uid, instance_type=self.generic_class.__name__,
@@ -454,6 +439,7 @@ class GenericDetailView(BaseView):
 
         if isinstance(gen.content, Post):
             gen.content.delete_from_cache()
+            refresh_post_cache(gen.content) # refresh user post feed
         if hasattr(gen, 'post') and gen.post:
             gen.post.delete_from_cache()
 

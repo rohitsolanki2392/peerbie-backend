@@ -50,7 +50,7 @@ from notifications.models import InAppNotifications, InAppNotificationType, User
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
 # from geo.models import Postcode
-from network_settings.models import GROUP_ROLES, Domain
+from network_settings.models import GROUP_ROLES, Domain, NetworkRole
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from users.models import get_user_full_name, ActivityLog
 
@@ -1478,6 +1478,19 @@ class Member(models.Model, CacheableMixin):
         from networks.tasks import send_task_reminder_mail
         send_task_reminder_mail.delay(member_id=self.pk)
 
+    @cached
+    def get_member_role_info(self, user):
+        return self.member_role.role.summarized_for_user(user, self)
+
+    @cached
+    def get_member_based_services(self, network):
+        services = None
+        if NetworkRole.objects.filter(network=network, role_id=self.member_role.role_id).exists():
+            cr = NetworkRole.objects.filter(network=network, role_id=self.member_role.role_id)[0]
+            service_list = self.network.service.all().values('slug', 'name')
+            services = [{'name': i['name'], 'slug': i['slug']}
+                        for i in cr.service.all().values('slug', 'name') if i in service_list]
+            return services
 
 class ChannelBaseManager(models.Manager):
     """Filter objects that are Promotions"""

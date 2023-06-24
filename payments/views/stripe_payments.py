@@ -23,7 +23,7 @@ from django.core.cache import cache
 from rest_framework.response import Response
 # from stripe.error import InvalidRequestError
 
-from api.exceptions import ErrorBadRequest, ErrorPermissions
+from api.exceptions import ErrorBadRequest, ErrorNotFound, ErrorPermissions
 from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
@@ -560,7 +560,7 @@ class ActiveTransactions(BaseView):
         # self.user = request.user
         current_plan = NetworkCurrentPlan.objects.filter(network=self.network).select_related('network', 'user').first()
         if not current_plan:
-            raise Http404
+            raise ErrorNotFound("Plan not found")
         # if current_plan.user == self.user or Member.objects.filter(
         #         network_id=network_uid, type=Member.Types.Admin.value, user=self.user
         # ).exists():

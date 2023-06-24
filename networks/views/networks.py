@@ -24,6 +24,7 @@ from django.db.models import Sum
 
 from datetime import datetime, timedelta, date
 from django.db.models.functions.datetime import TruncDay
+from django.core.cache import cache
 from dateutil.relativedelta import relativedelta
 
 from django.utils.translation import ugettext as _
@@ -678,6 +679,12 @@ class PostCategoryListViewBase(BaseView):
 
     def get(self, request, network_uid):
         network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
+
+        data = cache.get(f"{self.user.id}-post-cats")
+
+        if data:
+            return Response(data)
+
         queryset = network.post_category.all().only('service_category', 'name', 'slug').distinct()
 
         if not Member.objects.filter(network=network, user=self.user).exists():
@@ -688,7 +695,8 @@ class PostCategoryListViewBase(BaseView):
         projects = Project.active_objects.filter(
             network=network, visible_users__id=self.user.id).only('name', 'slug')
 
-        return Response({'meta': {'total_count': queryset.count()},
+
+        data = {'meta': {'total_count': queryset.count()},
                          'objects': CategorySerializer(queryset, many=True).data,
                          'offerCategories': CategorySerializer(
                          queryset.filter(type=Post.Types.OFFER.value).order_by('name'), many=True).data,
@@ -698,7 +706,10 @@ class PostCategoryListViewBase(BaseView):
                          queryset.filter(type=Post.Types.POST.value).order_by('name'), many=True).data,
                          'issueProducts': ProductBaseSerializer(products, many=True).data,
                          'issueProjects': ProjectBaseSerializer(projects, many=True).data,
-                         })
+                         }
+        
+        cache.set(f"{self.user.id}-post-cats", data, 82800)
+        return Response(data)
 
     def post(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)

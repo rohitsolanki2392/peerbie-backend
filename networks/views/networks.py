@@ -536,11 +536,11 @@ class NetworkDetailView(BaseView):
                 todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
                 customers = Customer.objects.filter(user=OuterRef("user"), network=network)
                 member = self.member
-                member = member.annotate(**{
+                member_status = Member.objects.filter(uid=member.uid).annotate(**{
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
-                }).first()
+                }).only("tasksExists", "issuesExists", "customerExists").first()
 
                 member_type = Member.Types.to_slug(member.type)
                 if network.admin_id == member.user_id:
@@ -551,9 +551,9 @@ class NetworkDetailView(BaseView):
                     'memberType': member_type,
                     'is_manager':  member.is_manager,
                     'userItems': {
-                        "tasksExists": bool(member.tasksExists),
-                        "issuesExists": bool(member.issuesExists),
-                        "customerExists": bool(member.customerExists)
+                        "tasksExists": bool(member_status.tasksExists),
+                        "issuesExists": bool(member_status.issuesExists),
+                        "customerExists": bool(member_status.customerExists)
                     },
                     'favorite_id': member.folder_id,
                     'activity_notification_count': member.activity_notification_count,
@@ -572,13 +572,10 @@ class NetworkDetailView(BaseView):
                 result['membership']['end_day'] = end_day
 
                 if member.member_role_id:
-                    result['membership']['memberRole'] = member.member_role.role.summarized_for_user(self.user, member)
-                    if NetworkRole.objects.filter(network=network, role_id=member.member_role.role_id).exists():
-                        cr = NetworkRole.objects.filter(network=network, role_id=member.member_role.role_id)[0]
-                        service_list = network.service.all().values('slug', 'name')
-                        services = [{'name': i['name'], 'slug': i['slug']}
-                                    for i in cr.service.all().values('slug', 'name') if i in service_list]
-                        result['services'] = services
+                    result['membership']['memberRole'] = member.get_member_role_info(self.user)
+                    services = member.get_member_based_services(self.network)
+                    if services is not None:
+                        result['services'] = member.get_member_based_services(self.network)
 
             plan_data = cache.get(f"{network.uid}-plan")
             if plan_data:

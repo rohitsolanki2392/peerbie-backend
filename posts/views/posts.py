@@ -24,6 +24,7 @@ from rest_framework import status
 
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials
 from api.views import BaseView
+from utils.loggers import VisitLogger
 from utils.pagination_helper import PageUtil
 
 from utils.views.branchio import generate_branch_io_share_url
@@ -886,11 +887,17 @@ class PostForNetworkView(PostListView):
                 update_user_details = params.get('update_user_details', False)
                 if not update_user_details:
                     update_last_seen.delay(str(member.uid), content_type='member')
+
+                posts = post_data["data"][offset:limit+offset]
+                for post in posts:
+                    VisitLogger.log({'content_type': "Post",
+                             'content_uid': post["uid"],
+                             'username': self.user.id})
                 res = {
                     "count": post_data["count"],
                     "next": pager.get_next_link(),
                     "previous": pager.get_previous_link(),
-                    "objects": post_data["data"][offset:limit+offset]
+                    "objects": posts
                 }
                 return JsonResponse(res)
             

@@ -1807,6 +1807,7 @@ def delete_from_cache(sender, instance, created, raw, **kwargs):
     """Delete model from cache."""
     logger.info(f"NetworkCurrentPlan {instance.pk} deleted from cache.")
     instance.delete_from_cache()
+    cache.delete(f"{instance.network_id}-plan")
 
 
 post_save.connect(delete_from_cache, sender=NetworkCurrentPlan)

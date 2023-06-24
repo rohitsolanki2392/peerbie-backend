@@ -507,31 +507,17 @@ class NetworkDetailView(BaseView):
         return network
 
     def get(self, request, network_uid):
-        # point = None
-        # near = self.request.GET.get('near', None)
         result = {}
-        network = get_object_or_404(Network, pk=network_uid)
-        member_exists = Member.objects.filter(user=self.user, network=network).exists()
-        if not (self.user.is_authenticated and member_exists):
+        network = self.network
+        if not (self.user.is_authenticated and self.member):
             result = NetworkSerializer(instance=network, user=self.user).data
             result['channels'] = []
             result['membership'] = None
             return Response(result, status=status.HTTP_200_OK)
 
         if (network.state not in [Network.States.Draft.value, Network.States.Inactive.value]) and network.verified:
-            # if network.expires and (network.expires < datetime.utcnow()):
-            #     return None
-
-            # if near:
-            #     try:
-            #         point = self.parse_point(near)
-            #     except:
-            #         raise ErrorBadRequest(_('Invalid near parameter'))
-
-            # result = network.summarized_details_for_user(self.user, True, point=point)
+            
             result = NetworkSerializer(instance=network, user=self.user).data
-            # if 'uid' not in result:
-            #     result['uid'] = network.uid
 
             result['channels'] = []
             for item in ChannelMember.objects.filter(channel__archived=False,
@@ -545,19 +531,15 @@ class NetworkDetailView(BaseView):
                     "access": item.channel.access})
 
             result['membership'] = None
-            if self.user and member_exists:
+            if self.user and self.member:
                 issues = Issue.objects.filter(user=OuterRef("user"), network=network)
                 todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
                 customers = Customer.objects.filter(user=OuterRef("user"), network=network)
-                member = Member.objects.filter(user=self.user, network=network).select_related('member_role',
-                                                                                               'member_role__role',
-                                                                                               'network')
+                member = self.member
                 member = member.annotate(**{
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
-                    # "start_day": Count(activities.filter(start_time__date=date.today()).only('pk')[:1]),
-                    # "end_day": Count(activities.filter(end_time__date=date.today()).only('pk')[:1])
                 }).first()
 
                 member_type = Member.Types.to_slug(member.type)
@@ -576,14 +558,8 @@ class NetworkDetailView(BaseView):
                     'favorite_id': member.folder_id,
                     'activity_notification_count': member.activity_notification_count,
                     'privacy_settings': member.privacy_settings,
-                    'manager': {"uid": member.manager_id, "user_id": member.manager.user_id} if member.manager else {},
+                    'manager': {"uid": member.manager_id, "user_id": member.manager.user_id} if member.manager_id else {},
                 }
-                # result['membership']['start_day'] = UserActivityLog.objects.filter(
-                #     user=member.user, network=member.network,
-                #     start_time__date=date.today()).exists()
-                # result['membership']['end_day'] = UserActivityLog.objects.filter(
-                #     user=member.user, network=member.network,
-                #     end_time__date=date.today()).exists()
 
                 activities = UserActivityLog.objects.filter(user=self.user, network=network)
                 start_days = activities.filter(start_time__date=date.today()).only('pk').count()
@@ -594,14 +570,8 @@ class NetworkDetailView(BaseView):
 
                 result['membership']['start_day'] = start_day
                 result['membership']['end_day'] = end_day
-                # if end_day and start_day:
-                #     result['membership']['start_day'] = False
-                #     result['membership']['end_day'] = False
-                # elif start_day:
-                #     result['membership']['end_day'] = False
 
                 if member.member_role_id:
-                    # result['membership']['memberRole'] = member.member_role.summarized
                     result['membership']['memberRole'] = member.member_role.role.summarized_for_user(self.user, member)
                     if NetworkRole.objects.filter(network=network, role_id=member.member_role.role_id).exists():
                         cr = NetworkRole.objects.filter(network=network, role_id=member.member_role.role_id)[0]
@@ -609,16 +579,17 @@ class NetworkDetailView(BaseView):
                         services = [{'name': i['name'], 'slug': i['slug']}
                                     for i in cr.service.all().values('slug', 'name') if i in service_list]
                         result['services'] = services
-            current_plan = NetworkCurrentPlan.objects.filter(network=network).select_related('network', 'user').first()
-            result['subscription'] = {}
-            if current_plan:
-                # if current_plan.user == self.user or Member.objects.filter(
-                #         network_id=network_uid, type=Member.Types.Admin.value, user=self.user
-                # ).exists():
-                #     data = CurrentPlanSerializer(instance=current_plan).data
-                # else:
-                #     data = CurrentPlanSerializerForNormalUser(instance=current_plan).data
-                result['subscription'] = NetworkCurrentPlanBaseSerializer(instance=current_plan).data
+
+            plan_data = cache.get(f"{network.uid}-plan")
+            if plan_data:
+                result['subscription'] = plan_data
+            else:
+                current_plan = NetworkCurrentPlan.objects.filter(network=network).select_related('network', 'user').first()
+                result['subscription'] = {}
+                if current_plan:
+                    plan_data = NetworkCurrentPlanBaseSerializer(instance=current_plan).data
+                    cache.set(f"{network.uid}-plan",plan_data, 14400)
+                    result['subscription'] = plan_data
             return Response(result, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid):
@@ -2707,10 +2678,8 @@ class NetworkPointsTableView(BaseView):
     serializer_class = NetworkMemberRewardSerializer
 
     def get(self, request, network_uid):
-        network = get_object_or_404(Network, pk=network_uid)
-        member = Member.objects.filter(user=self.user, network=network).first()
-        if not member:
-            raise ErrorPermissions()
+        network = self.network
+        member = self.member
 
         if network.points_table_privacy == Network.PointsTablePrivacyChoices.Department.value:
             queryset = member.get_department_members()

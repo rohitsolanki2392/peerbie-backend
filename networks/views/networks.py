@@ -540,7 +540,7 @@ class NetworkDetailView(BaseView):
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
-                }).only("tasksExists", "issuesExists", "customerExists").first()
+                }).values("tasksExists", "issuesExists", "customerExists").first()
 
                 member_type = Member.Types.to_slug(member.type)
                 if network.admin_id == member.user_id:
@@ -551,9 +551,9 @@ class NetworkDetailView(BaseView):
                     'memberType': member_type,
                     'is_manager':  member.is_manager,
                     'userItems': {
-                        "tasksExists": bool(member_status.tasksExists),
-                        "issuesExists": bool(member_status.issuesExists),
-                        "customerExists": bool(member_status.customerExists)
+                        "tasksExists": bool(member_status["tasksExists"]),
+                        "issuesExists": bool(member_status["issuesExists"]),
+                        "customerExists": bool(member_status["customerExists"])
                     },
                     'favorite_id': member.folder_id,
                     'activity_notification_count': member.activity_notification_count,

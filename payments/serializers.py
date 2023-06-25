@@ -229,7 +229,9 @@ class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
         return obj.get_renewable_date()
 
     def get_network(self, obj):
-        if obj.network_id:
+        if self.network:
+            return NetworkBaseSerializer(instance=self.network).data
+        elif obj.network_id:
             return NetworkBaseSerializer(instance=obj.network).data
         return None
 

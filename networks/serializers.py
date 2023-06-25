@@ -75,17 +75,20 @@ class NetworkSerializer(BaseModelSerializer):
     def _simplified(self, obj):
         return self._summarized(obj)
 
+
     def get_muted(self, obj):
         if self.user and self.user.is_authenticated:
             return UserNetworkNotificationSetting.objects.filter(
-                user=self.user, network=obj).values('uid').first()['uid'] \
+                user=self.user, network_id=obj.uid).values('uid').first()['uid'] \
                 if UserNetworkNotificationSetting.objects.filter(
-                user=self.user, network=obj).exists() else None
+                user=self.user, network_id=obj.uid).exists() else None
         else:
             return None
 
     def get_membership_uid(self, obj):
-        if self.user and self.user.is_authenticated and Member.objects.filter(user=self.user, network=obj).exists():
+        if self.member:
+            return self.member.uid
+        elif self.user and self.user.is_authenticated and Member.objects.filter(user=self.user, network=obj).exists():
             membership = Member.objects.filter(user=self.user, network=obj).values('uid').first()
             return membership['uid'] if membership else None
         return None

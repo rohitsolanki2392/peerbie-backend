@@ -862,18 +862,10 @@ class PostForNetworkView(PostListView):
         near = params.get('near')
         archived = request.GET.get('archived', False)
         archived = True if archived in ['True', 'true', True, 1, '1'] else False
-        network = get_object_or_404(
-            Network.objects.only('uid', 'admin', 'pinned_post', 'show_contents_from_period'), uid=network_uid)
-        member = Member.objects.filter(
-            user=self.user, network=network).select_related(
-            'network', 'user', 'member_role', 'member_role__role').only(
-            'user__id', 'network__uid', 'role_details', 'membership_level',
-            'posts_last_seen', 'state', 'member_role', 'member_role__role').first()
-        if not member:
-            raise ErrorPermissions()
-        if not member.member_role:
-            raise ErrorBadRequest('Please update role')
-        
+
+        network = self.network
+        member = self.member
+
         # Get data from cache if there is no filters in the requests
         default_params = ['udid', 'app_id', 'l', 'apns', 'format', 'token', 'gcmid', 'limit', 'offset']
         filters = any([key for key in request.GET.keys() if key not in default_params])
@@ -890,7 +882,7 @@ class PostForNetworkView(PostListView):
 
                 posts = post_data["data"][offset:limit+offset]
                 for post in posts:
-                    VisitLogger.visited({'content_type': "Post",
+                    VisitLogger().visited({'content_type': "Post",
                              'content_uid': post["uid"],
                              'username': self.user.id})
                 res = {

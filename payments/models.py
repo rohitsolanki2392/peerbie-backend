@@ -651,7 +651,7 @@ class DailyPoints(models.Model):
                            editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    date = models.DateTimeField(blank=True, null=True)
+    date = models.DateTimeField(blank=True, null=True, db_index=True)
     updated = models.DateTimeField(auto_now=True)
     context = models.IntegerField(default=Contexts.NETWORK.value, choices=Contexts.as_user_friendly())
     context_uid = models.CharField(max_length=36, null=True, blank=True)
@@ -662,6 +662,11 @@ class DailyPoints(models.Model):
                                related_name='member_daily_reward')
     starting_points = models.IntegerField(default=0, null=True, blank=True)
     daily_points = models.IntegerField(default=0, null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['date', 'member']),  # Multi-field index
+        ]
 
     def __str__(self):
         return "%s %s %d" % (self.user, self.context_uid, self.daily_points)
@@ -681,7 +686,7 @@ class WeeklyPoints(models.Model):
                            editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    date = models.DateTimeField(blank=True, null=True)
+    date = models.DateTimeField(blank=True, null=True, db_index=True)
     updated = models.DateTimeField(auto_now=True)
     state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
@@ -689,6 +694,11 @@ class WeeklyPoints(models.Model):
                                related_name='member_weekly_reward')
     starting_points = models.IntegerField(default=0, null=True, blank=True)
     weekly_points = models.IntegerField(default=0, null=True, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['date', 'member']),  # Multi-field index
+        ]
 
     def __str__(self):
         return "%s %s %d" % (self.user, self.network.name, self.weekly_points)
@@ -703,6 +713,7 @@ class WeeklyPoints(models.Model):
             today = date.today()
         week_starting_day = today - timedelta(days=today.weekday())
         return week_starting_day
+    
 
 
 class MonthlyPoints(models.Model):
@@ -715,7 +726,7 @@ class MonthlyPoints(models.Model):
                            editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    date = models.DateTimeField(blank=True, null=True)
+    date = models.DateTimeField(blank=True, null=True, db_index=True)
     updated = models.DateTimeField(auto_now=True)
     state = models.IntegerField(choices=States.as_user_friendly(), default=States.ACTIVE.value)
     network = models.ForeignKey('networks.Network', null=True, blank=True, on_delete=models.CASCADE)
@@ -724,6 +735,12 @@ class MonthlyPoints(models.Model):
     starting_points = models.IntegerField(default=0, null=True, blank=True)
     monthly_points = models.IntegerField(default=0, null=True, blank=True)
 
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['date', 'member']),  # Multi-field index
+        ]
+        
     def __str__(self):
         return "%s %s %d" % (self.user, self.network.name, self.monthly_points)
 

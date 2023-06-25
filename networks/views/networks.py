@@ -521,9 +521,14 @@ class NetworkDetailView(BaseView):
 
             result['channels'] = []
             for item in ChannelMember.objects.filter(channel__archived=False,
-                                                     channel__network=network,
-                                                     member__user=self.user,
-                                                     state=ChannelMember.States.Active.value).select_related('channel'):
+                                                     channel__network_id=network.uid,
+                                                     member__user_id=self.user.id,
+                                                     state=ChannelMember.States.Active.value
+                                                     ).select_related('channel', "member").only(
+                                                        "channel_id", "channel__name", 
+                                                        "channel__access", "member__user_id",
+                                                        "type", "channel__moderator_id"
+                                                     ):
                 result['channels'].append({
                     "uid": item.channel_id,
                     "name": item.channel.name,
@@ -581,7 +586,9 @@ class NetworkDetailView(BaseView):
             if plan_data:
                 result['subscription'] = plan_data
             else:
-                current_plan = NetworkCurrentPlan.objects.filter(network=network).select_related('network', 'user').first()
+                current_plan = NetworkCurrentPlan.objects.filter(
+                    network=network).select_related('network', 'user'
+                                                    ).prefetch_related("subscription_template").first()
                 result['subscription'] = {}
                 if current_plan:
                     plan_data = NetworkCurrentPlanBaseSerializer(instance=current_plan).data
@@ -605,7 +612,6 @@ class NetworkDetailView(BaseView):
             elif 'send_weekly_report' in self.data and self.data['send_weekly_report'] in false_list:
                 network.send_weekly_report = False
 
-            network.save()
             if privacy_settings:
                 network.privacy_settings = privacy_settings
             else:
@@ -2599,14 +2605,11 @@ class AwardRewardToTeamMemberView(BaseView):
         """Override default post method."""
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = get_object_or_404(Network, pk=network_uid)
-        manager = Member.objects.filter(network=network, user=self.user).first()
-        if not manager:
-            raise ErrorPermissions()
+
         member_id = request.POST.get('member_uid')
         description = request.POST.get('description', '')
         try:
-            member = Member.objects.filter(uid=member_id, network=network).first()
+            member = Member.objects.filter(uid=member_id, network_id=self.network.id).first()
         except ValueError:
             member = None
         except ValidationError:
@@ -2621,14 +2624,16 @@ class AwardRewardToTeamMemberView(BaseView):
         if points <= 0:
             raise ErrorBadRequest(_("Points is required and must be a number greater than Zero"))
         if member:
-            if member.manager != manager:
+            if member.manager_id != self.member.uid:
                 raise ErrorPermissions()
+            
             from payments.models import Reward, RewardTrigger
+
             reward_trigger = RewardTrigger.objects.filter(slug=BONUS_REWARD_SLUG).first()
             if reward_trigger and points:
                 reward = Reward.assign_to_user(
-                    user=member.user, reward_trigger=reward_trigger, network=network, member=member,
-                    context=RewardTrigger.Contexts.NETWORK.value, condition_table=manager, extra_points=points,
+                    user=member.user, reward_trigger=reward_trigger, network=self.network, member=member,
+                    context=RewardTrigger.Contexts.NETWORK.value, condition_table=self.member, extra_points=points,
                     description=description, awarded_by=self.user
                 )
                 if reward:
@@ -2716,14 +2721,13 @@ class NetworkPointsTableView(BaseView):
         """Override default post method."""
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = get_object_or_404(Network, pk=network_uid)
-        manager = Member.objects.filter(network=network, user=self.user).first()
+        manager = self.member
         if not manager:
             raise ErrorPermissions()
         member_id = request.POST.get('member_uid')
         description = request.POST.get('description', '')
         try:
-            member = Member.objects.filter(uid=member_id, network=network).first()
+            member = Member.objects.filter(uid=member_id, network_id=self.network.uid).select_related('user').first()
         except ValueError:
             member = None
         except ValidationError:
@@ -2738,13 +2742,14 @@ class NetworkPointsTableView(BaseView):
         if points <= 0:
             raise ErrorBadRequest(_("Points is required and must be a number greater than Zero"))
         if member:
-            if member.manager != manager:
+            if member.manager_id != manager.uid:
                 raise ErrorPermissions()
+            
             from payments.models import Reward, RewardTrigger
             reward_trigger = RewardTrigger.objects.filter(slug=BONUS_REWARD_SLUG).first()
             if reward_trigger and points:
                 reward = Reward.assign_to_user(
-                    user=member.user, reward_trigger=reward_trigger, network=network, member=member,
+                    user=member.user, reward_trigger=reward_trigger, network=self.network, member=member,
                     context=RewardTrigger.Contexts.NETWORK.value, condition_table=manager, extra_points=points,
                     description=description, awarded_by=self.user
                 )

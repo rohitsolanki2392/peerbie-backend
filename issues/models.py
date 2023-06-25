@@ -14,7 +14,7 @@ from django.db.models.query import QuerySet
 from django.db.models import Q, Sum
 from django.core.cache import cache
 from django.contrib.contenttypes.fields import GenericForeignKey
-from django.db.models.signals import post_save, post_delete, pre_save
+from django.db.models.signals import post_save, post_delete, pre_save, pre_delete
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.postgres.fields import ArrayField, JSONField
 from django.contrib.postgres.search import SearchVector, SearchQuery
@@ -2493,3 +2493,19 @@ def update_socket_todo_delete(sender, instance, **kwargs):
 post_save.connect(update_todo_socket, sender=ToDo, dispatch_uid='update__todo_socket_io')
 
 post_delete.connect(update_socket_todo_delete, sender=ToDo, dispatch_uid='update_socket_io_todo_delete')
+
+
+
+def invalidate_post_cat_cache(sender, instance, **kwargs):
+    
+    for user_id in instance.visible_users.only('id'):
+        cache.delete(f"{user_id}-post-cats")
+
+
+post_save.connect(invalidate_post_cat_cache, sender=Project, dispatch_uid='invalidate_post_cat_cache')
+
+post_delete.connect(invalidate_post_cat_cache, sender=Product, dispatch_uid='invalidate_post_cat_cache')
+
+pre_delete.connect(invalidate_post_cat_cache, sender=Project, dispatch_uid='invalidate_post_cat_cache')
+
+pre_delete.connect(invalidate_post_cat_cache, sender=Product, dispatch_uid='invalidate_post_cat_cache')

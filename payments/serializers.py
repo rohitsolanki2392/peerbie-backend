@@ -215,7 +215,18 @@ class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
             # 'purchased_plan': self.get_subscription_plan(obj),
             'status': self.get_status(obj),
             'source': obj.source,
-            'plan_quotas': obj.subscription_template.plan_quotas
+            'plan_quotas': obj.subscription_template.plan_quotas if obj.subscription_template else {
+
+                    "number_of_customers": -1,
+                    "number_of_custom_flows": -1,
+                    "number_of_admins": -1,
+                    "number_of_products": -1,
+                    "number_of_projects": -1,
+                    "file_size": -1,
+                    "data_history_days": -1,
+                    "number_of_todos": -1
+
+            }
             # 'invoice': self.get_invoice(obj),
             # 'subscription_stripe_data': self.get_subscription_stripe_data(obj),
 

@@ -195,9 +195,7 @@ class BaseView(generics.GenericAPIView):
                     self.member = Member.objects.filter(
                         user=request.user,
                         network=self.network).select_related(
-                        'network', 'user', 'member_role', 'member_role__role').only(
-                        'user__id', 'network__uid', 'role_details', 'membership_level',
-                        'posts_last_seen', 'state', 'member_role', 'member_role__role').first()
+                        'network', 'user', 'member_role', 'member_role__role').first()
                 else:
                     raise ErrorPermissions('Membership not exists')
 

@@ -1022,14 +1022,21 @@ class Member(models.Model, CacheableMixin):
     @property
     def user_items(self):
         from issues.models import Issue, ToDo, Customer
-        return {
-            'tasksExists': ToDo.objects.filter(
-                user=self.user, network=self.network).exists(),
-            'issuesExists': Issue.objects.filter(
-                user=self.user, network=self.network).exists(),
-            'customerExists': Customer.objects.filter(
-                user=self.user, network=self.network).exists(),
-        }
+        if getattr(self, "tasksExists"):
+            return {
+                "tasksExists": self.tasksExists,
+                "issuesExists": self.issuesExists,
+                "customerExists": self.customerExists
+            }
+        else:
+            return {
+                'tasksExists': ToDo.objects.filter(
+                    user=self.user, network=self.network).exists(),
+                'issuesExists': Issue.objects.filter(
+                    user=self.user, network=self.network).exists(),
+                'customerExists': Customer.objects.filter(
+                    user=self.user, network=self.network).exists(),
+            }
 
     @property
     @cached(timeout=1800)

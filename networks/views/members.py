@@ -12,7 +12,8 @@ from django.utils import translation
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.translation import ugettext as _
 from django.shortcuts import get_object_or_404, render
-from django.db.models import Q
+from django.db.models import Q, Count, OuterRef  # , Subquery  # , FloatField, Sum,
+
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.models import User
 from django.conf import settings
@@ -31,7 +32,7 @@ from network_settings.models import Role, MemberRole, SubscriptionTemplate
 from generic.models import Invite, Flag
 from relationships.models import RelationshipStatus, Relationship
 from folders.models import Folder
-from issues.models import ToDo
+from issues.models import Customer, Issue, ToDo
 from users.serializers import ActivityLogSerializer
 from users.models import ActivityLog
 
@@ -60,6 +61,7 @@ class MembershipListView(BaseView):
     form: users.forms.ExternalUserSignupForm
 
     """
+
 
     fields = [
         {
@@ -181,7 +183,7 @@ class MembershipListView(BaseView):
         """
         Loads database objects and checks ownership.
         """
-        network = get_object_or_404(Network, pk=network_uid)
+        network = self.network
         member = Member.objects.filter(user=self.user, network=network).values('type').first()
         if (not self.user.id == network.admin_id) and not (member and member['type'] == Member.Types.Admin.value):
             raise ErrorPermissions()
@@ -195,41 +197,25 @@ class MembershipListView(BaseView):
         member_uids = [uid.strip() for uid in member_uids.split('|')]
         if member_uids:
             if action == 'admin':
-                for member in Member.objects.filter(network=network, uid__in=member_uids):
-                    member.type = Member.Types.Admin.value
-                    member.save()
+                Member.objects.filter(network=network, uid__in=member_uids).update(type=Member.Types.Admin.value)
+                for member in Member.objects.filter(network=network, uid__in=member_uids).only('uid'):
                     member.delete_from_cache()
             elif action == 'normal':
-                for member in Member.objects.filter(network=network, uid__in=member_uids):
-                    member.type = Member.Types.Normal.value
-                    member.save()
+                Member.objects.filter(network=network, uid__in=member_uids).update(type = Member.Types.Normal.value)
+                for member in Member.objects.filter(network=network, uid__in=member_uids).only('uid'):
                     member.delete_from_cache()
             network.delete_from_cache()
             return Response({'success': 'Successfully updated members'}, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest({'error': 'Send memberId, multiple values separated by "|"'})
 
-    def check_credentials(self, network):
-        if not self.user or not self.user.is_authenticated:
-            raise ErrorPermissions()
-        elif not Member.objects.filter(Q(network=network,
-                                         user=self.user,
-                                         state=Member.States.Active.value) &
-                                       Q(expires__isnull=True) |
-                                       Q(expires__gt=datetime.utcnow())).exists():
-            raise ErrorPermissions()
-        return True
-
     def get(self, request, network_uid):
         """Returns a list of Members associated with a Network"""
-
-        network = get_object_or_404(Network.objects.only('uid', 'admin'), uid=network_uid)
+        network = self.network
         self._network = network
-        # if not self.check_credentials(network):
-        #     raise ErrorPermissions()
         if not self.user.is_authenticated:
             raise ErrorPermissions()
         queryset = Member.objects.filter(network=network, visibility=True)
-        member = Member.objects.filter(network=network, user=self.user).first()
+        member = self.member
 
         if (self.user.id == network.admin_id) or \
                 (member and member.type == Member.Types.Admin.value):
@@ -250,15 +236,20 @@ class MembershipListView(BaseView):
             if not admin_member or request.GET.get('external_members'):
                 queryset = queryset.exclude(member_role__role__slug='external')
 
-        # queryset = queryset.exclude(user=self.user)
-        queryset = queryset.select_related()
+        issues = Issue.objects.filter(user=OuterRef("user"), network=network)
+        todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
+        customers = Customer.objects.filter(user=OuterRef("user"), network=network)
+        
+        queryset = queryset.select_related(
+                    'network', 'user', 'member_role', 'member_role__role', "manager").annotate(**{
+                    "tasksExists": Count(todos.only('pk')[:1]),
+                    "issuesExists": Count(issues.only('pk')[:1]),
+                    "customerExists": Count(customers.only('pk')[:1]),
+                })
+
         queryset = self.filter_results(queryset, member)
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
-            # point = self.user.profile.point
-            # sort by nearme
-            # if point:
-            #     queryset.distance(point, field_name='user__profile__point').order_by('distance')
 
         return self.paginate(queryset)
 
@@ -560,20 +551,14 @@ class UserMembershipListView(UserMembershipDetailView):
             raise ErrorPermissions()
         from users.models import Profile
 
-        profile = get_object_or_404(Profile.objects.only('id'), uid=username)
-        user = profile.user
-        # print (user, self.user)
-        # if not self.user == user:
-        #     raise ErrorPermissions()
+        profile = get_object_or_404(Profile.objects.only('user_id', 'uid'), uid=username)
+        user = profile.user_id
 
-        queryset = Member.objects.filter(user_id=user.id, network__state=Network.States.Active.value)
-        queryset = queryset.select_related('member_role', 'user')
-        # queryset = queryset.filter(Q(network__expires__gte=datetime.utcnow()) | Q(network__expires__isnull=True))
+        queryset = Member.objects.filter(user_id=user, network__state=Network.States.Active.value)
+        queryset = queryset.select_related('member_role', 'user', "member_role__role", "network")
         queryset = self.filter_results(queryset)
-        # queryset = queryset.weighted_by_state().order_by('weight_state')
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)
-        # queryset = queryset.filter(visibility=True)
         network_type = request.GET.get('network_type', None)
         if network_type and network_type in settings.CONFIGURATIONS:
             network_type = settings.CONFIGURATIONS[network_type]['value']

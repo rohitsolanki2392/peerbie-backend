@@ -41,7 +41,7 @@ class NetworkSerializer(BaseModelSerializer):
             'sharability': obj.sharability,
             'active_members_count': obj.get_active_members_count,
             'android_app_id': obj.and_app_id,
-            'email': obj.admin.email,
+            'email':  self.get_admin_info(obj)["email"],
             'validation_value': obj.validation_value,
             'android_package_name': obj.and_package_name,
             'static_locations': obj.static_locations,
@@ -54,7 +54,7 @@ class NetworkSerializer(BaseModelSerializer):
             'invite_only': obj.api_request_state == obj.ApiRequestStates.Invite_Only.value,
             'name': obj.formatted_name,
             'points_earning': obj.points_earning,
-            'admin_username': obj.admin.profile.uid,
+            'admin_username': self.get_admin_info(obj)["username"],
             'membership_uid': self.get_membership_uid(obj),
             'share_url': obj.share_url,
             'sub_type': obj.get_sub_type,
@@ -74,7 +74,14 @@ class NetworkSerializer(BaseModelSerializer):
 
     def _simplified(self, obj):
         return self._summarized(obj)
-
+    
+    @cached(timeout=82800)
+    def get_admin_info(self, obj):
+        from users.models import Profile
+        return {
+           "username": Profile.objects.filter(user_id=obj.admin_id).values("uid").first()["uid"],
+           "email": obj.admin.email
+        }
 
     def get_muted(self, obj):
         if self.user and self.user.is_authenticated:
@@ -114,11 +121,11 @@ class NetworkBaseSerializer(BaseModelSerializer):
             'ios_app_url': obj.ios_app_url,
             'invite_only': obj.api_request_state == obj.ApiRequestStates.Invite_Only.value,
             'validation_value': obj.validation_value,
-            'admin_username': obj.admin.profile.uid,
+            'admin_username': self.get_admin_info(obj)["username"],
             'roles': obj.get_roles(),
             'share_url': obj.share_url,
             'pending_membership_count': obj.get_pending_membership_count,
-            'email': obj.admin.email,
+            'email': self.get_admin_info(obj)["email"],
             'sub_type': obj.get_sub_type,
             'active_members_count': obj.get_active_members_count,
             'points_earning': obj.points_earning,
@@ -128,8 +135,21 @@ class NetworkBaseSerializer(BaseModelSerializer):
             'subscription': self.get_subscription(obj)
          }
 
+    @cached(timeout=82800)
+    def get_admin_info(self, obj):
+        from users.models import Profile
+        return {
+           "username": Profile.objects.filter(user_id=obj.admin_id).values("uid").first()["uid"],
+           "email": obj.admin.email
+        }
+    
     def get_subscription(self, obj):
-        current_plan = NetworkCurrentPlan.objects.filter(network=obj).first()
+
+        if self.network:
+            current_plan = self.network.network_current_plan.first()
+        else:
+            current_plan = NetworkCurrentPlan.objects.filter(network=obj).first()
+
         if not current_plan:
             return {}
 
@@ -226,7 +246,10 @@ class MemberSerializer(BaseModelSerializer):
             'favorite_id': obj.folder_id,
             'validation_method': self.get_validation_method(obj),
             'manager': self.get_manager(obj),
-            'network': NetworkBaseSerializer(obj.network).data,
+            'network': (
+                    NetworkBaseSerializer(self.network).data 
+                    if self.network else NetworkBaseSerializer(obj.network).data
+            ),
             'start_day': self.get_start_day(obj),
             'end_day': self.get_end_day(obj),
             'bio_line': obj.bio_line,
@@ -246,16 +269,16 @@ class MemberSerializer(BaseModelSerializer):
 
     def get_muted(self, obj):
         mute = UserNotification.objects.filter(
-            muted_user=obj.user, network=obj.network, user=self.user).first()
-        return mute.pk if mute else None
+            muted_user=obj.user, network=obj.network, user=self.user).values('uid').first()
+        return mute["uid"] if mute else None
 
     def get_user(self, obj):
         return UserSerializer(obj.user, network=obj.network).data
 
     def member_role(self, obj):
         data = {}
-        if obj.member_role:
-            data = obj.member_role.role.summarized_for_user(obj.user, obj)
+        if obj.member_role_id:
+            data = obj.get_member_role_info(obj.user)
         data['info'] = obj.role_details
         return data
 
@@ -328,8 +351,8 @@ class ChannelMemberSerializer(BaseModelSerializer):
     @cached
     def get_member_role(self, obj):
         data = {}
-        if obj.member.member_role:
-            data = obj.member.member_role.role.summarized_for_user(obj.member.user, obj.member)
+        if obj.member.member_role_id:
+            data = obj.member.get_member_role_info(obj.member.user)
         data['info'] = obj.member.role_details
         return data
 

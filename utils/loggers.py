@@ -178,7 +178,7 @@ class VisitLogger(MetricLogger):
         """Processes the visited logs and create db entries
         """
         from generic.models import Comment
-        from posts.models import Post
+        from posts.models import Post, refresh_post_cache
 
         logger.info('Starting logger: VisitLogger')
 
@@ -211,7 +211,9 @@ class VisitLogger(MetricLogger):
                     data_list.append(Post.visited_users.through(user_id=user_id, post_id=post_id))
 
             if len(data_list):
-                Post.visited_users.through.objects.bulk_create(data_list)
+                post_visit_list = Post.visited_users.through.objects.bulk_create(data_list)
+                for post_visit in post_visit_list.select_related("post"):
+                    refresh_post_cache(post_visit.post)
 
 
         for comment_id, user_ids in comment_visits.items():

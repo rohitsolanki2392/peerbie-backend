@@ -111,6 +111,8 @@ class BaseView(generics.GenericAPIView):
             self.data = request.POST.copy()
         elif request.method == 'PUT':
             self.data = request.data.copy()
+        elif request.method == 'GET':
+            self.data = request.GET
         else:
             self.data = request.data.copy()
         if not self.data:

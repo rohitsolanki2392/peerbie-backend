@@ -91,7 +91,7 @@ class PostSerializer(BaseModelSerializer):
                         count += 1
                 data['project']['section'] = {"total": section_projects.count(), "closed": count}
         data.update(obj.summarized.get('counts', {}))
-        if obj.section:
+        if obj.section_id:
             data["section"] = {
                 "uid": obj.section.uid,
                 "name": obj.section.name,

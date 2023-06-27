@@ -170,16 +170,6 @@ class Country(GeoArea):
         ordering = ('name',)
         verbose_name_plural = 'Countries'
 
-    # @property
-    # @cached
-    # def simplified(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'name': self.name,
-    #         'countryCode': self.country_code,
-    #         'code': self.code,
-    #     }
-
     @property
     def get_network_service(self):
         if self.network_service:
@@ -268,58 +258,6 @@ class City(GeoArea):
         if self.state:
             bits.append(self.state.name if self.state.name else "")
         return ", ".join(bits)
-
-    # def summarized(self):
-    #     return {
-    #         'uid': self.uid,
-    #         'name': self.name,
-    #         'formattedName': ", ".join([self.name, self.state.name if self.state else ""]),
-    #         'components': {
-    #             'locality': self.name,
-    #             'country': self.country.name if self.country else '',
-    #             'administrativeArea': self.state.name if self.state else '',
-    #         },
-    #         'latitude': self.point.y if self.point else None,
-    #         'longitude': self.point.x if self.point else None
-    #     }
-
-    # def find_relevant_consumers(self):
-    #     """
-    #     Finds all user/devices linked to this city either directly (via a DB
-    #     relation) or through their geographical location.
-
-    #     Returns:
-    #         a (users, devices) tuple, where `users` are instances of
-    #         `django.contrib.auth.models.User` and `devices` instances of
-    #         `devices.models.Device`.
-    #     """
-    #     from django.contrib.auth.models import User
-    #     from utils import find_relevant_devices
-
-    #     # First find users linked directly
-    #     users = User.objects.filter(profile__city=self)
-
-    #     # Find devices around this area
-    #     devices = find_relevant_devices(around=self.point)
-
-    #     return (users, devices)
-
-    # @property
-    # def subscribed_profiles(self):
-    #     "All profiles that have this city marked as home location"
-    #     from users.models import Profile
-    #     return Profile.objects.filter(city=self)
-
-    # @property
-    # def subscribed_devices(self):
-    #     "Returns devices that are subscribed to this location"
-    #     return self.devices.all()
-
-    # @property
-    # def relevant_devices(self):
-    #     "All devices that are close to this point"
-    #     from utils import find_relevant_devices
-    #     return find_relevant_devices(self.point)
 
 
 class Postcode(SourcedGeoObject):

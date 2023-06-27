@@ -436,11 +436,8 @@ class Post(GeoObject, CacheableMixin):
     @classmethod
     def create_todolist_post(cls, folder):
         from folders.models import FolderContents, Folder
-        # from issues.models import Issue, ToDo
         if not folder.status_post:
             return None
-        # title = '%s ' % folder.name
-        # body = ''
         post = cls(type=cls.Types.POST.value,
                    author=folder.user,
                    network=folder.network,
@@ -457,58 +454,19 @@ class Post(GeoObject, CacheableMixin):
         if not folder.visible:
             post.custom_privacy = [folder.user_id]
         d = datetime.now()
-        # start = d - timedelta(days=d.weekday())
-        # end = start + timedelta(days=6)
         if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
             post.starts = d
-            # title = _('%(title)s dashboard for %(day)s') % {
-            #     "title": title, "day": "{0} {1} {2}".format(
-            #         d.strftime("%d"),
-            #         _(calendar.month_name[d.month]), _(d.strftime("%A")))}
         elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
             start = d - timedelta(days=d.weekday())
-            # title += _('dashboard for this week %(month)s %(start_day)s-%(end_day)s') % {
-            #     "month": _(calendar.month_name[d.month]),
-            #     "start_day": start.day, "end_day": end.day}
             post.starts = start
         elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
             post.starts = d.replace(day=1)
-            # title += _('dashboard for this month %(month)s') % {"month": calendar.month_name[d.month]}
         elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value and folder.one_off:
-            # title += _('dashboard for %(one_off)s') % {
-            #     "one_off": "{0} {1}. {2} {3}".format(
-            #         _(folder.one_off.strftime("%A")),
-            #         _(folder.one_off.strftime("%d")),
-            #         _(folder.one_off.strftime("%B")),
-            #         _(folder.one_off.strftime("%Y")))}
+    
             post.created = post.modified = folder.one_off
         post.title = _("Collaboration Post")
         post.body = _("Team check in/out, task status and discussions")
-        # if FolderContents.objects.filter(
-        #          folder=folder, content_type=ContentType.objects.get_for_model(Issue)).exists():
-        #     todo_uids = FolderContents.objects.filter(
-        #         folder=folder,
-        #         content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        #     todos = ToDo.objects.filter(uid__in=todo_uids)
-        #     today_item_count = todos.filter(
-        #         status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.DAILY.value).count()
-        #     this_week_item_count = todos.filter(
-        #         status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.WEEKLY.value).count()
-        #     this_month_item_count = todos.filter(
-        #         status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.MONTHLY.value).count()
-        #     if folder.channel:
-        #         body = folder.channel.name + ' has'
-        #     else:
-        #         body = 'Team has'kk
 
-        #     if today_item_count > 0:
-        #         body += '%s items to complete today,' % today_item_count
-        #     if this_week_item_count > 0:
-        #         body += '%s items to complete this week,' % this_week_item_count
-        #     if this_month_item_count > 0:
-        #         body += '%s items to complete this month.' % this_month_item_count
-        #     if body.strip() != 'Team  has':
-        #         post.body = body
 
         if folder.archived:
             post.state = post.States.ARCHIVED.value
@@ -523,27 +481,6 @@ class Post(GeoObject, CacheableMixin):
         attachment.save()
         folder.delete_from_cache()
 
-        # if folder.network and folder.network.reminder_settings:
-        #     settings = folder.network.reminder_settings
-        #     if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
-        #         tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
-        #         one_off = datetime.now(tz_info.as_pytz_timezone)
-        #     else:
-        #         one_off = datetime.now()
-        #     hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
-        #     if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-        #         one_off = one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
-        #     elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
-        #         if settings.get('week_start'):
-        #             week_day = list(calendar.day_name).index(settings['week_start'].capitalize())
-        #             one_off = cls.next_weekday(cls(), one_off, week_day).replace(hour=hour, minute=0, second=0)
-        #     elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
-        #         if settings.get('month_start'):
-        #             one_off = one_off.replace(
-        #                 day=int(settings['month_start']), hour=hour, minute=0, second=0) + relativedelta(months=1)
-        #     # if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF.value:
-        #     #     folder.one_off = one_off.astimezone(pytz.utc)
-        #     #     folder.save()
         return post
 
     @classmethod
@@ -566,19 +503,11 @@ class Post(GeoObject, CacheableMixin):
                    )
         post.save()
         post.summarized = post.get_serialized_data
-        # post.summarized["section"] = {"name": section.name, "uid": str(section.uid), "total_tasks": todo_count}
         post.update_related_counts
         post.project_post = True
         post.project = project
         post.save()
         return post
-
-    # @property
-    # @cached
-    # def attachment_type(self):
-    #     if self.attachments.all().first():
-    #         return PostAttachment.AttachmentTypes.to_slug(self.attachments.all().first().type)
-    #     return None
 
     @property
     @cached
@@ -596,14 +525,6 @@ class Post(GeoObject, CacheableMixin):
     def get_author(self):
         from users.serializers import UserSerializer
         return UserSerializer(self.author, network=self.network, user=self.author).data
-
-    # @property
-    # @cached
-    # def member_id(self):
-    #     return self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.MEMBER.value).values('member_id').first()['member_id'] \
-    #         if self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
     # @cached

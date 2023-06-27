@@ -765,10 +765,6 @@ class PostForUserListView(PostListView):
                     member = Member.objects.filter(user=self.user, network=content).first()
                     if not member:
                         raise ErrorPermissions()
-                    # if user != self.user:
-                    #     queryset = get_privacy_filtered_results(member, queryset, self.user)
-
-                    # queryset = queryset.filter(Q(custom_privacy__icontains=user.id) | Q(custom_privacy__isnull=True))
             elif content_type == 'contacts':
                 user_ids = ContactInformation.objects.filter(
                     imported_users=user, user_contact__isnull=False).values_list('user_contact__user_id', flat=True)
@@ -805,18 +801,11 @@ class PostForUserListView(PostListView):
             except:
                 raise ErrorBadRequest(_('Invalid near parameter'))
 
-            # self.user and self.user.profile.point:
-            # point = self.user.profile.point
             queryset = queryset.order_by(-GeometryDistance("point", self.point))
         else:
             queryset = queryset.order_by('-modified')
         if user != self.user:
             queryset = queryset.filter(collection_post=False, visible_users__id=self.user.id)
-            # if member:
-            #     queryset = get_privacy_filtered_results(member, queryset, self.user)
-        # update_user_details = params.get('update_user_details', False)
-        # if not update_user_details:
-        #     update_last_seen.delay(str(user.profile.id), content_type='profile')
         return self.paginate(queryset)
 
 
@@ -854,7 +843,7 @@ class PostForNetworkView(PostListView):
 
     def get(self, request, network_uid):
         if not self.user.is_authenticated:
-            raise ErrorPermissions()
+            raise ErrorCredentials
 
         params = self.request.GET
         owner = params.get("owner", None)
@@ -902,8 +891,7 @@ class PostForNetworkView(PostListView):
             queryset = queryset.exclude(welcome_post=True)
 
         queryset = queryset.select_related(
-            'network', 'channel', 'folder')
-
+            'network', 'channel', 'folder', 'section', 'author')
 
         if owner:
             if owner == 'me':
@@ -955,16 +943,21 @@ class PostForNetworkView(PostListView):
         if self.user.is_authenticated:
             data = self.data.copy()
             channel = data.get('channel', None)
-            network = get_object_or_404(Network, uid=network_uid)
+
+            if not self.network:
+                network = get_object_or_404(Network, uid=network_uid)
+            else:
+                network = self.network
+
             if channel:
                 if not Channel.objects.filter(uid=channel).exists():
                     raise ErrorBadRequest("'%s' is not a valid sub network" % channel)
                 else:
                     channel = Channel.objects.get(uid=channel)
-                    if not channel.network == network:
+                    if not channel.network_id == network.uid:
                         raise ErrorCredentials()
-                if not Member.objects.filter(Q(network=network, user=self.user, state=Member.States.Active.value) &
-                                             Q(expires__isnull=True) | Q(expires__gt=datetime.utcnow())).exists():
+                    
+                if not self.member:
                     raise ErrorPermissions()
 
                 if not ChannelMember.objects.filter(
@@ -977,30 +970,24 @@ class PostForNetworkView(PostListView):
                 images = images[0].split('|')
                 data.pop("images")
                 data.setlist('images', images)
+
             form = PostForm(data)
             if form.is_valid():
                 post = form.save()
                 post.author = self.user
                 post.point = self.user.profile.point
-                # try:
-                #     content_class, content_pk = self.guess_content()
-                # except ContentError as e:
-                #     raise ErrorBadRequest(e.message)
-                # if content_class and content_pk:
-                #     content = get_object_or_404(content_class, pk=content_pk)
-                #     post.content = content
                 if channel:
                     post.channel = channel
-                    # if not post.content:
-                    #     post.content = network
-                member = Member.objects.filter(user=self.user, network=network).first()
-                if member and member.member_role:
+                member = self.member
+                if member and member.member_role_id:
                     post.role_details = member.role_details
 
                 post.network = network
                 post.save()
+
                 image_saved = False
                 attachment_type = data.get('attachment_type', None)
+
                 if data.get('images', None):
                     image_saved = True
                     form.save_m2m(post)
@@ -1035,6 +1022,7 @@ class PostForNetworkView(PostListView):
                                 ch = Choice(**choice_dict)
                                 ch.post = post
                                 ch.save()
+
                 if post.type == Post.Types.EVENT.value:
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-event')
                 elif post.type == Post.Types.OFFER.value:
@@ -1045,23 +1033,28 @@ class PostForNetworkView(PostListView):
                     inappnotification_type = InAppNotificationType.objects.get(slug='new-post')
 
                 post.create_inappnotifications(self.user, inappnotification_type)
+
                 if PostAttachment.objects.filter(post=post).exists():
                     inappnotification_type = InAppNotificationType.objects.get(slug='post-attachment')
                     post.create_inappnotifications(self.user, inappnotification_type)
+
                 post.summarized = post.get_serialized_data
                 post.update_related_counts
                 post.save()
-                network = network or post.network
+
                 if network and network.points_earning:
                     reward_trigger = network.reward_trigger.filter(trigger='post-create').first()
                     if reward_trigger:
                         Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
                                               context=reward_trigger.context, condition_table=post, member=member)
+                        
                 post = Post.objects.filter(uid=post.uid).annotate_for_user(self.user)[0]
                 serializer = PostSerializer(instance=post).data
+
                 from users.models import ZapierSubscription
-                if ZapierSubscription.objects.filter(user__in=post.visible_users.all(), network=post.network).exists():
+                if ZapierSubscription.objects.filter(user__in=post.visible_users.all(), network=network).exists():
                     ZapierSubscription.fetch_push_to_zapier(post, serializer)
+                    
                 return Response(serializer, status=status.HTTP_201_CREATED)
             else:
                 raise ErrorBadRequest(form.errors)
@@ -1082,9 +1075,8 @@ class UserPostCalenderView(BaseView):
 
         params = self.request.GET
         post_type = params.get('type', '')
-        network = get_object_or_404(Network, uid=network_uid)
-        member = Member.objects.filter(
-            user=self.user, network=network).first()
+        network = self.network
+        member = self.member
         if not member:
             raise ErrorPermissions()
         if post_type == 'event':
@@ -1101,7 +1093,8 @@ class UserPostCalenderView(BaseView):
             network=network, author=self.user) | Post.objects.filter(uid__in=event_uids)
         queryset = queryset.filter(
             type__in=types,
-            state=Post.States.ACTIVE.value).annotate_for_user(self.user)
+            state=Post.States.ACTIVE.value).select_related(
+            'network', 'channel', 'folder', 'section', 'author').annotate_for_user(self.user)
         if 'date' in params:
             event_date = dparser.parse(params.get('date'), fuzzy=True)
             queryset = queryset.filter(starts__date=event_date.date())
@@ -1118,15 +1111,12 @@ class PostSubTasksView(BaseView):
         network = post.network
 
         if not Member.objects.filter(network=network, user=self.user).exists():
-            raise ErrorCredentials()
-        # else:
-        #     member = Member.objects.filter(network=network, user=self.user).first()
+            raise ErrorPermissions()
 
         queryset = ToDo.sub_tasks.filter(
             visible_users__id=self.user.id,
             content_type=ContentType.objects.get_for_model(post),
             content_uid=post_uid)
-        # queryset = get_privacy_filtered_results(member, queryset, self.user)
         queryset = queryset.annotate_for_user(self.user)
         return self.paginate(queryset)
 

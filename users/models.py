@@ -23,7 +23,6 @@ from django.contrib.auth.models import User, Group
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.contrib.gis.db import models as gismodels
-from django.contrib.postgres.fields import JSONField
 from django.conf import settings
 from utils.cache.mixins import CacheableMixin
 from utils.datastructures import SortedDict
@@ -487,7 +486,7 @@ class Profile(models.Model, CacheableMixin):
         on_delete=models.SET_NULL,
     )
 
-    zoom_token = JSONField(null=True, blank=True)
+    zoom_token = models.JSONField(null=True, blank=True)
     zoom_user_id = models.CharField(max_length=650, null=True, blank=True)
     zoom_acc_id = models.CharField(max_length=650, null=True, blank=True)
     last_sent_activity_mail = models.CharField(
@@ -952,9 +951,9 @@ class IdentityProvider(models.Model):
     )
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     network = models.ForeignKey("networks.Network", on_delete=models.CASCADE)
-    token_info = JSONField(null=True, blank=True)
+    token_info = models.JSONField(null=True, blank=True)
     delta_link = models.TextField(null=True, blank=True)
-    config = JSONField(null=True, blank=True)
+    config = models.JSONField(null=True, blank=True)
     last_sync = models.DateTimeField(null=True, blank=True)
     in_progress = models.BooleanField(default=False)
     created = models.DateTimeField(auto_now_add=True)

@@ -5,7 +5,6 @@ import uuid
 from django.contrib.gis.db import models
 # from cache.utils import cached
 from django.contrib.auth.models import User
-from django.contrib.postgres.fields import JSONField
 # from uuidfield.fields import UUIDField
 import pytz
 
@@ -156,7 +155,7 @@ class Country(GeoArea):
         'network_settings.Service', verbose_name='Contacts Service', related_name='contact_service', blank=True)
     public_service = models.ManyToManyField(
         'network_settings.Service', related_name='public_service', blank=True)
-    network_service = JSONField(null=True, blank=True)
+    network_service = models.JSONField(null=True, blank=True)
     supported_locales = models.ManyToManyField(
         Locale, related_name='countries_supported_locales', blank=True)
     public_category = models.ManyToManyField('PublicCategory', blank=True)

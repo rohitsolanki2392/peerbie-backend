@@ -16,7 +16,7 @@ from django.core.cache import cache
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models.signals import post_save, post_delete, pre_save, pre_delete
 from django.contrib.contenttypes.models import ContentType
-from django.contrib.postgres.fields import ArrayField, JSONField
+from django.contrib.postgres.fields import ArrayField
 from django.contrib.postgres.search import SearchVector, SearchQuery
 # from django.template.defaultfilters import default
 # from django_model_changes import ChangesMixin
@@ -170,8 +170,8 @@ class Issue(models.Model, CacheableMixin):
     attachments = models.ManyToManyField("Attachment", related_name="attachments")
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(Network, related_name='network_issue', null=True, blank=True, on_delete=models.CASCADE)
-    # role_details = JSONField()
-    content_privacy = JSONField(null=True, blank=True)
+    # role_details = models.JSONField()
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     tags = models.ManyToManyField(HashTag, blank=True)
     mentioned_users = models.ManyToManyField(User, related_name='mentioned_issue_users', blank=True)
@@ -687,14 +687,14 @@ class Product(models.Model, CacheableMixin):
         Network, related_name='network_products', null=True, blank=True,
         on_delete=models.CASCADE)
 
-    content_privacy = JSONField(null=True, blank=True)
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
 
     archived = models.BooleanField(default=False)
 
-    bar_indicator = JSONField(default=default_bar_indicator_value)
-    arrow_indicator = JSONField(default=default_arrow_indicator_value)
+    bar_indicator = models.JSONField(default=default_bar_indicator_value)
+    arrow_indicator = models.JSONField(default=default_arrow_indicator_value)
     visible_users = models.ManyToManyField(User, blank=True)
 
     def __str__(self):
@@ -825,7 +825,7 @@ class Project(models.Model, CacheableMixin):
     network = models.ForeignKey(
         Network, related_name='network_project', null=True, blank=True, on_delete=models.CASCADE)
 
-    content_privacy = JSONField(null=True, blank=True)
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     start_date = models.DateTimeField(null=True, blank=True)
@@ -956,7 +956,7 @@ class Attachment(models.Model):
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True)
     # pdf = models.FileField(null=True, blank=True)
-    preview = JSONField(null=True, blank=True)
+    preview = models.JSONField(null=True, blank=True)
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
 
@@ -1137,8 +1137,8 @@ class ToDo(models.Model, CacheableMixin):
     attachments = models.ManyToManyField("Attachment", related_name="attachments")
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(Network, related_name='network_todo', null=True, blank=True, on_delete=models.CASCADE)
-    # role_details = JSONField()
-    content_privacy = JSONField(null=True, blank=True)
+    # role_details = models.JSONField()
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     tags = models.ManyToManyField(HashTag, blank=True)
     mentioned_users = models.ManyToManyField(User, related_name='mentioned_todo_users', blank=True)
@@ -1939,8 +1939,8 @@ class Customer(models.Model, CacheableMixin):
     channel = models.ForeignKey(Channel, null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(
         Network, related_name='network_customer', null=True, blank=True, on_delete=models.CASCADE)
-    # role_details = JSONField()
-    content_privacy = JSONField(null=True, blank=True)
+    # role_details = models.JSONField()
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     tags = models.ManyToManyField(HashTag, blank=True)
     mentioned_users = models.ManyToManyField(User, related_name='mentioned_customer_users', blank=True)

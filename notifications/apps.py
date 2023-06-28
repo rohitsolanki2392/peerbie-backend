@@ -1,5 +1,5 @@
 from django.apps import AppConfig
 
 
-class NotificaationsConfig(AppConfig):
-    name = 'notificaations'
+class NotificationsConfig(AppConfig):
+    name = 'notifications'

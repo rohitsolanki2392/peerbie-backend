@@ -12,7 +12,7 @@ from django.utils import translation
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.translation import ugettext as _
 from django.shortcuts import get_object_or_404, render
-from django.db.models import Q, Count, OuterRef  # , Subquery  # , FloatField, Sum,
+from django.db.models import Q, Count, OuterRef, Subquery, IntegerField #, Sum,
 
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.models import User
@@ -240,11 +240,23 @@ class MembershipListView(BaseView):
         todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
         customers = Customer.objects.filter(user=OuterRef("user"), network=network)
         
+        active_members = Member.objects.filter(network=OuterRef("network"), 
+                                               state=Member.States.Active.value).values('network').annotate(
+            active_members_count=Count('uid')
+        ).values('active_members_count')
+
+        pending_members = Member.objects.filter(network=OuterRef("network"), 
+                                               state=Member.States.Pending.value).values('network').annotate(
+            pending_members_count=Count('uid')
+        ).values('pending_members_count')
+
         queryset = queryset.select_related(
                     'network', 'user', 'member_role', 'member_role__role', "manager").annotate(**{
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
+                    "active_members_count": Subquery(active_members, output_field=IntegerField()),
+                    "pending_membership_count": Subquery(pending_members, output_field=IntegerField())
                 })
 
         queryset = self.filter_results(queryset, member)
@@ -328,23 +340,40 @@ class UserMembershipDetailView(BaseView):
     serializer_class = MemberSerializer
 
     def get(self, request, username, member_uid):
+
+        if not self.network:
+            raise ErrorBadRequest("app_id not found in the query param")
+        
+        network = self.network
+        
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        member = Member.objects.filter(uid=member_uid).annotate_for_user(self.user).first()
+        
+        issues = Issue.objects.filter(user=OuterRef("user"), network=network)
+        todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
+        customers = Customer.objects.filter(user=OuterRef("user"), network=network)
+        member = Member.objects.filter(uid=member_uid).select_related('network', 'user', 'member_role', 'member_role__role').annotate(**{
+                    "tasksExists": Count(todos.only('pk')[:1]),
+                    "issuesExists": Count(issues.only('pk')[:1]),
+                    "customerExists": Count(customers.only('pk')[:1]),
+                }).annotate_for_user(self.user).first()
+        
         if not member:
             raise ErrorBadRequest()
+        
         if str(member.user.profile.uid) != str(username):
             raise ErrorPermissions()
-        serializer = MemberSerializer(instance=member, network=self.network, user=self.user)
+        
+        serializer = MemberSerializer(instance=member, network=network, user=self.user)
         data = serializer.data
         member_role = {}
         if member.member_role:
-            member_role = member.member_role.role.summarized_for_user(member.user, member)
+            member_role = member.get_member_role_info(member.user)
         member_role['info'] = member.role_details
 
         data['member_role'] = member_role
 
-        activities = UserActivityLog.objects.filter(user=member.user, network=member.network)
+        activities = UserActivityLog.objects.filter(user=member.user, network=network)
         start_days = activities.filter(start_time__date=date.today()).only('pk').count()
         end_days = activities.filter(end_time__date=date.today()).only('pk').count()
         end_day = start_day = False
@@ -355,25 +384,25 @@ class UserMembershipDetailView(BaseView):
         data['end_day'] = end_day
 
         data['followingCount'] = Relationship.objects.filter(
-            network=member.network,
+            network=network,
             status=RelationshipStatus.objects.following(),
             from_user=member.user, follow=True).count()
         data['followerCount'] = Relationship.objects.filter(
-            network=member.network,
+            network=network,
             status=RelationshipStatus.objects.following(),
             to_user=member.user, follow=True).count()
         if not self.user == member.user and member.member_role:
-            data['fields'] = member.member_role.role.summarized_for_user(member.user, member)['fields']
+            data['fields'] = member.get_member_role_info(member.user)['fields']
             if 'my_relations' not in data['user']:
                 data['user']['my_relations'] = {}
 
             data['user']['my_relations']['following'] = True if Relationship.objects.filter(
-                network=member.network,
+                network=network,
                 status=RelationshipStatus.objects.following(),
                 from_user=self.user, to_user=member.user,
                 follow=True).exists() else False
             data['user']['my_relations']['followed'] = True if Relationship.objects.filter(
-                network=member.network,
+                network=network,
                 status=RelationshipStatus.objects.following(),
                 from_user=member.user, to_user=self.user,
                 follow=True).exists() else False
@@ -554,8 +583,24 @@ class UserMembershipListView(UserMembershipDetailView):
         profile = get_object_or_404(Profile.objects.only('user_id', 'uid'), uid=username)
         user = profile.user_id
 
+        
+        active_members = Member.objects.filter(network=OuterRef("network"), 
+                                               state=Member.States.Active.value).values('network').annotate(
+            active_members_count=Count('uid')
+        ).values('active_members_count')
+
+        pending_members = Member.objects.filter(network=OuterRef("network"), 
+                                               state=Member.States.Pending.value).values('network').annotate(
+            pending_members_count=Count('uid')
+        ).values('pending_members_count')
+
         queryset = Member.objects.filter(user_id=user, network__state=Network.States.Active.value)
-        queryset = queryset.select_related('member_role', 'user', "member_role__role", "network")
+        queryset = queryset.select_related('member_role', 'user', "member_role__role", "network",
+                                            "network__admin", "network__logo", "network__logo__owner").annotate(**{
+                    "active_members_count": Subquery(active_members, output_field=IntegerField()),
+                    "pending_membership_count": Subquery(pending_members, output_field=IntegerField())})
+        
+        print(queryset.query)
         queryset = self.filter_results(queryset)
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)

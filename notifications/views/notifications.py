@@ -234,19 +234,8 @@ class InAppNotificationsForNetworkListView(BaseView):
     def get(self, request, network_uid):
         """Lists all messages based on location.
         """
-        if not self.user.is_authenticated:
-            raise ErrorPermissions()
-        self.network = Network.objects.filter(uid=network_uid).first()
-        if not self.network:
-            raise Http404
 
-        member = Member.objects.filter(user=self.user, network_id=network_uid).first()
-        if not member:
-            raise ErrorPermissions()
-
-        # update_user_details = request.GET.get('update_user_details', False)
-        # if not update_user_details:
-        #     update_last_seen.delay(str(member.uid), content_type='member')
+        member = self.member
 
         channel_uids = ChannelMember.objects.filter(
             channel__network_id=network_uid, member=member).values_list('channel_id', flat=True)
@@ -264,7 +253,7 @@ class InAppNotificationsForNetworkListView(BaseView):
             content_uid__in=comment_uids, inappnotification_type__slug='post-comment',
             inappnotification_type__type=InAppNotificationType.Types.ACTIVITY.value)
         queryset = queryset | account_notifications
-        if self.user == self.network.admin:
+        if self.user.id == self.network.admin_id:
             member_request_notifications = InAppNotifications.objects.filter(
                 inappnotification_type__slug='new-member-request', network=self.network)
             queryset = queryset | member_request_notifications

@@ -3,7 +3,6 @@
 from django.conf import settings
 import django.contrib.gis.db.models.fields
 import django.contrib.postgres.fields
-import django.contrib.postgres.fields.jsonb
 from django.db import migrations, models
 import django.db.models.deletion
 import posts.models
@@ -67,8 +66,8 @@ class Migration(migrations.Migration):
                 ('created', models.DateTimeField(auto_now_add=True)),
                 ('modified', models.DateTimeField(auto_now=True)),
                 ('rating', models.IntegerField(blank=True, default=0, null=True)),
-                ('role_details', django.contrib.postgres.fields.jsonb.JSONField()),
-                ('content_privacy', django.contrib.postgres.fields.jsonb.JSONField()),
+                ('role_details',  models.JSONField()),
+                ('content_privacy',  models.JSONField()),
                 ('custom_privacy', django.contrib.postgres.fields.ArrayField(
                     base_field=models.IntegerField(), size=None)),
                 ('related_id', models.CharField(blank=True, max_length=32, null=True)),

@@ -25,7 +25,7 @@ from django.conf import settings
 from django.db.models import Q, QuerySet, FloatField, Sum
 # from django.db.models import QuerySet
 
-from django.contrib.postgres.fields import ArrayField, JSONField
+from django.contrib.postgres.fields import ArrayField
 from googleapiclient import model
 from stripe.error import InvalidRequestError
 from utils.cache.mixins import CacheableMixin
@@ -248,11 +248,11 @@ class Network(GeoObject, CacheableMixin):
     issue_products = models.ManyToManyField('issues.Product', blank=True, related_name='products')
 
     timezone = models.CharField(max_length=20, null=True, blank=True)
-    reminder_settings = JSONField()
+    reminder_settings = models.JSONField()
     share_url = models.URLField(max_length=255, blank=True, null=True)
     week_days = ArrayField(models.IntegerField(), null=True, blank=True)
     show_contents_from_period = models.IntegerField(default=0)
-    privacy_settings = JSONField(null=True, blank=True)
+    privacy_settings = models.JSONField(null=True, blank=True)
     points_table_privacy = models.IntegerField(default=0, choices=PointsTablePrivacyChoices.as_user_friendly())
     notification_settings = models.IntegerField(default=1, choices=NotificationSettings.as_user_friendly())
 
@@ -263,7 +263,7 @@ class Network(GeoObject, CacheableMixin):
     quick_messages = models.BooleanField(default=False)
     # external_link_expiration_time = models.DateTimeField(null=True, blank=True)
     external_link_key = models.CharField(max_length=50, null=True, blank=True)
-    plan_quotas = JSONField(null=True, blank=True)
+    plan_quotas = models.JSONField(null=True, blank=True)
 
     def __str__(self):
         return self.name
@@ -611,6 +611,66 @@ class Network(GeoObject, CacheableMixin):
         return current_plan.subscription_template if current_plan else None
 
 
+    def sort_member_by_points(self, filter_by=None, year=None, members=None, rank_type="current"):
+        """Return a sorted list of members based on the points"""
+        from payments.models import PointTotal, DailyPoints, MonthlyPoints, WeeklyPoints
+
+        sorted_members = None
+        if not members:
+            members = Member.objects.filter(
+                network=self, state=Member.States.Active.value).exclude(
+                member_role__role__slug='external').values_list('uid', flat=True)
+            
+        if filter_by == 'All Time':
+            sorted_members = list(PointTotal.objects.filter(network=self,
+                                                member_id__in=members).order_by(
+                '-total').values_list('user_id', flat=True))
+        elif filter_by == 'Daily':
+            if rank_type == "previous":
+                day = datetime.today() - timedelta(days=1)
+            else:
+                day = datetime.today()
+            sorted_members = list(DailyPoints.objects.filter(date=day, network=self,
+                                                 member_id__in=members).order_by(
+                '-daily_points').values_list('member_id', flat=True))
+
+        elif filter_by == 'Yesterday':
+            if rank_type == "previous":
+                day = datetime.today() - timedelta(days=2)
+            else:
+                day = datetime.today() - timedelta(days=1)
+            sorted_members = list(DailyPoints.objects.filter(date=day, network=self,
+                                                 member_id__in=members).order_by(
+                '-daily_points').values_list('member_id', flat=True))
+        elif filter_by == 'Weekly':
+            if rank_type == "previous":
+                last_week_day = datetime.today() - timedelta(days=7)
+                week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
+            else:
+                week_date = WeeklyPoints.get_week_starting_day()
+            sorted_members = list(WeeklyPoints.objects.filter(date=week_date, network=self,
+                                                  member_id__in=members).order_by(
+                '-weekly_points').values_list('member_id', flat=True))
+        elif filter_by == 'Monthly':
+            if rank_type == "previous":
+                last_month = date(day=1, month=datetime.today().month, year=datetime.today().year) - timedelta(days=1)
+                month_date = MonthlyPoints.get_month_starting_day(today=last_month)
+            else:
+                month_date = MonthlyPoints.get_month_starting_day()
+            sorted_members = list(MonthlyPoints.objects.filter(date=month_date, network=self,
+                                                   member_id__in=members).order_by(
+                '-monthly_points').values_list('member_id', flat=True))
+        elif filter_by == 'Yearly':
+            if year is None:
+                year = datetime.now().year
+            if rank_type == "previous":
+                year = int(year) - 1
+            sorted_members = list(MonthlyPoints.objects.filter(date__year=year, network=self,
+                                                   member_id__in=members
+                                                   ).values('member_id').annotate(
+                points=Sum('monthly_points')).order_by('-points').values_list('member_id', flat=True))
+        return sorted_members
+
 
 class MemberQueryset(gismodels.QuerySet):
 
@@ -698,7 +758,7 @@ class Member(models.Model, CacheableMixin):
     referred_object = GenericForeignKey('referred_by_content_type', 'referred_by_id')
     referred_by_member = models.CharField(max_length=32, null=True, blank=True)
     primary_role = models.CharField(max_length=250, null=True, blank=True)
-    role_details = JSONField(null=True, blank=True)
+    role_details = models.JSONField(null=True, blank=True)
     joined = models.DateTimeField(default=datetime.utcnow)
     # member_info = models.TextField(null=True, blank=True)
     # primary_role = models.TextField(null=True, blank=True)
@@ -735,12 +795,12 @@ class Member(models.Model, CacheableMixin):
     manager = models.ForeignKey('Member', null=True, blank=True, on_delete=models.CASCADE, related_name='role_manager')
     paid = models.BooleanField(default=False)
     notifications_last_seen = models.DateTimeField(blank=True, null=True)
-    privacy_settings = JSONField(null=True, blank=True)
+    privacy_settings = models.JSONField(null=True, blank=True)
     contact = models.ForeignKey('users.ContactInformation', null=True, blank=True, on_delete=models.CASCADE)
 
     # User import :- i
     invite_status = models.IntegerField(default=0, choices=InviteStatus.as_user_friendly())
-    reminders_last_sent = JSONField(default=get_reminders_last_sent_default)
+    reminders_last_sent = models.JSONField(default=get_reminders_last_sent_default)
 
     zapier = models.ForeignKey(RefreshToken, null=True, blank=True, on_delete=models.SET_NULL)
     apps_used = models.CharField(max_length=250, null=True, blank=True)
@@ -934,30 +994,6 @@ class Member(models.Model, CacheableMixin):
             user=self.user, network=self.network,
             start_time__date=today, end_time__isnull=True).exists() else True
 
-    # @property
-    # def points(self):
-    #     return 0
-    #     from payments.models import Reward
-    #     result = Reward.objects.filter(user=self.user, context_uid=self.network.uid).aggregate(Sum('point'))
-    #     points = result['point__sum']
-    #     if points:
-    #         return int(points)
-    #     else:
-    #         return 0
-
-    # @property
-    # def month_points(self):
-    #     return 0
-    #     from payments.models import Reward
-    #     month_start = datetime.combine(datetime.today().replace(day=1), time(0, 0, 0))
-    #     result = Reward.objects.filter(user=self.user, context_uid=self.network.uid,
-    #                                    created__gte=month_start).aggregate(Sum('point'))
-    #     points = result['point__sum']
-    #     if points:
-    #         return int(points)
-    #     else:
-    #         return 0
-
     class Meta:
         ordering = ('-joined',)
         constraints = [
@@ -991,13 +1027,11 @@ class Member(models.Model, CacheableMixin):
     @property
     # @cached
     def get_formatted_role(self):
-        # return self.role.summarized_for_user(self.user, self)['formattedRole'] if self.role else None
         return self.formatted_role
 
     @property
     # @cached
     def get_primary_role(self):
-        # return self.role.summarized_for_user(self.user, self)['primaryRole'] if self.role else None
         return self.primary_role
 
     @property
@@ -1083,7 +1117,9 @@ class Member(models.Model, CacheableMixin):
         return None
 
     def get_points(self, filter_by=None, year=None):
-
+        """Prefetching the relevent points in views. 
+            All date filters are included in prefetch
+        """
         from payments.models import PointTotal
         starting_point = 0
         points = 0
@@ -1092,159 +1128,50 @@ class Member(models.Model, CacheableMixin):
             total_points = PointTotal.objects.filter(user=self.user, network=self.network).only('total').first()
             points = total_points.total if total_points else 0
         elif filter_by == 'Daily':
-            today = date.today()
-            daily_reward = self.member_daily_reward.filter(date=today).only('starting_points', 'daily_points').first()
-            starting_point = daily_reward.starting_points if daily_reward else 0
-            points = daily_reward.daily_points if daily_reward else 0
+            daily_reward = self.member_daily_reward.all()
+            starting_point = daily_reward[0].starting_points if daily_reward else 0
+            points = daily_reward[0].daily_points if daily_reward else 0
         elif filter_by == 'Yesterday':
-            yesterday = date.today() - timedelta(days=1)
-            yesterday_reward = self.member_daily_reward.filter(date=yesterday).only('starting_points', 'daily_points').first()
-            starting_point = yesterday_reward.starting_points if yesterday_reward else 0
-            points = yesterday_reward.daily_points if yesterday_reward else 0
+            yesterday_reward = self.member_daily_reward.all()
+            starting_point = yesterday_reward[0].starting_points if yesterday_reward else 0
+            points = yesterday_reward[0].daily_points if yesterday_reward else 0
         elif filter_by == 'Weekly':
-            from payments.models import WeeklyPoints
-            week_date = WeeklyPoints.get_week_starting_day()
-            weekly_reward = self.member_weekly_reward.filter(date=week_date).only('starting_points', 'weekly_points').first()
-            points = weekly_reward.weekly_points if weekly_reward else 0
-            starting_point = weekly_reward.starting_points if weekly_reward else 0
+            weekly_reward = self.member_weekly_reward.all()
+            points = weekly_reward[0].weekly_points if weekly_reward else 0
+            starting_point = weekly_reward[0].starting_points if weekly_reward else 0
         elif filter_by == 'Monthly':
-            from payments.models import MonthlyPoints
-            month_date = MonthlyPoints.get_month_starting_day()
-            monthly_reward = self.member_monthly_reward.filter(date=month_date).only('starting_points', 'monthly_points').first()
-            points = monthly_reward.monthly_points if monthly_reward else 0
-            starting_point = monthly_reward.starting_points if monthly_reward else 0
+            monthly_reward = self.member_monthly_reward.all()
+            points = monthly_reward[0].monthly_points if monthly_reward else 0
+            starting_point = monthly_reward[0].starting_points if monthly_reward else 0
         elif filter_by == 'Yearly':
             if year is None:
                 year = datetime.now().year
-            monthly_rewards = self.member_monthly_reward.filter(date__year=year).order_by('date')
-            starting = monthly_rewards.only('starting_points').first()
-            starting_point = starting.starting_points if starting else 0
+            monthly_rewards = self.member_monthly_reward.all()
+            starting_point = monthly_rewards[0].starting_points if monthly_rewards else 0
             total = monthly_rewards.annotate(reward=Cast('monthly_points', FloatField())).aggregate(Sum('reward'))
             points = total.get('reward__sum', 0) or 0
         return starting_point, points
 
     def get_current_rank(self, filter_by=None, year=None, members=None):
-        from payments.models import PointTotal, DailyPoints, MonthlyPoints, WeeklyPoints
-        if not members:
-            members = Member.objects.filter(
-                network=self.network, state=Member.States.Active.value).exclude(
-                member_role__role__slug='external').values_list('uid', flat=True)
-        if filter_by == 'All Time':
-            qs = list(PointTotal.objects.filter(network=self.network,
-                                                member_id__in=members).order_by(
-                '-total').values_list('user_id', flat=True))
-            try:
-                return list(qs).index(self.user.id) + 1
-            except ValueError:
-                return len(qs) + 1
-        elif filter_by == 'Daily':
-            today = date.today()
-            qs = list(DailyPoints.objects.filter(date=today, network=self.network,
-                                                 member_id__in=members).order_by(
-                '-daily_points').values_list('member_id', flat=True))
-            try:
-                return list(qs).index(self.uid) + 1
-            except ValueError:
-                return len(qs) + 1
-        elif filter_by == 'Yesterday':
-            yesterday = date.today() - timedelta(days=1)
-            qs = list(DailyPoints.objects.filter(date=yesterday, network=self.network,
-                                                 member_id__in=members).order_by(
-                '-daily_points').values_list('member_id', flat=True))
-            try:
-                return list(qs).index(self.uid) + 1
-            except ValueError:
-                return len(qs) + 1
-        elif filter_by == 'Weekly':
-            week_date = WeeklyPoints.get_week_starting_day()
-            qs = list(WeeklyPoints.objects.filter(date=week_date, network=self.network,
-                                                  member_id__in=members).order_by(
-                '-weekly_points').values_list('member_id', flat=True))
-            try:
-                return list(qs).index(self.uid) + 1
-            except ValueError:
-                return len(qs) + 1
-        elif filter_by == 'Monthly':
-            month_date = MonthlyPoints.get_month_starting_day()
-            qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network,
-                                                   member_id__in=members).order_by(
-                '-monthly_points').values_list('member_id', flat=True))
-            try:
-                return list(qs).index(self.uid) + 1
-            except ValueError:
-                return len(qs) + 1
-        elif filter_by == 'Yearly':
-            if year is None:
-                year = datetime.now().year
-            qs = list(MonthlyPoints.objects.filter(date__year=year, network=self.network,
-                                                   member_id__in=members
-                                                   ).values('member_id').annotate(
-                points=Sum('monthly_points')).order_by('-points').values_list('member_id', flat=True))
-            try:
-                return list(qs).index(self.uid) + 1
-            except ValueError:
-                return len(qs) + 1
+        sorted_members = self.network.sort_member_by_points(filter_by=filter_by, year=year, members=members)
+
+        try:
+            if filter_by == 'All Time':
+                return list(sorted_members).index(self.user.id) + 1
+            else:
+                return list(sorted_members).index(self.uid) + 1
+        except ValueError:
+            return len(sorted_members) + 1
 
     def get_previous_rank(self, filter_by=None, year=None, members=None):
-        from payments.models import DailyPoints, MonthlyPoints, WeeklyPoints
-
-        if not members:
-            members = Member.objects.filter(
-                network=self.network, state=Member.States.Active.value).exclude(
-                member_role__role__slug='external').values_list('uid', flat=True)
-        today = date.today()
         if filter_by == 'All Time':
             return 1
-        elif filter_by == 'Daily':
-            previous_day = today - timedelta(days=1)
-            qs = list(DailyPoints.objects.filter(date=previous_day, network=self.network,
-                                                 member_id__in=members).order_by(
-                '-daily_points').values_list('member_id', flat=True))
-            try:
-                return list(qs).index(self.uid) + 1
-            except ValueError:
-                return len(qs) + 1
-        elif filter_by == 'Yesterday':
-            day_before_yesterday = today - timedelta(days=2)
-            qs = list(DailyPoints.objects.filter(date=day_before_yesterday, network=self.network,
-                                                 member_id__in=members).order_by(
-                '-daily_points').values_list('member_id', flat=True))
-            try:
-                return list(qs).index(self.uid) + 1
-            except ValueError:
-                return len(qs) + 1
-        elif filter_by == 'Weekly':
-            last_week_day = today - timedelta(days=7)
-            previous_week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
-            qs = list(WeeklyPoints.objects.filter(
-                date=previous_week_date, network=self.network, member_id__in=members).order_by(
-                '-weekly_points').values_list('member_id', flat=True))
-            try:
-                return list(qs).index(self.uid) + 1
-            except ValueError:
-                return len(qs) + 1
-        elif filter_by == 'Monthly':
-            last_month = date(day=1, month=today.month, year=today.year) - timedelta(days=1)
-            month_date = MonthlyPoints.get_month_starting_day(today=last_month)
-            qs = list(MonthlyPoints.objects.filter(date=month_date, network=self.network,
-                                                   member_id__in=members).order_by(
-                '-monthly_points').values_list('member_id', flat=True))
-            try:
-                return list(qs).index(self.uid) + 1
-            except ValueError:
-                return len(qs) + 1
-        elif filter_by == 'Yearly':
-            if year is None:
-                year = datetime.now().year
-            last_year = int(year) - 1
-            qs = list(MonthlyPoints.objects.filter(date__year=last_year,
-                                                   member_id__in=members).values(
-                'member_id').annotate(
-                points=Sum('monthly_points')).order_by('-points').values_list('member_id', flat=True))
-            try:
-                return list(qs).index(self.uid) + 1
-            except ValueError:
-                return len(qs) + 1
+        
+        sorted_members = self.network.sort_member_by_points(filter_by=filter_by, year=year, members=members, rank_type="previous")
+        try:
+            return list(sorted_members).index(self.uid) + 1
+        except ValueError:
+            return len(sorted_members) + 1        
 
     def get_team_members(self):
         if self.manager:
@@ -1567,7 +1494,7 @@ class Channel(models.Model, CacheableMixin):
     logo = models.ForeignKey(Upload, related_name='channel_logo', blank=True, null=True, on_delete=models.SET_NULL)
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True, null=True)
-    content_privacy = JSONField(null=True, blank=True)
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     share_url = models.URLField(max_length=255, blank=True, null=True)
     archived = models.BooleanField(default=False)
@@ -1784,7 +1711,7 @@ class NetworkSSOConfig(models.Model):
     saml_url = models.URLField(max_length=500)
     saml_issuer_url = models.URLField(max_length=500)
     saml_certificate = models.TextField()
-    attributes = JSONField(null=True, blank=True)
+    attributes = models.JSONField(null=True, blank=True)
     created = models.DateTimeField(auto_now_add=True)
     modified = models.DateTimeField(auto_now=True)
 

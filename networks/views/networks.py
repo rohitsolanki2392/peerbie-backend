@@ -9,18 +9,14 @@ from functools import reduce
 
 import whois
 import requests
-# import urllib
 import dateutil.parser as dparser
 
 from urllib.parse import urlparse
 
-# from django.db.models.functions import Cast
 from django.views.decorators.csrf import csrf_protect
 from django.core.exceptions import ValidationError
 from rest_framework import generics
-# import dateutil.parser as dparser
-# from collections import OrderedDict
-from django.db.models import Sum
+from django.db.models import Sum, Prefetch
 
 from datetime import datetime, timedelta, date
 from django.db.models.functions.datetime import TruncDay
@@ -31,19 +27,16 @@ from django.utils.translation import ugettext as _
 from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
 from django.contrib.auth.models import User
-# from django.contrib.sites.models import Site
 from django.contrib.contenttypes.models import ContentType
-# from django.core.urlresolvers import reverse
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
 from rest_framework.permissions import AllowAny
 
 from django.shortcuts import get_object_or_404
-from django.db.models import Q, Count, OuterRef  # , Subquery  # , FloatField, Sum,
+from django.db.models import Q, Count, OuterRef 
 from django.conf import settings
 from django.template.defaultfilters import slugify
 
-# from django.db import models
 from validate_email import validate_email
 
 from payments.serializers import NetworkRewardSerializer, NetworkMemberRewardSerializer, \
@@ -51,12 +44,10 @@ from payments.serializers import NetworkRewardSerializer, NetworkMemberRewardSer
 from utils.constants import BONUS_REWARD_SLUG
 from utils.helpers import validate_assign_reward
 
-from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, HttpResponsePermanentRedirect
-from django.shortcuts import render
+from django.http import HttpResponse, JsonResponse  
 from django.views.generic import TemplateView
 from django.views.generic import View as GenericView
 from django.contrib.auth.tokens import default_token_generator
-# from django.views.generic.edit import FormView
 
 from rest_framework.response import Response
 from rest_framework import status
@@ -64,7 +55,6 @@ from rest_framework import status
 from users.models import get_user_full_name, ActivityLog
 from notifications.models import InAppNotificationType, UserNetworkNotificationSetting, InAppNotifications
 
-# from users.forms import ExternalUserSignupForm
 from posts.models import Post, Category
 from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
 from network_settings.models import NetworkRole, MemberRole, Role
@@ -80,14 +70,11 @@ from geo.models import City, Country, Timezone
 #  Address, GeoDataSource
 from generic.models import Request, Invite, RequestType, Like, Comment, RSVP
 from generic.serializers import CommentSerializer
-# from events.models import Event
-# from offers.models import Offer
 
 from uploads.views.uploads import GalleryListView
-# from uploads.models import Upload
 from folders.models import Folder, ToDoList
 from issues.models import Product, Project, ToDo, Issue, Customer
-from payments.models import NetworkCurrentPlan
+from payments.models import DailyPoints, MonthlyPoints, NetworkCurrentPlan, WeeklyPoints
 
 from networks.serializers import NetworkSerializer, MemberBaseSerializer, ExternalChannelMemberSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
@@ -109,10 +96,6 @@ api_key = getattr(settings, 'GOOGLE_API_KEY')
 
 BACKEND = 'registration.backends.simple.SimpleBackend'
 
-# OS_REGEXES = (
-#     (Click.PlatformTypes.ANDROID, re.compile(r'Android')),
-#     (Click.PlatformTypes.IOS, re.compile(r'iOS|iPhone|iPad|iPhone'))
-# )
 
 ALL_TIME = 0
 TODAY = 1
@@ -652,8 +635,7 @@ class PostCategoryListViewBase(BaseView):
         schema=field['schema']) for field in fields])
 
     def get(self, request, network_uid):
-        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
-
+        network = self.network
         data = cache.get(f"{self.user.id}-post-cats")
 
         if data:
@@ -661,7 +643,7 @@ class PostCategoryListViewBase(BaseView):
 
         queryset = network.post_category.all().only('service_category', 'name', 'slug').distinct()
 
-        if not Member.objects.filter(network=network, user=self.user).exists():
+        if not self.member:
             raise ErrorPermissions()
 
         products = Product.active_objects.filter(
@@ -2233,19 +2215,35 @@ class MemberRewardsView(BaseView):
         return Response(serializer.data)
 
     def get(self, request, network_uid):
-        network = get_object_or_404(Network, pk=network_uid)
-        if not Member.objects.filter(user=self.user, network=network).exists():
-            raise ErrorPermissions()
-
+        network = self.network
         queryset = Member.objects.filter(
             network=network, state=Member.States.Active.value).exclude(
             member_role__role__slug='external').select_related('user', 'user__profile')
-        # return self.paginate(queryset)
 
+        filter_by = request.GET.get('filter_by', 'Daily')
+
+        if filter_by == 'Daily':
+            day = datetime.today()
+        elif filter_by == "Yesterday":
+            day = datetime.today() - timedelta(days=1)
+        else:
+            day = None
+        if day:
+            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day, network=network))
+            queryset = queryset.prefetch_related(prefetch)
+
+        sorted_members_current_rank = network.sort_member_by_points(
+            filter_by=filter_by, year=request.GET.get('year', None))
+        sorted_members_prev_rank = network.sort_member_by_points(
+            filter_by=filter_by, year=request.GET.get('year', None), 
+            rank_type="previous")
+        
         serializer = NetworkRewardSerializer(
             queryset, many=True, network=network,
             request_data=request.GET,
-            user=self.user
+            user=self.user,
+            sorted_members_current_rank=sorted_members_current_rank,
+            sorted_members_prev_rank=sorted_members_prev_rank
         )
         serializer_data = sorted(
             serializer.data, key=lambda k: k['current_rank'])
@@ -2693,18 +2691,58 @@ class NetworkPointsTableView(BaseView):
                 member_role__role__slug='external').select_related('user', 'user__profile')
                 
         query = request.GET.get('query', None)
+
+        filter_by = request.GET.get('filter_by', 'Daily')
+        year = request.GET.get('year', None)
+
+        prefetch = day = week_date = month_date = None
+        if filter_by == 'Daily':
+            day = datetime.today()
+        elif filter_by == "Yesterday":
+            day = datetime.today() - timedelta(days=1)
+        elif filter_by == 'Weekly':
+            week_date = WeeklyPoints.get_week_starting_day()
+        elif filter_by == "Monthly":
+            month_date = MonthlyPoints.get_month_starting_day()
+        elif filter_by == 'Yearly':
+            if year is None:
+                year = datetime.now().year
+                
         filtered_qs = queryset
+
+        if day:
+            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day, network=network))
+        if week_date:
+            prefetch = Prefetch('member_weekly_reward', queryset=WeeklyPoints.objects.filter(date=week_date, network=network))
+        if month_date:
+            prefetch = Prefetch('member_monthly_reward', queryset=MonthlyPoints.objects.filter(date=month_date, network=network))
+        if year:
+            prefetch = Prefetch('member_monthly_reward', queryset=MonthlyPoints.objects.filter(date__year=year, network=network).order_by('date'))
+
+        if prefetch:
+            filtered_qs = filtered_qs.prefetch_related(prefetch)
 
         if query:
             filtered_qs = queryset.filter(
                 Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
 
+        members_id=list(queryset.values_list('uid', flat=True))
+
+        sorted_members_current_rank = network.sort_member_by_points(
+            filter_by=filter_by, year=year, members=members_id)
+        sorted_members_prev_rank = network.sort_member_by_points(
+            filter_by=filter_by, year=year, members=members_id, 
+            rank_type="previous")
+        
+        
         serializer = NetworkMemberRewardSerializer(
             filtered_qs, many=True, network=network,
             request_data=request.GET,
             user=self.user,
             queryset=queryset,
-            members_id=list(queryset.values_list('uid', flat=True))
+            members_id=members_id,
+            sorted_members_current_rank=sorted_members_current_rank,
+            sorted_members_prev_rank=sorted_members_prev_rank
         )
         serializer_data = sorted(
             serializer.data, key=lambda k: k['current_rank'])

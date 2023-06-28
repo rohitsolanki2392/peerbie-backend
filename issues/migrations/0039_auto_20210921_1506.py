@@ -2,7 +2,6 @@
 
 from django.conf import settings
 import django.contrib.postgres.fields
-import django.contrib.postgres.fields.jsonb
 from django.db import migrations, models
 import django.db.models.deletion
 import utils.cache.mixins
@@ -32,7 +31,7 @@ class Migration(migrations.Migration):
                 ('description', models.TextField(blank=True, null=True)),
                 ('created', models.DateTimeField(auto_now_add=True)),
                 ('modified', models.DateTimeField(auto_now=True)),
-                ('content_privacy', django.contrib.postgres.fields.jsonb.JSONField(blank=True, null=True)),
+                ('content_privacy', models.JSONField(blank=True, null=True)),
                 ('custom_privacy', django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None)),
                 ('type', models.IntegerField(choices=[(0, 'ISSUE'), (1, 'TODO'), (2, 'CUSTOMER')], default=0)),
                 ('status', models.IntegerField(choices=[(0, 'OPEN'), (1, 'IN_PROGRESS'), (2, 'FIXED'), (3, 'CLOSED'), (4, 'POOL'), (5, 'RELEASED')])),

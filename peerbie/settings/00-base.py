@@ -619,3 +619,5 @@ CSRF_COOKIE_SECURE = True
 
 HASH_SECRET_KEY = "peerbie"
 
+
+DEFAULT_AUTO_FIELD='django.db.models.AutoField' 

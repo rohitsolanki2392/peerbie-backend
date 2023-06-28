@@ -12,7 +12,6 @@ from utils.cache.utils import cached
 from django.db import models
 from django.db.models import QuerySet
 from django.contrib.auth.models import User
-from django.contrib.postgres.fields import JSONField
 from django.conf import settings
 from django.core.files.base import ContentFile
 from utils.datastructures import SortedDict
@@ -61,7 +60,7 @@ class Upload(models.Model):
     owner = models.ForeignKey(User, related_name='uploads', on_delete=models.CASCADE)
     path = models.CharField(max_length=100, default="")
     # sizes = models.CharField(max_length=100, null=True, blank=True)
-    sizes = JSONField(null=True, blank=True)
+    sizes = models.JSONField(null=True, blank=True)
     name = models.CharField(max_length=500, null=True, blank=True)
     content_type = models.CharField(max_length=250, null=True, blank=True)
     file_size = models.CharField(max_length=250, null=True, blank=True)

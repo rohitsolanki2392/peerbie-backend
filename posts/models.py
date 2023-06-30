@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 # from dateutil.relativedelta import relativedelta
 # from django.db.models.signals import post_save, post_delete
 from django.contrib.auth.models import User
-from django.contrib.postgres.fields import ArrayField, JSONField
+from django.contrib.postgres.fields import ArrayField
 from django.dispatch import receiver
 
 from utils.datastructures import SortedDict
@@ -247,8 +247,8 @@ class Post(GeoObject, CacheableMixin):
     channel = models.ForeignKey(Channel, related_name='posts_channel', null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(Network, related_name='posts_network', null=True, blank=True, on_delete=models.CASCADE)
 
-    role_details = JSONField(null=True, blank=True)
-    content_privacy = JSONField(null=True, blank=True)
+    role_details = models.JSONField(null=True, blank=True)
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
 
     related_id = models.CharField(max_length=32, null=True, blank=True)
@@ -293,7 +293,7 @@ class Post(GeoObject, CacheableMixin):
     last_comment = models.ForeignKey(
         'generic.Comment',
         related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
-    summarized = JSONField(null=True, blank=True)
+    summarized = models.JSONField(null=True, blank=True)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL)
     visible_users = models.ManyToManyField(User, blank=True)
     visited_users = models.ManyToManyField(User, blank=True, related_name='post_seen_users')
@@ -931,7 +931,7 @@ class PostAttachment(models.Model):
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True, max_length=500)
     # pdf = models.FileField(null=True, blank=True)
-    preview = JSONField(null=True, blank=True)
+    preview = models.JSONField(null=True, blank=True)
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL)
 

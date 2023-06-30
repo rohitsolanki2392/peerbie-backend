@@ -112,6 +112,17 @@ class NetworkBaseSerializer(BaseModelSerializer):
 
     @cached(timeout=21600)
     def _simplified(self, obj):
+        
+        if self.member and getattr(self.member, "pending_membership_count"):
+            pending_membership_count = self.member.pending_membership_count
+        else:
+            pending_membership_count = obj.get_pending_membership_count
+
+        if self.member and getattr(self.member, "active_members_count"):
+            active_members_count = self.member.active_members_count
+        else:
+            active_members_count = obj.get_active_members_count
+        
         return {
             'uid': obj.uid,
             'name': obj.name,
@@ -124,10 +135,10 @@ class NetworkBaseSerializer(BaseModelSerializer):
             'admin_username': self.get_admin_info(obj)["username"],
             'roles': obj.get_roles(),
             'share_url': obj.share_url,
-            'pending_membership_count': obj.get_pending_membership_count,
+            'pending_membership_count': pending_membership_count,
             'email': self.get_admin_info(obj)["email"],
             'sub_type': obj.get_sub_type,
-            'active_members_count': obj.get_active_members_count,
+            'active_members_count': active_members_count,
             'points_earning': obj.points_earning,
             'privacy_settings': obj.privacy_settings,
             'city_name': obj.city.name if obj.city_id else None,
@@ -189,7 +200,7 @@ class MemberListSerializer(BaseModelSerializer):
             'favorite_id': obj.folder_id,
             'validation_method': self.get_validation_method(obj),
             'manager': self.get_manager(obj),
-            'network': NetworkBaseSerializer(obj.network).data,
+            'network': NetworkBaseSerializer(obj.network, member=obj).data,
             'start_day': self.get_start_day(obj),
             'end_day': self.get_end_day(obj),
             'bio_line': obj.bio_line,
@@ -247,8 +258,8 @@ class MemberSerializer(BaseModelSerializer):
             'validation_method': self.get_validation_method(obj),
             'manager': self.get_manager(obj),
             'network': (
-                    NetworkBaseSerializer(self.network).data 
-                    if self.network else NetworkBaseSerializer(obj.network).data
+                    NetworkBaseSerializer(self.network, member=obj).data 
+                    if self.network else NetworkBaseSerializer(obj.network, member=obj).data
             ),
             'start_day': self.get_start_day(obj),
             'end_day': self.get_end_day(obj),

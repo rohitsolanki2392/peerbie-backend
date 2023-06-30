@@ -107,8 +107,6 @@ class CommentForUserListView(GenericForUserListView):
                 ret = requests.get(url)
             except:
                 raise ErrorBadRequest(_("'%s' is not a valid url") % url)
-            # if ret.status_code != 200:
-            #     raise ErrorBadRequest(_("'%s' is not a valid url") % url)
         return url
 
     def save_images(self, instance):
@@ -162,7 +160,7 @@ class CommentForUserListView(GenericForUserListView):
 
         location = self.data.get('location')
         if location:
-            if not Location.objects.filter(uid=location).first():
+            if not Location.objects.filter(uid=location).exists():
                 raise ErrorBadRequest(_("'%s' is not a valid location") % location)
             else:
                 CommentAttachment.objects.filter(comment=instance).delete()
@@ -307,26 +305,6 @@ class CommentForUserListView(GenericForUserListView):
         network_id = obj.content.network.uid if obj.content.network else None
         credit = validate_assign_reward.delay(instance_id=obj.uid, instance_type='Comment',
                                               user_id=self.user.id, network_id=network_id)
-        # network = obj.content.network
-        # if network and network.points_earning:
-        #     member = Member.objects.filter(network=network, user=self.user).first()
-        #     reward_trigger = network.reward_trigger.filter(slug=slug).first()
-        #     if reward_trigger:
-        #     # if RewardTrigger.objects.filter(slug=slug, context=RewardTrigger.Contexts.NETWORK.value,
-        #     #                                 context_uid=str(network.uid)).exists():
-        #     #     reward_trigger = RewardTrigger.objects.filter(slug=slug,
-        #     #                                                   context=RewardTrigger.Contexts.NETWORK.value,
-        #     #                                                   context_uid=str(network.uid)).first()
-        #         credit = Reward.assign_to_user(user=self.user, context=RewardTrigger.Contexts.NETWORK.value,
-        #                                        reward_trigger=reward_trigger,network=network, instance=obj,
-        #                                        condition_table=obj, member=member)
-        # else:
-        #     if RewardTrigger.objects.filter(slug=slug,
-        #                                     context=RewardTrigger.Contexts.SYSTEM.value).exists():
-        #         reward_trigger = RewardTrigger.objects.filter(
-        #             slug=slug, context=RewardTrigger.Contexts.SYSTEM.value).first()
-        #         credit = Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
-        #                                        condition_table=obj, network=network, instance=obj)
         return credit
 
 
@@ -377,8 +355,6 @@ class CommentDetailView(GenericDetailView, CommentForUserListView):
                         gen.mentioned_users.add(user)
 
         attachment_type = self.data.get('attachment_type', None)
-        # if not attachment_type:
-        #     attachment_type = self.data.get('attachmentType', None)
         if attachment_type:
             if CommentAttachment.AttachmentTypes.from_slug(attachment_type) == \
                     CommentAttachment.AttachmentTypes.PHOTO.value:
@@ -407,17 +383,6 @@ class CommentForPostListView(GenericForContentListView):
     __generic_class__ = Comment
     __content_class__ = Post
     serializer_class = CommentSerializer
-
-    # def paginate(self, queryset):
-    #     """Paginator for all views."""
-    #     page = self.paginate_queryset(queryset)
-    #     if page is not None:
-    #         serializer = self.serializer_class(page, many=True, user=self.user)
-    #         d = serializer.data
-    #         return self.get_paginated_response(d)
-    #     else:
-    #         serializer = self.serializer_class(queryset, many=True, user=self.user)
-    #     return Response(serializer.data)
 
     def get(self, request, content_pk):
         # filter the queryset by content instance

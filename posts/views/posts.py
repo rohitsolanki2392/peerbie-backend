@@ -881,7 +881,6 @@ class PostForNetworkView(PostListView):
                     "objects": posts
                 }
                 return JsonResponse(res)
-            
         # Fetch from DB, if not present in cache
         queryset = Post.current_posts.filter(network=network, collection_post=False)
         queryset = queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))

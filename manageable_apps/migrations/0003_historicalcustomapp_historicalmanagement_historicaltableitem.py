@@ -2,7 +2,6 @@
 
 from django.conf import settings
 import django.contrib.postgres.fields
-import django.contrib.postgres.fields.jsonb
 from django.db import migrations, models
 import django.db.models.deletion
 import simple_history.models
@@ -27,7 +26,7 @@ class Migration(migrations.Migration):
                 ('created', models.DateTimeField(blank=True, editable=False)),
                 ('modified', models.DateTimeField(blank=True, editable=False)),
                 ('share_url', models.URLField(blank=True, max_length=255, null=True)),
-                ('data', django.contrib.postgres.fields.jsonb.JSONField()),
+                ('data', models.JSONField()),
                 ('history_id', models.AutoField(primary_key=True, serialize=False)),
                 ('history_date', models.DateTimeField(db_index=True)),
                 ('history_change_reason', models.CharField(max_length=100, null=True)),
@@ -54,7 +53,7 @@ class Migration(migrations.Migration):
                 ('created', models.DateTimeField(blank=True, editable=False)),
                 ('modified', models.DateTimeField(blank=True, editable=False)),
                 ('share_url', models.URLField(blank=True, max_length=255, null=True)),
-                ('content_privacy', django.contrib.postgres.fields.jsonb.JSONField(blank=True, null=True)),
+                ('content_privacy', models.JSONField(blank=True, null=True)),
                 ('custom_privacy', django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), blank=True, null=True, size=None)),
                 ('history_id', models.AutoField(primary_key=True, serialize=False)),
                 ('history_date', models.DateTimeField(db_index=True)),
@@ -82,8 +81,8 @@ class Migration(migrations.Migration):
                 ('modified', models.DateTimeField(blank=True, editable=False)),
                 ('share_url', models.URLField(blank=True, max_length=255, null=True)),
                 ('title', models.TextField(blank=True, null=True)),
-                ('columns', django.contrib.postgres.fields.ArrayField(base_field=django.contrib.postgres.fields.jsonb.JSONField(), blank=True, null=True, size=None)),
-                ('actions', django.contrib.postgres.fields.ArrayField(base_field=django.contrib.postgres.fields.jsonb.JSONField(), blank=True, null=True, size=None)),
+                ('columns', django.contrib.postgres.fields.ArrayField(base_field=models.JSONField(), blank=True, null=True, size=None)),
+                ('actions', django.contrib.postgres.fields.ArrayField(base_field=models.JSONField(), blank=True, null=True, size=None)),
                 ('history_id', models.AutoField(primary_key=True, serialize=False)),
                 ('history_date', models.DateTimeField(db_index=True)),
                 ('history_change_reason', models.CharField(max_length=100, null=True)),

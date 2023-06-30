@@ -388,7 +388,7 @@ class UserMembershipDetailView(BaseView):
             status=RelationshipStatus.objects.following(),
             from_user=member.user, follow=True).count()
         data['followerCount'] = Relationship.objects.filter(
-            network=network,
+            network=network,    
             status=RelationshipStatus.objects.following(),
             to_user=member.user, follow=True).count()
         if not self.user == member.user and member.member_role:
@@ -600,7 +600,6 @@ class UserMembershipListView(UserMembershipDetailView):
                     "active_members_count": Subquery(active_members, output_field=IntegerField()),
                     "pending_membership_count": Subquery(pending_members, output_field=IntegerField())})
         
-        print(queryset.query)
         queryset = self.filter_results(queryset)
         if self.user.is_authenticated:
             queryset = queryset.annotate_for_user(self.user)

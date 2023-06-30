@@ -39,8 +39,8 @@ class Command(BaseCommand):
 
         for network in active_networks:
             plan = network.network_current_plan.first()
-            # if plan and plan.status in ['On Trial', 'Paid']:
-            self._generate_feed_for_network(network)
+            if plan and plan.status in ['On Trial', 'Paid']:
+                self._generate_feed_for_network(network)
 
     def _generate_feed_for_network(self, network):
         """Generate an cache post feeds for the given network"""

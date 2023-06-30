@@ -1092,20 +1092,20 @@ class ToDoForUserListView(ToDoListView):
         if query and len(query) < 3:
             return self.paginate(ToDo.objects.none())
 
-        # todolists = None
-        network = params.get('network', None)
-        if network:
-            try:
-                network = get_object_or_404(Network, uid=network)
-            except:
-                raise ErrorBadRequest('Invalid network uid')
-        else:
-            network = self.network
+        # # todolists = None
+        # network = params.get('network', None)
+        # if network:
+        #     try:
+        #         network = get_object_or_404(Network, uid=network)
+        #     except:
+        #         raise ErrorBadRequest('Invalid network uid')
+        # else:
+        network = self.network
         if not network:
             raise ErrorBadRequest('network should be included')
-        member = Member.objects.filter(user=user, network=network).first()
-        if not member:
-            raise ErrorPermissions()
+        # member = Member.objects.filter(user=user, network=network).first()
+        # if not member:
+        #     raise ErrorPermissions()
         three_months = datetime.now() - timedelta(days=90)
         if 'assigned_to' not in params:
             queryset = ToDo.objects.filter(

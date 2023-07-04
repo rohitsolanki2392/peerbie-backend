@@ -33,6 +33,8 @@ from rest_framework import status
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials, \
     ErrorContentArchived, ErrorNotFound
 from api.views import BaseView
+from utils.pagination_helper import PageUtil
+from django.core.cache import cache
 
 from posts.models import Post
 from generic.models import Reminder, Section, SectionAttachments
@@ -1107,6 +1109,28 @@ class ToDoForUserListView(ToDoListView):
         # if not member:
         #     raise ErrorPermissions()
         three_months = datetime.now() - timedelta(days=90)
+        default_params = ['udid', 'app_id', 'l', 'apns', 'format', 'token', 'gcmid', 'limit', 'offset', 'assigned_to']
+        filters = any([key for key in request.GET.keys() if key not in default_params])
+        offset = int(params.get('offset', 0))
+        limit = int(params.get('limit', 10))
+        if not filters and not offset > 20 and not limit > 10:
+            if 'assigned_to' not in params:
+                key = f"N:{network.uid}-M:{self.member.uid}-TODOS"
+            else:
+                key = f"N:{network.uid}-M:{self.member.uid}-ASSIGNED-TODOS"
+            post_data = cache.get(key)
+            if post_data:
+                pager = PageUtil(request, post_data["count"])
+
+                posts = post_data["data"][offset:limit + offset]
+                res = {
+                    "count": post_data["count"],
+                    "next": pager.get_next_link(),
+                    "previous": pager.get_previous_link(),
+                    "objects": posts
+                }
+                return JsonResponse(res)
+
         if 'assigned_to' not in params:
             queryset = ToDo.objects.filter(
                 network=network, created__gte=three_months).filter(

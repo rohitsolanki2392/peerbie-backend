@@ -32,6 +32,8 @@ from posts.models import Post
 from posts.serializers import PostSerializer
 from users.models import IdentityProvider, Profile
 from utils.oauth import googleoauth, msoauth
+from issues.models import ToDo, Project
+from issues.serializers import ToDoSerializer, ProjectSerializer
 
 try:
     from django_replicated.decorators import use_slave
@@ -701,6 +703,82 @@ def refresh_post_feed_cache(network_id, member_id):
         post_data = {"count": post_count, "data": serialized_posts}
         key = f"N:{network.uid}-M:{member.uid}-POSTS"
         cache.set(key, post_data, timeout=82800) # cache for 23 hrs
+
+    three_months = datetime.now() - timedelta(days=90)
+
+    todo_queryset = ToDo.objects.filter(
+            network=network, created__gte=three_months, visible_users__id=member.user.id).filter(
+            Q(folder__archived=False) | Q(folder__isnull=True)).filter(
+            Q(user=member.user) | Q(assignee=member.user)).exclude(
+            ~Q(assignee=member.user) & Q(assignee__isnull=False)).distinct()
+    todos_count = todo_queryset.count()
+    if todos_count:
+        print(f"Cache todos for member {member.user.first_name}. Post count : {todos_count}")
+        queryset = queryset.select_related('network', 'channel', 'folder')
+        queryset = queryset.annotate_for_user(member.user).order_by('start_time', 'to_time').distinct()
+        queryset = queryset[:20]
+
+        serialized_todos = ToDoSerializer(queryset, many=True, user=member.user, member=member,
+                                          network=network, log=False).data
+        serialized_todos = camelize(serialized_todos)
+        todo_data = {"count": todos_count, "data": serialized_todos}
+        key = f"N:{network.uid}-M:{member.uid}-TODOS"
+        cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+    assigned_to_queryset = ToDo.objects.filter(
+        visible_users__id=member.user.id,
+        network=network, created__gte=three_months).filter(
+        Q(folder__archived=False) | Q(folder__isnull=True)).filter(
+        Q(user=member.user) | Q(assignee=member.user)).distinct()
+
+    assigned_todo_count = assigned_to_queryset.count()
+
+    if assigned_todo_count:
+        print(f"Cache todos for member {member.user.first_name}. Post count : {assigned_todo_count}")
+        queryset = queryset.select_related('network', 'channel', 'folder')
+        queryset = queryset.annotate_for_user(member.user).order_by('start_time', 'to_time').distinct()
+        queryset = queryset[:20]
+
+        serialized_todos = ToDoSerializer(queryset, many=True, user=member.user, member=member,
+                                          network=network, log=False).data
+        serialized_todos = camelize(serialized_todos)
+        todo_data = {"count": assigned_todo_count, "data": serialized_todos}
+        key = f"N:{network.uid}-M:{member.uid}-ASSIGNED-TODOS"
+        cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+    archived_projects = Project.archived_objects.filter(
+        network=network, visible_users__id=member.user.id).select_related(
+        'user', 'user__profile', 'user__profile__image', 'channel').distinct()
+    projects = Project.active_objects.filter(
+        network=network, visible_users__id=member.user.id).select_related(
+        'user', 'user__profile', 'user__profile__image', 'channel').distinct()
+    archived_projects_count = archived_projects.count()
+    projects_count = projects.count()
+    if archived_projects_count:
+        print(f"Cache archived projects for member {member.user.first_name}. Post count : {archived_projects_count}")
+        queryset = queryset.select_related('network', 'channel')
+        queryset = queryset.annotate_for_user(member.user).order_by('-modified').distinct()
+        queryset = queryset[:20]
+
+        serialized_projects = ProjectSerializer(queryset, many=True, user=member.user, member=member,
+                                          network=network, log=False).data
+        serialized_projects = camelize(serialized_projects)
+        project_data = {"count": archived_projects_count, "data": serialized_projects}
+        key = f"N:{network.uid}-M:{member.uid}-ARCHIVED-PROJECTS"
+        cache.set(key, project_data, timeout=82800)  # cache for 23 hrs
+
+    if projects_count:
+        print(f"Cache archived projects for member {member.user.first_name}. Project count : {projects_count}")
+        queryset = queryset.select_related('network', 'channel')
+        queryset = queryset.annotate_for_user(member.user).order_by('-modified').distinct()
+        queryset = queryset[:20]
+
+        serialized_projects = ProjectSerializer(queryset, many=True, user=member.user, member=member,
+                                          network=network, log=False).data
+        serialized_projects = camelize(serialized_projects)
+        project_data = {"count": projects_count, "data": serialized_projects}
+        key = f"N:{network.uid}-M:{member.uid}-PROJECTS"
+        cache.set(key, project_data, timeout=82800)  # cache for 23 hrs
 
 
 

@@ -425,6 +425,14 @@ class UserDetailView(BaseView):
 
         return Response(ProfileSerializer(instance=profile).data, status=status.HTTP_200_OK)
 
+    def delete(self, request, username):
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
+        if not self.user == user:
+            raise ErrorPermissions()
+        user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class UserMuteView(BaseView):
     """docstring for UserMuteView"""

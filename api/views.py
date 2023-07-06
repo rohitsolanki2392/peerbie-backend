@@ -193,7 +193,7 @@ class BaseView(generics.GenericAPIView):
         if request.user and request.user.is_authenticated:
             self.user = User.objects.select_related('profile', 'profile__image').get(id=request.user.id)
             if self.network:
-                if Member.objects.filter(user=request.user, network=self.network, state=Member.States.Active.value).exists():
+                if Member.objects.filter(user=request.user, network=self.network, state__in=[Member.States.Active.value, Member.States.Pending.value]).exists():
                     self.member = Member.objects.filter(
                         user=request.user,
                         network=self.network).select_related(

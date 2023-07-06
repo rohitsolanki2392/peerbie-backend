@@ -352,10 +352,22 @@ class UserMembershipDetailView(BaseView):
         issues = Issue.objects.filter(user=OuterRef("user"), network=network)
         todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
         customers = Customer.objects.filter(user=OuterRef("user"), network=network)
+        active_members = Member.objects.filter(network=OuterRef("network"), 
+                                               state=Member.States.Active.value).values('network').annotate(
+            active_members_count=Count('uid')
+        ).values('active_members_count')
+
+        pending_members = Member.objects.filter(network=OuterRef("network"), 
+                                               state=Member.States.Pending.value).values('network').annotate(
+            pending_members_count=Count('uid')
+        ).values('pending_members_count')
+
         member = Member.objects.filter(uid=member_uid).select_related('network', 'user', 'member_role', 'member_role__role').annotate(**{
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
+                    "active_members_count": Subquery(active_members, output_field=IntegerField()),
+                    "pending_membership_count": Subquery(pending_members, output_field=IntegerField())
                 }).annotate_for_user(self.user).first()
         
         if not member:

@@ -704,8 +704,15 @@ def refresh_post_feed_cache(network_id, member_id):
         key = f"N:{network.uid}-M:{member.uid}-POSTS"
         cache.set(key, post_data, timeout=82800) # cache for 23 hrs
 
-    three_months = datetime.now() - timedelta(days=90)
 
+@use_slave
+def refresh_todo_feed_cache(network_id, member_id):
+    member = Member.objects.select_related(
+                'network', 'user', 'member_role', 'member_role__role').only(
+                'user__id',  'user__first_name', 'network__uid', 'role_details', 'membership_level',
+                'posts_last_seen', 'state', 'member_role', 'member_role__role').get(uid=member_id)
+    network = Network.objects.get(uid=network_id)
+    three_months = datetime.now() - timedelta(days=90)
     todo_queryset = ToDo.objects.filter(
             network=network, created__gte=three_months, visible_users__id=member.user.id).filter(
             Q(folder__archived=False) | Q(folder__isnull=True)).filter(
@@ -714,7 +721,7 @@ def refresh_post_feed_cache(network_id, member_id):
     todos_count = todo_queryset.count()
     if todos_count:
         print(f"Cache todos for member {member.user.first_name}. Post count : {todos_count}")
-        queryset = queryset.select_related('network', 'channel', 'folder')
+        queryset = todo_queryset.select_related('network', 'channel', 'folder')
         queryset = queryset.annotate_for_user(member.user).order_by('start_time', 'to_time').distinct()
         queryset = queryset[:20]
 
@@ -735,7 +742,7 @@ def refresh_post_feed_cache(network_id, member_id):
 
     if assigned_todo_count:
         print(f"Cache todos for member {member.user.first_name}. Post count : {assigned_todo_count}")
-        queryset = queryset.select_related('network', 'channel', 'folder')
+        queryset = assigned_to_queryset.select_related('network', 'channel', 'folder')
         queryset = queryset.annotate_for_user(member.user).order_by('start_time', 'to_time').distinct()
         queryset = queryset[:20]
 
@@ -745,6 +752,14 @@ def refresh_post_feed_cache(network_id, member_id):
         todo_data = {"count": assigned_todo_count, "data": serialized_todos}
         key = f"N:{network.uid}-M:{member.uid}-ASSIGNED-TODOS"
         cache.set(key, todo_data, timeout=82800)  # cache for 23 hrs
+
+@use_slave
+def refresh_project_feed_cache(network_id, member_id):
+    member = Member.objects.select_related(
+                'network', 'user', 'member_role', 'member_role__role').only(
+                'user__id',  'user__first_name', 'network__uid', 'role_details', 'membership_level',
+                'posts_last_seen', 'state', 'member_role', 'member_role__role').get(uid=member_id)
+    network = Network.objects.get(uid=network_id)
 
     archived_projects = Project.archived_objects.filter(
         network=network, visible_users__id=member.user.id).select_related(
@@ -756,7 +771,7 @@ def refresh_post_feed_cache(network_id, member_id):
     projects_count = projects.count()
     if archived_projects_count:
         print(f"Cache archived projects for member {member.user.first_name}. Post count : {archived_projects_count}")
-        queryset = queryset.select_related('network', 'channel')
+        queryset = archived_projects.select_related('network', 'channel')
         queryset = queryset.annotate_for_user(member.user).order_by('-modified').distinct()
         queryset = queryset[:20]
 
@@ -769,7 +784,7 @@ def refresh_post_feed_cache(network_id, member_id):
 
     if projects_count:
         print(f"Cache archived projects for member {member.user.first_name}. Project count : {projects_count}")
-        queryset = queryset.select_related('network', 'channel')
+        queryset = projects.select_related('network', 'channel')
         queryset = queryset.annotate_for_user(member.user).order_by('-modified').distinct()
         queryset = queryset[:20]
 
@@ -785,5 +800,7 @@ def refresh_post_feed_cache(network_id, member_id):
 @task
 def refresh_post_feed_cache_task(network_id, member_id):
     refresh_post_feed_cache(network_id, member_id)
+    refresh_todo_feed_cache(network_id, member_id)
+    refresh_project_feed_cache(network_id, member_id)
 
 

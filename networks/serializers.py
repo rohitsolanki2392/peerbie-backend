@@ -288,7 +288,7 @@ class MemberSerializer(BaseModelSerializer):
             'muted': self.get_muted(obj),
             'privacy_settings': obj.privacy_settings,
             'apps_used': obj.apps_used,
-            'is_manager': obj.get_manager(obj)
+            'is_manager': self.get_manager(obj)
         }
 
     def get_muted(self, obj):

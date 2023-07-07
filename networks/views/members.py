@@ -250,13 +250,17 @@ class MembershipListView(BaseView):
             pending_members_count=Count('uid')
         ).values('pending_members_count')
 
+        manager_exists = Member.objects.filter(manager_id=OuterRef("pk"))
+
+
         queryset = queryset.select_related(
                     'network', 'user', 'member_role', 'member_role__role', "manager").annotate(**{
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
                     "active_members_count": Subquery(active_members, output_field=IntegerField()),
-                    "pending_membership_count": Subquery(pending_members, output_field=IntegerField())
+                    "pending_membership_count": Subquery(pending_members, output_field=IntegerField()),
+                    "manager_exists": Count(manager_exists.only('pk')[:1])
                 })
 
         queryset = self.filter_results(queryset, member)
@@ -362,12 +366,15 @@ class UserMembershipDetailView(BaseView):
             pending_members_count=Count('uid')
         ).values('pending_members_count')
 
+        manager_exists = Member.objects.filter(manager_id=OuterRef("pk"))
+
         member = Member.objects.filter(uid=member_uid).select_related('network', 'user', 'member_role', 'member_role__role').annotate(**{
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
                     "active_members_count": Subquery(active_members, output_field=IntegerField()),
-                    "pending_membership_count": Subquery(pending_members, output_field=IntegerField())
+                    "pending_membership_count": Subquery(pending_members, output_field=IntegerField()),
+                    "manager_exists": Count(manager_exists.only('pk')[:1])
                 }).annotate_for_user(self.user).first()
         
         if not member:
@@ -605,12 +612,14 @@ class UserMembershipListView(UserMembershipDetailView):
                                                state=Member.States.Pending.value).values('network').annotate(
             pending_members_count=Count('uid')
         ).values('pending_members_count')
+        manager_exists = Member.objects.filter(manager_id=OuterRef("pk"))
 
         queryset = Member.objects.filter(user_id=user, network__state=Network.States.Active.value)
         queryset = queryset.select_related('member_role', 'user', "member_role__role", "network",
                                             "network__admin", "network__logo", "network__logo__owner").annotate(**{
                     "active_members_count": Subquery(active_members, output_field=IntegerField()),
-                    "pending_membership_count": Subquery(pending_members, output_field=IntegerField())})
+                    "pending_membership_count": Subquery(pending_members, output_field=IntegerField()),
+                    "manager_exists": Count(manager_exists.only('pk')[:1])})
         
         queryset = self.filter_results(queryset)
         if self.user.is_authenticated:

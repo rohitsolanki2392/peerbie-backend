@@ -26,6 +26,17 @@ class NetworkSerializer(BaseModelSerializer):
 
     @cached
     def _summarized(self, obj):
+
+        if getattr(obj, "pending_memberships_count", None):
+            pending_membership_count = getattr(obj, "pending_memberships_count")
+        else:
+            pending_membership_count = obj.get_pending_membership_count
+
+        if getattr(obj, "active_memberships_count", None):
+            active_members_count = getattr(obj, "active_memberships_count")
+        else:
+            active_members_count = obj.get_active_members_count
+
         data = {
             'uid': obj.uid,
             'android_app_url': obj.and_app_url,
@@ -39,14 +50,14 @@ class NetworkSerializer(BaseModelSerializer):
             'availability_status_choices': obj.availability_status_choices,
             'state': obj.state,
             'sharability': obj.sharability,
-            'active_members_count': obj.get_active_members_count,
+            'active_members_count': active_members_count,
             'android_app_id': obj.and_app_id,
             'email':  self.get_admin_info(obj)["email"],
             'validation_value': obj.validation_value,
             'android_package_name': obj.and_package_name,
             'static_locations': obj.static_locations,
             'ios_package_name': obj.ios_package_name,
-            'pending_membership_count': obj.get_pending_membership_count,
+            'pending_membership_count': pending_membership_count,
             'about': obj.about,
             'roles': obj.get_roles(),
             'subscription_templates': obj.subscriptions.all(),
@@ -113,12 +124,12 @@ class NetworkBaseSerializer(BaseModelSerializer):
     @cached(timeout=21600)
     def _simplified(self, obj):
         
-        if self.member and getattr(self.member, "pending_membership_count"):
+        if self.member and getattr(self.member, "pending_membership_count", None):
             pending_membership_count = self.member.pending_membership_count
         else:
             pending_membership_count = obj.get_pending_membership_count
 
-        if self.member and getattr(self.member, "active_members_count"):
+        if self.member and getattr(self.member, "active_members_count", None):
             active_members_count = self.member.active_members_count
         else:
             active_members_count = obj.get_active_members_count
@@ -159,7 +170,7 @@ class NetworkBaseSerializer(BaseModelSerializer):
         if self.network:
             current_plan = self.network.network_current_plan.first()
         else:
-            current_plan = NetworkCurrentPlan.objects.filter(network=obj).first()
+            current_plan = obj.network_current_plan.select_related("subscription_template").first()
 
         if not current_plan:
             return {}
@@ -225,8 +236,10 @@ class MemberListSerializer(BaseModelSerializer):
         return obj.role.validation_method if obj.role else None
 
     def get_manager(self, obj):
+        if hasattr(obj, "manager_exists"):
+            return bool(getattr(obj, "manager_exists"))
         return True if Member.objects.filter(manager=obj).exists() else False
-
+    
     def get_start_day(self, obj):
         return UserActivityLog.objects.filter(
             user=obj.user, network=obj.network,
@@ -275,7 +288,7 @@ class MemberSerializer(BaseModelSerializer):
             'muted': self.get_muted(obj),
             'privacy_settings': obj.privacy_settings,
             'apps_used': obj.apps_used,
-            'is_manager': obj.is_manager
+            'is_manager': obj.get_manager(obj)
         }
 
     def get_muted(self, obj):
@@ -297,6 +310,8 @@ class MemberSerializer(BaseModelSerializer):
         return obj.role.validation_method if obj.role else None
 
     def get_manager(self, obj):
+        if hasattr(obj, "manager_exists"):
+            return bool(getattr(obj, "manager_exists"))
         return True if Member.objects.filter(manager=obj).exists() else False
 
     def get_start_day(self, obj):

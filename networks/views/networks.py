@@ -492,6 +492,16 @@ class NetworkDetailView(BaseView):
     def get(self, request, network_uid):
         result = {}
         network = self.network
+
+        active_member_count = Member.objects.filter(network=network, 
+                                            state=Member.States.Active.value).count()
+        pending_member_count = Member.objects.filter(network=network, 
+                                            state=Member.States.Pending.value).count()
+
+        network.pending_memberships_count = active_member_count
+        network.active_memberships_count = pending_member_count
+        
+        
         if not (self.user.is_authenticated and self.member):
             result = NetworkSerializer(instance=network, user=self.user).data
             result['channels'] = []
@@ -509,7 +519,7 @@ class NetworkDetailView(BaseView):
                                                      state=ChannelMember.States.Active.value
                                                      ).select_related('channel', "member").only(
                                                         "channel_id", "channel__name", 
-                                                        "channel__access", "member__user_id",
+                                                        "channel__access", "member__user_id","member__state",
                                                         "type", "channel__moderator_id"
                                                      ):
                 result['channels'].append({
@@ -563,7 +573,7 @@ class NetworkDetailView(BaseView):
                     result['membership']['memberRole'] = member.get_member_role_info(self.user)
                     services = member.get_member_based_services(self.network)
                     if services is not None:
-                        result['services'] = member.get_member_based_services(self.network)
+                        result['services'] = services
 
             plan_data = cache.get(f"{network.uid}-plan")
             if plan_data:

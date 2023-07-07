@@ -129,7 +129,7 @@ class BaseView(generics.GenericAPIView):
         if network_uid:
             try:
                 self.network = Network.objects.filter(uid=network_uid).prefetch_related(
-                    "network_current_plan", "subscriptions", "network_current_plan__subscription_template").select_related('admin', 'admin__profile').first()
+                    "network_current_plan", "subscriptions", "network_current_plan__subscription_template").select_related('admin', 'admin__profile', 'logo__owner').first()
             except Exception as e:
                 print (e)
                 network_uid = None

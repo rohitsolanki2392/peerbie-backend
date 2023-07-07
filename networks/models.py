@@ -1056,7 +1056,7 @@ class Member(models.Model, CacheableMixin):
     @property
     def user_items(self):
         from issues.models import Issue, ToDo, Customer
-        if getattr(self, "tasksExists"):
+        if hasattr(self, "tasksExists"):
             return {
                 "tasksExists": self.tasksExists,
                 "issuesExists": self.issuesExists,

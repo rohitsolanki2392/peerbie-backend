@@ -551,19 +551,12 @@ class ActiveTransactions(BaseView):
 
         # params = request.GET
         network_uid = request.GET.get('app_id', None) or request.GET.get('network', None)
-        # try:
-        #     self.network = Network.objects.filter(uid=network_uid).only('uid').first()
-        # except:
-        #     raise ErrorBadRequest(_("Invalid network passed"))
-        # if not self.network:
-        # raise ErrorBadRequest(_("Network is required"))
-        # self.user = request.user
-        current_plan = NetworkCurrentPlan.objects.filter(network=self.network).select_related('network', 'user').first()
+        
+        current_plan = NetworkCurrentPlan.objects.filter(network=self.network).select_related('network', 
+                                                                                              'network__logo', 'user', "subscription_template").first()
         if not current_plan:
             raise ErrorNotFound("Plan not found")
-        # if current_plan.user == self.user or Member.objects.filter(
-        #         network_id=network_uid, type=Member.Types.Admin.value, user=self.user
-        # ).exists():
+
         if current_plan.user == self.user or self.member.type == Member.Types.Admin.value:
             serialiser = CurrentPlanSerializer
         else:

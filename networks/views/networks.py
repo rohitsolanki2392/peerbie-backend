@@ -32,7 +32,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
 from rest_framework.permissions import AllowAny
 
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.db.models import Q, Count, OuterRef 
 from django.conf import settings
 from django.template.defaultfilters import slugify

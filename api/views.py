@@ -16,6 +16,8 @@ from datetime import datetime
 from django.contrib.auth.models import User
 from django.db.utils import OperationalError
 
+from django.conf import settings
+
 
 import hashlib
 from django.core.cache import caches
@@ -126,6 +128,8 @@ class BaseView(generics.GenericAPIView):
         if not network_uid and request.resolver_match.kwargs.get("network_uid", None):
             network_uid = request.resolver_match.kwargs.get("network_uid")
 
+        
+
         if network_uid:
             try:
                 self.network = Network.objects.filter(uid=network_uid).prefetch_related(
@@ -192,7 +196,7 @@ class BaseView(generics.GenericAPIView):
 
         if request.user and request.user.is_authenticated:
             self.user = User.objects.select_related('profile', 'profile__image').get(id=request.user.id)
-            if self.network:
+            if self.network and request.resolver_match.url_name not in settings.EXCEPTION_URL_NAMES:
                 if Member.objects.filter(user=request.user, network=self.network, state__in=[Member.States.Active.value, Member.States.Pending.value]).exists():
                     self.member = Member.objects.filter(
                         user=request.user,

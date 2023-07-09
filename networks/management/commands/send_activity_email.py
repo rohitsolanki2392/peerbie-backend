@@ -138,7 +138,6 @@ class Command(BaseCommand):
             profile.last_sent_activity_mail = profile.ActivityEmailStatuses.NO_INVITE.value
             profile.save()
 
-
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
         logger = logging.getLogger('main')
@@ -238,3 +237,4 @@ class Command(BaseCommand):
             ['sudheerkdty@gmail.com'],
             fail_silently=True,
         )
+        self.send_onboard_emails()

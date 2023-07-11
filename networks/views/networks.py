@@ -9,40 +9,34 @@ from functools import reduce
 
 import whois
 import requests
-# import urllib
 import dateutil.parser as dparser
 
 from urllib.parse import urlparse
 
-# from django.db.models.functions import Cast
 from django.views.decorators.csrf import csrf_protect
 from django.core.exceptions import ValidationError
 from rest_framework import generics
-# import dateutil.parser as dparser
-# from collections import OrderedDict
-from django.db.models import Sum
+from django.db.models import Sum, Prefetch
 
 from datetime import datetime, timedelta, date
 from django.db.models.functions.datetime import TruncDay
+from django.core.cache import cache
 from dateutil.relativedelta import relativedelta
 
 from django.utils.translation import ugettext as _
 from django.utils.decorators import method_decorator
 from django_ratelimit.decorators import ratelimit
 from django.contrib.auth.models import User
-# from django.contrib.sites.models import Site
 from django.contrib.contenttypes.models import ContentType
-# from django.core.urlresolvers import reverse
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
 from rest_framework.permissions import AllowAny
 
-from django.shortcuts import get_object_or_404
-from django.db.models import Q, Count, OuterRef  # , Subquery  # , FloatField, Sum,
+from django.shortcuts import get_object_or_404, render
+from django.db.models import Q, Count, OuterRef 
 from django.conf import settings
 from django.template.defaultfilters import slugify
 
-# from django.db import models
 from validate_email import validate_email
 
 from payments.serializers import NetworkRewardSerializer, NetworkMemberRewardSerializer, \
@@ -50,12 +44,10 @@ from payments.serializers import NetworkRewardSerializer, NetworkMemberRewardSer
 from utils.constants import BONUS_REWARD_SLUG
 from utils.helpers import validate_assign_reward
 
-from django.http import HttpResponse, JsonResponse  # , HttpResponseRedirect, HttpResponsePermanentRedirect
-from django.shortcuts import render
+from django.http import HttpResponse, JsonResponse  
 from django.views.generic import TemplateView
 from django.views.generic import View as GenericView
 from django.contrib.auth.tokens import default_token_generator
-# from django.views.generic.edit import FormView
 
 from rest_framework.response import Response
 from rest_framework import status
@@ -63,7 +55,6 @@ from rest_framework import status
 from users.models import get_user_full_name, ActivityLog
 from notifications.models import InAppNotificationType, UserNetworkNotificationSetting, InAppNotifications
 
-# from users.forms import ExternalUserSignupForm
 from posts.models import Post, Category
 from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
 from network_settings.models import NetworkRole, MemberRole, Role
@@ -79,14 +70,11 @@ from geo.models import City, Country, Timezone
 #  Address, GeoDataSource
 from generic.models import Request, Invite, RequestType, Like, Comment, RSVP
 from generic.serializers import CommentSerializer
-# from events.models import Event
-# from offers.models import Offer
 
 from uploads.views.uploads import GalleryListView
-# from uploads.models import Upload
 from folders.models import Folder, ToDoList
 from issues.models import Product, Project, ToDo, Issue, Customer
-from payments.models import NetworkCurrentPlan
+from payments.models import DailyPoints, MonthlyPoints, NetworkCurrentPlan, WeeklyPoints
 
 from networks.serializers import NetworkSerializer, MemberBaseSerializer, ExternalChannelMemberSerializer
 from network_settings.serializers import SubscriptionTemplateSerializer
@@ -108,10 +96,6 @@ api_key = getattr(settings, 'GOOGLE_API_KEY')
 
 BACKEND = 'registration.backends.simple.SimpleBackend'
 
-# OS_REGEXES = (
-#     (Click.PlatformTypes.ANDROID, re.compile(r'Android')),
-#     (Click.PlatformTypes.IOS, re.compile(r'iOS|iPhone|iPad|iPhone'))
-# )
 
 ALL_TIME = 0
 TODAY = 1
@@ -506,37 +490,38 @@ class NetworkDetailView(BaseView):
         return network
 
     def get(self, request, network_uid):
-        # point = None
-        # near = self.request.GET.get('near', None)
         result = {}
-        network = get_object_or_404(Network, pk=network_uid)
-        member_exists = Member.objects.filter(user=self.user, network=network).exists()
-        if not (self.user.is_authenticated and member_exists):
+        network = self.network
+
+        active_member_count = Member.objects.filter(network=network, 
+                                            state=Member.States.Active.value).count()
+        pending_member_count = Member.objects.filter(network=network, 
+                                            state=Member.States.Pending.value).count()
+
+        network.pending_memberships_count = active_member_count
+        network.active_memberships_count = pending_member_count
+        
+        
+        if not (self.user.is_authenticated and self.member):
             result = NetworkSerializer(instance=network, user=self.user).data
             result['channels'] = []
             result['membership'] = None
             return Response(result, status=status.HTTP_200_OK)
 
         if (network.state not in [Network.States.Draft.value, Network.States.Inactive.value]) and network.verified:
-            # if network.expires and (network.expires < datetime.utcnow()):
-            #     return None
-
-            # if near:
-            #     try:
-            #         point = self.parse_point(near)
-            #     except:
-            #         raise ErrorBadRequest(_('Invalid near parameter'))
-
-            # result = network.summarized_details_for_user(self.user, True, point=point)
+            
             result = NetworkSerializer(instance=network, user=self.user).data
-            # if 'uid' not in result:
-            #     result['uid'] = network.uid
 
             result['channels'] = []
             for item in ChannelMember.objects.filter(channel__archived=False,
-                                                     channel__network=network,
-                                                     member__user=self.user,
-                                                     state=ChannelMember.States.Active.value).select_related('channel'):
+                                                     channel__network_id=network.uid,
+                                                     member__user_id=self.user.id,
+                                                     state=ChannelMember.States.Active.value
+                                                     ).select_related('channel', "member").only(
+                                                        "channel_id", "channel__name", 
+                                                        "channel__access", "member__user_id","member__state",
+                                                        "type", "channel__moderator_id"
+                                                     ):
                 result['channels'].append({
                     "uid": item.channel_id,
                     "name": item.channel.name,
@@ -544,20 +529,16 @@ class NetworkDetailView(BaseView):
                     "access": item.channel.access})
 
             result['membership'] = None
-            if self.user and member_exists:
+            if self.user and self.member:
                 issues = Issue.objects.filter(user=OuterRef("user"), network=network)
                 todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
                 customers = Customer.objects.filter(user=OuterRef("user"), network=network)
-                member = Member.objects.filter(user=self.user, network=network).select_related('member_role',
-                                                                                               'member_role__role',
-                                                                                               'network')
-                member = member.annotate(**{
+                member = self.member
+                member_status = Member.objects.filter(uid=member.uid).annotate(**{
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
-                    # "start_day": Count(activities.filter(start_time__date=date.today()).only('pk')[:1]),
-                    # "end_day": Count(activities.filter(end_time__date=date.today()).only('pk')[:1])
-                }).first()
+                }).values("tasksExists", "issuesExists", "customerExists").first()
 
                 member_type = Member.Types.to_slug(member.type)
                 if network.admin_id == member.user_id:
@@ -568,21 +549,15 @@ class NetworkDetailView(BaseView):
                     'memberType': member_type,
                     'is_manager':  member.is_manager,
                     'userItems': {
-                        "tasksExists": bool(member.tasksExists),
-                        "issuesExists": bool(member.issuesExists),
-                        "customerExists": bool(member.customerExists)
+                        "tasksExists": bool(member_status["tasksExists"]),
+                        "issuesExists": bool(member_status["issuesExists"]),
+                        "customerExists": bool(member_status["customerExists"])
                     },
                     'favorite_id': member.folder_id,
                     'activity_notification_count': member.activity_notification_count,
                     'privacy_settings': member.privacy_settings,
-                    'manager': {"uid": member.manager_id, "user_id": member.manager.user_id} if member.manager else {},
+                    'manager': {"uid": member.manager_id, "user_id": member.manager.user_id} if member.manager_id else {},
                 }
-                # result['membership']['start_day'] = UserActivityLog.objects.filter(
-                #     user=member.user, network=member.network,
-                #     start_time__date=date.today()).exists()
-                # result['membership']['end_day'] = UserActivityLog.objects.filter(
-                #     user=member.user, network=member.network,
-                #     end_time__date=date.today()).exists()
 
                 activities = UserActivityLog.objects.filter(user=self.user, network=network)
                 start_days = activities.filter(start_time__date=date.today()).only('pk').count()
@@ -593,31 +568,25 @@ class NetworkDetailView(BaseView):
 
                 result['membership']['start_day'] = start_day
                 result['membership']['end_day'] = end_day
-                # if end_day and start_day:
-                #     result['membership']['start_day'] = False
-                #     result['membership']['end_day'] = False
-                # elif start_day:
-                #     result['membership']['end_day'] = False
 
                 if member.member_role_id:
-                    # result['membership']['memberRole'] = member.member_role.summarized
-                    result['membership']['memberRole'] = member.member_role.role.summarized_for_user(self.user, member)
-                    if NetworkRole.objects.filter(network=network, role_id=member.member_role.role_id).exists():
-                        cr = NetworkRole.objects.filter(network=network, role_id=member.member_role.role_id)[0]
-                        service_list = network.service.all().values('slug', 'name')
-                        services = [{'name': i['name'], 'slug': i['slug']}
-                                    for i in cr.service.all().values('slug', 'name') if i in service_list]
+                    result['membership']['memberRole'] = member.get_member_role_info(self.user)
+                    services = member.get_member_based_services(self.network)
+                    if services is not None:
                         result['services'] = services
-            current_plan = NetworkCurrentPlan.objects.filter(network=network).select_related('network', 'user').first()
-            result['subscription'] = {}
-            if current_plan:
-                # if current_plan.user == self.user or Member.objects.filter(
-                #         network_id=network_uid, type=Member.Types.Admin.value, user=self.user
-                # ).exists():
-                #     data = CurrentPlanSerializer(instance=current_plan).data
-                # else:
-                #     data = CurrentPlanSerializerForNormalUser(instance=current_plan).data
-                result['subscription'] = NetworkCurrentPlanBaseSerializer(instance=current_plan).data
+
+            plan_data = cache.get(f"{network.uid}-plan")
+            if plan_data:
+                result['subscription'] = plan_data
+            else:
+                current_plan = NetworkCurrentPlan.objects.filter(
+                    network=network).select_related('network', 'user'
+                                                    ).prefetch_related("subscription_template").first()
+                result['subscription'] = {}
+                if current_plan:
+                    plan_data = NetworkCurrentPlanBaseSerializer(instance=current_plan).data
+                    cache.set(f"{network.uid}-plan",plan_data, 14400)
+                    result['subscription'] = plan_data
             return Response(result, status=status.HTTP_200_OK)
 
     def put(self, request, network_uid):
@@ -636,7 +605,6 @@ class NetworkDetailView(BaseView):
             elif 'send_weekly_report' in self.data and self.data['send_weekly_report'] in false_list:
                 network.send_weekly_report = False
 
-            network.save()
             if privacy_settings:
                 network.privacy_settings = privacy_settings
             else:
@@ -677,25 +645,24 @@ class PostCategoryListViewBase(BaseView):
         schema=field['schema']) for field in fields])
 
     def get(self, request, network_uid):
-        network = get_object_or_404(Network, pk=network_uid)
-        queryset = network.post_category.all().distinct()
+        network = self.network
+        data = cache.get(f"{self.user.id}-post-cats")
 
-        if not Member.objects.filter(network=network, user=self.user).exists():
+        if data:
+            return Response(data)
+
+        queryset = network.post_category.all().only('service_category', 'name', 'slug').distinct()
+
+        if not self.member:
             raise ErrorPermissions()
-        # else:
-        #     member = Member.objects.filter(network=network, user=self.user).select_related('network', 'user').first()
 
         products = Product.active_objects.filter(
-            network=network, visible_users__id=self.user.id).select_related(
-            'user', 'network')
-        # products = get_privacy_filtered_results(member, products, self.user)
+            network=network, visible_users__id=self.user.id).only('name', 'slug')
         projects = Project.active_objects.filter(
-            network=network, visible_users__id=self.user.id).select_related(
-            'user', 'network')
-        # projects = get_privacy_filtered_results(member, projects, self.user)
-        projects = projects.annotate_for_user(self.user)
+            network=network, visible_users__id=self.user.id).only('name', 'slug')
 
-        return Response({'meta': {'total_count': queryset.count()},
+
+        data = {'meta': {'total_count': queryset.count()},
                          'objects': CategorySerializer(queryset, many=True).data,
                          'offerCategories': CategorySerializer(
                          queryset.filter(type=Post.Types.OFFER.value).order_by('name'), many=True).data,
@@ -705,7 +672,10 @@ class PostCategoryListViewBase(BaseView):
                          queryset.filter(type=Post.Types.POST.value).order_by('name'), many=True).data,
                          'issueProducts': ProductBaseSerializer(products, many=True).data,
                          'issueProjects': ProjectBaseSerializer(projects, many=True).data,
-                         })
+                         }
+        
+        cache.set(f"{self.user.id}-post-cats", data, 82800)
+        return Response(data)
 
     def post(self, request, network_uid):
         network = get_object_or_404(Network, pk=network_uid)
@@ -2255,19 +2225,35 @@ class MemberRewardsView(BaseView):
         return Response(serializer.data)
 
     def get(self, request, network_uid):
-        network = get_object_or_404(Network, pk=network_uid)
-        if not Member.objects.filter(user=self.user, network=network).exists():
-            raise ErrorPermissions()
-
+        network = self.network
         queryset = Member.objects.filter(
             network=network, state=Member.States.Active.value).exclude(
             member_role__role__slug='external').select_related('user', 'user__profile')
-        # return self.paginate(queryset)
 
+        filter_by = request.GET.get('filter_by', 'Daily')
+
+        if filter_by == 'Daily':
+            day = datetime.today()
+        elif filter_by == "Yesterday":
+            day = datetime.today() - timedelta(days=1)
+        else:
+            day = None
+        if day:
+            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day, network=network))
+            queryset = queryset.prefetch_related(prefetch)
+
+        sorted_members_current_rank = network.sort_member_by_points(
+            filter_by=filter_by, year=request.GET.get('year', None))
+        sorted_members_prev_rank = network.sort_member_by_points(
+            filter_by=filter_by, year=request.GET.get('year', None), 
+            rank_type="previous")
+        
         serializer = NetworkRewardSerializer(
             queryset, many=True, network=network,
             request_data=request.GET,
-            user=self.user
+            user=self.user,
+            sorted_members_current_rank=sorted_members_current_rank,
+            sorted_members_prev_rank=sorted_members_prev_rank
         )
         serializer_data = sorted(
             serializer.data, key=lambda k: k['current_rank'])
@@ -2627,14 +2613,11 @@ class AwardRewardToTeamMemberView(BaseView):
         """Override default post method."""
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = get_object_or_404(Network, pk=network_uid)
-        manager = Member.objects.filter(network=network, user=self.user).first()
-        if not manager:
-            raise ErrorPermissions()
+
         member_id = request.POST.get('member_uid')
         description = request.POST.get('description', '')
         try:
-            member = Member.objects.filter(uid=member_id, network=network).first()
+            member = Member.objects.filter(uid=member_id, network_id=self.network.id).first()
         except ValueError:
             member = None
         except ValidationError:
@@ -2649,14 +2632,16 @@ class AwardRewardToTeamMemberView(BaseView):
         if points <= 0:
             raise ErrorBadRequest(_("Points is required and must be a number greater than Zero"))
         if member:
-            if member.manager != manager:
+            if member.manager_id != self.member.uid:
                 raise ErrorPermissions()
+            
             from payments.models import Reward, RewardTrigger
+
             reward_trigger = RewardTrigger.objects.filter(slug=BONUS_REWARD_SLUG).first()
             if reward_trigger and points:
                 reward = Reward.assign_to_user(
-                    user=member.user, reward_trigger=reward_trigger, network=network, member=member,
-                    context=RewardTrigger.Contexts.NETWORK.value, condition_table=manager, extra_points=points,
+                    user=member.user, reward_trigger=reward_trigger, network=self.network, member=member,
+                    context=RewardTrigger.Contexts.NETWORK.value, condition_table=self.member, extra_points=points,
                     description=description, awarded_by=self.user
                 )
                 if reward:
@@ -2703,10 +2688,8 @@ class NetworkPointsTableView(BaseView):
     serializer_class = NetworkMemberRewardSerializer
 
     def get(self, request, network_uid):
-        network = get_object_or_404(Network, pk=network_uid)
-        member = Member.objects.filter(user=self.user, network=network).first()
-        if not member:
-            raise ErrorPermissions()
+        network = self.network
+        member = self.member
 
         if network.points_table_privacy == Network.PointsTablePrivacyChoices.Department.value:
             queryset = member.get_department_members()
@@ -2716,18 +2699,60 @@ class NetworkPointsTableView(BaseView):
             queryset = Member.objects.filter(
                 network=network, state=Member.States.Active.value).exclude(
                 member_role__role__slug='external').select_related('user', 'user__profile')
+                
         query = request.GET.get('query', None)
+
+        filter_by = request.GET.get('filter_by', 'Daily')
+        year = request.GET.get('year', None)
+
+        prefetch = day = week_date = month_date = None
+        if filter_by == 'Daily':
+            day = datetime.today()
+        elif filter_by == "Yesterday":
+            day = datetime.today() - timedelta(days=1)
+        elif filter_by == 'Weekly':
+            week_date = WeeklyPoints.get_week_starting_day()
+        elif filter_by == "Monthly":
+            month_date = MonthlyPoints.get_month_starting_day()
+        elif filter_by == 'Yearly':
+            if year is None:
+                year = datetime.now().year
+                
         filtered_qs = queryset
+
+        if day:
+            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day, network=network))
+        if week_date:
+            prefetch = Prefetch('member_weekly_reward', queryset=WeeklyPoints.objects.filter(date=week_date, network=network))
+        if month_date:
+            prefetch = Prefetch('member_monthly_reward', queryset=MonthlyPoints.objects.filter(date=month_date, network=network))
+        if year:
+            prefetch = Prefetch('member_monthly_reward', queryset=MonthlyPoints.objects.filter(date__year=year, network=network).order_by('date'))
+
+        if prefetch:
+            filtered_qs = filtered_qs.prefetch_related(prefetch)
+
         if query:
             filtered_qs = queryset.filter(
                 Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
-        print(request.GET)
+
+        members_id=list(queryset.values_list('uid', flat=True))
+
+        sorted_members_current_rank = network.sort_member_by_points(
+            filter_by=filter_by, year=year, members=members_id)
+        sorted_members_prev_rank = network.sort_member_by_points(
+            filter_by=filter_by, year=year, members=members_id, 
+            rank_type="previous")
+        
+        
         serializer = NetworkMemberRewardSerializer(
             filtered_qs, many=True, network=network,
             request_data=request.GET,
             user=self.user,
             queryset=queryset,
-            members_id=list(queryset.values_list('uid', flat=True))
+            members_id=members_id,
+            sorted_members_current_rank=sorted_members_current_rank,
+            sorted_members_prev_rank=sorted_members_prev_rank
         )
         serializer_data = sorted(
             serializer.data, key=lambda k: k['current_rank'])
@@ -2744,14 +2769,13 @@ class NetworkPointsTableView(BaseView):
         """Override default post method."""
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = get_object_or_404(Network, pk=network_uid)
-        manager = Member.objects.filter(network=network, user=self.user).first()
+        manager = self.member
         if not manager:
             raise ErrorPermissions()
         member_id = request.POST.get('member_uid')
         description = request.POST.get('description', '')
         try:
-            member = Member.objects.filter(uid=member_id, network=network).first()
+            member = Member.objects.filter(uid=member_id, network_id=self.network.uid).select_related('user').first()
         except ValueError:
             member = None
         except ValidationError:
@@ -2766,13 +2790,14 @@ class NetworkPointsTableView(BaseView):
         if points <= 0:
             raise ErrorBadRequest(_("Points is required and must be a number greater than Zero"))
         if member:
-            if member.manager != manager:
+            if member.manager_id != manager.uid:
                 raise ErrorPermissions()
+            
             from payments.models import Reward, RewardTrigger
             reward_trigger = RewardTrigger.objects.filter(slug=BONUS_REWARD_SLUG).first()
             if reward_trigger and points:
                 reward = Reward.assign_to_user(
-                    user=member.user, reward_trigger=reward_trigger, network=network, member=member,
+                    user=member.user, reward_trigger=reward_trigger, network=self.network, member=member,
                     context=RewardTrigger.Contexts.NETWORK.value, condition_table=manager, extra_points=points,
                     description=description, awarded_by=self.user
                 )
@@ -2933,8 +2958,9 @@ class UserDailyMessageListView(BaseView):
 
         if not self.user.is_authenticated:
             raise ErrorPermissions()
-        network = get_object_or_404(Network, pk=network_uid)
-        profile = get_object_or_404(Profile, uid=username)
+        
+        network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
+        profile = get_object_or_404(Profile.objects.select_related('user'), uid=username)
         user = profile.user
         if profile.timezone:
             tz_info = Timezone.objects.filter(name=profile.timezone).first()
@@ -2942,25 +2968,24 @@ class UserDailyMessageListView(BaseView):
         else:
             now = datetime.now()
         user_time = now.hour
+
         member = Member.objects.filter(network=network, user=user).first()
         if not member:
             raise ErrorPermissions()
+        
         today = date.today()
         three_months = datetime.now() - timedelta(days=90)
         todays_open_tasks = ToDo.objects.filter(
-
-            Q(network=member.network, created__gte=three_months,
+            Q(network=network, created__gte=three_months,
               status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
                           ToDo.Status.PAUSED.value]),
             Q(user=user) | Q(assignee=user)).filter(
             Q(from_time__date__lte=today, to_time__date__gte=today)).count()
 
-        # if not user_time:
-        #     raise ErrorBadRequest('time should be sent')
         body = {}
         if user_time == 6:
             start_day = UserActivityLog.objects.filter(
-                user=user, network=member.network, start_time__date=today).exists()
+                user=user, network=network, start_time__date=today).exists()
             if todays_open_tasks and not start_day:
                 message = _("Good Morning %(user)s! Forgot to start your day?") % {
                     "user": profile.get_full_name}
@@ -3055,13 +3080,13 @@ class UserDailyMessageListView(BaseView):
         time_start = datetime.now()
         time_end = time_start + timedelta(minutes=10)
         queryset = ToDo.objects.filter(
-            Q(network=member.network, status=ToDo.Status.OPEN.value),
+            Q(network=network, status=ToDo.Status.OPEN.value),
             Q(user=user) | Q(assignee=user)).filter(
             Q(estimated_time__range=[time_start, time_end]) |
             Q(start_time__range=[time_start, time_end]))
         if queryset.exists():
             message = _("%(user)s, you have %(task)s task(s) coming in 10 mins!") % {
-                "user": user.profile.get_full_name, "task": queryset.count()}
+                "user": profile.get_full_name, "task": queryset.count()}
             if queryset.count() == 1:
                 slug = 'single-upcoming-tasks'
                 task_uid = queryset.first().uid
@@ -3077,7 +3102,7 @@ class UserDailyMessageListView(BaseView):
         # Upcoming tasks ends
 
         if not member.done_end_day:
-            if user_time == 10 and member.manager and not Post.objects.filter(
+            if user_time == 10 and member.manager_id and not Post.objects.filter(
                     author=user, network=network, type=Post.Types.EVENT.value,
                     category__slug='events', starts__date__range=[date.today(), date.today() + timedelta(days=15)],
                     custom_privacy__icontains=member.manager.user_id).exists():
@@ -3088,7 +3113,7 @@ class UserDailyMessageListView(BaseView):
                 message2 = _("You have %(task)s remaining tasks for today.") % {
                     "task": ToDo.objects.filter(
                         status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
+                                    ToDo.Status.PAUSED.value], user=user, network=network,
                         to_time__date=date.today()).count()}
                 slug = 'schedule-meeting'
                 body = {
@@ -3109,7 +3134,7 @@ class UserDailyMessageListView(BaseView):
                 message2 = _("Good job! You have %(tasks)s remaining tasks for today.") % {
                     "tasks": ToDo.objects.filter(
                         user=user, status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                               ToDo.Status.PAUSED.value], network=member.network,
+                                               ToDo.Status.PAUSED.value], network=network,
                         to_time__date=date.today()).count()}
                 slug = 'take-a-break'
                 body = {
@@ -3139,7 +3164,7 @@ class UserDailyMessageListView(BaseView):
                 message2 = _("You are almost done with your day! You only have %(task)s remaining tasks.") % {
                     "task": ToDo.objects.filter(
                         status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
+                                    ToDo.Status.PAUSED.value], user=user, network=network,
                         to_time__date=date.today()).count()}
                 slug = 'burn-out'
                 body = {
@@ -3154,7 +3179,7 @@ class UserDailyMessageListView(BaseView):
                 message2 = _("Good job! You have %(tasks)s remaining tasks for today.") % {
                     "tasks": ToDo.objects.filter(
                         status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                    ToDo.Status.PAUSED.value], user=user, network=member.network,
+                                    ToDo.Status.PAUSED.value], user=user, network=network,
                         to_time__date=date.today()).count()}
                 slug = 'focus-time'
                 body = {
@@ -3191,7 +3216,7 @@ class UserDailyMessageListView(BaseView):
             message2 = _("Good night!  You have %(task)s tasks for tomorrow.") % {
                 "task": ToDo.objects.filter(
                     status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
-                                ToDo.Status.PAUSED.value], user=user, network=member.network,
+                                ToDo.Status.PAUSED.value], user=user, network=network,
                     to_time__date=date.today() + timedelta(days=1)).count()}
 
             slug = 'meditation'

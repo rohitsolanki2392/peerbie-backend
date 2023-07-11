@@ -1,6 +1,9 @@
 import logging
 
+from django.core.cache import cache
+
 from .key import Key
+
 
 logger = logging.getLogger('caching')
 
@@ -89,3 +92,12 @@ def cached(func=None, timeout=900, version=1):
 
     # The decorator was called without arguments
     return decorated(func)
+
+
+
+def get_data_from_cache(key):
+    return cache.get(key)
+
+
+def set_data_to_cache(key, value, expiry=None):
+    return cache.set(key, value, expiry)

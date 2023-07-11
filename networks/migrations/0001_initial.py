@@ -4,7 +4,6 @@ import datetime
 from django.conf import settings
 import django.contrib.gis.db.models.fields
 import django.contrib.postgres.fields
-import django.contrib.postgres.fields.jsonb
 from django.db import migrations, models
 import django.db.models.deletion
 import uuid
@@ -28,7 +27,7 @@ class Migration(migrations.Migration):
                 ('created', models.DateTimeField(auto_now_add=True)),
                 ('name', models.CharField(max_length=100)),
                 ('description', models.TextField(blank=True, null=True)),
-                ('content_privacy', django.contrib.postgres.fields.jsonb.JSONField()),
+                ('content_privacy',  models.JSONField()),
                 ('custom_privacy', django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), size=None)),
                 ('share_url', models.URLField(blank=True, max_length=255, null=True)),
             ],
@@ -53,7 +52,7 @@ class Migration(migrations.Migration):
                 ('primary_role', models.CharField(blank=True, max_length=250, null=True)),
                 ('primary_role_en', models.CharField(blank=True, max_length=250, null=True)),
                 ('primary_role_tr', models.CharField(blank=True, max_length=250, null=True)),
-                ('role_details', django.contrib.postgres.fields.jsonb.JSONField()),
+                ('role_details',  models.JSONField()),
                 ('joined', models.DateTimeField(default=datetime.datetime.utcnow)),
                 ('validated', models.BooleanField(blank=True, default=False, null=True)),
                 ('verification_code', models.CharField(blank=True, max_length=8, null=True)),
@@ -115,7 +114,7 @@ class Migration(migrations.Migration):
                 ('and_package_name', models.CharField(blank=True, max_length=500, null=True)),
                 ('post_category_title', models.BooleanField(default=False)),
                 ('timezone', models.CharField(blank=True, max_length=20, null=True)),
-                ('reminder_settings', django.contrib.postgres.fields.jsonb.JSONField(default='{\n        "week_start": "Monday",\n        "month_start": "1",\n        "this_week": "Till Next Monday",\n        "work_week": "Monday-Friday",\n        "work_day_starts": "7 AM",\n        "work_day_ends": "6 PM"\n        }')),
+                ('reminder_settings',  models.JSONField(default='{\n        "week_start": "Monday",\n        "month_start": "1",\n        "this_week": "Till Next Monday",\n        "work_week": "Monday-Friday",\n        "work_day_starts": "7 AM",\n        "work_day_ends": "6 PM"\n        }')),
                 ('address', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='address', to='geo.Address')),
                 ('admin', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='network_admin', to=settings.AUTH_USER_MODEL)),
             ],

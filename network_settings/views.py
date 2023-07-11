@@ -3,7 +3,7 @@ import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
 from django.shortcuts import get_object_or_404
-
+from django.core.cache import cache
 from rest_framework.response import Response
 from rest_framework import status
 
@@ -40,13 +40,23 @@ class DepartmentListView(BaseView):
     serializer_class = DepartmentSerializer
 
     def get(self, request, network_uid):
+        query = self.request.GET.get('query', None)
+        data  = cache.get(f"{network_uid}-departments")
+        if data:
+            if query:
+                objects = [obj for obj in data["objects"] if query.lower() in obj["name"].lower()]
+                data["objects"] = objects
+                data["count"] = len(objects)
+            return Response(data)
         try:
             network = get_object_or_404(Network, pk=network_uid)
             queryset = network.department.all().order_by('name')
-            query = self.request.GET.get('query', None)
+            
             if query:
                 queryset = queryset.filter(name__icontains=query)
-            return self.paginate(queryset)
+            response = self.paginate(queryset)
+            cache.set(f"{network_uid}-departments", response.data, None)
+            return response
         except ParseError as e:
             raise ErrorBadRequest(e.message)
 
@@ -64,6 +74,7 @@ class DepartmentListView(BaseView):
             # department.network_type = network.get_network_type
             department.save()
             network.department.add(department)
+            cache.delete(f"{network_uid}-departments")
 
             return Response(DepartmentSerializer(instance=department).data, status=status.HTTP_201_CREATED)
         else:
@@ -177,4 +188,5 @@ class NetworkDepartmentDetailView(BaseView):
         if department in network.department.all():
             network.department.remove(department)
         network.delete_from_cache()
+        cache.delete(f"{network_uid}-departments")
         return Response(status=status.HTTP_204_NO_CONTENT)

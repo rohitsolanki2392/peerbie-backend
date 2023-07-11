@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 # from dateutil.relativedelta import relativedelta
 # from django.db.models.signals import post_save, post_delete
 from django.contrib.auth.models import User
-from django.contrib.postgres.fields import ArrayField, JSONField
+from django.contrib.postgres.fields import ArrayField
 from django.dispatch import receiver
 
 from utils.datastructures import SortedDict
@@ -18,7 +18,16 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import QuerySet, Sum
 from uploads.models import Upload
 from django.contrib.gis.db import models as gismodels
-from django.db.models.signals import post_save, post_delete
+from django.db.models.signals import post_save, post_delete, pre_delete
+
+try:
+    from django_replicated.decorators import use_slave
+except:
+    def use_slave(fn):
+        """dummy fn"""
+        def inner(data):
+            fn(data)
+        return inner
 
 # from api.interfaces import ISerializable
 from networks.models import Channel, Network, UserActivityLog
@@ -238,8 +247,8 @@ class Post(GeoObject, CacheableMixin):
     channel = models.ForeignKey(Channel, related_name='posts_channel', null=True, blank=True, on_delete=models.CASCADE)
     network = models.ForeignKey(Network, related_name='posts_network', null=True, blank=True, on_delete=models.CASCADE)
 
-    role_details = JSONField(null=True, blank=True)
-    content_privacy = JSONField(null=True, blank=True)
+    role_details = models.JSONField(null=True, blank=True)
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
 
     related_id = models.CharField(max_length=32, null=True, blank=True)
@@ -284,7 +293,7 @@ class Post(GeoObject, CacheableMixin):
     last_comment = models.ForeignKey(
         'generic.Comment',
         related_name="last_comment", null=True, blank=True, on_delete=models.SET_NULL)
-    summarized = JSONField(null=True, blank=True)
+    summarized = models.JSONField(null=True, blank=True)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL)
     visible_users = models.ManyToManyField(User, blank=True)
     visited_users = models.ManyToManyField(User, blank=True, related_name='post_seen_users')
@@ -427,11 +436,8 @@ class Post(GeoObject, CacheableMixin):
     @classmethod
     def create_todolist_post(cls, folder):
         from folders.models import FolderContents, Folder
-        # from issues.models import Issue, ToDo
         if not folder.status_post:
             return None
-        # title = '%s ' % folder.name
-        # body = ''
         post = cls(type=cls.Types.POST.value,
                    author=folder.user,
                    network=folder.network,
@@ -448,58 +454,19 @@ class Post(GeoObject, CacheableMixin):
         if not folder.visible:
             post.custom_privacy = [folder.user_id]
         d = datetime.now()
-        # start = d - timedelta(days=d.weekday())
-        # end = start + timedelta(days=6)
         if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
             post.starts = d
-            # title = _('%(title)s dashboard for %(day)s') % {
-            #     "title": title, "day": "{0} {1} {2}".format(
-            #         d.strftime("%d"),
-            #         _(calendar.month_name[d.month]), _(d.strftime("%A")))}
         elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
             start = d - timedelta(days=d.weekday())
-            # title += _('dashboard for this week %(month)s %(start_day)s-%(end_day)s') % {
-            #     "month": _(calendar.month_name[d.month]),
-            #     "start_day": start.day, "end_day": end.day}
             post.starts = start
         elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
             post.starts = d.replace(day=1)
-            # title += _('dashboard for this month %(month)s') % {"month": calendar.month_name[d.month]}
         elif folder.repeat_cycle == Folder.RepeatCycles.ONE_OFF.value and folder.one_off:
-            # title += _('dashboard for %(one_off)s') % {
-            #     "one_off": "{0} {1}. {2} {3}".format(
-            #         _(folder.one_off.strftime("%A")),
-            #         _(folder.one_off.strftime("%d")),
-            #         _(folder.one_off.strftime("%B")),
-            #         _(folder.one_off.strftime("%Y")))}
+    
             post.created = post.modified = folder.one_off
         post.title = _("Collaboration Post")
         post.body = _("Team check in/out, task status and discussions")
-        # if FolderContents.objects.filter(
-        #          folder=folder, content_type=ContentType.objects.get_for_model(Issue)).exists():
-        #     todo_uids = FolderContents.objects.filter(
-        #         folder=folder,
-        #         content_type=ContentType.objects.get_for_model(Issue)).values_list('content_uid', flat=True)
-        #     todos = ToDo.objects.filter(uid__in=todo_uids)
-        #     today_item_count = todos.filter(
-        #         status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.DAILY.value).count()
-        #     this_week_item_count = todos.filter(
-        #         status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.WEEKLY.value).count()
-        #     this_month_item_count = todos.filter(
-        #         status=Issue.Status.OPEN.value, repeat_cycle=ToDo.RepeatCycles.MONTHLY.value).count()
-        #     if folder.channel:
-        #         body = folder.channel.name + ' has'
-        #     else:
-        #         body = 'Team has'kk
 
-        #     if today_item_count > 0:
-        #         body += '%s items to complete today,' % today_item_count
-        #     if this_week_item_count > 0:
-        #         body += '%s items to complete this week,' % this_week_item_count
-        #     if this_month_item_count > 0:
-        #         body += '%s items to complete this month.' % this_month_item_count
-        #     if body.strip() != 'Team  has':
-        #         post.body = body
 
         if folder.archived:
             post.state = post.States.ARCHIVED.value
@@ -514,27 +481,6 @@ class Post(GeoObject, CacheableMixin):
         attachment.save()
         folder.delete_from_cache()
 
-        # if folder.network and folder.network.reminder_settings:
-        #     settings = folder.network.reminder_settings
-        #     if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
-        #         tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
-        #         one_off = datetime.now(tz_info.as_pytz_timezone)
-        #     else:
-        #         one_off = datetime.now()
-        #     hour = int(settings['work_day_starts']) if 'work_day_starts' in settings else 0
-        #     if folder.repeat_cycle == Folder.RepeatCycles.DAILY.value:
-        #         one_off = one_off = one_off.replace(hour=hour, minute=0, second=0) + timedelta(days=1)
-        #     elif folder.repeat_cycle == Folder.RepeatCycles.WEEKLY.value:
-        #         if settings.get('week_start'):
-        #             week_day = list(calendar.day_name).index(settings['week_start'].capitalize())
-        #             one_off = cls.next_weekday(cls(), one_off, week_day).replace(hour=hour, minute=0, second=0)
-        #     elif folder.repeat_cycle == Folder.RepeatCycles.MONTHLY.value:
-        #         if settings.get('month_start'):
-        #             one_off = one_off.replace(
-        #                 day=int(settings['month_start']), hour=hour, minute=0, second=0) + relativedelta(months=1)
-        #     # if folder.repeat_cycle != Folder.RepeatCycles.ONE_OFF.value:
-        #     #     folder.one_off = one_off.astimezone(pytz.utc)
-        #     #     folder.save()
         return post
 
     @classmethod
@@ -557,19 +503,11 @@ class Post(GeoObject, CacheableMixin):
                    )
         post.save()
         post.summarized = post.get_serialized_data
-        # post.summarized["section"] = {"name": section.name, "uid": str(section.uid), "total_tasks": todo_count}
         post.update_related_counts
         post.project_post = True
         post.project = project
         post.save()
         return post
-
-    # @property
-    # @cached
-    # def attachment_type(self):
-    #     if self.attachments.all().first():
-    #         return PostAttachment.AttachmentTypes.to_slug(self.attachments.all().first().type)
-    #     return None
 
     @property
     @cached
@@ -587,14 +525,6 @@ class Post(GeoObject, CacheableMixin):
     def get_author(self):
         from users.serializers import UserSerializer
         return UserSerializer(self.author, network=self.network, user=self.author).data
-
-    # @property
-    # @cached
-    # def member_id(self):
-    #     return self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.MEMBER.value).values('member_id').first()['member_id'] \
-    #         if self.attachments.filter(
-    #         type=PostAttachment.AttachmentTypes.MEMBER.value).exists() else None
 
     @property
     # @cached
@@ -1001,29 +931,13 @@ class PostAttachment(models.Model):
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True, max_length=500)
     # pdf = models.FileField(null=True, blank=True)
-    preview = JSONField(null=True, blank=True)
+    preview = models.JSONField(null=True, blank=True)
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.SET_NULL)
 
     def __str__(self):
         return self.post.title if self.post.title else self.post.body
 
-    # class Meta:
-    #     db_table = 'posts_post_attachments'
-
-    # @property
-    # def simplified(self):
-    #     # Make sure not to fail if there's an error
-    #     simple = {
-    #         "uid": str(self.uid),
-    #         "image": self.upload.simplified
-    #     }
-    #     return simple
-
-    # @property
-    # def summarized(self):
-    #     summary = self.simplified
-    #     return summary
 
 
 class Category(models.Model):
@@ -1048,70 +962,86 @@ class Category(models.Model):
         from posts.serializers import CategorySerializer
         return CategorySerializer(instance=self).data
 
-    # @property
-    # def simplified(self):
-    #     return {
-    #         'name': self.name,
-    #         'slug': self.slug,
-    #         'serviceCategory': self.service_category
-    #     }
-
-    # @property
-    # def summarized(self):
-    #     return self.simplified
-
 
 def update_socket(sender, instance, created, raw, **kwargs):
-        """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
+    """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
 
-        import pika
-        from django.conf import settings
+    import pika
+    from django.conf import settings
+    from posts import feed_generator
+    from networks.models import Member
 
-        # Start the connection
-        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
-        connection = pika.BlockingConnection(parameters)
+    # Start the connection
+    parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+    connection = pika.BlockingConnection(parameters)
 
-        channel = connection.channel()
+    channel = connection.channel()
 
-        body = json.dumps({"type": "create", "postId": str(instance.uid), "networkId": str(instance.network_id)})
-        # channel.exchange_declare(exchange=uri, exchange_type='direct')
-        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
-        channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+    body = json.dumps({"type": "create", "postId": str(instance.uid), "networkId": str(instance.network_id)})
+    # channel.exchange_declare(exchange=uri, exchange_type='direct')
+    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+    channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
 
-        connection.close()
+    connection.close()
+
+    # Update post cache
+    refresh_post_cache(instance)
 
 
 def update_socket_post_delete(sender, instance, **kwargs):
-        """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
+    """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
 
-        # if created:
-        import pika
-        from django.conf import settings
-        from folders.models import FolderContents
-        from generic.models import Comment
+    # if created:
+    import pika
+    from django.conf import settings
+    from folders.models import FolderContents
+    from generic.models import Comment
 
-        InAppNotifications.objects.filter(content_uid=instance.uid).delete()
-        comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list('uid', flat=True)
-        InAppNotifications.objects.filter(content_uid__in=[str(i) for i in comment_uids]).delete()
-        Comment.objects.filter(content_uid=instance.uid).delete()
-        FolderContents.objects.filter(content_uid=instance.uid).delete()
+    InAppNotifications.objects.filter(content_uid=instance.uid).delete()
+    comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list('uid', flat=True)
+    InAppNotifications.objects.filter(content_uid__in=[str(i) for i in comment_uids]).delete()
+    Comment.objects.filter(content_uid=instance.uid).delete()
+    FolderContents.objects.filter(content_uid=instance.uid).delete()
 
-        # Start the connection
-        parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
-        connection = pika.BlockingConnection(parameters)
+    # Start the connection
+    parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
+    connection = pika.BlockingConnection(parameters)
 
-        channel = connection.channel()
+    channel = connection.channel()
 
-        body = json.dumps({"type": "delete", "postId": str(instance.uid), "networkId": str(instance.network_id)})
-        # channel.exchange_declare(exchange=uri, exchange_type='direct')
-        channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
-        channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
+    body = json.dumps({"type": "delete", "postId": str(instance.uid), "networkId": str(instance.network_id)})
+    # channel.exchange_declare(exchange=uri, exchange_type='direct')
+    channel.queue_declare(queue="socketio-queue", durable=True, exclusive=False, auto_delete=False)
+    channel.basic_publish(exchange='', routing_key='socketio-queue', body=body)
 
-        connection.close()
+    connection.close()
+
+    # Update post cache
+    refresh_post_cache(instance)
+
+
+@use_slave
+def refresh_post_cache(post):
+    from posts import feed_generator
+    from networks.models import Member
+    days = datetime.now() - timedelta(days=20)
+    # Update post cache
+    members = Member.objects.filter(user__in=post.visible_users.filter(last_login__gte=days), 
+                                    network=post.network, state=1)
+
+    fg = feed_generator.FeedGenerator(post.network, members=members)
+    fg.generate()
+
+
+def update_post_cache(sender, instance, **kwargs):
+    refresh_post_cache(instance)
+
 
 post_save.connect(update_socket, sender=Post, dispatch_uid='update_socket_io')
 
 post_delete.connect(update_socket_post_delete, sender=Post, dispatch_uid='update_socket_io_post_delete')
+
+pre_delete.connect(update_post_cache, sender=Post, dispatch_uid='update_cache_post_pre_delete')
 
 
 class Choice(models.Model):
@@ -1130,37 +1060,6 @@ class Choice(models.Model):
     def __str__(self):
         return self.choice
 
-    # @property
-    # # @cached
-    # def simplified(self):
-    #     summary = {
-    #         'uid': self.uid,
-    #         'choice': self.choice
-    #     }
-    #     return summary
-
-    # @property
-    # def summarized(self):
-    #     summarized = self.simplified
-    #     summarized['votes'] = self.votes
-    #     summarized['order'] = self.order
-    #     summarized['percentage'] = self.vote_percentage
-    #     return summarized
-
-    # @property
-    # def vote_percentage(self):
-    #     if self.votes:
-    #         sum_of_votes = self.post.choices.aggregate(sum_votes=Sum('votes'))['sum_votes']
-    #         return (float(self.votes) / float(sum_of_votes)) * 100
-    #     return 0
-
-    # def get_cache_associated_values(self):
-    #     return [self.votes, self.order, self.choice]
-
-    # def save(self, *args, **kwargs):
-    #     super(Choice, self).save(*args, **kwargs)
-    #     self.delete_from_cache()
-
 
 class Vote(models.Model):
 
@@ -1176,61 +1075,6 @@ class Vote(models.Model):
 
     def __str__(self):
         return self.choice.choice
-
-    # @property
-    # # @cached
-    # def simplified(self):
-    #     summary = {
-    #         'uid': self.uid,
-    #         'choice': self.choice.summarized,
-    #         'created': self.created
-    #     }
-
-    #     try:
-    #         profile = Profile.objects.get(user=self.user)
-    #         author_info = profile.summarized
-    #     except:
-    #         author_info = self.serialize_user(self.user)
-    #     summary['user'] = author_info
-
-        # return summary
-
-    # @property
-    # def summarized(self):
-    #     return self.simplified
-
-    # def serialize_user(self, user):
-    #     """Utility method to serialized broken users"""
-    #     from django.core.urlresolvers import reverse
-    #     return {
-    #         'username': user.username,
-    #         'name': user.profile.get_full_name,
-    #         'resourceUri': reverse('users-detail', args=(),
-    #                                kwargs={'username': user.username})
-    #     }
-
-    # @property
-    # def network(self):
-    #     try:
-    #         return self.choice.question.network
-    #     except:
-    #         return None
-
-    # @property
-    # def create_rewards(self):
-    #     from payments.models import Reward, RewardTrigger
-    #     from networks.models import Member
-    #     reward_trigger = RewardTrigger.objects.filter(trigger='vote').first()
-    #     member = None
-    #     if self.network:
-    #         if RewardTrigger.objects.filter(context_uid=str(self.network.uid), trigger='vote',
-    # context=RewardTrigger.Contexts.NETWORK).exists():
-    #             reward_trigger = RewardTrigger.objects.filter(context_uid=str(self.network.uid), trigger='vote',
-    #                                                           context=RewardTrigger.Contexts.NETWORK).first()
-    #             member = Member.objects.filter(network=self.network, user=self.user).first()
-    #     if reward_trigger:
-    #         Reward.assign_to_user(user=self.user, reward_trigger=reward_trigger,
-    #                               context=reward_trigger.context, condition_table=self, member=member)
 
 
 def increment_vote(sender, instance, created, raw, **kwargs):

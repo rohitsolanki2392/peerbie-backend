@@ -1092,20 +1092,20 @@ class ToDoForUserListView(ToDoListView):
         if query and len(query) < 3:
             return self.paginate(ToDo.objects.none())
 
-        # todolists = None
-        network = params.get('network', None)
-        if network:
-            try:
-                network = get_object_or_404(Network, uid=network)
-            except:
-                raise ErrorBadRequest('Invalid network uid')
-        else:
-            network = self.network
+        # # todolists = None
+        # network = params.get('network', None)
+        # if network:
+        #     try:
+        #         network = get_object_or_404(Network, uid=network)
+        #     except:
+        #         raise ErrorBadRequest('Invalid network uid')
+        # else:
+        network = self.network
         if not network:
             raise ErrorBadRequest('network should be included')
-        member = Member.objects.filter(user=user, network=network).first()
-        if not member:
-            raise ErrorPermissions()
+        # member = Member.objects.filter(user=user, network=network).first()
+        # if not member:
+        #     raise ErrorPermissions()
         three_months = datetime.now() - timedelta(days=90)
         if 'assigned_to' not in params:
             queryset = ToDo.objects.filter(
@@ -1747,12 +1747,11 @@ class ToDoDuplicateView(BaseView):
 class ToDoCountsForStartDay(BaseView):
 
     def get(self, request, network_uid):
-        network = get_object_or_404(Network, pk=network_uid)
         all_todos = ToDo.objects.filter(
             created__gte=datetime.now() - timedelta(days=90),
-            network=network).filter(
-            Q(user=self.user) | Q(assignee=self.user)).exclude(
-            ~Q(assignee=self.user) & Q(assignee__isnull=False))
+            network_id=self.network.uid).filter(
+            Q(user_id=self.user.id) | Q(assignee_id=self.user.id)).exclude(
+            ~Q(assignee_id=self.user.id) & Q(assignee_id__isnull=False))
         queryset = all_todos.filter(
             status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
                         ToDo.Status.PAUSED.value])
@@ -1760,8 +1759,8 @@ class ToDoCountsForStartDay(BaseView):
         past_tasks = queryset.filter(to_time__date__lt=date.today()).count()
         future_tasks = queryset.filter(from_time__date__gt=date.today()).count()
         todolists = {}
-        for task in queryset:
-            if task.folder:
+        for task in queryset.select_related("folder").only("folder__name"):
+            if task.folder_id:
                 name = task.folder.name
             else:
                 name = "No List"

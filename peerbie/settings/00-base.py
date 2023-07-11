@@ -618,3 +618,10 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 
 HASH_SECRET_KEY = "peerbie"
+
+
+DEFAULT_AUTO_FIELD='django.db.models.AutoField' 
+
+
+EXCEPTION_URL_NAMES = ["role-details", "get_user_network_engagement_report", 
+                       "get-networks-referals", "get-networks-engagements", "networks-departments"]

@@ -1,7 +1,7 @@
 import uuid
 # import ast
 from datetime import datetime, timedelta
-from django.contrib.postgres.fields import ArrayField, JSONField
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Q
 from django.db.models.query import QuerySet
@@ -136,7 +136,7 @@ class Folder(models.Model, CacheableMixin):
         User, related_name='user_folder', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     collaboration = models.BooleanField(default=False, null=True, blank=True)
-    content_privacy = JSONField(null=True, blank=True)
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     following_users = models.ManyToManyField(
         User, related_name='following_users', blank=True)
@@ -593,7 +593,7 @@ class FolderContents(models.Model):
     content = GenericForeignKey('content_type', 'content_uid')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
-    content_privacy = JSONField(null=True, blank=True)
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     modified = models.DateTimeField(auto_now=True)
     channel = models.ForeignKey(

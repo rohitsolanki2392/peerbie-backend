@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from django.db import models
 from django.db.models import Sum
 from django.db.models.signals import post_save
-from django.contrib.postgres.fields import ArrayField, JSONField
+from django.contrib.postgres.fields import ArrayField
 from django.db.models import QuerySet
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.models import User
@@ -141,9 +141,9 @@ class InAppNotifications(gismodels.Model):
 
     public = models.BooleanField(default=False)
 
-    content_privacy = JSONField(null=True, blank=True)
+    content_privacy  = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
-    role_details = JSONField(null=True, blank=True)
+    role_details  = models.JSONField(null=True, blank=True)
     external_notification = models.BooleanField(default=False)
 
     class Meta:
@@ -161,13 +161,9 @@ class InAppNotifications(gismodels.Model):
     @property
     @cached
     def collection_id(self):
-        from folders.models import Folder, FolderContents, ToDoList
+        from folders.models import FolderContents
         from issues.models import Issue
-        if isinstance(self.content, Folder):
-            return str(self.content_uid)
-        elif isinstance(self.content, ToDoList):
-            return str(self.content_uid)
-        elif isinstance(self.content, FolderContents):
+        if isinstance(self.content, FolderContents):
             return str(self.content.folder_id)
         elif isinstance(self.content, Issue):
             folder_content = FolderContents.objects.filter(
@@ -175,6 +171,8 @@ class InAppNotifications(gismodels.Model):
                 content_type=ContentType.objects.get_for_model(Issue)).values('folder_id').first()
             if folder_content:
                 return str(folder_content['folder_id'])
+        else:
+            return str(self.content_uid)
         return None
 
     @property

@@ -7,7 +7,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.pagination import LimitOffsetPagination  # , _positive_int
 
 from networks.models import Network, Member
-from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorQuotaReached
+from api.exceptions import ErrorNotFound, ErrorPermissions, ErrorBadRequest, ErrorQuotaReached
 from devices.log import Logger
 # from devices.models import Device
 # from rest_framework.utils.urls import replace_query_param
@@ -15,6 +15,8 @@ from api.serializers import BaseSerializer
 from datetime import datetime
 from django.contrib.auth.models import User
 from django.db.utils import OperationalError
+
+from django.conf import settings
 
 
 import hashlib
@@ -49,9 +51,6 @@ def cached_count_queryset(queryset, timeout=60 * 60, cache_name='default'):
 class Pagination(LimitOffsetPagination):
     """Override Pagination to add additional fields."""
 
-    # django_paginator_class = FasterDjangoPaginator
-    # filtered_query = False
-
     def get_paginated_response(self, data):
         """Modify paginated respnse."""
         return Response(OrderedDict([
@@ -62,11 +61,6 @@ class Pagination(LimitOffsetPagination):
             ('objects', data)
         ]))
 
-    # def paginate_queryset(self, queryset, *args, **kwargs):
-    #     if hasattr(queryset, 'count') and not isinstance(queryset, list):
-    #         queryset = cached_count_queryset(queryset)
-    #     return super().paginate_queryset(queryset, *args, **kwargs)
-
     # @cached_property
     def get_count(self, queryset):
         """
@@ -76,47 +70,6 @@ class Pagination(LimitOffsetPagination):
             return queryset.count()
         except (AttributeError, TypeError, OperationalError):
             return len(queryset)
-
-    # def get_next_link(self):
-    #     if self.offset + self.limit >= self.count and not self.filtered_query:
-    #         return None
-
-    #     url = self.request.build_absolute_uri()
-    #     url = replace_query_param(url, self.limit_query_param, self.limit)
-
-    #     offset = self.offset + self.limit
-    #     return replace_query_param(url, self.offset_query_param, offset)
-
-    # def get_limit(self, request):
-    #     """Test."""
-    #     if request._request.method == 'POST':
-    #         if request.data.get('pagination'):
-    #             pagination = request.data.get('pagination')
-    #             return _positive_int(pagination.get('limit'))
-    #     if self.limit_query_param:
-    #         try:
-    #             return _positive_int(
-    #                 request.query_params[self.limit_query_param],
-    #                 strict=True,
-    #                 cutoff=self.max_limit
-    #             )
-    #         except (KeyError, ValueError):
-    #             pass
-
-    #     return self.default_limit
-
-    # def get_offset(self, request):
-    #     """Test."""
-    #     if request._request.method == 'POST':
-    #         if request.data.get('pagination'):
-    #             pagination = request.data.get('pagination')
-    #             return _positive_int(pagination.get('offset'))
-    #     try:
-    #         return _positive_int(
-    #             request.query_params[self.offset_query_param],
-    #         )
-    #     except (KeyError, ValueError):
-    #         return 0
 
 
 class BaseView(generics.GenericAPIView):
@@ -134,21 +87,17 @@ class BaseView(generics.GenericAPIView):
 
     def paginate(self, queryset):
         """Paginator for all views."""
-        s = datetime.now()
         page = self.paginate_queryset(queryset)
-        e = datetime.now()
         if page is not None:
             serializer = self.serializer_class(
                 page, many=True, user=self.user, member=self.member,
-                network=self.network)
-            s = datetime.now()
-            d = serializer.data
-            e = datetime.now()
-            return self.get_paginated_response(d)
+                network=self.network, log=True)
+            data = serializer.data
+            return self.get_paginated_response(data)
         else:
             serializer = self.serializer_class(
                 queryset, many=True, user=self.user, member=self.member,
-                network=self.network)
+                network=self.network, log=True)
         return Response(serializer.data)
 
     def initial(self, request, *args, **kwargs):
@@ -159,37 +108,39 @@ class BaseView(generics.GenericAPIView):
         self.member = None
         self.user = request.user
         self.data = request.GET.copy()
+
         if request.method == 'POST':
             self.data = request.POST.copy()
         elif request.method == 'PUT':
             self.data = request.data.copy()
+        elif request.method == 'GET':
+            self.data = request.GET
         else:
             self.data = request.data.copy()
         if not self.data:
             self.data = request.data.copy()
+
         network_uid = None
         if isinstance(self.data, dict):
-
             network_uid = self.data.get("app_id", None) or self.data.get("network_uid", None) or \
                           self.data.get("network", None) or self.data.get("network_id", None)
+            
         if not network_uid and request.resolver_match.kwargs.get("network_uid", None):
             network_uid = request.resolver_match.kwargs.get("network_uid")
-        # if not network_uid:
-        #     if '/posts/?' in request.get_full_path() and len(request.path.split('/')) > 3:
-        #         network_uid = request.path.split('/')[3]
+
+        
 
         if network_uid:
             try:
-                self.network = Network.objects.filter(uid=network_uid).only(
-                    'uid', 'name', 'country', 'pinned_post', 'network_type',
-                    'state', 'verified', 'admin').first()
+                self.network = Network.objects.filter(uid=network_uid).prefetch_related(
+                    "network_current_plan", "subscriptions", "network_current_plan__subscription_template").select_related('admin', 'admin__profile', 'logo__owner').first()
             except Exception as e:
-
                 print (e)
                 network_uid = None
 
             if not self.network:
-                raise ErrorPermissions
+                raise ErrorNotFound('Network not found')
+            
 
         if 'content_privacy' in self.data:
             try:
@@ -245,11 +196,14 @@ class BaseView(generics.GenericAPIView):
 
         if request.user and request.user.is_authenticated:
             self.user = User.objects.select_related('profile', 'profile__image').get(id=request.user.id)
-            if self.network:
-                if Member.objects.filter(user=request.user, network=self.network).exists():
+            if self.network and request.resolver_match.url_name not in settings.EXCEPTION_URL_NAMES:
+                if Member.objects.filter(user=request.user, network=self.network, state__in=[Member.States.Active.value, Member.States.Pending.value]).exists():
                     self.member = Member.objects.filter(
                         user=request.user,
-                        network=self.network).select_related('network', 'user', "member_role").first()
+                        network=self.network).select_related(
+                        'network', 'user', 'member_role', 'member_role__role').first()
+                else:
+                    raise ErrorPermissions('Membership not exists')
 
         return super(BaseView, self).initial(request, *args, **kwargs)
 

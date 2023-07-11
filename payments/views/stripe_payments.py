@@ -19,10 +19,11 @@ from django.utils.decorators import method_decorator
 from django.utils.translation import ugettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.generic import TemplateView, FormView
+from django.core.cache import cache
 from rest_framework.response import Response
 # from stripe.error import InvalidRequestError
 
-from api.exceptions import ErrorBadRequest, ErrorPermissions
+from api.exceptions import ErrorBadRequest, ErrorNotFound, ErrorPermissions
 from api.views import BaseView
 from network_settings.models import SubscriptionTemplate
 from networks.models import Network, Member
@@ -550,24 +551,23 @@ class ActiveTransactions(BaseView):
 
         # params = request.GET
         network_uid = request.GET.get('app_id', None) or request.GET.get('network', None)
-        try:
-            self.network = Network.objects.filter(uid=network_uid).only('uid').first()
-        except:
-            raise ErrorBadRequest(_("Invalid network passed"))
-        if not self.network:
-            raise ErrorBadRequest(_("Network is required"))
-        self.user = request.user
-        current_plan = NetworkCurrentPlan.objects.filter(network=self.network).select_related('network', 'user').first()
-        if not Member.objects.filter(network=self.network, user=self.user).exists():
-            raise ErrorPermissions()
+        
+        current_plan = NetworkCurrentPlan.objects.filter(network=self.network).select_related('network', 
+                                                                                              'network__logo', 'user', "subscription_template").first()
         if not current_plan:
-            raise Http404
-        if current_plan.user == self.user or Member.objects.filter(
-                network_id=network_uid, type=Member.Types.Admin.value, user=self.user
-        ).exists():
-            data = CurrentPlanSerializer(instance=current_plan).data
+            raise ErrorNotFound("Plan not found")
+
+        if current_plan.user == self.user or self.member.type == Member.Types.Admin.value:
+            serialiser = CurrentPlanSerializer
         else:
-            data = CurrentPlanSerializerForNormalUser(instance=current_plan).data
+            serialiser = CurrentPlanSerializerForNormalUser
+
+        data = cache.get(f"{network_uid}-{serialiser.__class__.__name__}")
+        if data:
+            return Response(data)
+        
+        data = serialiser(instance=current_plan).data
+        cache.set(f"{network_uid}-{serialiser.__class__.__name__}", data, 82800)
         return Response(data)
 
     def post(self, request):

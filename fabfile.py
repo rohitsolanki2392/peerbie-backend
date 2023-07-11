@@ -190,7 +190,7 @@ def _servers(command):
         sudo('systemctl %s wsgi-api' % command)
         sudo("service nginx %s" % command)
         sudo('service celeryd %s' % command)
-        sudo('service memcached %s' % command)
+        # sudo('service memcached %s' % command)
 
 
 def production_stop():

@@ -240,7 +240,9 @@ class NetworkCurrentPlanBaseSerializer(BaseModelSerializer):
         return obj.get_renewable_date()
 
     def get_network(self, obj):
-        if obj.network_id:
+        if self.network:
+            return NetworkBaseSerializer(instance=self.network).data
+        elif obj.network_id:
             return NetworkBaseSerializer(instance=obj.network).data
         return None
 
@@ -299,6 +301,8 @@ class NetworkRewardSerializer(BaseModelSerializer):
         request_data = kwargs.pop('request_data', {})
         self.filter_by = request_data.get('filter_by', 'Daily')
         self.year = request_data.get('year', None)
+        self.sorted_members_current_rank = kwargs.pop('sorted_members_current_rank', None)
+        self.sorted_members_prev_rank = kwargs.pop('sorted_members_prev_rank', None)
         super(NetworkRewardSerializer, self).__init__(*args, **kwargs)
 
     def _summarized(self, obj):
@@ -330,9 +334,25 @@ class NetworkRewardSerializer(BaseModelSerializer):
         return starting_point
 
     def get_current_rank(self, obj):
+        if self.sorted_members_current_rank is not None:
+            try:
+                if self.filter_by == 'All Time':
+                    return list(self.sorted_members_current_rank).index(self.member.user_id) + 1
+                else:
+                    return list(self.sorted_members_current_rank).index(obj.uid) + 1
+            except ValueError:
+                return len(self.sorted_members_current_rank) + 1
         return obj.get_current_rank(self.filter_by, self.year)
 
     def get_previous_rank(self, obj):
+        if self.sorted_members_prev_rank is not None:
+            try:
+                if self.filter_by == 'All Time':
+                    return 1
+                else:
+                    return list(self.sorted_members_prev_rank).index(obj.uid) + 1
+            except ValueError:
+                return len(self.sorted_members_prev_rank) + 1
         return obj.get_previous_rank(self.filter_by, self.year)
 
 
@@ -384,13 +404,11 @@ class NetworkMemberRewardSerializer(BaseModelSerializer):
         self.year = request_data.get('year', None)
         self.query_set = kwargs.pop('queryset', {})
         self.members_id = kwargs.pop('members_id', {})
+        self.sorted_members_current_rank = kwargs.pop('sorted_members_current_rank', None)
+        self.sorted_members_prev_rank = kwargs.pop('sorted_members_prev_rank', None)
+
         if isinstance(self.filter_by, list):
             self.filter_by = self.filter_by[0]
-        # try:
-        #     self.query_set = self.query_set.values_list('uid', flat=True)
-        # except Exception as e:
-        #     print(e)
-        #     self.query_set = None
 
         super(NetworkMemberRewardSerializer, self).__init__(*args, **kwargs)
 
@@ -410,7 +428,7 @@ class NetworkMemberRewardSerializer(BaseModelSerializer):
         data = UserSerializer(obj.user, property='simplified').data
         data.update({
             'primary_role': obj.get_primary_role,
-            'formatted_role': obj.get_formatted_role,
+            # 'formatted_role': obj.get_formatted_role,
             'uid': obj.uid
         })
         return data
@@ -427,10 +445,26 @@ class NetworkMemberRewardSerializer(BaseModelSerializer):
 
     # @cached(timeout=600)
     def get_current_rank(self, obj):
+        if self.sorted_members_current_rank is not None:
+            try:
+                if self.filter_by == 'All Time':
+                    return list(self.sorted_members_current_rank).index(self.member.user_id) + 1
+                else:
+                    return list(self.sorted_members_current_rank).index(obj.uid) + 1
+            except ValueError:
+                return len(self.sorted_members_current_rank) + 1
         return obj.get_current_rank(self.filter_by, self.year, self.members_id)
 
     # @cached(timeout=600)
     def get_previous_rank(self, obj):
+        if self.sorted_members_prev_rank is not None:
+            try:
+                if self.filter_by == 'All Time':
+                    return 1
+                else:
+                    return list(self.sorted_members_prev_rank).index(obj.uid) + 1
+            except ValueError:
+                return len(self.sorted_members_prev_rank) + 1
         return obj.get_previous_rank(self.filter_by, self.year, self.members_id)
 
 

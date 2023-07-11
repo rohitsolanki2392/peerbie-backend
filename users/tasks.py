@@ -66,18 +66,6 @@ def remove_duplicate_messages(messages):
             message_slugs[message.inappnotification_type.slug] = []
         if message.content not in message_slugs[message.inappnotification_type.slug] and (len(message_list) < 10) \
                 and message.user not in users_list:
-            # if isinstance(message.content, Offer) or isinstance(message.content, Event):
-            #     if message.content.ends > datetime.utcnow():
-            #         message_list.append(message)
-            #         message_slugs[message.inappnotification_type.slug].append(message.content)
-            #         if message.user:
-            #             users_list.append(message.user)
-            # if isinstance(message.content, Location) and message.safe_request_count():
-            #     message_list.append(message)
-            #     message_slugs[message.inappnotification_type.slug].append(message.content)
-            #     if message.user:
-            #         users_list.append(message.user)
-            # else:
             message_list.append(message)
             message_slugs[message.inappnotification_type.slug].append(message.content)
             if message.user:

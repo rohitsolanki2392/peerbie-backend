@@ -67,7 +67,7 @@ class Migration(migrations.Migration):
                 ('public', models.BooleanField(default=False)),
                 ('networks', models.BooleanField(default=True)),
                 ('contacts', models.BooleanField(default=True, verbose_name='contacts')),
-                ('network_service', django.contrib.postgres.fields.jsonb.JSONField(blank=True, null=True)),
+                ('network_service', models.JSONField(blank=True, null=True)),
                 ('points_enabled', models.BooleanField(default=True)),
             ],
             options={

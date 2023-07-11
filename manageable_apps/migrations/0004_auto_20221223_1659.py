@@ -2,7 +2,6 @@
 
 from django.conf import settings
 import django.contrib.postgres.fields
-import django.contrib.postgres.fields.jsonb
 from django.db import migrations, models
 import django.db.models.deletion
 
@@ -24,7 +23,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='customapp',
             name='content_privacy',
-            field=django.contrib.postgres.fields.jsonb.JSONField(blank=True, null=True),
+            field=models.JSONField(blank=True, null=True),
         ),
         migrations.AddField(
             model_name='customapp',
@@ -44,7 +43,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='historicalcustomapp',
             name='content_privacy',
-            field=django.contrib.postgres.fields.jsonb.JSONField(blank=True, null=True),
+            field=models.JSONField(blank=True, null=True),
         ),
         migrations.AddField(
             model_name='historicalcustomapp',
@@ -54,13 +53,13 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='historicaltableitem',
             name='action',
-            field=django.contrib.postgres.fields.jsonb.JSONField(default=[]),
+            field=models.JSONField(default=[]),
             preserve_default=False,
         ),
         migrations.AddField(
             model_name='tableitem',
             name='action',
-            field=django.contrib.postgres.fields.jsonb.JSONField(default=[]),
+            field=models.JSONField(default=[]),
             preserve_default=False,
         ),
         migrations.AlterField(

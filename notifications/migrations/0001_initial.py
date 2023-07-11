@@ -2,7 +2,6 @@
 
 import django.contrib.gis.db.models.fields
 import django.contrib.postgres.fields
-import django.contrib.postgres.fields.jsonb
 from django.db import migrations, models
 import uuid
 
@@ -36,9 +35,9 @@ class Migration(migrations.Migration):
                 ('geo_point', django.contrib.gis.db.models.fields.PointField(blank=True, null=True, srid=4326)),
                 ('content_uid', models.UUIDField(blank=True, db_index=True, editable=False, null=True)),
                 ('public', models.BooleanField(default=False)),
-                ('content_privacy', django.contrib.postgres.fields.jsonb.JSONField()),
+                ('content_privacy',  models.JSONField()),
                 ('custom_privacy', django.contrib.postgres.fields.ArrayField(base_field=models.IntegerField(), size=None)),
-                ('role_details', django.contrib.postgres.fields.jsonb.JSONField()),
+                ('role_details',  models.JSONField()),
             ],
             options={
                 'verbose_name_plural': 'InAppNotifications',

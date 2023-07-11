@@ -19,7 +19,6 @@ from utils.cache.mixins import CacheableMixin
 
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.contenttypes.fields import GenericForeignKey
-from django.contrib.postgres.fields import JSONField
 from django.conf import settings
 from django.db.models import QuerySet
 
@@ -635,7 +634,7 @@ class CommentAttachment(models.Model):
     upload = models.ForeignKey('uploads.Upload', null=True, blank=True, on_delete=models.CASCADE)
     url = models.URLField(null=True, blank=True)
     pdf = models.FileField(null=True, blank=True)
-    preview = JSONField(null=True, blank=True)
+    preview = models.JSONField(null=True, blank=True)
     location = models.ForeignKey('network_settings.Location', null=True, blank=True, on_delete=models.CASCADE)
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
 

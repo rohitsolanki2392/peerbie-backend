@@ -1,7 +1,7 @@
 import uuid
 from django.db import models
 from django.contrib.auth.models import User
-from django.contrib.postgres.fields import ArrayField, JSONField
+from django.contrib.postgres.fields import ArrayField
 
 from utils.cache.mixins import CacheableMixin
 from utils.cache.utils import cached
@@ -39,7 +39,7 @@ class Management(ManagementBase):
     channel = models.ForeignKey(
         Channel, null=True, blank=True, on_delete=models.CASCADE
     )
-    content_privacy = JSONField(null=True, blank=True)
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     history = HistoricalRecords()
 
@@ -69,17 +69,17 @@ class CustomApp(ManagementBase):
         on_delete=models.SET_NULL,
     )
     title = models.TextField(blank=True, null=True)
-    columns = ArrayField(JSONField(), null=True, blank=True)
+    columns = ArrayField(models.JSONField(), null=True, blank=True)
     parent = models.ForeignKey(
         "CustomApp", null=True, blank=True, on_delete=models.CASCADE
     )
     management = models.ForeignKey("Management", on_delete=models.CASCADE, null=True, blank=True)
-    actions = ArrayField(JSONField(), null=True, blank=True)
-    states = ArrayField(JSONField(), null=True, blank=True)
+    actions = ArrayField(models.JSONField(), null=True, blank=True)
+    states = ArrayField(models.JSONField(), null=True, blank=True)
     channel = models.ForeignKey(
         Channel, null=True, blank=True, on_delete=models.CASCADE
     )
-    content_privacy = JSONField(null=True, blank=True)
+    content_privacy = models.JSONField(null=True, blank=True)
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     visible_users = models.ManyToManyField(User, blank=True)
     history = HistoricalRecords()
@@ -144,8 +144,8 @@ class TableItem(ManagementBase):
         on_delete=models.CASCADE,
     )
     user = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE)
-    data = JSONField(null=False, blank=False)
-    action = JSONField(null=True, blank=True)
+    data = models.JSONField(null=False, blank=False)
+    action = models.JSONField(null=True, blank=True)
     history = HistoricalRecords()
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
@@ -178,4 +178,4 @@ class AppTemplate(models.Model):
     user = models.ForeignKey(
         User, related_name="custom_%(class)s", on_delete=models.CASCADE
     )
-    data = JSONField(null=True, blank=True)
+    data = models.JSONField(null=True, blank=True)

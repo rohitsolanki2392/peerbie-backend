@@ -10,9 +10,10 @@ from django.db.models.query import QuerySet
 
 from rest_framework import serializers
 from rest_framework.fields import DateTimeField, DateField
-# from django.utils.functional import Promise
 from django.contrib.gis.geos import Point
 from users.tasks import update_visible_user_count
+from utils.loggers import VisitLogger
+
 
 VISIBLE_COUNT_ENABLED_MODELS = ['Post', 'Comment']
 
@@ -95,35 +96,47 @@ class BaseModelSerializer(ABC):
             if self.many:
                 resp = []
                 for obj in self.instance:
-                    if obj.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
-                        update_visible_user_count.delay(
-                            {'content_type': obj.__class__.__name__,
+                    if self._log and obj.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                        VisitLogger().visited({'content_type': obj.__class__.__name__,
                              'content_uid': obj.pk,
-                             'username': self.user.profile.uid})
+                             'username': self.user.id})
+                        # update_visible_user_count.delay(
+                        #     {'content_type': obj.__class__.__name__,
+                        #      'content_uid': obj.pk,
+                        #      'username': self.user.profile.uid})
                     resp.append(self._simplified(obj))
                 return self.jsonify(resp)
-            if self.instance.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
-                update_visible_user_count.delay(
-                    {'content_type': self.instance.__class__.__name__,
+            if  self._log and self.instance.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                VisitLogger().visited({'content_type': self.instance.__class__.__name__,
                      'content_uid': self.instance.pk,
-                     'username': self.user.profile.uid})
+                     'username': self.user.id})
+                # update_visible_user_count.delay(
+                #     {'content_type': self.instance.__class__.__name__,
+                #      'content_uid': self.instance.pk,
+                #      'username': self.user.profile.uid})
             return self.jsonify(self._simplified(self.instance))
         else:
             if self.many:
                 resp = []
                 for obj in self.instance:
-                    if obj.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
-                        update_visible_user_count.delay(
-                            {'content_type': obj.__class__.__name__,
+                    if self._log and obj.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                        VisitLogger().visited({'content_type': obj.__class__.__name__,
                              'content_uid': obj.pk,
-                             'username': self.user.profile.uid})
+                             'username': self.user.id})
+                        # update_visible_user_count.delay(
+                        #     {'content_type': obj.__class__.__name__,
+                        #      'content_uid': obj.pk,
+                        #      'username': self.user.profile.uid})
                     resp.append(self._summarized(obj))
                 return self.jsonify(resp)
-            if self.instance.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
-                update_visible_user_count.delay(
-                    {'content_type': self.instance.__class__.__name__,
+            if self._log and self.instance.__class__.__name__ in VISIBLE_COUNT_ENABLED_MODELS and self.user:
+                VisitLogger().visited({'content_type': self.instance.__class__.__name__,
                      'content_uid': self.instance.pk,
-                     'username': self.user.profile.uid})
+                     'username': self.user.id})
+                # update_visible_user_count.delay(
+                #     {'content_type': self.instance.__class__.__name__,
+                #      'content_uid': self.instance.pk,
+                #      'username': self.user.profile.uid})
             return self.jsonify(self._summarized(self.instance))
 
     def __init__(self, *args: object, **kwargs: object) -> object:
@@ -132,6 +145,7 @@ class BaseModelSerializer(ABC):
         self.many = kwargs.pop('many', False)
         self.point = kwargs.pop('point', None)
         self.member = kwargs.pop('member', None)
+        self._log = kwargs.pop('log', None)
 
         self.property_type = kwargs.pop('property', 'summarized')
         if len(args):

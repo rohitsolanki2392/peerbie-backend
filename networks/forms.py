@@ -21,7 +21,7 @@ from network_settings.models import Contributor, Role, GROUP_ROLES,\
 from api.exceptions import ErrorBadRequest
 from uploads.models import Upload
 from uploads.fields import MultipleUploadField
-from geo.models import City, State, Country, Address, GeoDataSource
+from geo.models import City, State, Country, Address, GeoDataSource, Timezone
 from posts.models import Category as PostCategory
 
 DATA_SOURCE = GeoDataSource.from_code('geonames')

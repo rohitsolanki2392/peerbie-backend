@@ -78,6 +78,9 @@ class TableItemSerializer(BaseModelSerializer):
             "description": obj.description,
             "created": obj.created,
             "data": self.get_data(obj),
+            "new_action": True,
+            "comment_count": 10,
+            "attachments": obj.attachments
         }
         return data
 

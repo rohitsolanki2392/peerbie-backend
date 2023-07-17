@@ -14,6 +14,7 @@ from utils.datastructures import SortedDict
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
+from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import QuerySet, Sum
 from uploads.models import Upload
@@ -959,7 +960,6 @@ def update_socket(sender, instance, created, raw, **kwargs):
     """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
 
     import pika
-    from django.conf import settings
     from posts import feed_generator
     from networks.models import Member
 

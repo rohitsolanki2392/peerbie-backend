@@ -9,10 +9,11 @@ from validate_email import validate_email
 import dateutil.parser as dparser
 
 from django.utils import translation
+from django.db.models.functions import Coalesce
 from django.views.decorators.csrf import csrf_exempt
 from django.utils.translation import ugettext as _
 from django.shortcuts import get_object_or_404, render
-from django.db.models import Q, Count, OuterRef, Subquery, IntegerField #, Sum,
+from django.db.models import Q, Count, OuterRef, Subquery, IntegerField, Exists
 
 from django.contrib.contenttypes.models import ContentType
 from django.contrib.auth.models import User
@@ -236,9 +237,9 @@ class MembershipListView(BaseView):
             if not admin_member or request.GET.get('external_members'):
                 queryset = queryset.exclude(member_role__role__slug='external')
 
-        issues = Issue.objects.filter(user=OuterRef("user"), network=network)
-        todos = ToDo.objects.filter(user=OuterRef("user"), network=network)
-        customers = Customer.objects.filter(user=OuterRef("user"), network=network)
+        issues_exists = Exists(Issue.objects.filter(user=OuterRef("user"), network=network))
+        todos_exists = Exists(ToDo.objects.filter(user=OuterRef("user"), network=network))
+        customers_exists = Exists(Customer.objects.filter(user=OuterRef("user"), network=network))
         
         active_members = Member.objects.filter(network=OuterRef("network"), 
                                                state=Member.States.Active.value).values('network').annotate(
@@ -250,17 +251,17 @@ class MembershipListView(BaseView):
             pending_members_count=Count('uid')
         ).values('pending_members_count')
 
-        manager_exists = Member.objects.filter(manager_id=OuterRef("pk"))
+        manager_exists=Exists(Member.objects.filter(manager=OuterRef('pk')))
 
 
         queryset = queryset.select_related(
                     'network', 'user', 'member_role', 'member_role__role', "manager").annotate(**{
-                    "tasksExists": Count(todos.only('pk')[:1]),
-                    "issuesExists": Count(issues.only('pk')[:1]),
-                    "customerExists": Count(customers.only('pk')[:1]),
+                    "tasksExists": todos_exists,
+                    "issuesExists": issues_exists,
+                    "customerExists": customers_exists,
                     "active_members_count": Subquery(active_members, output_field=IntegerField()),
                     "pending_membership_count": Subquery(pending_members, output_field=IntegerField()),
-                    "manager_exists": Count(manager_exists.only('pk')[:1])
+                    "manager_exists": manager_exists
                 })
 
         queryset = self.filter_results(queryset, member)
@@ -366,7 +367,8 @@ class UserMembershipDetailView(BaseView):
             pending_members_count=Count('uid')
         ).values('pending_members_count')
 
-        manager_exists = Member.objects.filter(manager_id=OuterRef("pk"))
+        manager_exists=Exists(Member.objects.filter(manager=OuterRef('pk')))
+
 
         member = Member.objects.filter(uid=member_uid).select_related('network', 'user', 'member_role', 'member_role__role').annotate(**{
                     "tasksExists": Count(todos.only('pk')[:1]),
@@ -374,7 +376,7 @@ class UserMembershipDetailView(BaseView):
                     "customerExists": Count(customers.only('pk')[:1]),
                     "active_members_count": Subquery(active_members, output_field=IntegerField()),
                     "pending_membership_count": Subquery(pending_members, output_field=IntegerField()),
-                    "manager_exists": Count(manager_exists.only('pk')[:1])
+                    "manager_exists": manager_exists
                 }).annotate_for_user(self.user).first()
         
         if not member:
@@ -601,25 +603,30 @@ class UserMembershipListView(UserMembershipDetailView):
 
         profile = get_object_or_404(Profile.objects.only('user_id', 'uid'), uid=username)
         user = profile.user_id
-
         
-        active_members = Member.objects.filter(network=OuterRef("network"), 
-                                               state=Member.States.Active.value).values('network').annotate(
-            active_members_count=Count('uid')
-        ).values('active_members_count')
+        active_members = Member.objects.filter(
+            network=OuterRef("network"),
+            state=Member.States.Active.value
+        ).values("network").annotate(
+            active_members_count=Count("pk")
+        ).values("active_members_count")
 
-        pending_members = Member.objects.filter(network=OuterRef("network"), 
-                                               state=Member.States.Pending.value).values('network').annotate(
-            pending_members_count=Count('uid')
-        ).values('pending_members_count')
-        manager_exists = Member.objects.filter(manager_id=OuterRef("pk"))
+        pending_members = Member.objects.filter(
+            network=OuterRef("network"),
+            state=Member.States.Pending.value
+        ).values("network").annotate(
+            pending_members_count=Count("pk")
+        ).values("pending_members_count")
+        # manager_exists = Member.objects.filter(manager_id=OuterRef("pk"),network=OuterRef("network"), network__state=Network.States.Active.value)
+        manager_exists=Exists(Member.objects.filter(manager=OuterRef('pk')))
+
 
         queryset = Member.objects.filter(user_id=user, network__state=Network.States.Active.value)
         queryset = queryset.select_related('member_role', 'user', "member_role__role", "network",
                                             "network__admin", "network__logo", "network__logo__owner").annotate(**{
-                    "active_members_count": Subquery(active_members, output_field=IntegerField()),
-                    "pending_membership_count": Subquery(pending_members, output_field=IntegerField()),
-                    "manager_exists": Count(manager_exists.only('pk')[:1])})
+                    "active_members_count": Subquery(active_members),
+                    "pending_membership_count": Subquery(pending_members),
+                    "manager_exists": manager_exists})
         
         queryset = self.filter_results(queryset)
         if self.user.is_authenticated:
@@ -937,7 +944,7 @@ class MembershipReVerification(BaseView):
                     member.save()
                     member.delete_from_cache()
                     member.user.profile.delete_from_cache()
-                    print (verify_link)
+                    # print (verify_link)
                     return Response({'status': 'success', 'verificationCode': '%s' % str(member.verification_code),
                                      'validatePeriod': 15}, status=status.HTTP_200_OK)
             elif role.validation_method == Role.ValidationMethods.PHONE.value:

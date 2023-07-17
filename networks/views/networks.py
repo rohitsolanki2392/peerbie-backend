@@ -538,7 +538,7 @@ class NetworkDetailView(BaseView):
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
-                }).values("tasksExists", "issuesExists", "customerExists").first()
+                }).values("tasksExists", "issuesExists", "customerExists").order_by('?').first()
 
                 member_type = Member.Types.to_slug(member.type)
                 if network.admin_id == member.user_id:
@@ -2239,7 +2239,7 @@ class MemberRewardsView(BaseView):
         else:
             day = None
         if day:
-            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day, network=network))
+            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day.date(), network=network))
             queryset = queryset.prefetch_related(prefetch)
 
         sorted_members_current_rank = network.sort_member_by_points(
@@ -2699,7 +2699,6 @@ class NetworkPointsTableView(BaseView):
             queryset = Member.objects.filter(
                 network=network, state=Member.States.Active.value).exclude(
                 member_role__role__slug='external').select_related('user', 'user__profile')
-                
         query = request.GET.get('query', None)
 
         filter_by = request.GET.get('filter_by', 'Daily')
@@ -2721,9 +2720,9 @@ class NetworkPointsTableView(BaseView):
         filtered_qs = queryset
 
         if day:
-            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day, network=network))
+            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day.date(), network=network))
         if week_date:
-            prefetch = Prefetch('member_weekly_reward', queryset=WeeklyPoints.objects.filter(date=week_date, network=network))
+            prefetch = Prefetch('member_weekly_reward', queryset=WeeklyPoints.objects.filter(date=week_date.date(), network=network))
         if month_date:
             prefetch = Prefetch('member_monthly_reward', queryset=MonthlyPoints.objects.filter(date=month_date, network=network))
         if year:
@@ -2732,18 +2731,17 @@ class NetworkPointsTableView(BaseView):
         if prefetch:
             filtered_qs = filtered_qs.prefetch_related(prefetch)
 
+
         if query:
-            filtered_qs = queryset.filter(
+            filtered_qs = filtered_qs.filter(
                 Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
 
         members_id=list(queryset.values_list('uid', flat=True))
-
         sorted_members_current_rank = network.sort_member_by_points(
             filter_by=filter_by, year=year, members=members_id)
         sorted_members_prev_rank = network.sort_member_by_points(
             filter_by=filter_by, year=year, members=members_id, 
             rank_type="previous")
-        
         
         serializer = NetworkMemberRewardSerializer(
             filtered_qs, many=True, network=network,

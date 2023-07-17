@@ -627,27 +627,26 @@ class Network(GeoObject, CacheableMixin):
                 '-total').values_list('user_id', flat=True))
         elif filter_by == 'Daily':
             if rank_type == "previous":
-                day = datetime.today() - timedelta(days=1)
+                day = (datetime.today() - timedelta(days=1)).date()
             else:
-                day = datetime.today()
+                day = datetime.today().date()
             sorted_members = list(DailyPoints.objects.filter(date=day, network=self,
                                                  member_id__in=members).order_by(
                 '-daily_points').values_list('member_id', flat=True))
-
         elif filter_by == 'Yesterday':
             if rank_type == "previous":
-                day = datetime.today() - timedelta(days=2)
+                day = (datetime.today() - timedelta(days=2)).date()
             else:
-                day = datetime.today() - timedelta(days=1)
+                day = (datetime.today() - timedelta(days=1)).date()
             sorted_members = list(DailyPoints.objects.filter(date=day, network=self,
                                                  member_id__in=members).order_by(
                 '-daily_points').values_list('member_id', flat=True))
         elif filter_by == 'Weekly':
             if rank_type == "previous":
-                last_week_day = datetime.today() - timedelta(days=7)
+                last_week_day = (datetime.today() - timedelta(days=7)).date()
                 week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
             else:
-                week_date = WeeklyPoints.get_week_starting_day()
+                week_date = WeeklyPoints.get_week_starting_day().date()
             sorted_members = list(WeeklyPoints.objects.filter(date=week_date, network=self,
                                                   member_id__in=members).order_by(
                 '-weekly_points').values_list('member_id', flat=True))
@@ -656,7 +655,7 @@ class Network(GeoObject, CacheableMixin):
                 last_month = date(day=1, month=datetime.today().month, year=datetime.today().year) - timedelta(days=1)
                 month_date = MonthlyPoints.get_month_starting_day(today=last_month)
             else:
-                month_date = MonthlyPoints.get_month_starting_day()
+                month_date = MonthlyPoints.get_month_starting_day().date()
             sorted_members = list(MonthlyPoints.objects.filter(date=month_date, network=self,
                                                    member_id__in=members).order_by(
                 '-monthly_points').values_list('member_id', flat=True))

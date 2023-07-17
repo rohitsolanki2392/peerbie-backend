@@ -172,6 +172,16 @@ class TableItem(ManagementBase):
             return self.data['title']
         return 'Content'
 
+    @property
+    def attachments(self):
+        from uploads.models import Upload
+        for item in self.data:
+            for field in self.app.columns:
+                if field["name"] == item and field["type"] == "FileField":
+                    upload = Upload.objects.get(uid=self.data[item])
+                    return upload.serialized_data
+        return {}
+
 
 class AppTemplate(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

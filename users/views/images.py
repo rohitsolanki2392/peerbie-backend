@@ -18,7 +18,7 @@ from rest_framework.response import Response
 
 class CommonConfiguration(object):
     __content_class__ = Profile
-    __content_key__ = 'user__username'
+    __content_key__ = 'uid'
     __relationship__ = 'images'
     __max_attachments__ = 1
     __owner__ = 'user'

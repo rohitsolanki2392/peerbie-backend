@@ -146,6 +146,7 @@ class TableItem(ManagementBase):
     user = models.ForeignKey(User, null=True, blank=True, on_delete=models.CASCADE)
     data = models.JSONField(null=False, blank=False)
     action = models.JSONField(null=True, blank=True)
+    state = models.JSONField(null=True, blank=True)
     history = HistoricalRecords()
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
@@ -181,6 +182,11 @@ class TableItem(ManagementBase):
                     upload = Upload.objects.get(uid=self.data[item])
                     return upload.serialized_data
         return {}
+
+    @property
+    def comments(self):
+        from generic.models import Comment
+        return Comment.for_content(self).order_by('-created')
 
 
 class AppTemplate(models.Model):

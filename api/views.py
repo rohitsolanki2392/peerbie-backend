@@ -203,7 +203,8 @@ class BaseView(generics.GenericAPIView):
                         network=self.network).select_related(
                         'network', 'user', 'member_role', 'member_role__role').first()
                 else:
-                    raise ErrorPermissions('Membership not exists')
+                    if not request.resolver_match.url_name == "networks-detail":
+                        raise ErrorPermissions('Membership not exists')
 
         return super(BaseView, self).initial(request, *args, **kwargs)
 

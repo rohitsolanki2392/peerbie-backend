@@ -1696,7 +1696,7 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
                 renewal_frequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value)
             try:
 
-                plan.subscription_template = SubscriptionTemplate.objects.filter(name='Business').first()
+                plan.subscription_template = SubscriptionTemplate.objects.filter(name='Pro').first()
                 plan.save()
             except Exception as e:
                 print(e)

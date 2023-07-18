@@ -533,7 +533,7 @@ class CommentForTableItemListView(GenericForContentListView):
     __content_class__ = TableItem
     serializer_class = CommentSerializer
 
-    def get(self, request, content_pk):
+    def get(self, request, network_uid, content_pk):
         # filter the queryset by content instance
         content_type = ContentType.objects.get_for_model(TableItem)
         item = get_object_or_404(TableItem.objects.all(), pk=content_pk)

@@ -1070,133 +1070,133 @@ class SubscriptionTrialView(BaseView):
             return Response(response)
 
 
-class IndividualSubscriptionViews(BaseView):
-    allowed_methods = ['get', 'post']
+# class IndividualSubscriptionViews(BaseView):
+#     allowed_methods = ['get', 'post']
 
-    def get(self, request, *args, **kwargs):
-        network_uid = request.GET.get('network')
-        network = get_object_or_404(Network, uid=network_uid)
-        templates = SubscriptionTemplate.objects.filter(
-            subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value)
-        subscription_templates = []
-        for template in templates:
-            subscription_templates.append(template.summarized)
-        customer_id = request.user.profile.get_stripe_customer_id()
-        if subscription_templates:
-            return JsonResponse(
-                {'subscription_templates': subscription_templates,
-                 'stripe_key': settings.STRIPE_PUBLISHABLE_KEY,
-                 'stripe_customer_id': customer_id,
-                 'user': UserSerializer(instance=request.user, context={'network': network, 'user': request.user}).data
-                 }, status=200)
-        return JsonResponse({'error': 'No subscription_template found for given details',
-                             }, status=404)
+#     def get(self, request, *args, **kwargs):
+#         network_uid = request.GET.get('network')
+#         network = get_object_or_404(Network, uid=network_uid)
+#         templates = SubscriptionTemplate.objects.filter(
+#             subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value)
+#         subscription_templates = []
+#         for template in templates:
+#             subscription_templates.append(template.summarized)
+#         customer_id = request.user.profile.get_stripe_customer_id()
+#         if subscription_templates:
+#             return JsonResponse(
+#                 {'subscription_templates': subscription_templates,
+#                  'stripe_key': settings.STRIPE_PUBLISHABLE_KEY,
+#                  'stripe_customer_id': customer_id,
+#                  'user': UserSerializer(instance=request.user, context={'network': network, 'user': request.user}).data
+#                  }, status=200)
+#         return JsonResponse({'error': 'No subscription_template found for given details',
+#                              }, status=404)
 
-    def post(self, request, *args, **kwargs):
-        # subscription_uid = self.request.POST.get('subscription')
-        # seats_count = self.request.POST.get('seats_count')
-        from networks.models import Network, Member
-        network_uid = request.POST.get('network')
-        subscription_template_id = request.POST.get('subscription_template')
-        network = get_object_or_404(Network, uid=network_uid)
-        subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id,
-                                                  subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value)
-        subscription_period = request.POST.get('renewal_frequency')
-        currency_code = request.POST.get('currency') or 'USD'
-        customer_id = self.user.profile.get_stripe_customer_id()
-        payment_method_id = request.POST.get('payment_id')
+#     def post(self, request, *args, **kwargs):
+#         # subscription_uid = self.request.POST.get('subscription')
+#         # seats_count = self.request.POST.get('seats_count')
+#         from networks.models import Network, Member
+#         network_uid = request.POST.get('network')
+#         subscription_template_id = request.POST.get('subscription_template')
+#         network = get_object_or_404(Network, uid=network_uid)
+#         subscription_template = get_object_or_404(SubscriptionTemplate, uid=subscription_template_id,
+#                                                   subscription_type=SubscriptionTemplate.SubscriptionTypes.INDIVIDUAL.value)
+#         subscription_period = request.POST.get('renewal_frequency')
+#         currency_code = request.POST.get('currency') or 'USD'
+#         customer_id = self.user.profile.get_stripe_customer_id()
+#         payment_method_id = request.POST.get('payment_id')
 
-        # response_type = request.POST.get('response_type')
-        subscription_msg = ''
-        stripe_price_id = ''
-        if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-                SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-            fees = subscription_template.annual_fee
-            subscription_msg = "Annual"
-            stripe_price_id = subscription_template.get_yearly_price_id()
-        elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-                SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-            fees = subscription_template.monthly_fee
-            subscription_msg = "Monthly"
-            stripe_price_id = subscription_template.get_monthly_price_id()
-        else:
-            fees = 0
-            subscription_msg = "Not Defined"
+#         # response_type = request.POST.get('response_type')
+#         subscription_msg = ''
+#         stripe_price_id = ''
+#         if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+#                 SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+#             fees = subscription_template.annual_fee
+#             subscription_msg = "Annual"
+#             stripe_price_id = subscription_template.get_yearly_price_id()
+#         elif SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+#                 SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+#             fees = subscription_template.monthly_fee
+#             subscription_msg = "Monthly"
+#             stripe_price_id = subscription_template.get_monthly_price_id()
+#         else:
+#             fees = 0
+#             subscription_msg = "Not Defined"
 
-        user = self.user
+#         user = self.user
 
-        error_list = []
-        seats_params = 1
-        if subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
-            if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
-                    SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
-                error_list.append('Monthly Plan not Available')
-                fees = 0
+#         error_list = []
+#         seats_params = 1
+#         if subscription_template.renewal_freequency == SubscriptionTemplate.RenewalFreequencies.YEARLY.value:
+#             if SubscriptionTemplate.RenewalFreequencies.from_slug(subscription_period) == \
+#                     SubscriptionTemplate.RenewalFreequencies.MONTHLY.value:
+#                 error_list.append('Monthly Plan not Available')
+#                 fees = 0
 
-        if not network:
-            error_list.append('Invalid Network')
-        if not subscription_template:
-            error_list.append('Invalid Subscription template')
-        if currency_code and not Currency.objects.filter(symbol__iexact=currency_code).exists():
-            error_list.append('Invalid Currency Code')
-        if subscription_template.stripe_price_id and fees < 0.5:
-            error_list.append('Payment amount is too low')
+#         if not network:
+#             error_list.append('Invalid Network')
+#         if not subscription_template:
+#             error_list.append('Invalid Subscription template')
+#         if currency_code and not Currency.objects.filter(symbol__iexact=currency_code).exists():
+#             error_list.append('Invalid Currency Code')
+#         if subscription_template.stripe_price_id and fees < 0.5:
+#             error_list.append('Payment amount is too low')
 
-        if subscription_template.stripe_price_id and not stripe_price_id:
-            error_list.append('Couldn\'t find matching stripe plan for selected interval')
-        if not error_list:
-            # fees = int(subscription_template.fee) if subscription_template.fee else 0
-            member = Member.objects.filter(user=self.user, network=network).first()
-            currency = Currency.objects.filter(symbol__iexact=currency_code).first()
-            if not currency_code:
-                try:
-                    currency_code = user.profile.country.currency_code
-                except AttributeError:
-                    currency_code = 'USD'
-            # if not subscription_template.stripe_price_id:
-            #     response = subscription_template.purchase_free_plan(member, seats_count)
-            #     response['subscription'] = subscription_template.summarized
-            #     return JsonResponse(
-            #         data=response, status=200
-            #     )
+#         if subscription_template.stripe_price_id and not stripe_price_id:
+#             error_list.append('Couldn\'t find matching stripe plan for selected interval')
+#         if not error_list:
+#             # fees = int(subscription_template.fee) if subscription_template.fee else 0
+#             member = Member.objects.filter(user=self.user, network=network).first()
+#             currency = Currency.objects.filter(symbol__iexact=currency_code).first()
+#             if not currency_code:
+#                 try:
+#                     currency_code = user.profile.country.currency_code
+#                 except AttributeError:
+#                     currency_code = 'USD'
+#             # if not subscription_template.stripe_price_id:
+#             #     response = subscription_template.purchase_free_plan(member, seats_count)
+#             #     response['subscription'] = subscription_template.summarized
+#             #     return JsonResponse(
+#             #         data=response, status=200
+#             #     )
 
-            users_current_plan = UserSubscriptionPlan.objects.filter(
-                user=self.user, network=network, stripe_subscription_id__isnull=False).first()
-            if users_current_plan:
-                actions, response = users_current_plan.manage_plan(
-                    subscription_template, subscription_period, payment_method_id)
-                if response:
-                    response.data.update({'actions': actions})
-                    return response
-            else:
-                response = subscription_template.purchase_individual_subscription(
-                    member=member, customer_id=customer_id, payment_method_id=payment_method_id,
-                    currency=currency, interval=subscription_period)
-            if response.get('subscription'):
-                data = {
-                    'stripe_subscription_id': response.get('subscription').get('id'),
-                    'start_date': response.get('start_date'),
-                    'amount': response.get('amount'),
-                    'seats': response.get('seats'),
-                    'trial_end': response.get('trial_end', 0),
-                    'trial_start': response.get('trial_start', 0),
-                    'subscription': subscription_template.summarized,
-                    'message': subscription_msg,
-                    'seats_params': seats_params,
-                    'transaction_id': response.get('transaction_id'),
-                }
-                current_plan = UserSubscriptionPlan.objects.filter(
-                    user=self.user, network=network, stripe_subscription_id__isnull=False).first()
-                if current_plan:
-                    subscription_summarized = current_plan.get_subscription_summarized() or {}
-                    data.update({
-                        'subscription_stripe_data': subscription_summarized,
-                        'invoice': subscription_summarized.get('invoice'),
-                    })
-                return JsonResponse(data, status=200)
-            else:
-                return JsonResponse({'errors': response}, status=400)
-        return JsonResponse({'errors': error_list}, status=403)
+#             users_current_plan = UserSubscriptionPlan.objects.filter(
+#                 user=self.user, network=network, stripe_subscription_id__isnull=False).first()
+#             if users_current_plan:
+#                 actions, response = users_current_plan.manage_plan(
+#                     subscription_template, subscription_period, payment_method_id)
+#                 if response:
+#                     response.data.update({'actions': actions})
+#                     return response
+#             else:
+#                 response = subscription_template.purchase_individual_subscription(
+#                     member=member, customer_id=customer_id, payment_method_id=payment_method_id,
+#                     currency=currency, interval=subscription_period)
+#             if response.get('subscription'):
+#                 data = {
+#                     'stripe_subscription_id': response.get('subscription').get('id'),
+#                     'start_date': response.get('start_date'),
+#                     'amount': response.get('amount'),
+#                     'seats': response.get('seats'),
+#                     'trial_end': response.get('trial_end', 0),
+#                     'trial_start': response.get('trial_start', 0),
+#                     'subscription': subscription_template.summarized,
+#                     'message': subscription_msg,
+#                     'seats_params': seats_params,
+#                     'transaction_id': response.get('transaction_id'),
+#                 }
+#                 current_plan = UserSubscriptionPlan.objects.filter(
+#                     user=self.user, network=network, stripe_subscription_id__isnull=False).first()
+#                 if current_plan:
+#                     subscription_summarized = current_plan.get_subscription_summarized() or {}
+#                     data.update({
+#                         'subscription_stripe_data': subscription_summarized,
+#                         'invoice': subscription_summarized.get('invoice'),
+#                     })
+#                 return JsonResponse(data, status=200)
+#             else:
+#                 return JsonResponse({'errors': response}, status=400)
+#         return JsonResponse({'errors': error_list}, status=403)
 
 
 class InvoiceListView(LoginRequiredMixin, TemplateView):

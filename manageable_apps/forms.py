@@ -209,6 +209,7 @@ class TableItemForm(forms.ModelForm):
     app = forms.CharField(required=False)
     data = JSONField(required=True)
     action = JSONField(required=False)
+    state = JSONField(required=False)
 
     class Meta:
         model = TableItem

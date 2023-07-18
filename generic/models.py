@@ -38,6 +38,7 @@ from users.models import Profile
 from notifications.models import InAppNotifications, InAppNotificationType
 from posts.models import Post
 from issues.models import Issue, Customer, ToDo
+from manageable_apps.models import TableItem
 # from search.utils.postgresql import generate_tsquery
 # from signals import generic_deleted
 
@@ -445,7 +446,7 @@ class CommentQuerySet(QuerySet):
 
 
 class Comment(GenericBase, CacheableMixin):
-    __supported_types__ = (Location, Post, GalleryItem, Issue, Customer, ToDo)
+    __supported_types__ = (Location, Post, GalleryItem, Issue, Customer, ToDo, TableItem)
     __detail_view_name__ = 'user-comments-detail'
     __form_for_fields__ = CommentForm
 

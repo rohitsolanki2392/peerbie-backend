@@ -498,8 +498,8 @@ class NetworkDetailView(BaseView):
         pending_member_count = Member.objects.filter(network=network, 
                                             state=Member.States.Pending.value).count()
 
-        network.pending_memberships_count = active_member_count
-        network.active_memberships_count = pending_member_count
+        network.pending_memberships_count = pending_member_count
+        network.active_memberships_count = active_member_count
         
         
         if not (self.user.is_authenticated and self.member):

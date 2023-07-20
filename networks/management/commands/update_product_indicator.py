@@ -9,5 +9,5 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
 
-        for i in Issue.objects.filter(product__isnull=False).distinct('product'):
+        for i in Issue.objects.filter(product__isnull=False).select_related("product").distinct('product'):
             i.product.update_indicators()

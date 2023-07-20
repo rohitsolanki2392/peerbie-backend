@@ -73,7 +73,7 @@ class Command(BaseCommand):
         four_days = datetime.now() - timedelta(days=4)
         all_users = User.objects.filter(email__gt='', is_active=True).exclude(
             profile__isnull=True).exclude(profile__unsubscribe_mails=True)
-        all_users = all_users.filter(date_joined__gte=two_days)
+        all_users = all_users.filter(date_joined__gte=two_days).select_related("profile")
         invite_users = all_users.filter(date_joined__gte=four_days)
 
         users_with__todo_ids = ToDo.objects.filter(user__in=all_users).values_list('user_id', flat=True).distinct()
@@ -86,7 +86,7 @@ class Command(BaseCommand):
             if profile.selected_promo_already_sent(7):
                 continue
             if user.email and Member.objects.filter(user=user).exists():
-                member = Member.objects.filter(user=user).first()
+                member = Member.objects.filter(user=user).only('network_id').first()
                 from users.tasks import send_onboard_activity_email
                 context = {
                     "title": "Create your own tasks and stay productive!",
@@ -116,14 +116,14 @@ class Command(BaseCommand):
             if profile.selected_promo_already_sent(8):
                 continue
             if user.email and Member.objects.filter(user=user).exists():
-                member = Member.objects.filter(user=user).first()
+                member = Member.objects.filter(user=user).values('network__share_url').first()
                 from users.tasks import send_onboard_activity_email
                 context = {
                     "title": "Invite your friends to PeerBie!",
                     "body1": "Hello, we noticed that you are logged in and not invited any users to network.",
                     "body2": "You can now invite your friends and stay productive.",
                     "button_text": "Invite your friends now!",
-                    "button_url": member.network.share_url
+                    "button_url": member["network__share_url"]
                 }
 
                 send_onboard_activity_email(
@@ -147,7 +147,7 @@ class Command(BaseCommand):
         last_week = datetime.now() - timedelta(days=10)
         email_sent_users_list = []
         all_users = User.objects.filter(email__gt='', is_active=True).exclude(
-            profile__isnull=True).exclude(profile__unsubscribe_mails=True)
+            profile__isnull=True).exclude(profile__unsubscribe_mails=True).select_related("profile")
         all_users = all_users.filter(date_joined__gte=last_week)
 
         # Condition 1 - Users without network:

@@ -43,7 +43,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
-
+        from networks.models import Member
         get_lock("create_repeated_todos")
 
         for todo in ToDo.objects.filter(
@@ -55,15 +55,11 @@ class Command(BaseCommand):
                 already_repeated=False, repeat_time__isnull=False,
                 repeat_time__lt=datetime.now()):
 
-            from networks.models import Member
-            member = Member.objects.filter(network=todo.network, user=todo.user).first()
+            member = Member.objects.filter(network=todo.network_id, user=todo.user_id).first()
             if member and not member.is_working_day:
                 todo.repeat_time = todo.repeat_time + timedelta(days=1)
                 todo.save()
                 continue
-            # if todo.network and todo.network.week_days \
-            #         and date.today().weekday() not in todo.network.week_days:
-            #     continue
 
             try:
                 todo.repeat_time = None
@@ -71,7 +67,7 @@ class Command(BaseCommand):
                 todo.save()
                 todo.set_one_off
                 if not ToDo.objects.filter(
-                    project=todo.project,
+                    project=todo.project_id,
                         title=todo.title, user=todo.user, repeat_time__date=todo.repeat_time.date()):
 
                     old_uid = todo.uid
@@ -83,7 +79,7 @@ class Command(BaseCommand):
                     todo.save()
                     todo.delete_from_cache()
                     for sub_task in  ToDo.sub_tasks.filter(
-                        visible_users__id=todo.user.id,
+                        visible_users__id=todo.user_id,
                         content_type=ContentType.objects.get_for_model(todo),
                             content_uid=old_uid):
                         sub_task.closed_date = None

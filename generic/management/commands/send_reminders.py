@@ -25,9 +25,9 @@ class Command(BaseCommand):
         reminders = Reminder.objects.filter(
             end=False,
             reminder_at__range=(datetime.now(),
-                                datetime.now() + timedelta(minutes=1))).select_related('user')
+                                datetime.now() + timedelta(minutes=1))).select_related('user', 'content_type')
+        inappnotification_type = InAppNotificationType.objects.filter(slug='new-reminder').first()
         for reminder in reminders:
-            inappnotification_type = InAppNotificationType.objects.filter(slug='new-reminder').first()
             if inappnotification_type:
                 duplicate_list = Reminder.objects.filter(
                     user=reminder.user, content_type=reminder.content_type,

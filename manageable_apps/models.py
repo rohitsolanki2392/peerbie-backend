@@ -86,7 +86,6 @@ class CustomApp(ManagementBase):
     icon = models.CharField(max_length=50, null=True, blank=True)
     colour = models.CharField(max_length=50, null=True, blank=True)
 
-
     def save(self, *args, **kwargs):
         if self.columns:
             for column in self.columns:
@@ -96,6 +95,10 @@ class CustomApp(ManagementBase):
             for action in self.actions:
                 if "uid" not in action:
                     action["uid"] = str(uuid.uuid4())
+        if self.states:
+            for state in self.states:
+                if "uid" not in state:
+                    state["uid"] = str(uuid.uuid4())
         super(CustomApp, self).save(*args, **kwargs)
         self.save_visible_users()
 
@@ -119,6 +122,7 @@ class CustomApp(ManagementBase):
         }
         columns = []
         actions = []
+        states = []
         if self.columns:
             for col in self.columns:
                 if 'uid' in col:
@@ -132,6 +136,13 @@ class CustomApp(ManagementBase):
                     action.pop('uid')
                 actions.append(action)
         data["actions"] = actions
+
+        if self.states:
+            for state in self.states:
+                if 'uid' in state:
+                    state.pop('uid')
+                states.append(state)
+        data["states"] = states
         return data
 
 

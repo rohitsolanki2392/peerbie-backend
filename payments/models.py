@@ -1699,7 +1699,7 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
                 plan.subscription_template = SubscriptionTemplate.objects.filter(name='Pro').first()
                 plan.save()
             except Exception as e:
-                print(e)
+                raise
             coupon.network_plan = plan
             coupon.save()
             return plan

@@ -498,8 +498,8 @@ class NetworkDetailView(BaseView):
         pending_member_count = Member.objects.filter(network=network, 
                                             state=Member.States.Pending.value).count()
 
-        network.pending_memberships_count = active_member_count
-        network.active_memberships_count = pending_member_count
+        network.pending_memberships_count = pending_member_count
+        network.active_memberships_count = active_member_count
         
         
         if not (self.user.is_authenticated and self.member):
@@ -2722,7 +2722,7 @@ class NetworkPointsTableView(BaseView):
         if day:
             prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day.date(), network=network))
         if week_date:
-            prefetch = Prefetch('member_weekly_reward', queryset=WeeklyPoints.objects.filter(date=week_date.date(), network=network))
+            prefetch = Prefetch('member_weekly_reward', queryset=WeeklyPoints.objects.filter(date=week_date, network=network))
         if month_date:
             prefetch = Prefetch('member_monthly_reward', queryset=MonthlyPoints.objects.filter(date=month_date, network=network))
         if year:

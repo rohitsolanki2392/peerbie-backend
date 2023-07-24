@@ -1683,6 +1683,8 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
         if NetworkCurrentPlan.objects.filter(network=network).exists():
             return False
         coupon = CouponRedeem.objects.filter(user=network.admin).first()
+        if coupon.coupon.coupon_type != CouponCode.APPSUMO:
+            return False
         if not coupon:
             print("No coupon found.")
             return False
@@ -1693,13 +1695,15 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             plan = NetworkCurrentPlan.objects.create(
                 network=network, user=network.admin,
                 number_of_seats=coupon.seats, source=NetworkCurrentPlan.APPSUMO,
-                renewal_frequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value)
-            try:
-
-                plan.subscription_template = SubscriptionTemplate.objects.filter(name='Business').first()
-                plan.save()
-            except Exception as e:
-                print(e)
+                renewal_frequency=SubscriptionTemplate.RenewalFreequencies.LIFETIME.value,
+                subscription_template=SubscriptionTemplate.objects.filter(name='Pro').first()
+            )
+            # try:
+            #
+            #     plan.subscription_template = SubscriptionTemplate.objects.filter(name='Pro').first()
+            #     plan.save()
+            # except Exception as e:
+            #     raise
             coupon.network_plan = plan
             coupon.save()
             return plan
@@ -1709,6 +1713,8 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
         if NetworkCurrentPlan.objects.filter(network=network).exists():
             return False
         coupon = CouponRedeem.objects.filter(user=network.admin).first()
+        if coupon.coupon.coupon_type !=  CouponCode.F6S:
+            return False
         if not coupon:
             print("No coupon found for this network.")
             return False

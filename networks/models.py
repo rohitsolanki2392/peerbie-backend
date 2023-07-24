@@ -678,7 +678,7 @@ class Network(GeoObject, CacheableMixin):
                 last_week_day = (datetime.today() - timedelta(days=7)).date()
                 week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
             else:
-                week_date = WeeklyPoints.get_week_starting_day().date()
+                week_date = WeeklyPoints.get_week_starting_day()
             sorted_members = list(WeeklyPoints.objects.filter(date=week_date, network=self,
                                                   member_id__in=members).order_by(
                 '-weekly_points').values_list('member_id', flat=True))
@@ -687,7 +687,7 @@ class Network(GeoObject, CacheableMixin):
                 last_month = date(day=1, month=datetime.today().month, year=datetime.today().year) - timedelta(days=1)
                 month_date = MonthlyPoints.get_month_starting_day(today=last_month)
             else:
-                month_date = MonthlyPoints.get_month_starting_day().date()
+                month_date = MonthlyPoints.get_month_starting_day()
             sorted_members = list(MonthlyPoints.objects.filter(date=month_date, network=self,
                                                    member_id__in=members).order_by(
                 '-monthly_points').values_list('member_id', flat=True))

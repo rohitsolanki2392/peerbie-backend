@@ -128,8 +128,6 @@ class BaseView(generics.GenericAPIView):
         if not network_uid and request.resolver_match.kwargs.get("network_uid", None):
             network_uid = request.resolver_match.kwargs.get("network_uid")
 
-        
-
         if network_uid:
             try:
                 self.network = Network.objects.filter(uid=network_uid).prefetch_related(
@@ -140,7 +138,6 @@ class BaseView(generics.GenericAPIView):
 
             if not self.network:
                 raise ErrorNotFound('Network not found')
-            
 
         if 'content_privacy' in self.data:
             try:
@@ -203,10 +200,10 @@ class BaseView(generics.GenericAPIView):
                         network=self.network).select_related(
                         'network', 'user', 'member_role', 'member_role__role').first()
                 else:
-                    raise ErrorPermissions('Membership not exists')
+                    if not request.resolver_match.url_name == "networks-detail":
+                        raise ErrorPermissions('Membership not exists')
 
         return super(BaseView, self).initial(request, *args, **kwargs)
-
 
     def finalize_response(self, request, response, *args, **kwargs):
         """

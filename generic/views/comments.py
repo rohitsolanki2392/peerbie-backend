@@ -32,6 +32,7 @@ from django.contrib.auth.models import User
 from posts.models import Post
 from hashtags.models import HashTag
 from issues.models import Issue, Customer, ToDo
+from manageable_apps.models import TableItem
 
 
 # from questions.models import Question
@@ -525,3 +526,17 @@ class CommentChildrenListView(BaseView):
             queryset = queryset.annotate_for_user(self.user)
             return self.paginate(queryset)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CommentForTableItemListView(GenericForContentListView):
+    __generic_class__ = Comment
+    __content_class__ = TableItem
+    serializer_class = CommentSerializer
+
+    def get(self, request, network_uid, content_pk):
+        # filter the queryset by content instance
+        content_type = ContentType.objects.get_for_model(TableItem)
+        item = get_object_or_404(TableItem.objects.all(), pk=content_pk)
+        queryset = Comment.objects.filter(
+            content_type=content_type, content_uid=item.uid, parent__isnull=True)
+        return self.process_queryset(request, queryset)

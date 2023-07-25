@@ -72,6 +72,14 @@ class Pagination(LimitOffsetPagination):
             return len(queryset)
 
 
+
+class CustomLimitPagination(Pagination):
+    """Override limit to default 50"""
+
+    default_limit = 50
+
+
+
 class BaseView(generics.GenericAPIView):
     """A APIView derivative Base Class for Authentication."""
 

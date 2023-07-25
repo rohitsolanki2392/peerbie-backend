@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from api.exceptions import ErrorBadRequest, ErrorPermissions
-from api.views import BaseView
+from api.views import BaseView, CustomLimitPagination
 
 from network_settings.forms import DepartmentForm
 from network_settings.serializers import DepartmentSerializer
@@ -24,6 +24,7 @@ class ParseError(Exception):
 
 class DepartmentListView(BaseView):
     # Lists all network departments.
+    pagination_class = CustomLimitPagination
 
     fields = [{
             "name": f, "required": DepartmentForm().fields[f].required,
@@ -41,21 +42,22 @@ class DepartmentListView(BaseView):
 
     def get(self, request, network_uid):
         query = self.request.GET.get('query', None)
-        data  = cache.get(f"{network_uid}-departments")
-        if data:
-            if query:
-                objects = [obj for obj in data["objects"] if query.lower() in obj["name"].lower()]
-                data["objects"] = objects
-                data["count"] = len(objects)
-            return Response(data)
+
+        offset = self.request.GET.get('offset', 0)
+
+        if int(offset) <= 50 and not query:
+            data  = cache.get(f"{network_uid}-departments")
+            if data:
+                return Response(data)
         try:
-            network = get_object_or_404(Network, pk=network_uid)
-            queryset = network.department.all().order_by('name')
+            network = get_object_or_404(Network.objects.only('uid'), pk=network_uid)
+            queryset = network.department.only('uid', 'name', 'abbreviation').order_by('name')
             
             if query:
                 queryset = queryset.filter(name__icontains=query)
             response = self.paginate(queryset)
-            cache.set(f"{network_uid}-departments", response.data, None)
+            if int(offset) <= 50 and not query:
+                cache.set(f"{network_uid}-departments", response.data, None)
             return response
         except ParseError as e:
             raise ErrorBadRequest(e.message)

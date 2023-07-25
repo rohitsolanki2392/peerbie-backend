@@ -1683,10 +1683,10 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
         if NetworkCurrentPlan.objects.filter(network=network).exists():
             return False
         coupon = CouponRedeem.objects.filter(user=network.admin).first()
-        if coupon.coupon.coupon_type != CouponCode.APPSUMO:
-            return False
         if not coupon:
             print("No coupon found.")
+            return False
+        if coupon.coupon.coupon_type != CouponCode.APPSUMO:
             return False
         if coupon.network_plan:
             print("No coupon found for this network.")
@@ -1713,10 +1713,10 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
         if NetworkCurrentPlan.objects.filter(network=network).exists():
             return False
         coupon = CouponRedeem.objects.filter(user=network.admin).first()
-        if coupon.coupon.coupon_type !=  CouponCode.F6S:
-            return False
         if not coupon:
             print("No coupon found for this network.")
+            return False
+        if coupon.coupon.coupon_type != CouponCode.F6S:
             return False
         if coupon.network_plan:
             print("No coupon found for this network.")

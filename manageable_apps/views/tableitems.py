@@ -136,6 +136,8 @@ class TableItemDetailView(TableItemsListView):
         if form.is_valid():
             table_item = form.save()
             table_item.save()
+        table_item.delete_from_cache()
+        table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)
         if table_item.action and 'user' in table_item.action:
             user = User.objects.filter(profile__uid=table_item.action['user']).first()

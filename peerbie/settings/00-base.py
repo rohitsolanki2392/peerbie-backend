@@ -621,3 +621,12 @@ HASH_SECRET_KEY = "peerbie"
 
 
 DEFAULT_AUTO_FIELD='django.db.models.AutoField' 
+
+
+EXCEPTION_URL_NAMES = ["role-details", "get_user_network_engagement_report", 
+                       "get-networks-referals", "get-networks-engagements", "networks-departments",
+                       "user-networks-root",
+                       ]
+
+
+SLAVE_DB_NAME = "proxy_slave"

@@ -22,17 +22,13 @@ class Command(BaseCommand):
 
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
-
+        inappnotification_type = InAppNotificationType.objects.get(slug='new-todolist')
         for todolist in ToDoList.objects.filter(
             one_off__range=(datetime.now(),
-                            datetime.now() + timedelta(minutes=5))):
-            print ("ToDoList", todolist)
+                            datetime.now() + timedelta(minutes=5))).select_related("user"):
             try:
-                post = Post.create_todolist_post(todolist)
-                print ("post created", post)
+                Post.create_todolist_post(todolist)
                 if todolist.visible:
-                    inappnotification_type = InAppNotificationType.objects.get(slug='new-todolist')
                     todolist.create_inappnotifications(todolist.user, inappnotification_type)
             except Exception as e:
                 print (e)
-                pass

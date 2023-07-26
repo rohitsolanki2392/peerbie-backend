@@ -16,6 +16,8 @@ from datetime import datetime
 from django.contrib.auth.models import User
 from django.db.utils import OperationalError
 
+from django.conf import settings
+
 
 import hashlib
 from django.core.cache import caches
@@ -68,6 +70,14 @@ class Pagination(LimitOffsetPagination):
             return queryset.count()
         except (AttributeError, TypeError, OperationalError):
             return len(queryset)
+
+
+
+class CustomLimitPagination(Pagination):
+    """Override limit to default 50"""
+
+    default_limit = 50
+
 
 
 class BaseView(generics.GenericAPIView):
@@ -129,14 +139,13 @@ class BaseView(generics.GenericAPIView):
         if network_uid:
             try:
                 self.network = Network.objects.filter(uid=network_uid).prefetch_related(
-                    "network_current_plan", "subscriptions", "network_current_plan__subscription_template").select_related('admin', 'admin__profile').first()
+                    "network_current_plan", "subscriptions", "network_current_plan__subscription_template").select_related('admin', 'admin__profile', 'logo__owner').first()
             except Exception as e:
                 print (e)
                 network_uid = None
 
             if not self.network:
                 raise ErrorNotFound('Network not found')
-            
 
         if 'content_privacy' in self.data:
             try:
@@ -192,17 +201,17 @@ class BaseView(generics.GenericAPIView):
 
         if request.user and request.user.is_authenticated:
             self.user = User.objects.select_related('profile', 'profile__image').get(id=request.user.id)
-            if self.network:
-                if Member.objects.filter(user=request.user, network=self.network, state=Member.States.Active.value).exists():
+            if self.network and request.resolver_match.url_name not in settings.EXCEPTION_URL_NAMES:
+                if Member.objects.filter(user=request.user, network=self.network, state__in=[Member.States.Active.value, Member.States.Pending.value]).exists():
                     self.member = Member.objects.filter(
                         user=request.user,
                         network=self.network).select_related(
                         'network', 'user', 'member_role', 'member_role__role').first()
                 else:
-                    raise ErrorPermissions('Membership not exists')
+                    if not request.resolver_match.url_name == "networks-detail":
+                        raise ErrorPermissions('Membership not exists')
 
         return super(BaseView, self).initial(request, *args, **kwargs)
-
 
     def finalize_response(self, request, response, *args, **kwargs):
         """

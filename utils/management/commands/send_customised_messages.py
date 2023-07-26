@@ -1,29 +1,15 @@
-# import datetime
 import pika
 import json
 import sys
 import logging
-# from functools import reduce
-
-# from django.urls import reverse
 from django.conf import settings
-# from django.db.models.functions import Now
 from django.core.management.base import BaseCommand
 from django.utils.translation import ugettext as _
 from django.db.models import Q
 
 from datetime import datetime, timedelta
 
-# from utils.helpers import validate_assign_reward
-# from utils.sql_helpers import ConvertToTimezone
-# from utils.helpers import get_privacy_filtered_results
-# from users.models import Profile
-# from networks.models import Member, UserActivityLog
-# from dateutil.relativedelta import relativedelta
-# from django.utils.log import getLogger
 
-# from folders.models import ToDoList
-# from generic.models import Comment
 from issues.models import ToDo
 
 loger = logging.getLogger('commands')
@@ -38,7 +24,9 @@ class Command(BaseCommand):
             time_end = time_start + timedelta(minutes=10)
             queryset = ToDo.objects.filter(status=ToDo.Status.OPEN.value).filter(
                 Q(estimated_time__range=[time_start, time_end]) |
-                Q(start_time__range=[time_start, time_end]))
+                Q(start_time__range=[time_start, time_end])).select_related(
+                    "user", "assignee", "user__profile", "assignee__profile"
+                )
 
             if queryset.exists():
                 parameters = pika.URLParameters(settings.CELERY_BROKER_URL)

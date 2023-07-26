@@ -88,6 +88,16 @@ class Command(BaseCommand):
                         print('expired', plan.network.name)
                         if email:
                             payment_reminder_email.delay(email, network=plan.network.name, language=language)
+                            
+                    if diff_trial.days == 0:
+                        plan.network.downgrade_free_plan()
+                        subject_string_trail += "\n {0} - {1}".format(plan.network.name, email or 'No email')
+                        self.stdout.write(self.style.WARNING('switching to free plan'+plan.network.name))
+                        print('expired', plan.network.name)
+                        if email:
+                            pass
+                            # payment_reminder_email.delay(email, network=plan.network.name, language=language)
+
                     # for reminding emails expired in 85 days before getting deleted
                     if diff_ended.days == 85:  # == timedelta(days=85):
                         expired.append(plan)

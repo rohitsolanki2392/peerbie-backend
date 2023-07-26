@@ -675,14 +675,14 @@ def send_task_reminder_mail(member_id, to_email=None):
     translation.deactivate()
 
 
-@use_slave
+
 def refresh_post_feed_cache(network_id, member_id):
-    member = Member.objects.select_related(
+    member = Member.objects.using(settings.SLAVE_DB_NAME).select_related(
                 'network', 'user', 'member_role', 'member_role__role').only(
                 'user__id',  'user__first_name', 'network__uid', 'role_details', 'membership_level',
                 'posts_last_seen', 'state', 'member_role', 'member_role__role').get(uid=member_id)
-    network = Network.objects.get(uid=network_id)
-    base_queryset = Post.current_posts.filter(network_id=network_id, collection_post=False)
+    network = Network.objects.using(settings.SLAVE_DB_NAME).get(uid=network_id)
+    base_queryset = Post.current_posts.using(settings.SLAVE_DB_NAME).filter(network_id=network_id, collection_post=False)
     base_queryset = base_queryset.filter(Q(state=Post.States.ACTIVE.value) | Q(state=Post.States.SOLD.value))
 
     queryset = base_queryset.filter(visible_users__id=member.user.id)

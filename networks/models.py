@@ -402,6 +402,36 @@ class Network(GeoObject, CacheableMixin):
                                  user=user, network=self)
         msg.save()
 
+    def downgrade_free_plan(self, force=False):
+        from network_settings.models import SubscriptionTemplate
+        from payments.models import NetworkCurrentPlan
+        role = self.roles.all().first()
+        subscription_template = SubscriptionTemplate.get_free_plan(role_id = role.id if role else 6)
+        member = Member.objects.filter(network=self, user=self.admin).first()
+        if not member:
+            member = Member.objects.filter(
+                network=self, type=Member.Types.Admin.value).first()
+        if not member:
+            member = Member(user=self.admin, network=self, state=Member.States.Active.value)
+            member.save()
+            self.delete_from_cache()
+        if not member:
+            error_msg = 'Subscription creation failed no membership for user {0}- on network {1}'.format(
+                self.admin, self.name)
+            print(error_msg)
+            return {'errors': error_msg}
+        plan = NetworkCurrentPlan.objects.filter(network=self).first()
+        if not plan:
+            plan = NetworkCurrentPlan(user=self.admin, network=self)
+        plan.renewal_freequency = SubscriptionTemplate.RenewalFreequencies.LIFETIME.value
+        plan.subscription_template = subscription_template
+        plan.number_of_seats = 20
+        plan.start_date = datetime.now()
+        plan.renewable_date = datetime.now() + timedelta(days=4380)  # 12 years.
+        plan.user = self.admin
+        plan.source = plan.OTHER
+        plan.save()
+        
     def create_trial_subscription(self, subscription_template=None, force=False):
         """Create a subscription plan for given network."""
         from network_settings.models import SubscriptionTemplate
@@ -424,9 +454,11 @@ class Network(GeoObject, CacheableMixin):
             #                                                             ).order_by('-fee').exclude(fee=0).first()
             role = self.roles.all().first()
 
-            subscription_template = SubscriptionTemplate.get_free_plan(role_id = role.id if role else 6)
+            # subscription_template = SubscriptionTemplate.get_free_plan(role_id = role.id if role else 6)
             # subscription_template = SubscriptionTemplate.objects.exclude(stripe_price_id__isnull=True).filter(
             #     name='Premium').first()
+            subscription_template = SubscriptionTemplate.objects.exclude(stripe_price_id__isnull=True).filter(
+                name='Pro').first()
         if subscription_template:
             member = Member.objects.filter(network=self, user=self.admin).first()
             if not member:
@@ -627,24 +659,23 @@ class Network(GeoObject, CacheableMixin):
                 '-total').values_list('user_id', flat=True))
         elif filter_by == 'Daily':
             if rank_type == "previous":
-                day = datetime.today() - timedelta(days=1)
+                day = (datetime.today() - timedelta(days=1)).date()
             else:
-                day = datetime.today()
+                day = datetime.today().date()
             sorted_members = list(DailyPoints.objects.filter(date=day, network=self,
                                                  member_id__in=members).order_by(
                 '-daily_points').values_list('member_id', flat=True))
-
         elif filter_by == 'Yesterday':
             if rank_type == "previous":
-                day = datetime.today() - timedelta(days=2)
+                day = (datetime.today() - timedelta(days=2)).date()
             else:
-                day = datetime.today() - timedelta(days=1)
+                day = (datetime.today() - timedelta(days=1)).date()
             sorted_members = list(DailyPoints.objects.filter(date=day, network=self,
                                                  member_id__in=members).order_by(
                 '-daily_points').values_list('member_id', flat=True))
         elif filter_by == 'Weekly':
             if rank_type == "previous":
-                last_week_day = datetime.today() - timedelta(days=7)
+                last_week_day = (datetime.today() - timedelta(days=7)).date()
                 week_date = WeeklyPoints.get_week_starting_day(today=last_week_day)
             else:
                 week_date = WeeklyPoints.get_week_starting_day()
@@ -1056,7 +1087,7 @@ class Member(models.Model, CacheableMixin):
     @property
     def user_items(self):
         from issues.models import Issue, ToDo, Customer
-        if getattr(self, "tasksExists"):
+        if hasattr(self, "tasksExists"):
             return {
                 "tasksExists": self.tasksExists,
                 "issuesExists": self.issuesExists,

@@ -32,7 +32,7 @@ from django.contrib.auth.decorators import user_passes_test
 from django.contrib.gis.geos import Point
 from rest_framework.permissions import AllowAny
 
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, render
 from django.db.models import Q, Count, OuterRef 
 from django.conf import settings
 from django.template.defaultfilters import slugify
@@ -492,6 +492,16 @@ class NetworkDetailView(BaseView):
     def get(self, request, network_uid):
         result = {}
         network = self.network
+
+        active_member_count = Member.objects.filter(network=network, 
+                                            state=Member.States.Active.value).count()
+        pending_member_count = Member.objects.filter(network=network, 
+                                            state=Member.States.Pending.value).count()
+
+        network.pending_memberships_count = pending_member_count
+        network.active_memberships_count = active_member_count
+        
+        
         if not (self.user.is_authenticated and self.member):
             result = NetworkSerializer(instance=network, user=self.user).data
             result['channels'] = []
@@ -509,7 +519,7 @@ class NetworkDetailView(BaseView):
                                                      state=ChannelMember.States.Active.value
                                                      ).select_related('channel', "member").only(
                                                         "channel_id", "channel__name", 
-                                                        "channel__access", "member__user_id",
+                                                        "channel__access", "member__user_id","member__state",
                                                         "type", "channel__moderator_id"
                                                      ):
                 result['channels'].append({
@@ -528,7 +538,7 @@ class NetworkDetailView(BaseView):
                     "tasksExists": Count(todos.only('pk')[:1]),
                     "issuesExists": Count(issues.only('pk')[:1]),
                     "customerExists": Count(customers.only('pk')[:1]),
-                }).values("tasksExists", "issuesExists", "customerExists").first()
+                }).values("tasksExists", "issuesExists", "customerExists").order_by('?').first()
 
                 member_type = Member.Types.to_slug(member.type)
                 if network.admin_id == member.user_id:
@@ -563,7 +573,7 @@ class NetworkDetailView(BaseView):
                     result['membership']['memberRole'] = member.get_member_role_info(self.user)
                     services = member.get_member_based_services(self.network)
                     if services is not None:
-                        result['services'] = member.get_member_based_services(self.network)
+                        result['services'] = services
 
             plan_data = cache.get(f"{network.uid}-plan")
             if plan_data:
@@ -2229,7 +2239,7 @@ class MemberRewardsView(BaseView):
         else:
             day = None
         if day:
-            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day, network=network))
+            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day.date(), network=network))
             queryset = queryset.prefetch_related(prefetch)
 
         sorted_members_current_rank = network.sort_member_by_points(
@@ -2689,7 +2699,6 @@ class NetworkPointsTableView(BaseView):
             queryset = Member.objects.filter(
                 network=network, state=Member.States.Active.value).exclude(
                 member_role__role__slug='external').select_related('user', 'user__profile')
-                
         query = request.GET.get('query', None)
 
         filter_by = request.GET.get('filter_by', 'Daily')
@@ -2711,7 +2720,7 @@ class NetworkPointsTableView(BaseView):
         filtered_qs = queryset
 
         if day:
-            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day, network=network))
+            prefetch = Prefetch('member_daily_reward', queryset=DailyPoints.objects.filter(date=day.date(), network=network))
         if week_date:
             prefetch = Prefetch('member_weekly_reward', queryset=WeeklyPoints.objects.filter(date=week_date, network=network))
         if month_date:
@@ -2722,18 +2731,17 @@ class NetworkPointsTableView(BaseView):
         if prefetch:
             filtered_qs = filtered_qs.prefetch_related(prefetch)
 
+
         if query:
-            filtered_qs = queryset.filter(
+            filtered_qs = filtered_qs.filter(
                 Q(user__first_name__icontains=query) | Q(user__last_name__icontains=query))
 
         members_id=list(queryset.values_list('uid', flat=True))
-
         sorted_members_current_rank = network.sort_member_by_points(
             filter_by=filter_by, year=year, members=members_id)
         sorted_members_prev_rank = network.sort_member_by_points(
             filter_by=filter_by, year=year, members=members_id, 
             rank_type="previous")
-        
         
         serializer = NetworkMemberRewardSerializer(
             filtered_qs, many=True, network=network,

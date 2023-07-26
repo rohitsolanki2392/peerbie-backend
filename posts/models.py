@@ -14,20 +14,13 @@ from utils.datastructures import SortedDict
 from django.contrib.postgres.search import SearchVector, SearchQuery
 from django.utils.translation import ugettext as _
 from django.contrib.contenttypes.models import ContentType
+from django.conf import settings
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db.models import QuerySet, Sum
 from uploads.models import Upload
 from django.contrib.gis.db import models as gismodels
 from django.db.models.signals import post_save, post_delete, pre_delete
 
-try:
-    from django_replicated.decorators import use_slave
-except:
-    def use_slave(fn):
-        """dummy fn"""
-        def inner(data):
-            fn(data)
-        return inner
 
 # from api.interfaces import ISerializable
 from networks.models import Channel, Network, UserActivityLog
@@ -967,7 +960,6 @@ def update_socket(sender, instance, created, raw, **kwargs):
     """https://danidee10.github.io/2018/01/13/realtime-django-5.html"""
 
     import pika
-    from django.conf import settings
     from posts import feed_generator
     from networks.models import Member
 
@@ -1020,13 +1012,12 @@ def update_socket_post_delete(sender, instance, **kwargs):
     refresh_post_cache(instance)
 
 
-@use_slave
 def refresh_post_cache(post):
     from posts import feed_generator
     from networks.models import Member
     days = datetime.now() - timedelta(days=20)
     # Update post cache
-    members = Member.objects.filter(user__in=post.visible_users.filter(last_login__gte=days), 
+    members = Member.objects.using(settings.SLAVE_DB_NAME).filter(user__in=post.visible_users.filter(last_login__gte=days), 
                                     network=post.network, state=1)
 
     fg = feed_generator.FeedGenerator(post.network, members=members)

@@ -513,4 +513,10 @@ class TimezoneListView(BaseView):
 
     def get(self, request):
         queryset = Timezone.objects.all().order_by("name")
+        params = self.request.GET
+
+        # Fulltext filter
+        query = params.get('query', '')
+        if query:
+            queryset = queryset.filter(name__icontains=query)
         return self.paginate(queryset)

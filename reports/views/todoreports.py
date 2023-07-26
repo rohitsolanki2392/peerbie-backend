@@ -318,18 +318,20 @@ class TimeSheetReportView(BaseView):
                              "avgDuration": avg_duration}, status=status.HTTP_200_OK)
 
         else:
-            if not end:
-                end = datetime.now().date()
-            start = dparser.parse(str(start)).date()
-            while start <= end:
-                days.append(start)
-                if request.GET.get('p') == 'm':
-                    start = start + relativedelta(months=+1)
-                elif request.GET.get('p') == 'w':
-                    start = start + timedelta(days=7)
-                else:
-                    start = start + timedelta(days=1)
-                avg_duration.append(0)
+            # if not end:
+            #     end = datetime.now().date()
+            # start = dparser.parse(str(start)).date()
+            # while start <= end:
+            #     days.append(start)
+            #     if request.GET.get('p') == 'm':
+            #         start = start + relativedelta(months=+1)
+            #     elif request.GET.get('p') == 'w':
+            #         start = start + timedelta(days=7)
+            #     else:
+            #         start = start + timedelta(days=1)
+            #     avg_duration.append(0)
+            days = []
+            avg_duration = []
 
         '''data = UserActivityLog.objects.using('reportdb').filter(network_id=network_uid)
         end = None

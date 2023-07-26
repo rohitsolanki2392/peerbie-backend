@@ -132,10 +132,14 @@ class TableItemDetailView(TableItemsListView):
         ).first()
         if not table_item:
             raise ErrorPermissions()
+        if not self.data.get("data"):
+            self.data["data"] = table_item.data
         form = TableItemForm(self.data, instance=table_item)
         if form.is_valid():
             table_item = form.save()
             table_item.save()
+        else:
+            raise ErrorBadRequest(form.errors)
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)

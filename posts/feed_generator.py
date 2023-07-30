@@ -9,7 +9,7 @@ from datetime import datetime, timedelta
 # from djangorestframework_camel_case.util import camelize
 
 from networks.models import Member
-from networks.tasks import refresh_post_feed_cache_task
+from networks.tasks import refresh_post_feed_cache_task, refresh_project_feed_cache_task, refresh_todo_feed_cache_task
 # from posts.models import Post
 # from posts.serializers import PostSerializer
 
@@ -43,5 +43,5 @@ class FeedGenerator:
         for member in self.members:
             print (f"Cache posts for member {member.user.first_name}")
             refresh_post_feed_cache_task.delay(str(self.network.uid), str(member.uid))
-            
-            
+            refresh_project_feed_cache_task.delay(str(self.network.uid), str(member.uid))
+            refresh_todo_feed_cache_task.delay(str(self.network.uid), str(member.uid))

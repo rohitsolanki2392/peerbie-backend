@@ -2442,6 +2442,7 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
 
     import pika
     from django.conf import settings
+    from networks.tasks import update_todo_cache, update_project_cache
 
     # Start the connection
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
@@ -2457,7 +2458,9 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
     connection.close()
 
     update_todo_report_and_counts(sender, instance, **kwargs)
-    refresh_todo_cache(instance)
+    update_todo_cache.delay(str(instance.uid))
+    if instance.project:
+        update_project_cache((str(instance.project.uid)))
 
 
 def update_socket_todo_delete(sender, instance, **kwargs):
@@ -2468,6 +2471,7 @@ def update_socket_todo_delete(sender, instance, **kwargs):
     from django.conf import settings
     from folders.models import FolderContents
     from generic.models import Comment
+    from networks.tasks import update_todo_cache, update_project_cache
 
     InAppNotifications.objects.filter(content_uid=instance.uid).delete()
     comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list('uid', flat=True)
@@ -2489,7 +2493,9 @@ def update_socket_todo_delete(sender, instance, **kwargs):
     connection.close()
 
     update_todo_report_and_counts(sender, instance, **kwargs)
-    refresh_todo_cache(instance)
+    update_todo_cache.delay(str(instance.uid))
+    if instance.project:
+        update_project_cache((str(instance.project.uid)))
 
 
 post_save.connect(update_todo_socket, sender=ToDo, dispatch_uid='update__todo_socket_io')

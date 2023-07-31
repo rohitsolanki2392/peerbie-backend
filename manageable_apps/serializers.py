@@ -47,6 +47,8 @@ class AppSerializer(BaseModelSerializer):
             "icon": obj.icon,
             "assignee": self.get_assignee(obj),
             "states": obj.states,
+            "form_title": obj.form_title,
+            'status': obj.status_label,
 
         }
         return data

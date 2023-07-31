@@ -9,6 +9,7 @@ from networks.models import Network, Channel
 from users.models import get_user_full_name
 from simple_history.models import HistoricalRecords
 from notifications.models import InAppNotifications
+from utils.datastructures import CustomEnum
 
 
 class ManagementBase(models.Model, CacheableMixin):
@@ -61,6 +62,11 @@ class Management(ManagementBase):
 
 
 class CustomApp(ManagementBase):
+
+    class Status(CustomEnum):
+        DRAFT = 0
+        PUBLISHED = 1
+
     assignee = models.ForeignKey(
         User,
         null=True,
@@ -85,6 +91,8 @@ class CustomApp(ManagementBase):
     history = HistoricalRecords()
     icon = models.CharField(max_length=50, null=True, blank=True)
     colour = models.CharField(max_length=50, null=True, blank=True)
+    form_title = models.CharField(max_length=150, null=True, blank=True)
+    status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.PUBLISHED.value)
 
     def save(self, *args, **kwargs):
         if self.columns:
@@ -144,6 +152,10 @@ class CustomApp(ManagementBase):
                 states.append(state)
         data["states"] = states
         return data
+
+    @property
+    def status_label(self):
+        return self.Status.to_slug(self.status)
 
 
 class TableItem(ManagementBase):
@@ -206,3 +218,8 @@ class AppTemplate(models.Model):
         User, related_name="custom_%(class)s", on_delete=models.CASCADE
     )
     data = models.JSONField(null=True, blank=True)
+    public = models.BooleanField(default=False)
+    network = models.ForeignKey(Network, null=True, blank=True, on_delete=models.CASCADE)
+    description = models.TextField(null=True, blank=True)
+    industry = models.CharField(max_length=100, null=True, blank=True)
+    department = models.CharField(max_length=100, null=True, blank=True)

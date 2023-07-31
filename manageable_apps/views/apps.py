@@ -2,6 +2,7 @@ import logging
 
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.db.models import Q
 from rest_framework.response import Response
 from rest_framework import status
 from django.utils.translation import ugettext as _
@@ -94,9 +95,9 @@ class AppsListView(BaseView):
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
-        queryset = CustomApp.objects.filter(
-            network=network,
-            visible_users__id=self.user.id,
+        queryset = CustomApp.objects.filter(network=network).filter(
+            Q(visible_users__id=self.user.id, status__ne=CustomApp.Status.DRAFT.value) |
+            Q(user=self.user, status=CustomApp.Status.DRAFT.value)
         )
         return self.paginate(queryset)
 
@@ -203,3 +204,66 @@ class AppTemplateView(BaseView):
         template = AppTemplate(user=self.user, data=template_data)
         template.save()
         return Response(template_data, status=status.HTTP_201_CREATED)
+
+
+class AppStatusView(BaseView):
+
+    def put(self, request, network_uid, app_uid):
+        if not self.user.is_authenticated:
+            raise ErrorPermissions()
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        app = CustomApp.objects.filter(
+            uid=app_uid, network=network,
+            visible_users__id=self.user.id,
+        ).first()
+        if not app:
+            raise ErrorPermissions()
+        if app.user != self.user:
+            raise ErrorPermissions()
+        status = self.data.get('status')
+        if status not in CustomApp.Status.as_slugs():
+            raise ErrorBadRequest("invalid status")
+        app.staus = CustomApp.Status.from_slug(status)
+        app.save()
+        app.delete_from_cache()
+        serializer = AppSerializer(app)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class AppStatesView(BaseView):
+
+    def get(self, request, network_uid, app_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        app = CustomApp.objects.filter(
+            uid=app_uid, network=network,
+            visible_users__id=self.user.id,
+        ).first()
+        if not app:
+            raise ErrorPermissions()
+
+        return Response(app.states, status=status.HTTP_200_OK)
+
+
+class AppActionsView(BaseView):
+
+    def get(self, request, network_uid, app_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        app = CustomApp.objects.filter(
+            uid=app_uid, network=network,
+            visible_users__id=self.user.id,
+        ).first()
+        if not app:
+            raise ErrorPermissions()
+
+        return Response(app.actions, status=status.HTTP_200_OK)

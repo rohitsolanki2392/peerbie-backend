@@ -96,7 +96,7 @@ class AppsListView(BaseView):
         if not member:
             raise ErrorPermissions()
         queryset = CustomApp.objects.filter(network=network).filter(
-            Q(visible_users__id=self.user.id, status__ne=CustomApp.Status.DRAFT.value) |
+            Q(visible_users__id=self.user.id, status=CustomApp.Status.PUBLISHED.value) |
             Q(user=self.user, status=CustomApp.Status.DRAFT.value)
         )
         return self.paginate(queryset)

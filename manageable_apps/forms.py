@@ -110,6 +110,7 @@ class AppForm(forms.ModelForm):
     icon = forms.CharField(required=False)
     colour = forms.CharField(required=False)
     form_title = forms.CharField(required=False)
+    status = forms.IntegerField(required=False)
 
     class Meta:
         model = CustomApp

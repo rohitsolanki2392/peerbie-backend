@@ -108,8 +108,9 @@ class AppsListView(BaseView):
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
+        self.data['status'] = 1
+
         form = AppForm(self.data, initial={"network_id": network_uid})
-        print(self.data)
         if form.is_valid():
             app = form.save(commit=False)
             app.user = self.user
@@ -158,6 +159,7 @@ class AppDetailView(AppsListView):
             raise ErrorPermissions()
         if app.user != self.user:
             raise ErrorPermissions()
+        self.data['status'] = 1
         form = AppForm(self.data, instance=app)
         if form.is_valid():
             app = form.save()

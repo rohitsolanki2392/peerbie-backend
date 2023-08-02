@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from django.contrib.auth.models import User
+from django.template.defaultfilters import slugify
 from django.contrib.postgres.fields import ArrayField
 
 from utils.cache.mixins import CacheableMixin
@@ -99,6 +100,8 @@ class CustomApp(ManagementBase):
             for column in self.columns:
                 if "uid" not in column:
                     column["uid"] = str(uuid.uuid4())
+                if "name" in column:
+                    column["name"] = slugify(column["name"])
         if self.actions:
             for action in self.actions:
                 if "uid" not in action:

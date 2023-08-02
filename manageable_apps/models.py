@@ -170,6 +170,7 @@ class TableItem(ManagementBase):
     data = models.JSONField(null=False, blank=False)
     action = models.JSONField(null=True, blank=True)
     state = models.JSONField(null=True, blank=True)
+    actions = models.JSONField(null=True, blank=True)
     history = HistoricalRecords()
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
@@ -210,6 +211,22 @@ class TableItem(ManagementBase):
     def comments(self):
         from generic.models import Comment
         return Comment.for_content(self).order_by('-created')
+
+    def save(self, *args, **kwargs):
+        user_keys = ["assignee", "assignedUser", "assigned_user", "assigneduser"]
+        for key in user_keys:
+            if key in self.action:
+                self.action["assigned_user"] = self.action[key]
+            if key in self.state:
+                self.state["assigned_user"] = self.state[key]
+
+        if self.actions:
+            for action in self.actions:
+                for key in user_keys:
+                    if key in action:
+                        action["assigned_user"] = action[key]
+
+        super(TableItem, self).save(*args, **kwargs)
 
 
 class AppTemplate(models.Model):

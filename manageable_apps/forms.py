@@ -210,6 +210,7 @@ class TableItemForm(forms.ModelForm):
     data = JSONField(required=True)
     action = JSONField(required=False)
     state = JSONField(required=False)
+    actions = JSONField(required=False)
 
 
     class Meta:

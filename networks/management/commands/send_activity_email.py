@@ -141,6 +141,7 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
         logger = logging.getLogger('main')
+        self.send_onboard_emails()
         actions = 'Promo Emails Sending Started {0}'.format(datetime.now().strftime("%d %B %Y, %H:%M:%S %p"))
         print('Promo Emails Sending Started')
         logger.debug('Promo Emails Sending Started')
@@ -237,4 +238,4 @@ class Command(BaseCommand):
             ['sudheerkdty@gmail.com'],
             fail_silently=True,
         )
-        self.send_onboard_emails()
+        # self.send_onboard_emails()

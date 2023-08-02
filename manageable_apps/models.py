@@ -215,9 +215,9 @@ class TableItem(ManagementBase):
     def save(self, *args, **kwargs):
         user_keys = ["assignee", "assignedUser", "assigned_user", "assigneduser"]
         for key in user_keys:
-            if key in self.action:
+            if self.action and key in self.action:
                 self.action["assigned_user"] = self.action[key]
-            if key in self.state:
+            if self.state and key in self.state:
                 self.state["assigned_user"] = self.state[key]
 
         if self.actions:

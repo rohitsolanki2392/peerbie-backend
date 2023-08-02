@@ -7,6 +7,7 @@ from rest_framework.schemas import ManualSchema
 from django.http import Http404
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
+from django.db.models import Q
 from rest_framework.response import Response
 from rest_framework import status
 from django.utils.translation import ugettext as _
@@ -66,9 +67,12 @@ class TableItemsListView(BaseView):
         ).first()
         if not app:
             raise ErrorPermissions()
+        query = self.data.get("query", None)
         queryset = TableItem.objects.filter(app=app, network=network).order_by(
             "-created"
         )
+        if query:
+            queryset = queryset.filter(Q(data__icontains=query) | Q(action__icontains=query) | Q(state__icontains=query))
 
         return self.paginate(queryset)
 

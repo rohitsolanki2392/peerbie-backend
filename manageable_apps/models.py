@@ -96,6 +96,7 @@ class CustomApp(ManagementBase):
     status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.PUBLISHED.value)
 
     def save(self, *args, **kwargs):
+        user_keys = ["assignee", "assignedUser", "assigned_user", "assigneduser"]
         if self.columns:
             for column in self.columns:
                 if "uid" not in column:
@@ -106,10 +107,17 @@ class CustomApp(ManagementBase):
             for action in self.actions:
                 if "uid" not in action:
                     action["uid"] = str(uuid.uuid4())
+                for key in user_keys:
+                    if key in action:
+                        action["assigned_user"] = action[key]
         if self.states:
             for state in self.states:
                 if "uid" not in state:
                     state["uid"] = str(uuid.uuid4())
+                for key in user_keys:
+                    if key in state:
+                        state["assigned_user"] = state[key]
+
         super(CustomApp, self).save(*args, **kwargs)
         self.save_visible_users()
 

@@ -134,6 +134,8 @@ def send_notifications(content):
 
         if content.inappnotification_type.slug == BONUS_REWARD_SLUG:
             user = content.content.user
+        if content.inappnotification_type.slug == 'todo-comment':
+            user = content.user
 
         if Post.objects.filter(
                 author=user,  network=network, type=Post.Types.EVENT.value, category__slug='focus-time',

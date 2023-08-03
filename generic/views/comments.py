@@ -301,8 +301,7 @@ class CommentForUserListView(GenericForUserListView):
                 elif self.user == assignee:
                     user = todo_user
         if inappnotification_type:
-            obj.create_inappnotifications(user,
-                                          inappnotification_type=inappnotification_type)
+            obj.create_inappnotifications(user=user, inappnotification_type=inappnotification_type)
 
         if obj.mentioned_users.exists():
             inappnotification_type = InAppNotificationType.objects.get(slug='comment-mention')

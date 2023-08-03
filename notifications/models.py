@@ -646,7 +646,7 @@ class InAppNotifications(gismodels.Model):
         elif self.inappnotification_type.slug == 'member-welcome':
             body = _('%(user)s welcomed you to %(network)s') % {
                 'user': self.safe_user_name, 'network': self.content.network.formatted_name}
-        elif self.inappnotification_type.slug == 'comment-mention':
+        elif self.inappnotification_type.slug in ['comment-mention', 'todo-comment']:
             body = _('<b>%(user)s</b> mentioned about you: <b>%(comment)s</b>') % {
                 'user': self.safe_user_name, 'comment': encode_html('\n'.join(self.content.text.split('\n')[:2]))}
         elif self.inappnotification_type.slug == 'comment-reply':

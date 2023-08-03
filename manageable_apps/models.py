@@ -102,7 +102,10 @@ class CustomApp(ManagementBase):
                 if "uid" not in column:
                     column["uid"] = str(uuid.uuid4())
                 if "name" in column:
-                    column["name"] = slugify(column["name"])
+                    name = slugify(column["name"])
+                    if name in user_keys:
+                        name = "assigned_user"
+                    column["name"] = name
         if self.actions and isinstance(self.actions, list):
             for action in self.actions:
                 if "uid" not in action:

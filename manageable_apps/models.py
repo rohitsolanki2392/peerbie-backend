@@ -1,6 +1,7 @@
 import uuid
 from django.db import models
 from django.contrib.auth.models import User
+from django.template.defaultfilters import slugify
 from django.contrib.postgres.fields import ArrayField
 
 from utils.cache.mixins import CacheableMixin
@@ -9,6 +10,7 @@ from networks.models import Network, Channel
 from users.models import get_user_full_name
 from simple_history.models import HistoricalRecords
 from notifications.models import InAppNotifications
+from utils.datastructures import CustomEnum
 
 
 class ManagementBase(models.Model, CacheableMixin):
@@ -61,6 +63,11 @@ class Management(ManagementBase):
 
 
 class CustomApp(ManagementBase):
+
+    class Status(CustomEnum):
+        DRAFT = 0
+        PUBLISHED = 1
+
     assignee = models.ForeignKey(
         User,
         null=True,
@@ -85,20 +92,32 @@ class CustomApp(ManagementBase):
     history = HistoricalRecords()
     icon = models.CharField(max_length=50, null=True, blank=True)
     colour = models.CharField(max_length=50, null=True, blank=True)
+    form_title = models.CharField(max_length=150, null=True, blank=True)
+    status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.PUBLISHED.value)
 
     def save(self, *args, **kwargs):
+        user_keys = ["assignee", "assignedUser", "assigned_user", "assigneduser"]
         if self.columns:
             for column in self.columns:
                 if "uid" not in column:
                     column["uid"] = str(uuid.uuid4())
-        if self.actions:
+                if "name" in column:
+                    column["name"] = slugify(column["name"])
+        if self.actions and isinstance(self.actions, list):
             for action in self.actions:
                 if "uid" not in action:
                     action["uid"] = str(uuid.uuid4())
-        if self.states:
+                for key in user_keys:
+                    if key in action:
+                        action["assigned_user"] = action[key]
+        if self.states and isinstance(self.actions, list):
             for state in self.states:
                 if "uid" not in state:
                     state["uid"] = str(uuid.uuid4())
+                for key in user_keys:
+                    if key in state:
+                        state["assigned_user"] = state[key]
+
         super(CustomApp, self).save(*args, **kwargs)
         self.save_visible_users()
 
@@ -145,6 +164,10 @@ class CustomApp(ManagementBase):
         data["states"] = states
         return data
 
+    @property
+    def status_label(self):
+        return self.Status.to_slug(self.status)
+
 
 class TableItem(ManagementBase):
     app = models.ForeignKey(
@@ -158,6 +181,7 @@ class TableItem(ManagementBase):
     data = models.JSONField(null=False, blank=False)
     action = models.JSONField(null=True, blank=True)
     state = models.JSONField(null=True, blank=True)
+    actions = models.JSONField(null=True, blank=True)
     history = HistoricalRecords()
 
     def create_inappnotifications(self, user=None, inappnotification_type=None):
@@ -199,6 +223,22 @@ class TableItem(ManagementBase):
         from generic.models import Comment
         return Comment.for_content(self).order_by('-created')
 
+    def save(self, *args, **kwargs):
+        user_keys = ["assignee", "assignedUser", "assigned_user", "assigneduser"]
+        for key in user_keys:
+            if self.action and key in self.action:
+                self.action["assigned_user"] = self.action[key]
+            if self.state and key in self.state:
+                self.state["assigned_user"] = self.state[key]
+
+        if self.actions and isinstance(self.actions, list):
+            for action in self.actions:
+                for key in user_keys:
+                    if key in action:
+                        action["assigned_user"] = action[key]
+
+        super(TableItem, self).save(*args, **kwargs)
+
 
 class AppTemplate(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -206,3 +246,8 @@ class AppTemplate(models.Model):
         User, related_name="custom_%(class)s", on_delete=models.CASCADE
     )
     data = models.JSONField(null=True, blank=True)
+    public = models.BooleanField(default=False)
+    network = models.ForeignKey(Network, null=True, blank=True, on_delete=models.CASCADE)
+    description = models.TextField(null=True, blank=True)
+    industry = models.CharField(max_length=100, null=True, blank=True)
+    department = models.CharField(max_length=100, null=True, blank=True)

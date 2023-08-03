@@ -47,6 +47,8 @@ class AppSerializer(BaseModelSerializer):
             "icon": obj.icon,
             "assignee": self.get_assignee(obj),
             "states": obj.states,
+            "form_title": obj.form_title,
+            'status': obj.status_label,
 
         }
         return data
@@ -82,7 +84,8 @@ class TableItemSerializer(BaseModelSerializer):
             "action": obj.action,
             "new_action": True,
             "comment_count": obj.comments.count(),
-            "attachments": obj.attachments
+            "attachments": obj.attachments,
+            "actions": self.get_actions(obj),
         }
         return data
 
@@ -93,6 +96,10 @@ class TableItemSerializer(BaseModelSerializer):
     @cached
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network, user=obj.user).data
+
+    @cached
+    def get_actions(self, obj):
+        return obj.actions if obj.actions else obj.app.actions
 
     @cached
     def get_data(self, obj):

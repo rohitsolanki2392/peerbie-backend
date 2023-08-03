@@ -44,8 +44,7 @@ class DepartmentListView(BaseView):
         query = self.request.GET.get('query', None)
 
         offset = self.request.GET.get('offset', 0)
-
-        if int(offset) <= 50 and not query:
+        if int(offset) < 50 and not query:
             data  = cache.get(f"{network_uid}-departments")
             if data:
                 return Response(data)
@@ -56,7 +55,7 @@ class DepartmentListView(BaseView):
             if query:
                 queryset = queryset.filter(name__icontains=query)
             response = self.paginate(queryset)
-            if int(offset) <= 50 and not query:
+            if int(offset) < 50 and not query:
                 cache.set(f"{network_uid}-departments", response.data, None)
             return response
         except ParseError as e:

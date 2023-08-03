@@ -7,6 +7,7 @@ from rest_framework.schemas import ManualSchema
 from django.http import Http404
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
+from django.db.models import Q
 from rest_framework.response import Response
 from rest_framework import status
 from django.utils.translation import ugettext as _
@@ -19,6 +20,7 @@ from manageable_apps.forms import TableItemForm
 from manageable_apps.serializers import TableItemSerializer
 from networks.models import Network, Member
 from notifications.models import InAppNotificationType
+from utils.helpers import validate_uuid4
 
 loger = logging.getLogger("commands")
 
@@ -66,9 +68,24 @@ class TableItemsListView(BaseView):
         ).first()
         if not app:
             raise ErrorPermissions()
+        query = self.data.get("query", None)
+        action = self.data.get("action", None)
+        state = self.data.get("state", None)
+        assigned = self.data.get("assigned", None)
         queryset = TableItem.objects.filter(app=app, network=network).order_by(
             "-created"
         )
+        if query:
+            queryset = queryset.filter(Q(data__icontains=query) | Q(action__icontains=query) | Q(state__icontains=query))
+        if action and validate_uuid4(action):
+            queryset = queryset.filter(action__uid=action)
+        if state and validate_uuid4(state):
+            queryset = queryset.filter(state__uid=state)
+        if assigned:
+            if assigned == "false":
+                queryset = queryset.filter(action__assigned_user__isnull=True)
+            elif validate_uuid4(assigned):
+                queryset = queryset.filter(action__assigned_user=assigned)
 
         return self.paginate(queryset)
 

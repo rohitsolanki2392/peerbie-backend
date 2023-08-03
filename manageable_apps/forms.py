@@ -109,8 +109,8 @@ class AppForm(forms.ModelForm):
     states = JSONField(required=False)
     icon = forms.CharField(required=False)
     colour = forms.CharField(required=False)
-
-
+    form_title = forms.CharField(required=False)
+    status = forms.IntegerField(required=False)
 
     class Meta:
         model = CustomApp
@@ -210,6 +210,8 @@ class TableItemForm(forms.ModelForm):
     data = JSONField(required=True)
     action = JSONField(required=False)
     state = JSONField(required=False)
+    actions = JSONField(required=False)
+
 
     class Meta:
         model = TableItem

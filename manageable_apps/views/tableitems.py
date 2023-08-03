@@ -85,7 +85,7 @@ class TableItemsListView(BaseView):
             if assigned == "false":
                 queryset = queryset.filter(action__assigned_user__isnull=True)
             elif validate_uuid4(assigned):
-                queryset = queryset.filter(action__assigned_user__uid=assigned)
+                queryset = queryset.filter(action__assigned_user=assigned)
 
         return self.paginate(queryset)
 

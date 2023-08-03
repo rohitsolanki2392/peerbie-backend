@@ -282,32 +282,20 @@ class CommentForUserListView(GenericForUserListView):
             obj.content.delete_from_cache()
         except:
             pass
-        user = self.user
         if isinstance(obj.content, Issue):
             inappnotification_type = InAppNotificationType.objects.get(slug='issue-comment')
         elif isinstance(obj.content, Customer):
             inappnotification_type = InAppNotificationType.objects.get(slug='customer-comment')
         elif isinstance(obj.content, ToDo):
             inappnotification_type = InAppNotificationType.objects.get(slug='todo-comment')
-            todo_user = obj.content.user
-            assignee = obj.content.assignee
-            if not assignee:
-                inappnotification_type = None
-            if assignee and assignee == todo_user:
-                inappnotification_type = None
-            if assignee:
-                if self.user == todo_user:
-                    user = assignee
-                elif self.user == assignee:
-                    user = todo_user
         if inappnotification_type:
-            obj.create_inappnotifications(user=user, inappnotification_type=inappnotification_type)
+            obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)
 
         if obj.mentioned_users.exists():
             inappnotification_type = InAppNotificationType.objects.get(slug='comment-mention')
             obj.create_inappnotifications(user=self.user,
                                           inappnotification_type=inappnotification_type)
-        if obj.get_parent():
+        if obj.get_parent() and not isinstance(obj.content, ToDo):
             parent = obj.get_parent()
             parent.delete_from_cache()
             parent.modified = datetime.now()

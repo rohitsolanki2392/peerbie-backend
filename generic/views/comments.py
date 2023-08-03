@@ -286,7 +286,7 @@ class CommentForUserListView(GenericForUserListView):
             inappnotification_type = InAppNotificationType.objects.get(slug='issue-comment')
         elif isinstance(obj.content, Customer):
             inappnotification_type = InAppNotificationType.objects.get(slug='customer-comment')
-        elif isinstance(obj.content, ToDo):
+        elif isinstance(obj.content, ToDo) and "Task started" not in obj.text:
             inappnotification_type = InAppNotificationType.objects.get(slug='todo-comment')
         if inappnotification_type:
             obj.create_inappnotifications(user=self.user, inappnotification_type=inappnotification_type)

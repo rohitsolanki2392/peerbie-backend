@@ -33,6 +33,8 @@ from rest_framework import status
 from api.exceptions import ErrorPermissions, ErrorBadRequest, ErrorCredentials, \
     ErrorContentArchived, ErrorNotFound
 from api.views import BaseView
+from utils.pagination_helper import PageUtil
+from django.core.cache import cache
 
 from posts.models import Post
 from generic.models import Reminder, Section, SectionAttachments
@@ -1107,6 +1109,52 @@ class ToDoForUserListView(ToDoListView):
         # if not member:
         #     raise ErrorPermissions()
         three_months = datetime.now() - timedelta(days=90)
+        default_params = ['udid', 'app_id', 'l', 'apns', 'format', 'token', 'gcmid', 'limit', 'offset']
+        filters = any([key for key in request.GET.keys() if key not in default_params])
+        offset = int(params.get('offset', 0))
+        limit = int(params.get('limit', 10))
+        today = date.today()
+        if not filters and not offset > 20 and not limit > 10:
+            today_filters = ['assigned', 'date', 'active_filter']
+            upcoming_filters = ['assigned', 'open', 'upcoming']
+            past_filters = ['assigned', 'past']
+            completed_filters = ['assigned', 'completed', 'closed']
+            assigned_to_today_filters = ['assigned_to', 'date', 'active_filter']
+            assigned_to_upcoming_filters = ['assigned_to', 'open', 'upcoming']
+            assigned_to_past_filters = ['assigned_to', 'past']
+            assigned_to_completed_filters = ['assigned_to', 'completed', 'closed']
+            key = None
+            if all(key in params.keys() for key in today_filters) and params["date"] == str(today):
+                key = f"D:{str(today)}-N:{network.uid}-M:{self.member.uid}-TODOS"
+
+            elif all(key in params.keys() for key in upcoming_filters):
+                key = f"UPCOMING-N:{network.uid}-M:{self.member.uid}-TODOS"
+            elif all(key in params.keys() for key in past_filters):
+                key = f"PAST-N:{network.uid}-M:{self.member.uid}-TODOS"
+            elif all(key in params.keys() for key in completed_filters):
+                key = f"PAST-N:{network.uid}-M:{self.member.uid}-TODOS"
+            elif all(key in params.keys() for key in assigned_to_today_filters) and params["date"] == str(today):
+                key = f"ASSIGNED_TO_D:{str(today)}-N:{network.uid}-M:{self.member.uid}-TODOS"
+            elif all(key in params.keys() for key in assigned_to_upcoming_filters):
+                key = f"ASSIGNED_TO_UPCOMING-N:{network.uid}-M:{self.member.uid}-TODOS"
+            elif all(key in params.keys() for key in assigned_to_past_filters):
+                key = f"ASSIGNED_TO_PAST-N:{network.uid}-M:{self.member.uid}-TODOS"
+            elif all(key in params.keys() for key in assigned_to_completed_filters):
+                key = f"ASSIGNED_TO_PAST-N:{network.uid}-M:{self.member.uid}-TODOS"
+            if key:
+                post_data = cache.get(key)
+                if post_data:
+                    pager = PageUtil(request, post_data["count"])
+
+                    posts = post_data["data"][offset:limit + offset]
+                    res = {
+                        "count": post_data["count"],
+                        "next": pager.get_next_link(),
+                        "previous": pager.get_previous_link(),
+                        "objects": posts
+                    }
+                    return JsonResponse(res)
+
         if 'assigned_to' not in params:
             queryset = ToDo.objects.filter(
                 network=network, created__gte=three_months).filter(

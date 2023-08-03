@@ -103,14 +103,14 @@ class CustomApp(ManagementBase):
                     column["uid"] = str(uuid.uuid4())
                 if "name" in column:
                     column["name"] = slugify(column["name"])
-        if self.actions:
+        if self.actions and isinstance(self.actions, list):
             for action in self.actions:
                 if "uid" not in action:
                     action["uid"] = str(uuid.uuid4())
                 for key in user_keys:
                     if key in action:
                         action["assigned_user"] = action[key]
-        if self.states:
+        if self.states and isinstance(self.actions, list):
             for state in self.states:
                 if "uid" not in state:
                     state["uid"] = str(uuid.uuid4())
@@ -231,7 +231,7 @@ class TableItem(ManagementBase):
             if self.state and key in self.state:
                 self.state["assigned_user"] = self.state[key]
 
-        if self.actions:
+        if self.actions and isinstance(self.actions, list):
             for action in self.actions:
                 for key in user_keys:
                     if key in action:

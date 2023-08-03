@@ -96,7 +96,7 @@ class Command(BaseCommand):
                     "button_url": "https://mywork.peerbie.com/%s?createtask=true" % str(member.network_id)
                 }
 
-                send_onboard_activity_email(
+                send_count = send_onboard_activity_email(
                     content={
                         "subject": "Create your First Task",
                         "email": user.email,
@@ -104,6 +104,11 @@ class Command(BaseCommand):
                     },
                     email=user.email,
                 )
+
+                if send_count > 0:
+                    print(f'Mail-1 send to {user.email}')
+                    logger.debug(f'Mail-1 send to {user.email}')
+
 
             profile.last_sent_activity_mail = profile.ActivityEmailStatuses.N0_TODO_CREATED.value
             profile.save()
@@ -126,7 +131,7 @@ class Command(BaseCommand):
                     "button_url": member["network__share_url"]
                 }
 
-                send_onboard_activity_email(
+                send_count = send_onboard_activity_email(
                     content={
                         "subject": "Create your First Task",
                         "email": user.email,
@@ -135,12 +140,19 @@ class Command(BaseCommand):
                     email=user.email,
                 )
 
+                if send_count > 0:
+                    print(f'Mail-2 send to {user.email}')
+                    logger.debug(f'Mail-2 send to {user.email}')
+
             profile.last_sent_activity_mail = profile.ActivityEmailStatuses.NO_INVITE.value
             profile.save()
 
     def handle(self, *args, **kwargs):
         """Handle that runs management command."""
         logger = logging.getLogger('main')
+        start_time = datetime.now()
+        print(f'Promo Emails Sending Started on {start_time}')
+        self.send_onboard_emails()
         actions = 'Promo Emails Sending Started {0}'.format(datetime.now().strftime("%d %B %Y, %H:%M:%S %p"))
         print('Promo Emails Sending Started')
         logger.debug('Promo Emails Sending Started')
@@ -228,6 +240,8 @@ class Command(BaseCommand):
             user.profile.send_promotion_email(5)
 
         print('Promo Emails Sending Complete')
+        end_time = datetime.now()
+        print(f'Promo Emails Sending Completed on {end_time}')
         actions += '\nPromo Emails Sending Complete'
         logger.debug('Promo Emails Sending Complete')
         send_mail(
@@ -237,4 +251,4 @@ class Command(BaseCommand):
             ['sudheerkdty@gmail.com'],
             fail_silently=True,
         )
-        self.send_onboard_emails()
+        # self.send_onboard_emails()

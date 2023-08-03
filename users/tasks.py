@@ -263,7 +263,8 @@ def send_onboard_activity_email(content, email):
     # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
     msg = EmailMessage(subject, message, to=[email], from_email=from_email)
     msg.content_subtype = 'html'
-    msg.send()
+    send_count = msg.send()
+    return send_count
 
 
 @task

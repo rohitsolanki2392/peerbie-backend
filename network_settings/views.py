@@ -42,11 +42,17 @@ class DepartmentListView(BaseView):
 
     def get(self, request, network_uid):
         query = self.request.GET.get('query', None)
+        lang = self.request.GET.get('l', "en-IN")
+
+        if 'tr' in lang:
+            lang = "tr"
+        else:
+            lang = "en"
 
         offset = self.request.GET.get('offset', 0)
-
-        if int(offset) <= 50 and not query:
-            data  = cache.get(f"{network_uid}-departments")
+        limit = self.request.GET.get('limit', 50)
+        if int(offset) < 50 and not query and limit == 50:
+            data  = cache.get(f"{network_uid}-departments-{lang}")
             if data:
                 return Response(data)
         try:
@@ -56,8 +62,8 @@ class DepartmentListView(BaseView):
             if query:
                 queryset = queryset.filter(name__icontains=query)
             response = self.paginate(queryset)
-            if int(offset) <= 50 and not query:
-                cache.set(f"{network_uid}-departments", response.data, None)
+            if int(offset) < 50 and not query and limit == 50:
+                cache.set(f"{network_uid}-departments-{lang}", response.data, None)
             return response
         except ParseError as e:
             raise ErrorBadRequest(e.message)
@@ -76,7 +82,8 @@ class DepartmentListView(BaseView):
             # department.network_type = network.get_network_type
             department.save()
             network.department.add(department)
-            cache.delete(f"{network_uid}-departments")
+            for lang in ["tr", "en"]:
+                cache.delete(f"{network_uid}-departments-{lang}")
 
             return Response(DepartmentSerializer(instance=department).data, status=status.HTTP_201_CREATED)
         else:
@@ -190,5 +197,6 @@ class NetworkDepartmentDetailView(BaseView):
         if department in network.department.all():
             network.department.remove(department)
         network.delete_from_cache()
-        cache.delete(f"{network_uid}-departments")
+        for lang in ["tr", "en"]:
+            cache.delete(f"{network_uid}-departments-{lang}")
         return Response(status=status.HTTP_204_NO_CONTENT)

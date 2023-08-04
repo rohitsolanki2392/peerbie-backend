@@ -158,7 +158,7 @@ def send_welcome_email(user, network, password, country, lang=None):
         'ios_link': network.ios_app_url if network else 'https://mywork.peerbie.com',
         'username': user.username,
         'password': password,
-        'message_intro': _("Thanks for registering with %(network)s.") % {'network': network.name},
+        'message_intro': _("Thanks for registering with %(network)s.") % {'network': network.name if network else "PeerBie"},
         'message_text': _("In order to get the most out of your app, be sure to download it and sign in.") +
                         _("Android and IOS store links."),
         'password_text_message': _("In order to sign in to your app, use the following."),

@@ -586,7 +586,7 @@ def get_privacy_filtered_member(content, archived=False):
         # # print(network)
         # queryset = Member.objects.filter(network=network, state=Member.States.Active.value)
         queryset = Member.objects.filter(network=network)
-        if content.channel:
+        if content.channel_id and Channel.objects.filter(uid=content.channel_id).exists():
             channel_member_uids = ChannelMember.objects.filter(
                 channel=content.channel).values_list('member_id', flat=True)
             queryset = queryset.filter(uid__in=channel_member_uids)
@@ -676,6 +676,3 @@ def update_visible_users_with_member_creation(member_uid, channel_uid):
 
 def get_datetime_from_ts(ts):
     return datetime.utcfromtimestamp(ts).strftime('%Y-%m-%d %H:%M:%S+0000')
-
-
-

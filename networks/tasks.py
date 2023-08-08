@@ -931,7 +931,7 @@ def refresh_project_feed_cache(network_id, member_id):
     if archived_projects_count:
         print(f"Cache archived projects for member {member.user.first_name}. Post count : {archived_projects_count}")
         queryset = archived_projects.select_related('network', 'channel')
-        queryset = queryset.annotate_for_user(member.user).order_by('-modified').distinct()
+        queryset = queryset.annotate_for_user(member.user).order_by('-created').distinct()
         queryset = queryset[:20]
 
         serialized_projects = ProjectSerializer(queryset, many=True, user=member.user, member=member,
@@ -944,7 +944,7 @@ def refresh_project_feed_cache(network_id, member_id):
     if projects_count:
         print(f"Cache archived projects for member {member.user.first_name}. Project count : {projects_count}")
         queryset = projects.select_related('network', 'channel')
-        queryset = queryset.annotate_for_user(member.user).order_by('-modified').distinct()
+        queryset = queryset.annotate_for_user(member.user).order_by('-created').distinct()
         queryset = queryset[:20]
 
         serialized_projects = ProjectSerializer(queryset, many=True, user=member.user, member=member,

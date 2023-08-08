@@ -2494,8 +2494,8 @@ def update_socket_todo_delete(sender, instance, **kwargs):
 
     update_todo_report_and_counts(sender, instance, **kwargs)
     update_todo_cache.delay(str(instance.uid))
-    if instance.project:
-        update_project_cache((str(instance.project.uid)))
+    if instance.project_id and Project.objects.filter(uid=instance.project_id).exists():
+        update_project_cache((str(instance.project_id)))
 
 
 post_save.connect(update_todo_socket, sender=ToDo, dispatch_uid='update__todo_socket_io')

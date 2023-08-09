@@ -57,6 +57,8 @@ class TableItemsListView(BaseView):
 
     serializer_class = TableItemSerializer
 
+    http_method_names = ['get', 'post']
+
     def get(self, request, network_uid, app_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
@@ -120,6 +122,8 @@ class TableItemsListView(BaseView):
 
 class TableItemDetailView(TableItemsListView):
     serializer_class = TableItemSerializer
+
+    http_method_names = ['get', 'put', 'delete']
 
     def get(self, request, network_uid, item_uid):
 

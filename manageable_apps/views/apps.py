@@ -89,6 +89,8 @@ class AppsListView(BaseView):
 
     serializer_class = AppSerializer
 
+    http_method_names = ['get', 'post']
+
     def get(self, request, network_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
@@ -127,6 +129,7 @@ class AppsListView(BaseView):
 
 
 class AppDetailView(AppsListView):
+    http_method_names = ['get', 'put', 'delete']
 
     def get(self, request, network_uid, app_uid):
 
@@ -190,6 +193,8 @@ class AppDetailView(AppsListView):
 
 class AppTemplateView(BaseView):
 
+    http_method_names = ['put']
+
     def put(self, request, app_uid):
         if not self.user.is_authenticated:
             raise ErrorPermissions()
@@ -209,6 +214,8 @@ class AppTemplateView(BaseView):
 
 
 class AppStatusView(BaseView):
+
+    http_method_names = ['put']
 
     def put(self, request, network_uid, app_uid):
         if not self.user.is_authenticated:
@@ -237,6 +244,8 @@ class AppStatusView(BaseView):
 
 class AppStatesView(BaseView):
 
+    http_method_names = ['get']
+
     def get(self, request, network_uid, app_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
@@ -254,6 +263,8 @@ class AppStatesView(BaseView):
 
 
 class AppActionsView(BaseView):
+
+    http_method_names = ['get']
 
     def get(self, request, network_uid, app_uid):
 

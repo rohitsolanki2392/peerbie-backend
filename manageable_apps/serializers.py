@@ -1,6 +1,7 @@
 from utils.cache.utils import cached
 from api.serializers import BaseModelSerializer
 from users.serializers import UserSerializer
+from users.models import Profile
 
 
 class ManagementSerializer(BaseModelSerializer):
@@ -86,6 +87,7 @@ class TableItemSerializer(BaseModelSerializer):
             "comment_count": obj.comments.count(),
             "attachments": obj.attachments,
             "actions": self.get_actions(obj),
+            "assigned_user": self.get_assigned_user(obj)
         }
         return data
 
@@ -109,6 +111,14 @@ class TableItemSerializer(BaseModelSerializer):
                 item["value"] = obj.data.get(item["name"])
                 data.append(item)
         return data
+
+    @cached
+    def get_assigned_user(self, obj):
+        assigned_user = obj.data.get("assigned_user")
+        if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
+            user = Profile.objects.get(uid=assigned_user).user
+            return UserSerializer(obj.user, network=self.network, user=obj.user).data
+        return {}
 
 
 class TemplateSerializer(BaseModelSerializer):

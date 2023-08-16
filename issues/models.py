@@ -1402,6 +1402,9 @@ class ToDo(models.Model, CacheableMixin):
             if 'time_zone' in settings and Timezone.objects.filter(name=settings['time_zone']).first():
                 tz_info = Timezone.objects.filter(name=settings['time_zone']).first()
                 one_off = datetime.now(tz_info.as_pytz_timezone)
+            elif self.network.timezone and Timezone.objects.filter(name=self.network.timezone).first():
+                tz_info = Timezone.objects.filter(name=self.network.timezone).first()
+                one_off = datetime.now(tz_info.as_pytz_timezone)
             else:
                 one_off = datetime.now()
             hour = minute = 0

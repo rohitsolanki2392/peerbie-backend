@@ -40,14 +40,14 @@ class AppSerializer(BaseModelSerializer):
             "title": obj.title,
             "description": obj.description,
             "columns": obj.columns,
-            "actions": obj.actions,
+            "actions": obj.get_actions,
             "created": obj.created,
             "colour": obj.colour,
             'custom_privacy': obj.formatted_custom_privacy,
             'content_privacy': obj.content_privacy,
             "icon": obj.icon,
             "assignee": self.get_assignee(obj),
-            "states": obj.states,
+            "states": obj.get_states,
             "form_title": obj.form_title,
             'status': obj.status_label,
 
@@ -67,6 +67,26 @@ class AppSerializer(BaseModelSerializer):
         if obj.assignee:
             return UserSerializer(obj.assignee, network=self.network, user=obj.user).data
         return {}
+
+    @cached
+    def get_states(self, obj):
+        for state in obj.states:
+            if "assigned_user" in state:
+                assigned_user = state["assigned_user"]
+                if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
+                    user = Profile.objects.get(uid=assigned_user).user
+                    state["assigned_user"] = UserSerializer(user, network=self.network, user=obj.user).data
+        return obj.states
+
+    @cached
+    def get_actions(self, obj):
+        for state in obj.actions:
+            if "assigned_user" in state:
+                assigned_user = state["assigned_user"]
+                if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
+                    user = Profile.objects.get(uid=assigned_user).user
+                    state["assigned_user"] = UserSerializer(user, network=self.network, user=obj.user).data
+        return obj.actions
 
 
 class TableItemSerializer(BaseModelSerializer):
@@ -117,7 +137,7 @@ class TableItemSerializer(BaseModelSerializer):
         assigned_user = obj.data.get("assigned_user")
         if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
             user = Profile.objects.get(uid=assigned_user).user
-            return UserSerializer(obj.user, network=self.network, user=obj.user).data
+            return UserSerializer(user, network=self.network, user=obj.user).data
         return {}
 
 

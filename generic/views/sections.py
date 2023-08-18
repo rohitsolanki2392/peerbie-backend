@@ -18,6 +18,7 @@ from ..serializers import SectionSerializer
 from networks.models import Network, Member
 from issues.models import ToDo, Project
 from folders.models import ToDoList
+from networks.tasks import update_project_cache
 
 
 class SectionsListView(BaseView):
@@ -261,6 +262,7 @@ class SectionDetailView(BaseView):
             for sa in SectionAttachments.objects.filter(section=section):
                 if sa.project:
                     sa.project.delete()
+                    update_project_cache.delay(str(sa.project.uid))
                 if sa.todolist:
                     sa.todolist.delete()
                 if sa.todo:
@@ -426,5 +428,3 @@ class SectionAttachmentsReorderView(BaseView):
         target_task.order = replace_order
         target_task.save()
         return Response(status=status.HTTP_200_OK)
-
-

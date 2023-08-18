@@ -33,6 +33,7 @@ from issues.views.todos import ToDoListView
 from django.core.cache import cache
 from utils.pagination_helper import PageUtil
 from django.http import JsonResponse
+from networks.tasks import update_project_cache
 
 
 class ArchivedProjectsListView(BaseView):
@@ -368,6 +369,7 @@ class ProjectDetailView(BaseView):
             raise ErrorBadRequest()
         Issue.objects.filter(project=project, network=network).delete()
         project.delete()
+        update_project_cache.delay(str(project.uid))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -803,4 +805,3 @@ class ProjectsBaseListView(BaseView):
             return Response([{"id": project.uid, "name": project.name} for project in queryset], status=status.HTTP_200_OK)
 
         return Response({}, status=status.HTTP_200_OK)
-

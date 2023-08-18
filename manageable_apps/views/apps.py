@@ -232,10 +232,10 @@ class AppStatusView(BaseView):
             raise ErrorPermissions()
         if app.user != self.user:
             raise ErrorPermissions()
-        status = self.data.get('status')
-        if status not in CustomApp.Status.as_slugs():
+        app_status = self.data.get('status')
+        if app_status not in CustomApp.Status.as_slugs():
             raise ErrorBadRequest("invalid status")
-        app.staus = CustomApp.Status.from_slug(status)
+        app.status = CustomApp.Status.from_slug(app_status)
         app.save()
         app.delete_from_cache()
         serializer = AppSerializer(app)

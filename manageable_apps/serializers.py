@@ -2,6 +2,7 @@ from utils.cache.utils import cached
 from api.serializers import BaseModelSerializer
 from users.serializers import UserSerializer
 from users.models import Profile
+from uploads.models import Upload
 
 
 class ManagementSerializer(BaseModelSerializer):
@@ -130,6 +131,11 @@ class TableItemSerializer(BaseModelSerializer):
             if "name" in item and isinstance(obj.data, dict):
                 item["value"] = obj.data.get(item["name"])
                 data.append(item)
+                if item["name"] == "attachment" and item["type"] == "attachment":
+                    upload = Upload.objects.get(uid=obj.data.get(item["name"]))
+                    item["value"] =  upload.serialized_data
+                    attachment = obj.data.get(item["name"])
+
         return data
 
     @cached

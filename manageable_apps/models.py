@@ -220,7 +220,7 @@ class TableItem(ManagementBase):
                     upload = Upload.objects.get(uid=self.data[item])
                     return upload.serialized_data
                 elif field["name"] == "attachment" and field["type"] == "attachment":
-                    upload = Upload.objects.get(uid=self.data[item])
+                    upload = Upload.objects.get(uid=self.data["attachment"])
                     return upload.serialized_data
         return {}
 

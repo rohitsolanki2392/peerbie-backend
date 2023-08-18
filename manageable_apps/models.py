@@ -219,6 +219,9 @@ class TableItem(ManagementBase):
                 if field["name"] == item and field["type"] == "FileField":
                     upload = Upload.objects.get(uid=self.data[item])
                     return upload.serialized_data
+                elif field["name"] == item and field["type"] == "attachment":
+                    upload = Upload.objects.get(uid=self.data[item])
+                    return upload.serialized_data
         return {}
 
     @property

@@ -71,22 +71,24 @@ class AppSerializer(BaseModelSerializer):
 
     @cached
     def get_states(self, obj):
-        for state in obj.states:
-            if "assigned_user" in state and isinstance(state['assigned_user'], str):
-                assigned_user = state["assigned_user"]
-                if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
-                    user = Profile.objects.get(uid=assigned_user).user
-                    state["assigned_user"] = UserSerializer(user, network=self.network, user=obj.user).data
+        if obj.states:
+            for state in obj.states:
+                if "assigned_user" in state and isinstance(state['assigned_user'], str):
+                    assigned_user = state["assigned_user"]
+                    if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
+                        user = Profile.objects.get(uid=assigned_user).user
+                        state["assigned_user"] = UserSerializer(user, network=self.network, user=obj.user).data
         return obj.states
 
     @cached
     def get_actions(self, obj):
-        for state in obj.actions:
-            if "assigned_user" in state and isinstance(state['assigned_user'], str):
-                assigned_user = state["assigned_user"]
-                if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
-                    user = Profile.objects.get(uid=assigned_user).user
-                    state["assigned_user"] = UserSerializer(user, network=self.network, user=obj.user).data
+        if obj.actions:
+            for state in obj.actions:
+                if "assigned_user" in state and isinstance(state['assigned_user'], str):
+                    assigned_user = state["assigned_user"]
+                    if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
+                        user = Profile.objects.get(uid=assigned_user).user
+                        state["assigned_user"] = UserSerializer(user, network=self.network, user=obj.user).data
         return obj.actions
 
 

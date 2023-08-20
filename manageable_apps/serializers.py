@@ -133,10 +133,10 @@ class TableItemSerializer(BaseModelSerializer):
             if "name" in item and isinstance(obj.data, dict):
                 item["value"] = obj.data.get(item["name"])
                 data.append(item)
-                if item["name"] == "attachment" and item["type"] == "attachment":
-                    upload = Upload.objects.get(uid=obj.data.get(item["name"]))
-                    item["value"] =  upload.serialized_data
-                    attachment = obj.data.get(item["name"])
+                if item["name"] == "attachment" and item["type"] == "attachment" and item["name"]:
+                    upload = Upload.objects.filter(uid=obj.data.get(item["name"])).first()
+                    if upload:
+                        item["value"] =  upload.serialized_data
 
         return data
 

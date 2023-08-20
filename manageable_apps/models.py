@@ -220,8 +220,9 @@ class TableItem(ManagementBase):
                     upload = Upload.objects.get(uid=self.data[item])
                     return upload.serialized_data
                 elif field["name"] == "attachment" and field["type"] == "attachment" and self.data["attachment"]:
-                    upload = Upload.objects.get(uid=self.data["attachment"])
-                    return upload.serialized_data
+                    upload = Upload.objects.filter(uid=self.data["attachment"]).first()
+                    if upload:
+                        return upload.serialized_data
         return {}
 
     @property

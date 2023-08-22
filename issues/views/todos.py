@@ -209,10 +209,13 @@ class ToDoListView(BaseView):
         #     collection_post=True, category=Category.objects.get(slug='status'),
         #     uid__in=todo_uids).first()
         # folder_contents = FolderContents.objects.filter(folder=todolist)
-        # params = self.request.GET
+        params = self.request.GET
         # filtered = any([i for i in params if i in filter_keys])
         # if post and not filtered:
         #     return self.paginate(queryset, post)
+        if 'open' in params:
+            queryset = queryset.order_by("-status")
+
 
         return self.paginate(queryset)
 

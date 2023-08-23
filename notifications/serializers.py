@@ -12,7 +12,6 @@ class UserNotificationSerializer(BaseModelSerializer):
     def get_muted_user(self, obj):
         return get_user_full_name(obj.muted_user) if obj.muted_user else None
 
-    @cached(timeout=600)
     def _summarized(self, obj):
         data = {
             'uid': obj.uid,
@@ -26,7 +25,6 @@ class UserNotificationSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=600)
     def _simplified(self, obj):
         return self._summarized(obj)
 

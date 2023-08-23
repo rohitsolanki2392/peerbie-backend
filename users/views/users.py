@@ -674,7 +674,7 @@ class UserMuteDetailView(BaseView):
             mute.notification_type = UserNotification.NotificationType.from_slug(notification_type)
         notification_method = data.get('notification_method')
         if notification_method:
-            mute.notification_method = UserNotification.NotificationMethod.from_slug(notification_method)
+            mute.notification_method = [meth.strip() for meth in notification_method.split(',')]
 
         mute.mute_from = datetime.utcnow()
         mute.save()

@@ -211,10 +211,13 @@ class ToDoListView(BaseView):
         #     collection_post=True, category=Category.objects.get(slug='status'),
         #     uid__in=todo_uids).first()
         # folder_contents = FolderContents.objects.filter(folder=todolist)
-        # params = self.request.GET
+        params = self.request.GET
         # filtered = any([i for i in params if i in filter_keys])
         # if post and not filtered:
         #     return self.paginate(queryset, post)
+        if 'open' in params:
+            queryset = queryset.order_by("-status")
+
 
         return self.paginate(queryset)
 
@@ -1188,6 +1191,8 @@ class ToDoForUserListView(ToDoListView):
             # if 'date' in params:
             #     queryset = queryset.order_by('status', 'estimated_time', 'one_off', 'repeat_cycle', 'folder')
         queryset = queryset.order_by('start_time', 'to_time')
+        if 'open' in params:
+            queryset = queryset.order_by("-status")
 
         queryset = queryset.annotate_for_user(user)
         return self.paginate(queryset)

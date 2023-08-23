@@ -23,6 +23,7 @@ from devices.models import OnDemandNotification, Device, Record
 from posts.models import Post
 from relationships.models import Relationship
 from networks.models import Network, Member, ChannelMember
+from issues.models import ToDo
 from notifications.models import InAppNotificationType, UserNotification,\
     UserContentNotification, UserNetworkNotificationSetting, InAppNotifications, UsersInAppNotification
 
@@ -135,7 +136,22 @@ def send_notifications(content):
         if content.inappnotification_type.slug == BONUS_REWARD_SLUG:
             user = content.content.user
         if content.inappnotification_type.slug == 'todo-comment':
-            user = content.user
+            if not hasattr(content.content, 'content') and isinstance(content.content.content, ToDo):
+                return
+            todo = content.content.content
+
+            todo_user = todo.user
+            assignee = todo.assignee
+            if not assignee:
+                return
+            if assignee and assignee == todo_user:
+                return
+            if assignee:
+                if content.user == todo_user:
+                    user = assignee
+                elif content.user == assignee:
+                    user = todo_user
+
 
         if Post.objects.filter(
                 author=user,  network=network, type=Post.Types.EVENT.value, category__slug='focus-time',

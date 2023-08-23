@@ -678,7 +678,6 @@ class UserMuteDetailView(BaseView):
 
         mute.mute_from = datetime.utcnow()
         mute.save()
-        mute.delete_from_cache()
         mute = UserNotification.objects.get(uid=mute_uid)
 
         serializer = UserNotificationSerializer(instance=mute, network=self.network, user=self.user)

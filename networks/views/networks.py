@@ -53,7 +53,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from users.models import get_user_full_name, ActivityLog
-from notifications.models import InAppNotificationType, UserNetworkNotificationSetting, InAppNotifications
+from notifications.models import InAppNotificationType, UserNetworkNotificationSetting, InAppNotifications, UserNotification
 
 from posts.models import Post, Category
 from ..models import Network, Member, ChannelMember, Channel, UserActivityLog
@@ -556,6 +556,8 @@ class NetworkDetailView(BaseView):
                     'favorite_id': member.folder_id,
                     'activity_notification_count': member.activity_notification_count,
                     'privacy_settings': member.privacy_settings,
+                    "muted": UserNotification.objects.filter(user=member.user, network=member.network).first().uid
+                    if UserNotification.objects.filter(user=member.user, network=member.network).exists() else None,
                     'manager': {"uid": member.manager_id, "user_id": member.manager.user_id} if member.manager_id else {},
                 }
 

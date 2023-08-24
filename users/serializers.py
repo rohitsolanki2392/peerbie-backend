@@ -188,7 +188,7 @@ class ProfileSerializer(BaseModelSerializer):
             return obj.user.messages.count()
 
     def get_muted(self, obj):
-        mute = UserNotification.objects.filter(user=obj, network=self.network).first()
+        mute = UserNotification.objects.filter(user=obj.user, network=self.network).first()
         if mute:
             return mute.uid
 

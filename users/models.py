@@ -1077,6 +1077,7 @@ class EmailValidation(models.Model):
 def create_profile(sender, instance, created, raw, **kwargs):
     """Fleshes out the profile for the newly created user"""
     from users.tasks import create_user_identity_in_mongo
+    from notifications.models import UserNotification
 
     if created:
         if ContactInformation.objects.filter(
@@ -1109,6 +1110,11 @@ def create_profile(sender, instance, created, raw, **kwargs):
 
         profile = Profile(user=instance, contact=contact)
         profile.save()
+        mute = UserNotification(user=instance,
+                                notification_type=UserNotification.NotificationType.ALL.value,
+                                notification_method=["phone", "email"])
+        mute.save()
+
         if EmailValidation.objects.filter(email=instance.username, email_verified=True).exists():
             profile.email_verified = True
             profile.save()

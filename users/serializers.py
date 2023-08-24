@@ -14,6 +14,7 @@ from geo.serializers import AddressSerializer, CountrySerializer
 from uploads.serializers import UploadSerializer
 from utils.cache.utils import cached
 from api.serializers import BaseModelSerializer
+from notifications.models import UserNotification
 
 
 class AuthTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -187,7 +188,9 @@ class ProfileSerializer(BaseModelSerializer):
             return obj.user.messages.count()
 
     def get_muted(self, obj):
-        return obj.user.user_notification.first().uid if obj.user.user_notification.exists() else None
+        mute = UserNotification.objects.filter(user=obj, network=self.network).first()
+        if mute:
+            return mute.uid
 
     def get_membership(self, obj):
         data = {}

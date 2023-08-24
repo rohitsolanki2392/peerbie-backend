@@ -46,7 +46,7 @@ from uploads.serializers import UploadSerializer
 
 # from users.models import Profile
 from users.tasks import create_user_identity_in_mongo, delete_user_info_from_mongo
-from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting
+from notifications.models import InAppNotifications, InAppNotificationType, UserNetworkNotificationSetting, UserNotification
 #     UserContentNotification, UserNetworkNotificationSetting
 # from search.utils.postgresql import generate_tsquery
 # from geo.models import Postcode
@@ -1081,7 +1081,14 @@ class Member(models.Model, CacheableMixin):
         msg.save()
 
     def save(self, *args, **kwargs):
+
         super(Member, self).save(*args, **kwargs)
+        mute = UserNotification.objects.filter(user=self.user, network=self.network).order_by("-created").first()
+        if not mute:
+            mute = UserNotification.objects.get_or_create(
+                user=self.user, network=self.network, notification_type=UserNotification.NotificationType.ALL.value,
+                notification_method = ["phone", "email"])
+
         create_user_identity_in_mongo.delay(self.user_id, insert=False)
 
     @property

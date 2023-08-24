@@ -31,6 +31,8 @@ from utils.views.branchio import generate_branch_io_share_url
 from issues.models import ToDo
 from generic.models import Section, SectionAttachments
 from users.models import Profile
+from networks.serializers import MemberBaseSerializer
+
 
 loger = logging.getLogger('commands')
 
@@ -834,3 +836,23 @@ class ToDoListBaseListView(BaseView):
                                 status=status.HTTP_200_OK)
 
         return Response({}, status=status.HTTP_200_OK)
+
+
+class ToDoListMembersListView(ToDoListDetailView):
+
+    serializer_class = MemberBaseSerializer
+
+    def get(self, request, todolist_uid):
+        todo_lists = ToDoList.objects.select_related('user', 'user__profile', 'user__profile__image')
+
+        todolist = get_object_or_404(todo_lists, pk=todolist_uid)
+        if not self.check_todolist_credentials(todolist):
+            raise ErrorCredentials()
+
+        queryset = todo_lists.filter(uid=todolist_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
+        todolist = queryset.first()
+        if not todolist:
+            raise ErrorPermissions()
+        queryset = Member.objects.filter(user__in=todolist.visible_users.all(), network=todolist.network)
+
+        return self.paginate(queryset)

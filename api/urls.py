@@ -22,7 +22,7 @@ from generic.views.sections import SectionsListView, SectionDetailView,\
 from generic.views.comments import ViewForCommentListView, CommentChildrenListView
 # from users.views.contacts import ContactsDetailView
 from utils.views.zoom_helper import ZoomOauthView, ZoomTokenRefreshView, ZoomEventView
-from folders.views.todolists import ToDoListDetailView, SectionToDoListView
+from folders.views.todolists import ToDoListDetailView, SectionToDoListView, ToDoListMembersListView
 from issues.views.todos import ToDoListView, SectionToDosListView
 from users.views.users import AuthTokenObtainPairView, AuthTokenRefreshView, PeerPasswordResetView, \
     set_password_custom, PeerBiePasswordResetConfirmView, PeerBieEmailConfirmView
@@ -79,6 +79,8 @@ urlpatterns = [
     path('members/<uuid:content_pk>/welcome/', WelcomeForMemberListView.as_view(), name='member-welcome-root'),
 
     path('todolists/<uuid:todolist_uid>/', ToDoListDetailView.as_view(), name='todolist-detail'),
+    path('todolists/<uuid:todolist_uid>/members/', ToDoListMembersListView.as_view(), name='todolist-member-list'),
+
     path('todolists/<uuid:todolist_uid>/todos/', ToDoListView.as_view(), name='todolist-todos'),
     path('todolists/<uuid:todolist_uid>/todo_count_dates/', ToDoCountForDatesView.as_view(),
          name='network-todo-count'),

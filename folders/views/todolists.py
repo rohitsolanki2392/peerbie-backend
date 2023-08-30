@@ -455,6 +455,29 @@ class ToDoListDetailView(ToDoListListView):
         data = ToDoListSerializer(instance=todolist, user=self.user, network=todolist.network).data
         data['active_members'] = todolist.active_members
         data['total_members'] = todolist.total_members
+
+        todos = todolist.todos
+        open_todos = todos.filter(status=ToDo.Status.OPEN.value).count()
+
+        if todolist.repeat_cycle == ToDoList.RepeatCycles.DAILY.value and todolist.get_last_post_created:
+            closed_todos = todos.filter(
+                status=ToDo.Status.CLOSED.value, closed_date__date=todolist.get_last_post_created.date()).count()
+        elif todolist.repeat_cycle == ToDoList.RepeatCycles.WEEKLY.value and todolist.get_last_post_created:
+            end = todolist.get_last_post_created + timedelta(days=5)
+            closed_todos = todos.filter(
+                status=ToDo.Status.CLOSED.value,
+                closed_date__date__range=[todolist.get_last_post_created.date(), end.date()]).count()
+        elif todolist.repeat_cycle == ToDoList.RepeatCycles.MONTHLY.value and todolist.get_last_post_created:
+            end = todolist.get_last_post_created + timedelta(days=30)
+            closed_todos = todos.filter(
+                status=ToDo.Status.CLOSED.value,
+                closed_date__date__range=[todolist.get_last_post_created.date(), end.date()]).count()
+        else:
+            closed_todos = todos.filter(status=ToDo.Status.CLOSED.value).count()
+        data['open_todos'] = open_todos
+        data['closed_todos'] = closed_todos
+        data['total_count'] = closed_todos + open_todos
+
         return Response(data, status=status.HTTP_200_OK)
 
     def put(self, request, todolist_uid):
@@ -856,3 +879,5 @@ class ToDoListMembersListView(ToDoListDetailView):
         queryset = Member.objects.filter(user__in=todolist.visible_users.all(), network=todolist.network)
 
         return self.paginate(queryset)
+
+        return Response({}, status=status.HTTP_200_OK)

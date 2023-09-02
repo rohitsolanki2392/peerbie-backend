@@ -3,6 +3,7 @@ from api.serializers import BaseModelSerializer
 from users.serializers import UserSerializer
 from users.models import Profile
 from uploads.models import Upload
+from utils.helpers import validate_uuid4
 
 
 class ManagementSerializer(BaseModelSerializer):
@@ -75,7 +76,7 @@ class AppSerializer(BaseModelSerializer):
             for state in obj.states:
                 if "assigned_user" in state and isinstance(state['assigned_user'], str):
                     assigned_user = state["assigned_user"]
-                    if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
+                    if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
                         user = Profile.objects.get(uid=assigned_user).user
                         state["assigned_user"] = UserSerializer(user, network=self.network, user=obj.user).data
         return obj.states
@@ -86,7 +87,7 @@ class AppSerializer(BaseModelSerializer):
             for state in obj.actions:
                 if "assigned_user" in state and isinstance(state['assigned_user'], str):
                     assigned_user = state["assigned_user"]
-                    if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
+                    if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
                         user = Profile.objects.get(uid=assigned_user).user
                         state["assigned_user"] = UserSerializer(user, network=self.network, user=obj.user).data
         return obj.actions
@@ -143,7 +144,7 @@ class TableItemSerializer(BaseModelSerializer):
     @cached
     def get_assigned_user(self, obj):
         assigned_user = obj.data.get("assigned_user")
-        if assigned_user and Profile.objects.filter(uid=assigned_user).exists():
+        if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
             user = Profile.objects.get(uid=assigned_user).user
             return UserSerializer(user, network=self.network, user=obj.user).data
         return {}

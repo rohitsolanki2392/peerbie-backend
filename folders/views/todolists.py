@@ -3,7 +3,7 @@ import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
 # import ast
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from itertools import chain
 from django.utils.translation import ugettext as _
 from django.conf import settings
@@ -876,7 +876,9 @@ class ToDoListMembersTasksView(ToDoListDetailView):
             network=todolist.network)
 
         tasks_uids = []
+        today = date.today()
         for item in activities:
-            tasks_uids.append(ToDo.objects.filter(user=item.member.user, folder=todolist).order_by('-modified').first().uid)
+            tasks_uids.append(ToDo.objects.filter(user=item.member.user, folder=todolist).filter(
+                Q(in_progress_date__date=today)| Q(closed_date__date=today) | Q(created_date__date=today)).order_by('-modified').first().uid)
         queryset = ToDo.objects.filter(uid__in=tasks_uids)
         return self.paginate(queryset)

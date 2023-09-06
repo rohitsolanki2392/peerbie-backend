@@ -178,5 +178,6 @@ class ToDoListSerializer(BaseModelSerializer):
                 'follow': obj.follow,
                 'visible': obj.visible,
                 'post_uid': obj.post_uid,
-                'status_post': obj.status_post
+                'status_post': obj.status_post,
+                'members_count': obj.visible_users.all().count()
                 }

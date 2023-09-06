@@ -120,6 +120,7 @@ class ProfileSerializer(BaseModelSerializer):
             'availability_status': obj.availability_status,
             'timezone': obj.timezone,
             'email_verified': obj.email_verified,
+            'is_admin': obj.user.network_admin.all().exists(),
         }
         membership = self.get_membership(obj)
         if membership:

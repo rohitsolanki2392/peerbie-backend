@@ -172,7 +172,6 @@ class ToDoListView(BaseView):
         todolist = get_object_or_404(todolists, pk=todolist_uid)
         network = todolist.network_id
 
-        # todo_uids = FolderContents.objects.filter(folder=todolist).values_list('content_uid', flat=True)
         if network:
             if self.member:
                 member = self.member
@@ -186,17 +185,9 @@ class ToDoListView(BaseView):
             queryset = ToDo.objects.filter(
                 folder=todolist, created__gte=three_months, network_id=network, visible_users__id=self.user.id)
 
-            # author_todos = queryset.filter(user=self.user)
-
             projects = Project.active_objects.filter(
                 network__pk=network, visible_users__id=self.user.id)
-            #  | Project.active_objects.filter(
-            # network=network, visible_users__id=self.user.id)
-
             queryset = queryset.filter(Q(project__isnull=True) | Q(project__in=projects) | Q(user=self.user))
-
-            # if author_todos.exists():
-            # queryset = author_todos | queryset.exclude(user=self.user)
         else:
             queryset = ToDo.objects.filter(folder=todolist, visible_users__id=self.user.id)
 
@@ -206,19 +197,12 @@ class ToDoListView(BaseView):
 
         queryset = queryset.annotate_for_user(self.user)
 
-        # post = Post.objects.filter(
-        #     author=todolist.user,
-        #     collection_post=True, category=Category.objects.get(slug='status'),
-        #     uid__in=todo_uids).first()
-        # folder_contents = FolderContents.objects.filter(folder=todolist)
         params = self.request.GET
-        # filtered = any([i for i in params if i in filter_keys])
-        # if post and not filtered:
-        #     return self.paginate(queryset, post)
+
         if 'open' in params:
             queryset = queryset.order_by("-status")
-
-
+        else:
+            queryset = queryset.order_by("-created")
         return self.paginate(queryset)
 
     def filter_results(self, queryset):

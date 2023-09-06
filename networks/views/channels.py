@@ -382,7 +382,7 @@ class ChannelMemberListView(BaseView):
             result = []
             if username:
                 usernames = [i.strip() for i in username.split('|')]
-                users = User.objects.filter(profile__uid__in=usernames)
+                users = User.objects.filter(username__in=usernames)
                 for user in users:
                     member = Member.objects.filter(
                         Q(network=channel.network, user=user, state=Member.States.Active.value) &

@@ -24,7 +24,7 @@ from ..forms import FolderForm
 from ..serializers import ToDoListSerializer, UserToDoListSerializer
 
 from notifications.models import InAppNotificationType, InAppNotifications
-from networks.models import Member, Network, Channel, ChannelMember
+from networks.models import Member, Network, Channel, ChannelMember, UserActivityLog
 from posts.models import Post
 from utils.views.branchio import generate_branch_io_share_url
 # from utils.helpers import get_privacy_filtered_results
@@ -32,6 +32,7 @@ from issues.models import ToDo
 from generic.models import Section, SectionAttachments
 from users.models import Profile
 from networks.serializers import MemberBaseSerializer
+from issues.serializers import ToDoSerializer
 
 
 loger = logging.getLogger('commands')
@@ -872,6 +873,10 @@ class ToDoListMembersListView(ToDoListDetailView):
         if not self.check_todolist_credentials(todolist):
             raise ErrorCredentials()
 
+        todolist = get_object_or_404(todo_lists, pk=todolist_uid)
+        if not self.check_todolist_credentials(todolist):
+            raise ErrorCredentials()
+
         queryset = todo_lists.filter(uid=todolist_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
         todolist = queryset.first()
         if not todolist:
@@ -880,4 +885,27 @@ class ToDoListMembersListView(ToDoListDetailView):
 
         return self.paginate(queryset)
 
-        return Response({}, status=status.HTTP_200_OK)
+
+class ToDoListMembersTasksView(ToDoListDetailView):
+    serializer_class = ToDoSerializer
+
+    def get(self, request, todolist_uid):
+        todo_lists = ToDoList.objects.select_related('user', 'user__profile', 'user__profile__image')
+        todolist = get_object_or_404(todo_lists, pk=todolist_uid)
+        if not self.check_todolist_credentials(todolist):
+            raise ErrorCredentials()
+        queryset = todo_lists.filter(uid=todolist_uid, visible_users__id=self.user.id).annotate_for_user(self.user)
+        todolist = queryset.first()
+        if not todolist:
+            raise ErrorPermissions()
+
+        activities = UserActivityLog.objects.filter(
+            post__uid=todolist.post_uid,
+            start_time__date=todolist.get_last_post_created.date(),
+            network=todolist.network)
+
+        tasks_uids = []
+        for item in activities:
+            tasks_uids.append(ToDo.objects.filter(user=item.member.user, folder=todolist).order_by('-modified').first().uid)
+        queryset = ToDo.objects.filter(uid__in=tasks_uids)
+        return self.paginate(queryset)

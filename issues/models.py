@@ -961,7 +961,9 @@ class Attachment(models.Model):
     member = models.ForeignKey('networks.Member', null=True, blank=True, on_delete=models.CASCADE)
 
     def __str__(self):
-        return self.issue.title if self.issue.title else self.issue.description
+        if self.issue:
+            return self.issue.title if self.issue.title else self.issue.description
+        return ""
 
     # @property
     # def simplified(self):

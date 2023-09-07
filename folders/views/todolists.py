@@ -878,7 +878,9 @@ class ToDoListMembersTasksView(ToDoListDetailView):
         tasks_uids = []
         today = date.today()
         for item in activities:
-            tasks_uids.append(ToDo.objects.filter(user=item.member.user, folder=todolist).filter(
-                Q(in_progress_date__date=today)| Q(closed_date__date=today) | Q(created__date=today)).order_by('-modified').first().uid)
+            todo = ToDo.objects.filter(user=item.member.user, folder=todolist).filter(
+                Q(in_progress_date__date=today)| Q(closed_date__date=today) | Q(created__date=today)).order_by('-modified').first()
+            if todo:
+                tasks_uids.append(todo.uid)
         queryset = ToDo.objects.filter(uid__in=tasks_uids)
         return self.paginate(queryset)

@@ -870,13 +870,13 @@ class ToDoListMembersTasksView(ToDoListDetailView):
         if not todolist:
             raise ErrorPermissions()
 
+        today = date.today()
         activities = UserActivityLog.objects.filter(
             post__uid=todolist.post_uid,
-            start_time__date=todolist.get_last_post_created.date(),
+            start_time__date=todolist.get_last_post_created.date() if todolist.get_last_post_created else today,
             network=todolist.network)
 
         tasks_uids = []
-        today = date.today()
         for item in activities:
             todo = ToDo.objects.filter(user=item.member.user, folder=todolist).filter(
                 Q(in_progress_date__date=today)| Q(closed_date__date=today) | Q(created__date=today)).order_by('-modified').first()

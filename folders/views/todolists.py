@@ -878,7 +878,8 @@ class ToDoListMembersTasksView(ToDoListDetailView):
 
         tasks_uids = []
         for item in activities:
-            todo = ToDo.objects.filter(user=item.member.user, folder=todolist).filter(
+            todo = ToDo.objects.filter(user=item.member.user, folder=todolist, status__in=[
+                ToDo.Status.IN_PROGRESS.value, ToDo.Status.CLOSED.value, ToDo.Status.PAUSED.value]).filter(
                 Q(in_progress_date__date=today)| Q(closed_date__date=today) | Q(created__date=today)).order_by('-modified').first()
             if todo:
                 tasks_uids.append(todo.uid)

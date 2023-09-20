@@ -709,3 +709,37 @@ def refresh_post_feed_cache_task(network_id, member_id):
     refresh_post_feed_cache(network_id, member_id)
 
 
+@task
+def update_visible_contents_of_channel(channel_id):
+    import time
+    time.sleep(3)
+    from networks.models import Channel
+    from folders.models import Folder, ToDoList
+    from issues.models import Issue, ToDo, Product, Project, Customer
+    from posts.models import Post
+
+    channel = Channel.objects.get(uid=channel_id)
+    last_ninty_days = datetime.now() - timedelta(days=90)
+    for obj in Folder.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+        obj.save_visible_users()
+
+    for obj in ToDoList.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+        obj.save_visible_users()
+
+    for obj in Issue.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+        obj.save_visible_users()
+
+    for obj in Project.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+        obj.save_visible_users()
+
+    for obj in Product.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+        obj.save_visible_users()
+
+    for obj in ToDo.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+        obj.save_visible_users()
+
+    for obj in Customer.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+        obj.save_visible_users()
+
+    for obj in Post.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+        obj.save_visible_users()

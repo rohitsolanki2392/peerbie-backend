@@ -2332,7 +2332,8 @@ class UserItemsCountForDatesListView(BaseView):
         from_date, end_date = self.get_dates(request)
 
         tasks = ToDo.objects.filter(Q(user=self.user) | Q(assignee=self.user)).filter(
-            status=Issue.Status.OPEN.value, network=network).exclude(
+            status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                        ToDo.Status.PAUSED.value], network=network).exclude(
             ~Q(assignee=self.user) & Q(assignee__isnull=False))
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(
@@ -2485,7 +2486,8 @@ class UserCalenderCountsListView(BaseView):
 
         tasks = ToDo.objects.filter(
             Q(user=user) | Q(assignee=user)).filter(
-            status=Issue.Status.OPEN.value, network=network).exclude(
+            status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                        ToDo.Status.PAUSED.value], network=network).exclude(
             ~Q(assignee=user) & Q(assignee__isnull=False))
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(

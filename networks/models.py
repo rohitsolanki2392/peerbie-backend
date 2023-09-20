@@ -1884,6 +1884,15 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
     delete_user_info_from_mongo.delay(member.user_id, str(member.network_id))
     create_user_identity_in_mongo.delay(member.user_id, insert=False)
 
+@receiver(pre_delete, sender=ChannelMember)
+def membership_removal_cleanup(sender, instance, using, **kwargs):
+    from networks.tasks import update_visible_contents_of_channel
+    update_visible_contents_of_channel.delay(instance.channel_id)
+
+def update_channel_member(sender, instance, created, raw, **kwargs):
+    from networks.tasks import update_visible_contents_of_channel
+    update_visible_contents_of_channel.delay(instance.channel_id)
+
 
 def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
     """Create welcome tasks for new network member or admin."""
@@ -1952,4 +1961,4 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
 
 
 post_save.connect(assign_welcome_tasks_new_member, sender=Member)
-# post_save.connect(update_new_channel_member, sender=ChannelMember)
+post_save.connect(update_channel_member, sender=ChannelMember)

@@ -3,14 +3,16 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
 from django.contrib.postgres.fields import ArrayField
+from manageable_apps.utils import WorkFlow
 
 from utils.cache.mixins import CacheableMixin
 from utils.cache.utils import cached
 from networks.models import Network, Channel
-from users.models import get_user_full_name
+from users.models import Profile, get_user_full_name
 from simple_history.models import HistoricalRecords
 from notifications.models import InAppNotifications
 from utils.datastructures import CustomEnum
+from utils.helpers import validate_uuid4
 
 
 class ManagementBase(models.Model, CacheableMixin):
@@ -83,6 +85,7 @@ class CustomApp(ManagementBase):
     management = models.ForeignKey("Management", on_delete=models.CASCADE, null=True, blank=True)
     actions = ArrayField(models.JSONField(), null=True, blank=True)
     states = ArrayField(models.JSONField(), null=True, blank=True)
+    workflow = models.JSONField(null=True, blank=True)
     channel = models.ForeignKey(
         Channel, null=True, blank=True, on_delete=models.CASCADE
     )
@@ -93,10 +96,10 @@ class CustomApp(ManagementBase):
     icon = models.CharField(max_length=50, null=True, blank=True)
     colour = models.CharField(max_length=50, null=True, blank=True)
     form_title = models.CharField(max_length=150, null=True, blank=True)
-    status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.PUBLISHED.value)
+    status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.DRAFT.value)
 
     def save(self, *args, **kwargs):
-        user_keys = ["assignee", "assignedUser", "assigned_user", "assigneduser"]
+        user_keys = ["assignee", "assignedUser", "assigned_user"]
         if self.columns:
             for column in self.columns:
                 if "uid" not in column:
@@ -112,7 +115,7 @@ class CustomApp(ManagementBase):
                     action["uid"] = str(uuid.uuid4())
                 for key in user_keys:
                     if key in action:
-                        action["assigned_user"] = action[key]
+                        action["assignedUser"] = action[key]
         if self.states and isinstance(self.actions, list):
             for state in self.states:
                 if "uid" not in state:
@@ -170,6 +173,42 @@ class CustomApp(ManagementBase):
     @property
     def status_label(self):
         return self.Status.to_slug(self.status)
+
+    def get_states(self):
+        if not self.states:
+            self.states = []
+        self.states.insert(0, {"uid": str(uuid.uuid4()), "colour": '#ffffff', "textColour": "#333333", "state": "New"})
+        return self.states
+
+    def get_actions(self, actions=None):
+        from users.serializers import UserSerializer
+        if self.actions or actions:
+            actions = actions or self.actions
+            for action in actions:
+                if "assignedUser" in action and isinstance(action['assignedUser'], str):
+                    assigned_user = action["assignedUser"]
+                    if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
+                        user = Profile.objects.select_related("user").get(uid=assigned_user).user
+                        action["assignedUser"] = UserSerializer(user, network=self.network, user=self.user).data
+        return self.actions
+    
+
+    def update_table_items(self):
+        workflow = self.workflow
+        table_items = []
+        for table_item in self.table_items.all():
+            action, actions = table_item.get_action_data(self.actions)
+            workflow_data = {
+                "workflow": workflow,
+                "states": self.get_states(),
+                "actions": actions,
+                }
+            _, actions = WorkFlow(workflow_data).get_sorted_actions_and_states()
+            table_item.action = action
+            table_item.actions = actions
+            table_items.append(table_item)
+
+        TableItem.objects.bulk_update(table_items, ["action", "actions"])
 
 
 class TableItem(ManagementBase):
@@ -229,23 +268,58 @@ class TableItem(ManagementBase):
     def comments(self):
         from generic.models import Comment
         return Comment.for_content(self).order_by('-created')
+    
+    @property
+    def get_actions(self):
+     return self.actions if self.actions else self.app.actions
 
+    def get_assigned_user(self, action):
+        from users.serializers import UserSerializer
+        assigned_user = action["assignedUser"]["username"] if action and "assignedUser" in action else None
+        if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
+            user = Profile.objects.get(uid=assigned_user).user
+            return user
+        return {}
+    
     def save(self, *args, **kwargs):
-        user_keys = ["assignee", "assignedUser", "assigned_user", "assigneduser"]
+        user_keys = ["assignee", "assigned_user", "assignedUser"]
         for key in user_keys:
             if self.action and key in self.action:
-                self.action["assigned_user"] = self.action[key]
+                self.action["assignedUser"] = self.action[key]
             if self.state and key in self.state:
-                self.state["assigned_user"] = self.state[key]
+                self.state["assignedUser"] = self.state[key]
 
         if self.actions and isinstance(self.actions, list):
             for action in self.actions:
                 for key in user_keys:
                     if key in action:
-                        action["assigned_user"] = action[key]
+                        action["assignedUser"] = action[key]
 
         super(TableItem, self).save(*args, **kwargs)
 
+
+    def get_action_data(self, app_actions):
+        """
+        If there is any update happend in the workflow the instead of updating the table item obj
+        we are just find the next action and updated actions. Since if there are 1000's of records
+        it might be a good idea to update all the table items. Bit odd but there is no other way
+        """
+        table_item_actions = self.actions or app_actions
+        updated_actions = None
+        new_action = app_actions[0] if not self.action else self.action
+        existing_actions = [action for action in table_item_actions if action["name"] in [_an["name"] for _an in app_actions]]
+        if existing_actions and len(app_actions) != len(table_item_actions):
+            for action in existing_actions:
+                for i, _action in enumerate(app_actions):
+                    if action["name"] == _action["name"]:
+                        app_actions[i] = action
+            updated_actions = app_actions
+            if self.state["state"] != 'New' and self.action and updated_actions:
+                old_action_index = [i for i, _an in enumerate(updated_actions) if _an["name"] == self.action["name"]][0]
+                new_action = updated_actions[old_action_index+1] 
+
+        return new_action, updated_actions if updated_actions else table_item_actions
+    
 
 class AppTemplate(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

@@ -107,6 +107,7 @@ class AppForm(forms.ModelForm):
     management = forms.CharField(required=False)
     actions = JSONField(required=False)
     states = JSONField(required=False)
+    workflow = JSONField(required=False)
     icon = forms.CharField(required=False)
     colour = forms.CharField(required=False)
     form_title = forms.CharField(required=False)
@@ -208,14 +209,14 @@ class TableItemForm(forms.ModelForm):
     user = forms.CharField(required=False)
     app = forms.CharField(required=False)
     data = JSONField(required=True)
-    action = JSONField(required=False)
+    # action = JSONField(required=False)
     state = JSONField(required=False)
     actions = JSONField(required=False)
 
 
     class Meta:
         model = TableItem
-        exclude = ["uid"]
+        exclude = ["uid", "action"]
 
     # FIELD_NAME_MAP = {
     #     "app_id": "app",

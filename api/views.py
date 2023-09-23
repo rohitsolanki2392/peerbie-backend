@@ -115,7 +115,6 @@ class BaseView(generics.GenericAPIView):
         self.network = None
         self.member = None
         self.user = request.user
-        self.data = request.GET.copy()
 
         if request.method == 'POST':
             self.data = request.POST.copy()
@@ -123,10 +122,10 @@ class BaseView(generics.GenericAPIView):
             self.data = request.data.copy()
         elif request.method == 'GET':
             self.data = request.GET
-        else:
-            self.data = request.data.copy()
+
         if not self.data:
-            self.data = request.data.copy()
+           self.data = request.data.copy()
+
 
         network_uid = None
         if isinstance(self.data, dict):
@@ -141,7 +140,6 @@ class BaseView(generics.GenericAPIView):
                 self.network = Network.objects.filter(uid=network_uid).prefetch_related(
                     "network_current_plan", "subscriptions", "network_current_plan__subscription_template").select_related('admin', 'admin__profile', 'logo__owner').first()
             except Exception as e:
-                print (e)
                 network_uid = None
 
             if not self.network:

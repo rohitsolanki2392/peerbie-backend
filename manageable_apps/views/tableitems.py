@@ -1,3 +1,4 @@
+import json
 import logging
 
 import coreapi
@@ -12,12 +13,13 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.utils.translation import ugettext as _
 
-from api.exceptions import ErrorPermissions, ErrorBadRequest
+from api.exceptions import ErrorAppIsInUse, ErrorCredentials, ErrorNotFound, ErrorPermissions, ErrorBadRequest
 from api.views import BaseView
 
 from manageable_apps.models import CustomApp, TableItem
 from manageable_apps.forms import TableItemForm
 from manageable_apps.serializers import TableItemSerializer
+from manageable_apps.utils import action_schema_validator
 from networks.models import Network, Member
 from notifications.models import InAppNotificationType
 from utils.helpers import validate_uuid4
@@ -91,31 +93,52 @@ class TableItemsListView(BaseView):
 
         return self.paginate(queryset)
 
+    def app_allowed_new_item(self, app):
+        """If APP is published then block edit"""
+        if app.status == CustomApp.Status.PUBLISHED.value:
+            raise ErrorAppIsInUse("App is in Published status. Not allowed to add new entries")
+        
     def post(self, request, network_uid, app_uid):
         if not self.user.is_authenticated:
-            raise ErrorPermissions()
+            raise ErrorCredentials()
+        
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
+        
+        
         app = CustomApp.objects.filter(
             uid=app_uid, network=network, visible_users__id=self.user.id
         ).first()
+
         if not app:
-            raise ErrorPermissions()
+            raise ErrorNotFound()
+        
+        self.app_allowed_new_item(app)
+        
+        self.data = json.loads(request.body.decode('utf-8'))
+        try:
+            action_schema_validator(self.data["actions"])
+        except:
+            raise ErrorBadRequest("Invalid actions")
+        
         form = TableItemForm(self.data)
         if form.is_valid():
             table_item = form.save(commit=False)
-            table_item.user = self.user
             table_item.app = app
             table_item.network = app.network
             table_item.save()
+            table_item.action = table_item.get_actions[0]
+            table_item.state = table_item.app.states[0]
+            table_item.user = table_item.get_assigned_user(table_item.get_actions[0])
+            table_item.save()
             serializer = TableItemSerializer(table_item)
-            if table_item.action and 'user' in table_item.action:
-                user = User.objects.filter(profile__uid=table_item.action['user']).first()
-                inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
-                if inappnotification_type:
-                    table_item.create_inappnotifications(user, inappnotification_type)
+            # if table_item.action and 'assignee' in table_item.action:
+            #     user = User.objects.filter(profile__uid=table_item.action['assignee']["username"]).first()
+            #     inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
+            #     if inappnotification_type:
+            #         table_item.create_inappnotifications(user, inappnotification_type)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
 
@@ -125,6 +148,11 @@ class TableItemDetailView(TableItemsListView):
 
     http_method_names = ['get', 'put', 'delete']
 
+    def app_allowed_new_item(self, app):
+        """If APP is published then block edit"""
+        if app.status == CustomApp.Status.PUBLISHED.value:
+            raise ErrorAppIsInUse("App is in Published status. Not allowed to update any entry")
+        
     def get(self, request, network_uid, item_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
@@ -141,49 +169,95 @@ class TableItemDetailView(TableItemsListView):
 
     def put(self, request, network_uid, item_uid):
         if not self.user.is_authenticated:
-            raise ErrorPermissions()
+            raise ErrorCredentials()
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
+        
         table_item = TableItem.objects.filter(
             uid=item_uid,
             network=network,
             app__visible_users__id=self.user.id,
         ).first()
+
         if not table_item:
-            raise ErrorPermissions()
+            raise ErrorNotFound()
+        
+        self.app_allowed_new_item(table_item.app)
+
+        self.data = json.loads(request.body.decode('utf-8'))
+
         if not self.data.get("data"):
             self.data["data"] = table_item.data
+
+        if not self.data.get("actions"):
+            self.data["actions"] = table_item.actions
+
+        try:
+            action_schema_validator(self.data["actions"])
+        except:
+            raise ErrorBadRequest("Invalid actions")
+        
+        next_action = None
+        next_state = None
+
+        workflow = table_item.app.workflow
+        if "state" in self.data:
+            for action in self.data["actions"]:
+                if action["parent"].split('-1')[0] == self.data["state"]["state"]:
+                    next_action = action
+                    # for state in workflow["operators"][action["parent"]]["properties"]["states"]:
+                    # if workflow["operators"][action["parent"]]["properties"]["state"]["uid"] == self.data["state"]["uid"]:
+                    #     next_action = action
+                    next_state = self.data["state"]
+                    break
+        else:
+            next_state = table_item.state
+            for action in self.data["actions"]:
+                # just update table action just incase if there is any change in properties in actions list obj
+                if table_item.action and table_item.action["uid"] == action["uid"]:
+                    if table_item.action != action:
+                        next_action = action
+                        break
+
         form = TableItemForm(self.data, instance=table_item)
         if form.is_valid():
             table_item = form.save()
+            if next_action:
+                table_item.action = next_action
+                table_item.user = table_item.get_assigned_user(next_action)
+            if next_state:
+                table_item.state = next_state
             table_item.save()
         else:
             raise ErrorBadRequest(form.errors)
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)
-        if table_item.action and 'user' in table_item.action:
-            user = User.objects.filter(profile__uid=table_item.action['user']).first()
-            inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
-            if inappnotification_type:
-                table_item.create_inappnotifications(user, inappnotification_type)
+        # if table_item.action and 'assignee' in table_item.action:
+        #     user = User.objects.filter(profile__uid=table_item.action['assignee']["username"]).first()
+        # inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
+        # if inappnotification_type:
+        #     table_item.create_inappnotifications(user, inappnotification_type)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, item_uid):
         if not self.user.is_authenticated:
-            raise ErrorPermissions()
+            raise ErrorCredentials()
+        
         network = get_object_or_404(Network, pk=network_uid)
         member = Member.objects.filter(network=network, user=self.user).first()
         if not member:
             raise ErrorPermissions()
+        
         table_item = TableItem.objects.filter(
             uid=item_uid,
             network=network,
             app__visible_users__id=self.user.id,
         ).first()
         if not table_item:
-            raise ErrorPermissions()
+            raise ErrorNotFound()
+        
         table_item.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

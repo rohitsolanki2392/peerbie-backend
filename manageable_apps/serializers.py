@@ -1,3 +1,5 @@
+import uuid
+from manageable_apps.utils import WorkFlow
 from utils.cache.utils import cached
 from api.serializers import BaseModelSerializer
 from users.serializers import UserSerializer
@@ -34,6 +36,15 @@ class ManagementSerializer(BaseModelSerializer):
 class AppSerializer(BaseModelSerializer):
     @cached(timeout=600)
     def _summarized(self, obj):
+        workflow_data = {
+            "workflow": obj.workflow,
+            "states": self.get_states(obj),
+            "actions": self.get_actions(obj),
+            }
+        states,actions = [], []
+        if obj.workflow:
+            states,actions = WorkFlow(workflow_data).get_sorted_actions_and_states()
+
         data = {
             "uid": obj.uid,
             "user": self.get_user(obj),
@@ -42,16 +53,17 @@ class AppSerializer(BaseModelSerializer):
             "title": obj.title,
             "description": obj.description,
             "columns": obj.columns,
-            "actions": self.get_actions(obj),
+            "actions": actions,
             "created": obj.created,
             "colour": obj.colour,
             'custom_privacy': obj.formatted_custom_privacy,
             'content_privacy': obj.content_privacy,
             "icon": obj.icon,
             "assignee": self.get_assignee(obj),
-            "states": self.get_states(obj),
+            "states": states,
             "form_title": obj.form_title,
             'status': obj.status_label,
+            "workflow": obj.workflow
 
         }
         return data
@@ -70,32 +82,32 @@ class AppSerializer(BaseModelSerializer):
             return UserSerializer(obj.assignee, network=self.network, user=obj.user).data
         return {}
 
-    @cached
     def get_states(self, obj):
-        if obj.states:
-            for state in obj.states:
-                if "assigned_user" in state and isinstance(state['assigned_user'], str):
-                    assigned_user = state["assigned_user"]
-                    if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
-                        user = Profile.objects.get(uid=assigned_user).user
-                        state["assigned_user"] = UserSerializer(user, network=self.network, user=obj.user).data
         return obj.states
 
-    @cached
     def get_actions(self, obj):
         if obj.actions:
-            for state in obj.actions:
-                if "assigned_user" in state and isinstance(state['assigned_user'], str):
-                    assigned_user = state["assigned_user"]
+            for action in obj.actions:
+                if "assignedUser" in action and isinstance(action['assignedUser'], str):
+                    assigned_user = action["assignedUser"]
                     if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
-                        user = Profile.objects.get(uid=assigned_user).user
-                        state["assigned_user"] = UserSerializer(user, network=self.network, user=obj.user).data
+                        user = Profile.objects.select_related("user").get(uid=assigned_user).user
+                        action["assignedUser"] = UserSerializer(user, network=self.network, user=obj.user).data
         return obj.actions
 
 
 class TableItemSerializer(BaseModelSerializer):
     @cached(timeout=600)
     def _summarized(self, obj):
+        action, actions = self.get_actions(obj)
+        workflow_data = {
+            "workflow": obj.app.workflow,
+            "states": obj.app.get_states(),
+            "actions": actions,
+            }
+        _, actions = WorkFlow(workflow_data).get_sorted_actions_and_states()
+
+        states = [{"colour": '#ffffff', "textColour": "#333333", "state": "New"}]
         data = {
             "uid": obj.uid,
             "user": self.get_user(obj),
@@ -105,15 +117,42 @@ class TableItemSerializer(BaseModelSerializer):
             "description": obj.description,
             "created": obj.created,
             "data": self.get_data(obj),
-            "state": obj.state,
-            "action": obj.action,
+            "state": states[0] if not obj.state else obj.state,
+            "action": action,
             "new_action": True,
             "comment_count": obj.comments.count(),
             "attachments": obj.attachments,
-            "actions": self.get_actions(obj),
-            "assigned_user": self.get_assigned_user(obj)
+            "actions": actions,
+            "assigned_user": self.get_assigned_user(obj, action)
         }
         return data
+    
+    def get_actions(self, obj):
+        """
+        If there is any update happend in the workflow the instead of updating the table item obj
+        we are just find the next action and updated actions. Since if there are 1000's of records
+        it might be a good idea to update all the table items. Bit odd but there is no other way
+        """
+        app_actions = obj.app.actions
+        table_item_actions = obj.actions or obj.app.actions
+        updated_actions = None
+        new_action = app_actions[0] if not obj.action else obj.action
+        existing_actions = [action for action in table_item_actions if action["name"] in [_an["name"] for _an in app_actions]]
+        if existing_actions and len(app_actions) != len(table_item_actions):
+            for action in existing_actions:
+                for i, _action in enumerate(app_actions):
+                    if action["name"] == _action["name"]:
+                        app_actions[i] = action
+            updated_actions = app_actions
+            if obj.state["state"] != 'New' and obj.action and updated_actions:
+                old_action_index = [i for i, _an in enumerate(updated_actions) if _an["name"] == obj.action["name"]][0]
+                try:
+                    new_action = updated_actions[old_action_index+1]
+                except IndexError:
+                    pass 
+
+        return new_action, updated_actions if updated_actions else table_item_actions
+
 
     @cached(timeout=600)
     def _simplified(self, obj):
@@ -122,10 +161,6 @@ class TableItemSerializer(BaseModelSerializer):
     @cached
     def get_user(self, obj):
         return UserSerializer(obj.user, network=self.network, user=obj.user).data
-
-    @cached
-    def get_actions(self, obj):
-        return obj.actions if obj.actions else obj.app.actions
 
     @cached
     def get_data(self, obj):
@@ -140,13 +175,20 @@ class TableItemSerializer(BaseModelSerializer):
                         item["value"] =  upload.serialized_data
 
         return data
-
+    
     @cached
-    def get_assigned_user(self, obj):
-        assigned_user = obj.data.get("assigned_user")
-        if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
-            user = Profile.objects.get(uid=assigned_user).user
-            return UserSerializer(user, network=self.network, user=obj.user).data
+    def get_action_assigned_user(self, user):
+        return UserSerializer(user, network=self.network, user=user).data
+
+    def get_assigned_user(self, obj, action):
+        assigned_user = obj.user
+        if assigned_user:
+            return UserSerializer(assigned_user, network=self.network, user=assigned_user).data
+        else:
+            assigned_user = action["assignedUser"]["username"] if action and "assignedUser" in action else None
+            if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
+                user = Profile.objects.select_related("user").get(uid=assigned_user).user
+                return self.get_action_assigned_user(user)
         return {}
 
 

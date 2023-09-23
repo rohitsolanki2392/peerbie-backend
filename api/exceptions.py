@@ -86,3 +86,9 @@ class ErrorQuotaReached(APIException):
     status_code = 402
     default_code = "error_quota_reached"
     default_detail = _("Sorry, Your quota limit has exhausted.")
+
+
+class ErrorAppIsInUse(APIException):
+    status_code = 403
+    default_detail = _("The App is in Published status. Modification is not allowed")
+    default_code = "error_app_in_use"

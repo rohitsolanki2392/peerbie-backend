@@ -144,8 +144,9 @@ ACTION_SCHEMA = {
             },
         },
         "parent": {"type": "string"},
+        "linkId": {"type": "number"}
     },
-    "required": ["uid", "name", "assignedUser", "parent", "states"]
+    "required": ["uid", "name", "assignedUser", "parent", "linkId", "states"]
 }
 
 

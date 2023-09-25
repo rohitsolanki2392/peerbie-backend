@@ -207,11 +207,16 @@ class TableItemDetailView(TableItemsListView):
             for action in self.data["actions"]:
                 if action["parent"].split('-1')[0] == self.data["state"]["state"]:
                     next_action = action
-                    # for state in workflow["operators"][action["parent"]]["properties"]["states"]:
-                    # if workflow["operators"][action["parent"]]["properties"]["state"]["uid"] == self.data["state"]["uid"]:
-                    #     next_action = action
-                    next_state = self.data["state"]
                     break
+                    # if table_item.action and table_item.action["uid"] == action["uid"]:
+                    #     continue
+                    # for _,link in workflow["links"].items():
+                    #     print(link, action)
+                    #     if link["id"] == action["linkId"]:
+                    #         if workflow[link["toOperator"]]["properties"]["action"] == action["name"]:
+                    #             next_action = action
+                    #             next_state = self.data["state"]
+                    #             break
         else:
             next_state = table_item.state
             for action in self.data["actions"]:

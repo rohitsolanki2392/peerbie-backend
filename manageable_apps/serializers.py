@@ -60,7 +60,7 @@ class AppSerializer(BaseModelSerializer):
             'content_privacy': obj.content_privacy,
             "icon": obj.icon,
             "assignee": self.get_assignee(obj),
-            "states": states,
+            "states": obj.states,
             "form_title": obj.form_title,
             'status': obj.status_label,
             "workflow": obj.workflow

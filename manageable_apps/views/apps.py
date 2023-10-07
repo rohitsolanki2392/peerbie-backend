@@ -196,19 +196,6 @@ class AppDetailView(AppsListView):
         else:
             self.data["states"] = app.states
 
-
-        # if "workflow" in self.data:
-        #     self.data["workflow"] = app.workflow
-
-        # if self.data["workflow"]:
-        #     workflow_data = {
-        #         "workflow": self.data["workflow"],
-        #         "states": self.data["states"],
-        #         "actions": app.get_actions(self.data["actions"]),
-        #     }
-        #     self.data["states"], self.data["actions"] = WorkFlow(workflow_data).get_sorted_actions_and_states()
-
-
         form = AppForm(self.data, instance=app)
         if form.is_valid():
             updated_app = form.save()

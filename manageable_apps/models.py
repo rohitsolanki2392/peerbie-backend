@@ -113,10 +113,21 @@ class CustomApp(ManagementBase):
             for action in self.actions:
                 if "uid" not in action:
                     action["uid"] = str(uuid.uuid4())
+
+                if action["fields"]:
+                    for field in action["fields"]:
+                        if "uid" not in field:
+                            field["uid"] = str(uuid.uuid4())
+                        if "name" in field:
+                            name = slugify(field["name"])
+                            if name in user_keys:
+                                name = "assigned_user"
+                            field["name"] = name
+                        
                 for key in user_keys:
                     if key in action:
                         action["assignedUser"] = action[key]
-        if self.states and isinstance(self.actions, list):
+        if self.states and isinstance(self.states, list):
             for state in self.states:
                 if "uid" not in state:
                     state["uid"] = str(uuid.uuid4())
@@ -159,6 +170,10 @@ class CustomApp(ManagementBase):
             for action in self.actions:
                 if 'uid' in action:
                     action.pop('uid')
+                if action["fields"]:
+                    for field in action["fields"]:
+                        if "uid" in field:
+                            field.pop('uid')
                 actions.append(action)
         data["actions"] = actions
 
@@ -273,9 +288,12 @@ class TableItem(ManagementBase):
     def get_actions(self):
      return self.actions if self.actions else self.app.actions
 
-    def get_assigned_user(self, action):
+    def get_assigned_user(self, action, user=None):
         from users.serializers import UserSerializer
-        assigned_user = action["assignedUser"]["username"] if action and "assignedUser" in action else None
+        if user:
+            assigned_user = user["username"]
+        else:
+            assigned_user = action["assignedUser"]["username"] if action and "assignedUser" in action else None
         if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
             user = Profile.objects.get(uid=assigned_user).user
             return user
@@ -285,15 +303,18 @@ class TableItem(ManagementBase):
         user_keys = ["assignee", "assigned_user", "assignedUser"]
         for key in user_keys:
             if self.action and key in self.action:
-                self.action["assignedUser"] = self.action[key]
+                if self.action[key]:
+                    self.action["assignedUser"] = self.action[key]
             if self.state and key in self.state:
-                self.state["assignedUser"] = self.state[key]
+                if self.state[key]:
+                    self.state["assignedUser"] = self.state[key]
 
         if self.actions and isinstance(self.actions, list):
             for action in self.actions:
                 for key in user_keys:
                     if key in action:
-                        action["assignedUser"] = action[key]
+                        if action[key]:
+                            action["assignedUser"] = action[key]
 
         super(TableItem, self).save(*args, **kwargs)
 
@@ -316,7 +337,10 @@ class TableItem(ManagementBase):
             updated_actions = app_actions
             if self.state["state"] != 'New' and self.action and updated_actions:
                 old_action_index = [i for i, _an in enumerate(updated_actions) if _an["name"] == self.action["name"]][0]
-                new_action = updated_actions[old_action_index+1] 
+                try:
+                    new_action = updated_actions[old_action_index+1]
+                except IndexError:
+                    new_action =  updated_actions[old_action_index]
 
         return new_action, updated_actions if updated_actions else table_item_actions
     

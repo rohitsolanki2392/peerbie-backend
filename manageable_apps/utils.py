@@ -102,7 +102,7 @@ class WorkFlow:
         actions = []
         for operator in operators:
             for action in self.actions:
-                if action["parent"] == operator:
+                if action["opid"] == operator:
                     actions.append(action)
         
         return states, actions
@@ -143,10 +143,12 @@ ACTION_SCHEMA = {
                     "required": ["state", "colour", "uid", "textColour"]
             },
         },
-        "parent": {"type": "string"},
-        "linkId": {"type": "number"}
+        "opid": {"type": "string"},
+        # "data": {"type": ["object", None]},
+        "fields": {"type": "array"},
+        # "parent": {"type": ["string", None]}
     },
-    "required": ["uid", "name", "assignedUser", "parent", "linkId", "states"]
+    "required": ["uid", "name", "assignedUser", "opid", "states"]
 }
 
 

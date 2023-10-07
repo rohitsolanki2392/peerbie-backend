@@ -89,14 +89,14 @@ class TableItemsListView(BaseView):
             if assigned == "false":
                 queryset = queryset.filter(action__assigned_user__isnull=True)
             elif validate_uuid4(assigned):
-                queryset = queryset.filter(action__assigned_user=assigned)
+                queryset = queryset.filter(action__assigned_user__uid=assigned)
 
         return self.paginate(queryset)
 
     def app_allowed_new_item(self, app):
         """If APP is published then block edit"""
-        if app.status == CustomApp.Status.PUBLISHED.value:
-            raise ErrorAppIsInUse("App is in Published status. Not allowed to add new entries")
+        if app.status == CustomApp.Status.DRAFT.value:
+            raise ErrorAppIsInUse(_("App is in DRAFT status. Not allowed to add new entries"))
         
     def post(self, request, network_uid, app_uid):
         if not self.user.is_authenticated:
@@ -134,11 +134,11 @@ class TableItemsListView(BaseView):
             table_item.user = table_item.get_assigned_user(table_item.get_actions[0])
             table_item.save()
             serializer = TableItemSerializer(table_item)
-            # if table_item.action and 'assignee' in table_item.action:
-            #     user = User.objects.filter(profile__uid=table_item.action['assignee']["username"]).first()
-            #     inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
-            #     if inappnotification_type:
-            #         table_item.create_inappnotifications(user, inappnotification_type)
+            if table_item.action and 'assigned_user' in table_item.action:
+                user = User.objects.filter(profile__uid=table_item.action['assigned_user']["username"]).first()
+                inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
+                if inappnotification_type:
+                    table_item.create_inappnotifications(user, inappnotification_type)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
 
@@ -150,8 +150,8 @@ class TableItemDetailView(TableItemsListView):
 
     def app_allowed_new_item(self, app):
         """If APP is published then block edit"""
-        if app.status == CustomApp.Status.PUBLISHED.value:
-            raise ErrorAppIsInUse("App is in Published status. Not allowed to update any entry")
+        if app.status == CustomApp.Status.DRAFT.value:
+            raise ErrorAppIsInUse(_("App is in DRAFT status. Not allowed to update any entry"))
         
     def get(self, request, network_uid, item_uid):
 
@@ -194,6 +194,13 @@ class TableItemDetailView(TableItemsListView):
         if not self.data.get("actions"):
             self.data["actions"] = table_item.actions
 
+        if 'action' in self.data:
+            current_action = self.data.pop('action')
+            for i,action in enumerate(self.data["actions"]):
+                if action["uid"] == current_action["uid"]:
+                    self.data["actions"][i] = current_action
+                    break
+
         try:
             action_schema_validator(self.data["actions"])
         except:
@@ -202,21 +209,11 @@ class TableItemDetailView(TableItemsListView):
         next_action = None
         next_state = None
 
-        workflow = table_item.app.workflow
         if "state" in self.data:
             for action in self.data["actions"]:
-                if action["parent"].split('-1')[0] == self.data["state"]["state"]:
+                if action["opid"].split('-1')[0].replace('|', ' ') == self.data["state"]["state"]:
                     next_action = action
                     break
-                    # if table_item.action and table_item.action["uid"] == action["uid"]:
-                    #     continue
-                    # for _,link in workflow["links"].items():
-                    #     print(link, action)
-                    #     if link["id"] == action["linkId"]:
-                    #         if workflow[link["toOperator"]]["properties"]["action"] == action["name"]:
-                    #             next_action = action
-                    #             next_state = self.data["state"]
-                    #             break
         else:
             next_state = table_item.state
             for action in self.data["actions"]:
@@ -225,13 +222,13 @@ class TableItemDetailView(TableItemsListView):
                     if table_item.action != action:
                         next_action = action
                         break
-
+        assigned_user = self.data.get('assigned_user')
         form = TableItemForm(self.data, instance=table_item)
         if form.is_valid():
             table_item = form.save()
             if next_action:
                 table_item.action = next_action
-                table_item.user = table_item.get_assigned_user(next_action)
+                table_item.user = table_item.get_assigned_user(next_action, assigned_user)
             if next_state:
                 table_item.state = next_state
             table_item.save()
@@ -240,11 +237,11 @@ class TableItemDetailView(TableItemsListView):
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)
-        # if table_item.action and 'assignee' in table_item.action:
-        #     user = User.objects.filter(profile__uid=table_item.action['assignee']["username"]).first()
-        # inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
-        # if inappnotification_type:
-        #     table_item.create_inappnotifications(user, inappnotification_type)
+        if table_item.action and 'assigned_user' in table_item.action:
+            user = User.objects.filter(profile__uid=table_item.action['assigned_user']["username"]).first()
+        inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
+        if inappnotification_type:
+            table_item.create_inappnotifications(user, inappnotification_type)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, item_uid):
@@ -266,3 +263,28 @@ class TableItemDetailView(TableItemsListView):
         
         table_item.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+    
+
+class TableItemNextActionView(BaseView):
+    http_method_names = ['post']
+
+
+    def post(self, request, network_uid, item_uid):
+        network = get_object_or_404(Network, pk=network_uid)
+        table_item = TableItem.objects.filter(
+            uid=item_uid,
+            network=network,
+            app__visible_users__id=self.user.id,
+        ).only('actions').first()
+        if not table_item:
+            raise ErrorNotFound()
+
+        next_action = {}
+        if "state" in self.data:
+            for action in table_item.actions:
+                if action["opid"].split('-1')[0].replace('|', ' ') == self.data["state"]["state"]:
+                    next_action = action
+                    break
+        else:
+            raise ErrorBadRequest("'state' is required")
+        return Response({"next_action": next_action}, status=status.HTTP_200_OK)

@@ -88,8 +88,8 @@ class AppSerializer(BaseModelSerializer):
     def get_actions(self, obj):
         if obj.actions:
             for action in obj.actions:
-                if "assignedUser" in action and isinstance(action['assignedUser'], str):
-                    assigned_user = action["assignedUser"]
+                if "assignedUser" in action and action['assignedUser']:
+                    assigned_user = action["assignedUser"]["username"]
                     if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
                         user = Profile.objects.select_related("user").get(uid=assigned_user).user
                         action["assignedUser"] = UserSerializer(user, network=self.network, user=obj.user).data
@@ -185,7 +185,7 @@ class TableItemSerializer(BaseModelSerializer):
         if assigned_user:
             return UserSerializer(assigned_user, network=self.network, user=assigned_user).data
         else:
-            assigned_user = action["assignedUser"]["username"] if action and "assignedUser" in action else None
+            assigned_user = action["assignedUser"]["username"] if action and "assignedUser" in action and action["assignedUser"] else None
             if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
                 user = Profile.objects.select_related("user").get(uid=assigned_user).user
                 return self.get_action_assigned_user(user)

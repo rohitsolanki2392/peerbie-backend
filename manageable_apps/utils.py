@@ -116,11 +116,11 @@ ACTION_SCHEMA = {
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         },
         "name": {"type": "string", "minimum": 1},
-        "assignedUser": {"type": "object", 
+        "assignedUser": {"type": ["null", "object"], 
                     "properties": 
                     {"username": 
                      {"type": "string"} 
-                     }, "required": ["username"]},
+                     }},
         "states": {
             "type": "array", "minItems": 1, 
                    "items": {
@@ -148,7 +148,7 @@ ACTION_SCHEMA = {
         "fields": {"type": "array"},
         # "parent": {"type": ["string", None]}
     },
-    "required": ["uid", "name", "assignedUser", "opid", "states"]
+    "required": ["uid", "name", "opid", "states"]
 }
 
 

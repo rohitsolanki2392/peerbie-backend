@@ -120,7 +120,8 @@ class TableItemsListView(BaseView):
         self.data = json.loads(request.body.decode('utf-8'))
         try:
             action_schema_validator(self.data["actions"])
-        except:
+        except Exception as e:
+            print(f"Validation error: {e.message}")
             raise ErrorBadRequest("Invalid actions")
         
         form = TableItemForm(self.data)
@@ -131,10 +132,12 @@ class TableItemsListView(BaseView):
             table_item.save()
             table_item.action = table_item.get_actions[0]
             table_item.state = table_item.app.states[0]
-            table_item.user = table_item.get_assigned_user(table_item.get_actions[0])
+            assigned_user = table_item.get_assigned_user(table_item.get_actions[0])
+            if assigned_user:
+                table_item.user = table_item.get_assigned_user(table_item.get_actions[0])
             table_item.save()
             serializer = TableItemSerializer(table_item)
-            if table_item.action and 'assignedUser' in table_item.action:
+            if table_item.action and 'assignedUser' in table_item.action and table_item.action['assignedUser']:
                 user = User.objects.filter(profile__uid=table_item.action['assignedUser']["username"]).first()
                 inappnotification_type = InAppNotificationType.objects.filter(slug='new-table-item').first()
                 if inappnotification_type:
@@ -203,7 +206,8 @@ class TableItemDetailView(TableItemsListView):
 
         try:
             action_schema_validator(self.data["actions"])
-        except:
+        except Exception as e:
+            print(f"Validation error: {e.message}")
             raise ErrorBadRequest("Invalid actions")
         
         next_action = None
@@ -223,6 +227,9 @@ class TableItemDetailView(TableItemsListView):
                         next_action = action
                         break
         assigned_user = self.data.get('assigned_user')
+        if next_action and assigned_user:
+            next_action["assignedUser"] = assigned_user
+
         form = TableItemForm(self.data, instance=table_item)
         if form.is_valid():
             table_item = form.save()
@@ -237,7 +244,7 @@ class TableItemDetailView(TableItemsListView):
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)
-        if table_item.action and 'assignedUser' in table_item.action:
+        if table_item.action and 'assignedUser' in table_item.action and table_item.action['assignedUser']:
             user = User.objects.filter(profile__uid=table_item.action['assignedUser']["username"]).first()
             inappnotification_type = InAppNotificationType.objects.filter(slug='new-table-item').first()
             if inappnotification_type:

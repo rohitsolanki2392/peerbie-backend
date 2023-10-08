@@ -293,7 +293,7 @@ class TableItem(ManagementBase):
         if user:
             assigned_user = user["username"]
         else:
-            assigned_user = action["assignedUser"]["username"] if action and "assignedUser" in action else None
+            assigned_user = action["assignedUser"]["username"] if action and "assignedUser" in action and action['assignedUser'] else None
         if assigned_user and validate_uuid4(assigned_user) and Profile.objects.filter(uid=assigned_user).exists():
             user = Profile.objects.get(uid=assigned_user).user
             return user

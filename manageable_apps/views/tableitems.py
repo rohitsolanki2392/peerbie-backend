@@ -134,11 +134,11 @@ class TableItemsListView(BaseView):
             table_item.user = table_item.get_assigned_user(table_item.get_actions[0])
             table_item.save()
             serializer = TableItemSerializer(table_item)
-            if table_item.action and 'assigned_user' in table_item.action:
-                user = User.objects.filter(profile__uid=table_item.action['assigned_user']["username"]).first()
-                inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
+            if table_item.action and 'assignedUser' in table_item.action:
+                user = User.objects.filter(profile__uid=table_item.action['assignedUser']["username"]).first()
+                inappnotification_type = InAppNotificationType.objects.filter(slug='new-table-item').first()
                 if inappnotification_type:
-                    table_item.create_inappnotifications(user, inappnotification_type)
+                    table_item.create_inappnotifications(user, inappnotification_type)  
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
 
@@ -237,11 +237,11 @@ class TableItemDetailView(TableItemsListView):
         table_item.delete_from_cache()
         table_item = TableItem.objects.get(uid=item_uid)
         serializer = TableItemSerializer(table_item)
-        if table_item.action and 'assigned_user' in table_item.action:
-            user = User.objects.filter(profile__uid=table_item.action['assigned_user']["username"]).first()
-        inappnotification_type = InAppNotificationType.objects.get(slug='new-table-item').first()
-        if inappnotification_type:
-            table_item.create_inappnotifications(user, inappnotification_type)
+        if table_item.action and 'assignedUser' in table_item.action:
+            user = User.objects.filter(profile__uid=table_item.action['assignedUser']["username"]).first()
+            inappnotification_type = InAppNotificationType.objects.filter(slug='new-table-item').first()
+            if inappnotification_type:
+                table_item.create_inappnotifications(user, inappnotification_type)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def delete(self, request, network_uid, item_uid):

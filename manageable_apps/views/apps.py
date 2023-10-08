@@ -224,12 +224,14 @@ class AppDetailView(AppsListView):
         except CustomApp.DoesNotExist:
             return Response(status=status.HTTP_404_NOT_FOUND)
 
-        self.app_allowed_for_update(app)
 
         if 'status' in self.data:
             app.status = CustomApp.Status.from_slug(self.data["status"])
             app.save()
             app.delete_from_cache()
+        
+        # else:
+        #     self.app_allowed_for_update(app)
 
         return Response(status=status.HTTP_200_OK)
     

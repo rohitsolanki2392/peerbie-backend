@@ -288,7 +288,7 @@ class ToDoListView(BaseView):
         if 'date' in params:
             created_date = dparser.parse(params.get('date'), fuzzy=True).date()
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
+            queryset = queryset.filter(Q(from_time__date__lte=created_date, to_time__date__gte=created_date) | Q(in_progress_date__date=created_date))
             queryset = queryset.distinct().order_by('start_time')
             return queryset
 

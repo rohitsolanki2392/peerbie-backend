@@ -145,8 +145,8 @@ class TableItemSerializer(BaseModelSerializer):
                         app_actions[i] = action
             updated_actions = app_actions
             if obj.state["state"] != 'New' and obj.action and updated_actions:
-                old_action_index = [i for i, _an in enumerate(updated_actions) if _an["name"] == obj.action["name"]][0]
                 try:
+                    old_action_index = [i for i, _an in enumerate(updated_actions) if _an["name"] == obj.action["name"]][0]
                     new_action = updated_actions[old_action_index+1]
                 except IndexError:
                     pass 

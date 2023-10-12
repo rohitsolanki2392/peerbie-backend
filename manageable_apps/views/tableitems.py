@@ -212,8 +212,9 @@ class TableItemDetailView(TableItemsListView):
         
         next_action = None
         next_state = None
-
+        generate_comment = False
         if "state" in self.data:
+            generate_comment = True
             for action in self.data["actions"]:
                 if action["opid"].split('-1')[0].replace('|', ' ') == self.data["state"]["state"]:
                     next_action = action
@@ -235,10 +236,16 @@ class TableItemDetailView(TableItemsListView):
             table_item = form.save()
             if next_action:
                 table_item.action = next_action
-                table_item.user = table_item.get_assigned_user(next_action, assigned_user)
+                user = table_item.get_assigned_user(next_action, assigned_user)
+                if user:
+                    table_item.user = user
+                else:
+                    print("Assigned User not found in the request")
             if next_state:
                 table_item.state = next_state
             table_item.save()
+            if generate_comment:
+                table_item.auto_generate_comment(self.user)
         else:
             raise ErrorBadRequest(form.errors)
         table_item.delete_from_cache()

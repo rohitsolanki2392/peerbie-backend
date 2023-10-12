@@ -345,6 +345,18 @@ class TableItem(ManagementBase):
         return new_action, updated_actions if updated_actions else table_item_actions
     
 
+    def auto_generate_comment(self, user):
+        """Auto generate comments when users change states"""
+        from generic.models import Comment
+        text = f'{user.profile.get_full_name} did <b>{self.action["name"]}</b> and marked it as <b>{self.state["state"]}</b>'
+        comment = Comment(text=text)
+        comment.user = user
+        comment.auto_generated = True
+        comment.content = self
+        comment.network = self.app.network
+        comment.save()
+
+
 class AppTemplate(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(

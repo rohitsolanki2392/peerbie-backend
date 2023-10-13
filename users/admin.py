@@ -664,11 +664,11 @@ class PeerbieUserAdmin(UserAdmin):
                                         existing_channel_member_count = existing_channel_member_count + 1
                             existing_user_count += 1
                             existing_users.append({'line_no': records.line_num - 1,
-                                                   'name': first_name + ' ' + last_name, 'phone': phoneno})
+                                                   'name': first_name + ' ' + last_name, 'email': username})
                         else:
                             user_member_exist_count += 1
                             user_member_exists.append({'line_no': records.line_num - 1,
-                                                       'name': first_name + ' ' + last_name, 'phone': phoneno})
+                                                       'name': first_name + ' ' + last_name, 'email': username})
                     else:
                         user = User()
                         user.username = username

@@ -477,9 +477,9 @@ class BulkUploadForm(forms.Form):
                 if len(row['email_address']) > 75:
                     raise forms.ValidationError(
                         _("Line Number: %d :- Email length greater than 75!!") % (records.line_num - 1,))
-                if len(row['phone_number']) <= 10:
-                    raise forms.ValidationError(
-                        _("Line Number: %d :- Invalid phone number(Should contain countrycode) Eg:19015145784, 1: country code, 19015145784 - phone no") % (records.line_num - 1,))
+                # if len(row['phone_number']) <= 10:
+                #     raise forms.ValidationError(
+                #         _("Line Number: %d :- Invalid phone number(Should contain countrycode) Eg:19015145784, 1: country code, 19015145784 - phone no") % (records.line_num - 1,))
         return csv_file
 
 

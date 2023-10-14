@@ -468,7 +468,7 @@ class BulkUploadForm(forms.Form):
             no_of_fields = len(records.fieldnames)
         except Exception as e:
             raise forms.ValidationError(e.message)
-        if not all(i in records.fieldnames for i in ['email_address', 'first_name', 'last_name', 'country', 'DOB', 'sex', 'phone_number']):
+        if not all(i in records.fieldnames for i in ['email_address', 'first_name', 'last_name', 'country', 'DOB', 'sex']):
             raise forms.ValidationError(_("Please use the default CSV template!"))
         for row in records:
             if "".join(row.values()):

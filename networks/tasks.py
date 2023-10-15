@@ -719,26 +719,25 @@ def update_visible_contents_of_channel(channel_id):
     from posts.models import Post
 
     channel = Channel.objects.get(uid=channel_id)
-    last_ninty_days = datetime.now() - timedelta(days=90)
-    for obj in Folder.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+    for obj in Folder.objects.filter(network=channel.network, channel=channel):
         obj.save_visible_users()
 
-    for obj in ToDoList.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+    for obj in ToDoList.objects.filter(network=channel.network, channel=channel):
         obj.save_visible_users()
 
-    for obj in Issue.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+    for obj in Issue.objects.filter(network=channel.network, channel=channel):
         obj.save_visible_users()
 
-    for obj in Project.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+    for obj in Project.objects.filter(network=channel.network, channel=channel):
         obj.save_visible_users()
 
-    for obj in Product.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+    for obj in Product.objects.filter(network=channel.network, channel=channel):
         obj.save_visible_users()
 
-    for obj in ToDo.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+    for obj in ToDo.objects.filter(network=channel.network, channel=channel):
         obj.save_visible_users()
 
-    for obj in Customer.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
+    for obj in Customer.objects.filter(network=channel.network, channel=channel):
         obj.save_visible_users()
 
     for obj in Post.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):

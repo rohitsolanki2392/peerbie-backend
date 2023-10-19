@@ -273,8 +273,8 @@ class TableItem(ManagementBase):
                 if field["name"] == item and field["type"] == "FileField":
                     upload = Upload.objects.get(uid=self.data[item])
                     return upload.serialized_data
-                elif field["name"] == "attachment" and field["type"] == "attachment" and self.data["attachment"]:
-                    upload = Upload.objects.filter(uid=self.data["attachment"]).first()
+                elif field["type"] == "attachment" and field["name"] in self.data and self.data[field["name"]]:
+                    upload = Upload.objects.filter(uid=self.data[field["name"]]).first()
                     if upload:
                         return upload.serialized_data
         return {}

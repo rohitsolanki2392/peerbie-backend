@@ -7,6 +7,8 @@ from django.shortcuts import get_object_or_404
 from django.db.models import Q
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import AllowAny
+from rest_framework.throttling import AnonRateThrottle
 from django.utils.translation import ugettext as _
 
 import coreapi
@@ -22,7 +24,7 @@ from issues.serializers import ToDoSerializer, IssueSerializer, CustomerSerializ
 
 from manageable_apps.models import Management, CustomApp, AppTemplate
 from manageable_apps.forms import AppForm
-from manageable_apps.serializers import ManagementSerializer, AppSerializer
+from manageable_apps.serializers import ManagementSerializer, AppSerializer, AppSharedFormSerializer
 from manageable_apps.tasks import update_table_items
 from manageable_apps.utils import WorkFlow
 from networks.models import Network, Member
@@ -116,12 +118,25 @@ class AppsListView(BaseView):
         if not member:
             raise ErrorPermissions()
         
+        template = None
+        if 'template_id' in self.data:
+            template_id = self.data.pop('template_id')
+            template = get_object_or_404(AppTemplate, pk=template_id    )
+        
         form = AppForm(self.data, initial={"network_id": network_uid})
         if form.is_valid():
             app = form.save(commit=False)
             app.user = self.user
             app.states = [{"uid": str(uuid.uuid4()), "colour": '#ffffff', "textColour": "#333333", "state": "New"}]
             app.network = network
+
+            if template:
+                actions, states, workflow, columns = template.get_template_details
+                app.actions = actions
+                app.states = states
+                app.workflow = workflow
+                app.columns = columns
+
             app.save()
             if not network.plan_quotas:
                 network.plan_quotas = {}
@@ -257,29 +272,6 @@ class AppDetailView(AppsListView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class AppTemplateView(BaseView):
-
-    http_method_names = ['put']
-
-    def put(self, request, app_uid):
-        if not self.user.is_authenticated:
-            raise ErrorCredentials()
-        
-        app = get_object_or_404(CustomApp, pk=app_uid)
-
-        network = app.network
-        member = Member.objects.filter(network=network, user=self.user).first()
-        if not member:
-            raise ErrorPermissions()
-
-        template_data = app.get_template_data
-        if app.parent:
-            template_data["parent"] = app.parent.get_template_data
-        template = AppTemplate(user=self.user, data=template_data)
-        template.save()
-        return Response(template_data, status=status.HTTP_201_CREATED)
-
-
 class AppStatusView(BaseView):
 
     http_method_names = ['put']
@@ -347,3 +339,29 @@ class AppActionsView(BaseView):
             raise ErrorPermissions()
 
         return Response(app.actions, status=status.HTTP_200_OK)
+    
+
+class AppDetailViewForSharedForm(AppsListView):
+    http_method_names = ['get']
+    permission_classes = (AllowAny,)
+    throttle_classes = [AnonRateThrottle]
+
+    def get_rate(self):
+            return '3/sec'
+
+    def get(self, request, app_uid):
+
+        origin_url = request.META.get('HTTP_REFERER', '')
+
+        # if not any(url for url in ['dev.peerbie.com', 'my.peerbie.com'] if url in origin_url):
+        #     raise ErrorPermissions()
+        
+        app = CustomApp.objects.filter(
+            uid=app_uid,
+        ).first()
+
+        if not app:
+            raise ErrorNotFound()
+
+        serializer = AppSharedFormSerializer(app)
+        return Response(serializer.data, status=status.HTTP_200_OK)

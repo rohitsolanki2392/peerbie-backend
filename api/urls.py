@@ -32,9 +32,15 @@ from users.views.registrations import PreSignUpView, RegistrationView, CheckUser
 from issues.views.projects import SectionProjectListView
 from issues.views.todos import ToDoCountForDatesView, ToDoForTeamsListView
 from users.views.zapier import ZapierSubscriptionCreateView, ZapierSubscriptionDetailView
-from manageable_apps.views.templates import CustomFlowTemplates
+from manageable_apps.views.templates import (
+    CustomFlowTemplateDetialView, CustomFlowTemplateListView, 
+    CustomFlowTemplateGetDepartmentListView, CustomFlowTemplateGetIndustryListView
+)
 
 from rest_framework_swagger.views import get_swagger_view
+from manageable_apps.views.tableitems import TableItemsCreateView
+from manageable_apps.views.apps import AppDetailViewForSharedForm
+
 
 urlpatterns = [
     path('token/refresh/', AuthTokenRefreshView.as_view(), name='token_refresh'),
@@ -93,7 +99,6 @@ urlpatterns = [
     path('zoom-event/', ZoomEventView.as_view(), name='zoom_event'),
     path('zoom-event', ZoomEventView.as_view(), name='zoom_event'),
     path('gd-notifications/', GoogleDirectoryEventView.as_view(), name='gd_event'),
-    path('custom_flow_templates/', CustomFlowTemplates.as_view(), name='custom-flow-templates'),
 
     # Registration
     path('accounts/logout/', auth_views.LogoutView.as_view(),
@@ -151,10 +156,18 @@ urlpatterns = [
     # SCIM endpoints for user provisioning
     path('scim/v2/', include('scim.urls')),
 
-    # Zap endpoints
+    # Zap endpoints 
     path('create_zap_subscriptions/', ZapierSubscriptionCreateView.as_view(), name='zap-creation'),
     path('update_zap_subscriptions/<uuid:zap_subscription_uid>/', ZapierSubscriptionDetailView.as_view(), name='zap-update'),
 
     path('v1/docs/', get_swagger_view(title='Peerbie API')),
+
+    # Custom flows
+    path('shared-forms/<uuid:app_uid>/create/', TableItemsCreateView.as_view(), name="shared-form-table-item-create"),
+    path('shared-forms/<uuid:app_uid>/', AppDetailViewForSharedForm.as_view(), name="shared-form-get-app"),
+    path('templates/', CustomFlowTemplateListView.as_view(), name="custom-template-list"),
+    path('templates/<uuid:template_uid>/', CustomFlowTemplateDetialView.as_view(), name="custom-template-details"),
+    path('templates/departments/', CustomFlowTemplateGetDepartmentListView.as_view(), name="custom-template-department-list"),
+    path('templates/industries/', CustomFlowTemplateGetIndustryListView.as_view(), name="custom-template-industry-list"),
 
 ]

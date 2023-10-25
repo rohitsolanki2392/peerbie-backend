@@ -1,12 +1,125 @@
+import json
+from django.shortcuts import get_object_or_404
+from django.db.models import Q
+from rest_framework.response import Response
+from rest_framework import status
+
+from api.exceptions import ErrorBadRequest, ErrorCredentials, ErrorPermissions
 from api.views import BaseView
-from manageable_apps.models import AppTemplate
-from manageable_apps.serializers import TemplateSerializer
+from manageable_apps.forms import TemplateForm
+from manageable_apps.models import AppTemplate, AppTemplateDepartment, AppTemplateIndustry, CustomApp
+from manageable_apps.serializers import AppTemplateDepartmentSerializer, AppTemplateIndustrySerializer, TemplateSerializer
+from networks.models import Member
 
 
-class CustomFlowTemplates(BaseView):
+class CustomFlowTemplateListView(BaseView):
     serializer_class = TemplateSerializer
 
+    http_method_names = ['get']
+
     def get(self, request):
-        queryset = AppTemplate.objects.all()
-        print(queryset)
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+        queryset = AppTemplate.objects.filter(Q(public=True) | Q(user=self.user, public=False))
         return self.paginate(queryset)
+    
+
+class CustomFlowTemplateDetialView(BaseView):
+    serializer_class = TemplateSerializer
+
+    http_method_names = ['get']
+
+    def get(self, request, template_uid):
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+
+        template = get_object_or_404(AppTemplate, pk=template_uid)
+        data = TemplateSerializer(template).data
+        return Response(data)
+    
+
+class CustomFlowTemplateCreateView(BaseView):
+    serializer_class = TemplateSerializer
+    http_method_names = ['post']
+
+    def post(self, request, network_uid, app_uid):
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+        
+        app = get_object_or_404(CustomApp, pk=app_uid)
+
+        member = Member.objects.filter(network_id=network_uid, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        
+        self.data = json.loads(request.body.decode('utf-8'))
+
+        form = TemplateForm(self.data)
+        if form.is_valid():
+            template = form.save(commit=False)
+            template.user = self.user
+            template.columns = app.columns
+            template.actions = app.actions
+            template.states = app.states
+            template.workflow = app.workflow
+            template.colour =  app.colour
+            template.icon = app.icon
+            template.form_title = app.form_title
+            template.parent = app
+            template.save()
+            template_data = TemplateSerializer(template).data
+            return Response(template_data, status=status.HTTP_201_CREATED)
+        raise ErrorBadRequest(form.errors)
+
+
+# class CustomFlowUseTemplateView(BaseView):
+#     serializer_class = AppSerializer
+#     http_method_names = ['post']
+
+#     def post(self, request, network_uid, template_uid):
+#         if not self.user.is_authenticated:
+#             raise ErrorCredentials()
+        
+#         template = get_object_or_404(AppTemplate, pk=template_uid)
+
+#         member = Member.objects.filter(network_id=network_uid, user=self.user).first()
+#         if not member:
+#             raise ErrorPermissions()
+        
+#         self.data = json.loads(request.body.decode('utf-8'))
+
+#         form = TemplateForm(self.data)
+#         if form.is_valid():
+
+
+class CustomFlowTemplateGetDepartmentListView(BaseView):
+    serializer_class = AppTemplateDepartmentSerializer
+
+    http_method_names = ['get']
+
+    def get(self, request):
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+        
+        queryset = AppTemplateDepartment.objects.filter(Q(public=True) | Q(user=self.user, public=False))
+
+        if 'q' in self.data:
+            queryset = queryset.filter(name__icontains=self.data.get('q'))
+        return self.paginate(queryset)
+
+
+class CustomFlowTemplateGetIndustryListView(BaseView):
+    serializer_class = AppTemplateIndustrySerializer
+
+    http_method_names = ['get']
+
+    def get(self, request):
+        if not self.user.is_authenticated:
+            raise ErrorCredentials()
+        
+        queryset = AppTemplateIndustry.objects.filter(Q(public=True) | Q(user=self.user, public=False))
+
+        if 'q' in self.data:
+            queryset = queryset.filter(name__icontains=self.data.get('q'))
+        return self.paginate(queryset)
+    

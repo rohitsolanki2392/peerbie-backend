@@ -1,8 +1,10 @@
 from django import forms
-from manageable_apps.models import Management, CustomApp, TableItem
+from manageable_apps.models import AppTemplate, Management, CustomApp, TableItem
 from django.contrib.postgres.forms import SimpleArrayField, JSONField
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
+
+from uploads.fields import MultipleUploadField
 
 
 class ManagementForm(forms.Form):
@@ -298,3 +300,33 @@ class TableItemForm(forms.ModelForm):
     #     # Save values to the management
     #     self.copy_values(table_item)
     #     return table_item
+
+
+class TemplateForm(forms.ModelForm):
+    title = forms.CharField(required=True)
+    description = forms.CharField(required=True)
+    industry = forms.CharField(required=False)
+    department = forms.CharField(required=False)
+    icon = forms.CharField(required=False)
+    colour = forms.CharField(required=False)
+    public = forms.BooleanField(required=False)
+    workflow_view_img = MultipleUploadField(max_uids=1, required=False)
+    list_view_img = MultipleUploadField(max_uids=1, required=False)
+    board_view_img = MultipleUploadField(max_uids=1, required=False)
+
+    class Meta: 
+        model = AppTemplate
+        exclude = ["uid", "user"]
+
+
+    def clean_workflow_view_img(self):
+        data = self.cleaned_data['workflow_view_img']
+        return data[0]
+    
+    def clean_list_view_img(self):
+        data = self.cleaned_data['list_view_img']
+        return data[0]
+    
+    def clean_board_view_img(self):
+        data = self.cleaned_data['board_view_img']
+        return data[0]

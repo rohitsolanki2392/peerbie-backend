@@ -143,7 +143,7 @@ def prod_deploy():
         run('git pull')
     #
     # with virtualenv():
-    #     run('pip install django-ratelimit')
+    #     run('pip install jsonschema')
 
     with virtualenv():
         run('python manage.py migrate')

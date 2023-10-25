@@ -1,5 +1,6 @@
 import uuid
 from manageable_apps.utils import WorkFlow
+from uploads.serializers import UploadSerializer
 from utils.cache.utils import cached
 from api.serializers import BaseModelSerializer
 from users.serializers import UserSerializer
@@ -94,6 +95,24 @@ class AppSerializer(BaseModelSerializer):
                         user = Profile.objects.select_related("user").get(uid=assigned_user).user
                         action["assignedUser"] = UserSerializer(user, network=self.network, user=obj.user).data
         return obj.actions
+
+
+class AppSharedFormSerializer(BaseModelSerializer):
+    @cached(timeout=1800)
+    def _summarized(self, obj):
+
+        data = {
+            "columns": obj.columns,
+            "colour": obj.colour,
+            "icon": obj.icon,
+            "form_title": obj.form_title,
+            'status': obj.status_label,
+        }
+        return data
+
+    @cached(timeout=1800)
+    def _simplified(self, obj):
+        return self._summarized(obj)
 
 
 class TableItemSerializer(BaseModelSerializer):
@@ -192,10 +211,112 @@ class TableItemSerializer(BaseModelSerializer):
         return {}
 
 
+class TableItemSimplifiedSerializer(BaseModelSerializer):
+    @cached(timeout=600)
+    def _summarized(self, obj):
+
+        data = {
+            "uid": obj.uid,
+            "title": obj.title,
+            "description": obj.description,
+            "created": obj.created,
+            "data": self.get_data(obj),
+            "new_action": True,
+            "attachments": obj.attachments,
+        }
+        return data
+    
+    @cached
+    def get_data(self, obj):
+        data = []
+        for item in obj.app.columns:
+            if "name" in item and isinstance(obj.data, dict):
+                item["value"] = obj.data.get(item["name"])
+                data.append(item)
+                if item["name"] == "attachment" and item["type"] == "attachment" and item["name"]:
+                    upload = Upload.objects.filter(uid=obj.data.get(item["name"])).first()
+                    if upload:
+                        item["value"] =  upload.serialized_data
+
+        return data
+    
+    @cached(timeout=600)
+    def _simplified(self, obj):
+        return self._summarized(obj)
+
+
 class TemplateSerializer(BaseModelSerializer):
 
     def _summarized(self, obj):
-        return obj.data
+        data = {
+            "uid": obj.uid,
+            "title": obj.title,
+            "description": obj.description,
+            "workflow": obj.workflow,
+            "actions": obj.actions,
+            "columns": obj.columns,
+            "states": obj.states,
+            "colour": obj.colour,
+            "icon": obj.icon,
+            "form_title": obj.form_title,
+            "industry": self.get_industry(obj),
+            "department": self.get_department(obj),
+            "workflow_view_img": self.get_workflow_view_img(obj),
+            "list_view_img": self.get_list_view_img(obj),
+            "board_view_img": self.get_board_view_img(obj),
+            "public": obj.public,
+            "created": obj.created,
+        }
+        return data
+    
+    def get_industry(self, obj):
+        if obj.industry_id:
+            return {
+                "uid": obj.industry.uid,
+                "name": obj.industry.name,
+            }
+        return None
+    
+    def get_department(self, obj):
+        if obj.department_id:
+            return {
+                "uid": obj.department.uid,
+                "name": obj.department.name,
+            }
+        return None
 
+    def _simplified(self, obj):
+        return self._summarized(obj)
+    
+    def get_workflow_view_img(self, obj):
+        return UploadSerializer(obj.workflow_view_img).data if obj.workflow_view_img_id else None
+
+    def get_list_view_img(self, obj):
+        return UploadSerializer(obj.list_view_img).data if obj.list_view_img_id else None
+    
+    def get_board_view_img(self, obj):
+        return UploadSerializer(obj.board_view_img).data if obj.board_view_img_id else None
+    
+
+class AppTemplateDepartmentSerializer(BaseModelSerializer):
+    def _summarized(self, obj):
+        data = {
+            "uid": obj.uid,
+            "name": obj.name,
+        }
+        return data
+    
+    def _simplified(self, obj):
+        return self._summarized(obj)
+    
+    
+class AppTemplateIndustrySerializer(BaseModelSerializer):
+    def _summarized(self, obj):
+        data = {
+            "uid": obj.uid,
+            "name": obj.name,
+        }
+        return data
+    
     def _simplified(self, obj):
         return self._summarized(obj)

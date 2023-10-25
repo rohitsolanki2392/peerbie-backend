@@ -1,9 +1,11 @@
+from collections.abc import Iterable
 import uuid
 from django.db import models
 from django.contrib.auth.models import User
 from django.template.defaultfilters import slugify
 from django.contrib.postgres.fields import ArrayField
 from manageable_apps.utils import WorkFlow
+from uploads.models import Upload
 
 from utils.cache.mixins import CacheableMixin
 from utils.cache.utils import cached
@@ -151,41 +153,6 @@ class CustomApp(ManagementBase):
         return None
 
     @property
-    def get_template_data(self):
-        data = {
-            "title": self.title,
-            "description": self.description,
-        }
-        columns = []
-        actions = []
-        states = []
-        if self.columns:
-            for col in self.columns:
-                if 'uid' in col:
-                    col.pop('uid')
-                columns.append(col)
-        data["columns"] = columns
-
-        if self.actions:
-            for action in self.actions:
-                if 'uid' in action:
-                    action.pop('uid')
-                if action["fields"]:
-                    for field in action["fields"]:
-                        if "uid" in field:
-                            field.pop('uid')
-                actions.append(action)
-        data["actions"] = actions
-
-        if self.states:
-            for state in self.states:
-                if 'uid' in state:
-                    state.pop('uid')
-                states.append(state)
-        data["states"] = states
-        return data
-
-    @property
     def status_label(self):
         return self.Status.to_slug(self.status)
 
@@ -268,16 +235,20 @@ class TableItem(ManagementBase):
     @property
     def attachments(self):
         from uploads.models import Upload
-        for item in self.data:
+        attachments = {
+            "images": [],
+            "files": []
+        }
+        for field_name in self.data:
             for field in self.app.columns:
-                if field["name"] == item and field["type"] == "FileField":
-                    upload = Upload.objects.get(uid=self.data[item])
-                    return upload.serialized_data
-                elif field["type"] == "attachment" and field["name"] in self.data and self.data[field["name"]]:
-                    upload = Upload.objects.filter(uid=self.data[field["name"]]).first()
-                    if upload:
-                        return upload.serialized_data
-        return {}
+                if field["name"] == field_name and field["type"] == "attachment" and self.data[field_name]:
+                    for _uid in self.data[field_name]['images']:
+                        upload = Upload.objects.filter(uid=_uid).first()
+                        if upload:
+                            if field["attachmentType"] == 'documents':
+                                field["attachmentType"] = 'files'
+                            attachments[field["attachmentType"]].append(upload.serialized_data)
+        return attachments if any([attachment for attachment in attachments if attachment]) else None
 
     @property
     def comments(self):
@@ -357,14 +328,109 @@ class TableItem(ManagementBase):
         comment.save()
 
 
+class AppTemplateDepartment(models.Model):
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    name = models.CharField(max_length=255)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+
+class AppTemplateIndustry(models.Model):
+    uid = models.UUIDField(primary_key=True, default=uuid.uuid4,
+                           editable=False)
+    name = models.CharField(max_length=255)
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+
 class AppTemplate(models.Model):
     uid = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
         User, related_name="custom_%(class)s", on_delete=models.CASCADE
     )
-    data = models.JSONField(null=True, blank=True)
-    public = models.BooleanField(default=False)
+
+    columns = ArrayField(models.JSONField(), null=True, blank=True)
+
+    parent = models.ForeignKey(
+        "CustomApp", null=True, blank=True, on_delete=models.SET_NULL
+    )
+    actions = ArrayField(models.JSONField(), null=True, blank=True)
+    states = ArrayField(models.JSONField(), null=True, blank=True)
+    workflow = models.JSONField(null=True, blank=True)
+    icon = models.CharField(max_length=50, null=True, blank=True)
+    colour = models.CharField(max_length=50, null=True, blank=True)
+    form_title = models.CharField(max_length=150, null=True, blank=True)
+
     network = models.ForeignKey(Network, null=True, blank=True, on_delete=models.CASCADE)
+
+    public = models.BooleanField(default=False)
+    title = models.CharField(max_length=255, null=True, blank=True)
     description = models.TextField(null=True, blank=True)
-    industry = models.CharField(max_length=100, null=True, blank=True)
-    department = models.CharField(max_length=100, null=True, blank=True)
+    industry = models.ForeignKey(AppTemplateIndustry, blank=True, null=True, related_name='template_industries', on_delete=models.SET_NULL)
+    department = models.ForeignKey(AppTemplateDepartment, blank=True, null=True, related_name='template_departments', on_delete=models.SET_NULL)
+    share_url = models.URLField(max_length=255, blank=True, null=True)
+
+    workflow_view_img = models.ForeignKey(Upload, blank=True, null=True, related_name='work_flow_image', on_delete=models.SET_NULL)
+    list_view_img = models.ForeignKey(Upload, blank=True, null=True, related_name='list_view_image', on_delete=models.SET_NULL)
+    board_view_img = models.ForeignKey(Upload, blank=True, null=True, related_name='board_view_img', on_delete=models.SET_NULL)
+
+    created = models.DateTimeField(auto_now_add=True)
+    modified = models.DateTimeField(auto_now=True)
+
+
+    @property
+    def get_template_details(self) -> tuple:
+        """
+        Update the UIDs to avoid duplicate 
+        """
+        columns = []
+        actions = []
+        states = []
+
+        uid_mapper = {
+
+        }
+
+        if self.columns:
+            for col in self.columns:
+                if 'uid' in col:
+                     col["uid"] = str(uuid.uuid4())
+                columns.append(col)
+
+        if self.actions:
+            for action in self.actions:
+                if 'uid' in action:
+                    action["uid"] = str(uuid.uuid4())
+                if action["fields"]:
+                    for field in action["fields"]:
+                        if "uid" in field:
+                            _uid = str(uuid.uuid4())
+                            uid_mapper[col["uid"]] = _uid                            
+                            field["uid"] = _uid
+                actions.append(action)
+
+        if self.states:
+
+            for state in self.states:
+                if 'uid' in state:
+                    _uid = str(uuid.uuid4())
+                    uid_mapper[state["uid"]] = _uid  
+                    state["uid"] = _uid
+                states.append(state)
+
+        operators = {}
+        for key, value in self.workflow['operators'].items():
+            state = value['properties']['state']
+            state['uid'] = uid_mapper.get(state['uid'], state['uid'])
+            value['properties']['state'] = state
+            fields = value['properties']['fields'] or []
+            for field in fields:
+                state['uid'] = uid_mapper.get(field['uid'], field['uid'])
+            value['properties']['fields'] = fields
+            operators[key] = value
+
+        self.workflow['operators'] = operators
+        
+        return actions, states, self.workflow, columns
+    

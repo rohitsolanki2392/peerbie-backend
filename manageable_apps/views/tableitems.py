@@ -11,6 +11,8 @@ from django.shortcuts import get_object_or_404
 from django.db.models import Q
 from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.permissions import AllowAny
+from rest_framework.throttling import AnonRateThrottle
 from django.utils.translation import ugettext as _
 
 from api.exceptions import ErrorAppIsInUse, ErrorCredentials, ErrorNotFound, ErrorPermissions, ErrorBadRequest
@@ -18,7 +20,7 @@ from api.views import BaseView
 
 from manageable_apps.models import CustomApp, TableItem
 from manageable_apps.forms import TableItemForm
-from manageable_apps.serializers import TableItemSerializer
+from manageable_apps.serializers import TableItemSerializer, TableItemSimplifiedSerializer
 from manageable_apps.utils import action_schema_validator
 from networks.models import Network, Member
 from notifications.models import InAppNotificationType
@@ -156,7 +158,7 @@ class TableItemDetailView(TableItemsListView):
         if app.status == CustomApp.Status.DRAFT.value:
             raise ErrorAppIsInUse(_("App is in DRAFT status. Not allowed to update any entry"))
         
-    def get(self, request, network_uid, item_uid):
+    def get(self, request, network_uid, app_uid, item_uid):
 
         network = get_object_or_404(Network, pk=network_uid)
         table_item = TableItem.objects.filter(
@@ -170,7 +172,7 @@ class TableItemDetailView(TableItemsListView):
         serializer = TableItemSerializer(table_item)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    def put(self, request, network_uid, item_uid):
+    def put(self, request, network_uid, app_uid, item_uid):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         network = get_object_or_404(Network, pk=network_uid)
@@ -258,7 +260,7 @@ class TableItemDetailView(TableItemsListView):
                 table_item.create_inappnotifications(user, inappnotification_type)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    def delete(self, request, network_uid, item_uid):
+    def delete(self, request, network_uid, app_uid, item_uid):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         
@@ -283,7 +285,7 @@ class TableItemNextActionView(BaseView):
     http_method_names = ['post']
 
 
-    def post(self, request, network_uid, item_uid):
+    def post(self, request, network_uid, app_uid, item_uid):
         network = get_object_or_404(Network, pk=network_uid)
         table_item = TableItem.objects.filter(
             uid=item_uid,
@@ -295,10 +297,89 @@ class TableItemNextActionView(BaseView):
 
         next_action = {}
         if "state" in self.data:
-            for action in table_item.actions:
-                if action["opid"].split('-1')[0].replace('|', ' ') == self.data["state"]["state"]:
-                    next_action = action
-                    break
+            if table_item.actions:
+                for action in table_item.actions:
+                    if action["opid"].split('-1')[0].replace('|', ' ') == self.data["state"]["state"]:
+                        next_action = action
+                        break
         else:
             raise ErrorBadRequest("'state' is required")
         return Response({"next_action": next_action}, status=status.HTTP_200_OK)
+    
+
+class TableItemsCreateView(BaseView):
+    """
+    View for creating table entries through shared forms
+
+    url: alpha/managements/
+
+    """
+    permission_classes = (AllowAny,)
+    throttle_classes = [AnonRateThrottle]
+
+    fields = [
+        {
+            "name": "data",
+            "required": True,
+            "description": "data",
+            "schema": coreschema.Object()
+        },
+        {
+            "name": "action",
+            "required": True,
+            "description": "Action",
+            "schema": coreschema.Object()
+        },
+
+    ]
+    schema = ManualSchema(fields=[coreapi.Field(
+        field['name'],
+        required=field['required'],
+        description=field['description'],
+        location="path",
+        schema=field['schema']) for field in fields])
+
+    serializer_class = TableItemSerializer
+
+    http_method_names = ['post']
+
+
+    def get_rate(self):
+            return '20/day'
+
+    def app_allowed_new_item(self, app):
+        """If APP is published then block edit"""
+        if app.status == CustomApp.Status.DRAFT.value:
+            raise ErrorAppIsInUse(_("App is in DRAFT status. Not allowed to add new entries"))
+        
+    def post(self, request, app_uid):
+        
+        origin_url = request.META.get('HTTP_REFERER', '')
+
+        # if not any(url for url in ['dev.peerbie.com', 'my.peerbie.com'] if url in origin_url):
+        #     raise ErrorPermissions()
+
+        app = CustomApp.objects.filter(
+            uid=app_uid
+        ).first()
+                
+        # network = get_object_or_404(Network, pk=app.management.network_id)
+
+        if not app:
+            raise ErrorNotFound()
+        
+        self.app_allowed_new_item(app)
+        
+        form = TableItemForm(self.data)
+        if form.is_valid():
+            table_item = form.save(commit=False)
+            table_item.app = app
+            table_item.network = app.network
+            table_item.actions = table_item.get_actions
+            table_item.action = table_item.get_actions[0]
+            table_item.state = table_item.app.states[0]
+            table_item.save()
+            serializer = TableItemSimplifiedSerializer(table_item)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        raise ErrorBadRequest(form.errors)
+    

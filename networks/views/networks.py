@@ -333,8 +333,9 @@ class NetworkListView(generics.GenericAPIView):
             network.country = self.user.profile.country
             network.network_type = int(network.network_type)
             network.state = Network.States.Active.value
-            if state and state == 'invite_only':
-                network.api_request_state = Network.ApiRequestStates.Invite_Only.value
+            # Uncomment me
+            # if state and state == 'invite_only':
+            #     network.api_request_state = Network.ApiRequestStates.Invite_Only.value
             if not network.name_en and network.name_tr:
                 network.name = network.name_tr
             network.coverage = Network.CoverageTypes.Global.value

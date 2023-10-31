@@ -293,6 +293,7 @@ class ToDoListView(BaseView):
             return queryset
 
         if 'this_week' in params:
+            today = date.today()
             start_date = today - timedelta(today.isoweekday())
             end_date = start_date + timedelta(days=7)
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset

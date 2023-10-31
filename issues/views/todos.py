@@ -293,17 +293,41 @@ class ToDoListView(BaseView):
             return queryset
 
         if 'this_week' in params:
-            created_date = date.today()
+            start_date = today - timedelta(today.isoweekday())
+            end_date = start_date + timedelta(days=7)
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
+            queryset = queryset.filter(Q(from_time__date__gte=start_date, to_time__date__lte=end_date) |
+                                       Q(in_progress_date__date__range=[start_date, end_date]))
             queryset = queryset.distinct().order_by('start_time')
             return queryset
 
         if 'next_week' in params:
             today = date.today()
-            created_date = today + timedelta(7 - today.isoweekday())
+            start_date = today + timedelta(7 - today.isoweekday())
+            end_date = start_date + timedelta(days=7)
             queryset = queryset.filter(reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
-            queryset = queryset.filter(from_time__date__lte=created_date, to_time__date__gte=created_date)
+            queryset = queryset.filter(Q(from_time__date__gte=start_date, to_time__date__lte=end_date) |
+                                       Q(in_progress_date__date__range=[start_date, end_date]))
+            queryset = queryset.distinct().order_by('start_time')
+
+        if 'this_month' in params:
+            today = date.today()
+            start_date = today.replace(day=1)
+            end_date = today + relativedelta(day=1, months=+1, days=-1)
+            queryset = queryset.filter(
+                reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            queryset = queryset.filter(Q(from_time__date__gte=start_date, to_time__date__lte=end_date) |
+                                       Q(in_progress_date__date__range=[start_date, end_date]))
+            queryset = queryset.distinct().order_by('start_time')
+        if 'this_year' in params:
+            today = date.today()
+            start_date = today.replace(day=1, month=1)
+            end_date = start_date + relativedelta(years=1, days=-1)
+
+            queryset = queryset.filter(
+                reduce(lambda a, b: a & b, filter_conditions)) if filter_conditions else queryset
+            queryset = queryset.filter(Q(from_time__date__gte=start_date, to_time__date__lte=end_date) |
+                                       Q(in_progress_date__date__range=[start_date, end_date]))
             queryset = queryset.distinct().order_by('start_time')
 
             return queryset

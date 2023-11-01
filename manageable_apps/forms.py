@@ -1,8 +1,9 @@
 from django import forms
-from manageable_apps.models import AppTemplate, Management, CustomApp, TableItem
+from manageable_apps.models import AppTemplate, Management, CustomApp, TableItem, AppTemplateDepartment, AppTemplateIndustry
 from django.contrib.postgres.forms import SimpleArrayField, JSONField
 from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
+from django.utils import translation
 
 from uploads.fields import MultipleUploadField
 
@@ -330,3 +331,19 @@ class TemplateForm(forms.ModelForm):
     def clean_board_view_img(self):
         data = self.cleaned_data['board_view_img']
         return data[0]
+    
+    def clean_industry(self):
+        data = self.cleaned_data['industry']
+        current_language = translation.get_language()
+        if data:
+            with translation.override(current_language):
+                data = AppTemplateIndustry.objects.get_or_create(name=data)[0]
+        return data
+
+    def clean_department(self):
+        data = self.cleaned_data['department']
+        current_language = translation.get_language()
+        if data:
+            with translation.override(current_language):
+                data = AppTemplateDepartment.objects.get_or_create(name=data)[0]
+        return data

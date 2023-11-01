@@ -5,7 +5,7 @@ from rest_framework.response import Response
 from rest_framework import status
 
 from api.exceptions import ErrorBadRequest, ErrorCredentials, ErrorPermissions
-from api.views import BaseView
+from api.views import BaseView, CustomLimitPagination
 from manageable_apps.forms import TemplateForm
 from manageable_apps.models import AppTemplate, AppTemplateDepartment, AppTemplateIndustry, CustomApp
 from manageable_apps.serializers import AppTemplateDepartmentSerializer, AppTemplateIndustrySerializer, TemplateSerializer
@@ -94,6 +94,7 @@ class CustomFlowTemplateCreateView(BaseView):
 
 class CustomFlowTemplateGetDepartmentListView(BaseView):
     serializer_class = AppTemplateDepartmentSerializer
+    pagination_class = CustomLimitPagination
 
     http_method_names = ['get']
 
@@ -101,15 +102,17 @@ class CustomFlowTemplateGetDepartmentListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         
-        queryset = AppTemplateDepartment.objects.filter(Q(public=True) | Q(user=self.user, public=False))
+        queryset = AppTemplateDepartment.objects.all()
 
-        if 'q' in self.data:
+        if 'q' in self.data and self.data['q']:
             queryset = queryset.filter(name__icontains=self.data.get('q'))
         return self.paginate(queryset)
 
 
 class CustomFlowTemplateGetIndustryListView(BaseView):
     serializer_class = AppTemplateIndustrySerializer
+    pagination_class = CustomLimitPagination
+
 
     http_method_names = ['get']
 
@@ -117,9 +120,9 @@ class CustomFlowTemplateGetIndustryListView(BaseView):
         if not self.user.is_authenticated:
             raise ErrorCredentials()
         
-        queryset = AppTemplateIndustry.objects.filter(Q(public=True) | Q(user=self.user, public=False))
+        queryset = AppTemplateIndustry.objects.all()
 
-        if 'q' in self.data:
+        if 'q' in self.data and self.data['q']:
             queryset = queryset.filter(name__icontains=self.data.get('q'))
         return self.paginate(queryset)
     

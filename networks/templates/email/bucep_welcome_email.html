@@ -7,96 +7,95 @@
     <title>Bücep</title>
 
     <!-- Styles -->
-    <style type="text/css">
+    <!-- <style type="text/css">
       :root {
-  --primary-accent-color: #3a2d3f;
-}
+        --primary-accent-color: #3a2d3f;
+      }
 
-.m-0 {
-  margin: 0;
-}
-.p-0 {
-  padding: 0;
-}
+      .m-0 {
+        margin: 0;
+      }
+      .p-0 {
+        padding: 0;
+      }
 
-/* Main Container */
-.welcome-container {
-  display: flex;
-  flex-direction: column;
-}
+      /* Main Container */
+      .welcome-container {
+        display: flex;
+        flex-direction: column;
+      }
 
-/* Header Section */
-.welcome-header {
-  display: grid;
-  place-items: center;
-  background-image: url("https://media.peerbie.com/uploads/5/e/5ef9da0e6eb6738b4d1bd7554a37c9d9b9dc2dad");
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
-  height: 20dvh;
-}
+      /* Header Section */
+      .welcome-header {
+        display: grid;
+        place-items: center;
+        background-image: url("https://media.peerbie.com/uploads/5/e/5ef9da0e6eb6738b4d1bd7554a37c9d9b9dc2dad");
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-position: center;
+        height: 20dvh;
+      }
 
-/* Logo Image */
-.responsive-image {
-  width: 6rem;
-  height: 6rem;
-  margin-block: 1rem 2rem;
-}
+      /* Logo Image */
+      .responsive-image {
+        width: 6rem;
+        height: 6rem;
+        margin-block: 1rem 2rem;
+      }
 
-/* Main Page Body */
-.page-body {
-  flex: 1;
-  background-color: #fff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7.5rem;
-}
+      /* Main Page Body */
+      .page-body {
+        flex: 1;
+        background-color: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7.5rem;
+      }
 
-.page-body .main-content {
-  padding-top: 1rem;
-  display: grid;
-  place-items: center;
-  gap: 0.5rem;
-}
+      .page-body .main-content {
+        padding-top: 1rem;
+        display: grid;
+        place-items: center;
+        gap: 0.5rem;
+      }
 
-/* Content Heading */
-.page-body .main-content .content-heading {
-  color: #000;
-  text-align: center;
-  font-family: "Inter";
-  font-size: 1.5rem;
-  font-style: normal;
-  font-weight: 300;
-  line-height: 150%;
-  letter-spacing: -0.044rem;
-  border-bottom: 0.0625rem solid #d0d5dd;
-  width: max-content;
-  padding-bottom: 0.5rem;
-}
+      /* Content Heading */
+      .page-body .main-content .content-heading {
+        color: #000;
+        text-align: center;
+        font-family: "Inter";
+        font-size: 1.5rem;
+        font-style: normal;
+        font-weight: 300;
+        line-height: 150%;
+        letter-spacing: -0.044rem;
+        border-bottom: 0.0625rem solid #d0d5dd;
+        width: max-content;
+        padding-bottom: 0.5rem;
+      }
 
-/* Content Body */
-.page-body .main-content .content-text {
-  color: #737373;
-  font-family: "Inter";
-  font-size: 0.75rem;
-  font-style: normal;
-  font-weight: 400;
-  line-height: 140%;
-  letter-spacing: 0.00738rem;
-  width: 80%;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
+      /* Content Body */
+      .page-body .main-content .content-text {
+        color: #737373;
+        font-family: "Inter";
+        font-size: 0.75rem;
+        font-style: normal;
+        font-weight: 400;
+        line-height: 140%;
+        letter-spacing: 0.00738rem;
+        width: 80%;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
 
-/* Content Option Images */
-.content-options {
-  width: 85%;
-  height: auto;
-}
-
-    </style>
+      /* Content Option Images */
+      .content-options {
+        width: 85%;
+        height: auto;
+      }
+    </style> -->
 
     <!-- Fonts -->
     <link
@@ -104,28 +103,96 @@
       rel="stylesheet"
     />
   </head>
-  <body class="m-0 p-0">
+  <body style="margin: 0; padding: 0">
     <!-- Main Page Container -->
-    <section class="welcome-container">
+    <section
+      class="welcome-container"
+      style="display: flex; flex-direction: column"
+    >
       <!-- Page Header -->
-      <header class="welcome-header">
+      <header
+        class="welcome-header"
+        style="
+          display: grid;
+          place-items: center;
+          background-image: url('https://media.peerbie.com/uploads/5/e/5ef9da0e6eb6738b4d1bd7554a37c9d9b9dc2dad');
+          background-repeat: no-repeat;
+          background-size: cover;
+          background-position: center;
+          height: 20vh;
+          height: 20dvh;
+        "
+      >
         <!-- Bücep Logo -->
         <img
           src="https://media.peerbie.com/uploads/d/6/d6203fc469650c0e3462a37d2dc7e2b045c0a2ff"
           alt="Bücep-logo"
           class="responsive-image"
+          width="96px"
+          height="96px"
+          style="margin-block: 1rem 2rem"
         />
       </header>
 
       <!-- Page Body -->
-      <main class="m-0 page-body">
+      <main
+        class="m-0 page-body"
+        style="
+          flex: 1;
+          background-color: #fff;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 7.5rem;
+        "
+      >
         <!-- Page content -->
-        <section class="main-content">
+        <section
+          class="main-content"
+          style="
+            padding-top: 1rem;
+            display: grid;
+            place-items: center;
+            gap: 0.5rem;
+          "
+        >
           <!-- Content Heading -->
-          <h6 class="m-0 content-heading">“Semtinin Uygulaması”</h6>
+          <h6
+            class="m-0 content-heading"
+            style="
+              color: #000;
+              text-align: center;
+              font-family: 'Inter';
+              font-size: 1.5rem;
+              font-style: normal;
+              font-weight: 300;
+              line-height: 150%;
+              letter-spacing: -0.044rem;
+              border-bottom: 0.0625rem solid #d0d5dd;
+              width: max-content;
+              padding-bottom: 0.5rem;
+            "
+          >
+            “Semtinin Uygulaması”
+          </h6>
 
           <!-- Content Text -->
-          <p class="m-0 content-text">
+          <p
+            class="m-0 content-text"
+            style="
+              color: #737373;
+              font-family: 'Inter';
+              font-size: 0.75rem;
+              font-style: normal;
+              font-weight: 400;
+              line-height: 140%;
+              letter-spacing: 0.00728rem;
+              width: 80%;
+              display: flex;
+              flex-direction: column;
+              gap: 1rem;
+            "
+          >
             <span>
               Merhaba,<br />
               Bücep uygulamasına hoşgeldiniz.<br />
@@ -145,6 +212,8 @@
           src="https://media.peerbie.com/uploads/f/7/f7affb48d3f7ff405b3cfe1b891ef69f053666c3"
           alt="Bücep-content"
           class="content-options"
+          width="85%"
+          height="auto"
         />
       </main>
     </section>

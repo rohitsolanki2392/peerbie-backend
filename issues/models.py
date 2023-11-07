@@ -1421,21 +1421,21 @@ class ToDo(models.Model, CacheableMixin):
             elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
                 start_week = settings.get('week_start', 'Monday')
                 week_day = list(calendar.day_name).index(start_week.capitalize())
-                if self.one_off:
-                    one_off = self.one_off + timedelta(days=6)
+                if self.one_off and self.one_off.date() <= one_off.date():
+                    one_off = self.one_off + timedelta(days=7)
                     self.one_off = one_off
                 else:
                     one_off = self.next_weekday(one_off, week_day).replace(hour=int(hour), minute=0, second=0)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get('month_start', '1')
-                if self.one_off:
+                if self.one_off and self.one_off.date() <= one_off.date():
                     one_off = self.one_off.replace(month=self.one_off.month + 1)
                     self.one_off = one_off
                 else:
                     one_off = one_off.replace(
                         day=int(month_start), hour=int(hour), minute=0, second=0) + relativedelta(months=1)
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
-                if self.one_off:
+                if self.one_off and self.one_off.date() <= one_off.date():
                     one_off = self.one_off.replace(year=self.one_off.year + 1)
                     self.one_off = one_off
                 else:

@@ -181,6 +181,9 @@ class StockImageListView(BaseView):
         """Return the serialized upload"""
         stocks = StockImage.objects.filter(state=StockImage.States.ACTIVE.value)
         img_type = request.GET.get('type', None)
+        network = request.GET.get("app_id") or request.GET.get("network")
+        if network and network == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
+            stocks = stocks.filter(network_id=network)
         if img_type:
             if img_type == 'event':
                 stocks = stocks.filter(type=StockImage.Types.EVENT.value)

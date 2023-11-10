@@ -193,3 +193,17 @@ class StockImageListView(BaseView):
                 stocks = stocks.filter(type=StockImage.Types.GROUP.value)
 
         return self.paginate(stocks)
+
+
+class StockImageDetailView(BaseView):
+    serializer_class = StockImageSerializer
+
+    def get(self, request, stock_uid):
+        if self.user.is_authenticated:
+            stock = StockImage.objects.filter(uid=stock_uid, state=StockImage.States.ACTIVE.value).first()
+            if stock:
+                data = StockImageSerializer(stock).data
+            else:
+                raise ErrorNotFound()
+
+        return Response(data, status=status.HTTP_200_OK)

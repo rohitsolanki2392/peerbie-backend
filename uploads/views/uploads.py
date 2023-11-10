@@ -200,9 +200,9 @@ class StockImageDetailView(BaseView):
 
     def get(self, request, stock_uid):
         if self.user.is_authenticated:
-            stock = StockImage.objects.filter(uid=stock_uid, state=StockImage.States.ACTIVE.value).first()
-            if stock:
-                data = StockImageSerializer(stock).data
+            stocks = StockImage.objects.filter(uid=stock_uid, state=StockImage.States.ACTIVE.value)
+            if stocks.exists():
+                data = StockImageSerializer(stocks, many=True).data[0]
             else:
                 raise ErrorNotFound()
 

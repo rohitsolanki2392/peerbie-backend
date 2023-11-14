@@ -3366,3 +3366,29 @@ class ExternalAPIView(BaseView):
                 channel_members.append(channel_member)
             network.delete_from_cache()
         return Response({'status': 'success', 'result': [ExternalChannelMemberSerializer(channel_members, many=True).data]})
+
+
+class NetworkInvite(BaseView):
+
+    def post(self, request, network_uid):
+        from django.core.mail import EmailMessage
+
+        network = get_object_or_404(Network, pk=network_uid)
+        email = self.data.get('email')
+        if not email:
+            raise ErrorBadRequest("Email must be sent")
+        subject = _("%(user)s is inviting you to join their workspace.") % {
+                'user': self.user.profile.get_full_name}
+
+        from_email = 'no-reply@peerbie.com'
+        message = _("Hey, I am inviting you to %(network_name)s to collaborate in Peerbie. Here is the invitation link %(invite_url)s") %{
+            "network_name": network.name,
+            "invite_url": network.share_url,
+        }
+
+        # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
+        msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+        msg.content_subtype = 'html'
+        msg.send()
+
+        return Response({"success": "email sent successfully"}, status=status.HTTP_200_OK)

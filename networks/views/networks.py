@@ -3377,6 +3377,7 @@ class NetworkInvite(BaseView):
         email = self.data.get('email')
         if not email:
             raise ErrorBadRequest("Email must be sent")
+        emails = [i.strip() for i in email.split(",")]
         subject = _("%(user)s is inviting you to join their workspace.") % {
                 'user': self.user.profile.get_full_name}
 
@@ -3387,7 +3388,7 @@ class NetworkInvite(BaseView):
         }
 
         # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
-        msg = EmailMessage(subject, message, to=[email], from_email=from_email)
+        msg = EmailMessage(subject, message, to=emails, from_email=from_email)
         msg.content_subtype = 'html'
         msg.send()
 

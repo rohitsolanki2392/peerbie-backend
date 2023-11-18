@@ -560,12 +560,11 @@ SOCIAL_AUTH_GOOGLE_OAUTH2_PIPELINE = (
     'peerbie.pipeline.load_user',
     'social_core.pipeline.social_auth.associate_by_email',
     'social_core.pipeline.user.create_user',
-    'social_core.pipeline.social_auth.social_user',
+    'peerbie.pipeline.social_user',
     'social_core.pipeline.social_auth.associate_user',
     'social_core.pipeline.social_auth.load_extra_data',
     'social_core.pipeline.user.user_details',
     'peerbie.pipeline.save_avatar',
-    'peerbie.pipeline.handle_auth_error'
 )
 
 SOCIAL_AUTH_APPLE_ID_PIPELINE = (
@@ -575,16 +574,15 @@ SOCIAL_AUTH_APPLE_ID_PIPELINE = (
     'peerbie.pipeline.load_user',
     'social_core.pipeline.social_auth.associate_by_email',
     'social_core.pipeline.user.create_user',
-    'social_core.pipeline.social_auth.social_user',
+    'peerbie.pipeline.social_user',
     'social_core.pipeline.social_auth.associate_user',
     'social_core.pipeline.social_auth.load_extra_data',
     'social_core.pipeline.user.user_details',
     # 'peerbie.pipeline.save_avatar',
-    'peerbie.pipeline.handle_auth_error'
 )
 
 SOCIAL_AUTH_LOGIN_ERROR_URL= "https://my.peerbie.com/authentication/error"
-
+LOGIN_ERROR_URL = SOCIAL_AUTH_LOGIN_ERROR_URL
 
 # SCIM
 

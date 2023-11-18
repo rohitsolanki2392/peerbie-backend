@@ -314,7 +314,8 @@ class RegistrationView(BaseView):
         data['expires'] = (datetime.now() + refresh.access_token.lifetime).strftime('%Y-%m-%d %H:%M:00+0000')
         lang = request.POST.get('l')
         if email:
-            send_welcome_email.delay(str(profile.user.id), None, password, country=None, lang=lang)
+            send_welcome_email.delay(str(profile.user.id), self.network.uid if self.network else None,
+                                     password, country=None, lang=lang)
 
         return Response(data)
 
@@ -386,9 +387,10 @@ class PreSignUpView(BaseView):
                 peerbie_url = 'https://tr.peerbie.com/'
             else:
                 peerbie_url = '"https://peerbie.com/'
-            EmailValidation.objects.filter(email=email).delete()
-            email_verification = EmailValidation(email=email, expiry=datetime.now() + timedelta(minutes=10))
+            # EmailValidation.objects.filter(email=email).delete()
+            email_verification = EmailValidation(email=email, expiry=datetime.now() + timedelta(minutes=20))
             email_verification.save()
+            email_verification = EmailValidation.objects.get(uid=email_verification.uid)
 
             verify_link = \
                 "https://api.peerbie.com/alpha/email_verify/?token=%s" % str(email_verification.uid)
@@ -609,4 +611,3 @@ class EmailVerification(GenericView):
         result = {'success': success, 'message': message,
                   'verified': verified}
         return render(request, self.template_name, result)
-

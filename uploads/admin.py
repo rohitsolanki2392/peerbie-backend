@@ -135,18 +135,20 @@ class UploadAdminForm(forms.ModelForm):
 
         # added processing
         if not instance.path:
-            storage = HashPathStorage()
-
             payload = self.files['payload']
-            image = Image.open(payload)
-            instance.sizes = '''{"width": %d, "height": %d}''' % (image.size[0], image.size[1])
-            instance.path = storage.save(instance.uid, self.cleaned_data['payload'])
-            instance.uid = os.path.basename(instance.path)
-
-            instance.thumbnail = instance.path
-            update_instance = Upload.objects.filter(uid=instance.uid, owner=instance.owner)
-            if update_instance:
-                instance = update_instance[0]
+            instance = Upload.create_from_file(payload, instance.owner)
+            # storage = HashPathStorage()
+            #
+            #
+            # image = Image.open(payload)
+            # instance.sizes = '''{"width": %d, "height": %d}''' % (image.size[0], image.size[1])
+            # instance.path = storage.save(instance.uid, self.cleaned_data['payload'])
+            # instance.uid = os.path.basename(instance.path)
+            #
+            # instance.thumbnail = instance.path
+            # update_instance = Upload.objects.filter(uid=instance.uid, owner=instance.owner)
+            # if update_instance:
+            #     instance = update_instance[0]
 
         return instance
 

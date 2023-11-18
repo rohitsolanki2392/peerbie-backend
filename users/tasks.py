@@ -147,7 +147,6 @@ def send_welcome_email(user, network, password, country, lang=None):
     user = User.objects.get(id=user)
     from_email = settings.DEFAULT_FROM_EMAIL
     log = DailyLog(user=user, date=datetime.now().date())
-    network = None
     if network:
         network = Network.objects.get(uid=network)
         log.network = network
@@ -168,7 +167,11 @@ def send_welcome_email(user, network, password, country, lang=None):
     network_name = network.name if network else "PeerBie"
     subject = _("Welcome to %(network)s!") % {'network': network_name}
 
-    message = get_template('email/welcome_email.html').render(context)
+    if network and str(network.uid) == '9405571b-8df0-4ea6-80cf-5a4ff294874b':
+        message = get_template('email/bucep_welcome_email.html').render(context)
+
+    else:
+        message = get_template('email/welcome_email.html').render(context)
     msg = EmailMessage(subject, message, to=[user.email], from_email=from_email)
     msg.content_subtype = 'html'
     with open(finders.find('img/appstore.png'), 'rb') as f:

@@ -3,7 +3,7 @@ import coreapi
 import coreschema
 from rest_framework.schemas import ManualSchema
 # import ast
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from itertools import chain
 from django.utils.translation import ugettext as _
 from django.conf import settings
@@ -899,13 +899,18 @@ class ToDoListMembersTasksView(ToDoListDetailView):
         if not todolist:
             raise ErrorPermissions()
 
+        today = date.today()
         activities = UserActivityLog.objects.filter(
             post__uid=todolist.post_uid,
-            start_time__date=todolist.get_last_post_created.date(),
+            start_time__date=todolist.get_last_post_created.date() if todolist.get_last_post_created else today,
             network=todolist.network)
 
         tasks_uids = []
         for item in activities:
-            tasks_uids.append(ToDo.objects.filter(user=item.member.user, folder=todolist).order_by('-modified').first().uid)
+            todo = ToDo.objects.filter(user=item.member.user, folder=todolist, status__in=[
+                ToDo.Status.IN_PROGRESS.value, ToDo.Status.CLOSED.value, ToDo.Status.PAUSED.value]).filter(
+                Q(in_progress_date__date=today)| Q(closed_date__date=today) | Q(created__date=today)).order_by('-modified').first()
+            if todo:
+                tasks_uids.append(todo.uid)
         queryset = ToDo.objects.filter(uid__in=tasks_uids)
         return self.paginate(queryset)

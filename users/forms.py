@@ -468,7 +468,7 @@ class BulkUploadForm(forms.Form):
             no_of_fields = len(records.fieldnames)
         except Exception as e:
             raise forms.ValidationError(e.message)
-        if not all(i in records.fieldnames for i in ['email_address', 'first_name', 'last_name', 'country', 'DOB', 'sex', 'phone_number']):
+        if not all(i in records.fieldnames for i in ['email_address', 'first_name', 'last_name', 'country', 'DOB', 'sex']):
             raise forms.ValidationError(_("Please use the default CSV template!"))
         for row in records:
             if "".join(row.values()):
@@ -477,9 +477,9 @@ class BulkUploadForm(forms.Form):
                 if len(row['email_address']) > 75:
                     raise forms.ValidationError(
                         _("Line Number: %d :- Email length greater than 75!!") % (records.line_num - 1,))
-                if len(row['phone_number']) <= 10:
-                    raise forms.ValidationError(
-                        _("Line Number: %d :- Invalid phone number(Should contain countrycode) Eg:19015145784, 1: country code, 19015145784 - phone no") % (records.line_num - 1,))
+                # if len(row['phone_number']) <= 10:
+                #     raise forms.ValidationError(
+                #         _("Line Number: %d :- Invalid phone number(Should contain countrycode) Eg:19015145784, 1: country code, 19015145784 - phone no") % (records.line_num - 1,))
         return csv_file
 
 

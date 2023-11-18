@@ -12,6 +12,7 @@ from notifications.models import InAppNotificationType
 
 from ..models import RelationshipStatus, Relationship
 from ..serializers import RelationshipSerializer
+from users.models import Profile
 
 
 class RelationShipListView(BaseView):
@@ -34,7 +35,8 @@ class RelationShipListView(BaseView):
 
     def get(self, request, username, status_slug):
         """Get the user's details"""
-        user = get_object_or_404(User.objects.only('id'), username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         network = self.request.GET.get('network', None)
 
         relationship_status = self.get_relationship_status_or_404(status_slug)
@@ -56,7 +58,8 @@ class RelationShipListView(BaseView):
 
     def post(self, request, username, status_slug):
 
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         relationship_status = self.get_relationship_status_or_404(status_slug)
 
         if not self.user == user:
@@ -73,7 +76,8 @@ class RelationShipListView(BaseView):
             network = get_object_or_404(Network, pk=network)
 
         if add_user is not None:
-            add_user = get_object_or_404(User, username=add_user)
+            profile = get_object_or_404(Profile, uid=add_user)
+            add_user = profile.user
 
             if not relationship_status:
                 relationship_status = RelationshipStatus.objects.following()
@@ -102,7 +106,8 @@ class RelationShipListView(BaseView):
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def delete(self, request, username, status_slug):
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         relationship_status = self.get_relationship_status_or_404(status_slug)
 
         if not self.user == user:
@@ -114,7 +119,8 @@ class RelationShipListView(BaseView):
             raise ErrorBadRequest(_("Invalid network"))
         network = Network.objects.get(uid=network) if network else None
         if remove_user is not None:
-            remove_user = get_object_or_404(User, username=remove_user)
+            profile = get_object_or_404(Profile, uid=remove_user)
+            remove_user = profile.user
 
             if not relationship_status:
                 relationship_status = RelationshipStatus.objects.following()
@@ -160,7 +166,8 @@ class RelationshipUpdateView(BaseView):
 
     def put(self, request, username, relationship_id):
 
-        user = get_object_or_404(User, username=username)
+        profile = get_object_or_404(Profile, uid=username)
+        user = profile.user
         relationship = get_object_or_404(Relationship, pk=relationship_id)
 
         if not self.user == user:

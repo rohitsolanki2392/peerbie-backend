@@ -181,6 +181,11 @@ class StockImageListView(BaseView):
         """Return the serialized upload"""
         stocks = StockImage.objects.filter(state=StockImage.States.ACTIVE.value)
         img_type = request.GET.get('type', None)
+        network = request.GET.get("app_id") or request.GET.get("network")
+        if network and network == "9405571b-8df0-4ea6-80cf-5a4ff294874b":
+            stocks = stocks.filter(network_id=network)
+        else:
+            stocks = stocks.filter(network__isnull=True)
         if img_type:
             if img_type == 'event':
                 stocks = stocks.filter(type=StockImage.Types.EVENT.value)
@@ -188,3 +193,17 @@ class StockImageListView(BaseView):
                 stocks = stocks.filter(type=StockImage.Types.GROUP.value)
 
         return self.paginate(stocks)
+
+
+class StockImageDetailView(BaseView):
+    serializer_class = StockImageSerializer
+
+    def get(self, request, stock_uid):
+        if self.user.is_authenticated:
+            stocks = StockImage.objects.filter(uid=stock_uid, state=StockImage.States.ACTIVE.value)
+            if stocks.exists():
+                data = StockImageSerializer(stocks, many=True).data[0]
+            else:
+                raise ErrorNotFound()
+
+        return Response(data, status=status.HTTP_200_OK)

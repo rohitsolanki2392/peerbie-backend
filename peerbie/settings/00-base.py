@@ -565,6 +565,7 @@ SOCIAL_AUTH_GOOGLE_OAUTH2_PIPELINE = (
     'social_core.pipeline.social_auth.load_extra_data',
     'social_core.pipeline.user.user_details',
     'peerbie.pipeline.save_avatar',
+    'peerbie.pipeline.handle_auth_error'
 )
 
 SOCIAL_AUTH_APPLE_ID_PIPELINE = (
@@ -579,7 +580,10 @@ SOCIAL_AUTH_APPLE_ID_PIPELINE = (
     'social_core.pipeline.social_auth.load_extra_data',
     'social_core.pipeline.user.user_details',
     # 'peerbie.pipeline.save_avatar',
+    'peerbie.pipeline.handle_auth_error'
 )
+
+SOCIAL_AUTH_LOGIN_ERROR_URL= "https://my.peerbie.com/authentication/error"
 
 
 # SCIM

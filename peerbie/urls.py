@@ -22,8 +22,10 @@ from utils.views.saml import saml_metadata_view
 from django.views.static import serve
 from django.urls import re_path
 from payments.views.payments import CouponVerifyView
-from users.views.custom_auth_helpers import CustomAuthorizationView, CustomTokenView
+from users.views.custom_auth_helpers import CustomAuthorizationView, CustomTokenView, complete
+from social_core.utils import setting_name
 
+extra = getattr(settings, setting_name('TRAILING_SLASH'), True) and '/' or ''
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -59,6 +61,7 @@ urlpatterns = [
     path('docs/', TemplateView.as_view(template_name="docs.html"), name='posts-docs'),
     path('markup-docs',  TemplateView.as_view(template_name="api_doc.html"), name='markup-docs'),
     path('get_todos/<uuid:todo_uid>/<uuid:membership_uid>/', GetToDoView.as_view(), name='get-todo-member'),
+    path(f'complete/<str:backend>{extra}', complete, name='complete'),
 ]
 
 

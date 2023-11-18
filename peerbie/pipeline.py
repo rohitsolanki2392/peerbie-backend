@@ -1,6 +1,8 @@
 from django.contrib.auth.models import User
-from django.conf import settings
-from django.shortcuts import redirect
+from django.contrib.auth import login, logout
+
+from social_core.exceptions import AuthAlreadyAssociated
+
 from uploads.models import Upload
 
 
@@ -19,7 +21,18 @@ def save_avatar(backend, user, response, is_new=False, *args, **kwargs):
     profile.images.add(upload)
 
 
-def handle_auth_error(strategy, request, backend, details, response=None, *args, **kwargs):
-    if response is None:
-        # Authentication failed, redirect to error page or specific URL
-        return redirect(settings.SOCIAL_AUTH_LOGIN_ERROR_URL)  # Replace 'error_page_url' with your error page URL
+
+def social_user(backend, uid, user=None, *args, **kwargs):
+    provider = backend.name
+    social = backend.strategy.storage.user.get_social_auth(provider, uid)
+    if social:
+        if user and social.user != user:
+            logout(backend.strategy.request)
+            login(backend.strategy.request, social.user, provider)
+            user = social.user
+        elif not user:
+            user = social.user
+    return {'social': social,
+            'user': user,
+            'is_new': user is None,
+            'new_association': social is None}

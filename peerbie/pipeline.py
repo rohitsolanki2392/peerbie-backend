@@ -8,8 +8,19 @@ from uploads.models import Upload
 
 def load_user(backend, uid, details=None, is_new=None, *args, **kwargs):
     user = kwargs.get("user")
-    if not user:
-        return {"user": User.objects.filter(username=details["username"]).first()}
+    if user:
+        logout(backend.strategy.request)
+        user = None
+
+    user = User.objects.filter(username=details["username"])
+    if details.get("email"):
+        user = user.filter(email=details.get("email"))
+        if len(user) == 1:
+            user = user[0]
+    if user:
+        login(backend.strategy.request, user, backend.name)
+    else:
+        user = None
     return {"user": user}
 
 
@@ -32,6 +43,9 @@ def social_user(backend, uid, user=None, *args, **kwargs):
             user = social.user
         elif not user:
             user = social.user
+    else:
+        login(backend.strategy.request, user, provider)
+
     return {'social': social,
             'user': user,
             'is_new': user is None,

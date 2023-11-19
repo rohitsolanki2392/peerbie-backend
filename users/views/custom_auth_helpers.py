@@ -2,10 +2,12 @@ import json
 from django.views.decorators.debug import sensitive_post_parameters
 from django.utils.decorators import method_decorator
 from django.http import HttpResponse
+
 from oauth2_provider.views.base import AuthorizationView, TokenView
-from networks.models import Member
 from oauth2_provider.signals import app_authorized
 from oauth2_provider.models import get_access_token_model
+
+from networks.models import Member
 
 
 class CustomAuthorizationView(AuthorizationView):
@@ -46,3 +48,4 @@ class CustomTokenView(TokenView):
         for k, v in headers.items():
             response[k] = v
         return response
+    

@@ -1,228 +1,356 @@
-{% load i18n %}
-<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" lang="EN" xml:lang="en">
-<head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-    <meta name="viewport" content="width=device-width"/>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- For development, pass document through inliner -->
-    <link rel="stylesheet" href="css/simple.css">
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter&family=Poppins&display=swap"
+      rel="stylesheet"
+    />
+    <title>PeerBie Welcome</title>
+  </head>
+  <body style="margin: 0; padding: 0">
+    <table border="0" cellspacing="0" width="100%">
+      <!-- Header Logo Image -->
+      <tr style="width: 100%">
+        <td align="center">
+          <br />
+          <br />
 
-    <style type="text/css">
-        * {
-            margin: 0;
-            padding: 0;
-            font-size: 100%;
-            font-family: 'Avenir Next', "Helvetica Neue", "Helvetica", Helvetica, Arial, sans-serif;
-            line-height: 1.65; }
-
-        img {
-            max-width: 100%;
-            margin: 0 auto;
-            display: block; 
-        }
-
-        body,
-        .body-wrap {
-            width: 100% !important;
-            height: 100%;
-            background: #efefef;
-            -webkit-font-smoothing: antialiased;
-            -webkit-text-size-adjust: none; }
-
-        a {
-            color: #71bc37;
-            text-decoration: none; }
-
-        .logo{
-
-            width: 125px;
-            float: left;
-            margin-left: 35px;
-        }
-
-        .text-center {
-            text-align: center; }
-
-        .text-right {
-            text-align: right; }
-
-        .text-left {
-            text-align: left; }
-
-        .button {
-            display: inline-block;
-            color: #fff7f7;
-            background: #ef5649;
-            border: 1px solid #e86d63;
-            font-weight: bold;
-            border-radius: 4px;
-            padding: 10px 15px;
-        }
-
-        h1, h2, h3, h4, h5, h6 {
-            margin-bottom: 20px;
-            line-height: 1.25; }
-
-        h1 {
-            font-size: 32px; }
-
-        h2 {
-            font-size: 28px; }
-
-        h3 {
-            font-size: 24px; }
-
-        h4 {
-            font-size: 20px; }
-
-        h5 {
-            font-size: 16px; }
-
-        p, ul, ol {
-            font-size: 16px;
-            font-weight: normal;
-            margin-bottom: 20px; }
-
-        .container {
-            display: block !important;
-            clear: both !important;
-            margin: 0 auto !important;
-            max-width: 580px !important; }
-
-        .container table {
-            width: 100% !important;
-            border-collapse: collapse; }
-
-        .container .masthead {
-            padding: 25px 0;
-            background: rgba(255,1,90,1);
-            background: -moz-linear-gradient(left, rgba(255,1,90,1) 0%, rgba(196,14,81,1) 100%);
-            background: -webkit-gradient(left top, right top, color-stop(0%, rgba(255,1,90,1)), color-stop(100%, rgba(196,14,81,1)));
-            background: -webkit-linear-gradient(left, rgba(255,1,90,1) 0%, rgba(196,14,81,1) 100%);
-            background: -o-linear-gradient(left, rgba(255,1,90,1) 0%, rgba(196,14,81,1) 100%);
-            background: -ms-linear-gradient(left, rgba(255,1,90,1) 0%, rgba(196,14,81,1) 100%);
-            background: linear-gradient(to right, rgba(255,1,90,1) 0%, rgba(196,14,81,1) 100%);
-            filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#ff015a', endColorstr='#c40e51', GradientType=1 );
-            color: white; }
-
-        .container .masthead h1 {
-            margin: 0 auto !important;
-            max-width: 90%;
-            text-transform: uppercase; }
-
-        .container .content {
-            background: white;
-            padding: 30px 35px; }
-
-        .container .content.footer {
-            background: none; }
-
-        .container .content.footer p {
-            margin-bottom: 0;
-            color: #888;
-            text-align: center;
-            font-size: 14px; }
-
-        .container .content.footer a {
-            color: #888;
-            text-decoration: none;
-            font-weight: bold; }
-        .welcome-msg{
-            color: #FC004C;
-        }
-
-    </style>
-</head>
-<body>
-<table class="body-wrap">
-    <tr>
-        <td class="container">
-
-            <!-- Message start -->
-            <table>
-                <tr>
-                    <td align="center" class="masthead">
-                        <a class="navbar-brand" href="#">
-                            <img class="logo" src="https://my.peerbie.com/assets/img/peerBieLogo02Copy-mg.png">
-                        </a>
-                        
-
-                    </td>
-                </tr>
-                <tr>
-                    <td class="content">
-                        <p><h3 class="welcome-msg">{{message_intro}}</h3></p>
-                        <p>{{message_text}}</p>
-
-
-
-                        <table>
-                            <tr>
-                                <td align="center">
-                                    <p>
-                                        <a href="https://www.youtube.com/watch?v=KG3xg4LMGlg">Learn Peerbie in 5 min videos</a>
-                                    </p>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td align="center">
-                                    <p>
-                                        <a href="https://forms.gle/YYAWrdQCUSF9VvaN8">Async Demo</a>
-                                    </p>
-                                </td>
-                            </tr>
-                        </table>
-
-
-
-                        <table>
-                            <tr>
-                                <td align="center">
-                                    <p>                                        
-                                        <a href='{{android_link}}'><img alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/images/generic/en_badge_web_generic.png' height="66px;" width="171px;"/></a>
-                                    </p>
-                                </td>
-                                <td align="center">
-                                    <p>
-                                    	<a href='{{ios_link}}'><img alt="{% trans  'IOS.' %}" src='cid:appstore_icon' style="height: 45px; width: 150px;" /></a>
-                                        
-                                    </p>
-                                </td>
-                            </tr>
-                        </table>
-                        <p>
-                        	{{password_text_message}}:
-                        	<ul style="list-style-type:none;">
-                        		<li>- {{username_text}}: {{username}}</li>
-                        		<li>- {{password_text}}: {{password}} </li>
-                        	</ul>
-        
-        
-                        </p>
-
-                       
-                    </td>
-                </tr>
-            </table>
-
+          <img
+            src="https://media.peerbie.com/uploads/f/c/fc509321ba48b8da4422930306b1a20769f98ca3"
+            alt="welcome-peerbie-logo"
+            width="73px"
+            height="83px"
+          />
+          <br />
+          <br />
         </td>
-    </tr>
-    <tr>
-        <td class="container">
+      </tr>
 
-            <!-- Message start -->
-            <table>
-                <tr>
-                    <td class="content footer" align="center">
-
-                        <p><a href="">© PeerBie Inc</a>237 Kearny Street #9217 San Francisco, CA 94108</p>
-                    </td>
-                </tr>
-            </table>
-
+      <!-- Header text -->
+      <tr style="width: 100%">
+        <td align="center">
+          <h2
+            style="
+              margin: 0;
+              text-align: center;
+              font-family: 'Inter';
+              font-size: 2rem;
+              font-style: normal;
+              line-height: 150%;
+              letter-spacing: -0.044rem;
+            "
+          >
+            <span style="color: #000; font-weight: 300">
+              Your Productivity Journey starting now!
+            </span>
+            <br />
+            <span
+              style="
+                background: linear-gradient(
+                  94deg,
+                  #234089 50%,
+                  #a4b6d0 100.92%
+                );
+                background-clip: text;
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                font-weight: 600;
+              "
+            >
+              With Peerbie
+            </span>
+          </h2>
         </td>
-    </tr>
-</table>
-</body>
+      </tr>
+
+      <!-- Arc Design -->
+      <tr>
+        <td>
+          <br />
+          <br />
+          <br />
+          <img src="https://media.peerbie.com/uploads/3/8/38e361b50af453013ee70508782d058cb126451a" alt="" width="100%" />
+        </td>
+      </tr>
+
+      <!-- Body Text -->
+      <tr>
+        <td align="center">
+          <p
+            style="
+              margin-bottom: 0;
+              margin-inline: 7%;
+              font-family: 'Inter';
+              font-size: 1.5rem;
+              font-style: normal;
+              line-height: 150%;
+              letter-spacing: -0.033rem;
+              text-wrap: balance;
+              text-align: start;
+            "
+          >
+            <span style="color: #1e1e1e; font-weight: 300"> Hello {{username}} </span>
+            <br />
+            <br />
+            <span style="color: #1e1e1e; font-weight: 300">
+              Welcome to {{network_name}},
+              <span
+                style="
+                  background: linear-gradient(
+                    94deg,
+                    #1992fc 22.14%,
+                    #b69fcc 94.14%
+                  );
+                  background-clip: text;
+                  -webkit-background-clip: text;
+                  -webkit-text-fill-color: transparent;
+                  font-weight: 600;
+                "
+              >
+                the ultimate collaboration and team management platform for
+                teams like yours!
+              </span>
+            </span>
+            <br />
+            <br />
+            <span style="color: #1e1e1e; font-weight: 400">
+              We're excited to have you on board.
+            </span>
+            <br />
+            <br />
+            <span style="color: #1e1e1e; font-weight: 400">
+              To help you get started, we've put together a series of emails
+              that will introduce you to our features and
+              <span
+                style="
+                  background: linear-gradient(
+                    94deg,
+                    #1992fc 22.14%,
+                    #b69fcc 94.14%
+                  );
+                  background-clip: text;
+                  -webkit-background-clip: text;
+                  -webkit-text-fill-color: transparent;
+                  font-weight: 600;
+                "
+                >help you make the most out of {{network_name}}!</span
+              >
+            </span>
+            <br />
+            <br />
+            <span
+              style="
+                background: linear-gradient(
+                  94deg,
+                  #1992fc 22.14%,
+                  #b69fcc 94.14%
+                );
+                background-clip: text;
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                font-weight: 600;
+              "
+            >
+              To Get Started;
+            </span>
+          </p>
+        </td>
+      </tr>
+
+      <!-- Startup demos -->
+      <tr>
+        <td align="center">
+          <br />
+          <br />
+          <br />
+          <table>
+            <tr>
+              <td align="center">
+                <tr>
+                  <!-- Learn in 5 Min -->
+                  <td align="center">
+                    <table
+                      style="
+                        border-radius: 1.25rem;
+                        background: #ddefff;
+                        backdrop-filter: blur(50px);
+                        width: 14rem;
+                        height: 25.5625rem;
+                        margin-right: 4%;
+                      "
+                    >
+                      <!-- Image -->
+                      <tr style="height: 50%">
+                        <td align="center">
+                          <img
+                            src="https://media.peerbie.com/uploads/f/a/faa359aac49dfb836693b30a8b6b8ded01b0f9b5"
+                            alt="learn-image"
+                            width="170px"
+                            height="170px"
+                          />
+                        </td>
+                      </tr>
+
+                      <!-- Body  -->
+                      <tr>
+                        <td
+                          align="center"
+                          style="
+                            color: #000;
+                            text-align: center;
+                            font-family: 'Inter';
+                            font-size: 1rem;
+                            font-style: normal;
+                            font-weight: 500;
+                            line-height: 150%;
+                            letter-spacing: -0.022rem;
+                          "
+                        >
+                          <span style="margin: 3%">
+                            Watch a short video and learn the basics of Peerbie
+                          </span>
+                        </td>
+                      </tr>
+
+                      <!-- Button -->
+                      <tr>
+                        <td align="center">
+                          <br />
+                          <br />
+                          <br />
+                          <br />
+                          <a
+                            href="https://www.youtube.com/watch?v=KG3xg4LMGlg"
+                            type="button"
+                            style="
+                              text-decoration: none;
+                              border-radius: 0.5rem;
+                              background: #1992fc;
+                              padding: 0.625rem 1.125rem;
+                              color: #fff;
+                              font-family: 'Poppins';
+                              font-size: 1rem;
+                              font-style: normal;
+                              font-weight: 400;
+                              line-height: 150%;
+                              letter-spacing: -0.022rem;
+                              cursor: pointer;
+                            "
+                          >
+                            Learn in 5 min
+                          </a>
+                          <br />
+                          <br />
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+
+                  <!-- Async Demo -->
+                  <td align="center">
+                    <table
+                      style="
+                        border-radius: 1.25rem;
+                        background: #dcfcff;
+                        backdrop-filter: blur(50px);
+                        width: 14rem;
+                        height: 25.5625rem;
+                        margin-left: 4%;
+                      "
+                    >
+                      <!-- Image -->
+                      <tr style="height: 50%">
+                        <td align="center">
+                          <img
+                            src="https://media.peerbie.com/uploads/c/d/cd77b15cfd3f121f8b25c2eefd5f921a06d86c57"
+                            alt="learn-image"
+                            width="170px"
+                            height="170px"
+                          />
+                        </td>
+                      </tr>
+
+                      <!-- Body Text -->
+                      <tr>
+                        <td
+                          align="center"
+                          style="
+                            color: #000;
+                            text-align: center;
+                            font-family: 'Inter';
+                            font-size: 1rem;
+                            font-style: normal;
+                            font-weight: 500;
+                            line-height: 150%;
+                            letter-spacing: -0.022rem;
+                          "
+                        >
+                          <span style="margin: 3%">
+                            Skip live demo, get your tailor made demo video
+                            created by our team
+                          </span>
+                        </td>
+                      </tr>
+
+                      <!-- Button -->
+                      <tr>
+                        <td align="center">
+                          <br />
+                          <br />
+                          <a
+                            href=""
+                            type="button"
+                            style="
+                              text-decoration: none;
+                              border-radius: 0.5rem;
+                              background: #1992fc;
+                              padding: 0.625rem 1.125rem;
+                              color: #fff;
+                              font-family: 'Poppins';
+                              font-size: 1rem;
+                              font-style: normal;
+                              font-weight: 400;
+                              line-height: 150%;
+                              letter-spacing: -0.022rem;
+                              cursor: pointer;
+                            "
+                          >
+                            Async Demo
+                          </a>
+                          <br />
+                          <br />
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+
+      <!-- PeerBie Logo -->
+      <tr>
+        <td align="center">
+          <br />
+          <br />
+          <img
+            src="https://media.peerbie.com/uploads/1/4/1458f5043d8245543a14609f230e3a99de396d46"
+            alt="peerbie-logo"
+            width="150"
+            height="40"
+          />
+          <br />
+          <br />
+        </td>
+      </tr>
+    </table>
+  </body>
 </html>

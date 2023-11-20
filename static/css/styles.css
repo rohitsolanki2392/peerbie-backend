@@ -1,0 +1,101 @@
+/* Page Layout  */
+.layout-container {
+  background-image: url(./assets/images/hexagons.svg);
+  background-position: right;
+  background-repeat: no-repeat;
+  position: relative;
+  background-size: contain;
+  background-color: #fff;
+  height: 100vh;
+  height: 100dvh;
+  width: 100vw;
+  width: 100dvw;
+  margin: 0;
+  overflow: hidden;
+  text-align: center;
+}
+
+/* Main section container */
+.main-page {
+  display: grid;
+  place-items: center;
+}
+
+/* PeerBie V2 logo */
+.logo {
+  padding: 0.7rem 1.075rem;
+  position: absolute;
+  bottom: 3.8rem;
+  right: 1.75rem;
+}
+
+/* Success Page Main Section */
+.page-view.success-view-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.25rem;
+  font-family: "Inter";
+  font-style: normal;
+  gap: 3.25rem;
+}
+
+/* Heading */
+.page-view .page-heading {
+  color: #000;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: normal;
+  background-color: #fff;
+  text-wrap: balance;
+}
+
+/* Footer */
+footer.success-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  background-color: #fff;
+}
+
+/* Footer text */
+.success-footer .footer-text {
+  color: #b5b5b5;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: normal;
+}
+
+.success-footer .info-text {
+  color: #4b5563;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 118.5%;
+}
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.success-footer .footer-text .sign-in-anchor {
+  color: #667085 !important;
+  text-transform: lowercase;
+  text-decoration: none;
+}
+
+/* Responsiveness Fixes */
+@media (max-width: 768px) {
+  .layout-container {
+    background-size: cover;
+  }
+
+  .row,
+  .main-page {
+    --bs-gutter-x: 0rem !important;
+  }
+}

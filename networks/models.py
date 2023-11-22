@@ -1082,6 +1082,8 @@ class Member(models.Model, CacheableMixin):
 
     def save(self, *args, **kwargs):
 
+        if self.role and self.role.validation_method == self.role.ValidationMethods.NONE.value:
+            self.state = self.States.Active.value
         super(Member, self).save(*args, **kwargs)
         mute = UserNotification.objects.filter(user=self.user, network=self.network).order_by("-created").first()
         if not mute:

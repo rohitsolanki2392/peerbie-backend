@@ -62,11 +62,13 @@ logger = logging.getLogger('networks.tasks')
 
 
 @task
-def membership_verification_email(context, email):
+def membership_verification_email(context, email, network_uid):
     # subject = "Membership, email verification"
     from_email = 'no-reply@peerbie.com'
 
     message = get_template('email/email_verification.html').render(context)
+    if str(network_uid) == '9405571b-8df0-4ea6-80cf-5a4ff294874b':
+        message = get_template('email/bucep_email_verification.html').render(context)
     msg = EmailMessage(context.get('subject'), message, to=[email], from_email=from_email)
     msg.content_subtype = 'html'
     msg.send()

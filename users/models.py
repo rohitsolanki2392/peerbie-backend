@@ -1159,7 +1159,7 @@ def clean_mongo_entry(sender, instance, *args, **kwargs):
 def send_email_verification(sender, instance, created, raw, **kwargs):
     """Send a verification email if users email is changed"""
     if created:
-        changed_email = True
+        changed_email = False
     else:
         user = User.objects.get(id=instance.id)
         changed_email = user.email != instance.email

@@ -288,6 +288,10 @@ class Network(GeoObject, CacheableMixin):
     #     return ('networks-detail', (), {'network_uid': self.uid})
 
     @property
+    def follow_to_message(self):
+        return True if self.network_type != 5 else False
+
+    @property
     def serialized_data(self):
         from networks.serializers import NetworkSerializer
         return NetworkSerializer(instance=self).data

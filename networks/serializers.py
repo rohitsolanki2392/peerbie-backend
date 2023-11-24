@@ -77,6 +77,7 @@ class NetworkSerializer(BaseModelSerializer):
             'status_change_notification': obj.status_change_notification,
             'quick_messages': obj.quick_messages,
             'city_id': obj.city_id,
+            'follow_to_message': obj.follow_to_message,
             'reminder_settings': ast.literal_eval(obj.reminder_settings) if obj.reminder_settings and isinstance(
                 obj.reminder_settings, str) else obj.reminder_settings,
 
@@ -154,6 +155,7 @@ class NetworkBaseSerializer(BaseModelSerializer):
             'privacy_settings': obj.privacy_settings,
             'city_name': obj.city.name if obj.city_id else None,
             'city_id': obj.city_id,
+            'follow_to_message': obj.follow_to_message,
             'subscription': self.get_subscription(obj)
          }
 

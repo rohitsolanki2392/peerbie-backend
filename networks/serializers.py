@@ -20,6 +20,7 @@ from users.models import IdentityProvider
 from payments.models import NetworkCurrentPlan
 from posts.models import Post
 from issues.models import Customer
+from relationships.models import Relationship
 
 
 class NetworkSerializer(BaseModelSerializer):
@@ -258,9 +259,16 @@ class MemberSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
         data.update({'posts_last_seen': obj.posts_last_seen,
-                     'my_relations': obj.my_relations,
+                     'my_relations': self.my_relations(obj),
                      'state': obj.state, 'validated': obj.validated})
         return data
+
+    def my_relations(self, obj):
+        my_relations = obj.my_relations
+        my_relations["following"] = False
+        if self.user and Relationship.objects.filter(network=obj.network, from_user=self.user, to_user=obj.user).exists():
+            my_relations["following"] = True
+        return my_relations
 
     @cached(version=2)
     def _simplified(self, obj):

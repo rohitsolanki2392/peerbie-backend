@@ -24,6 +24,7 @@ from manageable_apps.serializers import TableItemSerializer, TableItemSimplified
 from manageable_apps.utils import action_schema_validator
 from networks.models import Network, Member
 from notifications.models import InAppNotificationType
+from users.serializers import UserSerializer
 from utils.helpers import validate_uuid4
 
 loger = logging.getLogger("commands")
@@ -78,6 +79,8 @@ class TableItemsListView(BaseView):
         action = self.data.get("action", None)
         state = self.data.get("state", None)
         assigned = self.data.get("assigned", None)
+        sort_by = self.data.get("sort_by", None)
+
         queryset = TableItem.objects.filter(app=app, network=network).order_by(
             "-created"
         )
@@ -89,9 +92,20 @@ class TableItemsListView(BaseView):
             queryset = queryset.filter(state__uid=state)
         if assigned:
             if assigned == "false":
-                queryset = queryset.filter(action__assigned_user__isnull=True)
+                queryset = queryset.filter(action__assignedUser__isnull=True)
             elif validate_uuid4(assigned):
-                queryset = queryset.filter(action__assigned_user__uid=assigned)
+                queryset = queryset.filter(action__assignedUser__username=assigned)
+
+        if sort_by:
+            if "state" in sort_by:
+                sort_by = sort_by.replace("state", "state__state")
+            else:
+                if '-' in sort_by:
+                    sort_by = f'-data__{sort_by.replace("-", "")}'
+                else:
+                    sort_by = f'data__{sort_by.replace("-", "")}'
+
+            queryset = queryset.order_by(sort_by)
 
         return self.paginate(queryset)
 
@@ -383,3 +397,37 @@ class TableItemsCreateView(BaseView):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         raise ErrorBadRequest(form.errors)
     
+
+class TableItemsAssigneeListView(BaseView):
+    """
+    Lists all the folders.
+
+    url: alpha/managements/
+
+    """
+
+
+    serializer_class = UserSerializer
+
+    http_method_names = ['get', 'post']
+
+    def get(self, request, network_uid, app_uid):
+
+        network = get_object_or_404(Network, pk=network_uid)
+        member = Member.objects.filter(network=network, user=self.user).first()
+        if not member:
+            raise ErrorPermissions()
+        app = CustomApp.objects.filter(
+            uid=app_uid, network=network, visible_users__id=self.user.id
+        ).first()
+        if not app:
+            raise ErrorPermissions()
+        table_item_assignee = TableItem.objects.filter(
+            app=app, network=network
+        ).values('action__assignedUser__userId').distinct()
+
+        assignee_list = User.objects.filter(id__in=[
+                            assignee["action__assignedUser__userId"
+                     ] for assignee in table_item_assignee])
+
+        return self.paginate(assignee_list)

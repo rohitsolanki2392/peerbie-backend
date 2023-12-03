@@ -95,10 +95,14 @@ class CustomApp(ManagementBase):
     custom_privacy = ArrayField(models.IntegerField(), null=True, blank=True)
     visible_users = models.ManyToManyField(User, blank=True)
     history = HistoricalRecords()
-    icon = models.CharField(max_length=50, null=True, blank=True)
+    # icon = models.CharField(max_length=50, null=True, blank=True)
+    icon = models.ForeignKey(Upload, related_name='app_icon', blank=True, null=True, on_delete=models.SET_NULL)
     colour = models.CharField(max_length=50, null=True, blank=True)
     form_title = models.CharField(max_length=150, null=True, blank=True)
     status = models.IntegerField(choices=Status.as_user_friendly(), default=Status.DRAFT.value)
+
+    def __str__(self):
+        return f"Table Item : APP > {self.title}"
 
     def save(self, *args, **kwargs):
         user_keys = ["assignee", "assignedUser", "assigned_user"]
@@ -208,6 +212,10 @@ class TableItem(ManagementBase):
     actions = models.JSONField(null=True, blank=True)
     history = HistoricalRecords()
 
+
+    def __str__(self):
+        return f"Table Item : APP > {self.app.title} > State : { self.state['state'] if self.state else None}"
+    
     def create_inappnotifications(self, user=None, inappnotification_type=None):
         msg = InAppNotifications(inappnotification_type=inappnotification_type, content=self, user=user)
         msg.save()
@@ -358,7 +366,8 @@ class AppTemplate(models.Model):
     actions = ArrayField(models.JSONField(), null=True, blank=True)
     states = ArrayField(models.JSONField(), null=True, blank=True)
     workflow = models.JSONField(null=True, blank=True)
-    icon = models.CharField(max_length=50, null=True, blank=True)
+    # icon = models.CharField(max_length=50, null=True, blank=True)
+    icon = models.ForeignKey(Upload, related_name='template_icon', blank=True, null=True, on_delete=models.SET_NULL)
     colour = models.CharField(max_length=50, null=True, blank=True)
     form_title = models.CharField(max_length=150, null=True, blank=True)
 

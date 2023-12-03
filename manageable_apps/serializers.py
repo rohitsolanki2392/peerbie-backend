@@ -59,7 +59,7 @@ class AppSerializer(BaseModelSerializer):
             "colour": obj.colour,
             'custom_privacy': obj.formatted_custom_privacy,
             'content_privacy': obj.content_privacy,
-            "icon": obj.icon,
+            "icon": self.get_icon(obj),
             "assignee": self.get_assignee(obj),
             "states": obj.states,
             "form_title": obj.form_title,
@@ -68,6 +68,9 @@ class AppSerializer(BaseModelSerializer):
 
         }
         return data
+
+    def get_icon(self, obj):
+        return UploadSerializer(obj.icon).data if obj.icon_id else None
 
     @cached(timeout=600)
     def _simplified(self, obj):
@@ -257,7 +260,7 @@ class TemplateSerializer(BaseModelSerializer):
             "columns": obj.columns,
             "states": obj.states,
             "colour": obj.colour,
-            "icon": obj.icon,
+            "icon": self.get_icon(obj),
             "form_title": obj.form_title,
             "industry": self.get_industry(obj),
             "department": self.get_department(obj),
@@ -268,6 +271,10 @@ class TemplateSerializer(BaseModelSerializer):
             "created": obj.created,
         }
         return data
+    
+
+    def get_icon(self, obj):
+        return UploadSerializer(obj.icon).data if obj.icon_id else None
     
     def get_industry(self, obj):
         if obj.industry_id:

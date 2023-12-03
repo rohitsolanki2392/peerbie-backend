@@ -170,10 +170,11 @@ class GalleryForContentListView(BaseView):
 class StockImageListView(BaseView):
     """
     Default - Return all active stock images
-    To filter images for events, groups we can pass type = event.
+    To filter images for events, groups and custom flow icons we can pass type = event.
     parameters:
     type = event - Return all active images with event as type
     type = group - Return all active images with event as group
+    type = custom_flow - Return all active custom flow icons
     """
     serializer_class = StockImageSerializer
 
@@ -186,5 +187,6 @@ class StockImageListView(BaseView):
                 stocks = stocks.filter(type=StockImage.Types.EVENT.value)
             elif img_type == 'group':
                 stocks = stocks.filter(type=StockImage.Types.GROUP.value)
-
+            elif img_type == 'custom_flow':
+                stocks = stocks.filter(type=StockImage.Types.CF_ICON.value)
         return self.paginate(stocks)

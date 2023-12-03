@@ -446,6 +446,7 @@ class StockImage(models.Model):
     class Types(CustomEnum):
         EVENT = 0
         GROUP = 1
+        CF_ICON = 2
 
     class States(CustomEnum):
         INACTIVE = 0

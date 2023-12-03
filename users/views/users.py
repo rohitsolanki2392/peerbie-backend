@@ -874,7 +874,7 @@ class AuthTokenObtainPairView(TokenObtainPairView):
             update_last_login(None, user)
             device_token = request.POST.get('device_token') or request.POST.get('deviceToken')
             if not device_token:
-                print("login-alert", user.username)
+                # print("login-alert", user.username)
                 from user_agents import parse
                 agent = parse(request.META.get('HTTP_USER_AGENT', ''))
                 if not agent.is_pc:

@@ -7,7 +7,7 @@ import django.db.models.deletion
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('uploads', '0008_alter_stockimage_type'),
+        ('uploads', '0009_alter_stockimage_type'),
         ('manageable_apps', '0016_auto_20231025_1550'),
     ]
 

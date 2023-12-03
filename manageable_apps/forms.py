@@ -6,6 +6,7 @@ from django.contrib.auth.models import User
 from django.utils import translation
 
 from uploads.fields import MultipleUploadField
+from uploads.models import Upload
 
 
 class ManagementForm(forms.Form):
@@ -153,6 +154,12 @@ class AppForm(forms.ModelForm):
 
         return cleaned_data
 
+    def clean_icon(self):
+        data = self.cleaned_data['icon']
+        if data:
+            data = Upload.objects.filter(id=data).first()
+        return data
+        
     def clean(self):
         """
         Override.
@@ -306,8 +313,8 @@ class TableItemForm(forms.ModelForm):
 class TemplateForm(forms.ModelForm):
     title = forms.CharField(required=True)
     description = forms.CharField(required=True)
-    industry = forms.CharField(required=False)
-    department = forms.CharField(required=False)
+    industry = forms.CharField(required=True)
+    department = forms.CharField(required=True)
     icon = forms.CharField(required=False)
     colour = forms.CharField(required=False)
     public = forms.BooleanField(required=False)
@@ -346,4 +353,10 @@ class TemplateForm(forms.ModelForm):
         if data:
             with translation.override(current_language):
                 data = AppTemplateDepartment.objects.get_or_create(name=data)[0]
+        return data
+    
+    def clean_icon(self):
+        data = self.cleaned_data['icon']
+        if data:
+            data = Upload.objects.filter(id=data).first()
         return data

@@ -7,7 +7,7 @@ import uploads.models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('uploads', '0007_upload_network'),
+        ('uploads', '0008_stockimage_network'),
     ]
 
     operations = [

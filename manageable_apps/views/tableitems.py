@@ -95,7 +95,7 @@ class TableItemsListView(BaseView):
                 queryset = queryset.filter(action__assignedUser__isnull=True)
             elif validate_uuid4(assigned):
                 queryset = queryset.filter(
-                    Q(action__assignedUser__username=assigned) | Q(action__user__isnull=False, action__user__profile=assigned)
+                    Q(action__assignedUser__username=assigned) | Q(user__isnull=False, user__profile=assigned)
                     )
 
         if sort_by:

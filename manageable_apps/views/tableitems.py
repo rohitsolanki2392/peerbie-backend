@@ -425,9 +425,8 @@ class TableItemsAssigneeListView(BaseView):
         table_item_assignee = TableItem.objects.filter(
             app=app, network=network
         ).values('action__assignedUser__userId').distinct()
-
-        assignee_list = User.objects.filter(id__in=[
-                            assignee["action__assignedUser__userId"
-                     ] for assignee in table_item_assignee])
+        user_ids = [assignee["action__assignedUser__userId"] for assignee in table_item_assignee]
+        user_ids.extend([user['user_id'] for user in TableItem.objects.filter(app=app, network=network).values('user_id')])
+        assignee_list = User.objects.filter(id__in=list(set([uid for uid in user_ids if uid])))
 
         return self.paginate(assignee_list)

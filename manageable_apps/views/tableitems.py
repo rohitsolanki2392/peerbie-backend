@@ -94,7 +94,9 @@ class TableItemsListView(BaseView):
             if assigned == "false":
                 queryset = queryset.filter(action__assignedUser__isnull=True)
             elif validate_uuid4(assigned):
-                queryset = queryset.filter(action__assignedUser__username=assigned)
+                queryset = queryset.filter(
+                    Q(action__assignedUser__username=assigned) | Q(action__user__isnull=False, action__user__profile=assigned)
+                    )
 
         if sort_by:
             if "state" in sort_by:

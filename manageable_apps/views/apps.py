@@ -202,6 +202,15 @@ class AppDetailView(AppsListView):
         if 'description' not in self.data:
             self.data["description"] = app.title
 
+        if 'description' not in self.data:
+            self.data["description"] = app.title
+
+        if 'icon' not in self.data and app.icon_id:
+            self.data["icon"] = app.icon.uid
+
+        if 'colour' not in self.data and app.colour:
+            self.data["colour"] = app.colour
+
         old_states = app.states.copy()
         if "states" in self.data:
             new_states = self.data["states"]

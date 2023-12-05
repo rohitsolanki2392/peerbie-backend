@@ -157,7 +157,7 @@ class AppForm(forms.ModelForm):
     def clean_icon(self):
         data = self.cleaned_data['icon']
         if data:
-            data = Upload.objects.filter(id=data).first()
+            data = Upload.objects.filter(uid=data).first()
         return data
         
     def clean(self):
@@ -315,8 +315,6 @@ class TemplateForm(forms.ModelForm):
     description = forms.CharField(required=True)
     industry = forms.CharField(required=True)
     department = forms.CharField(required=True)
-    icon = forms.CharField(required=False)
-    colour = forms.CharField(required=False)
     public = forms.BooleanField(required=False)
     workflow_view_img = MultipleUploadField(max_uids=1, required=False)
     list_view_img = MultipleUploadField(max_uids=1, required=False)
@@ -325,8 +323,7 @@ class TemplateForm(forms.ModelForm):
     class Meta: 
         model = AppTemplate
         exclude = ["uid", "user"]
-
-
+    
     def clean_workflow_view_img(self):
         data = self.cleaned_data['workflow_view_img']
         return data[0]
@@ -355,8 +352,3 @@ class TemplateForm(forms.ModelForm):
                 data = AppTemplateDepartment.objects.get_or_create(name=data)[0]
         return data
     
-    def clean_icon(self):
-        data = self.cleaned_data['icon']
-        if data:
-            data = Upload.objects.filter(id=data).first()
-        return data

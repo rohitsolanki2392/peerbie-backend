@@ -63,7 +63,8 @@ class CustomFlowTemplateCreateView(BaseView):
             template.states = app.states
             template.workflow = app.workflow
             template.colour =  app.colour
-            template.icon = app.icon
+            if app.icon_id:
+                template.icon = app.icon
             template.form_title = app.form_title
             template.parent = app
             template.save()

@@ -1,3 +1,4 @@
+from datetime import datetime
 import json
 import logging
 
@@ -8,7 +9,8 @@ from rest_framework.schemas import ManualSchema
 from django.http import Http404
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404
-from django.db.models import Q
+from django.db.models import F, Value, CharField, Q, DateTimeField,ExpressionWrapper
+from django.db.models.functions import Concat, Cast
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -28,6 +30,27 @@ from users.serializers import UserSerializer
 from utils.helpers import validate_uuid4
 
 loger = logging.getLogger("commands")
+
+
+
+def is_a_date_field(columns, colum_name):
+
+    for column in columns:
+        if column['type'] == 'date':
+            return True
+    return False
+
+
+
+class DateExtractor(ExpressionWrapper):
+    def __init__(self, field_name, output_field=None):
+        super().__init__(expression=F(f'data__{field_name}'), output_field=output_field)
+        self.field_name = field_name
+
+    def select_format(self, compiler, sql, params):
+        # Implement logic to generate the SQL fragment for date selection
+        sql = """TO_DATE(SUBSTRING(("manageable_apps_tableitem"."data" -> %s)::text FROM 2 FOR 12), 'YYYY-MM-DD')"""
+        return super().select_format(compiler, sql, params)
 
 
 class TableItemsListView(BaseView):
@@ -101,11 +124,27 @@ class TableItemsListView(BaseView):
         if sort_by:
             if "state" in sort_by:
                 sort_by = sort_by.replace("state", "state__state")
+            elif "assignee" in sort_by:
+                sort_by = sort_by.replace("assignee", "full_name")
+                queryset = queryset.annotate(
+                        full_name=Concat('user__first_name', Value(' '), 'user__last_name', output_field=CharField())
+                )
+            elif "action" in sort_by:
+                sort_by = sort_by.replace("action", "action__name")
             else:
-                if '-' in sort_by:
-                    sort_by = f'-data__{sort_by.replace("-", "")}'
+                if is_a_date_field(app.columns, sort_by.replace('-','')):
+                    queryset = queryset.annotate(
+                            date_as_datetime=DateExtractor(sort_by.replace('-',''), DateTimeField())
+                    )
+                    if '-' in sort_by:
+                        sort_by = '-date_as_datetime'
+                    else:
+                        sort_by = 'date_as_datetime'
                 else:
-                    sort_by = f'data__{sort_by.replace("-", "")}'
+                    if '-' in sort_by:
+                        sort_by = f'-data__{sort_by.replace("-", "")}'
+                    else:
+                        sort_by = f'data__{sort_by.replace("-", "")}'
 
             queryset = queryset.order_by(sort_by)
 

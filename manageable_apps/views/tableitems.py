@@ -36,7 +36,7 @@ loger = logging.getLogger("commands")
 def is_a_date_field(columns, colum_name):
 
     for column in columns:
-        if column['type'] == 'date':
+        if column["name"] == colum_name and column['type'] == 'date':
             return True
     return False
 
@@ -140,12 +140,12 @@ class TableItemsListView(BaseView):
                     queryset = queryset.annotate(
                             date_as_datetime=DateExtractor(field_name, DateTimeField())
                     )
-                    if '-' in sort_by:
+                    if sort_by.startswith('-'):
                         sort_by = '-date_as_datetime'
                     else:
                         sort_by = 'date_as_datetime'
                 else:
-                    if '-' in sort_by:
+                    if sort_by.startswith('-'):
                         sort_by = f'-data__{field_name}'
                     else:
                         sort_by = f'data__{field_name}'

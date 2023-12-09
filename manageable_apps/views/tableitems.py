@@ -132,9 +132,13 @@ class TableItemsListView(BaseView):
             elif "action" in sort_by:
                 sort_by = sort_by.replace("action", "action__name")
             else:
-                if is_a_date_field(app.columns, sort_by.replace('-','')):
+                field_name = sort_by
+                if field_name.startswith('-'):
+                    field_name = field_name[1:]
+
+                if is_a_date_field(app.columns, field_name):
                     queryset = queryset.annotate(
-                            date_as_datetime=DateExtractor(sort_by.replace('-',''), DateTimeField())
+                            date_as_datetime=DateExtractor(field_name, DateTimeField())
                     )
                     if '-' in sort_by:
                         sort_by = '-date_as_datetime'
@@ -142,9 +146,9 @@ class TableItemsListView(BaseView):
                         sort_by = 'date_as_datetime'
                 else:
                     if '-' in sort_by:
-                        sort_by = f'-data__{sort_by.replace("-", "")}'
+                        sort_by = f'-data__{field_name}'
                     else:
-                        sort_by = f'data__{sort_by.replace("-", "")}'
+                        sort_by = f'data__{field_name}'
 
             queryset = queryset.order_by(sort_by)
 

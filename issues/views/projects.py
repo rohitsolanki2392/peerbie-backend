@@ -30,11 +30,6 @@ from ..serializers import ProjectSerializer, ToDoSerializer
 
 from issues.views.todos import ToDoListView
 
-from django.core.cache import cache
-from utils.pagination_helper import PageUtil
-from django.http import JsonResponse
-from networks.tasks import update_project_cache
-
 
 class ArchivedProjectsListView(BaseView):
     """
@@ -123,29 +118,6 @@ class ProjectsListView(BaseView):
 
         network = get_object_or_404(Network.objects.only("uid"), pk=network_uid)
         archived = request.GET.get('archived', False)
-        params = request.GET
-        default_params = ['udid', 'app_id', 'l', 'apns', 'format', 'token', 'gcmid', 'limit', 'offset', 'archived']
-        filters = any([key for key in request.GET.keys() if key not in default_params])
-        offset = int(params.get('offset', 0))
-        limit = int(params.get('limit', 10))
-        if not filters and not offset > 20 and not limit > 10:
-            if 'archived' not in params:
-                key = f"N:{network.uid}-M:{self.member.uid}-PROJECTS"
-            else:
-                key = f"N:{network.uid}-M:{self.member.uid}-ARCHIVED-PROJECTS"
-            post_data = cache.get(key)
-            if post_data:
-                pager = PageUtil(request, post_data["count"])
-
-                posts = post_data["data"][offset:limit + offset]
-                res = {
-                    "count": post_data["count"],
-                    "next": pager.get_next_link(),
-                    "previous": pager.get_previous_link(),
-                    "objects": posts
-                }
-                return JsonResponse(res)
-
         if archived:
             projects = Project.archived_objects
         else:
@@ -369,7 +341,6 @@ class ProjectDetailView(BaseView):
             raise ErrorBadRequest()
         Issue.objects.filter(project=project, network=network).delete()
         project.delete()
-        update_project_cache.delay(str(project.uid))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -805,3 +776,4 @@ class ProjectsBaseListView(BaseView):
             return Response([{"id": project.uid, "name": project.name} for project in queryset], status=status.HTTP_200_OK)
 
         return Response({}, status=status.HTTP_200_OK)
+

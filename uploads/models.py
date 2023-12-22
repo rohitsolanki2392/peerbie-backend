@@ -459,6 +459,12 @@ class StockImage(models.Model):
     upload = models.ForeignKey(Upload, null=True, blank=True, on_delete=models.CASCADE)
     description = models.CharField(null=True, blank=True, max_length=100)
     created = models.DateTimeField(auto_now_add=True)
+    network = models.ForeignKey(
+        "networks.Network",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+    )
 
     # @property
     # def simplified(self):

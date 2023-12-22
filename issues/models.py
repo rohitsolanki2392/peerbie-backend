@@ -1421,21 +1421,21 @@ class ToDo(models.Model, CacheableMixin):
             elif self.repeat_freequency == self.RepeatFreequency.WEEKLY.value:
                 start_week = settings.get('week_start', 'Monday')
                 week_day = list(calendar.day_name).index(start_week.capitalize())
-                if self.one_off:
-                    one_off = self.one_off + timedelta(days=6)
+                if self.one_off and self.one_off.date() <= one_off.date():
+                    one_off = self.one_off + timedelta(days=7)
                     self.one_off = one_off
                 else:
                     one_off = self.next_weekday(one_off, week_day).replace(hour=int(hour), minute=0, second=0)
             elif self.repeat_freequency == self.RepeatFreequency.MONTHLY.value:
                 month_start = settings.get('month_start', '1')
-                if self.one_off:
+                if self.one_off and self.one_off.date() <= one_off.date():
                     one_off = self.one_off.replace(month=self.one_off.month + 1)
                     self.one_off = one_off
                 else:
                     one_off = one_off.replace(
                         day=int(month_start), hour=int(hour), minute=0, second=0) + relativedelta(months=1)
             elif self.repeat_freequency == self.RepeatFreequency.YEARLY.value:
-                if self.one_off:
+                if self.one_off and self.one_off.date() <= one_off.date():
                     one_off = self.one_off.replace(year=self.one_off.year + 1)
                     self.one_off = one_off
                 else:
@@ -2447,7 +2447,6 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
 
     import pika
     from django.conf import settings
-    from networks.tasks import update_todo_cache, update_project_cache
 
     # Start the connection
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
@@ -2463,9 +2462,6 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
     connection.close()
 
     update_todo_report_and_counts(sender, instance, **kwargs)
-    update_todo_cache.delay(str(instance.uid))
-    if instance.project:
-        update_project_cache.delay(str(instance.project.uid))
 
 
 def update_socket_todo_delete(sender, instance, **kwargs):
@@ -2476,7 +2472,6 @@ def update_socket_todo_delete(sender, instance, **kwargs):
     from django.conf import settings
     from folders.models import FolderContents
     from generic.models import Comment
-    from networks.tasks import update_todo_cache, update_project_cache
 
     InAppNotifications.objects.filter(content_uid=instance.uid).delete()
     comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list('uid', flat=True)
@@ -2498,9 +2493,6 @@ def update_socket_todo_delete(sender, instance, **kwargs):
     connection.close()
 
     update_todo_report_and_counts(sender, instance, **kwargs)
-    update_todo_cache.delay(str(instance.uid))
-    if instance.project_id and Project.objects.filter(uid=instance.project_id).exists():
-        update_project_cache.delay(str(instance.project_id))
 
 
 post_save.connect(update_todo_socket, sender=ToDo, dispatch_uid='update__todo_socket_io')
@@ -2513,7 +2505,6 @@ def invalidate_post_cat_cache(sender, instance, **kwargs):
     
     for user_id in instance.visible_users.only('id'):
         cache.delete(f"{user_id}-post-cats")
-    refresh_todo_cache(instance)
 
 
 post_save.connect(invalidate_post_cat_cache, sender=Project, dispatch_uid='invalidate_post_cat_cache')
@@ -2523,17 +2514,3 @@ post_delete.connect(invalidate_post_cat_cache, sender=Product, dispatch_uid='inv
 pre_delete.connect(invalidate_post_cat_cache, sender=Project, dispatch_uid='invalidate_post_cat_cache')
 
 pre_delete.connect(invalidate_post_cat_cache, sender=Product, dispatch_uid='invalidate_post_cat_cache')
-
-from utils.cache.models import use_slave
-
-@use_slave
-def refresh_todo_cache(todo):
-    from posts import feed_generator
-    from networks.models import Member
-    days = datetime.now() - timedelta(days=20)
-    # Update todo cache
-    members = Member.objects.filter(user__in=todo.visible_users.filter(last_login__gte=days),
-                                    network=todo.network, state=1)
-
-    fg = feed_generator.FeedGenerator(todo.network, members=members)
-    fg.generate()

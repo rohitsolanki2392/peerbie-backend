@@ -1,120 +1,58 @@
-<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN"
-"http://www.w3.org/TR/html4/strict.dtd">
-
+<!DOCTYPE html>
 {% load static %}
 {% get_static_prefix as STATIC_URL %}
 
-<html>
-	<head>
-		<meta http-equiv="content-type" content="text/html; charset=utf-8">
-		{% block pre_js %}
-		{% endblock %}
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.3.1/css/bootstrap.min.css"/>
-		<script src="https://code.jquery.com/jquery-3.3.1.slim.min.js" ></script>
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/twitter-bootstrap/4.3.1/js/bootstrap.bundle.min.js"></script>
-		<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css">
-		<title>Peerbie</title>
-		{% block extra_css %}
-		<style type="text/css" media="screen">
-			#content {
-				width: 92%;
-				margin: auto;
-			}
-			.errorlist {
-				padding-top: 1em;
-				color: red;
-				margin-left: 0;
-			}
-			.errorlist li {
-				list-style: none;
-				margin-left: 0;
-			}
-			label span {
-				font-size: small;
-				margin-left: .5em;
-			}
-			label span.required {
-				color: #c0c0c0;
-			}
-			label span.error {
-				color: red;
-				font-weight: bold;
-			}
-			.border-md {
-				border-width: 2px;
-			}
+    <!-- Page Title -->
+    <title>PeerBie</title>
 
-			.btn-facebook {
-				background: #405D9D;
-				border: none;
-			}
+    <!-- Styles -->
+    <link rel="stylesheet" href='https://media.peerbie.com/static/assets/css/styles.css' />
 
-			.btn-facebook:hover, .btn-facebook:focus {
-				background: #314879;
-			}
+    <!-- BootStrap -->
+    <link rel="stylesheet" href="https://media.peerbie.com/static/assets/bootstrap/css/bootstrap.min.css" />
 
-			.btn-twitter {
-				background: #42AEEC;
-				border: none;
-			}
+    <!-- BootStrap Grid -->
+    <link rel="stylesheet" href="https://media.peerbie.com/static/assets/bootstrap/css/bootstrap-grid.css" />
 
-			.btn-twitter:hover, .btn-twitter:focus {
-				background: #1799e4;
-			}
+    <!-- BootStrap Utilities -->
+    <link
+      rel="stylesheet"
+      href="https://media.peerbie.com/static/assets/bootstrap/css/bootstrap-utilities.css"
+    />
 
-			body {
-				min-height: 100vh;
-			}
+    <!-- Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css?family=Inter"
+      rel="stylesheet"
+    />
+  </head>
 
-			.form-control:not(select) {
-				padding: 1.5rem 0.5rem;
-			}
+  <!-- Layout Container -->
+  <body class="row layout-container">
+    <!-- Dummy Spacings -->
+    <div class="col-md-3 col-lg-4 d-sm-none d-md-block"></div>
 
-			select.form-control {
-				height: 52px;
-				padding-left: 0.5rem;
-			}
+    <!-- Page Container -->
+    <section class="col-sm-12 col-md-6 col-lg-4 main-page">
+      <!-- Main Page Content -->
+      {% block content %}
+      {% endblock %}
 
-			.form-control::placeholder {
-				color: #ccc;
-				font-weight: bold;
-				font-size: 0.9rem;
-			}
-			.form-control:focus {
-				box-shadow: none;
-			}
-		</style>
+      <!-- PeerBie v2 Logo -->
+      <div class="logo">
+        <img src="https://media.peerbie.com/static/assets/images/PeerBie-v2-logo.svg" alt="PeerBie-logo" />
+      </div>
+    </section>
 
-		{% endblock %}
-		{% block extra_js %}
-		{% endblock %}
-	</head>
-	<body>
-		<header class="header">
-			<nav class="navbar navbar-expand-lg navbar-light py-3">
-				<div class="container">
-					<!-- Navbar Brand -->
-					<a href="#" class="navbar-brand">
-						<img src="https://my.peerbie.com/assets/img/peerBieLogo02Copy-mg.png" alt="logo" width="150">
-					</a>
-				</div>
-			</nav>
-		</header>
+    <!-- Dummy Spacings -->
+    <div class="col-md-3 col-lg-4 d-sm-none d-md-block"></div>
 
-		<div class="container">
-			<div class="row py-5 mt-4 align-items-center">
-				<div class="col-md-5 pr-lg-5 mb-5 mb-md-0">
-					<img src="https://my.peerbie.com/assets/img/YEN%C4%B0WEBSON.png" alt="" class="img-fluid mb-3 d-none d-md-block">
-
-				</div>
-
-				<div class="col-md-7 col-lg-6 ml-auto">
-					{% block content %}
-					{% endblock %}
-				</div>
-			</div>
-		</div>
-	</body>
-
+<!--    &lt;!&ndash; Javascript Code for Handling Validations &ndash;&gt;-->
+<!--    <script type="text/javascript" src="https://media.peerbie.com/static/assets/js/script.js"></script>-->
+  </body>
 </html>

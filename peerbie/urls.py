@@ -23,6 +23,7 @@ from django.views.static import serve
 from django.urls import re_path
 from payments.views.payments import CouponVerifyView
 from users.views.custom_auth_helpers import CustomAuthorizationView, CustomTokenView
+from social_core.utils import setting_name
 
 
 urlpatterns = [

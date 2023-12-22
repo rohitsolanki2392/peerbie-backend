@@ -131,7 +131,7 @@ class ProfileSerializer(BaseModelSerializer):
         return self._summarized(obj)
 
     def get_images(self, obj):
-        return UploadSerializer(obj.images.all(), many=True).data if obj.images.exists() else None
+        return [UploadSerializer(obj.images.all()[0]).data] if obj.images.exists() else None
 
     def get_country(self, obj):
         return CountrySerializer(obj.country).data if obj.country_id else None

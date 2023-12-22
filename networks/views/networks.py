@@ -333,8 +333,9 @@ class NetworkListView(generics.GenericAPIView):
             network.country = self.user.profile.country
             network.network_type = int(network.network_type)
             network.state = Network.States.Active.value
-            if state and state == 'invite_only':
-                network.api_request_state = Network.ApiRequestStates.Invite_Only.value
+            # Uncomment me
+            # if state and state == 'invite_only':
+            #     network.api_request_state = Network.ApiRequestStates.Invite_Only.value
             if not network.name_en and network.name_tr:
                 network.name = network.name_tr
             network.coverage = Network.CoverageTypes.Global.value
@@ -2332,7 +2333,8 @@ class UserItemsCountForDatesListView(BaseView):
         from_date, end_date = self.get_dates(request)
 
         tasks = ToDo.objects.filter(Q(user=self.user) | Q(assignee=self.user)).filter(
-            status=Issue.Status.OPEN.value, network=network).exclude(
+            status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                        ToDo.Status.PAUSED.value], network=network).exclude(
             ~Q(assignee=self.user) & Q(assignee__isnull=False))
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(
@@ -2485,7 +2487,8 @@ class UserCalenderCountsListView(BaseView):
 
         tasks = ToDo.objects.filter(
             Q(user=user) | Q(assignee=user)).filter(
-            status=Issue.Status.OPEN.value, network=network).exclude(
+            status__in=[ToDo.Status.OPEN.value, ToDo.Status.IN_PROGRESS.value,
+                        ToDo.Status.PAUSED.value], network=network).exclude(
             ~Q(assignee=user) & Q(assignee__isnull=False))
         daily_tasks = tasks.filter(repeat_cycle=Issue.RepeatCycles.DAILY.value,
                                    created__date__range=[from_date, end_date]).annotate(
@@ -3363,3 +3366,30 @@ class ExternalAPIView(BaseView):
                 channel_members.append(channel_member)
             network.delete_from_cache()
         return Response({'status': 'success', 'result': [ExternalChannelMemberSerializer(channel_members, many=True).data]})
+
+
+class NetworkInvite(BaseView):
+
+    def post(self, request, network_uid):
+        from django.core.mail import EmailMessage
+
+        network = get_object_or_404(Network, pk=network_uid)
+        email = self.data.get('email')
+        if not email:
+            raise ErrorBadRequest("Email must be sent")
+        emails = [i.strip() for i in email.split(",")]
+        subject = _("%(user)s is inviting you to join their workspace.") % {
+                'user': self.user.profile.get_full_name}
+
+        from_email = 'no-reply@peerbie.com'
+        message = _("Hey, I am inviting you to %(network_name)s to collaborate in Peerbie. Here is the invitation link %(invite_url)s") %{
+            "network_name": network.name,
+            "invite_url": network.share_url,
+        }
+
+        # image_name_index = index + 1 if index <= 3 else index + 2  # to skip 5
+        msg = EmailMessage(subject, message, to=emails, from_email=from_email)
+        msg.content_subtype = 'html'
+        msg.send()
+
+        return Response({"success": "email sent successfully"}, status=status.HTTP_200_OK)

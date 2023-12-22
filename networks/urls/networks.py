@@ -9,7 +9,7 @@ from ..views.networks import (
     NetworkMutesView, NetworkMuteDetailView, UsersForNetworkView, ActiveMembersListView, MemberRewardsView,
     UserStartDayTasks, UserItemsCountForDatesListView, TeamMemberListView,
     UserCalenderCountsListView, AwardRewardToTeamMemberView, NetworkPointsTableView,
-    NetworkCategoryDetailView, UserDailyMessageListView
+    NetworkCategoryDetailView, UserDailyMessageListView, NetworkInvite
 )
 from ..views.members import MembershipListView, MembershipDetailView, \
     MembershipPrivacyListView, ActivityLogListView, MemberPointListView
@@ -218,6 +218,8 @@ urlpatterns = [
     path('<uuid:network_uid>/zap-todos/', ZapToDosListView.as_view(), name='networks-zap-todos'),
     path('<uuid:network_uid>/zap-customers/', ZapCustomersListView.as_view(), name='networks-zap-customers'),
     path('<uuid:network_uid>/zap-issues/', ZapIssuesListView.as_view(), name='networks-zap-issues'),
-    path('<uuid:network_uid>/apps/', include('manageable_apps.urls')),
+    path('<uuid:network_uid>/apps/', include('manageable_apps.urls')),\
+    path('<uuid:network_uid>/invite/', NetworkInvite.as_view(),
+         name='network-invite-list'),
 
 ]

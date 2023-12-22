@@ -937,7 +937,7 @@ class MembershipReVerification(BaseView):
                         'verification_link': verify_link,
                         'footer': _("Sent by Peerbie app %(email)s ") % {'email': 'hello@peerbie.com'},
                     }
-                    membership_verification_email.delay(context, email)
+                    membership_verification_email.delay(context, email, str(member.network_id))
                     member.verification_expires = datetime.utcnow() + timedelta(minutes=15)
                     member.verification_code = verification_code
                     member.verification_email = email

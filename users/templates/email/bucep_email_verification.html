@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Page Title -->
+    <title>Bücep</title>
+
+    <!-- Styles -->
+    <style type="text/css">
+      :root {
+        --primary-accent-color: #3a2d3f;
+      }
+
+      .m-0 {
+        margin: 0;
+      }
+      .p-0 {
+        padding: 0;
+      }
+
+      /* Main Container */
+      .welcome-container {
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* Header Section */
+      .welcome-header {
+        display: grid;
+        place-items: center;
+        background-image: url("https://media.peerbie.com/uploads/5/e/5ef9da0e6eb6738b4d1bd7554a37c9d9b9dc2dad");
+        background-repeat: no-repeat;
+        background-size: cover;
+        background-position: center;
+        height: 20dvh;
+      }
+
+      /* Logo Image */
+      .responsive-image {
+        width: 6rem;
+        height: 6rem;
+        margin-block: 1rem 2rem;
+      }
+
+      /* Main Page Body */
+      .page-body {
+        flex: 1;
+        background-color: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7.5rem;
+      }
+
+      .page-body .main-content {
+        padding-top: 1rem;
+        display: grid;
+        place-items: center;
+        gap: 0.5rem;
+      }
+
+      /* Content Heading */
+      .page-body .main-content .content-heading {
+        color: #000;
+        text-align: center;
+        font-family: "Inter";
+        font-size: 1.5rem;
+        font-style: normal;
+        font-weight: 300;
+        line-height: 150%;
+        letter-spacing: -0.044rem;
+        border-bottom: 0.0625rem solid #d0d5dd;
+        width: max-content;
+        padding-bottom: 0.5rem;
+      }
+
+      /* Content Body */
+      .page-body .main-content .content-text {
+        color: #737373;
+        font-family: "Inter";
+        font-size: 0.75rem;
+        font-style: normal;
+        font-weight: 400;
+        line-height: 140%;
+        letter-spacing: 0.00738rem;
+        width: 80%;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      /* Content Option Images */
+      .content-options {
+        width: 85%;
+        height: auto;
+      }
+    </style>
+
+    <!-- Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css?family=Inter"
+      rel="stylesheet"
+    />
+  </head>
+  <body style="margin: 0; padding: 0">
+    <table border="0" cellspacing="0" width="100%">
+      <tr>
+        <td align="center">
+          <img
+            src="https://media.peerbie.com/uploads/5/c/5cc0206a1b805d03270c6af58a17fc019f2d06f7"
+            style="position: relative; width: 100%; height: 20vh; height: 20dvh"
+          />
+          <img
+            src="https://media.peerbie.com/uploads/d/6/d6203fc469650c0e3462a37d2dc7e2b045c0a2ff"
+            alt="Bücep-logo"
+            width="96"
+            height="96"
+            style="position: absolute; left: 0; right: 0; margin: 0 auto"
+          />
+        </td>
+      </tr>
+      <tr>
+        <td align="center">
+          <img src="https://media.peerbie.com/uploads/7/f/7f690919e18300ef3f40f471f5eee7672f6fb06f" width="320" height="77" />
+          <br />
+          <br />
+        </td>
+      </tr>
+      <tr>
+        <td align="center">
+          <br />
+          <br />
+          <img src="https://media.peerbie.com/uploads/6/3/63e30c5bf39f4dcf0b2031db76d14863cf006a65" width="590.5" height="341" />
+        </td>
+      </tr>
+      <tr>
+        <td
+          align="center"
+          style="
+            text-align: center;
+            font-family: 'Inter';
+
+            font-style: normal;
+            line-height: 150%;
+          "
+        >
+          <br />
+          <br />
+          <h1
+            style="
+              font-size: 2rem;
+              font-weight: 600;
+              letter-spacing: -0.044rem;
+              background: linear-gradient(
+                94deg,
+                #1992fc 50%,
+                rgba(25, 146, 252, 0.29) 100.92%
+              );
+              background-clip: text;
+              -webkit-background-clip: text;
+              -webkit-text-fill-color: transparent;
+              margin: 0;
+            "
+          >
+            E-posta adresini doğrula
+          </h1>
+          <br />
+          <h3
+            style="
+              color: #344054;
+              font-size: 1.25rem;
+              font-weight: 400;
+              letter-spacing: -0.0275rem;
+              margin: 0;
+            "
+          >
+            E-posta adresini değiştirdin. Lütfen yeni adresini doğrula
+          </h3>
+        </td>
+      </tr>
+
+      <tr>
+        <td align="center">
+          <br />
+          <br />
+          <a
+            href="{{verification_link}}"
+            type="button"
+            target="_blank"
+            style="
+              text-decoration: none;
+              color: #fff;
+              font-family: 'Inter';
+              font-size: 1.125rem;
+              font-style: normal;
+              font-weight: 500;
+              line-height: 1.75rem;
+              border-radius: 0.5rem;
+              border: 1px solid #1992fc;
+              background: #1992fc;
+              box-shadow: 0px 1px 2px 0px rgba(16, 24, 40, 0.05);
+              padding: 1rem 2rem;
+            "
+          >
+            Şimdi Doğrula
+          </a>
+          <br />
+          <br />
+        </td>
+      </tr>
+
+      <tr>
+        <td align="center">
+          <br />
+          <br />
+          <br />
+          <img
+            src="https://media.peerbie.com/uploads/1/0/10117d5b0e25db547ddb23ec3689bf42470e8b76"
+            alt="logo"
+            width="222"
+            height="222"
+          />
+          <br />
+          <br />
+          <br />
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

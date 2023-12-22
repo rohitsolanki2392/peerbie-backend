@@ -288,6 +288,10 @@ class Network(GeoObject, CacheableMixin):
     #     return ('networks-detail', (), {'network_uid': self.uid})
 
     @property
+    def follow_to_message(self):
+        return True if self.network_type != 5 else False
+
+    @property
     def serialized_data(self):
         from networks.serializers import NetworkSerializer
         return NetworkSerializer(instance=self).data
@@ -296,7 +300,7 @@ class Network(GeoObject, CacheableMixin):
     def formatted_name(self):
         name = self.name or self.name_tr
         if self.network_type == 3 and self.city:
-            return '%s (%s)' % (self.city.name, name)
+            return self.city.name
         return name
 
     @property
@@ -1082,6 +1086,8 @@ class Member(models.Model, CacheableMixin):
 
     def save(self, *args, **kwargs):
 
+        if str(self.network_id) == '9405571b-8df0-4ea6-80cf-5a4ff294874b':
+            self.state = self.States.Active.value
         super(Member, self).save(*args, **kwargs)
         mute = UserNotification.objects.filter(user=self.user, network=self.network).order_by("-created").first()
         if not mute:
@@ -1884,6 +1890,15 @@ def membership_removal_cleanup(sender, instance, using, **kwargs):
     delete_user_info_from_mongo.delay(member.user_id, str(member.network_id))
     create_user_identity_in_mongo.delay(member.user_id, insert=False)
 
+@receiver(pre_delete, sender=ChannelMember)
+def membership_removal_cleanup(sender, instance, using, **kwargs):
+    from networks.tasks import update_visible_contents_of_channel
+    update_visible_contents_of_channel.delay(instance.channel_id)
+
+def update_channel_member(sender, instance, created, raw, **kwargs):
+    from networks.tasks import update_visible_contents_of_channel
+    update_visible_contents_of_channel.delay(instance.channel_id)
+
 
 def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
     """Create welcome tasks for new network member or admin."""
@@ -1952,4 +1967,4 @@ def assign_welcome_tasks_new_member(sender, instance, created, raw, **kwargs):
 
 
 post_save.connect(assign_welcome_tasks_new_member, sender=Member)
-# post_save.connect(update_new_channel_member, sender=ChannelMember)
+post_save.connect(update_channel_member, sender=ChannelMember)

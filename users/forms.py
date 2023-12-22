@@ -15,6 +15,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.contrib.auth.forms import PasswordResetForm, UsernameField
 from django.contrib.sites.shortcuts import get_current_site
 from django.urls import reverse
+from django.db.models import Q
 
 from utils.forms.widgets.dateofbirth import DateOfBirthWidget
 from users.models import Profile, ContactInformation, PasswordResetToken
@@ -37,12 +38,12 @@ def get_genders():
 
 class PeerPasswordResetForm(PasswordResetForm):
 
-    country_code = forms.CharField(required=False, max_length=20)
-    username = forms.CharField(
-        required=False, max_length=20,
-        label="Mobile Number",
-        widget=forms.TextInput(
-            attrs={'placeholder': "Eg 905361234599 (with country code)"}))
+    # country_code = forms.CharField(required=False, max_length=20)
+    # username = forms.CharField(
+    #     required=False, max_length=20,
+    #     label="Mobile Number",
+    #     widget=forms.TextInput(
+    #         attrs={'placeholder': "Eg 905361234599 (with country code)"}))
     email = forms.EmailField(
         label=_("Email"),
         max_length=254,
@@ -50,33 +51,33 @@ class PeerPasswordResetForm(PasswordResetForm):
         required=False
     )
 
-    def get_username(self):
-        phone = self.cleaned_data.get('username')
-        if phone:
-            phone = phone.replace(' ', '')
-        country_code = self.cleaned_data.get('country_code')
-        return '{0}{1}'.format(country_code, phone)
+    # def get_username(self):
+    #     phone = self.cleaned_data.get('username')
+    #     if phone:
+    #         phone = phone.replace(' ', '')
+    #     country_code = self.cleaned_data.get('country_code')
+    #     return '{0}{1}'.format(country_code, phone)
 
     def clean(self):
         cleaned_data = super().clean()
-        country_code = cleaned_data.get('username')
-        username = self.get_username()
+        # country_code = cleaned_data.get('username')
+        # username = self.get_username()
         email = cleaned_data.get('email')
-        print(username)
-        if (username == country_code) and not email:
-            raise forms.ValidationError(_("You need to provide a valid phone number."))
+        # print(username)
+        # if (username == country_code) and not email:
+        #     raise forms.ValidationError(_("You need to provide a valid phone number."))
         users_by_email = []
-        users_by_num = []
+        # users_by_num = []
         if email:
             users_by_email = User.objects.filter(is_active=True, email__iexact=email)
-        else:
-            users_by_num = User.objects.filter(is_active=True, username__iexact=username)
+        # else:
+        #     users_by_num = User.objects.filter(is_active=True, username__iexact=username)
 
-        if not (users_by_email or users_by_num):
+        if not users_by_email:
             if email:
                 raise forms.ValidationError(_("The specified e-mail wasn't found"))
-            else:
-                raise forms.ValidationError(_("The specified phone number wasn't found"))
+            # else:
+            #     raise forms.ValidationError(_("The specified phone number wasn't found"))
 
         return cleaned_data
 
@@ -89,14 +90,15 @@ class PeerPasswordResetForm(PasswordResetForm):
         """
 
         active_users = []
-        username = self.get_username()
+        # username = self.get_username()
         data_email = self.cleaned_data.get('email')
-        print(username)
-        if username and username != self.cleaned_data.get('country_code'):
-            users = User.objects.filter(is_active=True, username__iexact=username)
-            active_users.extend(u for u in users if u.has_usable_password())
+        # print(username)
+        # if username and username != self.cleaned_data.get('country_code'):
+        #     users = User.objects.filter(is_active=True, username__iexact=username)
+        #     active_users.extend(u for u in users if u.has_usable_password())
         if data_email:
-            users = User.objects.filter(is_active=True, email__iexact=data_email)
+
+            users = User.objects.filter(Q(is_active=True) & Q(email__iexact=data_email) | Q(username__iexact=data_email))
             active_users.extend(u for u in users if u.has_usable_password())
         return active_users
 
@@ -144,9 +146,12 @@ class PeerPasswordResetForm(PasswordResetForm):
             }
             subject = loader.render_to_string(subject_template_name, c)
             subject = ''.join(subject.splitlines())
+            print (111)
             if user.email:
                 self.send_mail(subject_template_name, email_template_name, c, from_email,
                                to_email=user.email, html_email_template_name=html_email_template_name,)
+            print (22)
+
             # else:
             # email = loader.render_to_string(email_template_name, c)
             # self.send_mail(subject, email, from_email, [user.email])
@@ -155,13 +160,15 @@ class PeerPasswordResetForm(PasswordResetForm):
             token_uid = PasswordResetToken.objects.create(token=reset_url)
             custom_reset_url = reverse('custom_password_reset', kwargs={'token': token_uid.uid})
             reset_url = "{0}{1}".format(domain, custom_reset_url)
+            print (333)
             if not reset_url.startswith('http'):
                 reset_url = 'https://' + reset_url
-            from users.tasks import password_reset_sms
-            phone_number = '+' + user.username
-            message = subject + ' \n ' + reset_url
-            password_reset_sms.delay(message, phone_number)
-
+            # from users.tasks import password_reset_sms
+            # phone_number = '+' + user.username
+            # message = subject + ' \n ' + reset_url
+            # print (444)
+            # password_reset_sms.delay(message, phone_number)
+            # print (555)
 
 # class CustomPasswordResetForm(PasswordResetForm):
 #
@@ -468,7 +475,7 @@ class BulkUploadForm(forms.Form):
             no_of_fields = len(records.fieldnames)
         except Exception as e:
             raise forms.ValidationError(e.message)
-        if not all(i in records.fieldnames for i in ['email_address', 'first_name', 'last_name', 'country', 'DOB', 'sex', 'phone_number']):
+        if not all(i in records.fieldnames for i in ['email_address', 'first_name', 'last_name', 'country', 'DOB', 'sex']):
             raise forms.ValidationError(_("Please use the default CSV template!"))
         for row in records:
             if "".join(row.values()):
@@ -477,9 +484,9 @@ class BulkUploadForm(forms.Form):
                 if len(row['email_address']) > 75:
                     raise forms.ValidationError(
                         _("Line Number: %d :- Email length greater than 75!!") % (records.line_num - 1,))
-                if len(row['phone_number']) <= 10:
-                    raise forms.ValidationError(
-                        _("Line Number: %d :- Invalid phone number(Should contain countrycode) Eg:19015145784, 1: country code, 19015145784 - phone no") % (records.line_num - 1,))
+                # if len(row['phone_number']) <= 10:
+                #     raise forms.ValidationError(
+                #         _("Line Number: %d :- Invalid phone number(Should contain countrycode) Eg:19015145784, 1: country code, 19015145784 - phone no") % (records.line_num - 1,))
         return csv_file
 
 

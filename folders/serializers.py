@@ -155,7 +155,6 @@ class ToDoListSerializer(BaseModelSerializer):
         data = obj.get_todolist_serialized_data
         data.update(obj.get_counts)
         data['post_uid'] = obj.post_uid
-        data['members_count'] = obj.visible_users.all().count()
         return data
 
     @cached(timeout=1000)

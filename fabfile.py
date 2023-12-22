@@ -132,7 +132,7 @@ def migrate():
 
 
 # Restrict the function to the 'application' role
-#@parallel
+@parallel
 @roles('production')
 def prod_deploy():
     production()
@@ -142,8 +142,8 @@ def prod_deploy():
     with cd(env.dest_path):
         run('git pull')
     #
-    # with virtualenv():
-    #     run('pip install jsonschema')
+    with virtualenv():
+        run('pip install jsonschema')
 
     with virtualenv():
         run('python manage.py migrate')

@@ -20,6 +20,7 @@ from users.models import IdentityProvider
 from payments.models import NetworkCurrentPlan
 from posts.models import Post
 from issues.models import Customer
+from relationships.models import Relationship
 
 
 class NetworkSerializer(BaseModelSerializer):
@@ -77,6 +78,7 @@ class NetworkSerializer(BaseModelSerializer):
             'status_change_notification': obj.status_change_notification,
             'quick_messages': obj.quick_messages,
             'city_id': obj.city_id,
+            'follow_to_message': obj.follow_to_message,
             'reminder_settings': ast.literal_eval(obj.reminder_settings) if obj.reminder_settings and isinstance(
                 obj.reminder_settings, str) else obj.reminder_settings,
 
@@ -154,6 +156,7 @@ class NetworkBaseSerializer(BaseModelSerializer):
             'privacy_settings': obj.privacy_settings,
             'city_name': obj.city.name if obj.city_id else None,
             'city_id': obj.city_id,
+            'follow_to_message': obj.follow_to_message,
             'subscription': self.get_subscription(obj)
          }
 
@@ -256,9 +259,16 @@ class MemberSerializer(BaseModelSerializer):
     def _summarized(self, obj):
         data = self._simplified(obj)
         data.update({'posts_last_seen': obj.posts_last_seen,
-                     'my_relations': obj.my_relations,
+                     'my_relations': self.my_relations(obj),
                      'state': obj.state, 'validated': obj.validated})
         return data
+
+    def my_relations(self, obj):
+        my_relations = obj.my_relations
+        my_relations["following"] = False
+        if self.user and Relationship.objects.filter(network=obj.network, from_user=self.user, to_user=obj.user).exists():
+            my_relations["following"] = True
+        return my_relations
 
     @cached(version=2)
     def _simplified(self, obj):

@@ -2447,7 +2447,6 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
 
     import pika
     from django.conf import settings
-    from networks.tasks import update_todo_cache, update_project_cache
 
     # Start the connection
     parameters = pika.URLParameters(settings.CELERY_BROKER_URL)
@@ -2463,9 +2462,6 @@ def update_todo_socket(sender, instance, created, raw, **kwargs):
     connection.close()
 
     update_todo_report_and_counts(sender, instance, **kwargs)
-    update_todo_cache.delay(str(instance.uid))
-    if instance.project:
-        update_project_cache.delay(str(instance.project.uid))
 
 
 def update_socket_todo_delete(sender, instance, **kwargs):
@@ -2476,7 +2472,6 @@ def update_socket_todo_delete(sender, instance, **kwargs):
     from django.conf import settings
     from folders.models import FolderContents
     from generic.models import Comment
-    from networks.tasks import update_todo_cache, update_project_cache
 
     InAppNotifications.objects.filter(content_uid=instance.uid).delete()
     comment_uids = Comment.objects.filter(content_uid=instance.uid).values_list('uid', flat=True)
@@ -2498,9 +2493,6 @@ def update_socket_todo_delete(sender, instance, **kwargs):
     connection.close()
 
     update_todo_report_and_counts(sender, instance, **kwargs)
-    update_todo_cache.delay(str(instance.uid))
-    if instance.project_id and Project.objects.filter(uid=instance.project_id).exists():
-        update_project_cache.delay(str(instance.project_id))
 
 
 post_save.connect(update_todo_socket, sender=ToDo, dispatch_uid='update__todo_socket_io')
@@ -2513,7 +2505,6 @@ def invalidate_post_cat_cache(sender, instance, **kwargs):
     
     for user_id in instance.visible_users.only('id'):
         cache.delete(f"{user_id}-post-cats")
-    refresh_todo_cache(instance)
 
 
 post_save.connect(invalidate_post_cat_cache, sender=Project, dispatch_uid='invalidate_post_cat_cache')
@@ -2523,17 +2514,3 @@ post_delete.connect(invalidate_post_cat_cache, sender=Product, dispatch_uid='inv
 pre_delete.connect(invalidate_post_cat_cache, sender=Project, dispatch_uid='invalidate_post_cat_cache')
 
 pre_delete.connect(invalidate_post_cat_cache, sender=Product, dispatch_uid='invalidate_post_cat_cache')
-
-from utils.cache.models import use_slave
-
-@use_slave
-def refresh_todo_cache(todo):
-    from posts import feed_generator
-    from networks.models import Member
-    days = datetime.now() - timedelta(days=20)
-    # Update todo cache
-    members = Member.objects.filter(user__in=todo.visible_users.filter(last_login__gte=days),
-                                    network=todo.network, state=1)
-
-    fg = feed_generator.FeedGenerator(todo.network, members=members)
-    fg.generate()

@@ -2,7 +2,7 @@ import json
 import logging
 import requests
 from random import randint
-from datetime import datetime, timedelta, date
+from datetime import datetime, timedelta
 # from django.template.defaultfilters import date
 
 from googleapiclient.discovery import build
@@ -707,6 +707,7 @@ def refresh_post_feed_cache(network_id, member_id):
         cache.set(key, post_data, timeout=82800) # cache for 23 hrs
 
 
+
 @use_slave
 def refresh_todo_feed_cache(network_id, member_id):
     from functools import reduce
@@ -1025,3 +1026,4 @@ def update_visible_contents_of_channel(channel_id):
 
     for obj in Post.objects.filter(network=channel.network, channel=channel, created__gte=last_ninty_days):
         obj.save_visible_users()
+

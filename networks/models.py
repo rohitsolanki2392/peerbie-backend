@@ -288,6 +288,10 @@ class Network(GeoObject, CacheableMixin):
     #     return ('networks-detail', (), {'network_uid': self.uid})
 
     @property
+    def follow_to_message(self):
+        return True if self.network_type != 5 else False
+
+    @property
     def serialized_data(self):
         from networks.serializers import NetworkSerializer
         return NetworkSerializer(instance=self).data
@@ -1082,6 +1086,8 @@ class Member(models.Model, CacheableMixin):
 
     def save(self, *args, **kwargs):
 
+        if str(self.network_id) == '9405571b-8df0-4ea6-80cf-5a4ff294874b':
+            self.state = self.States.Active.value
         super(Member, self).save(*args, **kwargs)
         mute = UserNotification.objects.filter(user=self.user, network=self.network).order_by("-created").first()
         if not mute:

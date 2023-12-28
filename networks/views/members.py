@@ -416,17 +416,18 @@ class UserMembershipDetailView(BaseView):
             data['fields'] = member.get_member_role_info(member.user)['fields']
             if 'my_relations' not in data['user']:
                 data['user']['my_relations'] = {}
-
-            data['user']['my_relations']['following'] = True if Relationship.objects.filter(
+            following_relationship = Relationship.objects.filter(
                 network=network,
                 status=RelationshipStatus.objects.following(),
                 from_user=self.user, to_user=member.user,
-                follow=True).exists() else False
-            data['user']['my_relations']['followed'] = True if Relationship.objects.filter(
+                follow=True).first()
+            followed_relationship = Relationship.objects.filter(
                 network=network,
                 status=RelationshipStatus.objects.following(),
                 from_user=member.user, to_user=self.user,
-                follow=True).exists() else False
+                follow=True).first()
+            data['user']['my_relations']['following'] = following_relationship.state_slug if following_relationship else False
+            data['user']['my_relations']['followed'] = followed_relationship.state_slug if followed_relationship else False
             data['user']['my_relations']['flagged'] = Flag.objects.filter(
                 user=self.user, content_uid=member.uid).first().uid \
                 if Flag.objects.filter(user=self.user, content_uid=member.uid).exists() else None

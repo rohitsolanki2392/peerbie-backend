@@ -96,6 +96,10 @@ class Relationship(models.Model):
                    'to_user': self.to_user.username})
 
     @property
+    def state_slug(self):
+        return Relationship.States.to_slug(self.state)
+
+    @property
     def simplified(self):
         return {
             'following': self.follow,

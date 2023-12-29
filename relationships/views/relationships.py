@@ -38,6 +38,8 @@ class RelationShipListView(BaseView):
         profile = get_object_or_404(Profile, uid=username)
         user = profile.user
         network = self.request.GET.get('network', None)
+        if not network and self.network:
+            network = str(self.network.uid)
 
         relationship_status = self.get_relationship_status_or_404(status_slug)
         if relationship_status.login_required and not self.user.is_authenticated:

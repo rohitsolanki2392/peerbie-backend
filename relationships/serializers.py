@@ -3,13 +3,14 @@ from relationships.models import Relationship
 from utils.cache.utils import cached
 from api.serializers import BaseModelSerializer
 from networks.serializers import MemberListSerializer
+from users.serializers import UserSerializer
 
 
 class RelationshipSerializer(BaseModelSerializer):
 
     @cached(timeout=600)
     def _summarized(self, obj):
-        data = {}
+        data = {"uid": obj.uid, "to_user": UserSerializer(obj.to_user, network=obj.network, user=obj.to_user).data}
         if self.member:
             data = MemberListSerializer(instance=self.member, user=self.user).data
             data['my_relations'] = self.get_my_relations(obj)

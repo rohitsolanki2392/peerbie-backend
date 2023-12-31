@@ -77,6 +77,11 @@ class WorkFlow:
 
     def get_execution_flow(self):
         workflow = self.workflow
+        if not workflow:
+            workflow = {
+                "operators": {},
+                "links": {}
+            }
         workflow_operators = [*workflow['operators']]
         g = Graph(len(workflow_operators))
 

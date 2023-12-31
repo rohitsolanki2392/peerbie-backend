@@ -304,7 +304,9 @@ class TableItem(ManagementBase):
         we are just find the next action and updated actions. Since if there are 1000's of records
         it might be a good idea to update all the table items. Bit odd but there is no other way
         """
+        app_actions = app_actions or []
         table_item_actions = self.actions or app_actions
+
         updated_actions = None
         new_action = app_actions[0] if not self.action else self.action
         existing_actions = [action for action in table_item_actions if action["name"] in [_an["name"] for _an in app_actions]]

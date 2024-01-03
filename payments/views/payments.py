@@ -19,7 +19,7 @@ class CouponVerifyView(BaseView):
             code=coupon_code, active=True).first()
         if coupon and coupon.coupon_type == CouponCode.APPSUMO:
             return Response({'valid': True if coupon else False, "type": coupon.coupon_type})
-        elif coupon and coupon.coupon_type == CouponCode.F6S:
+        elif coupon and coupon.coupon_type in [CouponCode.F6S, CouponCode.CES]:
             return Response({
                 "valid": True, "type": coupon.coupon_type, "payment_required": coupon.payment_required,
                 'stripe_key': settings.STRIPE_PUBLISHABLE_KEY, "seats": coupon.seats,

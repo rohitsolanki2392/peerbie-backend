@@ -371,6 +371,7 @@ class Profile(models.Model, CacheableMixin):
         APPSUMO = 2
         EXTERNAL = 3
         F26 = 4
+        CES = 5
 
     def get_default_language():
         return Locale.objects.get(lcid="en-us")

@@ -178,12 +178,15 @@ class RegistrationView(BaseView):
         phone_number = self.mapped_post_data.get('phone_number', None)
         appsumo_code = self.data.get('appsumo', None)
         f6s_code = self.data.get('f6s_code', None)
+        ces_code = self.data.get('ces', None)
         payment_method = self.data.get('payment_method_id', None)
         partnerstack = self.data.get('partnerstack', None)
         city = None
         email = None
 
         if f6s_code and not payment_method:
+            raise ErrorBadRequest(_("Missing payment details for code redemption"))
+        if ces_code and not payment_method:
             raise ErrorBadRequest(_("Missing payment details for code redemption"))
         if appsumo_code and not CouponCode.objects.filter(
                 code=appsumo_code, active=True,
@@ -193,6 +196,10 @@ class RegistrationView(BaseView):
                 code=f6s_code, active=True,
                 coupon_type=CouponCode.F6S).exists():
             raise ErrorBadRequest(_("Invalid F6S code"))
+        if ces_code and not CouponCode.objects.filter(
+                code=ces_code, active=True,
+                coupon_type=CouponCode.CES).exists():
+            raise ErrorBadRequest(_("Invalid CES code"))
         if platform and platform not in platform_list:
             raise ErrorBadRequest(_("Specified platform is not found"))
 
@@ -237,6 +244,17 @@ class RegistrationView(BaseView):
             if code:
                 success, response = code.activate(new_user, payment_method)
                 profile.source = Profile.Sources.F26.value
+                if not success:
+                    new_user.delete()
+                    raise ErrorBadRequest(_(response))
+
+        elif ces_code and payment_method:
+            code = CouponCode.objects.filter(
+                code=ces_code, active=True,
+                coupon_type=CouponCode.CES).first()
+            if code:
+                success, response = code.activate(new_user, payment_method)
+                profile.source = Profile.Sources.CES.value
                 if not success:
                     new_user.delete()
                     raise ErrorBadRequest(_(response))

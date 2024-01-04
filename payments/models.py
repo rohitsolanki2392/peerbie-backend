@@ -1738,6 +1738,36 @@ class NetworkCurrentPlan(models.Model, CacheableMixin):
             coupon.save()
             return plan
 
+    @classmethod
+    def create_ces_subscription(cls, network):
+        if NetworkCurrentPlan.objects.filter(network=network).exists():
+            return False
+        coupon = CouponRedeem.objects.filter(user=network.admin).first()
+        if not coupon:
+            print("No coupon found for this network.")
+            return False
+        if coupon.coupon.coupon_type != CouponCode.CES:
+            return False
+        if coupon.network_plan:
+            print("No coupon found for this network.")
+            return False
+        if coupon.stripe_subscription_id and NetworkCurrentPlan.objects.filter(
+                stripe_subscription_id=coupon.stripe_subscription_id).exists():
+            return False
+        else:
+            plan = NetworkCurrentPlan.objects.create(
+                network=network, user=network.admin, number_of_seats=coupon.seats,
+                source=coupon.coupon.coupon_type, renewal_frequency=coupon.coupon.renewal_freequency,
+                subscription_template=coupon.subscription_template,
+                stripe_subscription_id=coupon.stripe_subscription_id)
+            try:
+                plan.get_subscription_from_stripe()
+            except Exception as e:
+                print(e)
+            coupon.network_plan = plan
+            coupon.save()
+            return plan
+
     @property
     def is_appsumo(self):
         return self.source == self.APPSUMO
@@ -2620,6 +2650,7 @@ class CouponCode(models.Model):
     STRIPE = 'stripe'
     APPSUMO = 'appsumo'
     F6S = 'f6s'
+    CES = 'ces'
     OTHER = 'other'
     DISCOUNT = 'discount'
     PACKAGE = 'package'
@@ -2628,6 +2659,7 @@ class CouponCode(models.Model):
         (STRIPE, STRIPE),
         (APPSUMO, APPSUMO),
         (F6S, F6S),
+        (CES, CES),
         (OTHER, OTHER),
     )
     COUPON_CATEGORY_CHOICES = (
@@ -2683,7 +2715,7 @@ class CouponCode(models.Model):
 
     def activate(self, user, payment_method_id=None):
         if self.active:
-            if self.coupon_type == self.F6S:
+            if self.coupon_type in [self.F6S, self.CES]:
                 if payment_method_id:
                     success, response = CouponRedeem.purchase_subscription(user, self, payment_method_id)
                     return success, response

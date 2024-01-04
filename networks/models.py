@@ -447,6 +447,9 @@ class Network(GeoObject, CacheableMixin):
             current_plan = NetworkCurrentPlan.create_appsumo_subscription(self)
             if current_plan:
                 return current_plan
+            current_plan = NetworkCurrentPlan.create_ces_subscription(self)
+            if current_plan:
+                return current_plan
         current_plan = NetworkCurrentPlan.objects.filter(network=self).first()
         errors = []
         if current_plan and not force:

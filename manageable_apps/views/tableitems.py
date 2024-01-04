@@ -266,9 +266,10 @@ class TableItemDetailView(TableItemsListView):
                     break
 
         try:
-            action_schema_validator(self.data["actions"])
+            if self.data["actions"]:
+                action_schema_validator(self.data["actions"])
         except Exception as e:
-            print(f"Validation error: {e.message}")
+            print(f"Validation error: {e}")
             raise ErrorBadRequest("Invalid actions")
         
         next_action = None

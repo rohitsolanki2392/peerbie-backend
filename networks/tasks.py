@@ -991,7 +991,7 @@ def update_project_cache(project_id):
         for member in members:
             refresh_project_feed_cache(str(member.network_id), str(member.uid))
 
-
+@task
 def update_visible_contents_of_channel(channel_id):
     import time
     time.sleep(3)

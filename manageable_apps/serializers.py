@@ -101,7 +101,7 @@ class AppSerializer(BaseModelSerializer):
 
 
 class AppSharedFormSerializer(BaseModelSerializer):
-    @cached(timeout=1800)
+    @cached(timeout=1800, version=2)
     def _summarized(self, obj):
 
         data = {
@@ -113,7 +113,7 @@ class AppSharedFormSerializer(BaseModelSerializer):
         }
         return data
 
-    @cached(timeout=1800)
+    @cached(timeout=1800, version=2)
     def _simplified(self, obj):
         return self._summarized(obj)
 
@@ -215,7 +215,7 @@ class TableItemSerializer(BaseModelSerializer):
 
 
 class TableItemSimplifiedSerializer(BaseModelSerializer):
-    @cached(timeout=600)
+    @cached(timeout=600,version=2)
     def _summarized(self, obj):
 
         data = {
@@ -243,7 +243,7 @@ class TableItemSimplifiedSerializer(BaseModelSerializer):
 
         return data
     
-    @cached(timeout=600)
+    @cached(timeout=600,version=2)
     def _simplified(self, obj):
         return self._summarized(obj)
 

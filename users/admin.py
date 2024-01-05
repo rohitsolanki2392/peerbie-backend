@@ -1,5 +1,6 @@
 # coding: utf-8
 import copy
+import csv
 # import json
 import uuid
 from datetime import datetime, timedelta
@@ -196,6 +197,8 @@ class PeerbieUserAdmin(UserAdmin):
                  name='bulk-user-upload'),
             path('generate-csv/', self.admin_site.admin_view(self.generate_csv),
                  name='generate-csv'),
+            path('export-csv/', self.admin_site.admin_view(self.export_csv),
+                 name='export-csv'),
             path('get-roles/', self.admin_site.admin_view(self.get_network_roles),
                  name='get-network-roles'),
             path('get-channels/', self.admin_site.admin_view(self.get_network_channels),
@@ -348,7 +351,6 @@ class PeerbieUserAdmin(UserAdmin):
     def generate_csv(self, request):
         from network_settings.models import GROUP_ROLES, Role
         from networks.models import Network, Channel
-        import csv
         import re
 
         form = CSVGenerateForm()
@@ -866,7 +868,70 @@ class PeerbieUserAdmin(UserAdmin):
             context = {'form': form}
             return render(request, 'admin/bulk_user_upload.html', context)
 
+    def export_csv(self, request):
+        filename = 'PeerbieUsers.csv'
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="' + filename + '"'
 
+        columns = "UserID|Name|Surname|Email|Phone|Created|Last Login|Workspace(s)|Subscription Plan|Department|Title|Role|Registered Method (Email, Gmail, Apple, Phone)|Registered Platforms (IOS, Android, Web)"
+        columns = [i.strip() for i in columns.split('|')]
+
+        writer = csv.writer(response, dialect='excel')
+        writer.writerow(columns)
+
+        users = User.objects.filter(is_active=True).select_related(
+            'profile', 
+            ).prefetch_related('social_auth', 'network_member__network', 'network_member__network__network_current_plan')
+        network_sub = {
+        }
+        department_data = {}
+        social_auth_data = {}
+        for user in users:
+            profile = user.profile
+            if user.id in social_auth_data:
+                social_reg_method = social_auth_data[user.id]
+            else:
+                social_auth = user.social_auth.first()
+                social_reg_method = None
+                if social_auth:
+                    if 'google' in social_auth.provider:
+                        social_reg_method = 'Google' 
+                    else:
+                        social_reg_method = 'Apple'
+                social_auth_data[user.id] = social_reg_method
+
+            reg_method = 'Email' if not user.username.isdigit() else 'Phone'
+            if social_reg_method:
+                reg_method = social_reg_method
+
+            memberships = user.network_member.all()
+            for membership in memberships:
+                network = membership.network
+                if str(network.uid) in network_sub:
+                    subscription = network_sub[str(network.uid)]
+                else:
+                    subscription = network.subscription_template.name if network.subscription_template else None
+                    network_sub[str(network.uid)] = subscription
+
+                department = None
+                role_details = membership.role_details
+                if role_details and role_details.get('department') and role_details.get('department') != 'None':
+                    if role_details.get('department') in department_data:
+                        department = department_data[role_details.get('department')]
+                    else:
+                        department = Department.objects.filter(uid=role_details.get('department')).values_list('name', flat=True).first()
+                        department_data[role_details.get('department')] = department
+
+                data = [
+                    user.id, profile.get_full_name, user.last_name, user.email, profile.phone_number, str(user.date_joined),
+                    str(user.last_login), network.name, subscription, department, '', membership.primary_role,
+                    reg_method, profile.user_platform
+                ]
+                
+                writer.writerow(data)
+        
+        return response
+    
 class UserAddressAdmin(admin.ModelAdmin):
     list_display = ('start', 'end')
     raw_id_fields = ('address',)

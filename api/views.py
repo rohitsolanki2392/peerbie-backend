@@ -177,13 +177,13 @@ class BaseView(generics.GenericAPIView):
                 if 0 < self.network.subscription_template.number_of_projects <= self.network.plan_quotas.get(
                         "number_of_projects", 0):
                     raise ErrorQuotaReached("Sorry, You cannot create more projects.")
-            elif request.resolver_match.url_name == "uploads-root":
-                try:
-                    if int(self.network.subscription_template.file_size) >= self.network.plan_quotas.get(
-                            "file_size", 0):
-                        raise ErrorQuotaReached("Sorry, Your file upload limit has exceeded.")
-                except:
-                    pass
+            # elif request.resolver_match.url_name == "uploads-root":
+            #     try:
+            #         if int(self.network.subscription_template.file_size) >= self.network.plan_quotas.get(
+            #                 "file_size", 0):
+            #             raise ErrorQuotaReached("Sorry, Your file upload limit has exceeded.")
+            #     except:
+            #         pass
             elif request.resolver_match.url_name == "apps-list":
                 if 0 < self.network.subscription_template.number_of_custom_flows <= self.network.plan_quotas.get(
                         "number_of_custom_flows", 0):

@@ -426,7 +426,8 @@ class UserMembershipDetailView(BaseView):
                 status=RelationshipStatus.objects.following(),
                 from_user=member.user, to_user=self.user,
                 follow=True).first()
-            data['user']['my_relations']['following'] = following_relationship.state_slug if following_relationship else False
+
+            data['user']['my_relations']['following'] = {"uid": following_relationship.uid, "state": following_relationship.state_slug} if following_relationship else False
             data['user']['my_relations']['followed'] = followed_relationship.state_slug if followed_relationship else False
             data['user']['my_relations']['flagged'] = Flag.objects.filter(
                 user=self.user, content_uid=member.uid).first().uid \

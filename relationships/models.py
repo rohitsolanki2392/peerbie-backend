@@ -142,7 +142,7 @@ class Relationship(models.Model):
         if 'myRelations' not in annotated:
             annotated['myRelations'] = {}
 
-        annotated['myRelations']['following'] = True if self.follow else False
+        annotated['myRelations']['following'] = {"uid": self.follow.uid, "state": self.follow.state_slug} if self.follow else False
         annotated['myRelations']['followed'] = True if Relationship.objects.filter(
             status=RelationshipStatus.objects.following(),
             from_user=self.to_user, to_user=self.from_user, follow=True).exists() else False

@@ -5,6 +5,7 @@ from folders.models import ToDoList
 from issues.models import ToDo
 from utils.cache.utils import cached
 from api.serializers import BaseModelSerializer
+from relationships.models import Relationship
 
 
 class UserNotificationSerializer(BaseModelSerializer):
@@ -37,7 +38,7 @@ class InAppNotificationSerializer(BaseModelSerializer):
 
     @cached(timeout=21600)
     def _simplified(self, obj):
-        return {
+        data = {
             'uid': obj.uid,
             'body': self.get_body(obj),
             'title': self.get_title(obj),
@@ -60,6 +61,10 @@ class InAppNotificationSerializer(BaseModelSerializer):
             'parent_comment_uid': str(obj.content.get_parent().uid)
             if getattr(obj.content, 'get_parent', None) else None
         }
+        if obj.content and isinstance(obj.content, Relationship):
+            data["relationship_state"] = obj.content.state_slug
+
+        return data
 
     @cached
     def get_content_type(self, obj):

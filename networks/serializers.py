@@ -265,7 +265,7 @@ class MemberSerializer(BaseModelSerializer):
 
     def my_relations(self, obj):
         my_relations = obj.my_relations
-        my_relations["following"] = False
+        my_relations["following"] = {}
         relationship = Relationship.objects.filter(network=obj.network, from_user=self.user, to_user=obj.user).first()
         if self.user and relationship:
             my_relations["following"] = {"uid": relationship.uid, "state": relationship.state_slug}
